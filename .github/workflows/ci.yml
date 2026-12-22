@@ -20,7 +20,9 @@ jobs:
     # whose tests had passed.
     # #213 ran 79 min on a slow runner (41 on main) and was cancelled at 90 after every library test had
     # passed; 120 keeps the 2x runner spread inside the limit.
-    timeout-minutes: 120
+    # 1.1.0 (594 tests, a material about a quarter dearer on the CPU rasteriser) passed in 116 min on
+    # 22 December, four minutes inside 120: 180 now.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
@@ -52,8 +54,9 @@ jobs:
   material3:
     runs-on: ubuntu-24.04
     # Nine phone-sized glass renders and interaction checks: about 12 min locally, 22 min on the
-    # first hosted run (39147674357).
-    timeout-minutes: 45
+    # first hosted run (39147674357). 1.1.0's material costs the CPU rasteriser about a quarter
+    # more: 36 min on one hosted run, past 45 on the next.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
