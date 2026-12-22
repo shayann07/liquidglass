@@ -1275,7 +1275,7 @@ private fun DrawScope.drawShare(layer: GraphicsLayer, share: Float) {
  * Pass 2 adds a capped neutral lift (+31/255 across luma 41..53) from an 18 dp Gaussian of the raw page,
  * separating broad dark-page shapes (avatars/cards, #72 curve72) from thin text strokes (hazescore text p90).
  * Pass 3 ([drawLightPageTypeContrast]) restores dark-type contrast on light pages (`luma(B50) >= 180`) via
- * BlendMode.Darken against `114 + 0.65 * luma(source)` while leaving dark pages (`luma(B50) <= 52`), plain white, and
+ * BlendMode.Darken against `186 + 0.33 * luma(source)` while leaving dark pages (`luma(B50) <= 52`), plain white, and
  * flat-231 grounds untouched.
  */
 private val GlassBroadContentLiftBlur = 18.dp
@@ -1303,8 +1303,8 @@ private val GlassBroadLiftDarkPageGuardFilter: ColorFilter = run {
     )))
 }
 private val GlassBroadLiftLightTypeFilter: ColorFilter = run {
-    val s = 0.65f
-    val o = 114f
+    val s = 0.33f
+    val o = 186f
     val r = 0.299f * s; val g = 0.587f * s; val b = 0.114f * s
     ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
         r, g, b, 0f, o,
@@ -1329,8 +1329,13 @@ private val GlassBroadLiftMidFilter: ColorFilter = run {
  * Preserve dark type legibility under the dark Calm held lens over light pages (#192):
  * [rawLayer] through [GlassBroadLiftDarkPageGuardFilter] (`360 - 2 * luma(B50)`) fills the Darken layer with 255 on
  * every dark page (`luma(B50) <= 52`, making the Darken pass a 100% no-op) and 0 on light pages (`luma(B50) >= 180`).
- * Adding [source] through [GlassBroadLiftLightTypeFilter] (`114 + 0.65 * luma(source)`) keeps white/231 grounds at 255
- * while holding dark type strokes at `p10 ~ 213` (iOS 213) after frost.
+ * Adding [source] through [GlassBroadLiftLightTypeFilter] (`186 + 0.33 * luma(source)`) keeps white/231 grounds at 255
+ * and sets how light dark type reads under the lens. The offset is measured on real type (iOS recording T192-dark,
+ * black ink on white, the regular dark bar): stroke cores read 185-190 and the patch p10 196-206; this renderer reads
+ * 189-190 and 196-200 (desktop). The slope is authored and was rendered at 0.33 only; at least 0.30 keeps a 231 ground
+ * at 255. The earlier `114 + 0.65` was fitted on the 1 dp stripes of GlassCalmBarRenderTest to a patch percentile that is
+ * mostly paper, and read real type at 121-123. The higher offset also moves where the pass begins to act on black ink up
+ * the page-brightness range (by arithmetic, from about `luma(B50)` 120 to 155); mid-tone pages are not measured.
  */
 private fun DrawScope.drawLightPageTypeContrast(
     rawLayer: GraphicsLayer,

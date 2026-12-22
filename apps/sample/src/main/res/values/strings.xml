@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">liquidglass</string>
+    <!-- XmlInteropActivity: Liquid Glass on a screen built from Views. -->
+    <string name="xml_interop_card">Glass from code</string>
+    <string name="xml_interop_button">+</string>
+    <string name="xml_interop_bar_first">Home</string>
+    <string name="xml_interop_bar_second">Search</string>
+    <string name="xml_interop_bar_third">Library</string>
+    <string name="xml_interop_row">Row %1$d</string>
 </resources>

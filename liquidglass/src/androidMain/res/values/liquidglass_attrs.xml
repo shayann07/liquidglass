@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LiquidGlassView: the appearance its glass draws in. -->
+    <declare-styleable name="LiquidGlassView">
+        <attr name="liquidGlassAppearance" format="enum">
+            <enum name="system" value="0" />
+            <enum name="light" value="1" />
+            <enum name="dark" value="2" />
+        </attr>
+    </declare-styleable>
+
+    <!-- On a direct child of LiquidGlassView: draw that child as glass. -->
+    <declare-styleable name="LiquidGlassView_Layout">
+        <attr name="layout_liquidGlass" format="enum">
+            <enum name="none" value="0" />
+            <enum name="regular" value="1" />
+            <enum name="clear" value="2" />
+            <enum name="toolbar" value="3" />
+            <enum name="tabBar" value="4" />
+        </attr>
+        <!-- The glass's corner radius; a capsule when absent. -->
+        <attr name="layout_liquidGlassCornerRadius" format="dimension" />
+        <!-- Whether the glass answers a press (lift, glow, pull). Off by default. -->
+        <attr name="layout_liquidGlassInteractive" format="boolean" />
+    </declare-styleable>
+</resources>

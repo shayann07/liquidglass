@@ -1,3 +1,13 @@
+## #140 Views interop (22 December)
+
+- [x] `LiquidGlassView` + `View.glassBackground`, sample `XmlInteropActivity`, eight device tests, docs, evidence.
+- [ ] Run the device tests on Android 12 or older (the stand-in) and in a right-to-left layout.
+- [ ] An emulator job in CI for `:sample:connectedDebugAndroidTest`.
+## #192 dark held lens over light pages (22 December, `p3/lens192`)
+
+- [x] Dark-type pass refitted on real type: `186 + 0.33` (was `114 + 0.65`); changelog, status, tab-bar guide.
+- [ ] Device capture; mid-grey and coloured type against iOS (not recorded); a clear bar over a light page (not recorded); ports do not carry the pass.
+
 ## Calm selector pass (22 December)
 
 - [x] Tap: pill until mid-trip, clear bubble of the bar's height, late rise; hold takeover; end wall on 2-5 tabs; #235 waist; #237 lean; #239 light neck.
@@ -10,7 +20,9 @@
 - [ ] Pixel feel check (buttons in a scrolling list, a FAB, a chip row); optional recording of non-search glass pulled (owner list #126).
 ## #112 search mode (18 November, `p3/112`)
 
-- [x] State, geometry (measured end state), expansion transition (authored), tests, docs. [ ] sample wiring, IME ride-up, Android back, Material 3 `NavigationBar`, ports, replay and `search112.py` scoring, 60 fps scoring of the motion.
+- [x] State, geometry, expansion transition, tests, docs.
+- [x] 22 December (`p3/search112`): press through the tap, centred and announced circle, focus on close, docked layout, measured sizes and spring (F-searchmode), sample wiring with IME padding and back.
+- [ ] Device check (IME ride-up, dismiss-by-drag, back) on a phone; per-state row margins (decided: fit the row); close-button press, press light, accent glyph on release; spring overshoot; Material 3 `NavigationBar`; ports; replay and `search112.py` scoring.
 ## Scoring tools #101 (18 November, `p2/selector`)
 
 - [x] Item 88 `--rim-exclude` split; [x] `--geometry` for IMG_7048 and the phone; [x] `replay_script.sh` dry run; [x] formation-continuity scorer.
@@ -323,7 +335,7 @@ description fix alone.
 ### Help wanted (needs hardware this machine does not have; keep the issues current)
 
 - [ ] #62 LiquidGlass.Maui on Windows · #63 desktop and Avalonia on macOS · #64 the web component
-  in Safari · #65 more Android devices · #66 Flutter and React Native frame timing on a phone ·
+  in Safari · #65 more Android devices · #66 Flutter and React Native frame timing on a phone (22 Dec: Flutter timed on a budget tablet, not a phone) ·
   #67 Linux desktop on real GPUs · #74 the Unity package in Unity · #75 the Qt port on a GPU.
   When a contributor reports, add their evidence under review/, update docs/compatibility.md
   (Qt/Unity leave "preview" only after #74/#75) and close the issue.

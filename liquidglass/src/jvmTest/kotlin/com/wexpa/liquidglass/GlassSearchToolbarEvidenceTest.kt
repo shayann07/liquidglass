@@ -37,7 +37,7 @@ import kotlin.time.Duration.Companion.minutes
  * Evidence frames for search mode (#112) and the toolbar group (#91/#102), for `review/`. Opt-in: nothing is written
  * unless `EVIDENCE_DIR=<dir>` is set, so a normal suite run leaves no files. Each frame is a Skia software render at
  * 3 px per dp from the desktop test host over a colourful ground (the glass needs something to refract), not a device
- * capture. Files: `112-search-{rest,expanded}-{light,dark}.png` and `91-toolbar-group-{light,dark}.png`.
+ * capture. Files: `112-search-{rest,expanded,keyboard}-{light,dark}.png` and `91-toolbar-group-{light,dark}.png`.
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassSearchToolbarEvidenceTest {
@@ -58,11 +58,14 @@ class GlassSearchToolbarEvidenceTest {
         assertTrue(img.width > 0)
     }
 
-    private fun search(dark: Boolean, expanded: Boolean) {
+    private fun search(dark: Boolean, expanded: Boolean, keyboard: Boolean = false) {
         if (dir == null) return
         val state = GlassSearchState(initiallyExpanded = expanded)
         val ink = if (dark) Color.White else Color(0xFF1C1C1E)
-        shoot("112-search-${if (expanded) "expanded" else "rest"}-${if (dark) "dark" else "light"}") {
+        val layout = if (!expanded) "rest" else if (keyboard) "keyboard" else "expanded"
+        shoot("112-search-$layout-${if (dark) "dark" else "light"}") {
+            // "keyboard" is the layout under a software keyboard, which this desktop host does not have.
+            CompositionLocalProvider(LocalGlassSearchKeyboard provides if (keyboard) 1f else 0f) {
             LiquidGlassTheme(dark = dark, background = ground(dark)) {
                 Box(Modifier.size(400.dp, 150.dp).background(ground(dark)).testTag("scene")) {
                     Box(Modifier.fillMaxSize().padding(top = 18.dp, bottom = 70.dp).background(stripes))
@@ -73,6 +76,7 @@ class GlassSearchToolbarEvidenceTest {
                         Box(Modifier.size(20.dp).clip(CircleShape).background(if (selected) Color(0xFF0A84FF) else ink.copy(alpha = .7f)))
                     }
                 }
+            }
             }
         }
     }
@@ -99,6 +103,8 @@ class GlassSearchToolbarEvidenceTest {
     @Test fun searchRestDark() = search(dark = true, expanded = false)
     @Test fun searchExpandedLight() = search(dark = false, expanded = true)
     @Test fun searchExpandedDark() = search(dark = true, expanded = true)
+    @Test fun searchKeyboardLight() = search(dark = false, expanded = true, keyboard = true)
+    @Test fun searchKeyboardDark() = search(dark = true, expanded = true, keyboard = true)
     @Test fun toolbarGroupLight() = toolbar(dark = false)
     @Test fun toolbarGroupDark() = toolbar(dark = true)
 }

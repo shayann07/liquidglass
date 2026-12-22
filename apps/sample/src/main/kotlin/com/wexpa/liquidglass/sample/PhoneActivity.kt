@@ -7,12 +7,15 @@ import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import com.wexpa.liquidglass.LiquidGlassDiagnostics
 import com.wexpa.liquidglass.LocalGlassAdaptiveQuality
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import com.wexpa.liquidglass.rememberGlassSearchState
 import com.wexpa.liquidglass.GlassTabBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,7 +30,10 @@ import androidx.compose.ui.platform.testTag
  * The Calm navigation comparison scene ([PhoneScene], the one the desktop replay renders) on a
  * device or emulator, for Android verification of the current Calm selector.
  *
- * `adb shell am start -n com.wexpa.liquidglass.sample/.PhoneActivity [--ez natural true] [--ez clear true] [--es flat 28|r,g,b] [--ei select 2]`
+ * `adb shell am start -n com.wexpa.liquidglass.sample/.PhoneActivity [--ez natural true] [--ez clear true] [--es flat 28|r,g,b] [--ei select 2] [--ez search true]`
+ *
+ * "search": the search button opens the library's search mode (#112), with the field kept above the keyboard and the
+ * system's back closing it. Off by default, so comparisons render the scene as before.
  */
 class PhoneActivity : ComponentActivity() {
     @OptIn(LiquidGlassDiagnosticApi::class)
@@ -52,16 +58,22 @@ class PhoneActivity : ComponentActivity() {
                 if (v.size == 1) Color(v[0], v[0], v[0]) else Color(v[0], v[1], v[2])
             }
         val initial = intent?.getIntExtra("select", 0) ?: 0
+        val search = intent?.getBooleanExtra("search", false) ?: false
         if (adaptive) {
             LiquidGlassDiagnostics.adaptiveDeadlineScale = intent?.getFloatExtra("adaptiveDeadlineScale", 1f)?.takeIf { it != 1f }
             LiquidGlassDiagnostics.adaptiveQualityListener = { Log.i("GlassAdaptive", "factor $it") }
         }
         setContent {
             var selected by remember { mutableIntStateOf(initial) }
+            val searchState = if (search) rememberGlassSearchState() else null
+            BackHandler(enabled = searchState?.expanded == true) { searchState?.collapse() }
             val palette = if (light) PhonePalette.Light else if (natural) PhonePalette.Natural else PhonePalette.Recorded
             CompositionLocalProvider(LocalGlassAdaptiveQuality provides adaptive) {
             Box(Modifier.fillMaxSize().background(flat ?: palette.page), contentAlignment = Alignment.BottomCenter) {
-                PhoneScene(selected, { selected = it }, Modifier.navigationBarsPadding().testTag("phone-scene"), palette = palette,
+                // The whole scene rides up with the keyboard: the search row sits at a fixed place inside it.
+                val ime = if (search) Modifier.imePadding() else Modifier
+                PhoneScene(selected, { selected = it }, Modifier.navigationBarsPadding().then(ime).testTag("phone-scene"),
+                    searchState = searchState, palette = palette,
                     style = PhoneGeometry.style(if (clear) GlassTabBarStyle.CalmClear(dark = !light) else GlassTabBarStyle.Calm(dark = !light)),
                     renderScale = renderScale, callsBadge = if (flat != null) 0 else 2, flatPage = flat)
             }

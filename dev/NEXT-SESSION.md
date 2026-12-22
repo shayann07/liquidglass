@@ -1,3 +1,13 @@
+## RESUME HERE (22 December): #192, `p3/lens192` off `p3/night`, committed locally, not pushed
+
+- `GlassBroadLiftLightTypeFilter` is `186 + 0.33 x source` (was `114 + 0.65`): black type under the dark held lens on a light
+  page reads 189-190 against iOS's 185-190 (desktop replica of `T192-dark`; scripts in `.local/temp/q192`).
+- Not done: device capture; the slope is only bounded; the white text page is not a committed replay option.
+## RESUME HERE (22 December): #112 search mode second pass, branch `p3/search112` (local, not pushed)
+
+- Done: library fixes, docked layout, 60 Hz measured sizes and spring, sample wiring, evidence `review/atlas/search-mode-2026-12-22/`.
+  Next: device check of the sample (`PhoneActivity --ez search true`); leftovers are listed in TODO under #112.
+
 ## RESUME HERE (22 December): 1.1.0 candidate, Calm selector pass
 
 - Branch: the 1.1.0 candidate holds phases 2 and 3 (selector, held lens, components) plus the selector pass of 24 November to 22 December

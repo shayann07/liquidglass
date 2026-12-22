@@ -23,6 +23,11 @@ dependencies {
     // The glass Material 3 components and the showcase screen shared with desktop and web.
     implementation(project(":liquidglass-material3"))
     implementation(libs.compose.material.icons.core)
+
+    // Device tests of LiquidGlassView (src/androidTest): `:sample:connectedDebugAndroidTest`.
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }
 
 android {
@@ -37,6 +42,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = providers.gradleProperty("VERSION_NAME").get()
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     packaging {
         resources {

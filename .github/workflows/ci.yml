@@ -82,7 +82,7 @@ jobs:
     runs-on: ubuntu-24.04
     # The Material 3 showcase rendered on desktop at density 3, light and dark: about 6 min
     # a case locally. It took the build job past its limit when it ran there (run 39163768110).
-    # 27 min for the six cases at 1.0.0's material; 1.1.0's costs the CPU rasteriser about a
+    # 27 min for the six cases on main before the 1.1.0 material; that one costs the CPU rasteriser about a
     # quarter more.
     timeout-minutes: 60
     steps:

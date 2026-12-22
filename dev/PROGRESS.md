@@ -1,3 +1,25 @@
+## 22 December 2026 - #140 Liquid Glass for screens built from Views (Claude)
+
+- `LiquidGlassView` (final, a `FrameLayout`) + `View.glassBackground(glass, cornerRadiusDp)` in `androidMain` only; XML attributes in
+  `src/androidMain/res/values/liquidglass_attrs.xml` (`androidResources` enabled for the Android target). No `commonMain` change, no
+  public renderer or backdrop type: the view hosts its children through `AndroidView` inside its own `LiquidGlassTheme`.
+- Found on the first device run and fixed: children were not reachable by `findViewById` before the first frame (they are now ordinary
+  children until the composition takes them, undrawn there, with the host kept last).
+- Why a container and not a view that samples the window behind it: a hardware capture of an arbitrary root cannot leave the glass view
+  out (the ancestors' cached display lists hold it), and a software capture cannot draw hardware bitmaps.
+- Device: G-Tab C30, Android 14, eight tests in `apps/sample/src/androidTest` pass; evidence `review/atlas/android-xml-views-2026-12-22`.
+- Not done: an emulator job in CI, Android 12 and older, right-to-left, a Fragment host.
+## #192 dark held lens over light pages (22 December, `p3/lens192`)
+
+Dark-type pass refitted on real type (`186 + 0.33`, was `114 + 0.65`): stroke cores 189-190 against iOS 185-190 (was 121-123).
+Three focused JVM classes pass (21 tests); flat-page scorer all PASS. Evidence `review/atlas/lens-dark-type-2026-12-22/`.
+## 22 December 2026 - #66 Flutter frame timing (Claude, p3/flutter66)
+
+- G-Tab C30 (Unisoc T606, Mali-G57, Android 14), Impeller Vulkan, profile: glass on 14.4-16.5 fps, raster p50
+  61-71 ms; glass off 58.5 fps, raster p50 10.5 ms. Evidence `review/atlas/flutter-frame-timing-2026-12-22/`.
+- Open: no phone with the glass timed; cause of the cost not profiled; the example needs
+  `--android-skip-build-dependency-validation` on Flutter 3.50 (AGP 9.1.0 < 9.1.1); React Native not measured.
+
 ## 22 December 2026 - Calm selector pass on the 1.1.0 candidate (Claude; checkpoint of 25 November by Gemini Carbon)
 
 - Audited and kept the 25 November checkpoint (tap travel law, hold takeover, #235, #237, #238, #239, light): re-rendered on the owner's

@@ -191,6 +191,12 @@ headline (`legibility` 2.5 at the Phone bar's 1.5 dp gave 67 / 98, with dark hal
 with WhatsApp's resting pill. The CanvasKit and .NET ports take it as `clear` on the bar material
 (`calmBarMaterial({clear: true})`, `CalmSelectorMaterial.Bar(..., clear: true)`).
 
+Over a light page the dark bar stays dark glass with white labels, and its held lens washes dark type out to light
+grey, as iOS's does (iOS recording `T192-dark`: black text reads 185-190 under the lens, ours 189-190 on the desktop
+renderer, since 22 December; before, 121-123). That was measured on the regular dark bar with black ink on white only:
+`CalmClear()` reads the same under its lens, but there is no iOS recording of a clear bar over a light page. Mid-tone pages are not measured.
+([Before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/lens-dark-type-2026-12-22/README.md).)
+
 ## Light appearance
 
 `Calm(dark = false)` is measured on the owner's light-mode recording (17 October; display colours;
@@ -346,8 +352,8 @@ through its lens, which ours cannot refract yet.
 ## Search mode: the button becomes a field
 
 `GlassTabBar` has an overload that takes a `GlassSearchState` and a `searchField` slot (#112). The row is the whole
-control: the bar, the gap and a search button at rest; tap the button and it widens to the left into your field while a
-round close button grows out of where it was and the bar gives way. The close button, Escape or `state.collapse()`
+control: the bar, the gap and a search button at rest; tap the button and it widens to the left into your field while the
+bar gives way and a round close button comes out of the field's end. The close button, Escape or `state.collapse()`
 reverses it from wherever the transition is, and the selected tab is untouched.
 
 ```kotlin
@@ -359,15 +365,33 @@ GlassTabBar(3, selected, { selected = it }, search,
 ```
 
 It is on by default for a bar given a `searchState`; a bar without one is unchanged. The field takes focus when search
-has opened; the keyboard is the system's, and keeping the row above it is the host's, like any bottom bar. Reduce Motion
-swaps the two states with no travel.
+has opened and gives it up when search closes. The keyboard is the system's. Keeping the row above it is the host's, like
+any bottom bar (`Modifier.imePadding()`), and so is closing search on Android's system back (`BackHandler`). Reduce
+Motion swaps the two states with no travel.
 
-Provenance. **Measured** (one recording, `ios_27_liquid_ui_sample_ref.MP4` at 40.5 s, 29 fps, 720 px wide, tone-mapped
-display colours): the open state is a field 47.7 dp tall and a close button 47.1 dp across, 9.2 dp apart, centred where the bar
-was, with no collapsed circle: the circle holding the selected tab's icon (as the audit read it) is only seen for a few
-frames while the bar narrows. **Authored**: the transition between (300 ms entering, 200 ms leaving, edges linear in
-progress, the bar's tabs fading by progress 0.6 and its material by 0.85, the close button growing from 0.25), because the
-morph spans two or three frames in that recording. A 60 fps take would turn it into a measured motion.
+The open row has two layouts. With the keyboard up it is the field and the close button. With the keyboard away (dragged
+down) the selected tab also stays, as a circle before the field, and tapping it closes search. The bar reads the keyboard
+from `WindowInsets.ime`, so on Android the window has to receive insets (`adjustResize` with edge-to-edge); between the
+two layouts it follows the keyboard's own travel. Desktop and web report no software keyboard, so they show the circle.
+In the circle the tab is drawn with `selected = false`, in the label ink as iOS's, and whole: the library cannot take
+the icon out of your tab's content.
+
+Provenance. **Measured** on two iPhone takes at 60 Hz, dark and light (F-searchmode, 1170 px wide, 3 px per dp): field,
+close button and circle 48 dp; 8 dp between field and close button with the keyboard up, 12 dp on each side of the
+field without it; the circle's place and every x value linear in the keyboard's travel; and one spring for opening and
+both closes (damping 0.82, stiffness 530: 90 % at 133 ms, settled about 270 ms). **Authored**: when the close button
+appears (judged by eye on the takes), and the path between the end states (the field's edges linear in progress, the
+bar's tabs gone by progress 0.6 and its material by 0.85).
+
+Where this differs from iOS:
+
+- iOS moves the row's outer margins with the state (21 dp at rest, 8 with the keyboard up, 28 without). The row here keeps
+  the width its host gives it, so only the sizes and gaps inside it change.
+- The close button's press (iOS grows it from 48 to at least 64 dp), the search button's press light and the accent glyph
+  on release are not reproduced.
+- iOS covers the circle with the keyboard as it rises; here the bar fades as the field takes the row.
+- The spring's 1 % overshoot is not drawn: progress stops at the end states.
+
 Compose only for now: the Skia, .NET and npm ports and the Material 3 `NavigationBar` do not have search mode.
 
 ## Historical horizontal selector
