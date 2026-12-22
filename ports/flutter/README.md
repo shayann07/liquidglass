@@ -73,6 +73,14 @@ loads, glass draws the stand-in.
 - The example (`example/`) runs the material on a Pixel 7 on Impeller's Vulkan backend, and on the
   Android 17 emulator on its OpenGL ES backend. See [the evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-2026-10-19/README.md).
 
+## Performance
+
+The glass is expensive on weak GPUs. On a budget tablet (G-Tab C30, Unisoc T606, Mali-G57, Android 14,
+1920 x 1200, Impeller on Vulkan) the example, with a full-width glass card and bar over a scrolling list,
+ran at 14-17 frames a second (raster p50 61-71 ms). The same page without the glass ran at 58.5 (raster
+p50 10.5 ms). Test on your slowest target. See
+[the measurement](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-frame-timing-2026-12-22/README.md).
+
 ## Platforms
 
 | Platform | Status |

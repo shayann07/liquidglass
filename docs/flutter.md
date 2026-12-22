@@ -77,5 +77,7 @@ backend, and on a Pixel 7 on Impeller's Vulkan backend, which most phones use. S
 
 - Rounded rectangles only. There is no lens or navigation bar yet, and no touch response.
 - The wide tone kernel is approximated (above).
-- Impeller only, checked on one phone (Pixel 7, Vulkan) and the emulator (OpenGL ES). Frame timing
-  is not measured yet.
+- Impeller only, checked on one phone (Pixel 7, Vulkan) and the emulator (OpenGL ES). On a budget
+  tablet (Unisoc T606, Mali-G57) the example scrolled at 14-17 frames a second with its two glass
+  surfaces and 58.5 without them
+  ([measurement](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-frame-timing-2026-12-22/README.md)).

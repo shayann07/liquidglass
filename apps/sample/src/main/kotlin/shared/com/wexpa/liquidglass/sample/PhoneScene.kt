@@ -2,9 +2,11 @@ package com.wexpa.liquidglass.sample
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -13,6 +15,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -135,8 +138,13 @@ fun PhoneScene(
     // A flat page under the real bar instead of the list or keypad (#203 PR A): the replay's "+flat=" reads the bar's
     // tone off the real GlassTabBar draw path over a known backdrop. Null keeps the scene as it was.
     flatPage: Color? = null,
+    // Search mode (#112): given a state, the bar and its search button are the library's search row, and tapping the
+    // button opens a text field. Null keeps the two controls below, the scene the replays and scores render.
+    searchState: GlassSearchState? = null,
 ) {
-    LiquidGlassTheme(background = flatPage ?: palette.page, renderScale = renderScale) {
+    // The search row draws its own glyphs in the theme's ink, so there the theme follows the page, not the system.
+    val dark = if (searchState != null) palette != PhonePalette.Light else isSystemInDarkTheme()
+    LiquidGlassTheme(dark = dark, background = flatPage ?: palette.page, renderScale = renderScale) {
     Box(modifier.size(PhoneGeometry.width, PhoneGeometry.height).background(flatPage ?: palette.page)) {
         Box(Modifier.fillMaxSize()) {
             when {
@@ -146,6 +154,18 @@ fun PhoneScene(
             }
         }
         val barTop = PhoneGeometry.barCentreY - PhoneGeometry.barHeight / 2
+        if (searchState != null) {
+            var query by remember { mutableStateOf("") }
+            GlassTabBar(
+                3, selected, onSelected, searchState,
+                searchField = { SearchField(query, { query = it }, palette) },
+                modifier = Modifier.offset(PhoneGeometry.barLeft, barTop)
+                    .width(PhoneGeometry.searchLeft + PhoneGeometry.barHeight - PhoneGeometry.barLeft).testTag("phone-bar"),
+                style = style,
+                gap = PhoneGeometry.searchLeft - PhoneGeometry.barLeft - PhoneGeometry.barWidth,
+            ) { index, isSelected -> PhoneTab(index, if (isSelected) palette.accent else palette.ink, if (index == 0) callsBadge else 0) }
+            return@Box
+        }
         // The bar's outline follows the search button as it is pressed and pulled away.
         val searchLink = if (search != null) rememberGlassAccessoryLink() else null
         GlassTabBar(
@@ -168,6 +188,21 @@ fun PhoneScene(
         }
     }
     }
+}
+
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit, palette: PhonePalette) {
+    val text = TextStyle(color = palette.primary, fontSize = 17.sp)
+    BasicTextField(
+        query, onQueryChange, Modifier.fillMaxWidth().testTag("phone-search-field"),
+        textStyle = text, singleLine = true, cursorBrush = SolidColor(palette.accent),
+        decorationBox = { field ->
+            Box {
+                if (query.isEmpty()) BasicText("Search", style = text.copy(color = palette.secondary))
+                field()
+            }
+        },
+    )
 }
 
 @Composable

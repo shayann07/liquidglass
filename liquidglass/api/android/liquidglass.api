@@ -692,3 +692,35 @@ public final class com/wexpa/liquidglass/LiquidGlassSupport {
 	public final fun getHasShaders ()Z
 }
 
+public final class com/wexpa/liquidglass/LiquidGlassView : android/widget/FrameLayout {
+	public static final field $stable I
+	public fun <init> (Landroid/content/Context;)V
+	public fun <init> (Landroid/content/Context;Landroid/util/AttributeSet;)V
+	public fun <init> (Landroid/content/Context;Landroid/util/AttributeSet;I)V
+	public synthetic fun <init> (Landroid/content/Context;Landroid/util/AttributeSet;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun addView (Landroid/view/View;ILandroid/view/ViewGroup$LayoutParams;)V
+	public synthetic fun generateLayoutParams (Landroid/util/AttributeSet;)Landroid/view/ViewGroup$LayoutParams;
+	public fun generateLayoutParams (Landroid/util/AttributeSet;)Landroid/widget/FrameLayout$LayoutParams;
+	public fun getAccessibilityClassName ()Ljava/lang/CharSequence;
+	public fun getBackground ()Landroid/graphics/drawable/Drawable;
+	public final fun getDark ()Ljava/lang/Boolean;
+	public fun invalidateDrawable (Landroid/graphics/drawable/Drawable;)V
+	public fun removeAllViews ()V
+	public fun removeAllViewsInLayout ()V
+	public fun removeView (Landroid/view/View;)V
+	public fun removeViewAt (I)V
+	public fun removeViewInLayout (Landroid/view/View;)V
+	public fun removeViews (II)V
+	public fun removeViewsInLayout (II)V
+	public fun setBackgroundColor (I)V
+	public fun setBackgroundDrawable (Landroid/graphics/drawable/Drawable;)V
+	public final fun setDark (Ljava/lang/Boolean;)V
+}
+
+public final class com/wexpa/liquidglass/LiquidGlassViews {
+	public static final fun glassBackground (Landroid/view/View;)V
+	public static final fun glassBackground (Landroid/view/View;Lcom/wexpa/liquidglass/Glass;)V
+	public static final fun glassBackground (Landroid/view/View;Lcom/wexpa/liquidglass/Glass;F)V
+	public static synthetic fun glassBackground$default (Landroid/view/View;Lcom/wexpa/liquidglass/Glass;FILjava/lang/Object;)V
+}
+

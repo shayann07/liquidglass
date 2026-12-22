@@ -23,6 +23,25 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.performTouchInput
+import kotlin.math.abs
+import androidx.compose.ui.test.onAllNodesWithTag
+import kotlinx.coroutines.runBlocking
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.mutableStateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -48,12 +67,12 @@ class GlassTabBarSearchModeTest {
 
     @Test fun openMatchesTheMeasuredEndState() {
         val r = glassSearchRects(rowWidth, 62f, 8f, 1f)
-        // Measured: field 9.8 .. 325.6 dp (315.8 wide, 47.7 tall), close 334.8 .. 381.9 (47.1), 9.2 dp apart.
-        assertEquals(315.8f, r.fieldWidth, 1f)
-        assertEquals(47.7f, r.fieldHeight, 1e-3f)
-        assertEquals(47.1f, r.closeDiameter, 1e-3f)
+        // Measured (F-searchmode): field and close button 48 dp, 8 dp apart; the field takes the rest of the row.
+        assertEquals(rowWidth - 56f, r.fieldWidth, 1e-3f)
+        assertEquals(48f, r.fieldHeight, 1e-3f)
+        assertEquals(48f, r.closeDiameter, 1e-3f)
         assertEquals(0f, r.barMaterial, 1e-6f)
-        assertEquals(9.2f, (r.closeCentreX - r.closeDiameter / 2f) - r.fieldRight, 1e-3f)
+        assertEquals(8f, (r.closeCentreX - r.closeDiameter / 2f) - r.fieldRight, 1e-3f)
         assertEquals(rowWidth, r.closeCentreX + r.closeDiameter / 2f, 1e-3f)
         assertEquals(31f, r.centreY, 1e-3f)
     }
@@ -71,9 +90,12 @@ class GlassTabBarSearchModeTest {
         }
     }
 
-    @Test fun leavingIsAboutAThirdShorterThanEntering() {
-        val ratio = GlassSearchMotion.CollapseMillis.toFloat() / GlassSearchMotion.ExpandMillis
-        assertEquals(0.67f, ratio, 0.05f)
+    /** F-searchmode: opening and closing are one spring, 90 % of the way at 133 ms and within 1 % at about 270 ms. */
+    @Test fun openingAndClosingFollowTheMeasuredSpring() {
+        val spring = androidx.compose.animation.core.FloatSpringSpec(GlassSearchMotion.DampingRatio, GlassSearchMotion.Stiffness)
+        fun at(ms: Int) = spring.getValueFromNanos(ms * 1_000_000L, 0f, 1f, 0f)
+        assertEquals(0.9f, at(133), 0.02f)
+        for (ms in 270..600 step 10) assertEquals(1f, at(ms), 0.015f, "at $ms ms")
     }
 
     private fun androidx.compose.ui.test.ComposeUiTest.scene(state: GlassSearchState, motion: Boolean = true,
@@ -155,5 +177,223 @@ class GlassTabBarSearchModeTest {
         state.expand()
         mainClock.advanceTimeBy(32)
         assertEquals(1f, state.fraction, 1e-6f)
+    }
+
+    /**
+     * The press on the search button outlives the tap that opens search: the glass stays interactive while the release
+     * settles. Read off the drawn pixels: the glass's height in the column of its right end cap, over its laid-out height.
+     */
+    @Test fun thePressOnTheSearchButtonSettlesThroughTheTap() = runComposeUiTest(testTimeout = 6.minutes) {
+        val state = GlassSearchState()
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassSearchKeyboard provides 1f) {
+                LiquidGlassTheme(dark = true, background = Color(0xFF00FF00), renderScale = .25f) {
+                    Box(Modifier.size(400.dp, 160.dp).background(Color(0xFF00FF00)).testTag("scene")) {
+                        GlassTabBar(3, 1, {}, state, {}, Modifier.offset(14.dp, 49.dp).width(372.dp),
+                            style = GlassTabBarStyle.Calm().copy(height = 62.dp), motionEnabled = true) { _, _ -> }
+                    }
+                }
+            }
+        }
+        mainClock.autoAdvance = false
+        step(64)
+        fun scale(): Float {
+            val r = glassSearchRects(372f, 62f, 8f, state.fraction)
+            val x = (14f + r.fieldRight - r.fieldHeight / 2f).toInt()
+            val map = onNodeWithTag("scene").captureToImage().toPixelMap()
+            // Any pixel that is not the pure green ground, the rim and the lit body included.
+            val rows = (0 until map.height).count { val c = map[x, it]; c.red + (1f - c.green) + c.blue > .12f }
+            return rows / r.fieldHeight
+        }
+        val rest = scale()
+        onNodeWithContentDescription("Search").performTouchInput { down(center) }
+        repeat(20) { mainClock.advanceTimeBy(16, ignoreFrameDuration = true) }
+        val held = scale()
+        assertTrue(held > rest + .12f, "held $held over rest $rest")
+        onNodeWithContentDescription("Search").performTouchInput { up() }
+        val trace = mutableListOf(held)
+        repeat(24) { mainClock.advanceTimeBy(16, ignoreFrameDuration = true); trace += scale() }
+        assertTrue(state.expanded)
+        println("SEARCHPRESS rest $rest trace " + trace.joinToString { "%.3f".format(it) })
+        // A snap drops the whole press in one frame; a release spring spreads it over several.
+        val press = held - rest
+        trace.zipWithNext().forEachIndexed { i, (a, b) -> assertTrue(abs(b - a) < press * .6f, "snap at frame $i: $a -> $b of $press") }
+    }
+
+    /** The collapsed circle carries the selected tab in its middle, for the first, a middle and the last tab. */
+    @Test fun theSelectedTabSitsInTheMiddleOfTheCollapsingBar() = runComposeUiTest(testTimeout = 6.minutes) {
+        val state = GlassSearchState()
+        var selected by mutableIntStateOf(0)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassSearchKeyboard provides 1f) {
+                LiquidGlassTheme(dark = true, background = Color(0xFF202020), renderScale = .25f) {
+                    Box(Modifier.size(400.dp, 160.dp)) {
+                        GlassTabBar(3, selected, {}, state, {}, Modifier.offset(14.dp, 49.dp).width(372.dp),
+                            style = GlassTabBarStyle.Calm().copy(height = 62.dp), motionEnabled = true) { index, _ ->
+                            Box(Modifier.size(23.dp).testTag("ink$index"))
+                        }
+                    }
+                }
+            }
+        }
+        mainClock.autoAdvance = false
+        step(64)
+        // Held part-way, with the bar already a circle and its material not yet gone.
+        runBlocking { state.progress.snapTo(.62f) }
+        step(100)
+        val barWidth = glassSearchRects(372f, 62f, 8f, .62f).barWidth
+        assertEquals(62f, barWidth, 1e-3f)
+        for (tab in 0..2) {
+            selected = tab
+            step(1000)
+            val ink = onAllNodesWithTag("ink$tab", useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
+            assertEquals(14f + barWidth / 2f, ink.center.x, 1f, "tab $tab")
+            assertEquals(23f, ink.width, 1f, "tab $tab keeps its size")
+        }
+    }
+
+    /** The collapsed circle is the selected tab's own node, its name and role, and activating it goes back. */
+    @Test fun theCollapsedCircleIsAnnouncedAsTheSelectedTab() = runComposeUiTest(testTimeout = 6.minutes) {
+        val state = GlassSearchState()
+        var calls = 0
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassSearchKeyboard provides 1f) {
+                LiquidGlassTheme(dark = true, background = Color(0xFF202020), renderScale = .25f) {
+                    Box(Modifier.size(400.dp, 160.dp)) {
+                        GlassTabBar(3, 2, { calls++ }, state, {}, Modifier.offset(14.dp, 49.dp).width(372.dp),
+                            style = GlassTabBarStyle.Calm().copy(height = 62.dp), motionEnabled = true) { index, _ ->
+                            Box(Modifier.size(23.dp).semantics { contentDescription = "Tab $index" })
+                        }
+                    }
+                }
+            }
+        }
+        mainClock.autoAdvance = false
+        step(64)
+        onAllNodes(isSelectable()).assertCountEquals(3)
+        runBlocking { state.progress.snapTo(.62f) }
+        step(100)
+        onAllNodes(isSelectable()).assertCountEquals(1)
+        onNodeWithContentDescription("Tab 2").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).assertIsSelected()
+        onNodeWithContentDescription("Tab 0").assertDoesNotExist()
+        // The close button has not come out yet, so nothing is announced as closing search but the circle itself.
+        onAllNodesWithContentDescription("Close search").assertCountEquals(0)
+        onNodeWithContentDescription("Tab 2").performClick()
+        step(100)
+        assertEquals(0, calls)
+        assertFalse(state.expanded)
+    }
+
+    /** Closing search takes focus off the field at once, so the keyboard does not linger while the field shrinks. */
+    @Test fun closingClearsTheFieldsFocus() = runComposeUiTest(testTimeout = 6.minutes) {
+        val state = GlassSearchState()
+        var focused = false
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                LiquidGlassTheme(dark = true, background = Color(0xFF202020), renderScale = .25f) {
+                    Box(Modifier.size(400.dp, 160.dp)) {
+                        GlassTabBar(3, 1, {}, state, {
+                            Box(Modifier.size(100.dp, 20.dp).onFocusChanged { focused = it.isFocused }.focusable())
+                        }, Modifier.offset(14.dp, 49.dp).width(372.dp),
+                            style = GlassTabBarStyle.Calm().copy(height = 62.dp), motionEnabled = true) { _, _ -> }
+                    }
+                }
+            }
+        }
+        mainClock.autoAdvance = false
+        step(64)
+        state.expand()
+        step(400)
+        assertTrue(focused, "the field takes focus on opening")
+        state.collapse()
+        mainClock.advanceTimeBy(32, ignoreFrameDuration = true)
+        mainClock.advanceTimeBy(16, ignoreFrameDuration = true)
+        assertTrue(state.fraction > 0.1f, "the field is still on screen at ${state.fraction}")
+        assertFalse(focused)
+    }
+
+    @Test fun withTheKeyboardAwayTheCircleStaysBeforeTheField() {
+        val docked = glassSearchRects(rowWidth, 62f, 8f, 1f, docked = 1f)
+        assertEquals(48f, docked.circleDiameter, 1e-3f)
+        assertEquals(48f + 12f, docked.fieldLeft, 1e-3f)
+        assertEquals(rowWidth - 48f - 12f, docked.fieldRight, 1e-3f)
+        assertEquals(48f, docked.closeDiameter, 1e-3f)
+        assertEquals(0f, docked.barMaterial, 1e-6f)
+        val up = glassSearchRects(rowWidth, 62f, 8f, 1f)
+        assertEquals(0f, up.circleDiameter, 1e-6f)
+        assertEquals(0f, up.fieldLeft, 1e-3f)
+        // At rest the two layouts are the same bar and button.
+        val rest = glassSearchRects(rowWidth, 62f, 8f, 0f, docked = 1f)
+        assertEquals(1f, rest.barMaterial, 1e-6f)
+        assertEquals(0f, rest.circleDiameter, 1e-6f)
+        assertEquals(rowWidth - 62f, rest.fieldLeft, 1e-3f)
+    }
+
+    @Test fun dockingIsMonotoneAlongTheTransitionAndBetweenTheLayouts() {
+        var last = glassSearchRects(rowWidth, 62f, 8f, 0f, 1f)
+        for (i in 1..100) {
+            val r = glassSearchRects(rowWidth, 62f, 8f, i / 100f, 1f)
+            assertTrue(r.fieldWidth >= last.fieldWidth - 1e-4f, "field width at $i")
+            assertTrue(r.barMaterial <= last.barMaterial + 1e-6f, "bar material at $i")
+            if (last.circleDiameter > 0f) assertTrue(r.circleDiameter in 47.99f..last.circleDiameter + 1e-4f, "circle at $i")
+            assertTrue(r.fieldLeft >= r.circleDiameter - 1e-4f, "field clear of the circle at $i")
+            last = r
+        }
+        last = glassSearchRects(rowWidth, 62f, 8f, 1f, 0f)
+        for (i in 1..100) {
+            val r = glassSearchRects(rowWidth, 62f, 8f, 1f, i / 100f)
+            assertTrue(r.circleDiameter >= last.circleDiameter, "circle grows at $i")
+            assertTrue(r.fieldLeft >= last.fieldLeft, "field makes room at $i")
+            // The gap before the close button widens from 8 to 12 dp.
+            assertTrue(r.fieldRight <= last.fieldRight + 1e-4f, "field end at $i")
+            last = r
+        }
+    }
+
+    @Test fun theLayoutFollowsTheKeyboardsTravel() {
+        assertEquals(0f, glassSearchDocked(hasSoftKeyboard = true, imeHeight = 0, fullHeight = 0), "still arriving")
+        assertEquals(0f, glassSearchDocked(hasSoftKeyboard = true, imeHeight = 800, fullHeight = 800), "up")
+        assertEquals(0.25f, glassSearchDocked(hasSoftKeyboard = true, imeHeight = 600, fullHeight = 800), "a quarter down")
+        assertEquals(1f, glassSearchDocked(hasSoftKeyboard = true, imeHeight = 0, fullHeight = 800), "gone")
+        assertEquals(1f, glassSearchDocked(hasSoftKeyboard = false, imeHeight = 0, fullHeight = 0), "desktop")
+    }
+
+    @Test fun droppingTheKeyboardBringsTheCircleInAndItClosesSearch() = runComposeUiTest(testTimeout = 8.minutes) {
+        val state = GlassSearchState()
+        var keyboard by mutableStateOf(1f)
+        var calls = 0
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassSearchKeyboard provides keyboard) {
+                LiquidGlassTheme(dark = true, background = Color(0xFF202020), renderScale = .25f) {
+                    Box(Modifier.size(400.dp, 160.dp)) {
+                        GlassTabBar(3, 1, { calls++ }, state, { Box(Modifier.size(100.dp, 20.dp).testTag("field")) },
+                            Modifier.offset(14.dp, 49.dp).width(372.dp), style = GlassTabBarStyle.Calm().copy(height = 62.dp),
+                            motionEnabled = true) { index, _ ->
+                            Box(Modifier.size(23.dp).semantics { contentDescription = "Tab $index" })
+                        }
+                    }
+                }
+            }
+        }
+        mainClock.autoAdvance = false
+        step(64)
+        state.expand()
+        step(400)
+        onNodeWithContentDescription("Tab 1").assertDoesNotExist()
+        fun fieldLeft() = onNodeWithTag("field", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+        val up = fieldLeft()
+        val trace = mutableListOf(up)
+        for (share in listOf(.75f, .5f, .25f, 0f)) { keyboard = share; step(50); trace += fieldLeft() }
+        trace.zipWithNext().forEach { (a, b) -> assertTrue(b >= a - .5f, "field moved back: $trace") }
+        assertEquals(48f + 12f, fieldLeft() - up, 1.5f)
+        assertEquals((48f + 12f) / 2f, trace[2] - up, 1.5f, "half-way down the keyboard is half-way across: $trace")
+        val circle = onNodeWithContentDescription("Tab 1").assertIsSelected().fetchSemanticsNode().boundsInRoot
+        assertEquals(48f, circle.width, 1f)
+        assertEquals(14f, circle.left, 1f)
+        onNodeWithContentDescription("Tab 1").performClick()
+        step(400)
+        assertFalse(state.expanded)
+        assertEquals(0, calls)
+        onNodeWithContentDescription("Search").assertExists()
     }
 }

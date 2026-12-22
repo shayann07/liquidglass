@@ -1685,9 +1685,12 @@ private fun ItemCell(
     semanticSelected: Int,
     allScale: Float = 1f,
 ) {
+    // Search mode (#112) collapsing the bar: see LocalGlassTabBarCollapsed.
+    val collapsed = if (onClick != null) LocalGlassTabBarCollapsed.current else null
     Box(
         modifier = sizing
             .fillMaxHeight()
+            .then(if (collapsed != null && index != semanticSelected) Modifier.clearAndSetSemantics {} else Modifier)
             .then(
                 if (onClick != null) {
                     val interactions = remember { MutableInteractionSource() }
@@ -1719,7 +1722,7 @@ private fun ItemCell(
                             interactionSource = interactions,
                             indication = null,
                             role = Role.Tab,
-                        ) { onClick(index) }
+                        ) { if (collapsed != null) collapsed() else onClick(index) }
                 } else {
                     Modifier
                 },

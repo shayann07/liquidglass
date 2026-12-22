@@ -964,6 +964,64 @@ expect object LiquidGlassSupport {
 Check it if you want to change the *design* below Android 13 rather than just the colour. If you
 only need the colour, set `GlassStyle.fallbackSurface` and ignore this.
 
+### `LiquidGlassView` / `View.glassBackground` (Android)
+
+Glass for a screen built from Views. `LiquidGlassView` is a `FrameLayout`: put the content the glass
+should refract inside it, and mark the children that are glass. Android only.
+
+```xml
+<com.wexpa.liquidglass.LiquidGlassView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    app:liquidGlassAppearance="system">
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/list"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:id="@+id/bar"
+        android:layout_width="wrap_content"
+        android:layout_height="64dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="32dp"
+        app:layout_liquidGlass="regular" />
+</com.wexpa.liquidglass.LiquidGlassView>
+```
+
+```kotlin
+findViewById<View>(R.id.card).glassBackground(Glass.Clear, cornerRadiusDp = 24f)   // from code
+findViewById<View>(R.id.card).glassBackground(null)                                // take it away
+```
+
+| XML attribute | On | Meaning |
+| :-- | :-- | :-- |
+| `app:liquidGlassAppearance` | `LiquidGlassView` | `system` (default), `light` or `dark`. In code: `dark`, a `Boolean?`. |
+| `app:layout_liquidGlass` | a direct child | `regular`, `clear`, `toolbar`, `tabBar`, or `none`. |
+| `app:layout_liquidGlassCornerRadius` | a direct child | The corner radius; a capsule when absent. |
+| `app:layout_liquidGlassInteractive` | a direct child | `true` for a glass that answers a press. Off by default. |
+
+`View.glassBackground(glass: Glass? = Glass.Regular, cornerRadiusDp: Float = -1f)` does the same from
+code, before or after the view is added; a negative radius is a capsule, and `null` or `Glass.Identity`
+removes the glass. From Java it is `LiquidGlassViews.glassBackground(view, glass, radius)`.
+
+What to know:
+
+- **The glass sees only what is inside the view.** Its other children and its background are refracted;
+  nothing outside it is. A background set on the view (`android:background`) is drawn below the children.
+- **Children are laid out as in a `FrameLayout`:** `layout_gravity`, margins, `match_parent`,
+  `wrap_content` and fixed sizes. They keep their ids, clicks, focus and accessibility.
+- **Children are hosted, not direct children.** They live inside the view's own Compose content, so
+  `getChildAt` and `getChildCount` do not report them; use `findViewById` or keep the reference.
+  `addView`, `removeView` and `removeAllViews` work as usual.
+- **A glass child draws on top of its glass.** Give it no opaque background of its own.
+- **The host is a `ComponentActivity`** (`AppCompatActivity` is one) or a Fragment, as for any `ComposeView`.
+- **Glass is drawn above the children that are not glass**, whatever their order, and below Android 13 it
+  is the tinted stand-in, as everywhere in the library.
+
 ---
 
 ## Sample

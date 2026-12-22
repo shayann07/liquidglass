@@ -42,12 +42,16 @@
             android:exported="true" />
         <activity
             android:name=".PhoneActivity"
-            android:exported="true" />
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ColourTransferActivity"
             android:exported="true" />
         <activity
             android:name=".ScrollEdgeActivity"
+            android:exported="true" />
+        <activity
+            android:name=".XmlInteropActivity"
             android:exported="true" />
     </application>
 

@@ -32,5 +32,29 @@ Or keep your Material 3 code and change the imports, `androidx.compose.material3
 - **Below Android 13:** a tinted fallback with rim lighting, no refraction.
 - **Desktop and web:** the same shader on Skia. [Try it in your browser](../demo.md).
 
+## Screens built from Views (XML)
+
+A screen that is not Compose can still have glass. Wrap what the glass should refract in a
+`LiquidGlassView` and mark the children that are glass:
+
+```xml
+<com.wexpa.liquidglass.LiquidGlassView
+    android:layout_width="match_parent" android:layout_height="match_parent">
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:layout_width="match_parent" android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:layout_width="wrap_content" android:layout_height="64dp"
+        android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="32dp"
+        app:layout_liquidGlass="regular" />
+</com.wexpa.liquidglass.LiquidGlassView>
+```
+
+From code it is `view.glassBackground(Glass.Clear, cornerRadiusDp = 24f)`. The children stay ordinary
+Views with their own clicks and ids. The attributes and the limits are in the
+[API reference](../api-reference.md#liquidglassview-viewglassbackground-android); the sample's
+`XmlInteropActivity` is a working screen.
+
 Next: [Getting started](../getting-started.md) · [Material 3, in glass](../material3.md) ·
 [The tab bar](../tab-bar.md) · [Limitations](../limitations.md)
