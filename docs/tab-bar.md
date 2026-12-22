@@ -109,10 +109,12 @@ Six notes from a check on a phone, each compared with the iOS recordings and cha
   26 October; it was 0.3) and its map has no seam, so the bar's edge bends into the rim as a crescent instead of
   showing as a second capsule. The rim splits colour in proportion to the shift and carries a thin spectral
   line, both growing with motion ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/fringe-refraction-2026-10-26/README.md)).
-- **The lens's outline.** A formed held lens is a squircle, not a capsule: `GlassPoseSpec.heldSquircle`
-  (.7 in Calm since 26 October) blends it toward a superellipse with n = 3 (`squircleExponent`), the shape
-  iOS's lens fits, so its top runs flatter and its shoulders squarer. It grows with the formation, so the
-  resting selector stays a capsule ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/lens-squircle-2026-10-26/README.md)).
+- **The lens's outline.** A formed held lens is a capsule (since 24 November; `GlassPoseSpec.heldSquircle` is 0 in
+  Calm). From 26 October to then it was blended .7 toward a superellipse with n = 3, scored on the crown width of one
+  hold frame where iOS's lens is simply wider
+  ([that evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/lens-squircle-2026-10-26/README.md));
+  read all round on eleven frames, still and dragged, a capsule fits iOS's outline within 0.7-1.4 px rms and the
+  superellipse stood 6 px outside it at the corners.
 - **The search button.** It follows a held swipe at 0.2 of the finger's travel (was 0.35).
 - **The lens at the search end.** A held lens there joins the button through a neck
   (`GlassTabBarAccessory.lensFusion`), as iOS's does, instead of stopping short of it.
@@ -130,6 +132,33 @@ Six notes from a check on a phone, each compared with the iOS recordings and cha
 *Our renders only, desktop GPU replay at 3x, branch `claude/residuals-2`. Top: a tap from Keypad to
 Contacts, before (left) and after (right). Middle: the dark held lens at the search end, before (left)
 and with its 0.3 band and neck (right). Bottom: the light held lens at the search end without and with its neck.*
+
+## Taps, the bar's ends and the search button (22 December)
+
+What the Calm selector does since the 1.1.0 selector pass, each scored against the owner's iOS 27 recordings
+([evidence and numbers](https://github.com/shayann07/liquidglass/blob/main/review/atlas/selector-2026-12-22/README.md)):
+
+- **A tap.** The selector leaves as the dark pill, turns into a clear bubble about half-way along its trip and is the
+  pill again on landing. In flight the bubble is its bar's height (1.013 of it, measured 1.008-1.018) and stands up
+  late in the trip, later on a one-tab trip. The band inside its rim is black with single edge lines; the red and green
+  rim copies belong to a lens a hold has grown.
+- **A hold that follows a tap** takes the travelling selector over without a jump and grows it to the held lens.
+- **At the bar's ends.** A held lens dragged past an end tab goes on with the finger until its end is 0.20 bar heights
+  past the bar's, then narrows and rises against that wall. A tap that lands on an end tab stays inside the bar on bars
+  of two to five tabs (0.6 px over at most).
+- **Over the search button.** With the held lens on the tab beside a linked search button the bar and the button read
+  as one body with a waist under the lens.
+- **The pressed bar leans toward the finger**: its content shifts by 0.018 of the finger's offset from the bar's
+  middle, 0.030 toward a linked search button (iOS: -5.6 px at the first tab's end, +9.2 px at the last).
+
+None of this adds public API; the constants are internal to `GlassPoseSpec` and the tab bar.
+
+![A two-tab tap, the held lens at both ends, light appearance](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/selector-2026-12-22/selector.png)
+
+*Our renders only, desktop GPU replay at 3x, the 1.1.0 candidate. Not a device capture.*
+
+Known differences: on one clip iOS's bubble and held lens sit 4.5-7.5 px low (probably leaning to the finger's height,
+which Calm does not follow), and iOS smears the content at the bubble's ends more strongly.
 
 ## A clearer bar
 
@@ -314,6 +343,33 @@ grows into it (10.7 dp at that end), as iOS 27's does, instead of stopping short
 through its lens, which ours cannot refract yet.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/lens-over-search-2026-11-01/README.md).
 
+## Search mode: the button becomes a field
+
+`GlassTabBar` has an overload that takes a `GlassSearchState` and a `searchField` slot (#112). The row is the whole
+control: the bar, the gap and a search button at rest; tap the button and it widens to the left into your field while a
+round close button grows out of where it was and the bar gives way. The close button, Escape or `state.collapse()`
+reverses it from wherever the transition is, and the selected tab is untouched.
+
+```kotlin
+val search = rememberGlassSearchState()
+GlassTabBar(3, selected, { selected = it }, search,
+    searchField = { BasicTextField(query, { query = it }) },
+    modifier = Modifier.width(372.dp),
+) { index, isSelected -> Tab(index, isSelected) }
+```
+
+It is on by default for a bar given a `searchState`; a bar without one is unchanged. The field takes focus when search
+has opened; the keyboard is the system's, and keeping the row above it is the host's, like any bottom bar. Reduce Motion
+swaps the two states with no travel.
+
+Provenance. **Measured** (one recording, `ios_27_liquid_ui_sample_ref.MP4` at 40.5 s, 29 fps, 720 px wide, tone-mapped
+display colours): the open state is a field 47.7 dp tall and a close button 47.1 dp across, 9.2 dp apart, centred where the bar
+was, with no collapsed circle: the circle holding the selected tab's icon (as the audit read it) is only seen for a few
+frames while the bar narrows. **Authored**: the transition between (300 ms entering, 200 ms leaving, edges linear in
+progress, the bar's tabs fading by progress 0.6 and its material by 0.85, the close button growing from 0.25), because the
+morph spans two or three frames in that recording. A 60 fps take would turn it into a measured motion.
+Compose only for now: the Skia, .NET and npm ports and the Material 3 `NavigationBar` do not have search mode.
+
 ## Historical horizontal selector
 
 `V3()` and `Calm()` use the pose controller by default. The following older two-disk controller
@@ -441,8 +497,8 @@ deformation trails the movement.
 `GlassTabBarStyle.Ios27` is `Dark` with iOS 27's rim, measured on iOS 27's 44 pt navigation buttons
 ([the record](research/ios27-measurements-raw.md)):
 
-- a dark contour outside the outline (`outerContour` 0.61), strongest at the unlit sides and zero
-  at the lit poles;
+- a dark contour outside the outline (`outerContour` 0.61, a 2.5 px band since 1.1.0), strongest at
+  the unlit sides and zero at the lit poles;
 - the bar's lit edge scaled to iOS 27's peak (0.256 against `Dark`'s 0.213) and half-depth
   (2.37 px against 1.8);
 - no dispersion.

@@ -9,14 +9,14 @@ namespace LiquidGlass.Skia;
 /// map (the lens before 1.1.0). <c>Shadow</c> false skips the contact shadow;
 /// <c>Density</c> is px per dp (the preset's dp terms scale); <c>LightX</c>/<c>LightY</c> point toward the light (y up is negative).</summary>
 public sealed record GlassLensOptions(bool Lighting = true, bool Shadow = true, float Density = 1,
-    float LightX = -.35f, float LightY = -.94f);
+    float LightX = 0f, float LightY = -1f);
 
 /// <summary>A surface's options. <c>LightX</c>/<c>LightY</c> point toward the light (y up is negative):
-/// the default is Compose's <c>GlassLight.Default</c>, as <c>Glass.Regular</c> binds it; (0, -1) is
-/// iOS 27's measured overhead light.</summary>
+/// the default is Compose's <c>GlassLight.Default</c>, as <c>Glass.Regular</c> binds it: straight overhead (0, -1), as
+/// every measured resting iOS 27 rim is lit.</summary>
 public sealed record GlassSurfaceOptions(bool Dark = false, float TintAmount = 50, float Density = 1,
     float Materialize = 1, float ReducedTransparency = 0, float IncreasedContrast = 0,
-    float LightX = -.35f, float LightY = -.94f);
+    float LightX = 0f, float LightY = -1f);
 
 /// <summary>Draw multiple glass surfaces over one borrowed opaque sRGB image on an SKCanvas.
 /// Coordinates are device pixels. The host owns input, layout, semantics and frame scheduling.</summary>
@@ -229,9 +229,10 @@ public sealed class GlassPainter : IDisposable
     /// any touch <paramref name="touch"/>, <see cref="CalmNavigation.Touch"/>).
     /// Device px; <c>options.Density</c> is px per dp, <c>options.TintAmount</c> is not used. <paramref name="clear"/>
     /// draws GlassTabBarStyle.CalmClear's clearer bar. <paramref name="fuse"/> (<see cref="AccessoryFuse.Compute"/>,
-    /// device px) draws the neck to a free button beside the bar.</summary>
+    /// device px) draws the neck to a free button beside the bar. <paramref name="rimPulse"/>
+    /// (<see cref="CalmNavigation.RimPulse"/>, #111) pulses the bar's rim highlight after a tap that commits to another tab.</summary>
     public void DrawCalmBar(SKCanvas canvas, SKRect bar, float formation = 0, GlassSurfaceOptions? options = null, float touch = 0,
-        bool clear = false, float[]? fuse = null)
+        bool clear = false, float[]? fuse = null, float rimPulse = 0)
     {
         Ready(canvas, bar);
         options ??= new(Dark: true);
@@ -246,7 +247,7 @@ public sealed class GlassPainter : IDisposable
             ? MathF.Ceiling(Math.Max(2, Math.Max(Math.Abs(fuse![0]) + fuse[2] - bar.Width / 2, Math.Abs(fuse[1]) + fuse[3] - bar.Height / 2)) + fuse[5] / 4 + 2)
             : 2;
         var v = ClearUniforms(material, bar.Width, bar.Height, pad, 1);
-        Apply(v, CalmSelectorMaterial.Bar(options.Dark, formation, touch, clear), options);
+        Apply(v, CalmSelectorMaterial.Bar(options.Dark, formation, touch, clear, rimPulse), options);
         Set(v, "uRadii", Enumerable.Repeat(bar.Height / 2, 4).ToArray()); Set(v, "uRefractBand", .6f * bar.Height / 2);
         Set(v, "uFormation", 0); Set(v, "uScale", Math.Clamp((Math.Min(bar.Width, bar.Height) / options.Density - 56) / 264, 0, 1));
         if (fusing) { Set(v, "uFuse", fuse![0], fuse[1], fuse[2], fuse[3]); Set(v, "uFuseShape", fuse[4], fuse[5]); }
@@ -268,9 +269,9 @@ public sealed class GlassPainter : IDisposable
         DrawSelector(canvas, bar, pose, formation, transit, heldTravel, false, options, through, fuse, shadow);
 
     /// <summary>As the overload without it; <paramref name="formedTap"/> is <see cref="CalmSelectorController.TapFormed"/>
-    /// (#70).</summary>
+    /// (#70); <paramref name="hold"/> is <see cref="CalmSelectorController.Hold"/> (#103).</summary>
     public void DrawSelector(SKCanvas canvas, SKRect bar, CalmSelectorPose pose, float formation, float transit, float heldTravel,
-        bool formedTap, GlassSurfaceOptions? options = null, SKImage? through = null, float[]? fuse = null, bool shadow = true)
+        bool formedTap, GlassSurfaceOptions? options = null, SKImage? through = null, float[]? fuse = null, bool shadow = true, CalmHold? hold = null)
     {
         Ready(canvas, bar);
         if (!float.IsFinite(formation) || !float.IsFinite(transit) || !float.IsFinite(heldTravel))
@@ -291,7 +292,7 @@ public sealed class GlassPainter : IDisposable
         var pad = fusing
             ? MathF.Ceiling(Math.Max(2, Math.Max(Math.Abs(fuse![0]) + fuse[2] - node.Width / 2, Math.Abs(fuse[1]) + fuse[3] - node.Height / 2)) + fuse[5] / 4 + 2)
             : 2;
-        var calm = CalmSelectorMaterial.Selector(options.Dark, formation, transit, heldTravel, formedTap);
+        var calm = CalmSelectorMaterial.Selector(options.Dark, formation, transit, heldTravel, formedTap, hold);
         var v = ClearUniforms(material, node.Width, node.Height, pad, 1);
         Apply(v, calm, options);
         Set(v, "uFormation", calm.Formation);
@@ -334,9 +335,9 @@ public sealed class GlassPainter : IDisposable
         DrawSelectorInk(canvas, bar, pose, ink, formation, transit, heldTravel, false, options);
 
     /// <summary>As the overload without it; <paramref name="formedTap"/> is <see cref="CalmSelectorController.TapFormed"/>
-    /// (#70).</summary>
+    /// (#70); <paramref name="hold"/> is <see cref="CalmSelectorController.Hold"/> (#103).</summary>
     public void DrawSelectorInk(SKCanvas canvas, SKRect bar, CalmSelectorPose pose, SKImage ink, float formation, float transit,
-        float heldTravel, bool formedTap, GlassSurfaceOptions? options = null)
+        float heldTravel, bool formedTap, GlassSurfaceOptions? options = null, CalmHold? hold = null)
     {
         Ready(canvas, bar); ArgumentNullException.ThrowIfNull(ink);
         if (!float.IsFinite(formation) || !float.IsFinite(transit) || !float.IsFinite(heldTravel))
@@ -347,7 +348,7 @@ public sealed class GlassPainter : IDisposable
         if (!float.IsFinite(options.Density) || options.Density <= 0) throw new ArgumentOutOfRangeException(nameof(options));
         float mx = bar.Height * .6f, my = bar.Height * .4f;
         var node = SKRect.Create(bar.Left - mx, bar.Top - my, bar.Width + 2 * mx, bar.Height + 2 * my);
-        var calm = CalmSelectorMaterial.Selector(options.Dark, formation, transit, heldTravel, formedTap);
+        var calm = CalmSelectorMaterial.Selector(options.Dark, formation, transit, heldTravel, formedTap, hold);
         var m = ClearUniforms(material, node.Width, node.Height, 2, 1);
         Apply(m, calm, options);
         Set(m, "uFormation", calm.Formation);

@@ -105,7 +105,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
      * under it, which is what makes a free-standing lens read as glass over flat or low-detail content.
      * Authored in Compose, not an iOS measurement. `lighting: false` is the bare magnification map.
      * With the preset, `density` is px per dp (the dp terms scale), `shadow: false` skips the contact shadow and
-     * `light` ([x, y], toward the light, y up negative) is Compose's GlassLight (default [-0.35, -0.94]).
+     * `light` ([x, y], toward the light, y up negative) is Compose's GlassLight (default [0, -1]).
      */
     drawLens(canvas, {x, y, width, height = width, magnification = 1.25}, options = {}) {
       checkAlive();
@@ -137,12 +137,12 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
 
     /**
      * Draw a Calm navigation bar's glass with the Compose Calm bar material (GlassTabBarStyle.Calm,
-     * its held lift following the selector's `formation`, or for any touch the navigation's `touch`;
+     * its held lift following the selector's `formation`, or for any touch the navigation's `touch`, its rim pulsing with the tap commit's `rimPulse`;
      * `clear` for GlassTabBarStyle.CalmClear's clearer bar; `fuse` from accessoryFuse, in device px,
      * for the neck to a free button beside the bar).
      * Device px; `density` is px per dp.
      */
-    drawCalmBar(canvas,{x,y,width,height},{dark=true,density=1,formation=0,touch=0,materialize=1,
+    drawCalmBar(canvas,{x,y,width,height},{dark=true,density=1,formation=0,touch=0,rimPulse=0,materialize=1,
       reducedTransparency=0,increasedContrast=0,clear=false,fuse=null}={}) {
       checkAlive();
       if(!source)throw new Error('Call setSource before drawing glass');
@@ -155,7 +155,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       const pad=fusing?Math.ceil(Math.max(2,Math.abs(fuse[0])+fuse[2]-width/2,Math.abs(fuse[1])+fuse[3]-height/2)+fuse[5]/4+2):2;
       const originX=x-pad,originY=y-pad;
       const uniforms=clearMaterialUniforms(effects,{width,height,pad,magnification:1});
-      assignMaterial(uniforms,calmMaterialUniforms(calmBarMaterial({dark,formation,touch,clear}),density));
+      assignMaterial(uniforms,calmMaterialUniforms(calmBarMaterial({dark,formation,touch,clear,rimPulse}),density));
       Object.assign(uniforms,{
         uRadii:Array(4).fill(height/2),uRefractBand:.6*height/2,uFormation:0,
         uScale:sizeFactor(width,height,density),uMaterialize:materialize,uFrost:reducedTransparency,uContrast:increasedContrast,
@@ -180,7 +180,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
      * the lens's contact shadow (light Calm's held lens casts one).
      * Labels and selected ink stay with the host.
      */
-    drawSelector(canvas,{x,y,width,height},{pose,formation=0,transit=0,heldTravel=0,formedTap=false},options={}) {
+    drawSelector(canvas,{x,y,width,height},{pose,formation=0,transit=0,heldTravel=0,formedTap=false,formedHold=false,holdReleasing=false,holdLook=formation,holdRim=formation},options={}) {
       checkAlive();
       if(!source)throw new Error('Call setSource before drawing glass');
       if(![x,y,width,height,formation,transit,heldTravel].every(Number.isFinite)||width<=0||height<=0)
@@ -196,7 +196,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       const fusing=fuse&&fuse[5]>0;
       const pad=fusing?Math.ceil(Math.max(2,Math.abs(fuse[0])+fuse[2]-nodeW/2,Math.abs(fuse[1])+fuse[3]-nodeH/2)+fuse[5]/4+2):2;
       const originX=x-mx-pad,originY=y-my-pad;
-      const {values,uFormation}=calmSelectorMaterial({dark,formation,transit,heldTravel,formedTap});
+      const {values,uFormation}=calmSelectorMaterial({dark,formation,transit,heldTravel,formedTap,formedHold,holdReleasing,holdLook,holdRim});
       const uniforms=clearMaterialUniforms(effects,{width:nodeW,height:nodeH,pad,magnification:1});
       // Pose c is bar-local; the node is centred on the bar, as the shader expects.
       const [cx,cy,bx,by]=pose.c;
@@ -250,7 +250,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
      * same body, map and band as `drawSelector`; draw it right after `drawSelector`. Every item may
      * be in the image: the lens shows each in its selected colour as it passes (as Calm does).
      */
-    drawSelectorInk(canvas,{x,y,width,height},{pose,formation=0,transit=0,heldTravel=0,formedTap=false},ink,options={}) {
+    drawSelectorInk(canvas,{x,y,width,height},{pose,formation=0,transit=0,heldTravel=0,formedTap=false,formedHold=false,holdReleasing=false,holdLook=formation,holdRim=formation},ink,options={}) {
       checkAlive();
       if(![x,y,width,height,formation,transit,heldTravel].every(Number.isFinite)||width<=0||height<=0)
         throw new RangeError('Selector ink requires a finite bar rect, formation, transit and held travel');
@@ -261,7 +261,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       if(!Number.isFinite(density)||density<=0)throw new RangeError('Selector density must be positive');
       const mx=height*.6,my=height*.4,nodeW=width+2*mx,nodeH=height+2*my,pad=2;
       const originX=x-mx-pad,originY=y-my-pad;
-      const {values,uFormation}=calmSelectorMaterial({dark,formation,transit,heldTravel,formedTap});
+      const {values,uFormation}=calmSelectorMaterial({dark,formation,transit,heldTravel,formedTap,formedHold,holdReleasing,holdLook,holdRim});
       const px=calmMaterialUniforms(values,density);
       const material=clearMaterialUniforms(effects,{width:nodeW,height:nodeH,pad,magnification:1});
       const [cx,cy,bx,by]=pose.c;

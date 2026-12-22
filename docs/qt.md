@@ -13,6 +13,11 @@ a C++ app or from Python with PySide6. iOS is not a target.
 *Our render: the PySide6 example under Xvfb on Mesa's software OpenGL in CI.
 [Evidence and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-10-20/README.md).*
 
+On Windows, select OpenGL or Vulkan before the first window is created
+(`QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL)` or `QSG_RHI_BACKEND=opengl`): on Direct3D 11, Qt Quick's
+default there, and on Direct3D 12 the shader compiler crashes on the fragment shader. The first GPU run, on Windows,
+is [recorded here](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-windows-2026-12-22/README.md).
+
 ```qml
 import LiquidGlass
 

@@ -23,7 +23,9 @@ test('scalar ports agree with the production SkSL text evaluated directly', {ski
   assert.match(sourceMap, /float soft = max\(radius \* 0\.2, 1\.0\);\n    return smoothstep\(-soft, 0\.0, min\(q\.x, q\.y\)\);/, 'cornerWeight');
   assert.match(await kotlin('normal'), /return gradRoundRect\(p, halfSize, r, power, mix\(1\.5, 1\.0, step\(0\.5, profile\)\)\);/);
   assert.match(shader, /return min\(max\(q\.x, q\.y\), 0\.0\) \+ lnNorm\(max\(q, float2\(0\.0\)\), uCornerPower\) - radius;/);
-  assert.match(shader, /shift = mix\(max\(shift, 0\.0\), shift, max\(heldFamily, capLens\)\) \* mat \* axisFade \* smoothstep\(0\.0, 1\.5, depth\);/);
+  // The outward-pull ramp is 1.5 px (sideGuard) except along a held lens's dark side step (#92 row 92.3, 2.5 px); Regular glass is never held.
+  assert.match(shader, /float sideGuard = mix\(1\.5, 2\.5, held \* step\(0\.001, uHeldEdgeRecovery\) \* nRefract\.x \* nRefract\.x\);/);
+  assert.match(shader, /shift = mix\(max\(shift, 0\.0\), shift, max\(heldFamily, capLens\)\) \* mat \* axisFade \* smoothstep\(0\.0, sideGuard, depth\);/);
   assert.match(shader, /float edge = smoothstep\(2\.0, 0\.0, depth\);/);
   assert.match(shader, /float glowReach = \(uHeldGlowReach > 0\.0\) \? mix\(max\(uBevel, 1\.0\), uHeldGlowReach, heldAmt\) : max\(uBevel, 1\.0\);/);
 });

@@ -113,7 +113,7 @@ rim lighting.
 @Immutable
 class Glass {
     fun tint(color: Color?): Glass
-    fun interactive(enabled: Boolean = true, response: GlassInteraction = GlassInteraction.Calm): Glass
+    fun interactive(enabled: Boolean = true, response: GlassInteraction = GlassInteraction.Fluid): Glass
     val isIdentity: Boolean
     fun style(dark: Boolean): GlassStyle?
     fun light(dark: Boolean): GlassLight
@@ -124,6 +124,7 @@ class Glass {
         val Identity: Glass
         val TabBar: Glass
         val Toolbar: Glass
+        val ControlCenterTile: Glass // the inactive Control Center tile with GlassInteraction.QuickAction (#113, #206)
         fun Lens(magnification: Float = 1.4f): Glass
         operator fun invoke(style: GlassStyle, dark: GlassStyle? = null, light: GlassLight = GlassLight.Default): Glass
     }
@@ -260,6 +261,27 @@ than carry along; only the near side and the fusion are drawn by the element. `G
 
 ## Components
 
+### `GlassToolbarGroup`
+
+```kotlin
+@Composable
+fun GlassToolbarGroup(
+    modifier: Modifier = Modifier,
+    glass: Glass = Glass.Toolbar,
+    minHeight: Dp = 44.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 4.dp),
+    content: @Composable RowScope.() -> Unit,
+)
+```
+
+Several toolbar actions on one glass capsule, as iOS groups a toolbar's buttons: one pill, the actions
+in a row inside it, drawn with no glass of their own. A button that stands apart is its own round
+piece of glass (`glassEffect(shape = CircleShape)`) beside the group, in a `Row`. The material is
+`Glass.Toolbar`, the Photos toolbar's measured role; the height (44 dp), the item padding (4 dp) and
+the gap to a neighbouring round button (8 dp in the Material 3 top bars; the bottom bar spaces its button with a flexible spacer) are **authored**, since no iOS
+recording measures a toolbar group's geometry as a rule. The Material 3 `BottomAppBar` and the
+actions of the top app bars are built on it.
+
 ### `GlassTabBar`
 
 ```kotlin
@@ -300,6 +322,18 @@ release. Every default is measured off an iOS 26 tab bar; see [Tab bar](tab-bar.
 | `materialize` | 0 to 1, for the bar to materialize in and out. Drive this instead of `alpha`: at 0 the bar returns the backdrop untouched, so it leaves by ceasing to bend light. |
 
 Put a shadow on `modifier` with `clip = false`; the held lens is taller than the bar.
+
+### Search mode
+
+```kotlin
+class GlassSearchState(initiallyExpanded: Boolean = false) { val expanded: Boolean; val fraction: Float; fun expand(); fun collapse() }
+@Composable fun rememberGlassSearchState(initiallyExpanded: Boolean = false): GlassSearchState
+@Composable fun GlassTabBar(itemCount: Int, selectedIndex: Int, onSelected: (Int) -> Unit, searchState: GlassSearchState,
+    searchField: @Composable () -> Unit, modifier: Modifier = Modifier, style: GlassTabBarStyle = ..., motionEnabled: Boolean = ...,
+    gap: Dp = 8.dp, searchLabel: String = "Search", closeLabel: String = "Close search", item: @Composable (Int, Boolean) -> Unit)
+```
+
+The search button expands into `searchField` and a close button (#112); see [Search mode](tab-bar.md#search-mode-the-button-becomes-a-field).
 
 ### `GlassTabBarStyle`
 
@@ -561,7 +595,13 @@ tile (a round toggle, a wide Focus pill, the media tile, a slider track) over th
 `chromaGain = 1.58`; the active tile is a near-opaque white body at 250 with `chromaGain = 0.5`. Draw it on the Control
 Center layer, `Modifier.glassEffect(Glass(GlassStyle.controlCenterTile()), RoundedCornerShape(33.5.dp))`; geometry
 measured on the same take (3x, dp): toggle 67 across (a circle), wide tile 149 x 67 (pill, radius 33.5), media tile
-149 x 149 (radius 29.6), slider track 67 x 149, 15 between tiles. Its rim and contour are authored, not measured. Evidence:
+149 x 149 (radius 29.6), slider track 67 x 149, 15 between tiles. The rim and contour are fitted by sector on the toggle: iOS lights
+the tile's top and bottom equally and its sides not at all, which is the default light (`GlassLight(0f, -1f)`, straight
+above, unless the host passes another); the pole rim then reads within 5
+levels of the measured line and the dark contour lies outside the sides (known gap: it is 6 to 31 levels too shallow). A slider is a
+track tile plus a hard-edged opaque fill: the track is `controlCenterTile()`, the fill `controlCenterTile(active = true)` over a rectangle
+clipped to the track's pill (measured fill 250 / 251 / 252 over layers 10 / 56 / 102; no thumb). `Glass.ControlCenterTile` is the inactive
+tile with its press: `GlassInteraction.QuickAction` (below, the round quick-action buttons of the lock screen and Control Center). Evidence:
 [`review/atlas/control-center-tile-2026-11-18`](https://github.com/shayann07/liquidglass/blob/main/review/atlas/control-center-tile-2026-11-18/README.md).
 
 `GlassStyle.chromaGain` is the public knob behind the tile's colour: unset (`Float.NaN`, the default) leaves the colour transfer
@@ -588,11 +628,14 @@ interior of 42, against the reference's 24 against 41. `fresnel` is the only omn
 brightening term.
 
 `outerContour` is iOS 27's version of that line, and it is a different mechanism: it lies
-entirely **outside** the outline (the outermost wholly covered pixel is untouched), about 1.5 px
-wide, and it is strongest where the rim is unlit and zero at the lit poles. Measured on iOS 27's
-44 pt buttons over white, it removes 0.61 of the backdrop at the sides in a dark appearance and
-0.31 in a light one, where about a quarter remains at the poles (`outerContourFloor`). It is drawn
-as black at that opacity, so it shows over light content and vanishes over black. It is off (0)
+entirely **outside** the outline (the outermost wholly covered pixel is untouched), a 2.5 px band
+that weighs the first three pixel centres outside 1 : 0.5 : 0 (since 1.1.0; it was 1.5 px), and it
+is strongest where the rim is unlit and closed within 20 degrees of the lit poles. Measured on iOS
+27's 44 pt buttons over white, it removes 0.61 of the backdrop at the sides in a dark appearance,
+with no pole share. In a light appearance a negative `outerContour` is a plus-darker blend of its
+magnitude, which Material 3's iOS 27 rim sets to -0.30, with a smaller pole share (0.13,
+`outerContourFloor`; it was 0.31 / 0.25 before 1.1.0). In the dark appearance it is drawn as black
+at that opacity, so it shows over light content and vanishes over black. It is off (0)
 on every core preset. `GlassMaterialDefaults` in `liquidglass-material3` turns it on with the
 measured values, with the light straight overhead (`GlassLight(0f, -1f)`, measured at 0.0
 degrees) and no dispersion. Lone elements and `GlassEffectContainer`'s merged shapes both draw
@@ -662,14 +705,16 @@ internal since 18 October).
 
 ```kotlin
 @Immutable
-data class GlassLight(val x: Float = -0.35f, val y: Float = -0.94f) {
+data class GlassLight(val x: Float = 0f, val y: Float = -1f) {
     companion object { val Default = GlassLight() }
 }
 ```
 
 Where the key light sits, as a unit vector in the panel's own space. `y` is negative upward,
-matching Compose, so the default is above and slightly to the left — the direction a highlight
-has to come from for a surface to read as convex rather than concave.
+matching Compose. The default is straight above: every resting iOS 27 rim measured (the Safari
+lab stills, the recorded tab bars, Control Center) is lit the same at its top and bottom edges and
+not at all at its sides. Before 1.1.0 the default was the authored `(-0.35, -0.94)`, above and
+slightly to the left; pass `GlassLight(-0.35f, -0.94f)` to keep that look.
 
 ### `lerpGlassStyle` / `animateGlassStyle`
 
@@ -782,9 +827,11 @@ data class GlassInteraction(
 ) {
     companion object {
         val Default = GlassInteraction()
-        val Calm: GlassInteraction // recommended control/card preset
+        val Calm: GlassInteraction // restrained preset: 2dp growth per edge, anchored body
+        val Fluid: GlassInteraction // the default of Glass.interactive(): the search button's press and pull, falling with size
         val Pullable: GlassInteraction // historical expressive response
         val ReducedMotion: GlassInteraction // no elastic geometry
+        val QuickAction: GlassInteraction // the round quick-action button's press: grows to 1.60x, lightens toward white
     }
 }
 ```
@@ -962,6 +1009,9 @@ The `GlassScene` host this section used to open with was removed on 18 October; 
 | --- | --- |
 | `GlassStyle.clearLens(magnification: Float = 1.25f)` | Finite centre magnification 1–2.5; invalid values throw. Continuous map, zero blur and dispersion by default. |
 | `GlassProfile.Lens` | Same smooth elliptical source map for material and refracted foreground; append-only enum addition. |
+| `GlassInteraction.Fluid` | Added (#196), the default of `Glass.interactive()`: `Pullable` with `GlassPullShape.Free` and glow share 0.65, the Phone search button's measured press and pull. Controls up to 80 dp answer in full; 80 to 160 dp blend toward the anchored surface response; from 160 dp the body presses 2 dp a side, does not leave its place and stretches at most 2 dp (authored). A scroll that takes the gesture returns it critically damped, and interactive glass follows the system's Reduce Motion. |
+| `GlassInteraction.QuickAction` | Added (#113 item 128, #206), additive: the press of iOS's round quick-action buttons, **measured** on the lock-screen flashlight (`IMG_6667`, 58 pt): the body grows to 1.60 times its size (1.605 measured), overshooting to 1.69 at about 0.2 s (spring damping 0.53, stiffness 300, fitted on the hold), mixes toward white by 0.51 of the way to full white (iOS: 0.502 over black, 0.525 over a 125 stripe band) in a straight 125 ms rise and drops at the lift, and returns on release through 1.0 to 0.90 (spring damping 0.49, stiffness 490, fitted on the lift of the hold and of the tap, rms 0.003 of the radius). No pull, no touch glow. Authored: other sizes (the 1.60 is a ratio from one 58 pt button), the light appearance and a moved or cancelled press. Not the default of anything. |
+| `Glass.ControlCenterTile` | Added (#113, #206), additive: `GlassStyle.controlCenterTile()` (inactive) with `GlassInteraction.QuickAction`, interactive as it stands (`.interactive(false)` for none; the active tile is `Glass(GlassStyle.controlCenterTile(active = true)).interactive(response = GlassInteraction.QuickAction)`). The press was recorded on the lock-screen flashlight, not on a Control Center circle; the two are the same control. |
 | `GlassInteraction.Calm` | Critical geometric springs; up to 3% press scale and 2dp growth per edge; gradual resisted drag with large-surface attenuation. |
 | `GlassResponse` | `Expressive` preserves historical timing; `Calm` selects slower critical press/pull springs. |
 | `GlassInteraction.response` | Timing parameter, default `Expressive`; existing positional source calls retain their meaning. |

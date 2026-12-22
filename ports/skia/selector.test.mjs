@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {CalmSelectorController, calmSelectorBar, centreOf, nearestTab, createCalmNavigation} from './selector.mjs';
+import {CalmSelectorController, calmSelectorBar, centreOf, nearestTab, createCalmNavigation, rimPulseAt, CALM_SELECTOR_SPEC} from './selector.mjs';
 
 const fixture = JSON.parse(await readFile(new URL('./fixtures/selector-calm.json', import.meta.url), 'utf8'));
 const MODES = {Rest: 'rest', TapTransit: 'tap', PressPending: 'pending', Held: 'held', Released: 'released'};
@@ -79,6 +79,50 @@ test('navigation: any touch lifts the bar (touchLift), rising in 50 ms and gone 
   assert.ok(calmBarMaterial({dark: false, touch: 1}).uLift > calmBarMaterial({dark: false}).uLift, 'light Calm lifts too (authored)');
 });
 
+test('navigation: a tap that commits to another tab pulses the bar rim (#111); holds and same-tab taps do not', () => {
+  const run = (script, {selected = 0} = {}) => {
+    const nav = createCalmNavigation({bar: bar(), selected});
+    const pulses = [];
+    for (let t = 0; t < 2; t += 1 / 240) {
+      for (const e of script) if (Math.abs(e.time - t) < 1 / 480) nav[e.type](e.x, 93, e.time);
+      nav.frame(t); pulses.push(nav.state().rimPulse);
+    }
+    return pulses;
+  };
+  // Tab 0 to tab 2: the pulse is 1 at the commit, dips below rest, and has settled before 2 s.
+  const tap = run([{type: 'down', x: 700, time: .1}, {type: 'up', x: 700, time: .16}]);
+  assert.ok(Math.max(...tap) > .995 && Math.max(...tap) <= 1, `peak ${Math.max(...tap)}`);
+  assert.ok(Math.min(...tap) < -.15 && Math.min(...tap) > -.5, `dip ${Math.min(...tap)}`);
+  assert.equal(tap[tap.length - 1], 0);
+  assert.equal(tap[Math.round(.1 * 240)], 0, 'nothing before the commit');
+  // The same tab: no pulse. A hold (past the threshold) that releases without a drag: none either.
+  assert.ok(run([{type: 'down', x: 100, time: .1}, {type: 'up', x: 100, time: .16}]).every(p => p === 0), 'same-tab tap');
+  assert.ok(run([{type: 'down', x: 700, time: .1}, {type: 'up', x: 700, time: .5}]).every(p => p === 0), 'hold released on another tab');
+  // The spring is Compose's (damping .34, stiffness 240): a first zero crossing at about 0.13 s, and decay under 1e-3 by 1.4 s.
+  assert.equal(rimPulseAt(0), 1);
+  assert.ok(rimPulseAt(.15) < 0 && rimPulseAt(.1) > 0, 'zero crossing near 0.13 s');
+  assert.equal(rimPulseAt(1.4), 0);
+  assert.equal(rimPulseAt(-1), 0);
+  // The material: +15% cubic at the peak, 0.75x below rest, nothing at 0; clear and calm bars scale only the specular.
+  const rest = calmBarMaterial({dark: true}).uSpecular;
+  assert.ok(Math.abs(calmBarMaterial({dark: true, rimPulse: 1}).uSpecular - rest * 1.15) < 1e-9);
+  assert.ok(Math.abs(calmBarMaterial({dark: true, rimPulse: .5}).uSpecular - rest * (1 + .15 * .125)) < 1e-9);
+  assert.ok(Math.abs(calmBarMaterial({dark: true, rimPulse: -.2}).uSpecular - rest * .85) < 1e-9);
+  assert.equal(calmBarMaterial({dark: true, rimPulse: 5e-4}).uSpecular, rest);
+  assert.equal(calmBarMaterial({dark: true, rimPulse: 1}).uLift, calmBarMaterial({dark: true}).uLift);
+});
+
+test('material: the pigment tail below 0.45 recovers fuller than the plain fade (#111), and is unchanged from 0.45 up', () => {
+  const alpha = transit => calmSelectorMaterial({dark: true, transit}).values.uTint[3];
+  const rest = alpha(0);
+  assert.ok(rest > 0, 'the dark lens carries tint');
+  // At transit .3 the fade is raw .3 + .45 * (u^.38 - u) * (1 - u), u = 2/3: more than .3.
+  const u = .3 / .45, fade = .3 + .45 * (u ** .38 - u) * (1 - u);
+  assert.ok(fade > .3 + .02);
+  assert.ok(Math.abs(alpha(.3) - Math.round(rest * (1 - fade) * 255) / 255) <= 1 / 255 + 1e-9, `tail at .3: ${alpha(.3)} vs ${rest * (1 - fade)}`);
+  for (const t of [.45, .6, .8, 1]) assert.ok(Math.abs(alpha(t) - Math.round(rest * (1 - Math.min(t, .95)) * 255) / 255) <= 1 / 255 + 1e-9, `plain at ${t}`);
+});
+
 test('clear bar (GlassTabBarStyle.CalmClear): the dark bar is the measured in-app toolbar material, light bar unchanged', () => {
   const calm = calmBarMaterial({dark: true}), clear = calmBarMaterial({dark: true, clear: true});
   assert.deepEqual([...clear.uTint].slice(0, 3), [0, 0, 0]);
@@ -128,12 +172,121 @@ test('reduced motion snaps to rest and never holds', () => {
   assert.equal(nav.state().formation, 0);
 });
 
+// ---- 20 November: hold growth (heldGrowthOmega), the tap end wall's bulge, and the opt-in held shape speed response
+const selectorRun = (spec, script) => {
+  const c = new CalmSelectorController({...CALM_SELECTOR_SPEC, ...spec});
+  c.attach(calmSelectorBar({width: 834, height: 186, count: 3, inset: 24, pillWidth: 285, pillInset: 12, density: 3}));
+  c.snapToRest(0);
+  return script(c);
+};
+
+test('hold growth: Calm forms a hold at 40/s and its body follows at 120/s; zero keeps the old pressure rate (#72 follow-up)', () => {
+  assert.equal(CALM_SELECTOR_SPEC.heldFormRiseOmega, 40);
+  assert.equal(CALM_SELECTOR_SPEC.heldGrowthOmega, 120);
+  const hold = spec => selectorRun(spec, c => {
+    c.pointerDown(155, 93, 0, true); c.retarget(0);
+    const at = {};
+    for (let f = 1; f <= 60; f++) { c.advanceFrameTo(f / 60); if ([10, 12, 15, 30, 60].includes(f)) at[f] = {form: c.formation, p: c.pose.p}; }
+    return at;
+  });
+  const calm = hold({}), old = hold({heldGrowthOmega: 0, heldFormRiseOmega: 26});
+  assert.ok(calm[10].p > old[10].p * 5 && calm[12].p > old[12].p * 3, `grows with the formation: ${calm[10].p} ${old[10].p}`);
+  assert.ok(calm[10].form > old[10].form && calm[15].form > old[15].form, 'forms faster');
+  assert.ok(calm[12].p > .2 && old[12].p < .06, `lens proud of the bar by 200 ms: ${calm[12].p} vs ${old[12].p}`);
+  // Once formed (past .98) the rate falls back to pressureOmega: the full hold height is unchanged.
+  assert.ok(Math.abs(calm[60].p - old[60].p) < 5e-3 && Math.abs(calm[60].p - hold({heldGrowthOmega: 0})[60].p) < 5e-3, 'same height at rest');
+});
+
+test('tap end wall bulge (#70 row 70.2): .20 swells the wall-compressed body; zero keeps the constant-area wall', () => {
+  assert.equal(CALM_SELECTOR_SPEC.tapEndWallBulge, .20);
+  assert.equal(CALM_SELECTOR_SPEC.tapEndWallReach, .068);
+  assert.equal(CALM_SELECTOR_SPEC.tapEndWallKnee, .015);
+  const tap = spec => selectorRun(spec, c => {
+    c.advanceFrameTo(.1); c.pointerDown(679, 93, .1, true); c.retarget(2); c.pointerUp(2);
+    const frames = [];
+    for (let f = 1; f < 100; f++) { const time = .1 + f / 240; c.advanceFrameTo(time); frames.push({engaged: c.tapWallEngaged, p: c.pose.p, dx: c.pose.dx}); }
+    return frames;
+  });
+  // Scored on the travel law the bulge was fitted with (tapDistanceLaw off), where a far tap presses 18 px into
+  // the wall. Under Calm's trip-length law the body arrives slowly and the wall takes 2.3 px at most (asserted
+  // below), so the bulge has almost nothing to swell there.
+  const calm = tap({tapDistanceLaw: false}), flat = tap({tapDistanceLaw: false, tapEndWallBulge: 0});
+  const engaged = calm.map((f, i) => i).filter(i => calm[i].engaged);
+  assert.ok(engaged.length > 20, 'the wall engages on a far tap to the last tab');
+  assert.ok(Math.max(...engaged.map(i => calm[i].p - flat[i].p)) > .01, 'the compressed body is fuller with the bulge');
+  assert.ok(calm.every((f, i) => f.engaged || (Math.abs(f.p - flat[i].p) < 1e-9 || engaged.some(j => j < i))), 'nothing differs before the wall engages');
+  const own = tap({}), ownFlat = tap({tapEndWallBulge: 0});
+  assert.ok(Math.max(...own.map((f, i) => Math.abs(f.p - ownFlat[i].p))) < .005, "Calm's own tap barely meets the wall");
+});
+
+test('held shape gate: Calm gates strain and squeeze by speed, a slow drag barely reshapes the lens, travel is untouched', () => {
+  assert.equal(CALM_SELECTOR_SPEC.heldShapeReferenceSpeed, 2);
+  assert.equal(CALM_SELECTOR_SPEC.heldShapeSpeedPower, 4);
+  const drag = spec => selectorRun(spec, c => {
+    c.pointerDown(155, 93, 0, true); c.retarget(0);
+    let x = 155;
+    for (let f = 1; f <= 144; f++) { const time = f / 120; if (time > .3) { x += 1; c.pointerMove(x, 93, time); } c.advanceFrameTo(time); }
+    return {u: c.pose.u, p: c.pose.p, travel: c.travel.value, drive: c.strainDrive.value};
+  });
+  const ungated = drag({heldShapeReferenceSpeed: 0}), gated = drag({});
+  assert.ok(ungated.travel > 1e-3 && ungated.drive > 1e-3, 'the ungated slow drag strains the lens');
+  assert.ok(gated.drive < ungated.drive / 10, 'the gate leaves a slow drag almost unstrained');
+  assert.ok(gated.p > ungated.p, 'and almost unsqueezed');
+  assert.equal(gated.travel, ungated.travel, 'travel keeps the ungated speed term');
+  const open = drag({heldShapeReferenceSpeed: 1e-3});
+  assert.ok(Math.abs(open.drive - ungated.drive) < 1e-6 && Math.abs(open.p - ungated.p) < 1e-6, 'a gate far below the drag speed is no gate');
+  assert.ok(drag({heldShapeReferenceSpeed: 2, heldShapeSpeedPower: 2}).drive > gated.drive, 'a lower exponent opens the gate sooner');
+});
+
 // ---- material: the Compose Calm selector's own uniforms (GlassSelectorPortMaterialTest)
 import {calmSelectorMaterial, calmBarMaterial} from './selector-material.mjs';
 import {createGlassPainter} from './painter.mjs';
 import CanvasKitInit from 'canvaskit-wasm';
 
 const material = JSON.parse(await readFile(new URL('./fixtures/selector-material.json', import.meta.url), 'utf8'));
+
+// ---- #103: a released hold keeps its lens identity and drains on separate rim and fill curves
+// (GlassPhoneLandingSequenceTest.aStillReleaseLosesItsGlassAsQuicklyAsIos27; same bounds).
+test('held-lens release: formation, rim and fill fall on their own curves (#103)', () => {
+  const b = bar(), c = new CalmSelectorController();
+  c.attach(b); c.snapToRest(0);
+  c.pointerDown(centreOf(b, 0), b.height / 2, 0, true);
+  for (let t = 1 / 60; t <= .6 + 1e-9; t += 1 / 60) c.advanceFrameTo(t);
+  assert.ok(c.isHeld && c.formation > .99 && c.holdFormed && !c.holdReleasing);
+  c.pointerUp(0);
+  c.advanceFrameTo(.625);
+  assert.ok(c.formation > .72 && c.formation < .84, `formation 25 ms after the lift: ${c.formation}`);
+  assert.ok(c.holdRim > .46 && c.holdRim < .60, `rim weight 25 ms after the lift: ${c.holdRim}`);
+  assert.ok(c.holdFormed && c.holdReleasing && c.holdLook > c.formation, 'the lens keeps its identity, its fill drains slower');
+  c.advanceFrameTo(.665);
+  assert.ok(c.formation > .26 && c.formation < .38, `formation 65 ms after the lift: ${c.formation}`);
+  assert.ok(c.holdRim < .12, `rim still active 65 ms after the lift: ${c.holdRim}`);
+  c.advanceFrameTo(.71);
+  assert.ok(c.formation < .12 && c.holdRim < .02, `110 ms after the lift: ${c.formation} ${c.holdRim}`);
+  c.advanceFrameTo(.77);
+  assert.ok(c.formation < .02, `170 ms after the lift: ${c.formation}`);
+  assert.ok(!c.isIdle, 'still settling its fill: the frame loop must not sleep');
+  for (let t = .77 + 1 / 60; t < 1.2; t += 1 / 60) c.advanceFrameTo(t);
+  assert.ok(!c.holdFormed && !c.holdReleasing && c.holdLook === 0 && c.holdRim === 0 && c.isIdle, 'settles and sleeps');
+});
+
+test('material: a hold-formed lens keeps its outline tone and sheds its rim on holdRim (#103)', () => {
+  const rest = calmSelectorMaterial({dark: true, formation: .4}).values;
+  const held = calmSelectorMaterial({dark: true, formation: .4, formedHold: true, holdReleasing: true, holdLook: .7, holdRim: .5}).values;
+  const lens = calmSelectorMaterial({dark: true, formation: 1}).values;
+  assert.equal(held.uHeldEdgeTone, lens.uHeldEdgeTone, 'dark Calm lens outline tone is the 92/255 of the formed lens');
+  assert.ok(Math.abs(lens.uHeldEdgeTone - 92 / 255) < 1e-6);
+  assert.ok(held.uHeldEdgeTone > rest.uHeldEdgeTone, 'identity kept through release');
+  const full = calmSelectorMaterial({dark: true, formation: 1, formedHold: true}).values;
+  assert.ok(Math.abs(held.uAberration - full.uAberration * .5) < 1e-6, 'dispersion scales by holdRim');
+  assert.ok(Math.abs(held.uInkSplit - full.uInkSplit * .5) < 1e-6, 'ink split scales with it');
+  // Held, not releasing: no rim scaling and the blended outline tone.
+  const holding = calmSelectorMaterial({dark: true, formation: .4, formedHold: true, holdLook: .4}).values;
+  assert.equal(holding.uAberration, full.uAberration);
+  assert.equal(holding.uHeldEdgeTone, rest.uHeldEdgeTone);
+  // The fill follows holdLook once it is larger than the formation.
+  assert.ok(held.uLift !== rest.uLift || held.uTint.join() !== rest.uTint.join(), 'pigment follows holdLook');
+});
 
 test('material: every Kotlin-computed selector material is reproduced', () => {
   let worst = 0;

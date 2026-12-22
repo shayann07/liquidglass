@@ -64,8 +64,10 @@ Content = new Grid { Children = { new ScrollView { Content = rows }, bar } };
 `RenderTargetBitmap`) once it is drawn and whenever its size changes; call `RefreshAsync()` after its
 content changes. Glass follows it while it scrolls. It is a snapshot, so content animating on its own
 shows its state at the last capture. `GlassSurface` takes `Radius`, `Dark`, `TintAmount`, `Light`,
-`Materialize`, `ReducedTransparency` and `IncreasedContrast`. Verified on a Pixel 7; the Windows
-target builds and packs in CI but has not been run. The
+`Materialize`, `ReducedTransparency` and `IncreasedContrast`. Verified on a Pixel 7, and on Windows 11 since
+22 December ([first run](https://github.com/shayann07/liquidglass/blob/main/review/atlas/maui-windows-2026-12-22/README.md):
+the demo's card and bar refract the rows under them and follow the page; one machine, a still capture at three
+scroll positions). The
 [package README](https://github.com/shayann07/liquidglass/blob/main/ports/dotnet/README.md#net-maui-glass-over-your-own-maui-views)
 has the details.
 

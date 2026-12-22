@@ -46,7 +46,7 @@ In C++, `engine.addImportPath(...)` the same way.
 | `radius` | 20 | corner radius, logical pixels |
 | `dark` | false | the dark material |
 | `tintAmount` | 50 | 0 to 100 |
-| `light` | `Qt.point(-0.35, -0.94)` | toward the light; `Qt.point(0, -1)` is iOS 27's measured overhead light |
+| `light` | `Qt.point(0, -1)` | toward the light; straight overhead, as every measured resting iOS 27 rim is lit |
 | `tint` | null | `[r, g, b, a]` in sRGB 0..1 replacing the tint |
 | `materialize`, `reducedTransparency`, `increasedContrast` | 1, 0, 0 | 0 to 1 |
 | `followsMovement` | false | re-map onto the backdrop every frame, for glass that moves inside an animated parent |
@@ -66,6 +66,20 @@ done
 
 (`qsb` from a C++ Qt install takes the same arguments.) The compiled `.qsb` files for the current
 shaders are in CI's `qt-proof` artifact.
+
+### Windows: use OpenGL or Vulkan
+
+On Windows Qt Quick draws with Direct3D 11 unless told otherwise, and Microsoft's shader compiler (`fxc`)
+crashes with a stack overflow on the fragment shader as `qsb` translates it to HLSL, at run time and when
+precompiling with `qsb -c` alike; Direct3D 12 fails the same way. OpenGL and Vulkan run the same `.qsb`.
+Select one before the first window is created:
+
+```cpp
+QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);   // or QSGRendererInterface::Vulkan
+```
+
+or set `QSG_RHI_BACKEND=opengl` (or `vulkan`) in the environment. The PySide example does this on Windows.
+First run on a GPU: [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-windows-2026-12-22/README.md).
 
 ## How it works
 

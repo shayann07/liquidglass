@@ -37,7 +37,7 @@ export function createNavigationDriver({bounds, view, count, selected = 0, inset
 // The bar's glass and selector material for a state: `dark` and the accessibility preferences carry over.
 function navMaterial(material, selector, ratio) {
   const m = material;
-  return {dark: m.dark ?? true, density: (m.density ?? 1) * ratio, formation: selector.formation, touch: selector.touch ?? 0,
+  return {dark: m.dark ?? true, density: (m.density ?? 1) * ratio, formation: selector.formation, touch: selector.touch ?? 0, rimPulse: selector.rimPulse ?? 0,
     materialize: m.materialize ?? 1, reducedTransparency: m.reducedTransparency ?? 0, increasedContrast: m.increasedContrast ?? 0,
     clear: m.clear ?? false};
 }
@@ -86,7 +86,8 @@ export function drawNavigation(kit, painter, canvas, {bounds, pixelRatio = 1, so
     d: [p.d[0] * r, p.d[1] * r, p.d[2], p.d[3] * r]};
   // As in Compose, the lens looks through the bar: the page with the bar's glass over it.
   const through = barThrough(kit, painter, canvas, source, feedback, deviceBounds, {ratio, bar});
-  const state = {pose, formation: s.formation, transit: s.transitAppearance, heldTravel: s.heldTravel, formedTap: s.tapFormed};
+  const state = {pose, formation: s.formation, transit: s.transitAppearance, heldTravel: s.heldTravel, formedTap: s.tapFormed,
+    formedHold: s.holdFormed, holdReleasing: s.holdReleasing, holdLook: s.holdLook, holdRim: s.holdRim};
   try {
     painter.drawSelector(canvas, deviceBounds, state, {...bar, through});
     if (ink) painter.drawSelectorInk(canvas, deviceBounds, state, ink, bar);
