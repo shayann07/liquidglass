@@ -51,7 +51,7 @@ class GlassFluidEvidenceTest {
     )
 
     private fun frames(response: GlassInteraction, label: String) {
-        for (spec in specs) runComposeUiTest(testTimeout = 4.minutes) {
+        for (spec in specs) runComposeUiTest(testTimeout = 8.minutes) {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(1f)) {
                     LiquidGlassTheme(dark = true) {

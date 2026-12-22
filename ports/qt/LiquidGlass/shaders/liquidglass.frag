@@ -925,14 +925,21 @@ vec4 glassMain(vec2 coord) {
         }
     }
     if (fuseKeep <= 0.0) return vec4(0.0);
+    // The outline's gradient over one pixel, taken once for the two places that read it: the contour drawn wholly
+    // outside the shape, and the edge of light fused chrome (#239). Direct3D's compiler inlines sdShape at every
+    // call and runs out of stack past nine of them (the Unity check and Qt Quick on Direct3D both crashed with
+    // thirteen), so the two share these four.
+    float lightFused = (uSpecular < 0.001 && uFuseShape.y != 0.0 && uBodyKind < 0.5 && uShapeKind < 0.5) ? 1.0 : 0.0;
+    vec2 outline1 = vec2(0.0);
+    if ((coverage <= 0.0 && outerBand > 0.0) || lightFused > 0.5) {
+        outline1 = vec2(sdShape(p + vec2(1.0, 0.0), halfSize) - sdShape(p - vec2(1.0, 0.0), halfSize),
+            sdShape(p + vec2(0.0, 1.0), halfSize) - sdShape(p - vec2(0.0, 1.0), halfSize));
+    }
     if (coverage <= 0.0) {
         if (outerBand <= 0.0) return vec4(0.0);
         // Wholly outside: only the contour. Black at its opacity darkens what is behind it; the light appearance
         // plus-darkens the backdrop instead, so this pixel is the backdrop minus a fixed amount, opaque.
-        float oe = 1.0;
-        vec2 og = vec2(sdShape(p + vec2(oe, 0.0), halfSize) - sdShape(p - vec2(oe, 0.0), halfSize),
-            sdShape(p + vec2(0.0, oe), halfSize) - sdShape(p - vec2(0.0, oe), halfSize));
-        vec2 on = og / max(length(og), 1e-5);
+        vec2 on = outline1 / max(length(outline1), 1e-5);
         float s = outerContourAlpha(on, outerBand);
         if (uOuterContour.x < 0.0) return vec4(max(backdropAt(coord) - vec3(float(s)), vec3(0.0)), 1.0) * float(fuseKeep);
         return vec4(0.0, 0.0, 0.0, float(s * fuseKeep));
@@ -1584,13 +1591,11 @@ vec4 glassMain(vec2 coord) {
     // On the held lens the step belongs to the sides only; the lit line owns the top and bottom.
     vec2 edgeN = n;
     float edgeFade = axisFade;
-    if (rimDark > 0.0 && uSpecular < 0.001 && uFuseShape.y != 0.0 && uBodyKind < 0.5 && uShapeKind < 0.5) {
-        // Light fused chrome (#239): evaluate the 1 px true-outline normal so the resting bar end beside a nearby
-        // accessory and the concave smin neck saddle arches keep a symmetric separating contour across the saddle.
-        vec2 eg = vec2(sdShape(p + vec2(1.0, 0.0), halfSize) - sdShape(p - vec2(1.0, 0.0), halfSize),
-            sdShape(p + vec2(0.0, 1.0), halfSize) - sdShape(p - vec2(0.0, 1.0), halfSize));
-        float egLen = length(eg);
-        edgeN = eg / max(egLen, 1e-5);
+    if (rimDark > 0.0 && lightFused > 0.5) {
+        // Light fused chrome (#239): the 1 px true-outline normal (outline1 above), so the resting bar end beside a
+        // nearby accessory and the concave smin neck saddle arches keep a symmetric separating contour across the saddle.
+        float egLen = length(outline1);
+        edgeN = outline1 / max(egLen, 1e-5);
         edgeFade = smoothstep(0.12, 0.35, egLen * 0.5);
     }
     float sideKeep = mix(1.0 - abs(facing), 0.68 * edgeN.x * edgeN.x, step(0.5, uHeldEdgeTone));

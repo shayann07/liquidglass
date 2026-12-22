@@ -7,14 +7,13 @@ The QML module is ports/qt/LiquidGlass; its shaders must be compiled to .qsb fir
 Linux: see ports/qt/README.md). --grab is the offscreen check CI runs under Xvfb: it fails if a shader
 did not compile, or if the glass does not change the pixels under it the way glass does.
 """
-import os
 import sys
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QTimer, QUrl
 from PySide6.QtGui import QGuiApplication, QImage
 from PySide6.QtQml import QQmlApplicationEngine
-from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
+from PySide6.QtQuick import QQuickWindow
 import shiboken6
 
 HERE = Path(__file__).resolve().parent
@@ -46,11 +45,6 @@ def mean_difference(a: QImage, b: QImage, x: int, y: int, w: int, h: int) -> flo
 def main() -> int:
     grab = sys.argv.index("--grab") if "--grab" in sys.argv else -1
     out = Path(sys.argv[grab + 1]) if grab >= 0 else None
-    # On Windows Qt Quick defaults to Direct3D 11, whose shader compiler (fxc) crashes on the material's fragment
-    # shader as qsb translates it to HLSL (stack overflow, also on Direct3D 12; first GPU run, 22 December 2026).
-    # OpenGL and Vulkan run it, so the example asks for OpenGL unless QSG_RHI_BACKEND says otherwise.
-    if sys.platform == "win32" and "QSG_RHI_BACKEND" not in os.environ:
-        QQuickWindow.setGraphicsApi(QSGRendererInterface.GraphicsApi.OpenGL)
     app = QGuiApplication(sys.argv)
     engine = QQmlApplicationEngine()
     engine.addImportPath(str(MODULES))

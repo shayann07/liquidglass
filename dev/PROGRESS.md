@@ -5,6 +5,11 @@
 - Changed: tap bubble height 1.074 -> 1.013 of the bar (measured 1.008-1.018), late rise, no held-lens rim copies and a quarter of the colour
   split on a bubble not yet proud; `tapEndWallBulge` back to the fitted .20; sample keypad glyph no longer cut at its sides.
 - Checked on the JS mirror: taps to the end tab stay inside the bar on 2-5 tabs (0.6 px over at most).
+- CI on the first push failed three ways with one cause: the checkpoint's material shader called the shape field 13 times a pixel (9 in
+  1.0.0). Direct3D's compiler overflowed its stack (Unity check, Qt Quick on Direct3D) and the CPU rasteriser passed three harness limits.
+  Back to nine calls with the same pixels. What remains is about 1.23x 1.0.0's cost on the rasteriser (`MaterialShowcaseRenderTest.light`
+  alone on a quiet machine: 297 s on main, 367 s here), so three harness limits were raised (showcase 6 -> 12 min a case and its job
+  40 -> 60 min, press flash 3 -> 6 min, fluid evidence 4 -> 8 min). No assertion changed. GPU cost not measured.
 - Failed or left: the vertical lean (not implemented, owner decision); the fast-drag position error is the replay's (finger derived from iOS's
   lens), not changed. Desktop GPU replay only; no device capture.
 ## 19 November 2026 - #196 interactive glass presses like the search button (Claude, p3/114)

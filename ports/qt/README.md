@@ -67,19 +67,12 @@ done
 (`qsb` from a C++ Qt install takes the same arguments.) The compiled `.qsb` files for the current
 shaders are in CI's `qt-proof` artifact.
 
-### Windows: use OpenGL or Vulkan
+### Windows
 
-On Windows Qt Quick draws with Direct3D 11 unless told otherwise, and Microsoft's shader compiler (`fxc`)
-crashes with a stack overflow on the fragment shader as `qsb` translates it to HLSL, at run time and when
-precompiling with `qsb -c` alike; Direct3D 12 fails the same way. OpenGL and Vulkan run the same `.qsb`.
-Select one before the first window is created:
-
-```cpp
-QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);   // or QSGRendererInterface::Vulkan
-```
-
-or set `QSG_RHI_BACKEND=opengl` (or `vulkan`) in the environment. The PySide example does this on Windows.
-First run on a GPU: [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-windows-2026-12-22/README.md).
+Run on a GPU on Windows 11 with Qt 6.12: Direct3D 11 (Qt Quick's default there), Direct3D 12, OpenGL and Vulkan all
+pass the example's checks ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-windows-2026-12-22/README.md)).
+Direct3D's compiler inlines every function call, so the material shader keeps its calls to the outline function to
+nine; a change that adds more must be tried on Direct3D (the Unity check in CI compiles the same HLSL with `fxc`).
 
 ## How it works
 

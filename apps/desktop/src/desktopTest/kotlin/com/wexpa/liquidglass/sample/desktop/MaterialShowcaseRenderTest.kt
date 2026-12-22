@@ -22,6 +22,10 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * The shared Material 3 showcase (the screen the Android sample, the desktop app and the web demo run),
  * rendered at a phone's size for the README and the docs: 390 x 844 dp at density 3.
+ *
+ * The limit is the harness's, not a score: the CPU rasteriser pays for the whole material program on
+ * every glass pixel. Measured alone on a quiet machine on 22 Dec 2026, `light` took 297 s at 1.0.0's
+ * material and 367 s at 1.1.0's, so the 6 minute limit it had no longer holds it.
  */
 @OptIn(ExperimentalTestApi::class)
 class MaterialShowcaseRenderTest {
@@ -30,7 +34,7 @@ class MaterialShowcaseRenderTest {
     private fun shoot(
         name: String, dark: Boolean, scroll: androidx.compose.ui.unit.Dp = 0.dp,
         width: Int = 390, height: Int = 844, density: Float = 3f,
-    ) = runDesktopComposeUiTest((width * density).toInt(), (height * density).toInt(), testTimeout = 6.minutes) {
+    ) = runDesktopComposeUiTest((width * density).toInt(), (height * density).toInt(), testTimeout = 12.minutes) {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(density)) {
                 Box(Modifier.size(width.dp, height.dp).testTag("app")) { MaterialShowcase(onSwitchScreen = {}, startDark = dark, startScroll = scroll) }
