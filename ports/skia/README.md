@@ -146,7 +146,7 @@ The motion is a line-by-line port of the Compose pose controller (`selector.mjs`
 trajectories the Kotlin controller exports (`fixtures/selector-calm.json`: taps, a held throw into
 the wall, held reversals, a stationary hold; 0.05 px). The navigation layer draws its bar in the
 Compose Calm bar material (`painter.drawCalmBar`; it lifts for any touch as dark Calm's does, from
-the navigation state's `touch`) and the selector through the production shader's
+the navigation state's `touch`, and its rim pulsing after a tap that commits to another tab, from `rimPulse`: +15% of the specular at the peak, 0.75x below rest) and the selector through the production shader's
 pose body in the Compose Calm selector material (`painter.drawSelector`, `calmSelectorMaterial`:
 the production pill, lens and bar styles exported by the Kotlin tests and blended by the same rules,
 checked against 96 Kotlin-computed uniform sets). Like Compose, the lens looks through the bar:
@@ -182,9 +182,9 @@ drawNavigation(CanvasKit, painter, canvas, { bounds: bar.bounds, pixelRatio: 2, 
 `bakeNavigation(bar, events, {step = 1/240, duration})` runs the scene's own navigation (the same driver, `createCalmNavigation`
 and the bar's press feedback) one step at a time and stores every step; the selection a gesture commits is applied as the
 host's `onSelect` + `select` would. `track.sample(t)` is exact at a step and, between steps, interpolates linearly (the pose's
-inverse is recomputed from the interpolated matrix; `held`, `tapFormed`, `selected` and `active` keep the earlier step's value);
+inverse is recomputed from the interpolated matrix; `held`, `tapFormed`, `holdFormed`, `holdReleasing`, `selected` and `active` keep the earlier step's value);
 before 0 and after the last step it clamps. `track.toJSON()` is plain data and `navigationTrack(json)` rebuilds it, so a worker
-or another process can share one baked track. `drawNavigation(kit, painter, canvas, {bounds, pixelRatio, source}, sample,
+or another process can share one baked track (tracks saved at version 1, before the hold terms, or version 2, before the tap-commit rim pulse, still load and play as they did). `drawNavigation(kit, painter, canvas, {bounds, pixelRatio, source}, sample,
 {material, ink})` is the scene's own bar, selector and ink drawing with no clock: `scene.draw` calls it, and `{selector:
 layer.selector, feedback: layer.feedback}` of a live layer draws the same way. The scene itself gets no second drawing method.
 
@@ -201,6 +201,13 @@ Feed it `down(t)`, `move(t, dx, dy)` (total travel since down) and `up(t)` in se
 button with `sample(t)`: scale by `pressScale`, stretch by `along` / `across` about `angle` (degrees),
 offset by `tx` / `ty`, and lift the material by `lift`. Its trajectories match Compose's frame by frame
 (`fixtures/free-button.json`, exported by the Kotlin tests). The bar's outline does not follow it here.
+
+The free button is also the default interactive response, `GlassInteraction.Fluid`, which falls with size
+(authored): give it `width`, `height` and `radius` (px; `size` alone is a round button). A control of 80 dp or less on its
+long side is the search button above; from 160 dp it presses 2 dp a side, never leaves its place and stretches at most
+2 dp; between the two it blends. `cancel(t)` is for a scroll that takes the gesture: everything returns critically
+damped with no ring and no landing squash. `fixtures/free-button-sizes.json` holds a 100 dp circle, a 120 x 48 dp pill
+and a 200 x 150 dp card, with a cancelled press each.
 
 ## Draw a lens without managing uniforms
 
@@ -254,7 +261,7 @@ glass over flat or low-detail content (the bare lens, with nothing to mark where
 glass.drawLens(canvas, { x: 80, y: 100, width: 180, magnification: 1.4 });                      // the preset
 glass.drawLens(canvas, { x: 80, y: 100, width: 180, magnification: 1.4 }, { lighting: false }); // the bare map
 // options: lighting (true), shadow (true: the contact shadow), density (1: px per dp, scales the dp terms),
-// light ([-0.35, -0.94]: toward the light, y up negative)
+// light ([0, -1]: toward the light, y up negative)
 const lens = scene.addLens({ x: 80, y: 100, width: 180 }, { lighting: false }); // logical px; the scene applies pixelRatio
 lens.setMaterial({ shadow: false });
 ```
@@ -291,7 +298,7 @@ Options are `dark` (default false), `tintAmount` (0–100, default 50), `density
 `materialize`, `reducedTransparency` and `increasedContrast` (each 0–1; defaults 1, 0, 0), and
 `tint` ([r, g, b, a], sRGB 0–1; default none): Compose's `Glass.tint(color)`, which replaces the tint
 colour and opacity (quantized to 8 bits, as Compose's Color is) and keeps the dark lift. `light`
-([x, y], toward the light, y up negative) defaults to Compose's `GlassLight.Default` (-0.35, -0.94),
+([x, y], toward the light, y up negative) defaults to Compose's `GlassLight.Default` (0, -1),
 as `Glass.Regular` binds it; [0, -1] is iOS 27's measured overhead light. The
 `<liquid-glass>` web component's canvas engine uses it ([ports/npm](../npm/README.md)).
 Geometry remains in device pixels; density scales the material's dp constants. Feed accessibility

@@ -3,10 +3,12 @@ import type {CalmSelectorPose, CalmSelectorState} from './selector.mjs';
 export type {CalmSelectorPose, CalmSelectorState, CalmSelectorBar, CalmNavigation} from './selector.mjs';
 export {CalmSelectorController, calmSelectorBar, centreOf, nearestTab, createCalmNavigation} from './selector.mjs';
 /** The Compose Calm selector material as shader uniforms (lengths in dp) and its band blend. */
-export function calmSelectorMaterial(state?: {dark?: boolean; formation?: number; transit?: number; heldTravel?: number; formedTap?: boolean}):
+export function calmSelectorMaterial(state?: {dark?: boolean; formation?: number; transit?: number; heldTravel?: number; formedTap?: boolean;
+    /** Compose's holdFormed / holdReleasing / holdLook / holdRim (#103), from CalmSelectorState. */
+    formedHold?: boolean; holdReleasing?: boolean; holdLook?: number; holdRim?: number}):
   {values: Readonly<Record<string, number | readonly number[]>>; uFormation: number};
 /** The Compose Calm bar material (lengths in dp), its held lift following `formation` (or `touch`, for any touch). */
-export function calmBarMaterial(state?: {dark?: boolean; formation?: number; touch?: number; clear?: boolean}): Readonly<Record<string, number | readonly number[]>>;
+export function calmBarMaterial(state?: {dark?: boolean; formation?: number; touch?: number; clear?: boolean; rimPulse?: number}): Readonly<Record<string, number | readonly number[]>>;
 export interface CalmSelectorDrawOptions {
   dark?: boolean; density?: number; materialize?: number; reducedTransparency?: number; increasedContrast?: number;
   /** The source-sized backdrop with the bar's glass drawn over it: the lens looks through the bar. */
@@ -33,7 +35,7 @@ export interface GlassLensMaterial {
   shadow?: boolean;
   /** Device px per dp, scaling the preset's dp terms (bevel, refraction depth). Default 1; a scene multiplies it by its pixelRatio. */
   density?: number;
-  /** With `lighting`: toward the light, y up negative. Default Compose's GlassLight.Default [-0.35, -0.94]. */
+  /** With `lighting`: toward the light, y up negative. Default Compose's GlassLight.Default [0, -1]. */
   light?: readonly [number, number];
 }
 export interface GlassMaterial {
@@ -44,8 +46,8 @@ export interface GlassMaterial {
   /** Surfaces only: Compose's `Glass.tint(color)`. Replaces the tint colour and opacity ([r, g, b, a],
    * sRGB 0..1, quantized to 8 bits as Compose's Color is); the dark appearance keeps its lift. */
   tint?: readonly [number, number, number, number] | null;
-  /** Toward the light, y up negative. Default Compose's GlassLight.Default [-0.35, -0.94]; [0, -1]
-   * is iOS 27's measured overhead light. */
+  /** Toward the light, y up negative. Default Compose's GlassLight.Default [0, -1], straight overhead, as every measured
+   * resting iOS 27 rim is lit. */
   light?: readonly [number, number];
 }
 export interface GlassFeedback {
@@ -76,10 +78,14 @@ export interface FreeButtonOptions {
   pullFollow?: number; pullElongation?: number; pullWidthRatio?: number; pullLimit?: number; pullLiftShare?: number;
   /** Release damping along x (Compose `GlassInteraction.pullReleaseDampingX`), 0.3; y keeps 0.45. */
   pullReleaseDampingX?: number;
+  /** A control that is not a square button, px (default `size`); `radius` defaults to half the short side. Compose's
+   * `GlassInteraction.Fluid` falls with size: 80 dp or less is the search button, 160 dp and more presses 2 dp a side
+   * and never leaves its place. Authored by size. */
+  width?: number; height?: number; radius?: number;
 }
 export interface FreeButtonTransform {
-  /** Press scale (both axes), then a stretch along and across `angle` (degrees), then the offset. */
-  pressScale: number; along: number; across: number; angle: number; tx: number; ty: number;
+  /** Press scale (x; `pressScaleY` is y), then a stretch along and across `angle` (degrees), then the offset. */
+  pressScale: number; pressScaleY: number; along: number; across: number; angle: number; tx: number; ty: number;
   /** The press glow and the material lift it gives (fraction of white). */
   glow: number; lift: number; pullX: number;
 }
@@ -88,7 +94,10 @@ export interface FreeButton {
   down(time: number): void;
   move(time: number, dx: number, dy: number): void;
   up(time: number): void;
+  /** A scroll took the gesture: everything returns critically damped, with no ring and no landing squash. */
+  cancel(time: number): void;
   sample(time: number): FreeButtonTransform;
+
 }
 export function createFreeButton(options: FreeButtonOptions): FreeButton;
 
@@ -99,16 +108,20 @@ export interface GlassPainter {
   drawLens(canvas: Canvas, bounds: GlassLensBounds, options?: GlassLensMaterial): void;
   drawSurface(canvas: Canvas, bounds: GlassSurfaceBounds, material?: GlassMaterial): void;
   /** A Calm navigation bar's glass in the Compose Calm bar material (device px). */
-  drawCalmBar(canvas: Canvas, bar: GlassRect, options?: Omit<CalmSelectorDrawOptions, 'through'> & {formation?: number; touch?: number; clear?: boolean;
+  drawCalmBar(canvas: Canvas, bar: GlassRect, options?: Omit<CalmSelectorDrawOptions, 'through'> & {formation?: number; touch?: number; rimPulse?: number; clear?: boolean;
     /** accessoryFuse's six numbers, device px: the neck to a free button beside the bar. */
     fuse?: readonly number[] | null}): void;
   /** A navigation selector's pose body over the bar rect (device px), in the Compose Calm selector material. */
   drawSelector(canvas: Canvas, bar: GlassRect,
-    selector: {pose: CalmSelectorPose; formation?: number; transit?: number; heldTravel?: number; formedTap?: boolean}, options?: CalmSelectorDrawOptions): void;
+    selector: {pose: CalmSelectorPose; formation?: number; transit?: number; heldTravel?: number; formedTap?: boolean;
+    /** Compose's holdFormed / holdReleasing / holdLook / holdRim (#103), from CalmSelectorState. */
+    formedHold?: boolean; holdReleasing?: boolean; holdLook?: number; holdRim?: number}, options?: CalmSelectorDrawOptions): void;
   /** The selected ink inside the selector (Compose's content pass): `ink` is the bar's items in their
    * selected appearance, transparent ground, device px, origin at the bar's top-left. */
   drawSelectorInk(canvas: Canvas, bar: GlassRect,
-    selector: {pose: CalmSelectorPose; formation?: number; transit?: number; heldTravel?: number; formedTap?: boolean}, ink: Image,
+    selector: {pose: CalmSelectorPose; formation?: number; transit?: number; heldTravel?: number; formedTap?: boolean;
+    /** Compose's holdFormed / holdReleasing / holdLook / holdRim (#103), from CalmSelectorState. */
+    formedHold?: boolean; holdReleasing?: boolean; holdLook?: number; holdRim?: number}, ink: Image,
     options?: Omit<CalmSelectorDrawOptions, 'through'>): void;
   dispose(): void;
 }

@@ -563,8 +563,46 @@ float rimZone(float u) {
 float measuredSource(float u, float formation, float corner) {
     if (uRimMirror <= 0.0) return foldSource(u, formation, corner);
     float b = clamp(uRimMirror, 0.0, 1.0);
+    if (uBodyKind > 1.5) {
+        float blend = smoothstep(b + 0.08, b * 0.40, u);
+        float mirrored = mix(u, b + max(b * 1.05 - u * 0.55, 0.0) * rimGain(), blend);
+        return mix(u, mirrored, clamp(formation, 0.0, 1.0));
+    }
     float mirrored = (u < b) ? (b + (b - u) * rimGain()) : u;
     return mix(u, mirrored, clamp(formation, 0.0, 1.0));
+}
+
+// The selected ink under a formed tab-bar lens: the source depth a pixel at depth u shows, both in units of the
+// band. iOS 27 draws the ink it carries out to the rim: from 0.47 of the band inward the ink is shown where it is;
+// outward of that every pixel shows the ink about 0.38 of the band in, so an icon the lens partly covers is drawn
+// out into a tail that reaches the rim, and ink nearer the rim than that is not shown. Measured on a lens held
+// still or dragged slowly between two tabs (LOLL8185, nine frames 23.9-26.7 and 31.3 s; the lens is 352 x 223 px
+// there, its band 74 px): a least-squares fit of the displayed ink against each tab's own ink gives source depths
+// 27.7, 27.7, 27.9, 28.3, 28.3, 29.0, 31.3, 35.5 and 41.7 px at displayed depths 4, 8, 12, 16, 20, 25, 30, 36 and
+// 42 px, the same on both tab pairs. Authored: the power curve through those points, which meets the interior with
+// slope 1. The map does not depend on the lens's speed: the still frames show it in full.
+float heldInkLens(float u) {
+    return (u >= 0.47) ? u : 0.38 + 0.09 * pow(u / 0.47, 5.2);
+}
+
+// How much deeper than blue the green of that ink is taken from at the rim, in units of the band (red twice as
+// much): the same fit run on the green channel reads 4.0 px deeper at displayed depth 4 px, 0.9 px at 8 and nothing
+// from 12 px inward. Measured for green against blue; red's share is authored (the ink is blue, so the recordings do
+// not carry it).
+float heldInkRimSplit(float u) {
+    float t = max(1.0 - u / 0.34, 0.0);
+    return 0.082 * t * sqrt(t);
+}
+
+// One channel's fetch of that drawn-out ink: a smooth nine-tap tent of radius r along, across, and diagonal to the normal.
+half4 heldInkSoft(float2 q, float2 along, float2 across, float r) {
+    float2 d1 = (along + across) * (0.65 * r);
+    float2 d2 = (along - across) * (0.65 * r);
+    return (content.eval(q) * half(4.0)
+        + (content.eval(q + along * r) + content.eval(q - along * r)
+            + content.eval(q + across * r) + content.eval(q - across * r)) * half(2.0)
+        + content.eval(q + d1) + content.eval(q - d1)
+        + content.eval(q + d2) + content.eval(q - d2)) * half(1.0 / 16.0);
 }
 
 half4 main(float2 coord) {
@@ -641,9 +679,16 @@ half4 main(float2 coord) {
     }
 
     float2 push = n * bend * lens;
+    // The softness of the ink a formed tab-bar lens draws out to its rim, as a length in px; 0 everywhere else.
+    float inkSoft = 0.0;
+    // Share of the sharp blue glyph core kept over the soft spread (1 inside the icon, fading out across the stretched rim tail).
+    float sharpCore = 1.0;
+    // How much of that ink the lens's outermost pixels keep: its own outline is drawn over the ink there.
+    float inkRim = 1.0;
     float split = uInkSplit * bend;
     float2 pushR = push * (1.0 - split);
     float2 pushB = push * (1.0 + split);
+    float haloZone = 0.0;
     if (uProfile >= 0.5 && uProfile < 2.5) {
         // The same inward fold the backdrop goes through; see the panel shader.
         // A held lens whose band its style widened (GlassStyle.bodyBandScale > 1, Calm's GlassCalmLensBand) keeps a
@@ -652,8 +697,21 @@ half4 main(float2 coord) {
         // so every other style keeps its band. Authored.
         float heldBottom = step(1.5, uProfile) * (1.0 - step(2.5, uProfile)) * clamp(uHeldLens, 0.0, 1.0)
             * smoothstep(0.2, 0.8, n.y);
+        // The lens a hold, a drag or a throw formed on a pose selector (the tab bar's held material: a rim mirror with
+        // uFoldCorners exactly 1) shows its ink through heldInkLens over its whole band. A tap in transit
+        // (uFoldCorners below 1) and every other held lens keep the maps they had.
+        float inkLens = step(1.5, uProfile) * (1.0 - step(2.5, uProfile)) * step(1.5, uBodyKind)
+            * step(0.0001, uRimMirror) * step(0.999, uFoldCorners) * (1.0 - step(1.001, uFoldCorners));
+        // That ink is drawn out only where the rim faces along the bar, at the lens's two ends, which is where the
+        // map was measured (a neighbour's icon and label crossing an end). Along the top and bottom runs the lens
+        // keeps the map it had: iOS's lens flattened by a fast drag (docs/2 18.97-19.03 s, 458 x 145 px) cuts the
+        // icon at its top rim and keeps the label whole, and its lens landing on a tab (IMG_7049 37.39 s) shows the
+        // dots and the label clean, where drawing them out all round pulled both into vertical bars that reached the
+        // rim for a quarter of a second. Authored ramp over the rim normal's along-bar share.
+        float inkEnds = inkLens * smoothstep(0.24, 0.56, abs(n.x)) * (1.0 - smoothstep(0.88, 0.97, abs(n.y)));
         float W = max(uRefractBand * mix(1.0, (uBandBottom > 0.0) ? uBandBottom : 1.0, heldBottom), 0.001);
         float u = clamp(depth / W, 0.0, 1.0);
+        float uFull = clamp(depth / max(uRefractBand, 0.001), 0.0, 1.0);
         float corner = (uBodyKind > 1.5)
             ? poseCorner(p, uPoseAInv, uPoseC, uPoseD)
             : ((uBodyKind > 0.5)
@@ -664,7 +722,12 @@ half4 main(float2 coord) {
         float heldMap = (uHeldInk > 0.5) ? heldSourceContinuous(u) : heldSource(u);
         // The resting map's weight: corner arcs, plus a capsule's straight runs on the measured map (#216).
         float restW = (uBodyKind < 0.5 && uShapeKind < 0.5) ? restCorner(corner, halfSize, uRadii) : corner;
-        float src = mix(measuredSource(u, uFormation * mix(1.0, corner, clamp(uFoldCorners, 0.0, 1.0)), restW), mix(u, heldMirror(u, heldMap, corner), held), heldFamily);
+        float proudRun = (uBodyKind > 1.5) ? smoothstep(1.26, 1.36, length(float2(uPoseA.y, uPoseA.w))) : 1.0;
+        float heldRunMap = (inkLens > 0.5) ? mix(u, heldMap, proudRun) : heldMap;
+        float pullPlateau = mix(0.38, 0.24, clamp(uFormation, 0.0, 1.0));
+        float endInkMap = (u >= 0.47) ? u : pullPlateau + (0.47 - pullPlateau) * pow(u / 0.47, 4.4);
+        float heldSrc = (inkLens > 0.5) ? mix(heldRunMap, endInkMap, inkEnds) : heldMirror(u, heldMap, corner);
+        float src = mix(measuredSource(u, uFormation * mix(1.0, corner, clamp(uFoldCorners, 0.0, 1.0)), restW), mix(u, heldSrc, held), heldFamily);
         float capLens = clamp(uFoldCorners - 1.0, 0.0, 1.0) * corner * (1.0 - heldFamily);
         src = mix(src, heldMap, capLens);
         float shift = (depth < W) ? (src * W - depth) : 0.0;
@@ -685,6 +748,34 @@ half4 main(float2 coord) {
         float shiftB = max(shift - dR, -maxOutward);
         pushR = -n * shiftR;
         pushB = -n * shiftB;
+        if (inkEnds > 0.0) {
+            // The measured rim split in place of the proportional one: blue follows the map, green and red are
+            // taken from deeper inside at the rim.
+            float rimSplit = step(0.0001, max(uAberration, uInkSplit)) * heldInkRimSplit(u) * W * held * mat * axisFade * smoothstep(0.0, 1.5, depth);
+            float moveSym = clamp(uFormation, 0.0, 1.0);
+            pushB = mix(pushB, -n * max(shift - 0.85 * rimSplit * moveSym, -maxOutward), inkEnds);
+            push = mix(push, -n * (shift + rimSplit * (1.0 - 0.65 * moveSym)), inkEnds);
+            pushR = mix(pushR, -n * (shift + rimSplit * (2.0 - 0.55 * moveSym)), inkEnds);
+            haloZone = step(0.0001, max(uAberration, uInkSplit)) * held * mat * axisFade * heldBottom * inkEnds
+                * smoothstep(0.52, 0.85, u) * (1.0 - smoothstep(0.46, 0.72, uFull));
+            inkSoft = max(
+                W * held * mat * (1.0 - smoothstep(0.30, 0.47, u))
+                    * mix(1.0, 1.30, 1.0 - smoothstep(0.05, 0.28, u)) * inkEnds,
+                0.25 * uRefractBand * haloZone
+            );
+            sharpCore = mix(1.0, smoothstep(0.12, 0.32, u) * (1.0 - 0.55 * clamp(uFormation, 0.0, 1.0)), inkEnds * (1.0 - smoothstep(0.45, 0.60, u)));
+            // iOS's lens keeps its dark outline over the ink it draws out (LOLL8185 26.445 s: the tails end about
+            // 3 px inside the rim); ours ran the ink to the last pixel. Authored ramp.
+            inkRim = mix(1.0, smoothstep(1.0, 4.2, depth) * mix(0.72, 1.0, smoothstep(0.03, 0.24, u)), held * mat * inkEnds);
+        }
+        float pillCap = (1.0 - heldFamily) * step(0.001, uRimMirror) * step(1.5, uBodyKind)
+            * clamp(uFormation, 0.0, 1.0) * smoothstep(0.20, 0.60, abs(n.x));
+        if (pillCap > 0.0) {
+            float pillRim = pillCap * (1.0 - smoothstep(uRimMirror * 0.70, uRimMirror * 1.15, u));
+            inkSoft = max(inkSoft, 0.85 * W * pillRim * mat);
+            sharpCore = min(sharpCore, mix(1.0, smoothstep(0.08, 0.26, u), pillRim));
+            inkRim *= mix(1.0, smoothstep(0.8, 3.2, depth), pillRim * mat);
+        }
     }
 
     if (uProfile >= 2.5) {
@@ -701,7 +792,31 @@ half4 main(float2 coord) {
     // page material's split in the panel pass; uInkSplit is this pass's own, and 0 there means
     // the alpha below is exactly the glyph's own.
     half4 col;
-    if (uInkSplit > 0.0001) {
+    if (inkSoft > 0.05) {
+        // iOS's drawn-out ink is soft, and its tails carry a blue-violet halo: blue spreads furthest, over a core
+        // that keeps the ink's own colour inside the glyph while releasing smoothly across the outer stretched tail.
+        // On dark unselected glyphs over a white light bar, lift missing per-channel coverage so R/G/B transmit warm
+        // amber and cool cyan prism fringes instead of collapsing into a monochrome grey shadow (#236).
+        float2 across = float2(-n.y, n.x);
+        half4 r = heldInkSoft(base + pushR, n, across, 0.015 * inkSoft);
+        half4 gg = heldInkSoft(base + push, n, across, 0.028 * inkSoft);
+        half4 bSoft = heldInkSoft(base + pushB, n, across, 0.048 * inkSoft);
+        half4 bSharp = content.eval(base + pushB);
+        half aProbe = max(max(r.a, gg.a), max(bSoft.a, bSharp.a));
+        half rgbProbe = max(max(r.r, gg.g), max(bSoft.b, bSharp.b));
+        half darkInk = clamp(half(1.0) - rgbProbe / max(aProbe, half(1e-4)), half(0.0), half(1.0));
+        half bCore = mix(half(sharpCore), half(0.85), darkInk);
+        half4 b = mix(bSoft, max(bSoft, bSharp), bCore);
+        half a = max(max(r.a, gg.a), b.a);
+        half3 bgLift = half3(a - r.a, a - gg.a, a - b.a) * (half(0.95) * darkInk);
+        col = half4(min(half3(r.r, gg.g, b.b) + bgLift, half3(a)), a);
+        if (haloZone > 0.001) {
+            float dirX = (n.x < 0.0) ? -1.0 : 1.0;
+            half4 bHalo = heldInkSoft(base - float2(dirX, 0.0) * (0.22 * uRefractBand * haloZone), n, across, 0.08 * uRefractBand);
+            half cyanAmt = half(0.16 * haloZone) * bHalo.b;
+            col = max(col, half4(half(0.0), cyanAmt * half(0.92), cyanAmt, cyanAmt));
+        }
+    } else if (uInkSplit > 0.0001) {
         half4 r = content.eval(base + pushR);
         half4 gg = content.eval(base + push);
         half4 b = content.eval(base + pushB);
@@ -713,5 +828,5 @@ half4 main(float2 coord) {
     // Endpoint mode returns the ink premultiplied and unmasked, to be composited once over the
     // opaque endpoint material before one aperture coverage is applied to the whole endpoint.
     float outAlpha = (uEndpointAlpha > 0.5) ? 1.0 : coverage;
-    return col * half(outAlpha);
+    return col * half(outAlpha * inkRim);
 }

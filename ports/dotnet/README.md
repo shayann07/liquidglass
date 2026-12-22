@@ -211,10 +211,13 @@ video, a spinner) shows its state at the last capture. MAUI's own `CaptureAsync`
 Android: there it copies the window's pixels over the element's bounds, overlays included, so the glass
 refracted itself in the first device run.
 
-The [MAUI demo](MauiDemo/MauiProgram.cs) (`net10.0-android`) is a light glass card and a dark glass bar
-over 24 rows of native MAUI views. It runs on a Pixel 7; CI builds the library for all three targets
-and the demo's APK on Windows, packs `LiquidGlass.Maui` and checks it ships no iOS assets.
-[Evidence](../../review/atlas/maui-2026-10-20/README.md).
+The [MAUI demo](MauiDemo/MauiProgram.cs) (`net10.0-android`, and `net10.0-windows10.0.19041.0` when built on
+Windows) is a light glass card and a dark glass bar over 24 rows of native MAUI views. It runs on a Pixel 7
+([evidence](../../review/atlas/maui-2026-10-20/README.md)) and on Windows 11
+([evidence](../../review/atlas/maui-windows-2026-12-22/README.md)); CI builds the library for all three targets and
+the demo on Windows, packs `LiquidGlass.Maui` and checks it ships no iOS assets. On Windows the demo is an
+unpackaged, self-contained `win-x64` exe: `dotnet workload install maui-windows`, then run
+`ports/dotnet/MauiDemo/bin/Release/net10.0-windows10.0.19041.0/win-x64/MauiDemo.exe`.
 
 ```sh
 dotnet workload install maui-android
@@ -235,7 +238,7 @@ var nav = new CalmNavigation(bar, selected: 0, onSelect: index => Route(index));
 nav.Down(x, y, seconds); nav.Move(x, y, seconds); nav.Up(x, y, seconds);
 if (nav.Frame(seconds)) RequestRedraw();
 var c = nav.Controller; var options = new GlassSurfaceOptions(Dark: true, Density: 1);
-painter.DrawCalmBar(canvas, barRect, (float)c.Formation, options, (float)nav.Touch);   // Touch: the bar's lift for any touch
+painter.DrawCalmBar(canvas, barRect, (float)c.Formation, options, (float)nav.Touch);   // Touch: the bar's lift for any touch; pass (float)nav.RimPulse as rimPulse for the tap-commit rim pulse
 using var through = surface.Snapshot();   // the page with the bar's glass over it
 painter.DrawSelector(canvas, barRect, c.Render(), (float)c.Formation, options,
     (float)c.TransitAppearance, (float)c.HeldTravel, through);
@@ -292,9 +295,9 @@ var data = track.ToData();  // plain numbers: serialize it, then NavigationTrack
 ```
 
 The bake steps the motion, never jumps; a selection a gesture commits is applied as an `onSelect` handler would. `Sample` is exact
-at a step and interpolates linearly between steps (the pose's inverse is recomputed; `Held`, `TapFormed`, `Selected` and `Active`
+at a step and interpolates linearly between steps (the pose's inverse is recomputed; `Held`, `TapFormed`, `Hold.Formed`, `Hold.Releasing`, `Selected` and `Active`
 keep the earlier step's value), and clamps before 0 and after the last step. A live run at another frame cadence differs
-slightly, as any two live runs do. The painter's draw methods are already stateless, so there is no separate draw call.
+slightly, as any two live runs do. Tracks saved at version 1 (before the hold terms) or version 2 (before the tap-commit rim pulse) still load and play as they did. The painter's draw methods are already stateless, so there is no separate draw call.
 
 ## Geometry, options and lifetime
 
@@ -387,6 +390,12 @@ loss if your host uses GPU-backed images.
 scale, the stretch along and across `Angle` (degrees), the offset and the lift to draw the button with.
 The checks replay the Kotlin-exported `free-button.json` frame by frame. The bar's outline does not
 follow it here.
+
+It is also the default interactive response, `GlassInteraction.Fluid`, which falls with size (authored): pass `width`,
+`height` and `radius` (px). A control of 80 dp or less on its long side is the search button; from 160 dp it presses 2 dp
+a side, never leaves its place and stretches at most 2 dp; between the two it blends. `Cancel(t)` is for a scroll that
+takes the gesture: everything returns critically damped with no ring. `free-button-sizes.json` checks a circle, a pill
+and a card.
 
 ## Lower-level passes and remaining gaps
 

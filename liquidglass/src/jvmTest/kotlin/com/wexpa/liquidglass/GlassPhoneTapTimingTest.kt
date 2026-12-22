@@ -72,18 +72,37 @@ class GlassPhoneTapTimingTest {
     }
 
     @Test fun longTripRunsAtItsOwnRate() {
-        val current=trace(GlassPoseSpec.Calm,0,2)
+        // The slot-rate law Calm ran until the trip-length law (tapDistanceLaw): one rate per trip length.
+        val slotLaw=GlassPoseSpec.Calm.copy(tapDistanceLaw=false)
+        val current=trace(slotLaw,0,2)
         // The one-slot rate does not reach a two-slot trip.
-        val shortOnly=trace(GlassPoseSpec.Calm.copy(tapShortTripRate=1f),0,2)
+        val shortOnly=trace(slotLaw.copy(tapShortTripRate=1f),0,2)
         for(i in current.indices) for(axis in 1..3) {
             assertEquals(shortOnly[i][axis],current[i][axis],0f,"long trip sample$i axis$axis")
         }
         // The two-slot clock (#70): 120 ms in, the trip is clearly nearer its tab than at the historical clock.
-        val historical=trace(GlassPoseSpec.Calm.copy(tapLongTripRate=1f),0,2)
+        val historical=trace(slotLaw.copy(tapLongTripRate=1f),0,2)
         val destination=current.last()[1]; val k=115
         assertTrue(abs(current[k][1]-destination) < abs(historical[k][1]-destination)-5f,
             "two-slot trip at 120 ms: ${current[k][1]} against the historical ${historical[k][1]}, tab at $destination")
         assertTrue(current.last()[1] > current.first()[1])
+    }
+
+    @Test fun twoSlotTripFollowsTheRecordedOne() {
+        // Calm's trip-length law against iOS 27's two-tab tap on IMG_7321 (22 December 2026): the lens centre is
+        // 305 / 432 / 540 / 661 / 686 / 715 px at 33 / 67 / 100 / 133 / 167 / 200 ms after the bar first reacts, on
+        // a trip from 217 to 742 px, so 0.168 / 0.410 / 0.615 / 0.846 / 0.893 / 0.949 of the way. The bar reacts
+        // one frame after the touch. Read by eye from frames at 0.6 scale, good to about 15 px (0.03); the
+        // tolerance adds the model's own largest miss (0.06 at 100 ms). The slot-rate law is 0.25 ahead at 33 ms.
+        val calm=trace(GlassPoseSpec.Calm,0,2)
+        val from=calm.first()[1]; val to=calm.last()[1]
+        val recorded=listOf(.050f to .168f, .083f to .410f, .117f to .615f, .150f to .846f, .183f to .893f, .217f to .949f)
+        for ((t,share) in recorded) {
+            val got=(calm[(t*960f+.5f).toInt()][1]-from)/(to-from)
+            assertEquals(share,got,.07f,"two-slot trip ${(t*1000).toInt()} ms after the touch")
+        }
+        val slotLaw=trace(GlassPoseSpec.Calm.copy(tapDistanceLaw=false),0,2)
+        assertTrue((slotLaw[48][1]-from)/(to-from) > .168f+.2f,"the slot-rate law leaves the line too fast")
     }
 
     @Test fun shortTripCadenceScaleAndDirectionStayConsistent() {
@@ -155,11 +174,20 @@ class GlassPhoneTapTimingTest {
         val rest=on.last()[2]
         assertEquals(off.last()[2],rest,.5f,"the resting body is the same with and without the wall")
         assertTrue(on.maxOf { it[2] } <= rest+allowed,"leading end ${on.maxOf { it[2] }} against rest $rest + $allowed")
-        assertTrue(off.maxOf { it[2] } > on.maxOf { it[2] }+2f,"without the wall the end overshoots further: ${off.maxOf { it[2] }}")
         val onBack=edges(calm,2,0); val offBack=edges(free,2,0)
         val restBack=onBack.last()[1]
         assertTrue(onBack.minOf { it[1] } >= restBack-allowed,"leading end ${onBack.minOf { it[1] }} against rest $restBack - $allowed")
-        assertTrue(offBack.minOf { it[1] } < onBack.minOf { it[1] }-2f)
+        // Under Calm's trip-length law the body arrives slowly and the wall has little to take: the end passes it
+        // by 1.7 px less with the wall than without (22 December 2026). The 10 px of #70 belong to the slot-rate
+        // law, where the wall is still scored.
+        assertTrue(off.maxOf { it[2] } <= on.maxOf { it[2] }+3f,"Calm's own trip barely meets the wall: ${off.maxOf { it[2] }}")
+        assertTrue(offBack.minOf { it[1] } >= onBack.minOf { it[1] }-3f)
+        val slot=calm.copy(tapDistanceLaw=false); val slotFree=slot.copy(tapEndWallReach=-1f)
+        val slotOn=edges(slot,0,2); val slotOff=edges(slotFree,0,2)
+        assertTrue(slotOn.maxOf { it[2] } <= slotOn.last()[2]+allowed)
+        assertTrue(slotOff.maxOf { it[2] } > slotOn.maxOf { it[2] }+2f,"without the wall the end overshoots further: ${slotOff.maxOf { it[2] }}")
+        val slotOnBack=edges(slot,2,0); val slotOffBack=edges(slotFree,2,0)
+        assertTrue(slotOffBack.minOf { it[1] } < slotOnBack.minOf { it[1] }-2f)
         // The wall shortens the body, not its pigment: the transit appearance is the free tap's at every step.
         for(i in on.indices) {
             // .005: the walled tap settles, and snaps to rest, a few samples before the free one's last .002.

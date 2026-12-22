@@ -31,7 +31,7 @@ internal static class NavigationTrackChecks
     private static bool Same(NavigationSample a, NavigationSample b) =>
         a.CentreX == b.CentreX && a.CentreY == b.CentreY && a.Extents == b.Extents && a.Formation == b.Formation &&
         a.TransitAppearance == b.TransitAppearance && a.Touch == b.Touch && a.HeldTravel == b.HeldTravel && a.Protrusion == b.Protrusion &&
-        a.ItemFollow == b.ItemFollow && a.Held == b.Held && a.TapFormed == b.TapFormed && a.Feedback == b.Feedback &&
+        a.ItemFollow == b.ItemFollow && a.Held == b.Held && a.TapFormed == b.TapFormed && a.Hold == b.Hold && a.RimPulse == b.RimPulse && a.Feedback == b.Feedback &&
         a.Selected == b.Selected && a.Active == b.Active && a.Pose.A.SequenceEqual(b.Pose.A) && a.Pose.AInv.SequenceEqual(b.Pose.AInv) &&
         a.Pose.C.SequenceEqual(b.Pose.C) && a.Pose.D.SequenceEqual(b.Pose.D) && a.Pose.E!.SequenceEqual(b.Pose.E!);
 
@@ -66,7 +66,7 @@ internal static class NavigationTrackChecks
             }
             feedback = motion.Sample(t); var moving = live.Frame(t);
             var s = a.Sample(t); var c = live.Controller;
-            Check(s.Formation == c.Formation && s.CentreX == c.CentreX && s.HeldTravel == c.HeldTravel && s.Touch == live.Touch &&
+            Check(s.Formation == c.Formation && s.CentreX == c.CentreX && s.HeldTravel == c.HeldTravel && s.Touch == live.Touch && s.RimPulse == live.RimPulse &&
                 s.Feedback == feedback && s.Selected == live.Selected && s.Active == (feedback.Active || moving) && s.Held == c.IsHeld &&
                 s.Pose.A.SequenceEqual(c.Render().A) && s.Pose.D.SequenceEqual(c.Render().D), $"Baked step {k} differs from the live motion");
             worst = Math.Max(worst, k);
@@ -99,6 +99,32 @@ internal static class NavigationTrackChecks
         Throws<ArgumentException>(() => NavigationBaker.Bake(bar, [new((NavigationEventType)9, 0)], 1));
         Throws<ArgumentOutOfRangeException>(() => NavigationBaker.Bake(bar, [], -1));
         Throws<ArgumentOutOfRangeException>(() => NavigationBaker.Bake(bar, [], 1, 0));
+        // A version 1 track (before the hold terms) still loads and plays as it did: no hold, the fill following the formation.
+        var v2Data = coarse.ToData();
+        Check(v2Data.Version == 3, "A baked track is version 3");
+        int[] added = [35, 36, 37, 44, 45];
+        var v1Data = new NavigationTrackData(1, v2Data.Step, v2Data.Duration, v2Data.Columns.Where((_, i) => !added.Contains(i)).ToArray());
+        var old = NavigationTrack.FromData(JsonSerializer.Deserialize<NavigationTrackData>(JsonSerializer.Serialize(v1Data))!);
+        Check(old.Length == coarse.Length && old.ToData().Version == 3, "A version 1 track did not load");
+        foreach (var t in times)
+        {
+            var o = old.Sample(t); var n = coarse.Sample(t);
+            Check(o.Hold == new CalmHold(false, false, o.Formation, o.Formation), $"A version 1 track has a hold at {t}");
+            Check(Same(o with { Hold = n.Hold, RimPulse = n.RimPulse }, n), $"A version 1 track plays differently at {t}");
+        }
+        // A version 2 track (before the rim pulse) still loads and plays with no pulse.
+        var v2Old = new NavigationTrackData(2, v2Data.Step, v2Data.Duration, v2Data.Columns.Where((_, i) => i != 37).ToArray());
+        var older = NavigationTrack.FromData(JsonSerializer.Deserialize<NavigationTrackData>(JsonSerializer.Serialize(v2Old))!);
+        Check(older.Length == coarse.Length && older.ToData().Version == 3, "A version 2 track did not load");
+        foreach (var t in times)
+        {
+            var o = older.Sample(t); var n = coarse.Sample(t);
+            Check(o.RimPulse == 0, $"A version 2 track pulses at {t}");
+            Check(Same(o with { RimPulse = n.RimPulse }, n), $"A version 2 track plays differently at {t}");
+        }
+        Throws<ArgumentException>(() => NavigationTrack.FromData(new NavigationTrackData(2, 1, 1, v2Old.Columns[1..])));
+        Throws<ArgumentException>(() => NavigationTrack.FromData(new NavigationTrackData(1, 1, 1, v1Data.Columns[1..])));
+        Throws<ArgumentException>(() => NavigationTrack.FromData(new NavigationTrackData(4, 1, 1, v2Data.Columns)));
         Throws<ArgumentException>(() => NavigationTrack.FromData(new NavigationTrackData(2, 1, 1, [])));
         Throws<ArgumentOutOfRangeException>(() => coarse.Sample(double.NaN));
         Check(NavigationBaker.Bake(bar, [], 0).Length == 1, "A zero-length bake has one step");

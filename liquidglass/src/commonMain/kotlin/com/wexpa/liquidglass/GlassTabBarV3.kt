@@ -325,6 +325,16 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
     var transitAppearance: Float by mutableFloatStateOf(0f)
     /** [GlassPoseController.tapFormed]. */
     var tapFormed: Boolean by mutableStateOf(false)
+    /** [GlassPoseController.holdFormed] (#103). */
+    var holdFormed: Boolean by mutableStateOf(false)
+    /** [GlassPoseController.holdReleasing] (#103). */
+    var holdReleasing: Boolean by mutableStateOf(false)
+    /** [GlassPoseController.holdLook] (#103). */
+    var holdLook: Float by mutableFloatStateOf(0f)
+    /** [GlassPoseController.holdRim] (#103). */
+    var holdRim: Float by mutableFloatStateOf(0f)
+    /** [GlassPoseController.holdLean]: the hold's look, 0 for a tap (#72). */
+    var holdLean: Float by mutableFloatStateOf(0f)
     var heldTravel: Float by mutableFloatStateOf(0f)
     var held: Boolean by mutableStateOf(false)
     var centreX: Float by mutableFloatStateOf(0f)
@@ -386,6 +396,11 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
         formation = controller.formation
         transitAppearance = controller.transitAppearance
         tapFormed = controller.tapFormed
+        holdFormed = controller.holdFormed
+        holdReleasing = controller.holdReleasing
+        holdLook = controller.holdLook
+        holdRim = controller.holdRim
+        holdLean = controller.holdLean
         heldTravel = controller.heldTravel
         held = controller.isHeld
         taper = controller.taperX
@@ -398,8 +413,8 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
         // The held lens's outline (#93): a superellipse as it forms; a resting selector stays a capsule.
         @OptIn(LiquidGlassDiagnosticApi::class)
         val squircle = LiquidGlassDiagnostics.lensSquircle
-        controller.frame.squircle = (squircle?.getOrNull(0) ?: controller.spec.heldSquircle) * formation.coerceIn(0f, 1f)
-        controller.frame.squircleExponent = squircle?.getOrNull(1) ?: controller.spec.squircleExponent
+        controller.frame.squircle = squircle?.getOrNull(0)?.let { it * formation.coerceIn(0f, 1f) } ?: controller.squircle
+        controller.frame.squircleExponent = squircle?.getOrNull(1) ?: controller.squircleExponent
         render = glassPoseRenderOf(
             controller.frame,
             dx = nodeLeft().toFloat() + envelopeWidth / 2f - barShiftX,

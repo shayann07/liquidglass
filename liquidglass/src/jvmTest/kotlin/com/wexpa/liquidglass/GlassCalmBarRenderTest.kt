@@ -152,4 +152,109 @@ class GlassCalmBarRenderTest {
         node.performTouchInput {up()};waitForIdle()
         assertEquals(rest,glyph("released"),"visible ink must recover exactly after release")
     }
+
+    @Test fun darkCalmBarAndLensMatchSpec192OverLightAndDarkPages() = runComposeUiTest(testTimeout = 6.minutes) {
+        var pageMode by mutableIntStateOf(0) // 0 = white, 1 = light text (~231 mean w/ black bars), 2 = black
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(3f)) {
+                val bg = if (pageMode == 2) Color.Black else Color.White
+                val state = rememberLiquidGlassState(bg, renderScale = 0.25f)
+                Box(Modifier.size(350.dp, 140.dp).testTag("spec192-scene")) {
+                    Box(Modifier.fillMaxSize().liquidGlassSource(state).background(bg)) {
+                        if (pageMode == 1) {
+                            // Dense black text stripes on white (~11% black -> mean ~228) simulating dark type under the bar.
+                            Column(Modifier.fillMaxSize()) {
+                                repeat(18) {
+                                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color.Black))
+                                    Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White))
+                                }
+                            }
+                        }
+                    }
+                    GlassTabBar(
+                        state, 3, 0, {},
+                        Modifier.align(Alignment.Center).width(278.dp),
+                        style = GlassTabBarStyle.Calm(dark = true),
+                    ) { _, _ -> Box(Modifier.size(1.dp)) }
+                }
+            }
+        }
+        fun luma(image: BufferedImage, x: Int, y: Int): Double {
+            val c = image.getRGB(x, y)
+            return .299 * (c ushr 16 and 255) + .587 * (c ushr 8 and 255) + .114 * (c and 255)
+        }
+        fun patch(image: BufferedImage, xs: IntRange, ys: IntRange): List<Double> =
+            buildList { for (y in ys) for (x in xs) add(luma(image, x, y)) }.sorted()
+        fun pct(vals: List<Double>, q: Double): Double = vals[((vals.size - 1) * q).toInt()]
+
+        val node = onNodeWithTag(GlassTabBarSemantics.TAG, useUnmergedTree = true)
+        // Scene is 1050 x 420 px; bar is 834 x 186 px centred at x=108..942, y=117..303.
+        // Tab 0 pill sits around x=126..396; untouched bar gap sits around x=520..600.
+        val pillX = 200..310
+        val barX = 520..600
+        val midY = 175..245
+
+        // 1) Plain white page (T192-dark: bar 183-185, pill 143, held bar +14, held lens 255).
+        pageMode = 0; waitForIdle()
+        val whiteRest = onNodeWithTag("spec192-scene").captureToImage().toAwtImage()
+        val whiteBar = pct(patch(whiteRest, barX, midY), 0.5)
+        val whitePill = pct(patch(whiteRest, pillX, midY), 0.5)
+        node.performTouchInput { down(Offset(139f, 93f)); advanceEventTime(500); moveTo(Offset(139f, 93f)) }
+        waitForIdle()
+        val whiteHeld = onNodeWithTag("spec192-scene").captureToImage().toAwtImage()
+        val whiteHeldBar = pct(patch(whiteHeld, barX, midY), 0.5)
+        val whiteHeldLens = pct(patch(whiteHeld, pillX, midY), 0.5)
+        node.performTouchInput { up() }; waitForIdle()
+
+        // 2) Light page with black type (T192-dark: bar 169-170, pill ~131-133, held lens over black text p10 >= 205).
+        pageMode = 1; waitForIdle()
+        val textRest = onNodeWithTag("spec192-scene").captureToImage().toAwtImage()
+        val textBar = pct(patch(textRest, barX, midY), 0.5)
+        val textPill = pct(patch(textRest, pillX, midY), 0.5)
+        node.performTouchInput { down(Offset(139f, 93f)); advanceEventTime(500); moveTo(Offset(139f, 93f)) }
+        waitForIdle()
+        val textHeld = onNodeWithTag("spec192-scene").captureToImage().toAwtImage()
+        val textHeldPatch = patch(textHeld, pillX, midY)
+        val textHeldLensP10 = pct(textHeldPatch, 0.1)
+        val textHeldLensP25 = pct(textHeldPatch, 0.25)
+        val textHeldLensP50 = pct(textHeldPatch, 0.5)
+        val textHeldLensP75 = pct(textHeldPatch, 0.75)
+        val textHeldLensP90 = pct(textHeldPatch, 0.9)
+        node.performTouchInput { up() }; waitForIdle()
+
+        // 3) Pure black page (bar 32, pill 10, held lens 48).
+        pageMode = 2; waitForIdle()
+        val blackRest = onNodeWithTag("spec192-scene").captureToImage().toAwtImage()
+        val blackBar = pct(patch(blackRest, barX, midY), 0.5)
+        val blackPill = pct(patch(blackRest, pillX, midY), 0.5)
+        node.performTouchInput { down(Offset(139f, 93f)); advanceEventTime(500); moveTo(Offset(139f, 93f)) }
+        waitForIdle()
+        val blackHeld = onNodeWithTag("spec192-scene").captureToImage().toAwtImage()
+        val blackHeldLens = pct(patch(blackHeld, pillX, midY), 0.5)
+        node.performTouchInput { up() }; waitForIdle()
+
+        println(
+            "SPEC192 white(bar=$whiteBar pill=$whitePill heldBar=$whiteHeldBar heldLens=$whiteHeldLens) " +
+                "text(bar=$textBar pill=$textPill heldLensP10=$textHeldLensP10 p25=$textHeldLensP25 p50=$textHeldLensP50 p75=$textHeldLensP75 p90=$textHeldLensP90) " +
+                "black(bar=$blackBar pill=$blackPill heldLens=$blackHeldLens)"
+        )
+        assertEquals(183.0, whiteBar, 4.0, "white bar body")
+        assertEquals(143.0, whitePill, 6.0, "white resting pill")
+        assertTrue(whiteHeldBar - whiteBar in 11.0..17.0, "white held bar lift ${whiteHeldBar - whiteBar}")
+        assertTrue(whiteHeldLens >= 250.0, "white held lens $whiteHeldLens")
+        assertEquals(169.0, textBar, 6.0, "text bar body")
+        assertEquals(131.0, textPill, 6.0, "text resting pill")
+        assertTrue(
+            textHeldLensP10 in 205.0..250.0,
+            "black type under held lens p10=$textHeldLensP10 (gate 205..250, iOS 213)",
+        )
+        assertTrue(
+            textHeldLensP50 - textHeldLensP10 >= 15.0,
+            "black type under held lens must stay legible against light ground (p10=$textHeldLensP10, p50=$textHeldLensP50)",
+        )
+        assertEquals(32.0, blackBar, 2.0, "black bar body")
+        assertEquals(10.0, blackPill, 2.0, "black resting pill")
+        assertEquals(48.0, blackHeldLens, 2.5, "black held lens")
+        assertEquals(false, GlassTabBarStyle.Calm(dark = true).bar.invertsWithBackdrop)
+    }
 }

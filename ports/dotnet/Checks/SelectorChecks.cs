@@ -8,6 +8,76 @@ internal static class SelectorChecks
 {
     private static void Check(bool condition, string message) { if (!condition) throw new Exception(message); }
 
+    // #111: a tap that commits to another tab pulses the bar's rim highlight (+15% cubic peak, 0.75x dip, Compose's spring);
+    // a same-tab tap and a hold do not.
+    // Hold growth (heldGrowthOmega) and the tap end wall's bulge: the Calm constants, the opt-in shape-speed defaults, and a hold that forms faster
+    // than the old 26/s rise with a body that follows its formation.
+    private static void HoldGrowthChecks()
+    {
+        var calm = CalmSelectorSpec.Calm;
+        Check(calm.HeldFormRiseOmega == 40 && calm.HeldGrowthOmega == 120, $"Calm hold growth {calm.HeldFormRiseOmega} {calm.HeldGrowthOmega}");
+        Check(calm.TapEndWallReach == .068 && calm.TapEndWallKnee == .015 && calm.TapEndWallBulge == .20, "Calm tap end wall");
+        Check(calm.HeldShapeReferenceSpeed == 2 && calm.HeldShapeSpeedPower == 4, "Calm held shape gate");
+        Check(new CalmSelectorSpec().HeldShapeReferenceSpeed == 0 && new CalmSelectorSpec().HeldShapeSpeedPower == 2 && new CalmSelectorSpec().HeldGrowthOmega == 0 &&
+            new CalmSelectorSpec().TapEndWallBulge == 0, "Opt-in defaults");
+        double FormationAfter(CalmSelectorSpec spec, double seconds)
+        {
+            var c = new CalmSelectorController(spec);
+            c.Attach(CalmSelectorBar.Create(834, 186, 3, 24, density: 3));
+            c.SnapToRest(0); c.PointerDown(155, 93, 0, true); c.Retarget(0);
+            for (var f = 1; f <= (int)Math.Round(seconds * 60); f++) c.AdvanceFrameTo(f / 60.0);
+            return c.Formation;
+        }
+        Check(FormationAfter(calm, .2) > FormationAfter(calm with { HeldFormRiseOmega = 26, HeldGrowthOmega = 0 }, .2) + .1, "A hold forms faster at 40/s than at 26/s");
+    }
+
+    private static void RimPulseChecks()
+    {
+        double[] Run((string Type, double X, double T)[] script)
+        {
+            var nav = new CalmNavigation(CalmSelectorBar.Create(300, 62, 3), 0);
+            var pulses = new List<double>();
+            for (var k = 0; k < 480; k++)
+            {
+                var t = k / 240.0;
+                foreach (var (type, x, at) in script)
+                {
+                    if (Math.Abs(at - t) >= 1 / 480.0) continue;
+                    if (type == "down") nav.Down(x, 31, at); else nav.Up(x, 31, at);
+                }
+                nav.Frame(t); pulses.Add(nav.RimPulse);
+            }
+            return [.. pulses];
+        }
+        var tap = Run([("down", 250, .1), ("up", 250, .16)]);
+        Check(tap.Max() > .995 && tap.Max() <= 1, $"Rim pulse peak {tap.Max()}");
+        Check(tap.Min() < -.15 && tap.Min() > -.5, $"Rim pulse dip {tap.Min()}");
+        Check(tap[^1] == 0 && tap[24] == 0, "Rim pulse is 0 before the commit and settled by 2 s");
+        Check(Run([("down", 20, .1), ("up", 20, .16)]).All(p => p == 0), "A same-tab tap pulses the rim");
+        Check(Run([("down", 250, .1), ("up", 250, .5)]).All(p => p == 0), "A hold released on another tab pulses the rim");
+        Check(CalmNavigation.RimPulseAt(0) == 1 && CalmNavigation.RimPulseAt(.1) > 0 && CalmNavigation.RimPulseAt(.15) < 0 &&
+            CalmNavigation.RimPulseAt(1.4) == 0 && CalmNavigation.RimPulseAt(-1) == 0, "Rim pulse spring shape");
+        var rest = CalmSelectorMaterial.Bar(true, 0).Values["uSpecular"][0];
+        float Specular(double pulse) => CalmSelectorMaterial.Bar(true, 0, rimPulse: pulse).Values["uSpecular"][0];
+        Check(Math.Abs(Specular(1) - rest * 1.15f) < 1e-6f, "Rim pulse peak is +15% of the bar's specular");
+        Check(Math.Abs(Specular(.5) - rest * (1 + .15f * .125f)) < 1e-6f, "Rim pulse peak is cubic");
+        Check(Math.Abs(Specular(-.2) - rest * .85f) < 1e-6f, "Rim pulse dip is 0.75x");
+        Check(Specular(5e-4) == rest && Specular(0) == rest, "Rim pulse under 1e-3 is invisible");
+        Check(CalmSelectorMaterial.Bar(true, 0, rimPulse: 1).Values["uLift"][0] == CalmSelectorMaterial.Bar(true, 0).Values["uLift"][0], "Rim pulse moves only the specular");
+    }
+
+    // #111: the pigment fade holds a fuller recovery tail below 0.45 and is the plain product from there up.
+    private static void TransitTailChecks()
+    {
+        float Alpha(double transit) => CalmSelectorMaterial.Selector(true, 0, transit, 0, false).Values["uTint"][3];
+        var rest = Alpha(0);
+        Check(rest > 0, "The dark lens carries tint");
+        var u = .3f / .45f; var fade = .3f + .45f * (MathF.Pow(u, .38f) - u) * (1 - u);
+        Check(fade > .32f && Math.Abs(Alpha(.3) - MathF.Floor(rest * (1 - fade) * 255 + .5f) / 255) <= 1.5f / 255, $"Pigment tail at .3: {Alpha(.3)}");
+        foreach (var t in new[] { .45, .6, .8, 1 })
+            Check(Math.Abs(Alpha(t) - MathF.Floor(rest * (1 - MathF.Min((float)t, .95f)) * 255 + .5f) / 255) <= 1.5f / 255, $"Pigment fade unchanged from .45 up at {t}");
+    }
+
     public static object Run()
     {
         // GlassTabBarStyle.CalmClear: the dark bar is the measured in-app toolbar material (#203); light unchanged.
@@ -20,6 +90,9 @@ internal static class SelectorChecks
         Check(calmBar["uDetailCross"][0] == 0f && clearBar["uDetailCross"][0] == 1f, "bar detail kernel");
         Check(CalmSelectorMaterial.Bar(false, 0, clear: true).Values.All(p => p.Value.SequenceEqual(CalmSelectorMaterial.Bar(false, 0).Values[p.Key])),
             "light clear bar must equal Calm");
+        HoldGrowthChecks();
+        RimPulseChecks();
+        TransitTailChecks();
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "selector-calm.json")));
         var root = json.RootElement; var b = root.GetProperty("bar");
         var bar = CalmSelectorBar.Create(b.GetProperty("width").GetDouble(), b.GetProperty("height").GetDouble(), b.GetProperty("count").GetInt32(),
@@ -125,6 +198,50 @@ internal static class SelectorChecks
             samples++;
         }
         Check(samples >= 96, "Selector material samples missing");
+
+        // #103: a released hold keeps its lens identity and drains on separate rim and fill curves
+        // (GlassPhoneLandingSequenceTest.aStillReleaseLosesItsGlassAsQuicklyAsIos27; same bounds).
+        var holdCtl = new CalmSelectorController(); holdCtl.Attach(bar); holdCtl.SnapToRest(0);
+        holdCtl.PointerDown(bar.CentreOf(0), bar.Height / 2, 0, true);
+        for (var t = 1.0 / 60; t <= .6 + 1e-9; t += 1.0 / 60) holdCtl.AdvanceFrameTo(t);
+        Check(holdCtl.IsHeld && holdCtl.Formation > .99 && holdCtl.HoldFormed && !holdCtl.HoldReleasing, "Hold did not form");
+        holdCtl.PointerUp(0);
+        holdCtl.AdvanceFrameTo(.625);
+        Check(holdCtl.Formation is > .72 and < .84, $"Held release formation at 25 ms: {holdCtl.Formation}");
+        Check(holdCtl.HoldRim is > .46 and < .60, $"Held release rim at 25 ms: {holdCtl.HoldRim}");
+        Check(holdCtl.HoldFormed && holdCtl.HoldReleasing && holdCtl.HoldLook > holdCtl.Formation, "Held release lost the lens identity");
+        holdCtl.AdvanceFrameTo(.665);
+        Check(holdCtl.Formation is > .26 and < .38 && holdCtl.HoldRim < .12, $"Held release at 65 ms: {holdCtl.Formation} {holdCtl.HoldRim}");
+        holdCtl.AdvanceFrameTo(.71);
+        Check(holdCtl.Formation < .12 && holdCtl.HoldRim < .02, $"Held release at 110 ms: {holdCtl.Formation} {holdCtl.HoldRim}");
+        holdCtl.AdvanceFrameTo(.77);
+        Check(holdCtl.Formation < .02 && !holdCtl.IsIdle, "Held release at 170 ms");
+        for (var t = .77 + 1.0 / 60; t < 1.2; t += 1.0 / 60) holdCtl.AdvanceFrameTo(t);
+        Check(!holdCtl.HoldFormed && !holdCtl.HoldReleasing && holdCtl.HoldLook == 0 && holdCtl.HoldRim == 0 && holdCtl.IsIdle, "Held release did not settle");
+        // A moving throw from a hold keeps its rim at full while the lens is still more than half formed (#103 follow-up).
+        var throwCtl = new CalmSelectorController(); throwCtl.Attach(bar); throwCtl.SnapToRest(0);
+        throwCtl.PointerDown(bar.CentreOf(0), bar.Height / 2, 0, true);
+        for (var t = 1.0 / 60; t <= .6 + 1e-9; t += 1.0 / 60) throwCtl.AdvanceFrameTo(t);
+        for (var i = 1; i <= 6; i++) { var t = .6 + i / 60.0; throwCtl.PointerMove(bar.CentreOf(0) + i * bar.SlotWidth / 4, bar.Height / 2, t); throwCtl.AdvanceFrameTo(t); }
+        throwCtl.PointerUp(0);
+        var thrownRimHeld = false; var thrownSteps = 0;
+        for (var t = .7 + 1.0 / 60; t < 1.5 && throwCtl.Formation >= .5; t += 1.0 / 60)
+        {
+            throwCtl.AdvanceFrameTo(t); if (throwCtl.Formation < .5) break;
+            thrownSteps++; thrownRimHeld = throwCtl.HoldRim > .999;
+            if (!thrownRimHeld) break;
+        }
+        Check(thrownSteps > 0 && thrownRimHeld, $"Thrown hold release lost its rim while formed: {throwCtl.HoldRim} at formation {throwCtl.Formation} after {thrownSteps} frames");
+        var restMat = CalmSelectorMaterial.Selector(true, .4, 0, 0);
+        var lensMat = CalmSelectorMaterial.Selector(true, 1, 0, 0);
+        var fullMat = CalmSelectorMaterial.Selector(true, 1, 0, 0, false, new CalmHold(true, false, 1, 1));
+        var heldMat = CalmSelectorMaterial.Selector(true, .4, 0, 0, false, new CalmHold(true, true, .7, .5));
+        Check(Math.Abs(lensMat.Values["uHeldEdgeTone"][0] - 92f / 255) < 1e-6 && heldMat.Values["uHeldEdgeTone"][0] == lensMat.Values["uHeldEdgeTone"][0]
+            && heldMat.Values["uHeldEdgeTone"][0] > restMat.Values["uHeldEdgeTone"][0], "Held-release outline tone");
+        Check(Math.Abs(heldMat.Values["uAberration"][0] - fullMat.Values["uAberration"][0] * .5f) < 1e-6
+            && Math.Abs(heldMat.Values["uInkSplit"][0] - fullMat.Values["uInkSplit"][0] * .5f) < 1e-6, "Held-release rim scale");
+        var holdingMat = CalmSelectorMaterial.Selector(true, .4, 0, 0, false, new CalmHold(true, false, .4, .4));
+        Check(holdingMat.Values["uAberration"][0] == fullMat.Values["uAberration"][0] && holdingMat.Values["uHeldEdgeTone"][0] == restMat.Values["uHeldEdgeTone"][0], "Held, not releasing: no rim scale");
 
         // Drawing: over a dark page the resting selector shows the bar's own glass through itself
         // (the lens looks through the bar, as in Compose) and nothing beyond its node changes.

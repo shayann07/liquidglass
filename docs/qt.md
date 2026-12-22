@@ -13,6 +13,9 @@ a C++ app or from Python with PySide6. iOS is not a target.
 *Our render: the PySide6 example under Xvfb on Mesa's software OpenGL in CI.
 [Evidence and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-10-20/README.md).*
 
+The first GPU run, on Windows 11 on Direct3D 11 and 12, OpenGL and Vulkan, is
+[recorded here](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-windows-2026-12-22/README.md).
+
 ```qml
 import LiquidGlass
 

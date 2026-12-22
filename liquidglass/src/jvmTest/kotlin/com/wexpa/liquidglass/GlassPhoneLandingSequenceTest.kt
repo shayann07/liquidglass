@@ -256,9 +256,10 @@ class GlassPhoneLandingSequenceTest {
         assertTrue(old.formation < .9f)
     }
 
-    /** #106, audit item 104: IMG_6756's still-released lens (three holds) keeps its outline ~43 ms
-     * after the lift and is flat by ~93 ms. The replay (holds-41) collapses at 60-77 ms; here the
-     * formation has to still be whole at 25 ms and mostly gone by 65 ms. Authored rate. */
+    /** #103 (updating #106, audit item 104): IMG_6756's still-released lens (spec-103-holds.md,
+     * three holds) begins decaying at release rather than freezing for 35 ms: rim E decays at ~64/s
+     * (nearly gone by ~50-67 ms), outline env at ~46/s, fill at ~21/s. Formation falls smoothly at
+     * releaseStillFadeOmega = 36/s from release while holdRim decays at 64/s. */
     @Test fun aStillReleaseLosesItsGlassAsQuicklyAsIos27() {
         val c = GlassPoseController(GlassPoseSpec.Calm)
         c.attach(phoneBar, null, null); c.snapToRest(0)
@@ -267,19 +268,33 @@ class GlassPhoneLandingSequenceTest {
         assertTrue(c.isHeld && c.formation > .99f)
         c.pointerUp(0)
         c.advanceFrameTo(.625f)
-        assertTrue(c.formation > .95f, "lost its glass before the hold: ${c.formation}")
+        assertTrue(c.formation in .72f..0.84f, "unexpected formation 25 ms after lift: ${c.formation}")
+        assertTrue(c.holdRim in .46f..0.60f, "unexpected rim weight 25 ms after lift: ${c.holdRim}")
         c.advanceFrameTo(.665f)
-        assertTrue(c.formation < .3f, "still formed 65 ms after the lift: ${c.formation}")
+        assertTrue(c.formation in .26f..0.38f, "unexpected formation 65 ms after lift: ${c.formation}")
+        assertTrue(c.holdRim < .12f, "rim still active 65 ms after lift: ${c.holdRim}")
         c.advanceFrameTo(.71f)
-        assertTrue(c.formation < .02f, "still formed 110 ms after the lift: ${c.formation}")
+        assertTrue(c.formation < .12f, "still formed 110 ms after lift: ${c.formation}")
+        assertTrue(c.holdRim < .02f, "rim still present 110 ms after lift: ${c.holdRim}")
+        c.advanceFrameTo(.77f)
+        assertTrue(c.formation < .02f, "still formed 170 ms after lift: ${c.formation}")
     }
 
     /** #106, audit item 107: a still press forms no lens before it becomes a hold (iOS shows none
-     * before ~100 ms in IMG_6756), then rises at heldFormRiseOmega: about half by 180 ms and nearly
-     * whole by 300 ms, as the replay's lens level follows iOS's from 170 ms on. */
+     * before ~100 ms in IMG_6756), then rises at heldFormRiseOmega and the body grows with it.
+     *
+     * 20 November: the windows follow iOS's lens itself, not only its fill. On all three still holds of IMG_6756
+     * (34.6, 37.0, 39.4 s) iOS's lens stands 5 px proud of its bar 183 ms after the touch, 6 px at 200 ms and 10 of
+     * its final 11-12 px at 250 ms, with its fill at 43 of 49-52 levels at 183 ms. "About half formed by 180 ms"
+     * (the earlier window, .4-.65) left ours growing 133 ms late: proud of the bar from 300 ms, full at 433. So the
+     * formation is about three quarters at 182 ms, and the body has made about four fifths of its growth by 200 ms
+     * (iOS 81 %: 210 of 221 px from a 162 px rest) and nearly all of it by 250 ms (iOS 95 %). */
     @Test fun aStillPressFormsOnlyOnceItIsAHold() {
         val c = GlassPoseController(GlassPoseSpec.Calm)
         c.attach(phoneBar, null, null); c.snapToRest(0)
+        val e = GlassPoseExtents()
+        c.extents(e)
+        val rest = e.height
         c.pointerDown(phoneBar.centreOf(0), phoneBar.centreY, 0.0, true)
         c.advanceFrameTo(.09f)
         assertFalse(c.isHeld, "held before the threshold")
@@ -287,9 +302,22 @@ class GlassPhoneLandingSequenceTest {
         c.advanceFrameTo(.115f)
         assertTrue(c.isHeld, "not held at 115 ms")
         c.advanceFrameTo(.182f)
-        assertTrue(c.formation in .4f..0.65f, "formation at 182 ms: ${c.formation}")
+        assertTrue(c.formation in .65f..0.9f, "formation at 182 ms: ${c.formation}")
+        c.advanceFrameTo(.2f)
+        c.extents(e)
+        val at200 = e.height
+        c.advanceFrameTo(.25f)
+        c.extents(e)
+        val at250 = e.height
         c.advanceFrameTo(.3f)
         assertTrue(c.formation > .93f, "not formed by 300 ms: ${c.formation}")
+        c.advanceFrameTo(.8f)
+        c.extents(e)
+        val held = e.height
+        val grown200 = (at200 - rest) / (held - rest)
+        val grown250 = (at250 - rest) / (held - rest)
+        assertTrue(grown200 in .7f..0.95f, "body growth at 200 ms: $grown200 (iOS 0.81)")
+        assertTrue(grown250 > .88f, "body growth at 250 ms: $grown250 (iOS 0.95)")
     }
 
     @Test fun regrabCarriesTheVelocityOfTheShapeAwareCentre() {

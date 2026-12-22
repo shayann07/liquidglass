@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 
 /**
  * The material without a backdrop.
@@ -74,4 +75,29 @@ internal fun DrawScope.drawGlassFallback(
         ),
         style = Stroke(width = bevel * 0.22f),
     )
+}
+
+/**
+ * The fallback of a glass that draws a body inside a larger element: a tab bar's selector, whose element is the room
+ * the body may move and grow in. Painted over the body's own bounds. Painting the element's bounds, as this did
+ * until 22 December 2026, drew a capsule several times the selector's size over the bar on every device without
+ * shaders (seen on a Huawei JKM-LX1, Android 9).
+ */
+internal fun DrawScope.drawGlassFallback(
+    style: GlassStyle,
+    light: GlassLight,
+    radii: FloatArray,
+    bevel: Float,
+    body: GlassBody?,
+    pose: GlassPoseRender?,
+) {
+    if (body == null && pose == null) {
+        drawGlassFallback(style, light, radii, bevel)
+        return
+    }
+    val caster = glassShadowCaster(size, radii.getOrElse(0) { 0f }, body, pose)
+    val bounds = caster.rect
+    inset(bounds.left, bounds.top, size.width - bounds.right, size.height - bounds.bottom) {
+        drawGlassFallback(style, light, floatArrayOf(caster.radius.coerceAtMost(bounds.height / 2f)), bevel)
+    }
 }

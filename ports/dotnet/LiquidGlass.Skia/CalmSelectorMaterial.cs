@@ -11,6 +11,11 @@ namespace LiquidGlass.Skia;
 /// backdrop's blur in dp (GlassStyle.rawBlur).</summary>
 public sealed record CalmMaterial(IReadOnlyDictionary<string, float[]> Values, float Formation, float RawShare, float RawBlur = 0);
 
+/// <summary>The held-lens terms of the selector material (Compose's holdFormed, holdReleasing, holdLook and holdRim, #103),
+/// from <see cref="CalmSelectorController.Hold"/>: a lens formed by a hold keeps its identity through release, its fill
+/// drains on <c>Look</c> and its rim dispersion on <c>Rim</c>.</summary>
+public sealed record CalmHold(bool Formed, bool Releasing, double Look, double Rim);
+
 public static class CalmSelectorMaterial
 {
     private sealed record Style(Dictionary<string, float[]> Pill, Dictionary<string, float[]> Lens, Dictionary<string, float[]> Bar,
@@ -47,6 +52,16 @@ public static class CalmSelectorMaterial
     }
 
     // Compose's sRGB Color stores 8 bits per channel.
+    // glassTransitStyle's pigment fade: the product clamped to .95, with a fuller recovery tail below .45 (#111; authored)
+    // that leaves everything from .45 up unchanged.
+    private static float TransitPigmentFade(float product)
+    {
+        var raw = Math.Clamp(product, 0, .95f);
+        if (raw == 0 || raw >= .45f) return raw;
+        var u = raw / .45f;
+        return Math.Clamp(raw + .45f * (MathF.Pow(u, .38f) - u) * (1 - u), 0, .95f);
+    }
+
     private static float Q8(float x) => MathF.Floor(Math.Clamp(x, 0, 1) * 255 + .5f) / 255;
 
     private static float[] LerpTint(float[] a, float[] b, float t)
@@ -87,16 +102,22 @@ public static class CalmSelectorMaterial
     /// <summary>As <see cref="Selector(bool, double, double, double)"/>; <paramref name="formedTap"/> is
     /// <see cref="CalmSelectorController.TapFormed"/>: a tap that formed the selector past half keeps the formed lens's
     /// family in its fold as it settles (#70).</summary>
-    public static CalmMaterial Selector(bool dark, double formation, double transit, double heldTravel, bool formedTap)
+    public static CalmMaterial Selector(bool dark, double formation, double transit, double heldTravel, bool formedTap, CalmHold? hold = null)
     {
         if (!double.IsFinite(formation) || !double.IsFinite(transit) || !double.IsFinite(heldTravel))
             throw new ArgumentOutOfRangeException(nameof(formation));
+        var h0 = hold ?? new CalmHold(false, false, formation, formation);
+        if (!double.IsFinite(h0.Look) || !double.IsFinite(h0.Rim)) throw new ArgumentOutOfRangeException(nameof(hold));
         var (_, fold, darkStyle, lightStyle) = Data.Value;
         var style = dark ? darkStyle : lightStyle;
         float f = (float)formation, a = (float)transit, h = (float)heldTravel;
         // Pigment: the lens/pill blend, its tint faded by the transit (glassTransitStyle).
-        var pigment = LerpStyle(style, f);
-        var amount = Math.Clamp(a * style.TapTintFade, 0, .95f);
+        // holdLook lets a released hold's fill drain slower than its formation (#103).
+        var pigment = LerpStyle(style, Math.Max(f, (float)h0.Look));
+        var raw = Math.Clamp(a * style.TapTintFade, 0, .95f);
+        var amount = raw > 0 && raw < .45f
+            ? Math.Clamp(raw + .45f * (MathF.Pow(raw / .45f, .38f) - raw / .45f) * (1 - raw / .45f), 0, .95f)
+            : raw;
         if (amount > 0)
         {
             var tint = pigment["uTint"];
@@ -114,24 +135,68 @@ public static class CalmSelectorMaterial
             if (style.TapTransitFold > 0 && !(h > 0 && f >= .5f))
             {
                 var t = Math.Clamp(a * style.TapOptics, 0, 1);
-                folded = (t > f || (h == 0 && t > 0)) ? t * Math.Clamp(style.TapTransitFold, 0, 1) : 0;
+                folded = (t > f || (h == 0 && t > 0 && f < .5f)) ? t * Math.Clamp(style.TapTransitFold, 0, 1) : 0;
             }
-            if (folded > 0 || (style.TapOpticsFold > 0 && (f >= .5f || h > 0)))
+            var tcU = style.TapOpticsFold > 0 && style.TouchLift ? Math.Clamp((a - .35f) / .40f, 0f, 1f) : 0f;
+            var transitClear = tcU * tcU * (3f - 2f * tcU);
+            var lightCalm = style.Bar["uSpecular"][0] == 0f;
+            var ltcU = lightCalm && style.TouchLift ? Math.Clamp((a - .04f) / .24f, 0f, 1f) : 0f;
+            var lightTapClear = ltcU * ltcU * (3f - 2f * ltcU);
+            var anyClear = Math.Max(transitClear, lightTapClear);
+            var tapFold = folded > 0 && !h0.Formed;
+            if (tapFold || (style.TapOpticsFold > 0 && (f >= .5f || h > 0 || h0.Formed || anyClear > 0f)))
             {
-                // A held lens as it travels keeps its own, wider mirror band (#121); a fold keeps the tap's.
+                // A held lens as it travels keeps its own, wider mirror band (#121); a fold or clear tap keeps the tap's.
                 values["uFoldCorners"] = [fold["foldCorners"]];
-                values["uRimMirror"] = [folded > 0 || h <= 0 ? fold["rimMirror"] : fold.GetValueOrDefault("heldRimMirror", fold["rimMirror"])];
+                values["uRimMirror"] = [tapFold || h <= 0 ? fold["rimMirror"] : fold.GetValueOrDefault("heldRimMirror", fold["rimMirror"])];
                 values["uRimMirrorGain"] = [fold["rimMirrorGain"]];
                 // The rim split (Compose glassSelectorMaterial, #73): the moving value in transit; a held
                 // lens's split rises from the still value with its travel, its ink taking a share of it.
-                var split = fold["dispersion"] + (fold["heldMovingDispersion"] - fold["dispersion"]) * Math.Clamp(h, 0, 1);
-                values["uAberration"] = [split]; values["uInkSplit"] = [split * fold["inkSplitShare"]];
-                if (folded > 0)
+                var motionDrive = h0.Formed ? Math.Clamp(h, 0, 1) : Math.Clamp(Math.Max(h, anyClear), 0, 1);
+                var split = fold["dispersion"] + (fold["heldMovingDispersion"] - fold["dispersion"]) * motionDrive;
+                // #103: a lens formed by a hold keeps its identity (profile, restMap) and, once releasing, its outline tone
+                // through release instead of snapping at 0.5, while its dispersion decays on iOS's faster rim rate (holdRim, 64/s).
+                var rimScale = h0.Releasing ? Math.Max(Math.Clamp((float)h0.Rim, 0, 1), Math.Clamp(h, 0, 1)) : 1f;
+                if (!tapFold && h0.Formed)
+                {
+                    values["uProfile"] = (float[])style.Lens["uProfile"].Clone();
+                    values["uRestMap"] = (float[])style.Lens["uRestMap"].Clone();
+                    if (h0.Releasing) values["uHeldEdgeTone"] = (float[])style.Lens["uHeldEdgeTone"].Clone();
+                }
+                else if (!tapFold && anyClear > 0f)
+                {
+                    values["uProfile"] = (float[])style.Lens["uProfile"].Clone();
+                    values["uHeldLens"] = [Math.Max(values["uHeldLens"][0], .95f * anyClear)];
+                    values["uHeldMagnification"] = [values["uHeldMagnification"][0] * (1f - anyClear)];
+                    if (lightCalm)
+                    {
+                        if (lightTapClear > 0f) values["uHeldEdgeTone"] = (float[])style.Lens["uHeldEdgeTone"].Clone();
+                        values["uEdgeShadow"] = [values["uEdgeShadow"][0] * (1f - .25f * lightTapClear)];
+                    }
+                }
+                values["uAberration"] = [split * rimScale]; values["uInkSplit"] = [split * rimScale * fold["inkSplitShare"]];
+                if (tapFold)
                 {
                     values["uAberration"] = [fold["movingDispersion"]]; values["uInkSplit"] = [fold["movingDispersion"] * fold["transitInkSplitShare"]];
-                    // The formed lens's family while formed past half, and for the rest of a tap that formed it (#70).
-                    if (f < .5f && !formedTap) values["uProfile"] = [fold["measuredProfile"]];
-                    values["uFoldCorners"] = [fold["transitFoldCorners"]];
+                    if (anyClear > 0f)
+                    {
+                        values["uProfile"] = (float[])style.Lens["uProfile"].Clone();
+                        values["uHeldLens"] = [Math.Max(values["uHeldLens"][0], .95f * anyClear)];
+                        values["uHeldMagnification"] = [values["uHeldMagnification"][0] * (1f - anyClear)];
+                        if (lightCalm)
+                        {
+                            if (lightTapClear > 0f) values["uHeldEdgeTone"] = (float[])style.Lens["uHeldEdgeTone"].Clone();
+                            values["uEdgeShadow"] = [values["uEdgeShadow"][0] * (1f - .25f * lightTapClear)];
+                        }
+                        values["uFoldCorners"] = [1f];
+                        values["uRimMirror"] = [fold["rimMirror"]];
+                    }
+                    else
+                    {
+                        // The formed lens's family while formed past half, and for the rest of a tap that formed it (#70).
+                        if (f < .5f && !formedTap) values["uProfile"] = [fold["measuredProfile"]];
+                        values["uFoldCorners"] = [fold["transitFoldCorners"]];
+                    }
                 }
             }
         }
@@ -141,15 +206,21 @@ public static class CalmSelectorMaterial
 
     /// <summary>The Calm bar's material; its held lift follows the selector's formation, or, where the
     /// style lifts for any touch (GlassTabBarStyle.touchLift), the larger of that and <paramref name="touch"/>
-    /// (<see cref="CalmNavigation.Touch"/>). <paramref name="clear"/> is GlassTabBarStyle.CalmClear's bar: the
+    /// (<see cref="CalmNavigation.Touch"/>), and its rim highlight pulsing with <paramref name="rimPulse"/> (<see cref="CalmNavigation.RimPulse"/>, #111). <paramref name="clear"/> is GlassTabBarStyle.CalmClear's bar: the
     /// clearer glass of WhatsApp's and the App Store's dark bars (the same in light appearance).</summary>
-    public static CalmMaterial Bar(bool dark, double formation, double touch = 0, bool clear = false)
+    public static CalmMaterial Bar(bool dark, double formation, double touch = 0, bool clear = false, double rimPulse = 0)
     {
         var (_, _, darkStyle, lightStyle) = Data.Value;
         var style = dark ? darkStyle : lightStyle;
         var values = (clear ? style.ClearBar : style.Bar).ToDictionary(p => p.Key, p => (float[])p.Value.Clone());
         var lift = style.TouchLift ? Math.Max(formation, touch) : formation;
         values["uLift"] = [values["uLift"][0] + style.HeldLift * Math.Clamp((float)lift, 0, 1)];
+        // #111: the tap-commit rim pulse, +15% cubic at the peak and a 0.75x dip below rest, on the bar's specular only.
+        if (style.TouchLift && values["uSpecular"][0] > 0 && Math.Abs(rimPulse) > 1e-3)
+        {
+            var p = (float)rimPulse;
+            values["uSpecular"] = [Math.Max(values["uSpecular"][0] * (1 + (p > 0 ? .15f * p * p * p : .75f * p)), 0)];
+        }
         return new(values, 0, values["rawShare"][0], values["rawBlur"][0]);
     }
 }

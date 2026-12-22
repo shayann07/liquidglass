@@ -13,6 +13,7 @@ const HOST = new Set(['rawShare', 'rawBlur', 'bodyBandScale', 'contactShadow', '
 /** GlassMaterial.usesDetailCross: 0 < reach <= labDetailReach (1/3 dp as a float) * 1.001, a slack for Dp lerp rounding. */
 const DETAIL_REACH = Math.fround(1 / 3) * Math.fround(1.001);
 const clamp = (x, lo, hi) => Math.min(Math.max(x, lo), hi);
+const smoothstep = (e0, e1, x) => { const u = clamp((x - e0) / (e1 - e0), 0, 1); return u * u * (3 - 2 * u); };
 // Compose's sRGB Color stores 8 bits per channel.
 const q8 = x => Math.floor(clamp(x, 0, 1) * 255 + .5) / 255;
 
@@ -47,18 +48,32 @@ function lerpStyle(style, t) {
   return out;
 }
 
+// glassTransitStyle's pigment fade: the product clamped to .95, with a fuller recovery tail below .45 (#111; authored)
+// that leaves everything from .45 up unchanged.
+function transitPigmentFade(product) {
+  const raw = clamp(product, 0, .95);
+  if (raw === 0 || raw >= .45) return raw;
+  const u = raw / .45;
+  return clamp(raw + .45 * (Math.pow(u, .38) - u) * (1 - u), 0, .95);
+}
+
 /**
  * The selector's material for a formation, tap transit appearance and held travel, as
  * GlassTabBar draws it: `values` (shader uniforms, lengths in dp; `rawShare` is the host's
  * share of raw backdrop over the bar it looks through) and `uFormation` (the band's fold or
  * rim-mirror blend).
  */
-export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, heldTravel = 0, formedTap = false} = {}) {
-  if (![formation, transit, heldTravel].every(Number.isFinite)) throw new RangeError('Finite formation, transit and heldTravel required');
+export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, heldTravel = 0, formedTap = false,
+  formedHold = false, holdReleasing = false, holdLook = formation, holdRim = formation} = {}) {
+  if (![formation, transit, heldTravel, holdLook, holdRim].every(Number.isFinite)) throw new RangeError('Finite formation, transit, heldTravel, holdLook and holdRim required');
   const style = DATA.styles[dark ? 'dark' : 'light'];
   // Pigment: the lens/pill blend, its tint faded by the transit (glassTransitStyle).
-  const pigment = lerpStyle(style, formation);
-  const amount = clamp(transit * style.tapTintFade, 0, .95);
+  // holdLook lets a released hold's fill drain slower than its formation (#103).
+  const pigment = lerpStyle(style, Math.max(formation, holdLook));
+  const raw = clamp(transit * style.tapTintFade, 0, .95);
+  const amount = raw > 0 && raw < .45
+    ? clamp(raw + .45 * (Math.pow(raw / .45, .38) - raw / .45) * (1 - raw / .45), 0, .95)
+    : raw;
   if (amount > 0) {
     pigment.uTint = [pigment.uTint[0], pigment.uTint[1], pigment.uTint[2], q8(pigment.uTint[3] * (1 - amount))];
     pigment.uLift = pigment.uLift * (1 - amount);
@@ -72,7 +87,7 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
     const transitFold = style.tapTransitFold ?? style.tapOpticsFold;
     if (transitFold > 0 && !(heldTravel > 0 && formation >= .5)) {
       const t = clamp(transit * style.tapOptics, 0, 1);
-      fold = (t > formation || (heldTravel === 0 && t > 0)) ? t * clamp(transitFold, 0, 1) : 0;
+      fold = (t > formation || (heldTravel === 0 && t > 0 && formation < .5)) ? t * clamp(transitFold, 0, 1) : 0;
     }
     const mirror = {uFoldCorners: DATA.fold.foldCorners, uRimMirror: DATA.fold.rimMirror,
       uRimMirrorGain: DATA.fold.rimMirrorGain};
@@ -80,12 +95,42 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
     // split rises from the still value with its travel, and its ink takes a share of it.
     const moving = DATA.fold.movingDispersion;
     const split = DATA.fold.dispersion + (DATA.fold.heldMovingDispersion - DATA.fold.dispersion) * clamp(heldTravel, 0, 1);
-    if (fold > 0) values = {...values, ...mirror, uAberration: moving, uInkSplit: moving * DATA.fold.transitInkSplitShare,
-      // The formed lens's family while formed past half, and for the rest of a tap that formed it (#70).
-      uFoldCorners: DATA.fold.transitFoldCorners, uProfile: (formation >= .5 || formedTap ? values.uProfile : DATA.fold.measuredProfile)};
-    // A held lens as it travels keeps its own, wider mirror band (#121).
-    else if (style.tapOpticsFold > 0 && (formation >= .5 || heldTravel > 0)) values = {...values, ...mirror,
-      uRimMirror: heldTravel > 0 ? (DATA.fold.heldRimMirror ?? DATA.fold.rimMirror) : DATA.fold.rimMirror, uAberration: split, uInkSplit: split * DATA.fold.inkSplitShare};
+    const transitClear = style.tapOpticsFold > 0 && style.touchLift ? smoothstep(.35, .75, transit) : 0;
+    const lightCalm = style.bar.uSpecular === 0;
+    const lightTapClear = lightCalm && style.touchLift ? smoothstep(.04, .28, transit) : 0;
+    const anyClear = Math.max(transitClear, lightTapClear);
+    if (fold > 0 && !formedHold) {
+      if (anyClear > 0) {
+        values = {...values, ...mirror, uProfile: style.lens.uProfile,
+          uHeldLens: Math.max(values.uHeldLens, .95 * anyClear),
+          uHeldEdgeTone: lightCalm && lightTapClear > 0 ? style.lens.uHeldEdgeTone : values.uHeldEdgeTone,
+          uHeldMagnification: values.uHeldMagnification * (1 - anyClear),
+          uEdgeShadow: lightCalm ? values.uEdgeShadow * (1 - .25 * lightTapClear) : values.uEdgeShadow,
+          uFoldCorners: 1, uRimMirror: DATA.fold.rimMirror, uAberration: moving, uInkSplit: moving * DATA.fold.transitInkSplitShare};
+      } else {
+        values = {...values, ...mirror, uAberration: moving, uInkSplit: moving * DATA.fold.transitInkSplitShare,
+          // The formed lens's family while formed past half, and for the rest of a tap that formed it (#70).
+          uFoldCorners: DATA.fold.transitFoldCorners, uProfile: (formation >= .5 || formedTap ? values.uProfile : DATA.fold.measuredProfile)};
+      }
+    }
+    // A held lens as it travels keeps its own, wider mirror band (#121); a clear tap without fold enters here too.
+    else if (style.tapOpticsFold > 0 && (formation >= .5 || heldTravel > 0 || formedHold || anyClear > 0)) {
+      const motionDrive = formedHold ? clamp(heldTravel, 0, 1) : clamp(Math.max(heldTravel, anyClear), 0, 1);
+      const motionSplit = DATA.fold.dispersion + (DATA.fold.heldMovingDispersion - DATA.fold.dispersion) * motionDrive;
+      // #103: a lens formed by a hold keeps its identity (profile, restMap) and, once releasing, its outline tone through
+      // release instead of snapping at 0.5, while its dispersion decays on iOS's faster rim rate (holdRim, 64/s).
+      const rimScale = holdReleasing ? Math.max(clamp(holdRim, 0, 1), clamp(heldTravel, 0, 1)) : 1;
+      const lens = formedHold ? {...values, uProfile: style.lens.uProfile, uRestMap: style.lens.uRestMap,
+        uHeldEdgeTone: holdReleasing ? style.lens.uHeldEdgeTone : values.uHeldEdgeTone}
+        : anyClear > 0 ? {...values, uProfile: style.lens.uProfile,
+          uHeldLens: Math.max(values.uHeldLens, .95 * anyClear),
+          uHeldEdgeTone: lightCalm && lightTapClear > 0 ? style.lens.uHeldEdgeTone : values.uHeldEdgeTone,
+          uHeldMagnification: values.uHeldMagnification * (1 - anyClear),
+          uEdgeShadow: lightCalm ? values.uEdgeShadow * (1 - .25 * lightTapClear) : values.uEdgeShadow} : values;
+      values = {...lens, ...mirror,
+        uRimMirror: heldTravel > 0 ? (DATA.fold.heldRimMirror ?? DATA.fold.rimMirror) : DATA.fold.rimMirror,
+        uAberration: motionSplit * rimScale, uInkSplit: motionSplit * rimScale * DATA.fold.inkSplitShare};
+    }
   }
   const uFormation = style.tapOpticsFold > 0 && heldTravel > 0
     ? clamp(heldTravel * style.tapOpticsFold, 0, 1) : fold;
@@ -95,14 +140,18 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
 /**
  * The Calm bar's material, lengths in dp. Its held lift follows the selector's formation, or, where
  * the style lifts for any touch (GlassTabBarStyle.touchLift), the larger of that and `touch`
- * (the navigation's touch amount). `clear` is GlassTabBarStyle.CalmClear's bar: the clearer glass
+ * (the navigation's touch amount), and its rim highlight pulsing with the navigation's `rimPulse` (#111). `clear` is GlassTabBarStyle.CalmClear's bar: the clearer glass
  * of WhatsApp's and the App Store's dark bars (the same in light appearance).
  */
-export function calmBarMaterial({dark = true, formation = 0, touch = 0, clear = false} = {}) {
+export function calmBarMaterial({dark = true, formation = 0, touch = 0, clear = false, rimPulse = 0} = {}) {
   const style = DATA.styles[dark ? 'dark' : 'light'];
   const lift = style.touchLift ? Math.max(formation, touch) : formation;
   const bar = clear ? style.clearBar : style.bar;
-  return {...bar, uLift: bar.uLift + style.heldLift * clamp(lift, 0, 1)};
+  const out = {...bar, uLift: bar.uLift + style.heldLift * clamp(lift, 0, 1)};
+  // #111: the tap-commit rim pulse, +15% cubic at the peak and a 0.75x dip below rest, on the bar's specular only.
+  if (style.touchLift && bar.uSpecular > 0 && Math.abs(rimPulse) > 1e-3)
+    out.uSpecular = Math.max(bar.uSpecular * (1 + (rimPulse > 0 ? .15 * rimPulse ** 3 : .75 * rimPulse)), 0);
+  return out;
 }
 
 /** Uniform values in device px for a density. */

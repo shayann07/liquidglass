@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,7 +56,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.Shape
@@ -215,6 +220,15 @@ internal fun GlassTabBar(
     )
     trailingAccessory?.link?.barState = barState
 
+    // #107: a held lens that reaches over a yielding accessory looks through the bar and the accessory's own glass.
+    val reachesAccessory = trailingAccessory?.yieldsToLens == true && trailingAccessory.link != null
+    val accessoryLink = trailingAccessory?.link
+    val lensThrough = if (reachesAccessory) remember(barState) {
+        LiquidGlassState(barState.background, barState.inversion, barState.frost, barState.contrast, barState.renderScale)
+    } else null
+    val lensThroughLayer = if (reachesAccessory) androidx.compose.ui.graphics.rememberGraphicsLayer() else null
+    val glassRegion = LocalGlassRegion.current
+
     // The keyboard focus ring (#117) is drawn over everything the bar draws, the selector included:
     // drawn on the interactive row it sat under the pill or lens of the selected tab.
     val focusRing = remember { GlassFocusRingState() }
@@ -321,8 +335,8 @@ internal fun GlassTabBar(
         var settleTarget by remember { mutableFloatStateOf(restingAt) }
         var motion by remember { mutableStateOf<Job?>(null) }
         val scope = rememberCoroutineScope()
-        val press = rememberGlassPressSource()
-        val barPress = rememberGlassPressSource()
+        val press = rememberGlassPressSource().also { it.graded = false }
+        val barPress = rememberGlassPressSource().also { it.graded = false }
         val barDrawing = remember(style.deformItemsWithBar) {
             if (style.deformItemsWithBar) GlassMaterialDrawingState() else null
         }
@@ -421,11 +435,12 @@ internal fun GlassTabBar(
         }
         // GlassPoseSpec.heldInkLift: rises within 80 ms of the hold, lets go over about .35 s after the lift.
         val heldInkLift = poseHandle?.controller?.spec?.heldInkLift ?: 0f
-        val inkLift by animateFloatAsState(
+        val inkLiftState = animateFloatAsState(
             targetValue = if (held && heldInkLift > 0f) heldInkLift else 0f,
             animationSpec = if (held) tween(80) else tween(350),
             label = "glass_tab_bar_ink_lift",
         )
+        val inkLift = inkLiftState.value
 
         fun settleTo(target: Float, initialVelocity: Float, spec: AnimationSpec<Float>) {
             motion?.cancel()
@@ -525,7 +540,7 @@ internal fun GlassTabBar(
 
         // Inset to lens and back, size and material on one spring so the rim cannot arrive
         // after the shape.
-        val v2Lift by animateFloatAsState(
+        val v2LiftState = animateFloatAsState(
             targetValue = if (v2Held) 1f else 0f,
             animationSpec = when {
                 !motionEnabled -> snap()
@@ -534,16 +549,21 @@ internal fun GlassTabBar(
             },
             label = "glass_tab_bar_lift",
         )
+        val v2Lift = v2LiftState.value
         // V3 drives formation from the controller, which is what makes a quick tap never start
         // the protruding held lens: only an eligible press that outlives the hold threshold, or
         // a recognized drag, forms it.
         val lift = poseHandle?.formation ?: handle?.formation ?: v2Lift
+        // Capture the accessory button into a layer only while the selector is actually raised (#107),
+        // keeping resting and search-button-only frames bit-for-bit identical to the direct draw path.
+        androidx.compose.runtime.SideEffect { accessoryLink?.captured = reachesAccessory && lift > 0.005f }
         // [GlassTabBarStyle.itemsFollowBarPress]: false, the ink follows the bar's pressed drawing
         // only as far as the selector has formed (a hold), so a tap's press leaves it in place.
         val itemShare: (() -> Float)? = if (style.itemsFollowBarPress) null
             else ({
                 // A tap's transit forms the selector part way; only a hold's formation counts.
-                val f = (((poseHandle?.formation ?: handle?.formation ?: lift) - 0.5f) / 0.5f).coerceIn(0f, 1f)
+                // On a released hold, holdLook lets the bar-press share subside smoothly with fill/lean (#103).
+                val f = (((poseHandle?.holdLook ?: handle?.formation ?: lift) - 0.5f) / 0.5f).coerceIn(0f, 1f)
                 f * f * (3f - 2f * f)
             })
         // [GlassTabBarStyle.touchLift]: the bar's material lift for any touch, not only a hold.
@@ -552,6 +572,22 @@ internal fun GlassTabBar(
             animationSpec = if (gestureDown) tween(50) else tween(260),
             label = "glass_tab_bar_touch",
         )
+        // #111: tap press-lighting dynamics on the bar's own rim — triggered ONLY on tap commit (pointer up
+        // to another tab without holding), peaking briefly (+15%) and dipping below rest (-13) at ~200-300 ms
+        // before settling back to 0, leaving holds bit-for-bit untouched.
+        var tapRimPulseEpoch by remember { mutableIntStateOf(0) }
+        val barRimPulse = remember { Animatable(0f) }
+        LaunchedEffect(tapRimPulseEpoch, motionEnabled, style.touchLift) {
+            if (tapRimPulseEpoch == 0 || !motionEnabled || !style.touchLift) {
+                barRimPulse.snapTo(0f)
+                return@LaunchedEffect
+            }
+            barRimPulse.snapTo(1f)
+            barRimPulse.animateTo(0f, spring(dampingRatio = 0.34f, stiffness = 240f))
+        }
+        LaunchedEffect(held) {
+            if (held && barRimPulse.value != 0f) barRimPulse.snapTo(0f)
+        }
         val pillHeight: Dp = barHeightDp - style.pillInset * 2
         val lensHeight: Dp = barHeightDp + style.lensOverflow * 2
         val pillWidthDp: Dp = if (style.pillWidth.isSpecified) maxOf(style.pillWidth, slotWidthDp) else slotWidthDp
@@ -566,7 +602,9 @@ internal fun GlassTabBar(
         val fringeSpeed = (abs(if (dragging) liveVelocity else settleVelocity) /
             with(density) { GlassSelectorFringeSpeed.toPx() }).coerceIn(0f, 1f)
         val selectorStyle = glassSelectorMaterial(style, lift, transitAppearance, max(poseHandle?.heldTravel ?: 0f, fringeSpeed),
-            heldLensTravel = poseHandle?.heldTravel ?: 0f, formedTap = poseHandle?.tapFormed ?: false)
+            heldLensTravel = poseHandle?.heldTravel ?: 0f, formedTap = poseHandle?.tapFormed ?: false,
+            formedHold = poseHandle?.holdFormed ?: false, holdReleasing = poseHandle?.holdReleasing ?: false,
+            holdLook = poseHandle?.holdLook ?: lift, holdRim = poseHandle?.holdRim ?: lift)
 
         // The V3 body owns its own centre; offsetX follows it so semantics, the press glow and
         // the diagnostics all read one number.
@@ -799,6 +837,7 @@ internal fun GlassTabBar(
                         tracker.addPosition(down.uptimeMillis, down.position)
 
                         var lastIndex = geometry.nearestIndex(down.position.x)
+                        val downSelected = currentSelected.value
                         var committed = false
                         var tapped = -1
                         gestureDown = true
@@ -990,6 +1029,11 @@ internal fun GlassTabBar(
                                 liveVelocity = 0f
                                 releasePress()
                             } else {
+                                if (tapped >= 0 && tapped != downSelected && !held &&
+                                    !(poseHandle?.holdFormed ?: false) && (poseHandle?.controller?.holdLean ?: 0f) < 0.01f &&
+                                    style.touchLift && motionEnabled) {
+                                    tapRimPulseEpoch++
+                                }
                                 releaseToSelection(active = gestureJob?.isActive == true, tapped = tapped)
                             }
                         }
@@ -1039,23 +1083,53 @@ internal fun GlassTabBar(
                         cornerRadius = (sizePx / 2f).toDp(),
                         smoothing = if (trailingAccessory.yieldsToLens && poseHandle != null) {
                             val endEdge = if (rtl) barWidthPx - poseHandle.left else poseHandle.right
-                            trailingAccessory.fusion * (1f - glassAccessoryYield(poseHandle.formation, endEdge, barWidthPx, barHeightPx))
+                            val yield = glassAccessoryYield(poseHandle.formation, endEdge, barWidthPx, barHeightPx)
+                            val pressMix = max(poseHandle.formation, touchAmount).coerceIn(0f, 1f)
+                            if (style.bar.specular == 0f) {
+                                (trailingAccessory.fusion + (9.4.dp - trailingAccessory.fusion).coerceAtLeast(0.dp) * pressMix) * (1f - yield)
+                            } else {
+                                trailingAccessory.fusion * (1f - yield)
+                            }
                         } else trailingAccessory.fusion,
                         anchored = true,
                     ).apply {
                         // Where the accessory is drawn ([GlassTabBarAccessory.link]): its press growth
                         // and pull move and reshape the rect the outline reaches for.
                         follow = trailingAccessory.link
+                    }.also { fuse ->
+                        // The same neck from the accessory's side: where the bar's grown plate lies about the
+                        // accessory's centre, so the accessory can leave its own outline out of the join.
+                        val k = fuse.smoothing.toPx()
+                        val halfW = barWidthPx * barScale / 2f
+                        val halfH = barHeightPx * barScale / 2f
+                        if (k > 0.01f) {
+                            trailingAccessory.link?.neck = listOf(
+                                halfW - (left + sizePx / 2f), halfH - (top + sizePx / 2f), halfW, halfH, halfH, k,
+                            )
+                            trailingAccessory.link?.neckBar = barDrawing
+                        } else {
+                            trailingAccessory.link?.neck = null
+                            trailingAccessory.link?.neckBar = null
+                        }
                     }
                 }
             } else {
+                trailingAccessory?.link?.neck = null
                 null
             }
             val margin = (style.heldScale - 1f).coerceAtLeast(0f)
-            val barStyle = if (style.heldLift != 0f) {
+            val barBaseStyle = if (style.heldLift != 0f) {
                 style.bar.copy(tintLift = style.bar.tintLift + style.heldLift * max(lift, touchAmount))
             } else {
                 style.bar
+            }
+            val rimPulseValue = barRimPulse.value
+            val barStyle = if (!held && !(poseHandle?.holdFormed ?: false) && (poseHandle?.controller?.holdLean ?: 0f) < 0.01f &&
+                style.touchLift && style.bar.specular > 0f && abs(rimPulseValue) > 1e-3f) {
+                val rimDelta = if (rimPulseValue > 0f) 0.15f * rimPulseValue * rimPulseValue * rimPulseValue else 0.75f * rimPulseValue
+                barBaseStyle.copy(specular = (barBaseStyle.specular * (1f + rimDelta)).coerceAtLeast(0f))
+            } else {
+                barBaseStyle
             }
             Box(
                 modifier = Modifier
@@ -1099,6 +1173,11 @@ internal fun GlassTabBar(
                             endpointComposite = false,
                             materialDrawing = barDrawing,
                             topShade = glassBarTopShade(style),
+                            pressTranslateShare = if (spec?.response == GlassResponse.Calm) GlassCalmBarPressTranslate else 0f,
+                            pressTranslateTrailingShare = if (spec?.response == GlassResponse.Calm && trailingAccessory != null) {
+                                GlassCalmBarPressTranslateAccessory
+                            } else 0f,
+                            pressTranslateTrailingSign = if (rtl) -1f else 1f,
                         ),
                 )
                 Box(
@@ -1194,33 +1273,72 @@ internal fun GlassTabBar(
                 // republish when the bar's press moves while the pose loop may be asleep.
                 if (poseHandle != null) {
                     val barFrame = barDrawing
+                    val firstCentre = geometry.centreOf(0)
+                    val lastCentre = geometry.centreOf(itemCount - 1)
+                    val wallSpan = (0.15f * barHeightPx).coerceAtLeast(1e-3f)
                     val pressShift: ((Float) -> Float)? = barFrame?.let { state ->
-                        { x: Float -> (state.drawing.contentPoint(x, barHeightPx / 2f).x - x) * (itemShare?.invoke() ?: 1f) }
+                        { x: Float ->
+                            val k = itemShare?.invoke() ?: 1f
+                            val d = state.drawing
+                            val total = d.contentPoint(x, barHeightPx / 2f).x - x
+                            val trans = d.contentPull.translationX
+                            // Past either end tab the bar's press translation hands over to the lens's end wall (#237),
+                            // so the wall-stopped lens stays where the wall put it while the bar's label clears its rim;
+                            // on the accessory side keep 45% so the right lens rim reaches iOS's x=954-955 on 12.45 s.
+                            val pastWall = maxOf(firstCentre - x, x - lastCentre, 0f)
+                            val onAccSide = trailingAccessory != null && style.bar.specular > 0f && (if (rtl) x < firstCentre else x > lastCentre)
+                            val keepTrans = (1f - pastWall / wallSpan).coerceIn(if (onAccSide) 0.25f else 0f, 1f)
+                            (total - trans * (1f - keepTrans)) * k
+                        }
                     }
                     // #107: on the tab beside an accessory that yields to the lens, the formed lens leans toward it,
-                    // past the bar's end and over the accessory's edge (iOS: the same width, 17 px further out).
-                    val leanPx = if (trailingAccessory?.yieldsToLens == true) with(density) { GlassAccessoryLensLean.toPx() } else 0f
+                    // past the bar's end and over the accessory's edge (dark IMG_6756: 5.7 dp; light IMG_7048 107.5: 5.5 dp -> x 940),
+                    // gated to settled holds so fast drags/wall impacts (JGEY2190 12.28 / 12.45 s) never double-count lean/reach.
+                    val leanDp = if (style.bar.specular == 0f) 4.9.dp else GlassAccessoryLensLean
+                    val leanPx = if (trailingAccessory?.yieldsToLens == true) with(density) { leanDp.toPx() } else 0f
                     poseHandle.barShift = if (leanPx <= 0f) pressShift else {
                         val endCentre = geometry.centreOf(if (rtl) 0 else itemCount - 1)
                         val half = geometry.slotWidth / 2f
                         val controller = poseHandle.controller
                         val shift: (Float) -> Float = { x ->
                             // A zero-width slot (a bar narrower than its insets) has no tab to lean from.
-                            val near = if (half > 0f) (1f - abs(x - endCentre) / half).coerceIn(0f, 1f) else 0f
+                            // Past the end tab the lean hands over to the lens's end wall: it fades over its own
+                            // length, so the lens's end stays where the hold put it while its centre goes on.
+                            val past = (if (rtl) endCentre - x else x - endCentre)
+                            val near = when {
+                                half <= 0f -> 0f
+                                past > 0f -> (1f - past / leanPx).coerceIn(0f, 1f)
+                                else -> (1f + past / half).coerceIn(0f, 1f)
+                            }
+                            val sign = if (rtl) -1f else 1f
+                            val barTrans = ((barFrame?.drawing?.contentPull?.translationX ?: 0f) * sign *
+                                (itemShare?.invoke() ?: 1f)).coerceAtLeast(0f)
+                            val extraLean = (leanPx - barTrans).coerceAtLeast(0f)
+                            val stillHold = (1f - glassSmoothstep(0.06f, 0.22f, controller.heldTravel)) *
+                                (1f - controller.wallCompressionAmount.coerceIn(0f, 1f))
                             (pressShift?.invoke(x) ?: 0f) +
-                                (if (rtl) -1f else 1f) * leanPx * near * controller.formation.coerceIn(0f, 1f) * heldGate(controller)
+                                sign * extraLean * near * controller.holdLean.coerceIn(0f, 1f) * stillHold
                         }
                         shift
                     }
-                    poseHandle.endStretch = if (leanPx <= 0f) null else {
+                    poseHandle.endStretch = if (leanPx <= 0f || style.bar.specular == 0f) null else {
                         val endCentre = geometry.centreOf(if (rtl) 0 else itemCount - 1)
                         val half = geometry.slotWidth / 2f
                         val reachPx = with(density) { GlassAccessoryLensReach.toPx() }
                         val controller = poseHandle.controller
                         val stretch: (Float) -> Float = { x ->
                             // A zero-width slot (a bar narrower than its insets) has no tab to lean from.
-                            val near = if (half > 0f) (1f - abs(x - endCentre) / half).coerceIn(0f, 1f) else 0f
-                            (if (rtl) -1f else 1f) * reachPx * near * controller.formation.coerceIn(0f, 1f) * heldGate(controller)
+                            // Past the end tab the lean hands over to the lens's end wall: it fades over its own
+                            // length, so the lens's end stays where the hold put it while its centre goes on.
+                            val past = (if (rtl) endCentre - x else x - endCentre)
+                            val near = when {
+                                half <= 0f -> 0f
+                                past > 0f -> (1f - past / leanPx).coerceIn(0f, 1f)
+                                else -> (1f + past / half).coerceIn(0f, 1f)
+                            }
+                            val stillHold = (1f - glassSmoothstep(0.06f, 0.22f, controller.heldTravel)) *
+                                (1f - controller.wallCompressionAmount.coerceIn(0f, 1f))
+                            (if (rtl) -1f else 1f) * reachPx * near * controller.holdLean.coerceIn(0f, 1f) * stillHold
                         }
                         stretch
                     }
@@ -1228,21 +1346,50 @@ internal fun GlassTabBar(
                         if (barFrame != null) snapshotFlow { barFrame.drawing }.collect { poseHandle.publish() }
                     }
                 }
-                val nodeLeftPx = handle?.nodeLeft() ?: poseHandle!!.nodeLeft()
-                val nodeTopPx = poseHandle?.nodeTop() ?: -overflowTopPx
+                // #107 continuity: read poseHandle/animation state directly inside poseSelector so when it is hosted
+                // in its own GlassPortal (aboveLink), Compose invalidates the selector portal in the SAME frame N as
+                // the bar portal instead of waiting for barPortal to push a new content lambda on frame N+1.
+                val poseSelector: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
+                val selLift = poseHandle?.formation ?: handle?.formation ?: v2LiftState.value
+                val selTransit = poseHandle?.transitAppearance ?: 0f
+                val selHeldTravel = poseHandle?.heldTravel ?: 0f
+                val selFringeSpeed = (abs(if (dragging) liveVelocity else settleVelocity) /
+                    with(density) { GlassSelectorFringeSpeed.toPx() }).coerceIn(0f, 1f)
+                val selTravel = if (poseHandle != null) selHeldTravel else max(selHeldTravel, selFringeSpeed)
+                val selStyle = glassSelectorMaterial(style, selLift, selTransit, selTravel,
+                    heldLensTravel = selHeldTravel, formedTap = poseHandle?.tapFormed ?: false,
+                    formedHold = poseHandle?.holdFormed ?: false, holdReleasing = poseHandle?.holdReleasing ?: false,
+                    holdLook = poseHandle?.holdLook ?: selLift, holdRim = poseHandle?.holdRim ?: selLift)
+                val selBarScale = 1f + (style.heldScale - 1f) * selLift
+                // The held lens's ink zoom (GlassStyle.heldMagnification), as the content pass applies it: about the lens's
+                // own centre. Calm takes it per item instead, each tab about its own centre, so the ink a lens crosses
+                // stays where its tab is: on iOS 27 a lens resting between two tabs shows both icons grown in place
+                // (LOLL8185 26.445 s: Keypad's dots sit within 1.4 px of where they are with the lens centred on Keypad,
+                // 133 px away; about the lens centre they would be 18 px further out, as ours were). Same zoom, same
+                // result under a lens centred on its tab. Measured positions; the pivot is the only change.
+                val selInkZoom = if (spec?.response == GlassResponse.Calm && selStyle.profile == GlassProfile.Held) {
+                    (selStyle.heldMagnification * selStyle.heldLens).coerceIn(0f, 0.6f)
+                } else 0f
+                val selGlassStyle = if (selInkZoom > 0f) selStyle.copy(heldMagnification = 0f) else selStyle
+                val selActiveIndex = if (dragIndex >= 0) dragIndex else selected
+                val selNodeLeftPx = handle?.nodeLeft() ?: poseHandle!!.nodeLeft()
+                val selNodeTopPx = poseHandle?.nodeTop() ?: -overflowTopPx
                 // [GlassTabBarAccessory.lensFusion]: a held lens at the accessory's end takes the neck
-                // the bar gives up, in the lens node's own frame.
-                val lensAccessoryFuse = if (trailingAccessory != null && motionEnabled && poseHandle != null &&
+                // the bar gives up, in the lens node's own frame. When lensFusion is 0 on a linked accessory
+                // that stays fused to the bar (#235), pass a negative-smoothing reference fuse while the lens
+                // is raised so the material shader keeps its red/green rim copy off the fused waist without
+                // altering the lens outline or resting frames.
+                val selLensAccessoryFuse = if (trailingAccessory != null && motionEnabled && poseHandle != null &&
                     trailingAccessory.lensFusion > 0.dp) {
                     // A formed (held) lens only: the neck bridges just the last few px, so it shows only
                     // once the lens has reached the end; a tap's partial formation never draws it.
-                    val f = ((poseHandle.formation - 0.5f) / 0.5f).coerceIn(0f, 1f)
+                    val f = ((selLift - 0.5f) / 0.5f).coerceIn(0f, 1f)
                     val taken = f * f * (3f - 2f * f)
                     if (taken <= 0.01f) null else with(density) {
                         val sizePx = trailingAccessory.size.toPx()
                         val gapPx = trailingAccessory.gap.toPx()
-                        val left = (if (rtl) -gapPx - sizePx else barWidthPx + gapPx) - nodeLeftPx
-                        val top = (barHeightPx - sizePx) / 2f - nodeTopPx
+                        val left = (if (rtl) -gapPx - sizePx else barWidthPx + gapPx) - selNodeLeftPx
+                        val top = (barHeightPx - sizePx) / 2f - selNodeTopPx
                         GlassFuse(
                             bounds = DpRect(left.toDp(), top.toDp(), (left + sizePx).toDp(), (top + sizePx).toDp()),
                             cornerRadius = (sizePx / 2f).toDp(),
@@ -1250,11 +1397,24 @@ internal fun GlassTabBar(
                             anchored = true,
                         ).apply { follow = trailingAccessory.link }
                     }
+                } else if (reachesAccessory && motionEnabled && poseHandle != null && accessoryFuse != null && selLift > 0.01f) {
+                    with(density) {
+                        val sizePx = trailingAccessory!!.size.toPx()
+                        val gapPx = trailingAccessory.gap.toPx()
+                        val left = (if (rtl) -gapPx - sizePx else barWidthPx + gapPx) - selNodeLeftPx
+                        val top = (barHeightPx - sizePx) / 2f - selNodeTopPx
+                        GlassFuse(
+                            bounds = DpRect(left.toDp(), top.toDp(), (left + sizePx).toDp(), (top + sizePx).toDp()),
+                            cornerRadius = (sizePx / 2f).toDp(),
+                            smoothing = -(accessoryFuse.smoothing.coerceAtLeast(1.dp)),
+                            anchored = true,
+                        ).apply { follow = trailingAccessory.link }
+                    }
                 } else null
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .offset { IntOffset(nodeLeftPx, nodeTopPx) }
+                        .offset { IntOffset(selNodeLeftPx, selNodeTopPx) }
                         // `size` alone is COERCED to the parent's constraints, and the parent is
                         // the bar - so the node was silently measured at the bar's height while
                         // the body's uniforms were computed for the taller frame it asked for.
@@ -1265,10 +1425,16 @@ internal fun GlassTabBar(
                         // below already does, then take the size that was asked for.
                         .wrapContentSize(Alignment.TopStart, unbounded = true)
                         .size(width = envelopeDp, height = nodeHeightDp)
+                        .then(if (lensThrough != null && lensThroughLayer != null && accessoryLink != null) {
+                            Modifier.drawBehind {
+                                recordLensThrough(lensThrough, lensThroughLayer, barState, barDrawing, accessoryLink,
+                                    glassRegion?.root, darkenAccessory = style.lens.tintLift < 0f)
+                            }
+                        } else Modifier)
                         .liquidGlassCore(
                             state = state,
                             shape = selectorShape,
-                            style = selectorStyle,
+                            style = selGlassStyle,
                             light = style.light,
                             interaction = if (motionEnabled) {
                                 style.lensInteraction
@@ -1278,16 +1444,22 @@ internal fun GlassTabBar(
                             materialize = materialize,
                             pressSource = press,
                             refractContent = lensCarriesInk,
-                            through = barState,
+                            through = lensThrough ?: barState,
                             // The bar keeps its own outline. The node's declared envelope
                             // accommodates held growth and Calm's rounded moving taps.
-                            fuse = lensAccessoryFuse,
-                            lensFormation = glassSelectorFormation(style, lift, transitAppearance, poseHandle?.heldTravel ?: 0f),
-                            body = handle?.body?.movedInto(nodeLeftPx.toFloat(), overflowTopPx.toFloat()),
+                            fuse = selLensAccessoryFuse,
+                            lensFormation = glassSelectorFormation(style, selLift, selTransit, selTravel),
+                            body = handle?.body?.movedInto(selNodeLeftPx.toFloat(), overflowTopPx.toFloat()),
                             poseBody = poseHandle?.render,
                             endpointComposite = lensCarriesInk,
                             packedEndpoint = supportsGlassEndpointInputs && spec?.response == GlassResponse.Calm,
                             tintWithinThrough = if (spec?.response == GlassResponse.Calm) barDrawing else null,
+                            shadowRing = glassLensShadowRing(style),
+                            // The page-driven lift belongs to a lens a hold formed (#72): a tap's transit, which forms the
+                            // selector part way, keeps the tone it had before the lift.
+                            broadContentLift = if (style.lens.rawShare > 0.001f && style.lens.rawBlur >= 40.dp) {
+                                poseHandle?.holdLean ?: 1f
+                            } else 0f,
                         ),
                 ) {
                     if (lensCarriesInk) {
@@ -1311,7 +1483,7 @@ internal fun GlassTabBar(
                                         // The same rounded origin the node and the body use, and
                                         // at scale 1: native ink never borrows the material's
                                         // render scale.
-                                        placeable.place(-nodeLeftPx, -nodeTopPx)
+                                        placeable.place(-selNodeLeftPx, -selNodeTopPx)
                                     }
                                 }
                                 .graphicsLayer {
@@ -1319,31 +1491,42 @@ internal fun GlassTabBar(
                                     // endpoints scale about the BAR centre. A default .5 pivot
                                     // shifted the selected source by (scale-1)*(barCentre-nodeCentre).
                                     transformOrigin = TransformOrigin(
-                                        (barWidthPx / 2f - nodeLeftPx) / envelopePx,
-                                        (barHeightPx / 2f - nodeTopPx) / nodeHeightPx,
+                                        (barWidthPx / 2f - selNodeLeftPx) / envelopePx,
+                                        (barHeightPx / 2f - selNodeTopPx) / nodeHeightPx,
                                     )
-                                    scaleX = barScale
-                                    scaleY = barScale
+                                    scaleX = selBarScale
+                                    scaleY = selBarScale
                                 }
                                 // In the bar-sized child's own frame (the layout above measures
                                 // everything after it at the bar's size), so the press pivots on
                                 // the bar centre: passing the node origin moved the held ink about
                                 // 17 px left and 10 up of the bar's own icons (video2, 1.8 s).
                                 .glassMaterialForeground(barDrawing, share = itemShare)
-                                .glassInkLift(inkLift),
+                                .glassInkLift(inkLiftState.value),
                         ) {
                             ItemRow(
                                 count = itemCount,
                                 inset = style.contentPadding,
                                 geometry = geometry,
-                                selectedFor = { index -> !usePose || style.lensInkAll || index == activeIndex },
+                                selectedFor = { index -> !usePose || style.lensInkAll || index == selActiveIndex },
                                 onClick = null,
                                 item = item,
-                                emphasisIndex = activeIndex,
-                                emphasis = glassTransitInkScale(style,lift,transitAppearance),
+                                emphasisIndex = selActiveIndex,
+                                emphasis = glassTransitInkScale(style, selLift, selTransit),
+                                allScale = 1f / (1f - selInkZoom),
                             )
                         }
                     }
+                }
+                }
+                // #107: keep the tab bar under its yielding accessory so the accessory glass and icon stay intact,
+                // and lift only the selector lens into a portal drawn immediately above the accessory.
+                if (reachesAccessory && glassRegion != null) {
+                    GlassPortal(Modifier.fillMaxSize(), aboveLink = accessoryLink) {
+                        Box(Modifier.fillMaxSize()) { poseSelector() }
+                    }
+                } else {
+                    poseSelector()
                 }
                 return@BoxWithConstraints
             }
@@ -1442,6 +1625,8 @@ private fun ItemRow(
     semanticSelected: Int = -1,
     /** The bar's item layout, in px; with fixed slots the items sit at its centres. */
     geometry: GlassTabBarGeometry? = null,
+    /** Every item grown by this about its own centre, on top of [emphasis]: the lens's ink zoom, taken per tab. */
+    allScale: Float = 1f,
 ) {
     // The interactive row is the one accessibility sees: a group of tabs. Every other copy
     // (the lens's refracted row, the V3 selected ink) is decoration and is hidden, or a
@@ -1458,7 +1643,7 @@ private fun ItemRow(
         // target half the gap to the nearer neighbour, so a closed-up end never overlaps the next.
         Layout(
             modifier = group,
-            content = { repeat(count) { index -> ItemCell(index, Modifier, true, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected) } },
+            content = { repeat(count) { index -> ItemCell(index, Modifier, true, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale) } },
         ) { measurables, constraints ->
             val h = constraints.maxHeight
             val placeables = measurables.mapIndexed { index, m ->
@@ -1480,7 +1665,7 @@ private fun ItemRow(
             // Keyed by the app's own tab, so a mirrored bar (#161) whose item count changes keeps each tab's state
             // and focus with that tab, not with the slot it was drawn in.
             androidx.compose.runtime.key(if (mirrorCount > 0) mirrorCount - 1 - index else index) {
-                ItemCell(index, Modifier.weight(1f), false, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected)
+                ItemCell(index, Modifier.weight(1f), false, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale)
             }
         }
     }
@@ -1498,6 +1683,7 @@ private fun ItemCell(
     emphasis: Float,
     onMeasured: ((index: Int, width: Float) -> Unit)?,
     semanticSelected: Int,
+    allScale: Float = 1f,
 ) {
     Box(
         modifier = sizing
@@ -1574,8 +1760,8 @@ private fun ItemCell(
                     else scale(hoverScale) { this@drawWithContent.drawContent() }
                 }
                 .graphicsLayer {
-                    scaleX = itemScale
-                    scaleY = itemScale
+                    scaleX = itemScale * allScale
+                    scaleY = itemScale * allScale
                 },
         ) {
             item(index, selectedFor(index))
@@ -1950,7 +2136,9 @@ data class GlassTabBarStyle(
                 // tint or glow cannot. Scored by region (.local/sxs/hazescore.py, docs/2 5.75 s and
                 // IMG_6756 35.47 s), iOS / ours: text p50 82/83, p90 102/99, bottom band 75/70, black
                 // interior 47/48, top band 64/53; five regions 5.6 rms (9.7 without the share).
-                pill = recorded.pill.copy(tint = Color.Transparent, tintLift = -22f / 255f),
+                // #192 (T192-dark.MP4): iOS resting pill reads 143 white, 131-133 text (231), 10-15 black (~0.51*bg + 10).
+                // Black at 0.13 over the 0.59*bg+32 bar less 18/255 gives 0.513*bg + 9.8: 10 black, 128 text, 141 white.
+                pill = recorded.pill.copy(tint = Color.Black.copy(alpha = 0.13f), tintLift = -18f / 255f),
                 // The held lens's rim band at 0.3 of the body's own (18 October): with the full band the
                 // bar's straight edges and rounded end showed through as a second capsule inside the
                 // lens ("two glasses", the owner's device check); iOS's lens fills with the bar nearly
@@ -1970,7 +2158,7 @@ data class GlassTabBarStyle(
                 // 15 px); at the sides the outline is a dark step, 14 over the bar's 48 (ours 21).
                 lens = recorded.lens.copy(tint = Color.Transparent, rawShare = 0.5f, rawBlur = 50.dp,
                     tintLift = -3f / 255f, softDetail = 1f, bodyBandScale = GlassCalmLensBand,
-                    heldGlow = 0.4f, heldGlowReach = 2.dp),
+                    heldGlow = 0.4f, heldGlowReach = 2.dp, heldEdgeTone = 92f / 255f),
             )
         }
 
@@ -1999,6 +2187,9 @@ data class GlassTabBarStyle(
          */
         private fun calmLight(recorded: GlassTabBarStyle): GlassTabBarStyle = recorded.copy(
             bar = recorded.bar.copy(tint = Color.White.copy(alpha = 0.41f), tintLift = 10f / 255f, softDetail = 1f,
+                wideKernel = GlassMaterial.labWideKernel,
+                fineShare = 0.01f,
+                blurRadius = 15.dp,
                 edgeShadow = 0.12f, specular = 0f, bevelPeak = 0f, capFold = 1f,
                 // Its shadow is a faint band of its own shape straight below it (#128): iOS reads 253 from
                 // just under the rim to a sharp end ~20 px (7 dp) down, and 255 above and beside it, so the
@@ -2009,14 +2200,14 @@ data class GlassTabBarStyle(
                 // Its rounded ends' outline darker than its runs (GlassStyle.capEdgeShadow, 18 October): iOS
                 // 178-182 at the outermost point, ours 177-186 (was 236-241); left end 12 levels rms (45).
                 capEdgeShadow = 2f),
+            barInteraction = recorded.barInteraction?.copy(releaseStiffness = 530f, releaseDamping = 0.6f),
             touchLift = true,
             itemsFollowBarPress = false,
-            tapTransitFold = 0f,
             pill = recorded.pill.copy(tint = Color.Transparent, tintLift = -10f / 255f),
-            // The held lens's outline grey (#128, 1 November): iOS's top rim reads 226 over the light bar; 243 read 245 there,
-            // 217 reads 227-228 (IMG_7049 39.4-39.9 s, held on Contacts). Fitted to those frames.
+            // The held lens's outline grey (#104, 19 November) and subtle side-cap contour (#107.5, #239):
+            // 248/255 keeps top/bottom crowns watery and clear, while capEdgeShadow 1.65 gives ~189-203 round the ends.
             lens = recorded.lens.copy(tint = Color.Transparent, rawShare = 0f, rawBlur = 0.dp, tintLift = 0f,
-                softDetail = 1f, heldEdgeTone = 217f / 255f, innerShadow = 0f, contactShadow = 0.35f, bodyBandScale = GlassCalmLensBand,
+                softDetail = 1f, heldEdgeTone = 248f / 255f, capEdgeShadow = 1.82f, innerShadow = 0f, contactShadow = 0.35f, bodyBandScale = GlassCalmLensBand,
                 // No inner thickness line (#104): it drew a dark line along the lens's lower rim (row 648: 238, iOS 254;
                 // with none 248), and the outline (heldEdgeTone) already draws the top rim.
                 // Its shadow lower, lighter and outside the lens only, against the previous light Calm values (0.45, half of it
@@ -2129,8 +2320,11 @@ data class GlassTabBarStyle(
                 pressReach = 0f,
                 // iOS's bar snaps back after lift (0.12 s, ~10% overshoot) and parts from the button.
                 releaseStiffness = if (dark) 530f else 0f, releaseDamping = if (dark) .6f else 1f,
-                // Once its lens is dragged, iOS's bar keeps about 10 px of growth a side.
-                dragPressShare = if (dark) .7f else 1f,
+                // iOS 27's bar keeps its growth while its lens is dragged: its far end stands 19-26 px out through
+                // LOLL8185's twelve-second drag (21-33 s; mean 22), 18-21 through docs/2's scrub (19-22 s) and 12-21
+                // through JGEY2190's (15.6-22.2 s), against 21 px for the full press. The .7 of 14 October was read
+                // on the end under the lens. Only IMG_6756's long drag lets go of it (21 px at 42 s, 7 by 45 s).
+                dragPressShare = 1f,
             ),
         ) }
         // Declaration order matters here: the constructor's defaults read RestingInset and
@@ -2549,8 +2743,16 @@ internal fun glassSelectorMaterial(style: GlassTabBarStyle, formation: Float, tr
                                    /** The held lens's own travel, without the tap's speed signal folded into [heldTravel] (#121). */
                                    heldLensTravel: Float = heldTravel,
                                    /** [GlassPoseController.tapFormed]: this tap formed the selector past half (#70). */
-                                   formedTap: Boolean = false): GlassStyle {
-    val pigment = glassTransitStyle(lerpGlassStyle(style.pill, style.lens, formation), transitAppearance, style.tapTintFade)
+                                   formedTap: Boolean = false,
+                                   /** [GlassPoseController.holdFormed]: a hold formed the lens past half and has not let go (#103). */
+                                   formedHold: Boolean = false,
+                                   /** [GlassPoseController.holdReleasing]: a formed hold is releasing back to rest (#103). */
+                                   holdReleasing: Boolean = false,
+                                   /** [GlassPoseController.holdLook]: the fill's formation, letting a released hold drain slower (#103). */
+                                   holdLook: Float = formation,
+                                   /** [GlassPoseController.holdRim]: the rim's faster release decay (64/s measured on iOS, #103). */
+                                   holdRim: Float = formation): GlassStyle {
+    val pigment = glassTransitStyle(lerpGlassStyle(style.pill, style.lens, max(formation, holdLook)), transitAppearance, style.tapTintFade)
     if (style.tapOptics <= 0f) return pigment
     // Optics follow the transit appearance; tint keeps its own measured fade and recovery, so
     // adding refraction does not delay the pigment's return after landing.
@@ -2569,20 +2771,59 @@ internal fun glassSelectorMaterial(style: GlassTabBarStyle, formation: Float, tr
     val transitSoft = fringe?.getOrNull(5) ?: GlassSelectorTransitRimSoft
     val heldMoving = fringe?.getOrNull(6) ?: GlassSelectorHeldFringeMoving
     val fold = glassSelectorFold(style, formation, transitAppearance, heldTravel)
+    val transitClear = if (style.tapOpticsFold > 0f && style.touchLift) glassSmoothstep(0.35f, 0.75f, transitAppearance) else 0f
+    val lightTapClear = if (style.bar.specular == 0f && style.touchLift) glassSmoothstep(0.04f, 0.28f, transitAppearance) else 0f
+    val anyClear = max(transitClear, lightTapClear)
     // The fold keeps the formed lens's family (the held map, whose band stretches the ink it carries into teardrops)
     // while the selector is formed past half, and for the rest of a tap that formed it (#70: switching to the measured
     // map as the formation fell through half dropped the teardrops in one frame, 35 ms before iOS's go); else the
-    // measured map.
-    return if (fold > 0f)
-        material.copy(profile = if (formation >= 0.5f || formedTap) material.profile else GlassProfile.Measured, foldAtCorners = foldCorners, rimMirror = rimMirror, rimMirrorGain = rimGain, dispersion = moving, inkDispersion = moving * (fringe?.getOrNull(7) ?: GlassSelectorTransitInkSplitShare),
-            rimSoftness = if (transitSoft > 0f) transitSoft.dp else material.rimSoftness)
+    // measured map. Once a Calm tap bubble clears (#236), transition onto the full Held lens material with corner-gated
+    // rim refraction, thick rim copies, and left/right cap ink bending + R/G/B fringes.
+    return if (fold > 0f && !formedHold) {
+        if (anyClear > 0f) {
+            val lightCalm = style.bar.specular == 0f
+            material.copy(
+                profile = style.lens.profile,
+                heldLens = max(material.heldLens, 0.95f * anyClear),
+                heldEdgeTone = if (lightCalm && lightTapClear > 0f) style.lens.heldEdgeTone else material.heldEdgeTone,
+                heldMagnification = material.heldMagnification * (1f - anyClear),
+                edgeShadow = if (lightCalm) material.edgeShadow * (1f - 0.25f * lightTapClear) else material.edgeShadow,
+                foldAtCorners = 1f,
+                rimMirror = rimMirror,
+                rimMirrorGain = rimGain,
+                dispersion = moving,
+                inkDispersion = moving * (fringe?.getOrNull(7) ?: GlassSelectorTransitInkSplitShare),
+                rimSoftness = if (transitSoft > 0f) transitSoft.dp else material.rimSoftness,
+            )
+        } else {
+            material.copy(profile = if (formation >= 0.5f || formedTap) material.profile else GlassProfile.Measured, foldAtCorners = foldCorners, rimMirror = rimMirror, rimMirrorGain = rimGain, dispersion = moving, inkDispersion = moving * (fringe?.getOrNull(7) ?: GlassSelectorTransitInkSplitShare),
+                rimSoftness = if (transitSoft > 0f) transitSoft.dp else material.rimSoftness)
+        }
+    }
     // A held lens keeps the measured held map when still and blends toward the same rim mirror
     // at its caps as it travels ([glassSelectorFormation] carries the travel amount).
-    else if (style.tapOpticsFold > 0f && (formation >= 0.5f || heldTravel > 0f)) {
-        val split = still + (heldMoving - still) * heldTravel.coerceIn(0f, 1f)
-        // The held lens's own band only while it travels; a still held lens keeps the tap's.
+    else if (style.tapOpticsFold > 0f && (formation >= 0.5f || heldTravel > 0f || formedHold || anyClear > 0f)) {
+        val motionDrive = if (formedHold) heldTravel.coerceIn(0f, 1f) else max(heldTravel, anyClear).coerceIn(0f, 1f)
+        val split = still + (heldMoving - still) * motionDrive
+        // The held lens's own band only while it travels; a still held lens or clear tap keeps the tap's.
         val heldMirror = if (heldLensTravel > 0f) fringe?.getOrNull(8) ?: GlassSelectorHeldRimMirror else rimMirror
-        material.copy(foldAtCorners = 1f, rimMirror = heldMirror, rimMirrorGain = rimGain, dispersion = split, inkDispersion = split * GlassSelectorInkSplitShare)
+        // #103: a lens formed by a hold keeps its identity (profile, restMap) and outline tone (linear in heldAmt)
+        // through release instead of snapping at 0.5, while its dispersion decays on iOS's faster rim rate (64/s).
+        val rimScale = if (holdReleasing) max(holdRim.coerceIn(0f, 1f), heldTravel.coerceIn(0f, 1f)) else 1f
+        val lightCalm = style.bar.specular == 0f
+        val lens = if (formedHold) material.copy(
+            profile = style.lens.profile,
+            restMap = style.lens.restMap,
+            heldEdgeTone = if (holdReleasing) style.lens.heldEdgeTone else material.heldEdgeTone,
+        ) else if (anyClear > 0f) material.copy(
+            profile = style.lens.profile,
+            heldLens = max(material.heldLens, 0.95f * anyClear),
+            heldEdgeTone = if (lightCalm && lightTapClear > 0f) style.lens.heldEdgeTone else material.heldEdgeTone,
+            heldMagnification = material.heldMagnification * (1f - anyClear),
+            edgeShadow = if (lightCalm) material.edgeShadow * (1f - 0.25f * lightTapClear) else material.edgeShadow,
+        ) else material
+        lens.copy(foldAtCorners = 1f, rimMirror = heldMirror, rimMirrorGain = rimGain,
+            dispersion = split * rimScale, inkDispersion = split * rimScale * GlassSelectorInkSplitShare)
     }
     else material
 }
@@ -2597,20 +2838,41 @@ internal const val GlassSelectorRimMirror = 0.3f
  * that window against 0.3, 0.6 and 0.6 with gain 0.4. Taps keep [GlassSelectorRimMirror], which keeps their labels. Authored. */
 internal const val GlassSelectorHeldRimMirror = 1.0f
 
+/** Share of the finger's offset from a Calm bar's middle by which the pressed bar and its items shift horizontally
+ * toward the finger (#237): iOS 27 shifts the middle item -5.6 px at the first tab's end (-334 px) and +9.2 px at
+ * the last tab's end beside the linked search button (+346 px) on JGEY2190 11.62 / 12.45 s (+9.1 px on IMG_6756 35.50 s). */
+internal const val GlassCalmBarPressTranslate = 0.018f
+internal const val GlassCalmBarPressTranslateAccessory = 0.030f
+
 /** How far a formed lens on the tab beside a yielding accessory leans toward it (#107): iOS's held lens on Keypad
  * spans x 605-920 against ours 585-905, the same width 17 px further out, over the search button's edge
  * (IMG_6756 35.45-35.55 s, 3x scene px). Measured. */
 internal val GlassAccessoryLensLean = 5.7.dp
 
-/** 1 while the lens is held or released from a hold, else 0: a tap in transit leans and stretches nothing (#107). */
-private fun heldGate(controller: GlassPoseController): Float =
-    if (controller.mode == GlassPoseMode.Held || controller.mode == GlassPoseMode.Released) 1f else 0f
-/** How much longer that lens grows at its accessory end (#107): iOS's spans x 603-955 there, about 32 px wider than
- * ours, its outline crossing over the search button (IMG_6756 35.5 s, 3x scene px). Measured. */
-internal val GlassAccessoryLensReach = 10.7.dp
+/** How much longer that lens grows at its accessory end (#107): fitted with the lens drawn over the search button so
+ * the right dark outline crosses row 546 at x 958 and rows 500/590 near x 948-950 (IMG_6756 35.45-35.55 s, 3x scene
+ * px; was 10.7 dp while hidden under the button, which reached x 976). Measured. */
+internal val GlassAccessoryLensReach = 5.5.dp
 
 /** Light `Calm()`'s bar as the preset builds it: the top shade is for exactly this bar (#128). */
 private val CalmLightBar by lazy { GlassTabBarStyle.Calm(dark = false).bar }
+private val CalmLightLens by lazy { GlassTabBarStyle.Calm(dark = false).lens }
+
+/**
+ * The shadow's shape under light `Calm()`'s held lens (#104); a style whose lens differs keeps the rounded rectangle's.
+ * Derived from IMG_7049's rows 650-696 across hold and drag frames: a blurred band 4 dp wide, 5.6 dp below the lens's
+ * lower edge, blur 4.8 dp, gain 1.75, with its vertical half-height floored at `style.height / 2 + 4.5.dp` so fast
+ * horizontal drag squash does not pull the ring trough up into rows 650-668 while keeping the tail (rows 678-694)
+ * populated. Measured profile, authored form, parameters fitted on the IMG_7049 replay.
+ */
+internal fun glassLensShadowRing(style: GlassTabBarStyle): GlassShadowRing? =
+    if (style.lens == CalmLightLens) GlassShadowRing(
+        gain = 1.75f,
+        offset = 5.6.dp,
+        width = 4.dp,
+        blur = 4.8.dp,
+        minHalfHeight = style.height / 2 + 4.5.dp,
+    ) else null
 
 /**
  * The bar's top shade (#128), for light `Calm()`'s own bar only; a style whose bar differs keeps an even bar.
@@ -2651,6 +2913,11 @@ internal const val GlassSelectorRimFringeMoving = 0.14f
  * narrow stretch above: the runs fold as iOS's do without losing the label. */
 internal const val GlassSelectorTransitFoldCorners = 0.2f
 
+private fun glassSmoothstep(e0: Float, e1: Float, x: Float): Float {
+    val u = ((x - e0) / (e1 - e0)).coerceIn(0f, 1f)
+    return u * u * (3f - 2f * u)
+}
+
 /** `lensFormation` for the selector: the transit fold while unheld, the held lens's travel
  * (rim-mirror blend at its caps) while held. */
 internal fun glassSelectorFormation(style: GlassTabBarStyle, formation: Float, transitAppearance: Float,
@@ -2672,7 +2939,7 @@ internal fun glassSelectorFold(style: GlassTabBarStyle, formation: Float, transi
     val fold = if (style.tapTransitFold.isNaN()) style.tapOpticsFold else style.tapTransitFold
     if (style.tapOptics <= 0f || fold <= 0f || (heldTravel > 0f && formation >= 0.5f)) return 0f
     val transit = (transitAppearance * style.tapOptics).coerceIn(0f, 1f)
-    return if (transit > formation || (heldTravel == 0f && transit > 0f)) transit * fold.coerceIn(0f, 1f) else 0f
+    return if (transit > formation || (heldTravel == 0f && transit > 0f && formation < 0.5f)) transit * fold.coerceIn(0f, 1f) else 0f
 }
 
 /** The gesture's own pointer has lifted: a tap, as opposed to a pointer taken by another node. */
@@ -2735,5 +3002,115 @@ private fun Modifier.glassInkLift(amount: Float): Modifier = if (amount <= 0f) t
         canvas.saveLayer(androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size), paint)
         drawContent()
         canvas.restore()
+    }
+}
+
+/**
+ * The recording a held lens beside a yielding accessory looks through (#107): the bar's own rendering, and over it the
+ * accessory glass's, so the lens over the button refracts the button. Same frame as the bar's source.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.recordLensThrough(
+    into: LiquidGlassState,
+    layer: androidx.compose.ui.graphics.layer.GraphicsLayer,
+    bar: LiquidGlassState,
+    barDrawing: GlassMaterialDrawingState?,
+    link: GlassAccessoryLink,
+    root: androidx.compose.ui.layout.LayoutCoordinates?,
+    darkenAccessory: Boolean = false,
+) {
+    val barLayer = bar.layer ?: return
+    val coords = bar.sourceCoordinates ?: return
+    if (barLayer.isReleased) return
+    val button = link.capture?.takeIf { !it.isReleased }
+    val origin = if (button != null && root != null && root.isAttached && coords.isAttached) {
+        link.captureOrigin - root.localPositionOf(coords, Offset.Zero)
+    } else null
+    val recordSize = if (button != null && origin != null) {
+        androidx.compose.ui.unit.IntSize(
+            maxOf(barLayer.size.width, (origin.x + button.size.width).roundToInt()),
+            maxOf(barLayer.size.height, (origin.y + button.size.height).roundToInt()),
+        )
+    } else barLayer.size
+    val barW = barLayer.size.width.toFloat()
+    val barH = barLayer.size.height.toFloat()
+    val d = barDrawing?.drawing
+    val barRight = if (d != null && d.centre.x > 0f) {
+        d.centre.x + (barW - d.centre.x) * d.pressX + d.pull.translationX
+    } else barW
+    val overlapPx = 0.85.dp.toPx()
+    val waistHalfH = 11.5.dp.toPx()
+    val waistPadPx = 12.dp.toPx()
+    val waistCornerPx = 5.dp.toPx()
+    val gapLtr = if (button != null && origin != null) origin.x - barRight else -100f
+    val bridgeDark = darkenAccessory && button != null && origin != null && barRight > 0f &&
+        gapLtr in -6.dp.toPx()..4.dp.toPx()
+    val bridgeLight = !darkenAccessory && button != null && origin != null && barRight > 0f &&
+        gapLtr in 0f..3.dp.toPx()
+    layer.record(size = recordSize) {
+        if (bridgeDark) {
+            // Fill the narrow inter-cap cusp across the joined waist (|y - cy| <= 13.5 dp -> rows 506..586) so
+            // (918, 515/575) reads ~33-34 instead of 0-luma black, while leaving outer V-notches (482/610) and
+            // Search's own shoulder rim (500/590) intact for refraction (#235).
+            val waistLeft = minOf(barRight, origin!!.x) - waistPadPx
+            val waistRight = maxOf(barRight, origin.x) + waistPadPx
+            val cy = barH * 0.5f + (d?.pull?.translationY ?: 0f)
+            drawRoundRect(
+                color = Color(34f / 255f, 34f / 255f, 34f / 255f, 1f),
+                topLeft = Offset(waistLeft, cy - waistHalfH),
+                size = androidx.compose.ui.geometry.Size((waistRight - waistLeft).coerceAtLeast(1f), waistHalfH * 2f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(waistCornerPx),
+            )
+            drawButtonLayer(button!!, origin, darkenAccessory)
+            val clipRight = maxOf(barRight, origin.x + overlapPx)
+            val sx = clipRight / barRight
+            clipRect(-barW, -barH, clipRight, recordSize.height.toFloat() + barH) {
+                scale(sx, 1f, pivot = Offset.Zero) { drawLayer(barLayer) }
+            }
+        } else if (bridgeLight) {
+            drawButtonLayer(button!!, origin!!, darkenAccessory)
+            val clipRight = origin.x + overlapPx
+            val sx = clipRight / barRight
+            clipRect(-barW, -barH, clipRight, recordSize.height.toFloat() + barH) {
+                scale(sx, 1f, pivot = Offset.Zero) { drawLayer(barLayer) }
+            }
+        } else {
+            drawLayer(barLayer)
+            if (button != null && origin != null) {
+                drawButtonLayer(button, origin, darkenAccessory)
+            }
+        }
+    }
+    into.layer = layer
+    into.sourceCoordinates = coords
+    into.sourceSize = bar.sourceSize
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawButtonLayer(
+    button: androidx.compose.ui.graphics.layer.GraphicsLayer,
+    origin: Offset,
+    darkenAccessory: Boolean,
+) {
+    translate(origin.x, origin.y) {
+        if (darkenAccessory) {
+            // Over a dark bar whose negative lens lift is masked by bar footprint, attenuate the captured
+            // accessory in the lens's backdrop copy so the lens's touch glow lands on iOS's 30-31 (#107, #235). Authored.
+            drawIntoCanvas { canvas ->
+                val paint = androidx.compose.ui.graphics.Paint().apply {
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.lighting(
+                        Color(0.88f, 0.88f, 0.88f),
+                        Color.Black,
+                    )
+                }
+                val rect = androidx.compose.ui.geometry.Rect(
+                    Offset.Zero,
+                    androidx.compose.ui.geometry.Size(button.size.width.toFloat(), button.size.height.toFloat()),
+                )
+                canvas.saveLayer(rect, paint)
+                drawLayer(button)
+                canvas.restore()
+            }
+        } else {
+            drawLayer(button)
+        }
     }
 }

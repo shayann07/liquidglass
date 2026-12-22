@@ -133,6 +133,9 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val defaults = LocalGlassDefaults.current
     val resolved = glass ?: defaults.glass
     val style = resolved.style(defaults.dark) ?: return@composed this
+    // Reduce Motion: no elasticity, whatever response was asked for ([GlassInteraction.ReducedMotion]).
+    val reduceMotion = rememberGlassSystemAccessibility().reduceMotion
+    val responseInUse = glassResponseFor(reduceMotion, resolved.interaction)
     val morph = remember { GlassMorphHandle() }
     val withMorph = modifierLocalProvider(ModifierLocalGlassMorph) { morph }
     LocalGlassMembership.current?.let { return@composed withMorph.then(it.member(shape, morph)) }
@@ -140,7 +143,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     if (region != null && LocalInGlassOverlay.current) {
         // In the overlay (a dialog, a sheet, a tab bar's portal) nothing is recorded: draw in place.
         return@composed withMorph.liquidGlass(region.rememberStateFor(defaults), shape, style, resolved.light(defaults.dark),
-            interaction = if (resolved.isInteractive) resolved.interaction else null, link = link)
+            interaction = if (resolved.isInteractive) responseInUse else null, link = link)
     }
     if (region == null) {
         GlassWarnings.missingRoot()
@@ -155,7 +158,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val entry = remember(region, foreground) { GlassOverlayEntry(foreground) }
     entry.shape = shape
     entry.style = style
-    entry.interaction = if (resolved.isInteractive) resolved.interaction else null
+    entry.interaction = if (resolved.isInteractive) responseInUse else null
     entry.morph = morph
     entry.light = resolved.light(defaults.dark)
     entry.state = region.rememberStateFor(defaults)
@@ -229,6 +232,26 @@ internal class GlassRegion(val state: LiquidGlassState) {
      * as in an ordinary layout, and a dialog opened later draws over everything before it.
      */
     val layers = mutableStateListOf<Any>()
+
+    /**
+     * [layers] in the order they draw: composition order, except that a portal with an [GlassPortalEntry.aboveLink]
+     * draws right after the glass that publishes that link (#107: the tab bar over its own search button, so a held
+     * lens leaning past the bar's end draws over the button). Everything else, a dialog opened later included, keeps
+     * its place over both.
+     */
+    fun drawOrder(): List<Any> {
+        val raised = layers.filter { l ->
+            l is GlassPortalEntry && l.aboveLink != null && layers.any { it is GlassOverlayEntry && it.link === l.aboveLink }
+        }
+        if (raised.isEmpty()) return layers.toList()
+        val out = ArrayList<Any>(layers.size)
+        for (l in layers) {
+            if (l in raised) continue
+            out += l
+            if (l is GlassOverlayEntry && l.link != null) for (r in raised) if ((r as GlassPortalEntry).aboveLink === l.link) out += r
+        }
+        return out
+    }
 }
 
 /**
@@ -295,7 +318,7 @@ internal class GlassOverlayEntry(
 @Composable
 private fun GlassOverlay(region: GlassRegion, modifier: Modifier) {
     Box(modifier) {
-        for (layer in region.layers) key(layer) {
+        for (layer in region.drawOrder()) key(layer) {
             when (layer) {
                 is GlassOverlayEntry -> OverlayGlass(region, layer)
                 is GlassPortalEntry -> PortalContent(region, layer)
@@ -306,17 +329,22 @@ private fun GlassOverlay(region: GlassRegion, modifier: Modifier) {
 
 @Composable
 private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry) {
+    val captureLayer = rememberGraphicsLayer()
     val flashAlpha = remember { Animatable(1f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // The press flash is the small free control's; a surface of 160 dp and more has none (authored).
+    val flashes = entry.interaction?.pressFlash == true && glassSizeMix(entry.drawn.width, entry.drawn.height, density.density) < 1f
     var lastAnimatedPress by remember { mutableIntStateOf(0) }
     val isNewPress = entry.press.pressCount != lastAnimatedPress && entry.press.isPressed
     LaunchedEffect(entry.press.pressCount) {
-        if (entry.press.pressCount > 0 && entry.interaction?.pressFlash == true) {
+        if (entry.press.pressCount > 0 && flashes) {
             lastAnimatedPress = entry.press.pressCount
             flashAlpha.snapTo(128f / 255f)
             flashAlpha.animateTo(1f, animationSpec = tween(durationMillis = 50, easing = LinearEasing))
         }
     }
-    val currentFlashAlpha = if (isNewPress && entry.interaction?.pressFlash == true) (128f / 255f) else flashAlpha.value
+    val currentFlashAlpha = if (isNewPress && flashes) (128f / 255f) else flashAlpha.value
+
 
     Box(
         Modifier
@@ -326,6 +354,22 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry) {
                 val h = b.height.roundToInt().coerceAtLeast(0)
                 val placeable = measurable.measure(Constraints.fixed(w, h))
                 layout(w, h) { placeable.place(b.left.roundToInt(), b.top.roundToInt()) }
+            }
+            // #107: an accessory whose bar's lens reaches over it keeps its own rendering in a layer the lens reads.
+            .drawWithContent {
+                val link = entry.link
+                val keep = link != null && link.captured && !entry.disposed
+                if (keep && !captureLayer.isReleased) {
+                    captureLayer.record { this@drawWithContent.drawContent() }
+                    if (link.capture !== captureLayer) link.capture = captureLayer
+                    val b = entry.drawn
+                    val origin = Offset(b.left.roundToInt().toFloat(), b.top.roundToInt().toFloat())
+                    if (link.captureOrigin != origin) link.captureOrigin = origin
+                    drawLayer(captureLayer)
+                } else {
+                    if (link != null && link.capture === captureLayer) link.capture = null
+                    drawContent()
+                }
             }
             .drawWithContent {
                 val b = entry.drawn
@@ -362,16 +406,28 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.observeP
                 if (change.pressed) {
                     if (!start.isSpecified) start = change.position
                     press.press(change.position, change.position - start)
+                    // After every node has had the event: a move another node consumed (a scroll took the gesture)
+                    // ends the press without a ring.
+                    val final = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == change.id }
+                    if (final != null && final.pressed && final.isConsumed && final.position != final.previousPosition) {
+                        start = Offset.Unspecified
+                        press.cancel()
+                    }
                 } else {
                     start = Offset.Unspecified
                     press.release()
                 }
+
             }
         } finally {
             press.release()
         }
     }
 }
+
+/** Reduce Motion replaces any response with [GlassInteraction.ReducedMotion]: glow only, no elasticity (#196). */
+internal fun glassResponseFor(reduceMotion: Boolean, response: GlassInteraction): GlassInteraction =
+    if (reduceMotion) GlassInteraction.ReducedMotion else response
 
 private val Offset.isSpecified: Boolean get() = this != Offset.Unspecified
 

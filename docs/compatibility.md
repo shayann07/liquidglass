@@ -29,7 +29,8 @@ From 1.0.0 it follows [Semantic Versioning](https://semver.org):
 | .NET | NuGet `LiquidGlass`, `.WinForms`, `.Wpf`, `.Avalonia`, `.Maui` | Every public type and member. |
 
 **Previews, outside the promise until they are verified on their platform:** the Qt Quick port
-(`ports/qt`, rendered only in software in CI) and the Unity package (`ports/unity`, never run in Unity).
+(`ports/qt`, rendered in software in CI and, since 22 December, on one Windows machine on Direct3D 11 and 12,
+OpenGL and Vulkan) and the Unity package (`ports/unity`, never run in Unity).
 They are distributed from source, not from a registry, and may change in any release.
 
 **Never stable:** anything marked `@LiquidGlassDiagnosticApi` (it opts in at error level and exists for

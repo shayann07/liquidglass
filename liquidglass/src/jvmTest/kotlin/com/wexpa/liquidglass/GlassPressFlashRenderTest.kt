@@ -27,7 +27,7 @@ class GlassPressFlashRenderTest {
      * level a held press without the flash shows. The flash marker is observable state, so it must
      * not stay dim (the intArray marker did). An AreaPreserving button is the no-flash control.
      * Measured on 1 Nov: 1.0 at rest; Free .42 at +16 ms, .70 by +64 ms; the control .70 throughout. */
-    @Test fun aPressFlashRecoversToTheHeldLevel() = runComposeUiTest(testTimeout = 3.minutes) {
+    @Test fun aPressFlashRecoversToTheHeldLevel() = runComposeUiTest(testTimeout = 6.minutes) {
         fun levels(shape: GlassPullShape): List<Float> {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(1f)) {

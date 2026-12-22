@@ -22,8 +22,12 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
@@ -33,6 +37,8 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -271,6 +277,7 @@ internal fun Modifier.liquidGlass(
     endpointComposite = false,
     materialDrawing = link?.drawing,
     clipThroughToBounds = through != null && link?.barState === through,
+    neckLink = link,
 )
 
 /**
@@ -319,8 +326,23 @@ internal fun Modifier.liquidGlassCore(
     tintWithinThrough: GlassMaterialDrawingState? = null,
     /** A shade along the top of the glass; null is none (light `GlassTabBarStyle.Calm()`'s bar, #128). */
     topShade: GlassTopShade? = null,
+    /** The shadow's shape for light `GlassTabBarStyle.Calm()`'s held lens (#104); null keeps the offset rounded rectangle. */
+    shadowRing: GlassShadowRing? = null,
     /** Exclude the linked accessory silhouette from its own sampled bar recording. */
     clipThroughToBounds: Boolean = false,
+    /** The link of a bar that reaches for this glass through a neck ([GlassAccessoryLink.neck]); null is none. */
+    neckLink: GlassAccessoryLink? = null,
+    /** Broad mid-tone & light-page content lift for the dark Calm held lens (#72/#192), as a weight from 0 (off) to 1;
+     * internal. The tab bar passes how far a hold has formed its selector, so a tap in transit, whose lens also takes
+     * part of the held style, keeps the tone it had before the lift (docs/1 taps read 8-22 levels over iOS with it). */
+    broadContentLift: Float = 0f,
+    /** Share of the touch's offset from the element's horizontal centre by which a pressed bar and its content
+     * translate horizontally toward the finger (#237); internal, 0 (off) for every other glass. */
+    pressTranslateShare: Float = 0f,
+    /** Trailing-side horizontal share when a linked accessory gives the bar freer shift toward it (#237); 0 uses [pressTranslateShare]. */
+    pressTranslateTrailingShare: Float = 0f,
+    /** Sign (+1 LTR, -1 RTL) of the trailing side for [pressTranslateTrailingShare]. */
+    pressTranslateTrailingSign: Float = 1f,
 ): Modifier = composed {
     val glassLayer = rememberGraphicsLayer()
     val endpointLayer = rememberGraphicsLayer()
@@ -333,6 +355,8 @@ internal fun Modifier.liquidGlassCore(
     val shadowLayer = rememberGraphicsLayer()
     // The raw backdrop that GlassStyle.rawShare adds, blurred by GlassStyle.rawBlur.
     val rawLayer = rememberGraphicsLayer()
+    // Medium-scale raw backdrop copy (18 dp sigma) for #72/#192 broad-content & light-page lift.
+    val rawLocalLayer = rememberGraphicsLayer()
     // The backdrop composite blurred on its own, where the platform cannot chain the frost ahead of
     // the shader (see backdropBlurInRecording).
     val frostLayer = rememberGraphicsLayer()
@@ -363,6 +387,7 @@ internal fun Modifier.liquidGlassCore(
         pullLiftShare = interaction?.pullLiftShare ?: 1f,
         freeGlow = interaction?.pullShape == GlassPullShape.Free,
         moveThreshold = 4f * density.density,
+        quickAction = interaction?.quickAction == true,
     )
     val direction = LocalLayoutDirection.current
     val measured = Size(layoutSize.width.toFloat(), layoutSize.height.toFloat())
@@ -401,7 +426,11 @@ internal fun Modifier.liquidGlassCore(
     // makes the highlight bounce, which reads as a rendering glitch rather than as a press.
     // The balloon grows by a few dp a side whatever the element's size, per axis
     // (glassPressScale); one animated amount drives both axes so they rise and fall together.
-    val growthPx = with(density) { interaction?.pressGrowth?.toPx() ?: 0f }
+    // How far a free control is toward the anchored surface response (authored; 0 up to 80 dp, 1 from 160 dp).
+    val sizeMix = if (interaction?.pullShape == GlassPullShape.Free) glassSizeMix(measured.width, measured.height, density.density) else 0f
+    val growthPx = with(density) { interaction?.pressGrowth?.toPx() ?: 0f }.let {
+        if (sizeMix > 0f) it + (2f * density.density - it) * sizeMix else it
+    }
     fun pressTarget(side: Float, origin: Float, viewport: Int): Float {
         val requested = if (interaction != null) {
             if (growthPx > 0f) glassPressScale(side, growthPx, interaction.pressScale) else interaction.pressScale
@@ -415,7 +444,10 @@ internal fun Modifier.liquidGlassCore(
     val dragShare = if (press.dragging) (interaction?.dragPressShare ?: 1f).coerceIn(0f, 1f) else 1f
     val pressAmount by animateFloatAsState(
         targetValue = if (pressDown) dragShare else 0f,
-        animationSpec = if (!pressDown && (interaction?.releaseStiffness ?: 0f) > 0f) {
+        animationSpec = if (!pressDown && press.cancelled) {
+            // A scroll took the gesture: return without a ring.
+            GlassMotion.CalmUp
+        } else if (!pressDown && (interaction?.releaseStiffness ?: 0f) > 0f) {
             GlassLeadingSpec(androidx.compose.animation.core.spring(dampingRatio = interaction!!.releaseDamping.coerceIn(.05f, 2f),
                 stiffness = interaction.releaseStiffness), GLASS_RELEASE_LEAD_NANOS)
         } else if (interaction?.response == GlassResponse.Calm) {
@@ -423,7 +455,11 @@ internal fun Modifier.liquidGlassCore(
             else pressSource?.downStiffness?.takeIf { it > 0f }?.let {
                 androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = it)
             } ?: GlassMotion.CalmDown
-        } else if (pressDown) { if (growthPx > 0f) GlassMotion.BalloonDown else GlassMotion.PressDown } else GlassMotion.PressUp,
+        } else if (pressDown && interaction?.quickAction == true) {
+            GlassMotion.QuickActionDown
+        } else if (pressDown) {
+            if (sizeMix >= 1f) GlassMotion.CalmDown else if (growthPx > 0f) GlassMotion.BalloonDown else GlassMotion.PressDown
+        } else GlassMotion.PressUp,
         label = "glass_press_scale",
     )
     // Reach toward the finger ([GlassInteraction.pressReach]): signed extra width share, the far
@@ -432,6 +468,26 @@ internal fun Modifier.liquidGlassCore(
         // pressAmount already settles to the drag share; multiplying by it again squared the share
         // and stepped the reach up on the release frame, when `dragging` clears (2026-10-15 review).
         ?.let { it.pressReach * pressAmount * ((press.x - measured.width / 2f) / (measured.width / 2f)).coerceIn(-1f, 1f) } ?: 0f
+    // #237: a pressed Calm bar and its content translate horizontally toward the finger (ZERO vertical offset),
+    // with slightly freer shift toward a linked trailing accessory (-5.6 px at left end, +9.2 px at right end on JGEY2190).
+    val hasPressTranslate = interaction?.pull == true && (pressTranslateShare > 0f || pressTranslateTrailingShare > 0f)
+    val smoothedPressOffset = if (hasPressTranslate) {
+        val lastPressOffset = remember { FloatArray(1) }
+        if (pressDown && press.x > -1e4f && measured.width > 0f) {
+            lastPressOffset[0] = (press.x - measured.width / 2f).coerceIn(-measured.width / 2f, measured.width / 2f)
+        }
+        animateFloatAsState(
+            targetValue = lastPressOffset[0],
+            animationSpec = GlassMotion.CalmFollow,
+            label = "glass_press_offset",
+        ).value
+    } else 0f
+    val effectiveTranslateShare = if (pressTranslateTrailingShare > 0f && smoothedPressOffset * pressTranslateTrailingSign > 0f) {
+        pressTranslateTrailingShare
+    } else pressTranslateShare
+    val pressTranslate = if (interaction?.pull == true && effectiveTranslateShare > 0f) {
+        effectiveTranslateShare * pressAmount * smoothedPressOffset
+    } else 0f
     val animatedPressX = 1f + (balloonX - 1f) * pressAmount + abs(reach)
     val animatedPressY = 1f + (balloonY - 1f) * pressAmount
     val pressScaleX = if (interaction?.pull == true) glassPressScaleInViewport(
@@ -456,6 +512,7 @@ internal fun Modifier.liquidGlassCore(
         animationSpec = if (interaction?.response == GlassResponse.Calm) {
             if (pullDown) GlassMotion.CalmFollow else GlassMotion.CalmUp
         } else if (pullDown) GlassMotion.PullFollow
+        else if (press.cancelled) GlassMotion.CalmUp
         else if (interaction?.pullShape == GlassPullShape.Free) {
             interaction.pullReleaseDampingX.takeIf { it.isFinite() }?.let {
                 androidx.compose.animation.core.spring(dampingRatio = it.coerceIn(.05f, 2f), stiffness = 264f)
@@ -468,6 +525,7 @@ internal fun Modifier.liquidGlassCore(
         animationSpec = if (interaction?.response == GlassResponse.Calm) {
             if (pullDown) GlassMotion.CalmFollow else GlassMotion.CalmUp
         } else if (pullDown) GlassMotion.PullFollow
+        else if (press.cancelled) GlassMotion.CalmUp
         else if (interaction?.pullShape == GlassPullShape.Free) GlassMotion.FreeRelease else GlassMotion.PullRelease,
         label = "glass_pull_y",
     )
@@ -479,23 +537,31 @@ internal fun Modifier.liquidGlassCore(
         val rawAnchor = kotlin.math.atan2(press.pullY, press.pullX) * (180f / kotlin.math.PI.toFloat())
         freeAnchor = rawAnchor
     }
+    // A cancelled press (a scroll took it) plays no landing squash.
+    if (press.cancelled) freeAnchor = Float.NaN
     val pullDeformation = if (pullEnabled && interaction != null) {
         // The element's extent along the pull, as it is while pressed.
         val px = pullX
         val py = pullY
         val radius = shape.glassRadii(measured, direction, density).minOrNull() ?: 0f
         val deformation = glassMaterialPull(measured.width, measured.height, radius,
-            density.density, pressScaleX, pressScaleY, px, py, pullCentreLimit, interaction).let {
-            if (interaction.pullShape != GlassPullShape.Free) it else {
+            density.density, pressScaleX, pressScaleY, px, py, pullCentreLimit, interaction).let { raw ->
+            if (interaction.pullShape != GlassPullShape.Free) raw else {
                 // The resting half extent along the anchor (a round button: its radius).
                 val a = freeAnchor * (kotlin.math.PI.toFloat() / 180f)
-                glassFreeLanding(it, freeAnchor, kotlin.math.hypot(measured.width / 2f * kotlin.math.cos(a),
+                glassFreeLanding(raw, freeAnchor, kotlin.math.hypot(measured.width / 2f * kotlin.math.cos(a),
                     measured.height / 2f * kotlin.math.sin(a))).let { landed -> if (interaction.uprightPull) glassUprightPull(landed) else landed }
+                    .let { free -> glassFreeSizeBlend(free, interaction, measured.width, measured.height, density.density,
+                        pressScaleX, pressScaleY, radius, px, py) }
             }
         }.let {
+
             // Scaling the extra reach about the centre, then moving it toward the finger by half
-            // of it, leaves the far edge where the ordinary press puts it.
-            if (reach == 0f) it else it.copy(translationX = it.translationX + reach * measured.width / 2f)
+            // of it, leaves the far edge where the ordinary press puts it; pressTranslate shifts
+            // the bar's glass outline by half as much as its content (#237: on iOS 27 JGEY2190,
+            // mid-bar icons shift -5.6/+9.3 px while bar edges sit at 915 on 11.62 s and 48/922 on 12.45 s).
+            val deltaX = reach * measured.width / 2f + pressTranslate * 0.5f
+            if (deltaX == 0f) it else it.copy(translationX = it.translationX + deltaX)
         }
         if (panelPosition.x.isFinite() && panelPosition.y.isFinite()) glassPullInViewport(
             deformation, measured.width, measured.height, radius, pressScaleX, pressScaleY,
@@ -511,12 +577,22 @@ internal fun Modifier.liquidGlassCore(
     // [GlassPullShape.Free]: the content travels and stretches with the body.
     val contentFollows = pullEnabled && interaction?.pullShape == GlassPullShape.Free
 
+    val footprintFuse = if (materialDrawing != null && fuse != null && fuse.anchored && fuse.smoothing > 0.dp &&
+        measured.width > 0f && measured.height > 0f) {
+        fuse.toMaterialPx(measured, density, pullDeformation, pressScaleX, pressScaleY)
+    } else null
+    val (activeFootprint, footprintOrigin) = rememberFusedGlassFootprint(
+        footprint, measured, footprintFuse, density, direction,
+        darkAccessory = style.specular > 0f && style.tintLift > 0f,
+    )
+
     SideEffect {
         materialDrawing?.drawing = GlassMaterialDrawing(pullDeformation, pressScaleX, pressScaleY,
-            Offset(measured.width / 2f, measured.height / 2f), footprint,
-            // The content leaves out the reach: its extra width and its shift toward the finger.
-            contentPull = if (reach == 0f) pullDeformation else
-                pullDeformation.copy(translationX = pullDeformation.translationX - reach * measured.width / 2f),
+            Offset(measured.width / 2f, measured.height / 2f), activeFootprint, footprintOrigin,
+            // The content leaves out the reach (its extra width and shift toward the finger) while
+            // carrying the full pressTranslate share (#237).
+            contentPull = if (reach == 0f && pressTranslate == 0f) pullDeformation else
+                pullDeformation.copy(translationX = pullDeformation.translationX - reach * measured.width / 2f + pressTranslate * 0.5f),
             contentPressX = pressScaleX - abs(reach))
     }
 
@@ -566,7 +642,7 @@ internal fun Modifier.liquidGlassCore(
                 // neighbour, and holding it would keep a fused-size layer after the fuse lets go.
                 val fusedPad = style.recordPad(radii, size, fuse, this, state.renderScale, bandPx)
                 val pad = if ((poseBody != null || body != null) && LiquidGlassDiagnostics.recordPadOverridePx == null) {
-                    val bodyPad = if (fuse == null) fusedPad else style.recordPad(radii, size, null, this, state.renderScale, bandPx)
+                    val bodyPad = if (fuse == null || fuse.smoothing <= 0.dp) fusedPad else style.recordPad(radii, size, null, this, state.renderScale, bandPx)
                     padFloor.hold(bodyPad, fusedPad)
                 } else {
                     fusedPad
@@ -586,13 +662,16 @@ internal fun Modifier.liquidGlassCore(
                 val bounds = sampleBounds(pad, effectiveDelta, size, state.sourceSize)
                 if (!hasSampleRegion(bounds)) {
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
-                        drawGlassFallback(style, light, radii, style.bevel.toPx())
+                        drawGlassFallback(style, light, radii, style.bevel.toPx(), body, poseBody)
                     }
                     if (contentFollows) withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         this@drawWithContent.drawContent() } else drawContent()
                     return@drawWithContent
                 }
+                // A linked bar's neck arrives with a negative width: the shader keeps this glass's own outline and
+                // only leaves its contour, rim light and edge shade out where the two bodies have joined.
                 val fusePx = fuse?.toMaterialPx(size, this, pullDeformation, materialPressX, materialPressY)
+                    ?: neckLink?.drawnNeck()?.also { it[5] = -it[5] }
                 val fullUniforms = GlassUniforms(
                         width = size.width,
                         height = size.height,
@@ -681,6 +760,8 @@ internal fun Modifier.liquidGlassCore(
                         touchX = press.x,
                         touchY = press.y,
                         touchAmount = press.amount * (interaction?.illumination ?: 0f),
+                        pressGrade = GlassPressGrade * press.still * (interaction?.illumination ?: 0f),
+                        pressWhite = if (interaction?.quickAction == true) GlassQuickActionWhite * press.amount else 0f,
                         materialize = materialize.coerceIn(0f, 1f),
                         frost = state.frost,
                         contrast = state.contrast,
@@ -766,18 +847,31 @@ internal fun Modifier.liquidGlassCore(
                     // panel of this size should sit off its background, recorded into its own
                     // layer so a real blur can be applied before it goes into the backdrop.
                     if (contactShadowAlpha > 0f) {
-                        val shadowBlur = style.contactShadowBlur.takeIf { it.isSpecified }?.toPx()
+                        val shadowBlur = shadowRing?.blur?.toPx() ?: style.contactShadowBlur.takeIf { it.isSpecified }?.toPx()
                             ?: contactShadow.blurRadius.toPx()
-                        val shadowOffset = style.contactShadowOffset.takeIf { it.isSpecified }?.toPx()
+                        val shadowOffset = shadowRing?.offset?.toPx() ?: style.contactShadowOffset.takeIf { it.isSpecified }?.toPx()
                             ?: contactShadow.offsetY.toPx()
                         // The shape that casts it: the panel, or the selector's body inside it. A
                         // selector's node spans the whole bar, so the panel's rect would shade the
                         // bar wherever the lens is not (inside record {} `size` is the padded layer's).
-                        val caster = glassShadowCaster(size, radii.getOrElse(0) { 0f }, body, poseBody)
+                        val rawCaster = glassShadowCaster(size, radii.getOrElse(0) { 0f }, body, poseBody)
+                        val minHalfPx = shadowRing?.minHalfHeight?.toPx() ?: 0f
+                        val caster = if (shadowRing != null && minHalfPx > 0f && rawCaster.rect.height / 2f < minHalfPx) {
+                            val cy = rawCaster.rect.center.y
+                            val halfW = rawCaster.rect.width / 2f
+                            GlassShadowCaster(
+                                Rect(rawCaster.rect.left, cy - minHalfPx, rawCaster.rect.right, cy + minHalfPx),
+                                kotlin.math.min(halfW, minHalfPx),
+                            )
+                        } else rawCaster
+                        val ringWidthPx = shadowRing?.width?.toPx() ?: 0f
                         shadowLayer.record(size = paddedSize) {
                             scale(rs, rs, pivot = Offset.Zero) {
                             translate(pad, pad + shadowOffset) {
-                                drawRoundRect(
+                                if (shadowRing != null) {
+                                    drawPath(caster.lowerArc(), Color.Black.copy(alpha = (contactShadowAlpha * shadowRing.gain).coerceAtMost(1f)),
+                                        style = Stroke(width = ringWidthPx))
+                                } else drawRoundRect(
                                     color = Color.Black.copy(alpha = contactShadowAlpha),
                                     topLeft = caster.rect.topLeft,
                                     cornerRadius = CornerRadius(caster.radius),
@@ -795,13 +889,24 @@ internal fun Modifier.liquidGlassCore(
                     } else throughDelta
                     val rawBlurPx = style.rawBlur.toPx()
                     val blurRaw = style.rawShare > 0.001f && rawBlurPx > 0.01f && throughLayer != null && effectiveThroughDelta != null
+                    val blurRawLocal = blurRaw && broadContentLift > 0.001f
                     if (blurRaw) {
                         rawLayer.record(size = paddedSize) {
+                            drawRect(state.background)
                             scale(rs, rs, pivot = Offset.Zero) {
                                 translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(source) }
                             }
                         }
                         rawLayer.renderEffect = effects.raw(rawBlurPx * rs)
+                    }
+                    if (blurRawLocal) {
+                        rawLocalLayer.record(size = paddedSize) {
+                            drawRect(state.background)
+                            scale(rs, rs, pivot = Offset.Zero) {
+                                translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(source) }
+                            }
+                        }
+                        rawLocalLayer.renderEffect = effects.rawLocal(GlassBroadContentLiftBlur.toPx() * rs)
                     }
                     if (useWide) {
                         wideLayer.record(size = stripSize) {
@@ -863,7 +968,38 @@ internal fun Modifier.liquidGlassCore(
                             // And a share of the raw backdrop again, added on top (rawShare).
                             if (blurRaw) {
                                 // Recorded at the padded size in device px: undo this layer's scale.
-                                scale(1f / rs, 1f / rs, pivot = Offset.Zero) { drawAdded(rawLayer, 0f, 0f, style.rawShare) }
+                                scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
+                                    drawAdded(rawLayer, 0f, 0f, style.rawShare)
+                                    if (blurRawLocal) {
+                                        val localWeight = minOf((style.rawShare / 0.5f).coerceIn(0f, 1f), broadContentLift.coerceIn(0f, 1f))
+                                        val barClip = if (through != null) {
+                                            val tl = (-effectiveThroughDelta.x + pad) * rs
+                                            val tt = (-effectiveThroughDelta.y + pad) * rs
+                                            val tw = through.sourceSize.width.toFloat() * rs
+                                            val th = through.sourceSize.height.toFloat() * rs
+                                            Path().apply {
+                                                addRoundRect(RoundRect(tl, tt, tl + tw, tt + th, CornerRadius(th * 0.5f)))
+                                            }.also { clip ->
+                                                clipPath(clip) {
+                                                    drawAdded(rawLayer, 0f, 0f, localWeight, GlassBroadLiftFloorFilter, BlendMode.Lighten)
+                                                }
+                                            }
+                                        } else null
+                                        drawAdded(rawLocalLayer, 0f, 0f, GlassBroadContentLiftCeil * localWeight, GlassBroadLiftMidFilter)
+                                        if (barClip != null) {
+                                            clipPath(barClip) {
+                                                drawLightPageTypeContrast(
+                                                    rawLayer = rawLayer,
+                                                    source = source,
+                                                    rs = rs,
+                                                    sourceDx = -effectiveDelta.x + pad,
+                                                    sourceDy = -effectiveDelta.y + pad,
+                                                    share = localWeight,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             } else if (style.rawShare > 0.001f) {
                                 drawAdded(source, -effectiveDelta.x + pad, -effectiveDelta.y + pad, style.rawShare)
                             }
@@ -959,7 +1095,7 @@ internal fun Modifier.liquidGlassCore(
             }
 
             withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
-                drawGlassFallback(style, light, radii, style.bevel.toPx())
+                drawGlassFallback(style, light, radii, style.bevel.toPx(), body, poseBody)
             }
             if (contentFollows) withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                 this@drawWithContent.drawContent() } else drawContent()
@@ -1065,7 +1201,37 @@ internal val EMPTY_POSE_E = floatArrayOf(0f, 3f, 0f, 0f)
  * ([GlassStyle.rawShare]).
  */
 /** The shape a panel's contact shadow is cast by, in the panel's own px frame. */
-internal class GlassShadowCaster(val rect: Rect, val radius: Float)
+internal class GlassShadowCaster(val rect: Rect, val radius: Float) {
+    /**
+     * The lower edge of the caster's outline: the bottom run and the lower 40 degrees of each rounded end, as a path
+     * to stroke. The sides and top are left out, where the lens hides them or iOS draws no shadow (#104).
+     */
+    fun lowerArc(): Path {
+        val r = radius.coerceAtMost(rect.height / 2f)
+        val cy = rect.bottom - r
+        val left = Rect(rect.left, cy - r, rect.left + 2f * r, cy + r)
+        val right = Rect(rect.right - 2f * r, cy - r, rect.right, cy + r)
+        return Path().apply {
+            arcTo(left, 130f, -40f, true)
+            lineTo(rect.right - r, rect.bottom)
+            arcTo(right, 90f, -40f, false)
+        }
+    }
+}
+
+/**
+ * The shadow under light `GlassTabBarStyle.Calm()`'s held lens: a blurred stroke of the lens's lower outline, [offset] below
+ * it, instead of a blurred rounded rectangle (#104). iOS's shadow reads 251 at the lens's lower rim, darkens to 242 about
+ * 5 dp below it and is gone by 13 dp (IMG_7049, rows 656-696); a rectangle's shadow can only fade away from the rim.
+ * [gain] multiplies the style's shadow alpha (0.35 of 0.14).
+ */
+internal data class GlassShadowRing(
+    val gain: Float,
+    val offset: Dp,
+    val width: Dp,
+    val blur: Dp,
+    val minHalfHeight: Dp = 0.dp,
+)
 
 /**
  * The contact shadow's caster: the panel ([size], corner [radius]) or, for a selector, the body
@@ -1100,11 +1266,109 @@ private fun DrawScope.drawShare(layer: GraphicsLayer, share: Float) {
     }
 }
 
-private fun DrawScope.drawAdded(layer: GraphicsLayer, dx: Float, dy: Float, share: Float) {
+/**
+ * #72/#192 broad-content & light-page lift for the dark Calm held lens (internal, no public API fields).
+ * Pass 1 lifts dark bar-interior pixels over bright neighbours via BlendMode.Lighten against `26.2 + 1.93 * luma(B50)`
+ * (the 50 dp blur already in [rawLayer], clipped to the bar capsule so the dark crescent above/below the bar is
+ * untouched and applied identically at every tab position): inactive on pure black (`26.2 < held-bar 52`), matches
+ * iOS 65-67 across docs/2 dark cards without over-lifting the bottom band.
+ * Pass 2 adds a capped neutral lift (+31/255 across luma 41..53) from an 18 dp Gaussian of the raw page,
+ * separating broad dark-page shapes (avatars/cards, #72 curve72) from thin text strokes (hazescore text p90).
+ * Pass 3 ([drawLightPageTypeContrast]) restores dark-type contrast on light pages (`luma(B50) >= 180`) via
+ * BlendMode.Darken against `114 + 0.65 * luma(source)` while leaving dark pages (`luma(B50) <= 52`), plain white, and
+ * flat-231 grounds untouched.
+ */
+private val GlassBroadContentLiftBlur = 18.dp
+private const val GlassBroadContentLiftCeil = 31f / 255f
+private val GlassBroadLiftFloorFilter: ColorFilter = run {
+    val s = 1.93f
+    val o = 26.2f
+    val r = 0.299f * s; val g = 0.587f * s; val b = 0.114f * s
+    ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        r, g, b, 0f, o,
+        r, g, b, 0f, o,
+        r, g, b, 0f, o,
+        0f, 0f, 0f, 1f, 0f,
+    )))
+}
+private val GlassBroadLiftDarkPageGuardFilter: ColorFilter = run {
+    val s = -2.0f
+    val o = 360f
+    val r = 0.299f * s; val g = 0.587f * s; val b = 0.114f * s
+    ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        r, g, b, 0f, o,
+        r, g, b, 0f, o,
+        r, g, b, 0f, o,
+        0f, 0f, 0f, 1f, 0f,
+    )))
+}
+private val GlassBroadLiftLightTypeFilter: ColorFilter = run {
+    val s = 0.65f
+    val o = 114f
+    val r = 0.299f * s; val g = 0.587f * s; val b = 0.114f * s
+    ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        r, g, b, 0f, o,
+        r, g, b, 0f, o,
+        r, g, b, 0f, o,
+        0f, 0f, 0f, 1f, 0f,
+    )))
+}
+private val GlassBroadLiftMidFilter: ColorFilter = run {
+    val s = 255f / 12f
+    val o = -41f * s
+    val r = 0.299f * s; val g = 0.587f * s; val b = 0.114f * s
+    ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        r, g, b, 0f, o,
+        r, g, b, 0f, o,
+        r, g, b, 0f, o,
+        0f, 0f, 0f, 1f, 0f,
+    )))
+}
+
+/**
+ * Preserve dark type legibility under the dark Calm held lens over light pages (#192):
+ * [rawLayer] through [GlassBroadLiftDarkPageGuardFilter] (`360 - 2 * luma(B50)`) fills the Darken layer with 255 on
+ * every dark page (`luma(B50) <= 52`, making the Darken pass a 100% no-op) and 0 on light pages (`luma(B50) >= 180`).
+ * Adding [source] through [GlassBroadLiftLightTypeFilter] (`114 + 0.65 * luma(source)`) keeps white/231 grounds at 255
+ * while holding dark type strokes at `p10 ~ 213` (iOS 213) after frost.
+ */
+private fun DrawScope.drawLightPageTypeContrast(
+    rawLayer: GraphicsLayer,
+    source: GraphicsLayer,
+    rs: Float,
+    sourceDx: Float,
+    sourceDy: Float,
+    share: Float,
+) {
+    drawIntoCanvas { canvas ->
+        val outerPaint = Paint().apply {
+            alpha = share.coerceIn(0f, 1f)
+            blendMode = BlendMode.Darken
+        }
+        val bounds = Rect(-1e4f, -1e4f, 1e4f, 1e4f)
+        canvas.saveLayer(bounds, outerPaint)
+        drawAdded(rawLayer, 0f, 0f, 1f, GlassBroadLiftDarkPageGuardFilter, BlendMode.SrcOver)
+        scale(rs, rs, pivot = Offset.Zero) {
+            drawAdded(source, sourceDx, sourceDy, 1f, GlassBroadLiftLightTypeFilter, BlendMode.Plus)
+        }
+        canvas.restore()
+    }
+}
+
+/** Composite a layer with [blendMode] (default BlendMode.Plus) at [share] alpha, optionally through [colorFilter]. */
+private fun DrawScope.drawAdded(
+    layer: GraphicsLayer,
+    dx: Float,
+    dy: Float,
+    share: Float,
+    colorFilter: ColorFilter? = null,
+    blendMode: BlendMode = BlendMode.Plus,
+) {
     drawIntoCanvas { canvas ->
         val paint = Paint().apply {
             alpha = share.coerceIn(0f, 1f)
-            blendMode = BlendMode.Plus
+            this.blendMode = blendMode
+            this.colorFilter = colorFilter
         }
         // Bounds are a hint; Skia intersects them with the clip.
         canvas.saveLayer(Rect(-1e4f, -1e4f, 1e4f, 1e4f), paint)
@@ -1152,6 +1416,8 @@ internal class GlassEffectCache {
     private var shadowSigma: Float = Float.NaN
     private var rawSigma: Float = Float.NaN
     private var rawEffect: androidx.compose.ui.graphics.RenderEffect? = null
+    private var rawLocalSigma: Float = Float.NaN
+    private var rawLocalEffect: androidx.compose.ui.graphics.RenderEffect? = null
     private var shadowEffect: androidx.compose.ui.graphics.RenderEffect? = null
 
     fun panel(uniforms: GlassUniforms): androidx.compose.ui.graphics.RenderEffect? {
@@ -1200,17 +1466,34 @@ internal class GlassEffectCache {
         return frostEffect!!
     }
 
+    /**
+     * The raw page of [GlassStyle.rawShare], blurred by a Gaussian of [blurPx] sigma. Android's blur takes a radius
+     * (sigma = 0.57735 * radius + 0.5), the desktop's takes the sigma itself, so the value goes through
+     * [platformBlurRadiusForSigma] like the frost's: passed straight, Android blurred about 1.7x less than the fit.
+     */
     fun raw(blurPx: Float): androidx.compose.ui.graphics.RenderEffect {
         if (blurPx != rawSigma) {
-            rawEffect = BlurEffect(blurPx, blurPx, TileMode.Clamp)
+            val r = platformBlurRadiusForSigma(blurPx)
+            rawEffect = BlurEffect(r, r, TileMode.Clamp)
             rawSigma = blurPx
         }
         return rawEffect!!
     }
 
+    fun rawLocal(blurPx: Float): androidx.compose.ui.graphics.RenderEffect {
+        if (blurPx != rawLocalSigma) {
+            val r = platformBlurRadiusForSigma(blurPx)
+            rawLocalEffect = BlurEffect(r, r, TileMode.Clamp)
+            rawLocalSigma = blurPx
+        }
+        return rawLocalEffect!!
+    }
+
     fun shadow(blurPx: Float): androidx.compose.ui.graphics.RenderEffect {
         if (blurPx != shadowSigma) {
-            shadowEffect = BlurEffect(blurPx, blurPx, TileMode.Decal)
+            // A sigma, like the raw page's: see [raw].
+            val r = platformBlurRadiusForSigma(blurPx)
+            shadowEffect = BlurEffect(r, r, TileMode.Decal)
             shadowSigma = blurPx
         }
         return shadowEffect!!
@@ -1470,6 +1753,10 @@ internal data class GlassUniforms(
     val touchX: Float,
     val touchY: Float,
     val touchAmount: Float,
+    /** [GlassPressGrade] times the still share and the illumination: the directional grade of a still press (#114). */
+    val pressGrade: Float = 0f,
+    /** The share the body is mixed toward white by: [GlassQuickActionWhite] times the glow of a quick-action press, else exactly 0. */
+    val pressWhite: Float = 0f,
     val materialize: Float,
     val frost: Float,
     val contrast: Float,
@@ -1512,7 +1799,7 @@ internal data class GlassUniforms(
             fieldRange == other.fieldRange && fieldScale == other.fieldScale &&
             field === other.field &&
             touchX == other.touchX &&
-            touchY == other.touchY && touchAmount == other.touchAmount &&
+            touchY == other.touchY && touchAmount == other.touchAmount && pressGrade == other.pressGrade && pressWhite == other.pressWhite &&
             materialize == other.materialize && frost == other.frost &&
             contrast == other.contrast && debugCoverage == other.debugCoverage &&
             fresnel == other.fresnel && highlightChroma == other.highlightChroma &&
@@ -1711,13 +1998,13 @@ internal fun GlassStyle.recordPad(
 ): Float {
     val bandPx = bandOverride ?: bandPx(radii, size, density)
     var pad = maxOf(padPx(density), if (profile == GlassProfile.Held || capFold > 0f) bandPx * 0.3f else 0f)
-    if (fuse != null && fuse.anchored) {
+    if (fuse != null && fuse.smoothing > 0.dp && fuse.anchored) {
         // Only the neck is ever this element's to draw; the neighbour covers its own body.
         val f = fuse.toPx(size, density)
         val gapX = maxOf((f[0] - f[2]) - size.width / 2f, -(f[0] + f[2]) - size.width / 2f, 0f)
         val gapY = maxOf((f[1] - f[3]) - size.height / 2f, -(f[1] + f[3]) - size.height / 2f, 0f)
         pad = maxOf(pad, maxOf(gapX, gapY) + f[5] + bandPx)
-    } else if (fuse != null) {
+    } else if (fuse != null && fuse.smoothing > 0.dp) {
         val f = fuse.toPx(size, density)
         pad = maxOf(
             pad,
@@ -1781,6 +2068,21 @@ object LiquidGlassDiagnostics {
      */
     var tapEndWall: FloatArray? = null
 
+    /**
+     * When set, the held lens's shape gate: gate speed in slots per second, then exponent, in place of
+     * [GlassPoseSpec.heldShapeReferenceSpeed] and [GlassPoseSpec.heldShapeSpeedPower], for fitting by replay
+     * (diagnostic; not part of the public ABI). Null in production.
+     */
+    var heldShapeSpeed: FloatArray? = null
+
+    /**
+     * When set, the held lens's end wall: travel past an end tab, reach past the bar's end and knee, all in bar
+     * heights, in place of [GlassPoseSpec.endTravelCapRatio], [GlassPoseSpec.heldEndWallReach] and
+     * [GlassPoseSpec.heldEndWallKnee], for fitting by replay (diagnostic; not part of the public ABI). Null in
+     * production.
+     */
+    var heldEndWall: FloatArray? = null
+
     /** When set, [GlassPoseSpec.tapKeepsFormedLens] in place of the spec's, for before/after replays (#70); null in production. */
     var tapKeepsFormedLens: Boolean? = null
 
@@ -1801,6 +2103,8 @@ object LiquidGlassDiagnostics {
         lensSquircle = null
         tapLongTripRate = null
         tapEndWall = null
+        heldShapeSpeed = null
+        heldEndWall = null
         tapKeepsFormedLens = null
         adaptiveDeadlineScale = null
         adaptiveQualityListener = null

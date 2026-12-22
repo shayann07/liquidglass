@@ -46,7 +46,7 @@ In C++, `engine.addImportPath(...)` the same way.
 | `radius` | 20 | corner radius, logical pixels |
 | `dark` | false | the dark material |
 | `tintAmount` | 50 | 0 to 100 |
-| `light` | `Qt.point(-0.35, -0.94)` | toward the light; `Qt.point(0, -1)` is iOS 27's measured overhead light |
+| `light` | `Qt.point(0, -1)` | toward the light; straight overhead, as every measured resting iOS 27 rim is lit |
 | `tint` | null | `[r, g, b, a]` in sRGB 0..1 replacing the tint |
 | `materialize`, `reducedTransparency`, `increasedContrast` | 1, 0, 0 | 0 to 1 |
 | `followsMovement` | false | re-map onto the backdrop every frame, for glass that moves inside an animated parent |
@@ -66,6 +66,13 @@ done
 
 (`qsb` from a C++ Qt install takes the same arguments.) The compiled `.qsb` files for the current
 shaders are in CI's `qt-proof` artifact.
+
+### Windows
+
+Run on a GPU on Windows 11 with Qt 6.12: Direct3D 11 (Qt Quick's default there), Direct3D 12, OpenGL and Vulkan all
+pass the example's checks ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-windows-2026-12-22/README.md)).
+Direct3D's compiler inlines every function call, so the material shader keeps its calls to the outline function to
+nine; a change that adds more must be tried on Direct3D (the Unity check in CI compiles the same HLSL with `fxc`).
 
 ## How it works
 

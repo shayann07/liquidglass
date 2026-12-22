@@ -1,3 +1,30 @@
+## RESUME HERE (22 December): 1.1.0 candidate, Calm selector pass
+
+- Branch: the 1.1.0 candidate holds phases 2 and 3 (selector, held lens, components) plus the selector pass of 24 November to 22 December
+  (taps, the bar's ends, the search button, light). Numbers and limits: `review/atlas/selector-2026-12-22/README.md`, CHANGELOG top entry.
+- Open, needs the owner: iOS's tap bubble and held lens sit 4.5-7.5 px low on IMG_7321 (probably leaning to the finger's height); Calm keeps
+  vertical follow off (`pullFollow` 0) by an earlier decision. A clip with a known finger height would settle it.
+- Open, engineering: many constants of the 25 November checkpoint (`tapDistanceLaw` branches in `GlassPoseDynamics.kt`) are authored with no
+  measurement of their own; iOS's stronger content smear at the bubble's ends; device capture of this revision (nothing was run on a phone).
+- 1.1.0 is not tagged. A tag publishes to Maven Central: owner's call.
+
+## RESUME HERE (19 November): phase 3 `p3/114` = #196 then #114 then the Control Center quick-action press
+
+- Local branch `p3/114` off `fix/202-rim`, one commit per issue, nothing pushed. #196 is committed first; the press-grade (#114)
+  and the quick-action press follow. Scores and gates in PROGRESS.md.
+
+## RESUME HERE (18 November, p3/206): Control Center tile second pass, committed locally on `p3/206`
+
+- Done: element-class gate (rms 0.87), slider recipe, rim and contour fitted by sector (`GlassControlCenterRimTest`, `GlassControlCenterClassesTest`),
+  flashlight press measured (`review/atlas/flashlight-press-2026-11-18`). Not pushed, no PR.
+- Open owner questions: (1) a named large-press `GlassInteraction` for quick-action buttons (1.69 / 1.60, +119)? (2) a named light constant for the tile
+  (it needs `GlassLight(0f, -1f)`)? (3) the contour is too shallow in the shader's 1.5 px band: a deeper or wider band is a shader change.
+  (4) the layer under the tiles against `systemBackdrop()` is unverified (the lab-grey to layer map is not pinned).
+## RESUME HERE (18 November, late): phase 2 on `p2/selector`
+
+- Commit 1: scoring tools (#101). Open: render and score the IMG_7048 hold script, replay it on the Pixel.
+- Commit 2: #103 selector material continuity (smoothstep 0.4-0.6 on formation); numbers in CHANGELOG and the formation-continuity record.
+
 ## RESUME HERE (18 November, night): 1.1.0 in three PRs, phase 1 on `fix/202-rim`
 
 - The owner split the rest of 1.1.0 into three phases, one PR each, one 1.1.0 tag at the end (owner's yes only).
@@ -10,6 +37,13 @@
 - Next: owner review and merge of #231 on green CI. Still open in #202: the stills gate and the cap scores; #109 items
   114 and 116 (cap fall, inner lift) are not yet measured; no new rim captures are published (`review/atlas/rim-2026-11-18`
   is numbers only).
+## RESUME HERE (18 November): #102 item 91 toolbar group, local branch p3/91
+
+- `GlassToolbarGroup` added with its test; Material 3 bars built on it; docs and API dumps updated. Next: lead opens the follow-up
+  issue (draft in .local/sxs/drafts/issue-102-91.md) and decides whether an alert should stay glass.
+## RESUME HERE (18 November): #112 search mode, branch `p3/112` (local)
+
+- Compose search mode is in `GlassSearch.kt` with tests; docs updated. Next: wire it into the sample's Phone scene, a replay variant and scorer, ABI dump, owner review of the end state (no circle) and of the authored motion.
 
 ## RESUME HERE (18 November): #206 Control Center tile, PR open
 
