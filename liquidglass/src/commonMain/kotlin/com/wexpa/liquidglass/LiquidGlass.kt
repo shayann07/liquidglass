@@ -391,7 +391,7 @@ internal fun Modifier.liquidGlassCore(
     )
     val direction = LocalLayoutDirection.current
     val measured = Size(layoutSize.width.toFloat(), layoutSize.height.toFloat())
-    val footprint=rememberGlassFootprint(shape,measured,density,direction,materialDrawing!=null)
+    val footprint=rememberGlassFootprint(shape,measured,density,direction,materialDrawing!=null,easedCaps=style.capFold>0f)
     // The field is rasterised at the same origin the layer is recorded at: one pad, computed by
     // one function, so the shader's uPad addresses the field where it was drawn (a field built
     // with ceil(padPx) while the layer used ceil(pad * rs) / rs put the two on different origins:
@@ -584,6 +584,7 @@ internal fun Modifier.liquidGlassCore(
     val (activeFootprint, footprintOrigin) = rememberFusedGlassFootprint(
         footprint, measured, footprintFuse, density, direction,
         darkAccessory = style.specular > 0f && style.tintLift > 0f,
+        easedCaps = style.capFold > 0f,
     )
 
     SideEffect {

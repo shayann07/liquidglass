@@ -94,7 +94,8 @@
             document.getElementById('loader-detail').textContent = loader.dataset.stage === 'started'
                 ? 'Still compiling the glass shaders for your GPU. This happens once per browser and later visits are ' +
                   'much faster. It can take a minute or more, and the page may not respond until it is done.'
-                : 'Still downloading the demo. A slow connection can take a minute or more; later visits are much faster.';
+                : 'Still downloading the demo. A slow connection can take a minute or more. It then compiles the glass shaders for ' +
+                  'your GPU, and the page may not respond meanwhile. Later visits are much faster.';
         }, 6000);
         // Neither Compose nor Skiko restores a lost WebGL context, so the canvas would stay blank for good.
         // The canvas lives in Compose's shadow root, where the event does not reach window: listen on the

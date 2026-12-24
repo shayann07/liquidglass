@@ -7,8 +7,9 @@
 | switch, light | ![](before-switches-light.png) | ![](after-switches-light.png) |
 | switch, dark (not changed) | | ![](after-switches-dark.png) |
 
-**Source.** "Before" is `43f5eea2` (`main` at `e1222adc` plus docs), "after" is the two commits that add this folder and the
-light switch colours.
+**Source.** "Before" is the Material 3 module of `main` at `e1222adc`. "After" is the same with this change's `Controls.kt` and
+`GlassKnob.kt`, as merged by pull request 253; the glass library itself was still `main`'s in both. Our own renders; backend and
+method below, limits at the end.
 
 **Method.** `GlassNativeControlsTest` (`liquidglass-material3`, jvmTest): the desktop Compose test host, Skia software
 backend, 3 px per dp as on the iPhone, a 778 px track on a (28, 28, 30) card or on white, manual test clock, at rest. The fill is

@@ -276,7 +276,7 @@ exists today is `renderScale`.
 ## Letting the theme lower it by itself
 
 On Android 13 and later the theme lowers its own `renderScale` while frames are being missed. This is on by default
-on `main` since 24 December; 1.0.0 does not have it. `renderScale` is the most it uses. To keep that value whatever the frame rate, turn it off above the theme:
+on `main` since 24 December; 1.0.0 does not have it. `renderScale` is the most it uses. To keep that value whatever the frame rate, turn it off above the outermost theme (a nested one follows its parent's, so a provider between the two changes nothing):
 
 ```kotlin
 CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
@@ -289,9 +289,10 @@ CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
 | Resolution | `renderScale` × 0.75, 0.5625, 0.42, 0.32, 0.25, never below 0.25 of full resolution |
 | One step down | More than a quarter of the recent frames missed their deadline, judged on 20 frames within a second or on one second of drawing with at least three late frames, whichever fills first |
 | One step up | 3 s without a missed frame, a screen at rest included. The wait doubles each time a step up has to be taken back, to 48 s at most |
-| When a step lands | Once nothing has been drawn for 300 ms, or for twice the last frame's duration if that is longer |
+| When a step lands | Once nothing has been drawn for 300 ms, or for twice the last frame's duration if that is longer, and once no finger is down on glass, however long it rests there |
 
-The second way of judging is for slow devices: one that draws a frame every 750 ms never has 20 frames in a second, and
+The second way of judging is for slow devices, down to about one frame every five seconds (it needs three late ones within ten):
+one that draws a frame every 750 ms never has 20 frames in a second, and
 the first version of this rule (2 November) needed them, so it did nothing below about 20 frames a second. A single slow frame never
 steps: the first frame of a tap, while the GPU clock rises, is not counted there. Each step rebuilds the glass layers
 once (4 frames on a Pixel 7), which is why it waits for the glass to be still: a rebuild under a finger would cancel the
@@ -321,7 +322,7 @@ last one. On the tab bar (36 taps, 4 drags and a hold, twice) it never stepped: 
 
 ![The Material list at full resolution and at 0.5625 of it](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/adaptive-default-2026-12-25/full-and-0.5625.png)
 
-*Pixel 7, Android 17, release build, fixed `renderScale` 1 and 0.5625, at rest.*
+*Device captures (`adb exec-out screencap`): Pixel 7, Android 17, release build, fixed `renderScale` 1 and 0.5625, at rest.*
 
 ## Render scale on a Pixel 7 (26 October)
 

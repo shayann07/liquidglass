@@ -1,19 +1,21 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.runtime.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.*
 import kotlin.test.*
 
 /** #250: a finger resting on glass holds back an adaptive step, whose rebuild would end its press. */
+@OptIn(ExperimentalTestApi::class)
 class GlassHeldPressesTest {
-    private val second = 1_000_000_000L
-
     /** Lifts whatever an earlier test in this process left down. */
-    @BeforeTest fun lift() { while (GlassHeldPresses.count > 0) GlassHeldPresses.up() }
+    @BeforeTest fun lift() { while (GlassHeldPresses.any) GlassHeldPresses.up() }
     @AfterTest fun liftAgain() = lift()
 
     @Test fun aPressCountsOnceHoweverOftenItMoves() {
         val press = GlassPressSource()
-        press.press(androidx.compose.ui.geometry.Offset(1f, 1f))
-        press.press(androidx.compose.ui.geometry.Offset(2f, 1f))
+        press.press(Offset(1f, 1f))
+        press.press(Offset(2f, 1f))
         assertEquals(1, GlassHeldPresses.count)
         press.release()
         press.release()
@@ -22,22 +24,28 @@ class GlassHeldPressesTest {
 
     @Test fun aCancelledPressIsLifted() {
         val press = GlassPressSource()
-        press.press(androidx.compose.ui.geometry.Offset(1f, 1f))
+        press.press(Offset(1f, 1f))
         press.cancel()
-        assertEquals(0, GlassHeldPresses.count)
+        assertFalse(GlassHeldPresses.any)
     }
 
     @Test fun twoFingersHoldUntilBothLift() {
-        GlassHeldPresses.down(0L); GlassHeldPresses.down(0L)
-        GlassHeldPresses.up(second)
-        assertTrue(GlassHeldPresses.any(2 * second))
-        GlassHeldPresses.up(3 * second)
-        assertFalse(GlassHeldPresses.any(3 * second))
+        GlassHeldPresses.down(); GlassHeldPresses.down()
+        GlassHeldPresses.up()
+        assertTrue(GlassHeldPresses.any)
+        GlassHeldPresses.up()
+        assertFalse(GlassHeldPresses.any)
     }
 
-    @Test fun aPressWhoseLiftNeverArrivesStopsHolding() {
-        GlassHeldPresses.down(0L)
-        assertTrue(GlassHeldPresses.any(GlassHeldPresses.StaleNanos - 1))
-        assertFalse(GlassHeldPresses.any(GlassHeldPresses.StaleNanos))
+    /** The owner of the gesture leaves the screen under the finger, so nothing ever calls release. */
+    @Test fun aPressWhoseElementLeavesTheScreenIsLifted() = runComposeUiTest {
+        var shown by mutableStateOf(true)
+        lateinit var press: GlassPressSource
+        setContent { if (shown) press = rememberGlassPressSource() }
+        runOnIdle { press.press(Offset(1f, 1f)) }
+        assertTrue(GlassHeldPresses.any)
+        shown = false
+        waitForIdle()
+        assertFalse(GlassHeldPresses.any)
     }
 }

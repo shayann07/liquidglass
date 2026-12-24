@@ -72,8 +72,9 @@ val LocalGlassAdaptiveQuality: ProvidableCompositionLocal<Boolean> // true by de
 ```
 
 While frames are being missed, `LiquidGlassTheme` lowers its `renderScale` by itself: about ×0.75 a step, down to 0.25 of
-full resolution, and back up after 3 s without a missed frame. A step waits until nothing is being drawn. Provide `false`
-above the theme to turn it off. Android 13 and later; elsewhere the theme keeps its `renderScale`. See
+full resolution, and back up after 3 s without a missed frame (longer, up to 48 s, once a step up has had to be taken back).
+A step waits until nothing is being drawn and no finger is down on glass. Provide `false` above the outermost theme to turn it
+off: a nested theme follows its parent's. Android 13 and later; elsewhere the theme keeps its `renderScale`. See
 [Performance](performance.md#letting-the-theme-lower-it-by-itself).
 
 ### `Modifier.glassEffect`

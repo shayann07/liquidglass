@@ -12,7 +12,7 @@ shapes and motion in its own colour scheme.
   <img src="assets/material3-light.png" width="300" alt="A Material 3 music app in glass, light scheme: top bar, segmented control, buttons, chips, a frosted mini player with a switch and a slider, and the tab bar with a search button, over album art">
   <img src="assets/material3-dark.png" width="300" alt="The same app in the dark scheme">
 </p>
-<p align="center"><sub>Rendered by the library (desktop Skia, 390 × 844 dp at density 3, scaled down), scrolled so the album art passes under the glass, from Material's default light and dark schemes; only the imports differ from a Material 3 app. The same screen runs on Android and in the browser. <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/material3-polish-2026-10-20/README.md">Evidence and limits</a>; <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/showcase-2026-10-19/README.md">earlier renders and Pixel 7 captures</a>.</sub></p>
+<p align="center"><sub>Rendered by the library (desktop Skia, 390 × 844 dp at density 3, scaled down), scrolled so the album art passes under the glass, from Material's default light and dark schemes; only the imports differ from a Material 3 app. These renders predate the native slider sizes and light switch colours of 22 December (<a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/native-controls-2026-12-22/README.md">current look</a>). The same screen runs on Android and in the browser. <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/material3-polish-2026-10-20/README.md">Evidence and limits</a>; <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/showcase-2026-10-19/README.md">earlier renders and Pixel 7 captures</a>.</sub></p>
 
 [Try it in your browser](demo.md#material-3). The change is the imports:
 
@@ -60,7 +60,7 @@ The glass `Scaffold` is the root: it records the screen once and every glass com
   <img src="assets/material3-catalogue-controls.png" width="300" alt="Glass buttons, icon buttons, floating action buttons, chips, switches, a slider and cards over diagonal colour bands, dark scheme">
   <img src="assets/material3-catalogue-navigation.png" width="300" alt="Glass top app bars, a tab row, multi-choice segmented buttons, an open search bar, a snackbar and a bottom app bar, light scheme">
 </p>
-<p align="center"><sub>Every component over diagonal colour bands, so each glass edge crosses a boundary and shows its refraction. Rendered by the library (desktop Skia, 390 × 844 dp at density 2) by <code>GlassMaterialCatalogueTest</code>. <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/glass-quality-2026-10-18/README.md">All renders</a>.</sub></p>
+<p align="center"><sub>Every component over diagonal colour bands, so each glass edge crosses a boundary and shows its refraction. Rendered by the library (desktop Skia, 390 × 844 dp at density 2) by <code>GlassMaterialCatalogueTest</code>, before the native slider sizes of 22 December (<a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/native-controls-2026-12-22/README.md">current look</a>). <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/glass-quality-2026-10-18/README.md">All renders</a>.</sub></p>
 
 | Material 3 | Glass version (iOS 26 look, your colours) |
 | :-- | :-- |

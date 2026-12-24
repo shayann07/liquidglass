@@ -29,7 +29,7 @@ The machine was never idle, so the seconds below are upper figures, not a clean 
   `candidate-material3.jpg` are two of them), and three earlier candidate loads while the script was being set up.
   No page error, no lost context, no failure state, no hidden tab. The "never renders" report did not reproduce.
 - The only console lines were two `WEBGL_debug_renderer_info not enabled` warnings per load, from both builds.
-- **Downloads are not the cost.** First paint of the loader 0.3-4.2 s, Wasm started by 0.3-5.3 s. Transferred:
+- **Downloads are not the cost.** First paint of the loader 0.3-4.9 s, Wasm started by 0.3-6.8 s. Transferred:
   Skia's `.wasm` 3.28 MB, the app's 1.15 MB, `atlas.js` 97 kB (4.59 MB in all with a fallback font; live 4.57 MB).
   Each `.wasm` was requested once: the preload is reused.
 - **The main thread is blocked while they link.** Atlas Studio links them back to back in one task of 27 to 64 s;

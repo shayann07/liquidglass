@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -396,7 +397,12 @@ class GlassPressSource internal constructor() {
 }
 
 @Composable
-fun rememberGlassPressSource(): GlassPressSource = remember { GlassPressSource() }
+fun rememberGlassPressSource(): GlassPressSource {
+    val source = remember { GlassPressSource() }
+    // A gesture owner that leaves the screen under the finger never calls release: lift its press here.
+    DisposableEffect(source) { onDispose { source.release() } }
+    return source
+}
 
 /**
  * Tracks a press for [Modifier.liquidGlass], returning the point and amount the shader wants.

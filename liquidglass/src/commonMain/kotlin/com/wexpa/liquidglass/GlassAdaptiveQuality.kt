@@ -191,27 +191,21 @@ internal class GlassQualityGovernor(
 }
 
 /**
- * The presses on glass that are down. A finger that rests on glass draws no frame, so a waiting step would land
- * under it and its rebuild would end the press: [rememberGlassAdaptiveFactor] waits for the lift instead.
+ * The presses on glass that are down, anywhere in the app. A finger that rests on glass draws no frame, so a waiting
+ * step would land under it and its rebuild would end the press: [rememberGlassAdaptiveFactor] waits for the lift
+ * instead, however long the hold. Whoever counts a press down also counts it up when its element leaves the screen
+ * (the pointer handlers in a `finally`, [rememberGlassPressSource] when it is disposed), so none is left behind.
  */
 internal object GlassHeldPresses {
     /** Presses down now; never below zero, whatever order the calls arrive in. */
     var count = 0
         private set
-    private var changedAt = Long.MIN_VALUE
 
-    fun down(now: Long = glassClockNanos()) { count++; changedAt = now }
+    val any: Boolean get() = count > 0
 
-    fun up(now: Long = glassClockNanos()) { if (count > 0) count--; changedAt = now }
+    fun down() { count++ }
 
-    /**
-     * Whether a press is down at [now]. One that has neither started nor ended for [StaleNanos] is taken for a press
-     * whose lift never arrived (its element left the screen under the finger), so it cannot hold a step for ever.
-     */
-    fun any(now: Long): Boolean = count > 0 && now - changedAt < StaleNanos
-
-    /** Authored. */
-    const val StaleNanos = 30_000_000_000L
+    fun up() { if (count > 0) count-- }
 }
 
 private val glassClockOrigin = TimeSource.Monotonic.markNow()
@@ -245,7 +239,7 @@ internal fun rememberGlassAdaptiveFactor(enabled: Boolean): Float {
             val now = glassClockNanos()
             if (governor.recover(now)) pending = governor.target
             // A step under a resting finger would end its press; the step lands after the lift.
-            if (!GlassHeldPresses.any(now) && governor.apply(now)) {
+            if (!GlassHeldPresses.any && governor.apply(now)) {
                 factor = governor.factor
                 LiquidGlassDiagnostics.adaptiveQualityListener?.invoke(factor)
             }
