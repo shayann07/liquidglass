@@ -1,0 +1,268 @@
+== candidate-atlas-1: locks=2 ext=2 clients=4 ourclients=2 busydaemons=2 epoch 1797930238
+run 1 [none] loader=- ms  first frame=44643 ms  transferred=4593 kB
+    page clock: first paint=1156 ms  started=1494 ms  context=1597 ms  ready=44451 ms  frames before ready=20  longest gaps=42584, 383, 183, 133, 117 ms
+    (page)                            3 kB  start      0 ms    253 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start    269 ms    673 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start    269 ms    174 ms  gzip
+    atlas.js                         97 kB  start    271 ms     29 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  44345 ms   1004 ms  -
+    visibility=visible  long tasks before ready=7  total=43053 ms  longest=42390, 185, 148, 106 ms  programs linked=33  link time=41440 ms
+    slowest links (ms/fragment chars): 13534/52724  13503/53295  11115/52087  2745/28230  93/9339  38/3249
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=27936 cpu=44.5 s  started at epoch 1797930246
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== live-atlas-1: locks=2 ext=2 clients=4 ourclients=2 busydaemons=1 epoch 1797930428
+run 1 [none] loader=- ms  first frame=44701 ms  transferred=4565 kB
+    page clock: first paint=1456 ms  started=3020 ms  context=4649 ms  ready=44508 ms  frames before ready=183  longest gaps=39167, 350, 183, 167, 100 ms
+    (page)                            3 kB  start      0 ms   1396 ms  gzip
+    658820f72b4617efb380.wasm      3287 kB  start   1413 ms   3102 ms  gzip
+    0436b990bbba6c1488f4.wasm      1120 kB  start   1414 ms   1575 ms  gzip
+    atlas.js                         99 kB  start   1415 ms    768 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  44186 ms    447 ms  -
+    visibility=visible  long tasks before ready=6  total=39811 ms  longest=39042, 313, 170, 124 ms  programs linked=33  link time=37222 ms
+    slowest links (ms/fragment chars): 11563/43155  11102/42584  10685/41947  2935/23027  203/9339  93/3249
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=44876 cpu=42.4 s  started at epoch 1797930435
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== candidate-atlas-2: locks=2 ext=2 clients=4 ourclients=2 busydaemons=1 epoch 1797930624
+run 1 [none] loader=- ms  first frame=56405 ms  transferred=4593 kB
+    page clock: first paint=1076 ms  started=898 ms  context=1201 ms  ready=56191 ms  frames before ready=11  longest gaps=54800, 817, 167, 50, 33 ms
+    (page)                            3 kB  start      0 ms     43 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start     95 ms    735 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start     96 ms    732 ms  gzip
+    atlas.js                         97 kB  start     97 ms    555 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  56114 ms    382 ms  -
+    visibility=visible  long tasks before ready=4  total=55218 ms  longest=54637, 332, 143, 106 ms  programs linked=33  link time=53651 ms
+    slowest links (ms/fragment chars): 17188/53295  16672/52724  14739/52087  4376/28230  199/9339  40/3251
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=23240 cpu=56.4 s  started at epoch 1797930630
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== candidate-atlas-3: locks=2 ext=3 clients=5 ourclients=2 busydaemons=2 epoch 1797930808
+run 1 [none] loader=- ms  first frame=52691 ms  transferred=4593 kB
+    page clock: first paint=256 ms  started=342 ms  context=806 ms  ready=52452 ms  frames before ready=28  longest gaps=51283, 167, 150, 100, 83 ms
+    (page)                            3 kB  start      0 ms     22 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start     36 ms    607 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start     37 ms    214 ms  gzip
+    atlas.js                         97 kB  start     38 ms     19 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  52273 ms    447 ms  -
+    visibility=visible  long tasks before ready=6  total=51684 ms  longest=51105, 159, 154, 108 ms  programs linked=33  link time=49903 ms
+    slowest links (ms/fragment chars): 18647/53295  16573/52724  11846/52087  2169/28230  197/9339  38/3249
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=49368 cpu=52.7 s  started at epoch 1797930816
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== live-atlas-3: locks=3 ext=3 clients=6 ourclients=3 busydaemons=2 epoch 1797930994
+run 1 [none] loader=- ms  first frame=33207 ms  transferred=4565 kB
+    page clock: first paint=1872 ms  started=3332 ms  context=3716 ms  ready=33018 ms  frames before ready=97  longest gaps=28933, 167, 167, 150, 117 ms
+    (page)                            3 kB  start      0 ms   1776 ms  gzip
+    658820f72b4617efb380.wasm      3287 kB  start   1795 ms   1798 ms  gzip
+    0436b990bbba6c1488f4.wasm      1120 kB  start   1795 ms   1500 ms  gzip
+    atlas.js                         99 kB  start   1797 ms    932 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  32929 ms    327 ms  -
+    visibility=visible  long tasks before ready=5  total=29356 ms  longest=28794, 170, 163, 119 ms  programs linked=33  link time=28068 ms
+    slowest links (ms/fragment chars): 8837/43155  8216/42584  7812/41947  2476/23027  205/9339  49/552
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=32860 cpu=31.3 s  started at epoch 1797931003
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== candidate-atlas-4: locks=2 ext=3 clients=4 ourclients=1 busydaemons=3 epoch 1797931106
+run 1 [none] loader=- ms  first frame=55380 ms  transferred=4593 kB
+    page clock: first paint=996 ms  started=1581 ms  context=1681 ms  ready=55174 ms  frames before ready=36  longest gaps=53117, 183, 167, 150, 150 ms
+    (page)                            3 kB  start      0 ms     22 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start    286 ms    615 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start    286 ms    240 ms  gzip
+    atlas.js                         97 kB  start    288 ms     91 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  55033 ms    386 ms  -
+    visibility=visible  long tasks before ready=9  total=53737 ms  longest=52958, 163, 143, 115 ms  programs linked=33  link time=52082 ms
+    slowest links (ms/fragment chars): 16286/52087  16246/52724  15761/53295  3121/28230  209/9339  39/3249
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=44376 cpu=55.1 s  started at epoch 1797931115
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== candidate-atlas-5: locks=1 ext=3 clients=4 ourclients=1 busydaemons=2 epoch 1797931273
+run 1 [none] loader=- ms  first frame=36264 ms  transferred=4593 kB
+    page clock: first paint=1060 ms  started=617 ms  context=1091 ms  ready=36171 ms  frames before ready=11  longest gaps=34800, 267, 133, 133, 117 ms
+    (page)                            3 kB  start      0 ms     24 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start    312 ms    634 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start    313 ms    266 ms  gzip
+    atlas.js                         97 kB  start    314 ms     62 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  36119 ms    328 ms  -
+    visibility=visible  long tasks before ready=5  total=35170 ms  longest=34741, 132, 131, 98 ms  programs linked=33  link time=33992 ms
+    slowest links (ms/fragment chars): 11720/52087  9830/53295  9491/52724  2304/28230  198/9339  37/1708
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=48784 cpu=37.8 s  started at epoch 1797931282
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== live-atlas-5: locks=2 ext=4 clients=6 ourclients=2 busydaemons=4 epoch 1797931369
+run 1 [none] loader=- ms  first frame=37079 ms  transferred=4565 kB
+    page clock: first paint=4156 ms  started=5280 ms  context=5489 ms  ready=37010 ms  frames before ready=67  longest gaps=31034, 168, 167, 167, 133 ms
+    (page)                            3 kB  start      0 ms   4054 ms  gzip
+    658820f72b4617efb380.wasm      3287 kB  start   4071 ms   1297 ms  gzip
+    0436b990bbba6c1488f4.wasm      1120 kB  start   4072 ms   1171 ms  gzip
+    atlas.js                         99 kB  start   4073 ms    774 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  36759 ms    428 ms  -
+    visibility=visible  long tasks before ready=5  total=31455 ms  longest=30934, 147, 136, 125 ms  programs linked=33  link time=30073 ms
+    slowest links (ms/fragment chars): 10208/43155  9374/41947  8257/42584  1606/23027  176/9339  37/1588
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=38324 cpu=32.8 s  started at epoch 1797931375
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== candidate-atlas-6: locks=1 ext=4 clients=5 ourclients=1 busydaemons=1 epoch 1797931519
+run 1 [none] loader=- ms  first frame=55122 ms  transferred=4593 kB
+    page clock: first paint=1148 ms  started=1980 ms  context=2450 ms  ready=54932 ms  frames before ready=53  longest gaps=52033, 400, 367, 200, 184 ms
+    (page)                            3 kB  start      0 ms    169 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start    190 ms   1859 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start    190 ms    604 ms  gzip
+    atlas.js                         97 kB  start    192 ms    285 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  54826 ms    585 ms  -
+    visibility=visible  long tasks before ready=7  total=52906 ms  longest=51998, 195, 193, 163 ms  programs linked=33  link time=50984 ms
+    slowest links (ms/fragment chars): 17402/53295  14843/52724  14604/52087  3525/28230  122/9339  38/1588
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=33836 cpu=54.0 s  started at epoch 1797931532
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== candidate-atlas-7: locks=1 ext=4 clients=5 ourclients=1 busydaemons=1 epoch 1797931687
+run 1 [none] loader=- ms  first frame=41480 ms  transferred=4593 kB
+    page clock: first paint=292 ms  started=564 ms  context=1138 ms  ready=41236 ms  frames before ready=33  longest gaps=40000, 217, 167, 150, 83 ms
+    (page)                            3 kB  start      0 ms     16 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start     34 ms    827 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start     34 ms    198 ms  gzip
+    atlas.js                         97 kB  start     36 ms    183 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  41153 ms    383 ms  -
+    visibility=visible  long tasks before ready=5  total=40315 ms  longest=39711, 262, 153, 104 ms  programs linked=33  link time=38740 ms
+    slowest links (ms/fragment chars): 12170/52087  11772/53295  11762/52724  2433/28230  99/9339  48/1284
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=41224 cpu=41.9 s  started at epoch 1797931698
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== live-atlas-7: locks=1 ext=1 clients=2 ourclients=1 busydaemons=0 epoch 1797931761
+run 1 [none] loader=- ms  first frame=30797 ms  transferred=4565 kB
+    page clock: first paint=1276 ms  started=2783 ms  context=3102 ms  ready=30646 ms  frames before ready=103  longest gaps=27167, 233, 117, 100, 83 ms
+    (page)                            3 kB  start      0 ms   1136 ms  gzip
+    658820f72b4617efb380.wasm      3287 kB  start   1156 ms   1825 ms  gzip
+    0436b990bbba6c1488f4.wasm      1120 kB  start   1156 ms   1593 ms  gzip
+    atlas.js                         99 kB  start   1158 ms   1005 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  30453 ms    432 ms  -
+    visibility=visible  long tasks before ready=5  total=27539 ms  longest=27025, 223, 114, 108 ms  programs linked=33  link time=26305 ms
+    slowest links (ms/fragment chars): 8475/41947  8219/43155  7480/42584  1551/23027  106/9339  39/3249
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=47504 cpu=29.8 s  started at epoch 1797931764
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== candidate-atlas-8: locks=1 ext=3 clients=4 ourclients=1 busydaemons=2 epoch 1797931844
+run 1 [none] loader=- ms  first frame=66067 ms  transferred=4593 kB
+    page clock: first paint=1664 ms  started=1003 ms  context=1474 ms  ready=65818 ms  frames before ready=13  longest gaps=63934, 383, 200, 117, 50 ms
+    (page)                            3 kB  start      0 ms    632 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start    653 ms    635 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start    653 ms    252 ms  gzip
+    atlas.js                         97 kB  start    654 ms     33 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  65637 ms    413 ms  -
+    visibility=visible  long tasks before ready=7  total=64473 ms  longest=63599, 338, 188, 110 ms  programs linked=33  link time=62616 ms
+    slowest links (ms/fragment chars): 19891/52087  18897/52724  18360/53295  4763/28230  209/9339  49/3583
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=46336 cpu=64.0 s  started at epoch 1797931849
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== candidate-atlas-9: locks=1 ext=3 clients=4 ourclients=1 busydaemons=3 epoch 1797931976
+run 1 [none] loader=- ms  first frame=58218 ms  transferred=4593 kB
+    page clock: first paint=928 ms  started=1036 ms  context=1231 ms  ready=57961 ms  frames before ready=17  longest gaps=56350, 600, 183, 183, 117 ms
+    (page)                            3 kB  start      0 ms    200 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start    215 ms    862 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start    216 ms    266 ms  gzip
+    atlas.js                         97 kB  start    217 ms     54 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  57818 ms    840 ms  -
+    visibility=visible  long tasks before ready=6  total=56797 ms  longest=56209, 151, 144, 122 ms  programs linked=33  link time=55281 ms
+    slowest links (ms/fragment chars): 18243/52087  16461/53295  15084/52724  4817/28230  206/9339  39/3249
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=44660 cpu=57.3 s  started at epoch 1797931981
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== live-atlas-9: locks=0 ext=3 clients=3 ourclients=0 busydaemons=3 epoch 1797932114
+run 1 [none] loader=- ms  first frame=40241 ms  transferred=4565 kB
+    page clock: first paint=4920 ms  started=6811 ms  context=8897 ms  ready=40040 ms  frames before ready=212  longest gaps=30867, 283, 250, 117, 100 ms
+    (page)                            3 kB  start      0 ms   4804 ms  gzip
+    658820f72b4617efb380.wasm      3287 kB  start   4856 ms   3829 ms  gzip
+    0436b990bbba6c1488f4.wasm      1120 kB  start   4858 ms   1902 ms  gzip
+    atlas.js                         99 kB  start   4864 ms   1060 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  39877 ms    394 ms  -
+    visibility=visible  long tasks before ready=6  total=31313 ms  longest=30637, 222, 221, 114 ms  programs linked=33  link time=29792 ms
+    slowest links (ms/fragment chars): 10784/41947  8768/42584  8206/43155  1465/23027  92/9339  38/3249
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=38504 cpu=32.9 s  started at epoch 1797932130
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== candidate-atlas-10: locks=0 ext=4 clients=4 ourclients=0 busydaemons=3 epoch 1797932213
+run 1 [none] loader=- ms  first frame=48203 ms  transferred=4593 kB
+    page clock: first paint=896 ms  started=1219 ms  context=1565 ms  ready=48040 ms  frames before ready=15  longest gaps=46450, 500, 167, 167, 117 ms
+    (page)                            3 kB  start      0 ms    103 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start    118 ms    777 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start    118 ms    266 ms  gzip
+    atlas.js                         97 kB  start    120 ms     49 ms  gzip
+    rP2up3q65FkAtHfwd-eIS2brbDN6gxP34F9jRRCe4W3gfQ8QA_9Edkw.woff2     56 kB  start  47885 ms    415 ms  -
+    visibility=visible  long tasks before ready=7  total=46871 ms  longest=46031, 403, 155, 102 ms  programs linked=33  link time=45110 ms
+    slowest links (ms/fragment chars): 14710/53295  14371/52724  12916/52087  2523/28230  110/9339  39/1708
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=45260 cpu=48.3 s  started at epoch 1797932218
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== candidate-material3-1: locks=1 ext=6 clients=7 ourclients=1 busydaemons=5 epoch 1797932354
+run 1 [none] loader=- ms  first frame=50590 ms  transferred=4537 kB
+    page clock: first paint=2920 ms  started=3292 ms  context=3830 ms  ready=50416 ms  frames before ready=50  longest gaps=31467, 13817, 900, 200, 117 ms
+    (page)                            3 kB  start      0 ms   2773 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start   2847 ms    831 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start   2849 ms    404 ms  gzip
+    atlas.js                         97 kB  start   2854 ms    198 ms  gzip
+    visibility=visible  long tasks before ready=6  total=46351 ms  longest=31469, 13812, 760, 140 ms  programs linked=51  link time=44804 ms
+    slowest links (ms/fragment chars): 14336/52064  13545/52087  13169/53295  2517/28230  163/9339  95/980
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=26236 cpu=48.7 s  started at epoch 1797932362
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== live-material3-1: locks=1 ext=5 clients=6 ourclients=1 busydaemons=2 epoch 1797932436
+run 1 [none] loader=- ms  first frame=35782 ms  transferred=4509 kB
+    page clock: first paint=1708 ms  started=4956 ms  context=5515 ms  ready=35596 ms  frames before ready=214  longest gaps=19617, 9317, 1133, 133, 133 ms
+    (page)                            3 kB  start      0 ms   1575 ms  gzip
+    658820f72b4617efb380.wasm      3287 kB  start   1630 ms   3684 ms  gzip
+    0436b990bbba6c1488f4.wasm      1120 kB  start   1632 ms   3261 ms  gzip
+    atlas.js                         99 kB  start   1635 ms   1709 ms  gzip
+    visibility=visible  long tasks before ready=5  total=30165 ms  longest=19621, 9283, 919, 196 ms  programs linked=52  link time=28374 ms
+    slowest links (ms/fragment chars): 8735/43155  8632/41947  8371/41924  1554/23027  219/9339  54/1254
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=33260 cpu=31.9 s  started at epoch 1797932442
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== candidate-material3-2: locks=1 ext=5 clients=6 ourclients=1 busydaemons=2 epoch 1797932544
+run 1 [none] loader=- ms  first frame=52003 ms  transferred=4537 kB
+    page clock: first paint=1092 ms  started=1606 ms  context=1796 ms  ready=51805 ms  frames before ready=34  longest gaps=34750, 14300, 883, 150, 150 ms
+    (page)                            3 kB  start      0 ms    735 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start    750 ms    884 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start    751 ms    406 ms  gzip
+    atlas.js                         97 kB  start    752 ms    261 ms  gzip
+    visibility=visible  long tasks before ready=6  total=50084 ms  longest=34763, 14305, 710, 144 ms  programs linked=51  link time=48530 ms
+    slowest links (ms/fragment chars): 15209/52064  14538/52087  13716/53295  3991/28230  185/9339  73/867
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=46696 cpu=50.7 s  started at epoch 1797932548
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== live-material3-2: locks=1 ext=6 clients=7 ourclients=1 busydaemons=3 epoch 1797932655
+run 1 [none] loader=- ms  first frame=29666 ms  transferred=4509 kB
+    page clock: first paint=1204 ms  started=2615 ms  context=3113 ms  ready=29630 ms  frames before ready=107  longest gaps=17717, 7800, 767, 150, 133 ms
+    (page)                            3 kB  start      0 ms   1102 ms  gzip
+    658820f72b4617efb380.wasm      3287 kB  start   1117 ms   1881 ms  gzip
+    0436b990bbba6c1488f4.wasm      1120 kB  start   1118 ms   1466 ms  gzip
+    atlas.js                         99 kB  start   1119 ms    690 ms  gzip
+    visibility=visible  long tasks before ready=5  total=26374 ms  longest=17723, 7789, 653, 105 ms  programs linked=52  link time=24984 ms
+    slowest links (ms/fragment chars): 8546/41924  7207/43155  6764/41947  1557/23027  88/9339  74/1254
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=47384 cpu=27.9 s  started at epoch 1797932660
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== candidate-material3-3: locks=1 ext=7 clients=8 ourclients=1 busydaemons=3 epoch 1797932712
+run 1 [none] loader=- ms  first frame=48234 ms  transferred=4537 kB
+    page clock: first paint=800 ms  started=377 ms  context=888 ms  ready=48089 ms  frames before ready=14  longest gaps=31850, 14333, 883, 383, 117 ms
+    (page)                            3 kB  start      0 ms     51 ms  gzip
+    658820f72b4617efb380.wasm      3284 kB  start     69 ms    632 ms  gzip
+    d5987b6fa1605dd74554.wasm      1153 kB  start     70 ms    226 ms  gzip
+    atlas.js                         97 kB  start     72 ms     35 ms  gzip
+    visibility=visible  long tasks before ready=6  total=47239 ms  longest=31851, 14328, 749, 141 ms  programs linked=51  link time=45606 ms
+    slowest links (ms/fragment chars): 14272/52087  13680/53295  13623/52064  3041/28230  203/9339  53/1254
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=45208 cpu=48.3 s  started at epoch 1797932717
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+== live-material3-3: locks=2 ext=7 clients=9 ourclients=2 busydaemons=3 epoch 1797932865
+run 1 [none] loader=- ms  first frame=31116 ms  transferred=4509 kB
+    page clock: first paint=1664 ms  started=3485 ms  context=4011 ms  ready=30918 ms  frames before ready=135  longest gaps=18067, 7883, 833, 100, 100 ms
+    (page)                            3 kB  start      0 ms    858 ms  gzip
+    658820f72b4617efb380.wasm      3287 kB  start    877 ms   3007 ms  gzip
+    0436b990bbba6c1488f4.wasm      1120 kB  start    878 ms   2571 ms  gzip
+    atlas.js                         99 kB  start    880 ms    766 ms  gzip
+    visibility=visible  long tasks before ready=5  total=26900 ms  longest=18075, 7892, 722, 108 ms  programs linked=52  link time=25518 ms
+    slowest links (ms/fragment chars): 7996/41947  7839/41924  7381/43155  1532/23027  104/9339  35/3153
+    backend=ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  GPU process pid=40940 cpu=28.5 s  started at epoch 1797932872
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+    warning: WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled
+SERIES-DONE

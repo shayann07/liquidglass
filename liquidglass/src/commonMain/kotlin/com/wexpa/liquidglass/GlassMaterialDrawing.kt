@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -160,6 +161,44 @@ internal fun GlassMaterialDrawing.contentPoint(x: Float, y: Float): Offset {
     return Offset(centre.x + px + pull.translationX, centre.y + py + pull.translationY)
 }
 
+/**
+ * How far inside a circular-ended capsule the resting bar's outline runs at [x], [y] from its centre: the Kotlin twin
+ * of the material shader's `capEase` (GlassShaderSource.kt holds the measurement). Zero for anything but a long capsule.
+ */
+internal fun glassCapEase(x: Float, y: Float, halfWidth: Float, halfHeight: Float, radius: Float): Float {
+    if (halfHeight <= 0f || halfWidth <= 2f * halfHeight || radius < .95f * halfHeight) return 0f
+    val u = ((abs(x) - halfWidth) / halfHeight + .88f) / .40f
+    if (abs(u) >= 1f) return 0f
+    val v = 1f - u * u
+    val t = (abs(y) / halfHeight / .6f).coerceIn(0f, 1f)
+    return .0183f * halfHeight * v * v * t * t * (3f - 2f * t)
+}
+
+/** The eased capsule as a path, one point per pixel through its ends; null for any other outline. */
+private fun glassEasedCapsule(outline: Outline, size: Size): Path? {
+    val round = (outline as? Outline.Rounded)?.roundRect ?: return null
+    val hw = size.width / 2f; val hh = size.height / 2f
+    val radius = min(min(round.topLeftCornerRadius.y, round.topRightCornerRadius.y),
+        min(round.bottomLeftCornerRadius.y, round.bottomRightCornerRadius.y))
+    if (hw <= 2f * hh || radius < .95f * hh) return null
+    // Half the outline's height at a distance in from the bar's end.
+    fun halfAt(inset: Float): Float {
+        val dx = (hh - inset).coerceAtLeast(0f)
+        val y = kotlin.math.sqrt((hh * hh - dx * dx).coerceAtLeast(0f))
+        return (y - glassCapEase(hw - inset, y, hw, hh, hh) * hh / y.coerceAtLeast(1f)).coerceAtLeast(0f)
+    }
+    val steps = ceil(1.3f * hh).toInt().coerceAtLeast(8)
+    val insets = (0..steps).map { val t = it.toFloat() / steps; 1.3f * hh * t * t }
+    return Path().apply {
+        moveTo(0f, hh)
+        insets.forEach { lineTo(it, hh - halfAt(it)) }
+        insets.asReversed().forEach { lineTo(size.width - it, hh - halfAt(it)) }
+        insets.forEach { lineTo(size.width - it, hh + halfAt(it)) }
+        insets.asReversed().forEach { lineTo(it, hh + halfAt(it)) }
+        close()
+    }
+}
+
 /** Independent native-resolution alpha input. A transparent border makes out-of-bounds
  * samples empty; no read from offscreen storage in another shader's dynamic input. */
 @Composable
@@ -170,7 +209,10 @@ internal fun rememberGlassFootprint(shape: Shape, size: Size, density: Density,
         ImageBitmap(ceil(size.width).toInt()+2,ceil(size.height).toInt()+2).also { bitmap ->
             val canvas=Canvas(bitmap)
             canvas.translate(1f,1f)
-            canvas.drawOutline(shape.createOutline(size,direction,density),Paint().apply { color=Color.White })
+            val outline=shape.createOutline(size,direction,density)
+            val paint=Paint().apply { color=Color.White }
+            val eased=glassEasedCapsule(outline,size)
+            if (eased!=null) canvas.drawPath(eased,paint) else canvas.drawOutline(outline,paint)
         }
     }
 
@@ -237,7 +279,7 @@ internal fun rememberFusedGlassFootprint(
         return min(max(qx, qy), 0f) + hypot(max(qx, 0f), max(qy, 0f)) - br
     }
     fun sdUnion(x: Float, y: Float): Float {
-        val d1 = sdRR(x, y, hw, hh, r1)
+        val d1 = sdRR(x, y, hw, hh, r1) + glassCapEase(x, y, hw, hh, r1)
         val d2 = sdRR(x - ax, y - ay, aw, ah, ar)
         val h = (0.5f + 0.5f * (d2 - d1) / k).coerceIn(0f, 1f)
         return d2 * (1f - h) + d1 * h - k * h * (1f - h)

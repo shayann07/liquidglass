@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.wexpa.liquidglass.GlassTabBar
 import com.wexpa.liquidglass.GlassTabBarStyle
 import com.wexpa.liquidglass.LiquidGlassTheme
+import com.wexpa.liquidglass.LocalGlassAdaptiveQuality
 
 /**
  * The deterministic tab-bar fixture of `V3-MODEL.md` section 15.3, on a device.
@@ -58,7 +60,8 @@ class TabBarFixtureActivity : ComponentActivity() {
         val v3 = intent?.getBooleanExtra("v3", true) ?: true
         val phone = intent?.getBooleanExtra("phone", false) ?: false
         val compact = intent?.getBooleanExtra("compact", false) ?: false
-        setContent { TabBarFixture(v3, phone, compact) }
+        // A fixture renders at full resolution whatever the frame rate (#250).
+        setContent { CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) { TabBarFixture(v3, phone, compact) } }
     }
 }
 

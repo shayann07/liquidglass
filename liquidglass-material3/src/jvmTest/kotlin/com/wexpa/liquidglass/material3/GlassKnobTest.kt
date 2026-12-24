@@ -255,8 +255,8 @@ class GlassKnobTest {
         assertRgb(90, off.red, "off red"); assertRgb(90, off.green, "off green"); assertRgb(94, off.blue, "off blue")
     }
 
-    /** No light-appearance switch is recorded: a light scheme keeps the theme's colours, not the dark grey. */
-    @Test fun aLightSwitchKeepsTheThemeColours() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
+    /** The light off track is a light grey (197 measured on Safari's switch, GlassNativeControlsTest), not the dark one. */
+    @Test fun aLightSwitchsOffTrackIsNotTheDarkGrey() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
         mainClock.autoAdvance = false
         val off = trackColour(dark = false, checked = false)
         assertTrue(off.red * 255f > 150f, "the light off track must not be the dark grey: $off")
@@ -268,24 +268,24 @@ class GlassKnobTest {
         assertRgb(200, c.red, "custom red"); assertRgb(10, c.green, "custom green")
     }
 
-    // ---- slider, measured on Safari's web slider ----------------------------------------------------
+    // ---- slider, measured on the native slider at rest; the held behaviour on Safari's web slider ----
 
-    @Test fun theSliderThumbIs24By16AndDoesNotChangeWhileDragged() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
+    @Test fun theSliderThumbIs37By24AndDoesNotChangeWhileDragged() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
         mainClock.autoAdvance = false
         var value by mutableStateOf(.5f)
         setContent { Frame { Slider(value, { value = it }, Modifier.width(100.dp).testTag("sl")) } }
         mainClock.advanceTimeBy(100)
         val rest = onNodeWithTag(SliderThumbTestTag, useUnmergedTree = true).inDp(scale)
-        assertEquals(24f, rest.width, 1f, "thumb width (measured 24 dp web)")
-        assertEquals(16f, rest.height, 1f, "thumb height (measured 16 dp web)")
+        assertEquals(37f, rest.width, 1f, "thumb width (measured 37 dp native, was 24 dp web)")
+        assertEquals(24f, rest.height, 1f, "thumb height (measured 24 dp native, was 16 dp web)")
         onNodeWithTag("sl").performTouchInput { down(center) }
         mainClock.advanceTimeBy(1000)
         val held = onNodeWithTag(SliderThumbTestTag, useUnmergedTree = true).inDp(scale)
-        assertEquals(1f, held.width / rest.width, .02f, "the thumb scaled while held (measured: no press scale)")
+        assertEquals(1f, held.width / rest.width, .02f, "the thumb scaled while held (measured on the web slider: no press scale)")
         assertEquals(1f, held.height / rest.height, .02f)
     }
 
-    @Test fun theSliderTrackIs4DpThick() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
+    @Test fun theSliderTrackIs6DpThick() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
         setContent {
             Frame {
                 val colors = SliderDefaults.colors(activeTrackColor = Color.Red, inactiveTrackColor = Color.Blue)
@@ -297,6 +297,6 @@ class GlassKnobTest {
         // A column in the unfilled part, away from the thumb: count the track's pixels.
         val x = (pixels.width * .85f).toInt()
         val thickness = (0 until pixels.height).count { y -> pixels[x, y].let { it.blue > .8f && it.red < .2f && it.green < .2f } } / scale
-        assertEquals(4f, thickness, .5f, "track thickness (measured 4 dp)")
+        assertEquals(6f, thickness, .5f, "track thickness (measured 6 dp native, was 4 dp web)")
     }
 }

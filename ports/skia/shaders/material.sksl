@@ -439,6 +439,23 @@ half3 applyHighlight(half3 col, float amount, float chroma) {
 // closed form, so the host rasterises it once and measures it, and this reads the measurement.
 // The two paths are interchangeable from here on: everything downstream asks the same two
 // questions of whichever one is in play.
+//
+// The resting bar's outline eases from its straight runs into its round ends instead of meeting them at a circular
+// arc's hard start. MEASURED on IMG_6756 5.0 and 34.2 s (bar 834 x 186 px at rest, half-level crossing, the same at
+// all four corners): the top edge lies 0.4 / 1.2 / 1.7 / 1.5 / 1.0 / 0.5 / 0.2 px inside the capsule's at x = 57 / 67 /
+// 77 / 87 / 97 / 107 / 117 px from the bar's end, and on it elsewhere. A bump through those readings: 0.0183 of the
+// radius high, centred 0.12 of it past the arc's start, 0.40 wide (within 0.2 px; a fit). AUTHORED: that lengths
+// scale with the radius, and the fade toward the centre line. Only the long capsule of a style that folds its caps
+// (GlassStyle.capFold, the Calm bars), so every other outline is untouched.
+float capEase(float2 p, float2 halfSize) {
+    float r = halfSize.y;
+    if (uFoldCorners <= 1.0 || halfSize.x <= 2.0 * r) return 0.0;
+    float u = ((abs(p.x) - halfSize.x) / r + 0.88) / 0.40;
+    if (abs(u) >= 1.0 || min(min(uRadii.x, uRadii.y), min(uRadii.z, uRadii.w)) < 0.95 * r) return 0.0;
+    float v = 1.0 - u * u;
+    return 0.0183 * r * v * v * smoothstep(0.0, 0.6, abs(p.y) / r);
+}
+
 float sdShape(float2 p, float2 halfSize) {
     if (uBodyKind > 0.5) {
         // A selector body joins a neighbour through the same neck (GlassTabBarAccessory.lensFusion).
@@ -449,7 +466,7 @@ float sdShape(float2 p, float2 halfSize) {
         return b;
     }
     if (uShapeKind < 0.5) {
-        float d = sdRoundRect(p, halfSize, uRadii);
+        float d = sdRoundRect(p, halfSize, uRadii) + capEase(p, halfSize);
         if (uFuseShape.y > 0.0) {
             d = smin(d, sdRoundRect(p - uFuse.xy, uFuse.zw, float4(uFuseShape.x)), uFuseShape.y);
         } else if (uFuseShape.y < 0.0 && uFuseShape.y > -1000.0) {
@@ -860,6 +877,8 @@ half4 main(float2 coord) {
     // inner line and cap fold across the entire joined throat (including the centreline y = 0 so no 51-grey cap rim
     // flashes inside the neck), and hand over tone along a soft curved ramp around the bar's own rounded cap
     // (d_bar in -7..+3 px) instead of a straight vertical bisector (#235). Resting frames (k <= gap) are untouched.
+    // The mute's ramp starts a hundredth of a pixel up: as the join's width k runs out to nothing while the two bodies
+    // still overlap, rawD - d is rounding noise and a ramp scaled by k alone switched the rim on and off pixel by pixel.
     float fuseMute = 0.0;
     float fuseKeep = 1.0;
     float fuseSideKeep = 1.0;
@@ -870,10 +889,10 @@ half4 main(float2 coord) {
         if (uFuseShape.y < 0.0) {
             activeFuse = max(k - gap, 0.0);
             if (k > gap) {
-                float rawD = sdRoundRect(p, halfSize, uRadii);
+                float rawD = sdRoundRect(p, halfSize, uRadii) + capEase(p, halfSize);
                 float other = sdRoundRect(p - uFuse.xy, uFuse.zw, float4(uFuseShape.x));
                 float throat = smoothstep(k * 1.10, max(gap * 0.5, 0.0), other) * (1.0 - smoothstep(k, k * 1.20, rawD));
-                fuseMute = max(smoothstep(0.015 * k, 0.10 * k, rawD - d), throat);
+                fuseMute = max(smoothstep(0.015 * k + 0.01, 0.10 * k + 0.02, rawD - d), throat);
                 fuseKeep = (uSpecular < 0.001)
                     ? smoothstep(-2.0, 0.0, other - rawD)
                     : smoothstep(-0.75, 0.75, other - rawD);
@@ -881,10 +900,10 @@ half4 main(float2 coord) {
                 if (uSpecular >= 0.001) outerBand *= (1.0 - fuseMute);
             }
         } else if (abs(uFuse.x) > halfSize.x && k > gap) {
-            float rawD = sdRoundRect(p, halfSize, uRadii);
+            float rawD = sdRoundRect(p, halfSize, uRadii) + capEase(p, halfSize);
             float other = sdRoundRect(p - uFuse.xy, uFuse.zw, float4(uFuseShape.x));
             float throat = smoothstep(k * 1.10, max(gap * 0.5, 0.0), other) * (1.0 - smoothstep(k, k * 1.20, rawD));
-            fuseMute = max(smoothstep(0.015 * k, 0.10 * k, rawD - d), throat);
+            fuseMute = max(smoothstep(0.015 * k + 0.01, 0.10 * k + 0.02, rawD - d), throat);
             // On light glass (#239), each side owns coverage up to and including the bisector (other == rawD -> 1.0)
             // and yields past 2 px into the peer, so the accessory never overwrites the bar's saddle arm with white.
             if (uSpecular < 0.001) {
@@ -1048,8 +1067,12 @@ half4 main(float2 coord) {
     float split = uAberration * bend;
     float2 pushR = push * (1.0 - split);
     float2 pushB = push * (1.0 + split);
-    // A formed tab-bar lens's mirrored rim copies of red and green (set in the held branch below); zero elsewhere.
-    float2 rimCopyR = float2(0.0);
+    // A formed tab-bar lens's mirrored rim copies of the fan (red or blue, by the sign of rimCopy) and of green (set in
+    // the held branch below); zero elsewhere.
+    float2 rimCopyFan = float2(0.0);
+    float2 rimCopyStep = float2(0.0);
+    float rimCopyGreen = 0.0;
+    float rimCopyRise = 1.0;
     float2 rimCopyG = float2(0.0);
     float rimCopy = 0.0;
     if (measured > 0.5 && uProfile < 2.5) {
@@ -1084,6 +1107,9 @@ half4 main(float2 coord) {
         // into the rim as iOS's does instead of sagging (bottom keeps #94 uBandBottom untouched).
         // Authored against IMG_6756 44.0/46.5/47.5 s.
         float heldFlat = 0.0;
+        // Which way round the lens a formed tab-bar lens's colours lead (below): +1 at its upper left and lower right
+        // ends, -1 at the other two, 0 along its straight runs.
+        float turn = 0.0;
         float dMap = depth;
         if (heldFamily > 0.5 && uBodyKind > 1.5) {
             float3 zi = poseInverse(p, uPoseAInv, uPoseC);
@@ -1098,6 +1124,8 @@ half4 main(float2 coord) {
                 // so fade it out before the curved end-cap instead of mid-arc where flatDepth diverges from depth.
                 float capPos = (abs(z.x / scX) - halfSp) / max(rad, 1e-4);
                 float onRun = 1.0 - smoothstep(-0.15, 0.20, capPos);
+                turn = heldLensBody * smoothstep(-0.20, 0.05, capPos) * ((nRefract.x * nRefract.y >= 0.0) ? 1.0 : -1.0)
+                    * smoothstep(0.0, 0.25, abs(nRefract.y)) * smoothstep(0.01, 0.13, abs(nRefract.x));
                 heldFlat = smoothstep(0.35, 0.80, mix(-nRefract.y, abs(nRefract.y), heldLensBody)) * onRun * held;
                 dMap = mix(depth, flatDepth, heldFlat);
             }
@@ -1182,6 +1210,15 @@ half4 main(float2 coord) {
             heldFlat * heldLensBody);
         dR *= mix(1.0, 0.35, heldFlat * heldLensBody) * accCapSplit * runSplit;
         float dB = mix(delta, -delta * mix(1.0, heldSplitB, heldFlat), heldOrder) * accCapSplit * runSplit;
+        // iOS's colours part ALONG the lens's rim, not across it: red looks a little anticlockwise of where green
+        // does and blue a little clockwise. Along a straight run that changes nothing; at the round ends the image of
+        // the bar's edge has blue leading green by 3-4 px at the upper left and lower right and by nothing at the
+        // other two, with red on green's row at all four (LOLL8185 21.82 s, rays 20 degrees into each arc: 40 levels
+        // of blue at 16 px where green reads 5, against 23-24 of both). Measured directions; the shares are authored.
+        if (turn != 0.0) {
+            dR *= mix(1.0, 0.1, abs(turn));
+            dB *= mix(1.0, (turn > 0.0) ? 0.4 : 0.2, abs(turn));
+        }
         float maxOutward = mix(0.0, max(uPad, W), heldOrder);
         float shiftR = max(shift + dR, -maxOutward);
         float shiftB = max(shift - dB, -maxOutward);
@@ -1189,15 +1226,21 @@ half4 main(float2 coord) {
         pushB = -nRefract * shiftB;
         bend = clamp(abs(shift) / W, 0.0, 1.0);
         // iOS 27's formed tab-bar lens shows a second, fainter copy of what lies deeper inside it just within its
-        // rim, in red and less of it in green, none in blue: where the bar's bright edge enters the lens a red fan
-        // hugs the rim, with a narrower green one outside it. Read along eleven rays through the corner band of
-        // LOLL8185 21.82 s (lens 349 x 223 px, band 74 px; the pressed bar's edge is 14 px inside the lens's crown): the red
-        // copy shows the bar wherever about `18 - 0.8 d` px exceeds the edge's depth on that ray (d the pixel's own depth:
-        // red's band ends 9 / 13 / 17 px in on the rays where the edge is 13 / 10 / 6 px deep, and joins the lens's
-        // main image of the edge on the next ray), green's wherever `8 - 0.5 d` does. The copy starts 3-6 px inside
-        // the rim and reads 22-38 levels over the bar's 48 and its brighter edge (0.6). The brighter of the two images is kept, so over a
-        // lit backdrop, where the main image is already the brighter, nothing changes. Authored: the fade-out by a
-        // quarter of the band, past where the two images of the edge have met.
+        // rim: where the bar's bright edge enters the lens a coloured fan hugs the rim, with a narrower green one
+        // outside it. The fan is RED at the lens's upper left and lower right and BLUE at its upper right and lower
+        // left, the same turn as above; green is alike at all four, and along the straight runs there is none. Read
+        // along rays 6-22 degrees into the four arcs of LOLL8185 21.82 s (lens 349 x 224 px, band W 74 px): the fan
+        // shows the bar wherever `20 - 0.69 d` px exceeds the edge's depth on that ray (d the pixel's own depth: it
+        // ends 8.7 / 10.2 / 12.5 / 15.2 px in where the edge is 14 / 13 / 11.5 / 9.5 px deep), green wherever
+        // `18.5 - 0.95 d` does (5 / 6 / 7.2 / 9.7 px). The fan reads 22-38 levels over the bar's 48 and is striated:
+        // a second, fainter line of the edge runs about 3.5 px outside the first (rays at 14 / 18 / 22 degrees: ridges
+        // at 7 and 11, 9 and 13, 7 and 11 px), so it is drawn from two copies that far apart, 0.3 and 0.2 of the
+        // image; green's falls from about 23 at 3 px to nothing at 13 px in (0.7 at the rim),
+        // so the outermost pixels read green and the fan grows inside them (rays at 18 and 22 degrees: 13-19 at 3 px, 35-41
+        // at 9-11 px; 0.45 of it at the rim). The brighter of the two images is kept, so over a lit backdrop, where the
+        // main image is already the brighter, nothing changes. Authored: the fade-out by a third of the band, past
+        // where the two images of the edge have met. (Until 22 December red alone was copied, at all four ends and
+        // along the runs, as one flat band.)
         if (heldLensBody > 0.5) {
             // The copies belong to a lens a hold has grown well proud of its bar (LOLL8185: 223 px in a 186 px bar,
             // 1.38 of its resting pill). A tap's bubble in flight is about its bar's height (1.17 of the pill) and
@@ -1206,10 +1249,13 @@ half4 main(float2 coord) {
             float proudCopy = (uBodyKind > 1.5)
                 ? smoothstep(1.24, 1.32, sqrt(abs(uPoseA.x * uPoseA.w - uPoseA.y * uPoseA.z)))
                 : 1.0;
-            rimCopy = 0.6 * held * mat * axisFade * accWaistGate * proudCopy
-                * smoothstep(0.04 * W, 0.085 * W, depth) * (1.0 - smoothstep(0.21 * W, 0.26 * W, depth));
-            rimCopyR = -nRefract * (max(0.24 * W - 0.8 * depth, 0.0) - depth);
-            rimCopyG = -nRefract * (max(0.108 * W - 0.5 * depth, 0.0) - depth);
+            rimCopy = turn * held * mat * axisFade * accWaistGate * proudCopy
+                * (1.0 - smoothstep(0.25 * W, 0.33 * W, depth));
+            rimCopyFan = -nRefract * (max(0.27 * W - 0.69 * depth, 0.0) - depth);
+            rimCopyG = -nRefract * (max(0.25 * W - 0.95 * depth, 0.0) - depth);
+            rimCopyStep = nRefract * (0.033 * W);
+            rimCopyGreen = 0.7 * (1.0 - depth / (0.175 * W));
+            rimCopyRise = mix(0.45, 1.0, smoothstep(0.02 * W, 0.11 * W, depth));
         }
     }
     if (uProfile >= 2.5) {
@@ -1244,10 +1290,12 @@ half4 main(float2 coord) {
             backdropAt(base + pushB).b);
     }
 
-    if (rimCopy > 0.001) {
+    if (abs(rimCopy) > 0.001) {
         // From the pixel itself, not the magnified interior: the copies were read against the lens's own rim.
-        sharp.r = max(sharp.r, half(rimCopy) * backdropAt(coord + rimCopyR).r);
-        sharp.g = max(sharp.g, half(rimCopy) * backdropAt(coord + rimCopyG).g);
+        half3 fan = backdropAt(coord + rimCopyFan) * half(0.3) + backdropAt(coord + rimCopyFan + rimCopyStep) * half(0.2);
+        fan *= half(rimCopyRise * abs(rimCopy));
+        if (rimCopy > 0.0) sharp.r = max(sharp.r, fan.r); else sharp.b = max(sharp.b, fan.b);
+        if (rimCopyGreen > 0.0) sharp.g = max(sharp.g, half(rimCopyGreen * abs(rimCopy)) * backdropAt(coord + rimCopyG).g);
     }
 
     // Scatter, keyed to distance from the edge. Squared, so the crisp compressed image stays
@@ -1507,6 +1555,10 @@ half4 main(float2 coord) {
     float glowAmt = ((uProfile >= 0.5 && uProfile < 2.5) ? mix(0.05, 0.063, heldAmt) : 0.0)
         * mix(1.0, clamp(uHeldGlow, 0.0, 2.0), heldAmt);
     float glowReach = (uHeldGlowReach > 0.0) ? mix(max(uBevel, 1.0), uHeldGlowReach, heldAmt) : max(uBevel, 1.0);
+    // The lit resting bar and its button (#230): iOS's glow runs on further inside the rim than one bevel. Over the
+    // glass's 32 it reads 10 9 7 6 5 4 4 3 2 2 2 1 from 5 px in, on the bar's run and the button's top alike (IMG_6756
+    // 34.2 s); one bevel gave 8 6 5 4 3 2 2 1 1 1 1 0. A fit: 1.5 bevels.
+    glowReach *= 1.0 + 0.5 * rimLobeGate;
     float heldGlow = glowAmt * exp(-max(depth - 0.67 * uBevel, 0.0) / glowReach)
         * (max(facing, 0.0) + counterLight * max(-facing, 0.0));
     float glowFloor = clamp(uHeldGlowFloor, 0.0, 1.0);
@@ -1583,6 +1635,7 @@ half4 main(float2 coord) {
     col -= edgeSub;
     // The held lens's outline as a line of a fixed grey (GlassStyle.heldEdgeTone): it reads dark
     // over the bar and light over a black page, as the reference's does, never a white ring.
+    float capGlint = 1.0;
     if (uHeldEdgeTone > 0.0 && heldAmt > 0.0) {
         // Two pixels wide, as the reference's: the outermost one is partly covered.
         // A dark outline (tone below 0.5, the dark Calm lens) is one pixel wider: iOS's line over the black page peaks ~95 with
@@ -1590,8 +1643,10 @@ half4 main(float2 coord) {
         // The extra pixel lifts brightness toward the tone but keeps the colour under it: painting it grey erased the lens's
         // colour split there and cut IMG_6756's rim fringe from 0.88 to 0.71 of iOS's (#92).
         float lineWide = 1.0 - step(0.5, uHeldEdgeTone);
-        float line = smoothstep(3.0, 1.5, depth) * heldAmt * mat;
-        float lineExtra = max(smoothstep(4.0, 2.0, depth) * heldAmt * mat - line, 0.0) * lineWide;
+        // The dark lens's line is 0.3 px narrower than the light one's (#238): summed over its rows iOS's crown reads 215-298,
+        // 253 on average (IMG_6756 35.5 / 35.9 s, LOLL8185 21.82 s), ours read 308-344.
+        float line = smoothstep(3.0 - 0.3 * lineWide, 1.5 - 0.3 * lineWide, depth) * heldAmt * mat;
+        float lineExtra = max(smoothstep(3.7, 1.7, depth) * heldAmt * mat - line, 0.0) * lineWide;
         float capOuter = 0.0;
         if (lineWide > 0.5 && uTintMaskX.w > 0.5) {
             float2 capPoint = float2(dot(uTintMaskX.xy, local) + uTintMaskX.z, dot(uTintMaskY.xy, local) + uTintMaskY.z);
@@ -1602,16 +1657,26 @@ half4 main(float2 coord) {
             }
         }
         // Top and bottom over the bar (#92, ~83 luma on dark glass, easing to ~55 under end-wall squeeze on #238);
-        // where a free dark cap overhangs the bar, carry a subtle rim-gated silver contour without painting off-bar wire;
         // on light glass (lineWide == 0), tighten n.y^4 so 248/255 stays on the crowns without washing out 45-deg caps (#107.5).
         float wallSq = (uBodyKind > 1.5) ? clamp(uPoseE.x / 0.85, 0.0, 1.0) : 0.0;
         float crown = (lineWide > 0.5) ? (n.y * n.y) : (n.y * n.y * n.y * n.y);
-        float poleShare = lineWide * capOuter * (1.0 - n.y * n.y) * (1.0 - wallSq) * smoothstep(2.6, 1.2, depth);
-        float baseEdgeTone = uHeldEdgeTone * mix(1.0, 0.62, lineWide * wallSq);
-        float lineTone = baseEdgeTone * mix(1.0, 0.52, poleShare);
-        float lineDir = crown + 0.55 * poleShare;
+        float lineDir = crown;
+        if (capOuter > 0.0) {
+            // Where the dark lens hangs over the page its line is a sharp glint on the flat top and bottom and a faint
+            // tail round the end (#238). MEASURED on IMG_6756 35.5 and 35.9 s over black, peak at 0 / 10 / 20 / 30 / 40 /
+            // 50 degrees off the crown: iOS 85 / 49 / 38 / 31 / 22 / 17, neutral; ours was 93 / 87 / 81 / 71 / 58 / 49,
+            // yellowish. A fit: 0.47 f^120 + 0.53 f^2.2 of the facing f. Against an end wall iOS's tail stays and the
+            // glint goes (JGEY2190 11.62 s: 57 / 46 / 30 / 20 at about 0 / 20 / 34 / 48 degrees). Authored: the glint
+            // there at 0.3 of itself.
+            float f = abs(n.y);
+            float glint = pow(f, 120.0);
+            lineDir = mix(crown, 0.47 * mix(1.0, 0.3, wallSq) * glint + 0.53 * pow(f, 2.2), capOuter);
+            capGlint = mix(1.0, glint, capOuter);
+        }
+        // Over the page iOS's crown peaks at 63-92 (85 on average), ours at 93: 0.92 of the style's tone on dark glass.
+        float lineTone = uHeldEdgeTone * mix(1.0, 0.92, lineWide) * mix(1.0, 0.62, lineWide * wallSq * (1.0 - capOuter));
         line *= lineDir;
-        lineExtra *= crown;
+        lineExtra *= lineDir;
         half lineLuma = dot(col, half3(0.299, 0.587, 0.114));
         col += half3((half(lineTone) - lineLuma) * half(0.9 * lineExtra));
         col = mix(col, half3(half(lineTone)), half(0.9 * line));
@@ -1647,7 +1712,7 @@ half4 main(float2 coord) {
         float darkGain = mix(1.35, 0.28, wallSqRim);
         float rimCap = mix(0.35, mix(0.22, darkCap, darkRim), calmRim);
         float rimGain = mix(1.6, mix(1.15, darkGain, darkRim), calmRim);
-        float amount = clamp(uAberration * rimGain, 0.0, rimCap) * rimBand * n.y * n.y * heldAmt * mat * rimClear;
+        float amount = clamp(uAberration * rimGain, 0.0, rimCap) * rimBand * n.y * n.y * heldAmt * mat * rimClear * capGlint;
         half3 mean = half3(dot(col, half3(1.0 / 3.0)));
         col = mix(col, mean + (spectrum - half3(0.5)) * half(0.9), half(amount));
     }

@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -27,6 +28,7 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -41,6 +43,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -96,6 +101,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.currentCoroutineContext
@@ -300,107 +306,174 @@ internal fun GlassTabBar(
                 }
             },
     ) {
-        val density = LocalDensity.current
-        // The accessory's side follows the app's direction, also when the bar is drawn mirrored (#161).
-        val rtl = mirrored || LocalLayoutDirection.current == LayoutDirection.Rtl
-        val barWidthDp: Dp = maxWidth
-        val barHeightDp: Dp = maxHeight
-        val barWidthPx = with(density) { barWidthDp.toPx() }
-        val barHeightPx = with(density) { barHeightDp.toPx() }
-        val geometry = glassTabBarGeometry(density, barWidthPx, style, itemCount)
-        val slotWidthDp = with(density) { geometry.slotWidth.toDp() }
-        val flingVelocity = with(density) { style.flingVelocity.toPx() }
-        val gelReference = with(density) { style.gelReference.toPx() }
+        val inputs = GlassTabBarInputs(state, itemCount, style, motionEnabled, materialize, trailingAccessory, item, barShape,
+            selectorShape, lensCarriesInk, barState, reachesAccessory, accessoryLink, lensThrough, lensThroughLayer, glassRegion, focusRing)
+        val layout = GlassTabBarLayout(LocalDensity.current,
+            // The accessory's side follows the app's direction, also when the bar is drawn mirrored (#161).
+            rtl = mirrored || LocalLayoutDirection.current == LayoutDirection.Rtl,
+            maxWidth, maxHeight, style, itemCount, selectedIndex)
+        val frame = glassTabBarFrame(inputs, layout, onSelected)
+        GlassTabBarHaptics(frame)
+        frame.attachSelector()
+        val held = frame.poseHandle?.held ?: frame.handle?.held ?: frame.gesture.v2HeldState.value
+        GlassTabBarLargeContent(frame, held)
+        GlassTabBarPoseEffects(frame)
+        GlassTabBarBodyEffects(frame)
+        GlassTabBarCapsuleEffects(frame, held)
+        val look = glassTabBarLook(frame, held)
+        // The latest selection, for a gesture that outlives the composition it started in.
+        val touch = GlassTabBarTouch(frame, look.selectorBox, rememberUpdatedState(layout.selected))
+        GlassTabBarPreviewEffects(frame)
 
-        val selected = selectedIndex.coerceIn(0, itemCount - 1)
-        val restingAt = geometry.centreOf(selected)
-
-        // The gesture coroutine outlives the composition that started it, so it must not keep
-        // calling the callback it happened to be born with.
-        val select by rememberUpdatedState(onSelected)
-
-        // Which tab the finger is over, or -1 when no finger is involved. A press or a drag
-        // *shows* the tab it is over; it does not switch to it. Switching on every boundary
-        // builds a screen per tab crossed, which can starve the gesture on a slow screen;
-        // committing once on release is also what the gesture means.
-        var dragIndex by remember { mutableIntStateOf(-1) }
-        val activeIndex = if (dragIndex >= 0) dragIndex else selected
-        // True from a finger's down to the end of its gesture, however that ends.
-        var gestureDown by remember { mutableStateOf(false) }
-
-        // The selector's position. A plain float rather than an Animatable, because a drag
-        // callback cannot suspend and the lens has to be where the finger is on the same frame.
-        var offsetX by remember { mutableFloatStateOf(restingAt) }
-        var settleVelocity by remember { mutableFloatStateOf(0f) }
-        var settleTarget by remember { mutableFloatStateOf(restingAt) }
-        var motion by remember { mutableStateOf<Job?>(null) }
-        val scope = rememberCoroutineScope()
-        val press = rememberGlassPressSource().also { it.graded = false }
-        val barPress = rememberGlassPressSource().also { it.graded = false }
-        val barDrawing = remember(style.deformItemsWithBar) {
-            if (style.deformItemsWithBar) GlassMaterialDrawingState() else null
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .glassTabBarSemantics(frame, look)
+                .glassTabBarHover(frame)
+                .glassTabBarGesture(frame, touch, held),
+        ) {
+            // The bar: plate and items, recorded so the lens can look through them. The lens is
+            // a sibling of this box, not a child, or it would sample itself. While held the
+            // whole bar grows about its centre and its material lifts (1.05 and +16/255 on the
+            // iOS 27 reference), so the recording is laid out with a margin to grow into: the
+            // plate is laid out at the grown size, so its backdrop stays 1:1, and the items
+            // scale with it.
+            val barScale = 1f + (style.heldScale - 1f) * look.lift
+            val barFuse = glassTabBarFuse(frame, look, barScale)
+            val accessoryFuse = glassTabBarAccessoryFuse(frame, look, barScale, barFuse)
+            GlassTabBarPlate(frame, look, barScale, barFuse ?: accessoryFuse)
+            if (frame.anyHandle) GlassTabBarBodySelector(frame, look, accessoryFuse)
+            else GlassTabBarCapsuleSelector(frame, look, barScale)
         }
+    }
+    }
+}
 
-        var barDown by remember { mutableStateOf(Offset.Zero) }
-        // GlassPoseSpec.barPressDelaySeconds: where the finger is while the bar's press waits.
-        var pendingBarPress by remember { mutableStateOf<Offset?>(null) }
-        var v2Held by remember { mutableStateOf(false) }
-        var dragging by remember { mutableStateOf(false) }
-        var liveVelocity by remember { mutableFloatStateOf(0f) }
+/** What the caller and the outer bar hand to one composition of the bar's body. */
+private class GlassTabBarInputs(
+    val state: LiquidGlassState,
+    val itemCount: Int,
+    val style: GlassTabBarStyle,
+    val motionEnabled: Boolean,
+    val materialize: Float,
+    val trailingAccessory: GlassTabBarAccessory?,
+    val item: @Composable (index: Int, selected: Boolean) -> Unit,
+    val barShape: Shape,
+    val selectorShape: Shape,
+    val lensCarriesInk: Boolean,
+    val barState: LiquidGlassState,
+    val reachesAccessory: Boolean,
+    val accessoryLink: GlassAccessoryLink?,
+    val lensThrough: LiquidGlassState?,
+    val lensThroughLayer: androidx.compose.ui.graphics.layer.GraphicsLayer?,
+    val glassRegion: GlassRegion?,
+    val focusRing: GlassFocusRingState,
+)
 
-        // The V3 deforming body, when this style asks for one. Null leaves every line below on
-        // the capsule path this component shipped with, which is what keeps the existing
-        // behaviour, presets and tests exactly as they were.
-        val spec = style.selector
-        // Exactly one of these is non-null. `poseMotion` selects the 2D pose body this pass
-        // introduced; the other path is the five-coordinate horizontal-only controller whose
-        // motion the owner rejected, kept reachable so the two can be compared on one phone.
-        val usePose = spec != null && spec.poseMotion
-        val handle = if (spec != null && !usePose) {
-            remember(spec) { GlassSelectorHandle(GlassSelectorController(spec)) }
-        } else {
-            null
-        }
-        val poseHandle = if (spec != null && usePose) {
-            remember(spec) { GlassPoseHandle(GlassPoseController(
-                if (spec?.response == GlassResponse.Calm) GlassPoseSpec.Calm else GlassPoseSpec())) }
-        } else {
-            null
-        }
-        val anyHandle = handle != null || poseHandle != null
-        // GlassPoseSpec.selectionHaptics: one tick each time a finger marks another tab (a tap, or
-        // a held lens crossing a boundary); never for the host's own selection changes.
-        val haptics = LocalHapticFeedback.current
-        val selectionHaptics = poseHandle?.controller?.spec?.selectionHaptics == true
-        // GlassPoseSpec.hoverScale: the tab under a hovering pointer lifts (Calm); other styles keep 1, and so does
-        // reduced motion, which asks for no such animation.
-        focusRing.hoverScale = if (motionEnabled) poseHandle?.controller?.spec?.hoverScale ?: 1f else 1f
-        var tickedIndex by remember { mutableIntStateOf(activeIndex) }
-        LaunchedEffect(activeIndex) {
-            if (activeIndex != tickedIndex) {
-                if (selectionHaptics && dragIndex >= 0) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                tickedIndex = activeIndex
+/** The bar's measured size and the item layout that follows from it. */
+private class GlassTabBarLayout(
+    val density: Density,
+    val rtl: Boolean,
+    barWidthDp: Dp,
+    val barHeightDp: Dp,
+    style: GlassTabBarStyle,
+    itemCount: Int,
+    selectedIndex: Int,
+) {
+    val barWidthPx = with(density) { barWidthDp.toPx() }
+    val barHeightPx = with(density) { barHeightDp.toPx() }
+    val geometry = glassTabBarGeometry(density, barWidthPx, style, itemCount)
+    val slotWidthDp = with(density) { geometry.slotWidth.toDp() }
+    val flingVelocity = with(density) { style.flingVelocity.toPx() }
+    val gelReference = with(density) { style.gelReference.toPx() }
+    val selected = selectedIndex.coerceIn(0, itemCount - 1)
+    val restingAt = geometry.centreOf(selected)
+}
+
+/**
+ * What the bar remembers about the finger and, for the capsule selector, its spring. The states are exposed
+ * so each part of the bar can delegate to them by name.
+ */
+@Stable
+private class GlassTabBarGestureState(val scope: CoroutineScope, restingAt: Float) {
+    // Which tab the finger is over, or -1 when no finger is involved. A press or a drag
+    // *shows* the tab it is over; it does not switch to it. Switching on every boundary
+    // builds a screen per tab crossed, which can starve the gesture on a slow screen;
+    // committing once on release is also what the gesture means.
+    val dragIndexState = mutableIntStateOf(-1)
+    // True from a finger's down to the end of its gesture, however that ends.
+    val gestureDownState = mutableStateOf(false)
+
+    // The selector's position. A plain float rather than an Animatable, because a drag
+    // callback cannot suspend and the lens has to be where the finger is on the same frame.
+    val offsetXState = mutableFloatStateOf(restingAt)
+    val settleVelocityState = mutableFloatStateOf(0f)
+    val settleTargetState = mutableFloatStateOf(restingAt)
+    val motionState = mutableStateOf<Job?>(null)
+    val barDownState = mutableStateOf(Offset.Zero)
+    // GlassPoseSpec.barPressDelaySeconds: where the finger is while the bar's press waits.
+    val pendingBarPressState = mutableStateOf<Offset?>(null)
+    val v2HeldState = mutableStateOf(false)
+    val draggingState = mutableStateOf(false)
+    val liveVelocityState = mutableFloatStateOf(0f)
+    val tapRimPulseEpochState = mutableIntStateOf(0)
+
+    private var offsetX by offsetXState
+    private var settleVelocity by settleVelocityState
+    private var settleTarget by settleTargetState
+    private var motion by motionState
+
+    fun settleTo(target: Float, initialVelocity: Float, spec: AnimationSpec<Float>) {
+        motion?.cancel()
+        settleTarget = target
+        motion = scope.launch {
+            animate(
+                initialValue = offsetX,
+                targetValue = target,
+                initialVelocity = initialVelocity,
+                animationSpec = spec,
+            ) { value, velocity ->
+                offsetX = value
+                settleVelocity = velocity
             }
+            settleVelocity = 0f
         }
-        val barCache = handle?.barCache ?: poseHandle?.barCache
-        val selectorBar = if (anyHandle && spec != null) {
-            glassSelectorBarOf(
-                density, barWidthPx, barHeightPx, style, itemCount, 0f, spec,
-                cache = barCache,
-            )
-        } else {
-            null
-        }
-        val itemInk = remember(itemCount) { GlassItemBounds(itemCount) }
-        // One layout snapshot serves the body's admission, both paint variants and the semantics.
-        val formationNow = poseHandle?.formation ?: handle?.formation ?: 0f
-        val transitAppearance = poseHandle?.transitAppearance ?: 0f
-        val emphasisNow = glassTransitInkScale(style,formationNow,transitAppearance)
-        // The ink's own vertical half extent, measured from the row the body has to make room
-        // for. Horizontal span alone does not prove a label fits inside a rounded end.
-        val inkHalfHeightPx = with(density) {
-            (barHeightDp / 2f - style.pillInset).toPx().coerceAtLeast(0f) * INK_VERTICAL_SHARE
-        } * emphasisNow
+    }
+}
+
+/** One composition of the bar's body: its inputs, layout, gesture state and selector. */
+private class GlassTabBarFrame(
+    val inputs: GlassTabBarInputs,
+    val layout: GlassTabBarLayout,
+    val gesture: GlassTabBarGestureState,
+    // The gesture coroutine outlives the composition that started it, so it must not keep
+    // calling the callback it happened to be born with.
+    val select: State<(Int) -> Unit>,
+    val press: GlassPressSource,
+    val barPress: GlassPressSource,
+    val barDrawing: GlassMaterialDrawingState?,
+    val handle: GlassSelectorHandle?,
+    val poseHandle: GlassPoseHandle?,
+    val selectorBar: GlassSelectorBar?,
+    val itemInk: GlassItemBounds,
+) {
+    val spec get() = inputs.style.selector
+    val usePose get() = spec?.poseMotion == true
+    val anyHandle get() = handle != null || poseHandle != null
+    val activeIndex = if (gesture.dragIndexState.intValue >= 0) gesture.dragIndexState.intValue else layout.selected
+    // One layout snapshot serves the body's admission, both paint variants and the semantics.
+    private val formationNow = poseHandle?.formation ?: handle?.formation ?: 0f
+    val transitAppearance = poseHandle?.transitAppearance ?: 0f
+    private val emphasisNow = glassTransitInkScale(inputs.style,formationNow,transitAppearance)
+    // The ink's own vertical half extent, measured from the row the body has to make room
+    // for. Horizontal span alone does not prove a label fits inside a rounded end.
+    val inkHalfHeightPx = with(layout.density) {
+        (layout.barHeightDp / 2f - inputs.style.pillInset).toPx().coerceAtLeast(0f) * INK_VERTICAL_SHARE
+    } * emphasisNow
+
+    /** Gives the selector's controller its bar and the items' ink the first time, and refreshes the ink's bounds. */
+    fun attachSelector() {
+        val selected = layout.selected
         if (anyHandle && selectorBar != null) {
             itemInk.refresh(selectorBar, selected, emphasisNow)
             if (handle != null && !handle.controller.started) {
@@ -414,1194 +487,1697 @@ internal fun GlassTabBar(
                 poseHandle.publish()
             }
         }
-        val held = poseHandle?.held ?: handle?.held ?: v2Held
-        // At accessibility text sizes a held tab shows itself magnified in the middle of the window (#145), once the
-        // press has lasted GlassLargeContentHoldSeconds: some selector paths report `held` from touch-down, and a tap
-        // must never flash the viewer. Counted in frame time, so a test or replay clock drives it.
-        val wantsViewer = held && LocalDensity.current.fontScale >= GlassLargeContentFontScale
-        var viewerReady by remember { mutableStateOf(false) }
-        LaunchedEffect(wantsViewer) {
-            viewerReady = false
-            if (!wantsViewer) return@LaunchedEffect
-            // Counted from the press: a controller raises `held` only after its own hold threshold.
-            val threshold = poseHandle?.controller?.spec?.holdThresholdSeconds ?: handle?.controller?.spec?.holdThresholdSeconds ?: 0f
-            val wait = ((GlassLargeContentHoldSeconds - threshold).coerceAtLeast(0f) * 1e9f).toLong()
-            val start = withFrameNanos { it }
-            while (withFrameNanos { it } - start < wait) Unit
-            viewerReady = true
-        }
-        if (wantsViewer && viewerReady && activeIndex in 0 until itemCount) {
-            GlassLargeContentViewer(LocalGlassDefaults.current.dark) { item(activeIndex, true) }
-        }
-        // GlassPoseSpec.heldInkLift: rises within 80 ms of the hold, lets go over about .35 s after the lift.
-        val heldInkLift = poseHandle?.controller?.spec?.heldInkLift ?: 0f
-        val inkLiftState = animateFloatAsState(
-            targetValue = if (held && heldInkLift > 0f) heldInkLift else 0f,
-            animationSpec = if (held) tween(80) else tween(350),
-            label = "glass_tab_bar_ink_lift",
+    }
+}
+
+/** How the bar looks in this composition: the selector's formation and box, and the touch feedback. */
+private class GlassTabBarLook(
+    val held: Boolean,
+    val lift: Float,
+    val inkLiftState: State<Float>,
+    val v2LiftState: State<Float>,
+    val itemShare: (() -> Float)?,
+    val touchAmount: Float,
+    val barRimPulse: Animatable<Float, AnimationVector1D>,
+    val selectorWidth: Dp,
+    val selectorHeight: Dp,
+    val selectorWidthPx: Float,
+    val selectorHeightPx: Float,
+    private val selectorRisePx: Float,
+    val selectorX: Float,
+    private val barHeightPx: Float,
+    val gel: Float,
+    val selectorBox: State<Rect>,
+) {
+    fun selectorLeft() = selectorX - selectorWidthPx / 2f
+    fun selectorTop() = (barHeightPx - selectorHeightPx) / 2f - selectorRisePx
+}
+
+/** The selector node's size: the widest and tallest body the style allows, plus the rim's margin. */
+private class GlassSelectorNodeSize(
+    val overflowTopPx: Int,
+    val envelopePx: Float,
+    val envelopeDp: Dp,
+    val nodeHeightPx: Float,
+    val nodeHeightDp: Dp,
+)
+
+/** Remembers the bar's state and selector controller and gathers them for the rest of the body. */
+@Composable
+private fun glassTabBarFrame(inputs: GlassTabBarInputs, layout: GlassTabBarLayout, onSelected: (Int) -> Unit): GlassTabBarFrame {
+    val style = inputs.style
+    val density = layout.density
+    val scope = rememberCoroutineScope()
+    val gesture = remember { GlassTabBarGestureState(scope, layout.restingAt) }
+    val select = rememberUpdatedState(onSelected)
+    val press = rememberGlassPressSource().also { it.graded = false }
+    val barPress = rememberGlassPressSource().also { it.graded = false }
+    val barDrawing = remember(style.deformItemsWithBar) {
+        if (style.deformItemsWithBar) GlassMaterialDrawingState() else null
+    }
+
+    // The V3 deforming body, when this style asks for one. Null leaves every line below on
+    // the capsule path this component shipped with, which is what keeps the existing
+    // behaviour, presets and tests exactly as they were.
+    val spec = style.selector
+    // Exactly one of these is non-null. `poseMotion` selects the 2D pose body this pass
+    // introduced; the other path is the five-coordinate horizontal-only controller whose
+    // motion the owner rejected, kept reachable so the two can be compared on one phone.
+    val usePose = spec != null && spec.poseMotion
+    val handle = if (spec != null && !usePose) {
+        remember(spec) { GlassSelectorHandle(GlassSelectorController(spec)) }
+    } else {
+        null
+    }
+    val poseHandle = if (spec != null && usePose) {
+        remember(spec) { GlassPoseHandle(GlassPoseController(
+            if (spec?.response == GlassResponse.Calm) GlassPoseSpec.Calm else GlassPoseSpec())) }
+    } else {
+        null
+    }
+    val anyHandle = handle != null || poseHandle != null
+    // GlassPoseSpec.hoverScale: the tab under a hovering pointer lifts (Calm); other styles keep 1, and so does
+    // reduced motion, which asks for no such animation.
+    inputs.focusRing.hoverScale = if (inputs.motionEnabled) poseHandle?.controller?.spec?.hoverScale ?: 1f else 1f
+    val barCache = handle?.barCache ?: poseHandle?.barCache
+    val selectorBar = if (anyHandle && spec != null) {
+        glassSelectorBarOf(
+            density, layout.barWidthPx, layout.barHeightPx, style, inputs.itemCount, 0f, spec,
+            cache = barCache,
         )
-        val inkLift = inkLiftState.value
+    } else {
+        null
+    }
+    val itemInk = remember(inputs.itemCount) { GlassItemBounds(inputs.itemCount) }
+    return GlassTabBarFrame(inputs, layout, gesture, select, press, barPress, barDrawing, handle, poseHandle, selectorBar, itemInk)
+}
 
-        fun settleTo(target: Float, initialVelocity: Float, spec: AnimationSpec<Float>) {
-            motion?.cancel()
-            settleTarget = target
-            motion = scope.launch {
-                animate(
-                    initialValue = offsetX,
-                    targetValue = target,
-                    initialVelocity = initialVelocity,
-                    animationSpec = spec,
-                ) { value, velocity ->
-                    offsetX = value
-                    settleVelocity = velocity
-                }
-                settleVelocity = 0f
-            }
+/** One tick each time a finger marks another tab. */
+@Composable
+@NonRestartableComposable
+private fun GlassTabBarHaptics(frame: GlassTabBarFrame) {
+    val activeIndex = frame.activeIndex
+    val poseHandle = frame.poseHandle
+    val dragIndex by frame.gesture.dragIndexState
+    // GlassPoseSpec.selectionHaptics: one tick each time a finger marks another tab (a tap, or
+    // a held lens crossing a boundary); never for the host's own selection changes.
+    val haptics = LocalHapticFeedback.current
+    val selectionHaptics = poseHandle?.controller?.spec?.selectionHaptics == true
+    var tickedIndex by remember { mutableIntStateOf(activeIndex) }
+    LaunchedEffect(activeIndex) {
+        if (activeIndex != tickedIndex) {
+            if (selectionHaptics && dragIndex >= 0) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            tickedIndex = activeIndex
         }
+    }
+}
 
-        // Only follow the selection when the finger is not the one moving it. The retarget is
-        // keyed on the geometry as well as the selection: the same selected index in a resized
-        // bar is a **different pixel anchor**, and keeping the old target because the index did
-        // not change is what left the body on the previous layout's centre.
-        if (poseHandle != null) {
-            LaunchedEffect(poseHandle, selected, geometry) {
-                poseHandle.controller.retarget(selected)
-                poseHandle.wake()
-            }
-            LaunchedEffect(poseHandle, geometry, motionEnabled) { poseHandle.wake() }
-            barPress.downStiffness = poseHandle.controller.spec.barPressStiffness
-            // GlassPoseSpec.barPressDelaySeconds: a still press reaches the bar after the delay.
-            val barPending = pendingBarPress != null
-            LaunchedEffect(poseHandle, barPending) {
-                if (!barPending) return@LaunchedEffect
-                // On the frame clock, not wall time: a replay renders frames slower than real time.
-                val wait = (poseHandle.controller.spec.barPressDelaySeconds * 1e9f).toLong()
-                val start = withFrameNanos { it }
-                while (withFrameNanos { it } - start < wait) Unit
-                pendingBarPress?.let { p ->
-                    pendingBarPress = null
-                    barPress.press(p, p - barDown)
-                }
-            }
-            GlassPoseFrameLoop(
-                handle = poseHandle,
-                barProvider = {
-                    glassSelectorBarOf(
-                        density, barWidthPx, barHeightPx, style, itemCount, poseHandle.formation,
-                        spec!!, cache = poseHandle.barCache,
-                    )
-                },
-                itemBounds = itemInk.bounds,
-                itemCentres = itemInk.centres,
-                inkHalfHeight = inkHalfHeightPx,
-                motionEnabled = motionEnabled,
+/** The magnified tab at accessibility text sizes. */
+@Composable
+@NonRestartableComposable
+private fun GlassTabBarLargeContent(frame: GlassTabBarFrame, held: Boolean) {
+    val itemCount = frame.inputs.itemCount
+    val item = frame.inputs.item
+    val activeIndex = frame.activeIndex
+    val handle = frame.handle
+    val poseHandle = frame.poseHandle
+    // At accessibility text sizes a held tab shows itself magnified in the middle of the window (#145), once the
+    // press has lasted GlassLargeContentHoldSeconds: some selector paths report `held` from touch-down, and a tap
+    // must never flash the viewer. Counted in frame time, so a test or replay clock drives it.
+    val wantsViewer = held && LocalDensity.current.fontScale >= GlassLargeContentFontScale
+    var viewerReady by remember { mutableStateOf(false) }
+    LaunchedEffect(wantsViewer) {
+        viewerReady = false
+        if (!wantsViewer) return@LaunchedEffect
+        // Counted from the press: a controller raises `held` only after its own hold threshold.
+        val threshold = poseHandle?.controller?.spec?.holdThresholdSeconds ?: handle?.controller?.spec?.holdThresholdSeconds ?: 0f
+        val wait = ((GlassLargeContentHoldSeconds - threshold).coerceAtLeast(0f) * 1e9f).toLong()
+        val start = withFrameNanos { it }
+        while (withFrameNanos { it } - start < wait) Unit
+        viewerReady = true
+    }
+    if (wantsViewer && viewerReady && activeIndex in 0 until itemCount) {
+        GlassLargeContentViewer(LocalGlassDefaults.current.dark) { item(activeIndex, true) }
+    }
+}
+
+/** Aims the pose selector at the selection, delays the bar's press and runs the selector's frame loop. */
+@Composable
+@NonRestartableComposable
+private fun GlassTabBarPoseEffects(frame: GlassTabBarFrame) {
+    val itemCount = frame.inputs.itemCount
+    val style = frame.inputs.style
+    val motionEnabled = frame.inputs.motionEnabled
+    val density = frame.layout.density
+    val barWidthPx = frame.layout.barWidthPx
+    val barHeightPx = frame.layout.barHeightPx
+    val geometry = frame.layout.geometry
+    val selected = frame.layout.selected
+    val barPress = frame.barPress
+    val spec = frame.spec
+    val itemInk = frame.itemInk
+    val inkHalfHeightPx = frame.inkHalfHeightPx
+    val barDown by frame.gesture.barDownState
+    var pendingBarPress by frame.gesture.pendingBarPressState
+    // Only follow the selection when the finger is not the one moving it. The retarget is
+    // keyed on the geometry as well as the selection: the same selected index in a resized
+    // bar is a **different pixel anchor**, and keeping the old target because the index did
+    // not change is what left the body on the previous layout's centre.
+    val poseHandle = frame.poseHandle ?: return
+    LaunchedEffect(poseHandle, selected, geometry) {
+        poseHandle.controller.retarget(selected)
+        poseHandle.wake()
+    }
+    LaunchedEffect(poseHandle, geometry, motionEnabled) { poseHandle.wake() }
+    barPress.downStiffness = poseHandle.controller.spec.barPressStiffness
+    // GlassPoseSpec.barPressDelaySeconds: a still press reaches the bar after the delay.
+    val barPending = pendingBarPress != null
+    LaunchedEffect(poseHandle, barPending) {
+        if (!barPending) return@LaunchedEffect
+        // On the frame clock, not wall time: a replay renders frames slower than real time.
+        val wait = (poseHandle.controller.spec.barPressDelaySeconds * 1e9f).toLong()
+        val start = withFrameNanos { it }
+        while (withFrameNanos { it } - start < wait) Unit
+        pendingBarPress?.let { p ->
+            pendingBarPress = null
+            barPress.press(p, p - barDown)
+        }
+    }
+    GlassPoseFrameLoop(
+        handle = poseHandle,
+        barProvider = {
+            glassSelectorBarOf(
+                density, barWidthPx, barHeightPx, style, itemCount, poseHandle.formation,
+                spec!!, cache = poseHandle.barCache,
             )
+        },
+        itemBounds = itemInk.bounds,
+        itemCentres = itemInk.centres,
+        inkHalfHeight = inkHalfHeightPx,
+        motionEnabled = motionEnabled,
+    )
+}
+
+/** The same for the horizontal-only body selector. */
+@Composable
+@NonRestartableComposable
+private fun GlassTabBarBodyEffects(frame: GlassTabBarFrame) {
+    val itemCount = frame.inputs.itemCount
+    val style = frame.inputs.style
+    val motionEnabled = frame.inputs.motionEnabled
+    val density = frame.layout.density
+    val barWidthPx = frame.layout.barWidthPx
+    val barHeightPx = frame.layout.barHeightPx
+    val geometry = frame.layout.geometry
+    val selected = frame.layout.selected
+    val spec = frame.spec
+    val itemInk = frame.itemInk
+    val inkHalfHeightPx = frame.inkHalfHeightPx
+    val handle = frame.handle ?: return
+    LaunchedEffect(handle, selected, geometry) {
+        handle.controller.retarget(selected)
+        handle.wake()
+    }
+    // A layout or motion change no longer restarts the loop - the clock is retained with
+    // the handle - so it has to wake it instead.
+    LaunchedEffect(handle, geometry, motionEnabled) { handle.wake() }
+    GlassSelectorFrameLoop(
+        handle = handle,
+        barProvider = {
+            glassSelectorBarOf(
+                density, barWidthPx, barHeightPx, style, itemCount, handle.formation, spec!!,
+                cache = handle.barCache,
+            )
+        },
+        itemBounds = itemInk.bounds,
+        itemCentres = itemInk.centres,
+        inkHalfHeight = inkHalfHeightPx,
+        motionEnabled = motionEnabled,
+    )
+}
+
+/** The capsule selector follows a selection the finger did not make. */
+@Composable
+@NonRestartableComposable
+private fun GlassTabBarCapsuleEffects(frame: GlassTabBarFrame, held: Boolean) {
+    val style = frame.inputs.style
+    val motionEnabled = frame.inputs.motionEnabled
+    val restingAt = frame.layout.restingAt
+    val anyHandle = frame.anyHandle
+    val dragIndex by frame.gesture.dragIndexState
+    var offsetX by frame.gesture.offsetXState
+    val settleVelocity by frame.gesture.settleVelocityState
+    var settleTarget by frame.gesture.settleTargetState
+    val motion by frame.gesture.motionState
+    val dragging by frame.gesture.draggingState
+    LaunchedEffect(restingAt, motionEnabled) {
+        if (anyHandle) return@LaunchedEffect
+        if (held || dragging || dragIndex >= 0) return@LaunchedEffect
+        // A release has already aimed here and is carrying the fling velocity with it.
+        if (settleTarget == restingAt) return@LaunchedEffect
+        // Do not launch on the very first composition either: the lens is already at rest there.
+        if (settleTarget.isNaN() && offsetX == restingAt) { settleTarget = restingAt; return@LaunchedEffect }
+        if (!motionEnabled) {
+            motion?.cancel()
+            settleTarget = restingAt
+            offsetX = restingAt
+        } else {
+            // From the spring's running velocity: a selection that changes while the lens is still
+            // settling continues its motion rather than restarting from rest (Phase 2 audit).
+            frame.gesture.settleTo(restingAt, settleVelocity, style.settle)
+        }
+    }
+}
+
+/** The selector's formation, its box and the bar's touch feedback for this composition. */
+@Composable
+private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBarLook {
+    val style = frame.inputs.style
+    val motionEnabled = frame.inputs.motionEnabled
+    val reachesAccessory = frame.inputs.reachesAccessory
+    val accessoryLink = frame.inputs.accessoryLink
+    val density = frame.layout.density
+    val barHeightDp = frame.layout.barHeightDp
+    val barHeightPx = frame.layout.barHeightPx
+    val slotWidthDp = frame.layout.slotWidthDp
+    val gelReference = frame.layout.gelReference
+    val handle = frame.handle
+    val poseHandle = frame.poseHandle
+    val anyHandle = frame.anyHandle
+    val gestureDown by frame.gesture.gestureDownState
+    val offsetX by frame.gesture.offsetXState
+    val settleVelocity by frame.gesture.settleVelocityState
+    val v2Held by frame.gesture.v2HeldState
+    val dragging by frame.gesture.draggingState
+    val liveVelocity by frame.gesture.liveVelocityState
+    val tapRimPulseEpoch by frame.gesture.tapRimPulseEpochState
+    // GlassPoseSpec.heldInkLift: rises within 80 ms of the hold, lets go over about .35 s after the lift.
+    val heldInkLift = poseHandle?.controller?.spec?.heldInkLift ?: 0f
+    val inkLiftState = animateFloatAsState(
+        targetValue = if (held && heldInkLift > 0f) heldInkLift else 0f,
+        animationSpec = if (held) tween(80) else tween(350),
+        label = "glass_tab_bar_ink_lift",
+    )
+
+    // Inset to lens and back, size and material on one spring so the rim cannot arrive
+    // after the shape.
+    val v2LiftState = animateFloatAsState(
+        targetValue = if (v2Held) 1f else 0f,
+        animationSpec = when {
+            !motionEnabled -> snap()
+            held -> style.form
+            else -> style.subside
+        },
+        label = "glass_tab_bar_lift",
+    )
+    val v2Lift = v2LiftState.value
+    // V3 drives formation from the controller, which is what makes a quick tap never start
+    // the protruding held lens: only an eligible press that outlives the hold threshold, or
+    // a recognized drag, forms it.
+    val lift = poseHandle?.formation ?: handle?.formation ?: v2Lift
+    // Capture the accessory button into a layer only while the selector is actually raised (#107),
+    // keeping resting and search-button-only frames bit-for-bit identical to the direct draw path.
+    androidx.compose.runtime.SideEffect { accessoryLink?.captured = reachesAccessory && lift > 0.005f }
+    // [GlassTabBarStyle.itemsFollowBarPress]: false, the ink follows the bar's pressed drawing
+    // only as far as the selector has formed (a hold), so a tap's press leaves it in place.
+    val itemShare: (() -> Float)? = if (style.itemsFollowBarPress) null
+        else ({
+            // A tap's transit forms the selector part way; only a hold's formation counts.
+            // On a released hold, holdLook lets the bar-press share subside smoothly with fill/lean (#103).
+            val f = (((poseHandle?.holdLook ?: handle?.formation ?: lift) - 0.5f) / 0.5f).coerceIn(0f, 1f)
+            f * f * (3f - 2f * f)
+        })
+    // [GlassTabBarStyle.touchLift]: the bar's material lift for any touch, not only a hold.
+    val touchAmount by animateFloatAsState(
+        targetValue = if (gestureDown && style.touchLift && motionEnabled) 1f else 0f,
+        animationSpec = if (gestureDown) tween(50) else tween(260),
+        label = "glass_tab_bar_touch",
+    )
+    // #111: tap press-lighting dynamics on the bar's own rim — triggered ONLY on tap commit (pointer up
+    // to another tab without holding), peaking briefly (+15%) and dipping below rest (-13) at ~200-300 ms
+    // before settling back to 0, leaving holds bit-for-bit untouched.
+    val barRimPulse = remember { Animatable(0f) }
+    LaunchedEffect(tapRimPulseEpoch, motionEnabled, style.touchLift) {
+        if (tapRimPulseEpoch == 0 || !motionEnabled || !style.touchLift) {
+            barRimPulse.snapTo(0f)
+            return@LaunchedEffect
+        }
+        barRimPulse.snapTo(1f)
+        barRimPulse.animateTo(0f, spring(dampingRatio = 0.34f, stiffness = 240f))
+    }
+    LaunchedEffect(held) {
+        if (held && barRimPulse.value != 0f) barRimPulse.snapTo(0f)
+    }
+    val pillHeight: Dp = barHeightDp - style.pillInset * 2
+    val lensHeight: Dp = barHeightDp + style.lensOverflow * 2
+    val pillWidthDp: Dp = if (style.pillWidth.isSpecified) maxOf(style.pillWidth, slotWidthDp) else slotWidthDp
+    val selectorWidth: Dp = lerp(pillWidthDp, pillWidthDp + style.lensExtraWidth, lift)
+    val selectorHeight: Dp = lerp(pillHeight, lensHeight, lift)
+    val selectorWidthPx = with(density) { selectorWidth.toPx() }
+    val selectorHeightPx = with(density) { selectorHeight.toPx() }
+    val selectorRisePx = with(density) { style.lensRise.toPx() } * lift
+    // The V3 body owns its own centre; offsetX follows it so semantics, the press glow and
+    // the diagnostics all read one number.
+    val selectorX = poseHandle?.centreX ?: handle?.centreX ?: offsetX
+    // The gesture coroutine is not restarted by recomposition, so it reads the capsule's box
+    // through this rather than through values captured when the coroutine started.
+    val selectorLeft = selectorX - selectorWidthPx / 2f
+    val selectorTop = (barHeightPx - selectorHeightPx) / 2f - selectorRisePx
+    val selectorBox = rememberUpdatedState(
+        Rect(selectorLeft, selectorTop, selectorLeft + selectorWidthPx, selectorTop + selectorHeightPx),
+    )
+
+    // Apple's "gel-like flexibility as it moves in tandem with your interaction": a few
+    // percent along the travel at speed, lagged by its own spring so the deformation trails
+    // the movement. An unlagged stretch reads as a rendering artefact.
+    val velocityNow = if (dragging) liveVelocity else settleVelocity
+    val gelTarget = if (motionEnabled) {
+        style.gel * (abs(velocityNow) / gelReference).coerceAtMost(1f)
+    } else {
+        0f
+    }
+    val gel by animateFloatAsState(
+        // V3 has no global gel: the body's own length, radius and end asymmetry carry the
+        // deformation, so nothing rasterised is ever scaled (V3-MODEL section 3's identity
+        // invariant). The capsule path keeps the measured stretch it shipped with.
+        targetValue = if (anyHandle) 0f else gelTarget,
+        animationSpec = style.gelSpring,
+        label = "glass_tab_bar_gel",
+    )
+    return GlassTabBarLook(held, lift, inkLiftState, v2LiftState, itemShare, touchAmount, barRimPulse, selectorWidth, selectorHeight,
+        selectorWidthPx, selectorHeightPx, selectorRisePx, selectorX, barHeightPx, gel, selectorBox)
+}
+
+/**
+ * How a pointer reaches the bar: every press, move and release goes through here. The gesture that holds one
+ * outlives the composition that made it, so it reads the selection and the capsule's box through their states.
+ */
+private class GlassTabBarTouch(
+    frame: GlassTabBarFrame,
+    val selectorBox: State<Rect>,
+    val currentSelected: State<Int>,
+) {
+    private val geometry = frame.layout.geometry
+    private val style = frame.inputs.style
+    private val motionEnabled = frame.inputs.motionEnabled
+    private val handle = frame.handle
+    private val poseHandle = frame.poseHandle
+    private val press = frame.press
+    private val barPress = frame.barPress
+    private val gesture = frame.gesture
+    private var dragIndex by gesture.dragIndexState
+    private var offsetX by gesture.offsetXState
+    private var settleVelocity by gesture.settleVelocityState
+    private var settleTarget by gesture.settleTargetState
+    private var motion by gesture.motionState
+    private var barDown by gesture.barDownState
+    private var pendingBarPress by gesture.pendingBarPressState
+    private var v2Held by gesture.v2HeldState
+    private var dragging by gesture.draggingState
+    private var liveVelocity by gesture.liveVelocityState
+
+    // Clamped to the lens: a finger that grabbed away from it still lights the edge it is
+    // pulling on, instead of aiming the glow off-panel where it simply vanishes.
+    //
+    // This is the **capsule** selector's box. The V3 node is a different node at a different
+    // origin and a different size, and `uTouch` warps the sampled source, so feeding it a
+    // point measured against this box is an optical defect and not merely a misplaced glow.
+    // V3 therefore stores the pointer in the stable bar frame and resolves it against the
+    // node origin the frame is actually using - see GlassSelectorHandle.resolvePress.
+    private fun localPress(x: Float, y: Float): Offset {
+        val box = selectorBox.value
+        return Offset((x - box.left).coerceIn(0f, box.width), (y - box.top).coerceIn(0f, box.height))
+    }
+
+    /** One pointer entry point for both paths, each in its own declared frame. */
+    fun pressAt(x: Float, y: Float) {
+        if (poseHandle != null && poseHandle.controller.spec.barPressDelaySeconds > 0f &&
+            !barPress.dragging && !barPress.isPressed) {
+            pendingBarPress = Offset(x, y)
+        } else barPress.press(Offset(x, y), Offset(x, y) - barDown)
+        when {
+            poseHandle != null -> {
+                poseHandle.barPointerX = x
+                poseHandle.barPointerY = y
+                poseHandle.resolvePress()
+            }
+            handle != null -> {
+                handle.barPointerX = x
+                handle.barPointerY = y
+                handle.resolvePress()
+            }
+            else -> press.press(localPress(x, y))
+        }
+    }
+
+    fun releasePress() {
+        handle?.barPointerX = Float.NaN
+        handle?.barPointerY = Float.NaN
+        poseHandle?.barPointerX = Float.NaN
+        poseHandle?.barPointerY = Float.NaN
+        press.release()
+        pendingBarPress = null
+        barPress.release()
+    }
+
+    // Every way a gesture ends short of a committed drag: the finger lifts on a tap (the item's own
+    // clickable is the one owner of that selection), another node takes the pointer, a vertical
+    // scroll wins, a second finger replaces the first, or the node goes away. Nothing is selected
+    // here; the preview ends and the lens settles from wherever it is to the selection the host
+    // actually holds, carrying only the velocity a spring already has (a drag has none to carry).
+    //
+    // [tapped] is the tab a finger lifted on without dragging. The item's clickable selects it
+    // after this runs, but the selection the host holds is still the old one here; aiming the
+    // body at it would spend the frames until the new selection lands travelling backwards.
+    // The tap's tab is kept as the preview instead, and the grace below recovers if the host
+    // declines it.
+    fun releaseToSelection(active: Boolean, tapped: Int = -1) {
+        v2Held = false
+        dragging = false
+        liveVelocity = 0f
+        releasePress()
+        dragIndex = tapped
+        val aim = if (tapped >= 0) tapped else currentSelected.value
+        if (poseHandle != null) {
+            // The same continuous recovery toward the latest legitimate selection, with no
+            // new commit: a cancelled gesture is not a successful release.
+            poseHandle.controller.cancel(aim)
+            poseHandle.wake()
+            return
         }
         if (handle != null) {
-            LaunchedEffect(handle, selected, geometry) {
-                handle.controller.retarget(selected)
-                handle.wake()
-            }
-            // A layout or motion change no longer restarts the loop - the clock is retained with
-            // the handle - so it has to wake it instead.
-            LaunchedEffect(handle, geometry, motionEnabled) { handle.wake() }
-            GlassSelectorFrameLoop(
-                handle = handle,
-                barProvider = {
-                    glassSelectorBarOf(
-                        density, barWidthPx, barHeightPx, style, itemCount, handle.formation, spec!!,
-                        cache = handle.barCache,
-                    )
-                },
-                itemBounds = itemInk.bounds,
-                itemCentres = itemInk.centres,
-                inkHalfHeight = inkHalfHeightPx,
-                motionEnabled = motionEnabled,
-            )
+            // The body recovers its geometry continuously from wherever it is, under the
+            // release envelope, and commits nothing.
+            handle.controller.cancel(aim)
+            handle.wake()
+            return
         }
+        if (!active) {
+            // The node is gone or restarting: launch nothing, and leave the target unset so the
+            // effect that follows the selection re-aims the lens if it comes back.
+            settleTarget = Float.NaN
+            return
+        }
+        val target = geometry.centreOf(aim)
+        if (!motionEnabled) {
+            motion?.cancel()
+            settleTarget = target
+            offsetX = target
+            settleVelocity = 0f
+        } else if (settleTarget != target || motion?.isActive != true) {
+            gesture.settleTo(target, settleVelocity, style.settle)
+        }
+    }
+}
 
-        LaunchedEffect(restingAt, motionEnabled) {
-            if (anyHandle) return@LaunchedEffect
-            if (held || dragging || dragIndex >= 0) return@LaunchedEffect
-            // A release has already aimed here and is carrying the fling velocity with it.
-            if (settleTarget == restingAt) return@LaunchedEffect
-            // Do not launch on the very first composition either: the lens is already at rest there.
-            if (settleTarget.isNaN() && offsetX == restingAt) { settleTarget = restingAt; return@LaunchedEffect }
-            if (!motionEnabled) {
+/** Ends the preview when the selection lands, or when the host declines it. */
+@Composable
+@NonRestartableComposable
+private fun GlassTabBarPreviewEffects(frame: GlassTabBarFrame) {
+    val style = frame.inputs.style
+    val motionEnabled = frame.inputs.motionEnabled
+    val selected = frame.layout.selected
+    val restingAt = frame.layout.restingAt
+    val handle = frame.handle
+    val poseHandle = frame.poseHandle
+    var dragIndex by frame.gesture.dragIndexState
+    val gestureDown by frame.gesture.gestureDownState
+    var offsetX by frame.gesture.offsetXState
+    var settleVelocity by frame.gesture.settleVelocityState
+    var settleTarget by frame.gesture.settleTargetState
+    val motion by frame.gesture.motionState
+    // Hold the preview until the real selection catches up, or the tab under the finger
+    // would blink back to the old one for the frame before navigation lands. A host may also
+    // decline the tab a release asked for (a tab behind sign-in, say): then the selection
+    // never arrives, so once the finger is gone and the host has had a beat to answer, the
+    // preview ends and the selector returns to the selection the host actually holds.
+    LaunchedEffect(selected, dragIndex, gestureDown) {
+        if (dragIndex >= 0 && dragIndex == selected) {
+            dragIndex = -1
+            return@LaunchedEffect
+        }
+        if (gestureDown || dragIndex < 0) return@LaunchedEffect
+        delay(SELECTION_GRACE_MILLIS)
+        dragIndex = -1
+        when {
+            poseHandle != null -> { poseHandle.controller.cancel(selected); poseHandle.wake() }
+            handle != null -> { handle.controller.cancel(selected); handle.wake() }
+            !motionEnabled -> {
                 motion?.cancel()
                 settleTarget = restingAt
                 offsetX = restingAt
-            } else {
-                // From the spring's running velocity: a selection that changes while the lens is still
-                // settling continues its motion rather than restarting from rest (Phase 2 audit).
-                settleTo(restingAt, settleVelocity, style.settle)
-            }
-        }
-
-        // Inset to lens and back, size and material on one spring so the rim cannot arrive
-        // after the shape.
-        val v2LiftState = animateFloatAsState(
-            targetValue = if (v2Held) 1f else 0f,
-            animationSpec = when {
-                !motionEnabled -> snap()
-                held -> style.form
-                else -> style.subside
-            },
-            label = "glass_tab_bar_lift",
-        )
-        val v2Lift = v2LiftState.value
-        // V3 drives formation from the controller, which is what makes a quick tap never start
-        // the protruding held lens: only an eligible press that outlives the hold threshold, or
-        // a recognized drag, forms it.
-        val lift = poseHandle?.formation ?: handle?.formation ?: v2Lift
-        // Capture the accessory button into a layer only while the selector is actually raised (#107),
-        // keeping resting and search-button-only frames bit-for-bit identical to the direct draw path.
-        androidx.compose.runtime.SideEffect { accessoryLink?.captured = reachesAccessory && lift > 0.005f }
-        // [GlassTabBarStyle.itemsFollowBarPress]: false, the ink follows the bar's pressed drawing
-        // only as far as the selector has formed (a hold), so a tap's press leaves it in place.
-        val itemShare: (() -> Float)? = if (style.itemsFollowBarPress) null
-            else ({
-                // A tap's transit forms the selector part way; only a hold's formation counts.
-                // On a released hold, holdLook lets the bar-press share subside smoothly with fill/lean (#103).
-                val f = (((poseHandle?.holdLook ?: handle?.formation ?: lift) - 0.5f) / 0.5f).coerceIn(0f, 1f)
-                f * f * (3f - 2f * f)
-            })
-        // [GlassTabBarStyle.touchLift]: the bar's material lift for any touch, not only a hold.
-        val touchAmount by animateFloatAsState(
-            targetValue = if (gestureDown && style.touchLift && motionEnabled) 1f else 0f,
-            animationSpec = if (gestureDown) tween(50) else tween(260),
-            label = "glass_tab_bar_touch",
-        )
-        // #111: tap press-lighting dynamics on the bar's own rim — triggered ONLY on tap commit (pointer up
-        // to another tab without holding), peaking briefly (+15%) and dipping below rest (-13) at ~200-300 ms
-        // before settling back to 0, leaving holds bit-for-bit untouched.
-        var tapRimPulseEpoch by remember { mutableIntStateOf(0) }
-        val barRimPulse = remember { Animatable(0f) }
-        LaunchedEffect(tapRimPulseEpoch, motionEnabled, style.touchLift) {
-            if (tapRimPulseEpoch == 0 || !motionEnabled || !style.touchLift) {
-                barRimPulse.snapTo(0f)
-                return@LaunchedEffect
-            }
-            barRimPulse.snapTo(1f)
-            barRimPulse.animateTo(0f, spring(dampingRatio = 0.34f, stiffness = 240f))
-        }
-        LaunchedEffect(held) {
-            if (held && barRimPulse.value != 0f) barRimPulse.snapTo(0f)
-        }
-        val pillHeight: Dp = barHeightDp - style.pillInset * 2
-        val lensHeight: Dp = barHeightDp + style.lensOverflow * 2
-        val pillWidthDp: Dp = if (style.pillWidth.isSpecified) maxOf(style.pillWidth, slotWidthDp) else slotWidthDp
-        val selectorWidth: Dp = lerp(pillWidthDp, pillWidthDp + style.lensExtraWidth, lift)
-        val selectorHeight: Dp = lerp(pillHeight, lensHeight, lift)
-        val selectorWidthPx = with(density) { selectorWidth.toPx() }
-        val selectorHeightPx = with(density) { selectorHeight.toPx() }
-        val selectorRisePx = with(density) { style.lensRise.toPx() } * lift
-        // The rim split follows how fast the lens moves (#73/#94): iOS's fringe energy rises 5-30x from a
-        // still lens to one at 400-1500 px/s (3x). heldTravel is filtered for the strain and stayed under
-        // 0.04 through IMG_6756's drag, so the lens's own speed, over 400 dp/s, drives it as well.
-        val fringeSpeed = (abs(if (dragging) liveVelocity else settleVelocity) /
-            with(density) { GlassSelectorFringeSpeed.toPx() }).coerceIn(0f, 1f)
-        val selectorStyle = glassSelectorMaterial(style, lift, transitAppearance, max(poseHandle?.heldTravel ?: 0f, fringeSpeed),
-            heldLensTravel = poseHandle?.heldTravel ?: 0f, formedTap = poseHandle?.tapFormed ?: false,
-            formedHold = poseHandle?.holdFormed ?: false, holdReleasing = poseHandle?.holdReleasing ?: false,
-            holdLook = poseHandle?.holdLook ?: lift, holdRim = poseHandle?.holdRim ?: lift)
-
-        // The V3 body owns its own centre; offsetX follows it so semantics, the press glow and
-        // the diagnostics all read one number.
-        val selectorX = poseHandle?.centreX ?: handle?.centreX ?: offsetX
-
-        fun selectorLeft() = selectorX - selectorWidthPx / 2f
-        fun selectorTop() = (barHeightPx - selectorHeightPx) / 2f - selectorRisePx
-        // The gesture coroutine is not restarted by recomposition, so it reads the capsule's box
-        // through this rather than through values captured when the coroutine started.
-        val selectorBox = rememberUpdatedState(
-            Rect(selectorLeft(), selectorTop(), selectorLeft() + selectorWidthPx, selectorTop() + selectorHeightPx),
-        )
-
-        // Apple's "gel-like flexibility as it moves in tandem with your interaction": a few
-        // percent along the travel at speed, lagged by its own spring so the deformation trails
-        // the movement. An unlagged stretch reads as a rendering artefact.
-        val velocityNow = if (dragging) liveVelocity else settleVelocity
-        val gelTarget = if (motionEnabled) {
-            style.gel * (abs(velocityNow) / gelReference).coerceAtMost(1f)
-        } else {
-            0f
-        }
-        val gel by animateFloatAsState(
-            // V3 has no global gel: the body's own length, radius and end asymmetry carry the
-            // deformation, so nothing rasterised is ever scaled (V3-MODEL section 3's identity
-            // invariant). The capsule path keeps the measured stretch it shipped with.
-            targetValue = if (anyHandle) 0f else gelTarget,
-            animationSpec = style.gelSpring,
-            label = "glass_tab_bar_gel",
-        )
-
-        // Clamped to the lens: a finger that grabbed away from it still lights the edge it is
-        // pulling on, instead of aiming the glow off-panel where it simply vanishes.
-        //
-        // This is the **capsule** selector's box. The V3 node is a different node at a different
-        // origin and a different size, and `uTouch` warps the sampled source, so feeding it a
-        // point measured against this box is an optical defect and not merely a misplaced glow.
-        // V3 therefore stores the pointer in the stable bar frame and resolves it against the
-        // node origin the frame is actually using - see GlassSelectorHandle.resolvePress.
-        fun localPress(x: Float, y: Float): Offset {
-            val box = selectorBox.value
-            return Offset((x - box.left).coerceIn(0f, box.width), (y - box.top).coerceIn(0f, box.height))
-        }
-
-        /** One pointer entry point for both paths, each in its own declared frame. */
-        fun pressAt(x: Float, y: Float) {
-            if (poseHandle != null && poseHandle.controller.spec.barPressDelaySeconds > 0f &&
-                !barPress.dragging && !barPress.isPressed) {
-                pendingBarPress = Offset(x, y)
-            } else barPress.press(Offset(x, y), Offset(x, y) - barDown)
-            when {
-                poseHandle != null -> {
-                    poseHandle.barPointerX = x
-                    poseHandle.barPointerY = y
-                    poseHandle.resolvePress()
-                }
-                handle != null -> {
-                    handle.barPointerX = x
-                    handle.barPointerY = y
-                    handle.resolvePress()
-                }
-                else -> press.press(localPress(x, y))
-            }
-        }
-
-        fun releasePress() {
-            handle?.barPointerX = Float.NaN
-            handle?.barPointerY = Float.NaN
-            poseHandle?.barPointerX = Float.NaN
-            poseHandle?.barPointerY = Float.NaN
-            press.release()
-            pendingBarPress = null
-            barPress.release()
-        }
-
-        // The gesture lives on an ancestor of both the lens and the items, not on a sibling
-        // between them. Compose hit-tests overlapping siblings from the top down and stops at
-        // the first that takes the touch, so a gesture node under the item buttons would never
-        // see a finger at all. An ancestor is on every hit path, and it is offered the main
-        // pass after its children have had theirs — exactly when a drag should be allowed to
-        // take a gesture off a button.
-        //
-        // Touch-down is already a press: the lens forms and goes to the tab under the finger.
-        // Nothing is *claimed* until the pointer crosses the horizontal slop, so a tap still
-        // reaches the item beneath and stays a tap.
-        // The latest selection, for a gesture that outlives the composition it started in.
-        val currentSelected = rememberUpdatedState(selected)
-
-        // Every way a gesture ends short of a committed drag: the finger lifts on a tap (the item's own
-        // clickable is the one owner of that selection), another node takes the pointer, a vertical
-        // scroll wins, a second finger replaces the first, or the node goes away. Nothing is selected
-        // here; the preview ends and the lens settles from wherever it is to the selection the host
-        // actually holds, carrying only the velocity a spring already has (a drag has none to carry).
-        //
-        // [tapped] is the tab a finger lifted on without dragging. The item's clickable selects it
-        // after this runs, but the selection the host holds is still the old one here; aiming the
-        // body at it would spend the frames until the new selection lands travelling backwards.
-        // The tap's tab is kept as the preview instead, and the grace below recovers if the host
-        // declines it.
-        fun releaseToSelection(active: Boolean, tapped: Int = -1) {
-            v2Held = false
-            dragging = false
-            liveVelocity = 0f
-            releasePress()
-            dragIndex = tapped
-            val aim = if (tapped >= 0) tapped else currentSelected.value
-            if (poseHandle != null) {
-                // The same continuous recovery toward the latest legitimate selection, with no
-                // new commit: a cancelled gesture is not a successful release.
-                poseHandle.controller.cancel(aim)
-                poseHandle.wake()
-                return
-            }
-            if (handle != null) {
-                // The body recovers its geometry continuously from wherever it is, under the
-                // release envelope, and commits nothing.
-                handle.controller.cancel(aim)
-                handle.wake()
-                return
-            }
-            if (!active) {
-                // The node is gone or restarting: launch nothing, and leave the target unset so the
-                // effect that follows the selection re-aims the lens if it comes back.
-                settleTarget = Float.NaN
-                return
-            }
-            val target = geometry.centreOf(aim)
-            if (!motionEnabled) {
-                motion?.cancel()
-                settleTarget = target
-                offsetX = target
                 settleVelocity = 0f
-            } else if (settleTarget != target || motion?.isActive != true) {
-                settleTo(target, settleVelocity, style.settle)
             }
+            else -> frame.gesture.settleTo(restingAt, settleVelocity, style.settle)
         }
+    }
+}
 
-        // Hold the preview until the real selection catches up, or the tab under the finger
-        // would blink back to the old one for the frame before navigation lands. A host may also
-        // decline the tab a release asked for (a tab behind sign-in, say): then the selection
-        // never arrives, so once the finger is gone and the host has had a beat to answer, the
-        // preview ends and the selector returns to the selection the host actually holds.
-        LaunchedEffect(selected, dragIndex, gestureDown) {
-            if (dragIndex >= 0 && dragIndex == selected) {
-                dragIndex = -1
-                return@LaunchedEffect
+/** The bar's test and diagnostic semantics. */
+@Composable
+private fun Modifier.glassTabBarSemantics(frame: GlassTabBarFrame, look: GlassTabBarLook): Modifier {
+    val focusRing = frame.inputs.focusRing
+    val press = frame.press
+    val handle = frame.handle
+    val poseHandle = frame.poseHandle
+    val transitAppearance = frame.transitAppearance
+    val dragIndex by frame.gesture.dragIndexState
+    val dragging by frame.gesture.draggingState
+    val held = look.held
+    val lift = look.lift
+    val selectorWidthPx = look.selectorWidthPx
+    val selectorX = look.selectorX
+    return this.semantics {
+        testTag = GlassTabBarSemantics.TAG
+        this[GlassTabBarSemantics.SelectorX] = selectorX
+        this[GlassTabBarSemantics.Held] = held
+        this[GlassTabBarSemantics.Formation] = lift
+        this[GlassTabBarSemantics.Transit] = transitAppearance
+        this[GlassTabBarSemantics.HeldTravel] = poseHandle?.heldTravel ?: 0f
+        this[GlassTabBarSemantics.BodyWidth] = poseHandle?.let { it.right - it.left }
+            ?: handle?.body?.let { it.length + 2f * it.radius } ?: selectorWidthPx
+        // The pose body's end asymmetry is its taper, not a radius difference;
+        // it is reported through the same key so one test covers both paths.
+        this[GlassTabBarSemantics.BodySkew] =
+            poseHandle?.taper ?: handle?.body?.skew ?: 0f
+        this[GlassTabBarSemantics.Protrusion] =
+            poseHandle?.controller?.protrusion() ?: handle?.controller?.protrusion() ?: 0f
+        this[GlassTabBarSemantics.Dragging] = dragging
+        this[GlassTabBarSemantics.DragIndex] = dragIndex
+        this[GlassTabBarSemantics.HoverIndex] = focusRing.hovered.intValue
+        this[GlassTabBarSemantics.HoverScale] = focusRing.hoverScale
+        if (handle != null) {
+            this[GlassTabBarSemantics.NodeLeft] = handle.nodeLeft().toFloat()
+            this[GlassTabBarSemantics.NodeTop] = -handle.overflowTop
+            this[GlassTabBarSemantics.TouchLocalX] = press.localPosition.x
+            this[GlassTabBarSemantics.TouchLocalY] = press.localPosition.y
+            this[GlassTabBarSemantics.SelectorValid] = handle.controller.selectorValid
+        }
+        if (poseHandle != null) {
+            this[GlassTabBarSemantics.NodeLeft] = poseHandle.nodeLeft().toFloat()
+            this[GlassTabBarSemantics.NodeTop] = poseHandle.nodeTop().toFloat()
+            this[GlassTabBarSemantics.TouchLocalX] = press.localPosition.x
+            this[GlassTabBarSemantics.TouchLocalY] = press.localPosition.y
+            this[GlassTabBarSemantics.SelectorValid] = !poseHandle.controller.solverFailed
+        }
+    }
+}
+
+/** Marks the tab under a hovering mouse or trackpad. */
+@Composable
+private fun Modifier.glassTabBarHover(frame: GlassTabBarFrame): Modifier {
+    val itemCount = frame.inputs.itemCount
+    val focusRing = frame.inputs.focusRing
+    val rtl = frame.layout.rtl
+    val geometry = frame.layout.geometry
+    // #117 item 135: a hovering mouse or trackpad marks the tab under it. This node lies over the
+    // items, so they never see the pointer themselves; it watches without consuming anything.
+    return this.pointerInput(geometry, rtl, itemCount) {
+        // A restarted handler (resize, direction, item count) starts with no hovered tab.
+        try { awaitPointerEventScope {
+            while (true) {
+                val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                val c = e.changes.firstOrNull() ?: continue
+                if (c.type != androidx.compose.ui.input.pointer.PointerType.Mouse) continue
+                focusRing.hovered.intValue =
+                    if (e.type == androidx.compose.ui.input.pointer.PointerEventType.Exit || c.pressed ||
+                        c.position.x !in 0f..size.width.toFloat() || c.position.y !in 0f..size.height.toFloat()) -1
+                    else geometry.nearestIndex(c.position.x).let {
+                        // Shared-width slots are a Row, which mirrors in RTL; fixed slots are placed by x.
+                        if (rtl && !geometry.fixed) itemCount - 1 - it else it
+                    }
             }
-            if (gestureDown || dragIndex < 0) return@LaunchedEffect
-            delay(SELECTION_GRACE_MILLIS)
-            dragIndex = -1
-            when {
-                poseHandle != null -> { poseHandle.controller.cancel(selected); poseHandle.wake() }
-                handle != null -> { handle.controller.cancel(selected); handle.wake() }
-                !motionEnabled -> {
-                    motion?.cancel()
-                    settleTarget = restingAt
-                    offsetX = restingAt
+        } } finally { focusRing.hovered.intValue = -1 }
+    }
+}
+
+/** The finger on the bar: a press marks a tab, a drag carries the lens, a lift commits once. */
+@Composable
+private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTabBarTouch, held: Boolean): Modifier {
+    val style = frame.inputs.style
+    val motionEnabled = frame.inputs.motionEnabled
+    val geometry = frame.layout.geometry
+    val flingVelocity = frame.layout.flingVelocity
+    val handle = frame.handle
+    val poseHandle = frame.poseHandle
+    val anyHandle = frame.anyHandle
+    var dragIndex by frame.gesture.dragIndexState
+    var gestureDown by frame.gesture.gestureDownState
+    var offsetX by frame.gesture.offsetXState
+    var settleVelocity by frame.gesture.settleVelocityState
+    var settleTarget by frame.gesture.settleTargetState
+    val motion by frame.gesture.motionState
+    var barDown by frame.gesture.barDownState
+    var v2Held by frame.gesture.v2HeldState
+    var dragging by frame.gesture.draggingState
+    var liveVelocity by frame.gesture.liveVelocityState
+    var tapRimPulseEpoch by frame.gesture.tapRimPulseEpochState
+    // The gesture lives on an ancestor of both the lens and the items, not on a sibling
+    // between them. Compose hit-tests overlapping siblings from the top down and stops at
+    // the first that takes the touch, so a gesture node under the item buttons would never
+    // see a finger at all. An ancestor is on every hit path, and it is offered the main
+    // pass after its children have had theirs — exactly when a drag should be allowed to
+    // take a gesture off a button.
+    //
+    // Touch-down is already a press: the lens forms and goes to the tab under the finger.
+    // Nothing is *claimed* until the pointer crosses the horizontal slop, so a tap still
+    // reaches the item beneath and stays a tap.
+    return this.pointerInput(geometry, motionEnabled, handle, poseHandle, style, flingVelocity) {
+        // Read here, outside the restricted gesture scope: whether this pointer-input job is still
+        // alive when a gesture ends decides whether anything may be launched from its release.
+        val gestureJob = currentCoroutineContext()[Job]
+        awaitEachGesture {
+            // The item under the finger consumes the down, so this must not
+            // require an unconsumed one.
+            val down = awaitFirstDown(requireUnconsumed = false)
+            barDown = down.position
+            val tracker = VelocityTracker()
+            tracker.addPosition(down.uptimeMillis, down.position)
+
+            var lastIndex = geometry.nearestIndex(down.position.x)
+            val downSelected = touch.currentSelected.value
+            var committed = false
+            var tapped = -1
+            gestureDown = true
+            try {
+                motion?.cancel()
+                dragIndex = lastIndex
+                touch.pressAt(down.position.x, down.position.y)
+                if (poseHandle != null) {
+                    // Down is a press indication and a travel target. It is not the
+                    // held material: that needs the hold threshold or a real drag.
+                    poseHandle.controller.pointerDown(
+                        x = down.position.x,
+                        y = down.position.y,
+                        eventSeconds = down.uptimeMillis / 1000.0,
+                        eligible = motionEnabled,
+                    )
+                    poseHandle.controller.retarget(lastIndex)
+                    poseHandle.wake()
+                } else if (handle != null) {
+                    handle.controller.pointerDown(
+                        x = down.position.x,
+                        y = down.position.y,
+                        eventSeconds = down.uptimeMillis / 1000.0,
+                        eligible = motionEnabled,
+                    )
+                    handle.controller.retarget(lastIndex)
+                    handle.wake()
+                } else {
+                    v2Held = true
+                }
+                if (anyHandle) {
+                    // no capsule spring to aim; the controller owns the centre
+                } else if (motionEnabled) {
+                    // Carry whatever velocity the lens still has: a press during a release
+                    // retargets the spring in place instead of snapping its velocity to zero.
+                    frame.gesture.settleTo(geometry.centreOf(lastIndex), settleVelocity, style.arrive)
+                } else {
+                    settleTarget = geometry.centreOf(lastIndex)
+                    offsetX = settleTarget
                     settleVelocity = 0f
                 }
-                else -> settleTo(restingAt, settleVelocity, style.settle)
-            }
-        }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .semantics {
-                    testTag = GlassTabBarSemantics.TAG
-                    this[GlassTabBarSemantics.SelectorX] = selectorX
-                    this[GlassTabBarSemantics.Held] = held
-                    this[GlassTabBarSemantics.Formation] = lift
-                    this[GlassTabBarSemantics.Transit] = transitAppearance
-                    this[GlassTabBarSemantics.HeldTravel] = poseHandle?.heldTravel ?: 0f
-                    this[GlassTabBarSemantics.BodyWidth] = poseHandle?.let { it.right - it.left }
-                        ?: handle?.body?.let { it.length + 2f * it.radius } ?: selectorWidthPx
-                    // The pose body's end asymmetry is its taper, not a radius difference;
-                    // it is reported through the same key so one test covers both paths.
-                    this[GlassTabBarSemantics.BodySkew] =
-                        poseHandle?.taper ?: handle?.body?.skew ?: 0f
-                    this[GlassTabBarSemantics.Protrusion] =
-                        poseHandle?.controller?.protrusion() ?: handle?.controller?.protrusion() ?: 0f
-                    this[GlassTabBarSemantics.Dragging] = dragging
-                    this[GlassTabBarSemantics.DragIndex] = dragIndex
-                    this[GlassTabBarSemantics.HoverIndex] = focusRing.hovered.intValue
-                    this[GlassTabBarSemantics.HoverScale] = focusRing.hoverScale
-                    if (handle != null) {
-                        this[GlassTabBarSemantics.NodeLeft] = handle.nodeLeft().toFloat()
-                        this[GlassTabBarSemantics.NodeTop] = -handle.overflowTop
-                        this[GlassTabBarSemantics.TouchLocalX] = press.localPosition.x
-                        this[GlassTabBarSemantics.TouchLocalY] = press.localPosition.y
-                        this[GlassTabBarSemantics.SelectorValid] = handle.controller.selectorValid
-                    }
-                    if (poseHandle != null) {
-                        this[GlassTabBarSemantics.NodeLeft] = poseHandle.nodeLeft().toFloat()
-                        this[GlassTabBarSemantics.NodeTop] = poseHandle.nodeTop().toFloat()
-                        this[GlassTabBarSemantics.TouchLocalX] = press.localPosition.x
-                        this[GlassTabBarSemantics.TouchLocalY] = press.localPosition.y
-                        this[GlassTabBarSemantics.SelectorValid] = !poseHandle.controller.solverFailed
-                    }
+                if (!motionEnabled) {
+                    // No lens to drag: the item's clickable owns the tap; this only waits for
+                    // the finger to leave, however it leaves.
+                    awaitHorizontalTouchSlopOrCancellation(down.id) { _, _ -> }
+                    if (liftedWithoutDrag(down.id)) tapped = lastIndex
+                    return@awaitEachGesture
                 }
-                // #117 item 135: a hovering mouse or trackpad marks the tab under it. This node lies over the
-                // items, so they never see the pointer themselves; it watches without consuming anything.
-                .pointerInput(geometry, rtl, itemCount) {
-                    // A restarted handler (resize, direction, item count) starts with no hovered tab.
-                    try { awaitPointerEventScope {
-                        while (true) {
-                            val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                            val c = e.changes.firstOrNull() ?: continue
-                            if (c.type != androidx.compose.ui.input.pointer.PointerType.Mouse) continue
-                            focusRing.hovered.intValue =
-                                if (e.type == androidx.compose.ui.input.pointer.PointerEventType.Exit || c.pressed ||
-                                    c.position.x !in 0f..size.width.toFloat() || c.position.y !in 0f..size.height.toFloat()) -1
-                                else geometry.nearestIndex(c.position.x).let {
-                                    // Shared-width slots are a Row, which mirrors in RTL; fixed slots are placed by x.
-                                    if (rtl && !geometry.fixed) itemCount - 1 - it else it
-                                }
-                        }
-                    } } finally { focusRing.hovered.intValue = -1 }
-                }
-                .pointerInput(geometry, motionEnabled, handle, poseHandle, style, flingVelocity) {
-                    // Read here, outside the restricted gesture scope: whether this pointer-input job is still
-                    // alive when a gesture ends decides whether anything may be launched from its release.
-                    val gestureJob = currentCoroutineContext()[Job]
-                    awaitEachGesture {
-                        // The item under the finger consumes the down, so this must not
-                        // require an unconsumed one.
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        barDown = down.position
-                        val tracker = VelocityTracker()
-                        tracker.addPosition(down.uptimeMillis, down.position)
-
-                        var lastIndex = geometry.nearestIndex(down.position.x)
-                        val downSelected = currentSelected.value
-                        var committed = false
-                        var tapped = -1
-                        gestureDown = true
-                        try {
-                            motion?.cancel()
-                            dragIndex = lastIndex
-                            pressAt(down.position.x, down.position.y)
-                            if (poseHandle != null) {
-                                // Down is a press indication and a travel target. It is not the
-                                // held material: that needs the hold threshold or a real drag.
-                                poseHandle.controller.pointerDown(
-                                    x = down.position.x,
-                                    y = down.position.y,
-                                    eventSeconds = down.uptimeMillis / 1000.0,
-                                    eligible = motionEnabled,
-                                )
-                                poseHandle.controller.retarget(lastIndex)
-                                poseHandle.wake()
-                            } else if (handle != null) {
-                                handle.controller.pointerDown(
-                                    x = down.position.x,
-                                    y = down.position.y,
-                                    eventSeconds = down.uptimeMillis / 1000.0,
-                                    eligible = motionEnabled,
-                                )
-                                handle.controller.retarget(lastIndex)
-                                handle.wake()
-                            } else {
-                                v2Held = true
-                            }
-                            if (anyHandle) {
-                                // no capsule spring to aim; the controller owns the centre
-                            } else if (motionEnabled) {
-                                // Carry whatever velocity the lens still has: a press during a release
-                                // retargets the spring in place instead of snapping its velocity to zero.
-                                settleTo(geometry.centreOf(lastIndex), settleVelocity, style.arrive)
-                            } else {
-                                settleTarget = geometry.centreOf(lastIndex)
-                                offsetX = settleTarget
-                                settleVelocity = 0f
-                            }
-
-                            if (!motionEnabled) {
-                                // No lens to drag: the item's clickable owns the tap; this only waits for
-                                // the finger to leave, however it leaves.
-                                awaitHorizontalTouchSlopOrCancellation(down.id) { _, _ -> }
-                                if (liftedWithoutDrag(down.id)) tapped = lastIndex
-                                return@awaitEachGesture
-                            }
-                            val grabbed = if (poseHandle != null) {
-                                awaitPoseTouchSlopOrCancellation(
-                                    down, (poseHandle.controller.spec.holdThresholdSeconds * 1000).toLong(),
-                                    onMove = { change ->
-                                        poseHandle.controller.pointerMove(change.position.x, change.position.y, change.uptimeMillis / 1000.0)
-                                        poseHandle.wake()
-                                        pressAt(change.position.x, change.position.y)
-                                    },
-                                )
-                            } else {
-                                awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
-                            }
-                            if (grabbed == null) {
-                                // Lifted without dragging (a tap: the item's clickable selects, once),
-                                // or taken by another node / a vertical scroll (a cancel: nobody
-                                // selects). Both end in releaseToSelection below.
-                                if (liftedWithoutDrag(down.id)) tapped = lastIndex
-                                return@awaitEachGesture
-                            }
-
-                            motion?.cancel()
-                            dragging = true
-                            handle?.controller?.beginDrag(down.position.x)
-                            handle?.wake()
-                            poseHandle?.controller?.beginDrag(down.position.x, down.position.y)
-                            poseHandle?.wake()
-
-                            // The lens keeps whatever offset from the finger it had when the drag
-                            // began, capped at half its own width: grabbing the lens tracks
-                            // exactly, grabbing anywhere else brings it to the finger. Measured
-                            // from the DOWN, not from where slop was crossed — slop can be tens
-                            // of dp, and a drag that loses it cannot reach the outermost tab.
-                            val halfSelector = selectorBox.value.width / 2f
-                            val grabOffset = (offsetX - down.position.x).coerceIn(-halfSelector, halfSelector)
-
-                            fun moveTo(x: Float, y: Float) {
-                                // Navigation intent, kept separate from the visible geometry:
-                                // the body may protrude, taper or rise while the tab a drag is
-                                // previewing stays inside the item sequence.
-                                val centre = when {
-                                    // Intent is the finger, bounded only by the item sequence.
-                                    // Section 5: never clamp it by the body's half width, and do
-                                    // not make it follow a silhouette that is free to protrude,
-                                    // taper or rise away from the tab being chosen.
-                                    poseHandle != null ->
-                                        x.coerceIn(geometry.firstCentre, geometry.lastCentre)
-                                    handle != null -> handle.controller.grabCentreFor(x)
-                                    else -> (x + grabOffset).coerceIn(geometry.firstCentre, geometry.lastCentre)
-                                }
-                                if (!anyHandle) offsetX = centre
-                                pressAt(x, y)
-                                val index = geometry.nearestIndex(centre)
-                                if (index != lastIndex) {
-                                    lastIndex = index
-                                    dragIndex = index
-                                }
-                            }
-
-                            tracker.addPosition(grabbed.uptimeMillis, grabbed.position)
-                            handle?.controller?.pointerMove(grabbed.position.x, grabbed.uptimeMillis / 1000.0)
-                            poseHandle?.controller?.pointerMove(
-                                grabbed.position.x, grabbed.position.y, grabbed.uptimeMillis / 1000.0,
-                            )
-                            moveTo(grabbed.position.x, grabbed.position.y)
-
-                            // Only the pointer that crossed slop drives the lens. If Compose hands the
-                            // drag to another finger, that interaction is cancelled rather than followed
-                            // with a tracker full of positions from two fingers (the simpler policy).
-                            var handoff = false
-                            val onDrag: (PointerInputChange) -> Unit = move@ { change ->
-                                if (change.id != grabbed.id) {
-                                    handoff = true
-                                    return@move
-                                }
-                                tracker.addPosition(change.uptimeMillis, change.position)
-                                liveVelocity = tracker.calculateVelocity().x
-                                // The press now drags the lens (a hold alone does not): the bar keeps
-                                // only its drag share ([GlassInteraction.dragPressShare]).
-                                if (!barPress.dragging && abs(change.position.x - down.position.x) > viewConfiguration.touchSlop) {
-                                    barPress.dragging = true
-                                }
-                                handle?.controller?.pointerMove(change.position.x, change.uptimeMillis / 1000.0)
-                                handle?.wake()
-                                poseHandle?.controller?.pointerMove(
-                                    change.position.x, change.position.y, change.uptimeMillis / 1000.0,
-                                )
-                                poseHandle?.wake()
-                                moveTo(change.position.x, change.position.y)
-                                change.consume()
-                            }
-                            val completed = if (poseHandle != null) drag(grabbed.id, onDrag)
-                                else horizontalDrag(grabbed.id, onDrag)
-
-                            // The terminal sample of the active pointer: its lift. It is part of the
-                            // gesture the tracker judges: without it a finger that stops, holds and then
-                            // lifts is released with the velocity it had before it stopped (the tracker
-                            // only assumes a stop between two samples 40 ms apart) and the lens flings
-                            // to the next tab from a standstill (Phase 2 audit trace 1).
-                            val terminal = currentEvent.changes.firstOrNull { it.id == grabbed.id }
-                            val terminalUp = terminal != null && !terminal.pressed
-                            if (terminalUp) tracker.addPosition(terminal!!.uptimeMillis, terminal.position)
-                            val released = tracker.calculateVelocity().x
-                            dragging = false
-                            liveVelocity = 0f
-
-                            val projected = decideDragEnd(completed, terminalUp, handoff, lastIndex, released, flingVelocity, geometry)
-                                ?: return@awaitEachGesture   // cancelled: no selection, releaseToSelection below
-                            committed = true
-                            if (poseHandle != null) {
-                                // The lift is the gesture's last sample: integrate up to it and
-                                // install its position, or the travel between the last move and
-                                // the lift is lost to the release (2026-10-15 review).
-                                if (terminalUp) poseHandle.controller.pointerMove(
-                                    terminal!!.position.x, terminal.position.y, terminal.uptimeMillis / 1000.0)
-                                // Every pose coordinate and velocity is preserved; only the
-                                // equilibria move to the resting body, so translation and shape
-                                // recover together from the shape the body actually has.
-                                poseHandle.controller.pointerUp(projected)
-                                poseHandle.wake()
-                            } else if (handle != null) {
-                                // The body keeps its own centre velocity, which is not the
-                                // finger's whenever it is also changing size, and recovers its
-                                // shape under the release envelope.
-                                handle.controller.pointerUp(projected)
-                                handle.wake()
-                            } else {
-                                // Settle first, so the effect watching the selection sees a spring
-                                // already aimed at the right place and leaves its velocity alone.
-                                settleTo(geometry.centreOf(projected), released, style.settle)
-                            }
-                            dragIndex = projected
-                            select(projected)
-                        } finally {
-                            // However the gesture ends — lift, cancel, or the node going away —
-                            // the finger is no longer on the glass.
-                            gestureDown = false
-                            if (committed) {
-                                v2Held = false
-                                dragging = false
-                                liveVelocity = 0f
-                                releasePress()
-                            } else {
-                                if (tapped >= 0 && tapped != downSelected && !held &&
-                                    !(poseHandle?.holdFormed ?: false) && (poseHandle?.controller?.holdLean ?: 0f) < 0.01f &&
-                                    style.touchLift && motionEnabled) {
-                                    tapRimPulseEpoch++
-                                }
-                                releaseToSelection(active = gestureJob?.isActive == true, tapped = tapped)
-                            }
-                        }
-                    }
-                },
-        ) {
-            // The bar: plate and items, recorded so the lens can look through them. The lens is
-            // a sibling of this box, not a child, or it would sample itself. While held the
-            // whole bar grows about its centre and its material lifts (1.05 and +16/255 on the
-            // iOS 27 reference), so the recording is laid out with a margin to grow into: the
-            // plate is laid out at the grown size, so its backdrop stays 1:1, and the items
-            // scale with it.
-            val barScale = 1f + (style.heldScale - 1f) * lift
-            // The lens's outline, in the plate's own coordinates: the plate is laid out at the
-            // grown size and centred, so the outer origin sits (1 - barScale) / 2 inside it.
-            val barFuse = if (!anyHandle && lift > 0.01f && style.lensFuse > 0.dp) {
-                val lw = selectorWidthPx * (1f + gel)
-                val lh = selectorHeightPx * (1f - gel)
-                val cx = selectorLeft() + selectorWidthPx / 2f - barWidthPx * (1f - barScale) / 2f
-                val cy = selectorTop() + selectorHeightPx / 2f - barHeightPx * (1f - barScale) / 2f
-                with(density) {
-                    GlassFuse(
-                        bounds = DpRect(
-                            left = (cx - lw / 2f).toDp(),
-                            top = (cy - lh / 2f).toDp(),
-                            right = (cx + lw / 2f).toDp(),
-                            bottom = (cy + lh / 2f).toDp(),
-                        ),
-                        cornerRadius = (minOf(lw, lh) / 2f).toDp(),
-                        smoothing = style.lensFuse * lift,
+                val grabbed = if (poseHandle != null) {
+                    awaitPoseTouchSlopOrCancellation(
+                        down, (poseHandle.controller.spec.holdThresholdSeconds * 1000).toLong(),
+                        onMove = { change ->
+                            poseHandle.controller.pointerMove(change.position.x, change.position.y, change.uptimeMillis / 1000.0)
+                            poseHandle.wake()
+                            touch.pressAt(change.position.x, change.position.y)
+                        },
                     )
-                }
-            } else {
-                null
-            }
-            // A neighbouring control the bar's material reaches for (iOS 26 Phone: the search
-            // button). Anchored, so the bar's own press growth closes the gap, not the rect.
-            val accessoryFuse = if (trailingAccessory != null && motionEnabled && barFuse == null) {
-                with(density) {
-                    val sizePx = trailingAccessory.size.toPx()
-                    val gapPx = trailingAccessory.gap.toPx()
-                    val plateOffset = barWidthPx * (barScale - 1f) / 2f
-                    val left = (if (rtl) -gapPx - sizePx else barWidthPx + gapPx) + plateOffset
-                    val top = (barHeightPx - sizePx) / 2f + barHeightPx * (barScale - 1f) / 2f
-                    GlassFuse(
-                        bounds = DpRect(left.toDp(), top.toDp(), (left + sizePx).toDp(), (top + sizePx).toDp()),
-                        cornerRadius = (sizePx / 2f).toDp(),
-                        smoothing = if (trailingAccessory.yieldsToLens && poseHandle != null) {
-                            val endEdge = if (rtl) barWidthPx - poseHandle.left else poseHandle.right
-                            val yield = glassAccessoryYield(poseHandle.formation, endEdge, barWidthPx, barHeightPx)
-                            val pressMix = max(poseHandle.formation, touchAmount).coerceIn(0f, 1f)
-                            if (style.bar.specular == 0f) {
-                                (trailingAccessory.fusion + (9.4.dp - trailingAccessory.fusion).coerceAtLeast(0.dp) * pressMix) * (1f - yield)
-                            } else {
-                                trailingAccessory.fusion * (1f - yield)
-                            }
-                        } else trailingAccessory.fusion,
-                        anchored = true,
-                    ).apply {
-                        // Where the accessory is drawn ([GlassTabBarAccessory.link]): its press growth
-                        // and pull move and reshape the rect the outline reaches for.
-                        follow = trailingAccessory.link
-                    }.also { fuse ->
-                        // The same neck from the accessory's side: where the bar's grown plate lies about the
-                        // accessory's centre, so the accessory can leave its own outline out of the join.
-                        val k = fuse.smoothing.toPx()
-                        val halfW = barWidthPx * barScale / 2f
-                        val halfH = barHeightPx * barScale / 2f
-                        if (k > 0.01f) {
-                            trailingAccessory.link?.neck = listOf(
-                                halfW - (left + sizePx / 2f), halfH - (top + sizePx / 2f), halfW, halfH, halfH, k,
-                            )
-                            trailingAccessory.link?.neckBar = barDrawing
-                        } else {
-                            trailingAccessory.link?.neck = null
-                            trailingAccessory.link?.neckBar = null
-                        }
-                    }
-                }
-            } else {
-                trailingAccessory?.link?.neck = null
-                null
-            }
-            val margin = (style.heldScale - 1f).coerceAtLeast(0f)
-            val barBaseStyle = if (style.heldLift != 0f) {
-                style.bar.copy(tintLift = style.bar.tintLift + style.heldLift * max(lift, touchAmount))
-            } else {
-                style.bar
-            }
-            val rimPulseValue = barRimPulse.value
-            val barStyle = if (!held && !(poseHandle?.holdFormed ?: false) && (poseHandle?.controller?.holdLean ?: 0f) < 0.01f &&
-                style.touchLift && style.bar.specular > 0f && abs(rimPulseValue) > 1e-3f) {
-                val rimDelta = if (rimPulseValue > 0f) 0.15f * rimPulseValue * rimPulseValue * rimPulseValue else 0.75f * rimPulseValue
-                barBaseStyle.copy(specular = (barBaseStyle.specular * (1f + rimDelta)).coerceAtLeast(0f))
-            } else {
-                barBaseStyle
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .layout { measurable, constraints ->
-                        val w = constraints.maxWidth
-                        val h = constraints.maxHeight
-                        val gw = (w * (1f + margin)).roundToInt()
-                        val gh = (h * (1f + margin)).roundToInt()
-                        val placeable = measurable.measure(Constraints.fixed(gw, gh))
-                        layout(w, h) { placeable.place((w - gw) / 2, (h - gh) / 2) }
-                    }
-                    .then(if (!anyHandle) Modifier.liquidGlassSource(barState) else Modifier),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .fillMaxSize(fraction = barScale / (1f + margin))
-                        // V3 records the bar's **material alone** as what the selector looks
-                        // through: no icon and no label is in that source, so no filtered copy of
-                        // the ordinary ink can survive underneath the selected ink
-                        // (V3-MODEL section 8.2).
-                        .then(if (anyHandle) Modifier.liquidGlassSource(barState) else Modifier)
-                        .liquidGlassCore(
-                            state = state,
-                            shape = barShape,
-                            style = barStyle,
-                            light = style.light,
-                            // Whole-surface feedback is independent of selector travel.
-                            interaction = if (motionEnabled) style.barInteraction else GlassInteraction.ReducedMotion,
-                            pressSource = barPress,
-                            materialize = materialize,
-                            // The lens is proud of the bar, and on the reference the bar's own
-                            // outline does not simply end under it: it bows out to meet it, one
-                            // liquid silhouette with no crease (measured model, section 2d).
-                            fuse = barFuse ?: accessoryFuse,
-                            refractContent = false,
-                            through = null,
-                            lensFormation = 0f,
-                            body = null,
-                            endpointComposite = false,
-                            materialDrawing = barDrawing,
-                            topShade = glassBarTopShade(style),
-                            pressTranslateShare = if (spec?.response == GlassResponse.Calm) GlassCalmBarPressTranslate else 0f,
-                            pressTranslateTrailingShare = if (spec?.response == GlassResponse.Calm && trailingAccessory != null) {
-                                GlassCalmBarPressTranslateAccessory
-                            } else 0f,
-                            pressTranslateTrailingSign = if (rtl) -1f else 1f,
-                        ),
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .fillMaxSize(fraction = 1f / (1f + margin))
-                        .graphicsLayer {
-                            scaleX = barScale
-                            scaleY = barScale
-                        }
-                        .glassMaterialForeground(barDrawing, share = itemShare),
-                ) {
-                    ItemRow(
-                        count = itemCount,
-                        inset = style.contentPadding,
-                        geometry = geometry,
-                        selectedFor = { index -> !lensCarriesInk && index == activeIndex },
-                        onClick = { index -> select(index) },
-                        semanticSelected = selected,
-                        item = item,
-                        emphasisIndex = activeIndex,
-                        emphasis = glassTransitInkScale(style,lift,transitAppearance),
-                        onMeasured = if (anyHandle) { index, width -> itemInk.widths[index] = width } else null,
-                    )
-                }
-            }
-
-            if (anyHandle) {
-                // The V3 selector occupies a **stable** node: the bar plus the held overflow,
-                // never resized and never re-placed. The body moves and deforms inside it as
-                // continuous floating-point geometry, so the moving optical origin is never
-                // rounded to a whole pixel and the raster allocation never churns.
-                // **One** rounded overflow. The node was placed at `-round(overflow)`, its native
-                // ink at `+round(overflow)`, and the body translated by the unrounded value: at a
-                // fractional density that put the contour in a different vertical frame from the
-                // aperture and the ink it is supposed to be registered with.
-                // The style's `lensOverflow` is a 4 dp constant that predates the pose model and
-                // has no relation to how far the held body actually grows. Section 5.1's rule -
-                // a finite allocation is a safety limit, not a material wall - applies to this
-                // axis exactly as it does to the width, so the pose path sizes it from the pose.
-                val overflowPx = remember(selectorBar, spec, style.lensOverflow, usePose) { max(
-                    with(density) { style.lensOverflow.toPx() },
-                    if (usePose) spec!!.maxAccommodationOverflow(selectorBar, poseHandle!!.controller.spec) else 0f,
-                ) }
-                val overflowTopPx = overflowPx.roundToInt()
-                // A node just big enough for the widest body this style allows, plus the held
-                // overflow. It is a **stable** size - never reallocated - and it follows the body
-                // by whole pixels while the body's own centre stays continuous inside it, so the
-                // moving optical origin is never rounded and the raster never churns. Sizing it
-                // to the whole bar would be simpler and would put five times the pixels through
-                // three shader passes every frame for no gain.
-                // A finite allocation is a safety limit, not a material wall: the node is sized
-                // for the widest body this style can produce so the body is never shrunk to hide
-                // missing pixels (parity brief section 5.1).
-                val widest = remember(selectorBar, spec, barWidthPx) {
-                    handle?.controller?.maxBodyWidth()
-                        ?: spec!!.maxAccommodationWidth(selectorBar, barWidthPx, poseHandle!!.controller.spec)
-                }
-                // The horizontal pad is the rim's optical margin - it was always the style's own
-                // overflow - and must not follow the vertical excursion the pose path now sizes
-                // the node's HEIGHT from. Letting it do so added about 200 px of node width for
-                // nothing: `widest` already contains every horizontal term the body has.
-                val sidePx = with(density) { style.lensOverflow.toPx() }
-                val envelopePx = min(
-                    barWidthPx,
-                    widest.coerceAtLeast(2f * (selectorBar?.baseHalfWidth ?: 0f)) +
-                        4f * sidePx + 8f,
-                )
-                val envelopeDp = with(density) { envelopePx.toDp() }
-                val nodeHeightPx = (barHeightPx + 2f * overflowPx).roundToInt().toFloat()
-                val nodeHeightDp = with(density) { nodeHeightPx.toDp() }
-                // The frame this displayed frame uses, published to the handle so the body, the
-                // aperture, the native ink and the touch point all read the same origin instead
-                // of each resolving a moving centre for itself. `nodeLeft()` is computed once,
-                // from the body snapshot this composition is drawing.
-                handle?.envelopeWidth = envelopePx
-                handle?.nodeHeight = nodeHeightPx
-                handle?.overflowTop = overflowTopPx.toFloat()
-                handle?.barWidth = barWidthPx
-                handle?.pressSource = press
-                val poseFrameChanged = poseHandle != null &&
-                    (poseHandle.envelopeWidth != envelopePx || poseHandle.nodeHeight != nodeHeightPx)
-                poseHandle?.envelopeWidth = envelopePx
-                poseHandle?.nodeHeight = nodeHeightPx
-                poseHandle?.overflowTop = overflowTopPx.toFloat()
-                poseHandle?.barWidth = barWidthPx
-                poseHandle?.pressSource = press
-                // The first composition seeds the body before this block has told the handle how
-                // big its node is, so that first snapshot carries a translation built from zeros.
-                // Republish now that the frame is known, or one frame renders from it.
-                if (poseHandle != null && (poseFrameChanged || poseHandle.render == null)) poseHandle.publish()
-                // The drawn body follows the bar's pressed content, as its tab does (barShift);
-                // republish when the bar's press moves while the pose loop may be asleep.
-                if (poseHandle != null) {
-                    val barFrame = barDrawing
-                    val firstCentre = geometry.centreOf(0)
-                    val lastCentre = geometry.centreOf(itemCount - 1)
-                    val wallSpan = (0.15f * barHeightPx).coerceAtLeast(1e-3f)
-                    val pressShift: ((Float) -> Float)? = barFrame?.let { state ->
-                        { x: Float ->
-                            val k = itemShare?.invoke() ?: 1f
-                            val d = state.drawing
-                            val total = d.contentPoint(x, barHeightPx / 2f).x - x
-                            val trans = d.contentPull.translationX
-                            // Past either end tab the bar's press translation hands over to the lens's end wall (#237),
-                            // so the wall-stopped lens stays where the wall put it while the bar's label clears its rim;
-                            // on the accessory side keep 45% so the right lens rim reaches iOS's x=954-955 on 12.45 s.
-                            val pastWall = maxOf(firstCentre - x, x - lastCentre, 0f)
-                            val onAccSide = trailingAccessory != null && style.bar.specular > 0f && (if (rtl) x < firstCentre else x > lastCentre)
-                            val keepTrans = (1f - pastWall / wallSpan).coerceIn(if (onAccSide) 0.25f else 0f, 1f)
-                            (total - trans * (1f - keepTrans)) * k
-                        }
-                    }
-                    // #107: on the tab beside an accessory that yields to the lens, the formed lens leans toward it,
-                    // past the bar's end and over the accessory's edge (dark IMG_6756: 5.7 dp; light IMG_7048 107.5: 5.5 dp -> x 940),
-                    // gated to settled holds so fast drags/wall impacts (JGEY2190 12.28 / 12.45 s) never double-count lean/reach.
-                    val leanDp = if (style.bar.specular == 0f) 4.9.dp else GlassAccessoryLensLean
-                    val leanPx = if (trailingAccessory?.yieldsToLens == true) with(density) { leanDp.toPx() } else 0f
-                    poseHandle.barShift = if (leanPx <= 0f) pressShift else {
-                        val endCentre = geometry.centreOf(if (rtl) 0 else itemCount - 1)
-                        val half = geometry.slotWidth / 2f
-                        val controller = poseHandle.controller
-                        val shift: (Float) -> Float = { x ->
-                            // A zero-width slot (a bar narrower than its insets) has no tab to lean from.
-                            // Past the end tab the lean hands over to the lens's end wall: it fades over its own
-                            // length, so the lens's end stays where the hold put it while its centre goes on.
-                            val past = (if (rtl) endCentre - x else x - endCentre)
-                            val near = when {
-                                half <= 0f -> 0f
-                                past > 0f -> (1f - past / leanPx).coerceIn(0f, 1f)
-                                else -> (1f + past / half).coerceIn(0f, 1f)
-                            }
-                            val sign = if (rtl) -1f else 1f
-                            val barTrans = ((barFrame?.drawing?.contentPull?.translationX ?: 0f) * sign *
-                                (itemShare?.invoke() ?: 1f)).coerceAtLeast(0f)
-                            val extraLean = (leanPx - barTrans).coerceAtLeast(0f)
-                            val stillHold = (1f - glassSmoothstep(0.06f, 0.22f, controller.heldTravel)) *
-                                (1f - controller.wallCompressionAmount.coerceIn(0f, 1f))
-                            (pressShift?.invoke(x) ?: 0f) +
-                                sign * extraLean * near * controller.holdLean.coerceIn(0f, 1f) * stillHold
-                        }
-                        shift
-                    }
-                    poseHandle.endStretch = if (leanPx <= 0f || style.bar.specular == 0f) null else {
-                        val endCentre = geometry.centreOf(if (rtl) 0 else itemCount - 1)
-                        val half = geometry.slotWidth / 2f
-                        val reachPx = with(density) { GlassAccessoryLensReach.toPx() }
-                        val controller = poseHandle.controller
-                        val stretch: (Float) -> Float = { x ->
-                            // A zero-width slot (a bar narrower than its insets) has no tab to lean from.
-                            // Past the end tab the lean hands over to the lens's end wall: it fades over its own
-                            // length, so the lens's end stays where the hold put it while its centre goes on.
-                            val past = (if (rtl) endCentre - x else x - endCentre)
-                            val near = when {
-                                half <= 0f -> 0f
-                                past > 0f -> (1f - past / leanPx).coerceIn(0f, 1f)
-                                else -> (1f + past / half).coerceIn(0f, 1f)
-                            }
-                            val stillHold = (1f - glassSmoothstep(0.06f, 0.22f, controller.heldTravel)) *
-                                (1f - controller.wallCompressionAmount.coerceIn(0f, 1f))
-                            (if (rtl) -1f else 1f) * reachPx * near * controller.holdLean.coerceIn(0f, 1f) * stillHold
-                        }
-                        stretch
-                    }
-                    LaunchedEffect(poseHandle, barFrame) {
-                        if (barFrame != null) snapshotFlow { barFrame.drawing }.collect { poseHandle.publish() }
-                    }
-                }
-                // #107 continuity: read poseHandle/animation state directly inside poseSelector so when it is hosted
-                // in its own GlassPortal (aboveLink), Compose invalidates the selector portal in the SAME frame N as
-                // the bar portal instead of waiting for barPortal to push a new content lambda on frame N+1.
-                val poseSelector: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
-                val selLift = poseHandle?.formation ?: handle?.formation ?: v2LiftState.value
-                val selTransit = poseHandle?.transitAppearance ?: 0f
-                val selHeldTravel = poseHandle?.heldTravel ?: 0f
-                val selFringeSpeed = (abs(if (dragging) liveVelocity else settleVelocity) /
-                    with(density) { GlassSelectorFringeSpeed.toPx() }).coerceIn(0f, 1f)
-                val selTravel = if (poseHandle != null) selHeldTravel else max(selHeldTravel, selFringeSpeed)
-                val selStyle = glassSelectorMaterial(style, selLift, selTransit, selTravel,
-                    heldLensTravel = selHeldTravel, formedTap = poseHandle?.tapFormed ?: false,
-                    formedHold = poseHandle?.holdFormed ?: false, holdReleasing = poseHandle?.holdReleasing ?: false,
-                    holdLook = poseHandle?.holdLook ?: selLift, holdRim = poseHandle?.holdRim ?: selLift)
-                val selBarScale = 1f + (style.heldScale - 1f) * selLift
-                // The held lens's ink zoom (GlassStyle.heldMagnification), as the content pass applies it: about the lens's
-                // own centre. Calm takes it per item instead, each tab about its own centre, so the ink a lens crosses
-                // stays where its tab is: on iOS 27 a lens resting between two tabs shows both icons grown in place
-                // (LOLL8185 26.445 s: Keypad's dots sit within 1.4 px of where they are with the lens centred on Keypad,
-                // 133 px away; about the lens centre they would be 18 px further out, as ours were). Same zoom, same
-                // result under a lens centred on its tab. Measured positions; the pivot is the only change.
-                val selInkZoom = if (spec?.response == GlassResponse.Calm && selStyle.profile == GlassProfile.Held) {
-                    (selStyle.heldMagnification * selStyle.heldLens).coerceIn(0f, 0.6f)
-                } else 0f
-                val selGlassStyle = if (selInkZoom > 0f) selStyle.copy(heldMagnification = 0f) else selStyle
-                val selActiveIndex = if (dragIndex >= 0) dragIndex else selected
-                val selNodeLeftPx = handle?.nodeLeft() ?: poseHandle!!.nodeLeft()
-                val selNodeTopPx = poseHandle?.nodeTop() ?: -overflowTopPx
-                // [GlassTabBarAccessory.lensFusion]: a held lens at the accessory's end takes the neck
-                // the bar gives up, in the lens node's own frame. When lensFusion is 0 on a linked accessory
-                // that stays fused to the bar (#235), pass a negative-smoothing reference fuse while the lens
-                // is raised so the material shader keeps its red/green rim copy off the fused waist without
-                // altering the lens outline or resting frames.
-                val selLensAccessoryFuse = if (trailingAccessory != null && motionEnabled && poseHandle != null &&
-                    trailingAccessory.lensFusion > 0.dp) {
-                    // A formed (held) lens only: the neck bridges just the last few px, so it shows only
-                    // once the lens has reached the end; a tap's partial formation never draws it.
-                    val f = ((selLift - 0.5f) / 0.5f).coerceIn(0f, 1f)
-                    val taken = f * f * (3f - 2f * f)
-                    if (taken <= 0.01f) null else with(density) {
-                        val sizePx = trailingAccessory.size.toPx()
-                        val gapPx = trailingAccessory.gap.toPx()
-                        val left = (if (rtl) -gapPx - sizePx else barWidthPx + gapPx) - selNodeLeftPx
-                        val top = (barHeightPx - sizePx) / 2f - selNodeTopPx
-                        GlassFuse(
-                            bounds = DpRect(left.toDp(), top.toDp(), (left + sizePx).toDp(), (top + sizePx).toDp()),
-                            cornerRadius = (sizePx / 2f).toDp(),
-                            smoothing = trailingAccessory.lensFusion * taken,
-                            anchored = true,
-                        ).apply { follow = trailingAccessory.link }
-                    }
-                } else if (reachesAccessory && motionEnabled && poseHandle != null && accessoryFuse != null && selLift > 0.01f) {
-                    with(density) {
-                        val sizePx = trailingAccessory!!.size.toPx()
-                        val gapPx = trailingAccessory.gap.toPx()
-                        val left = (if (rtl) -gapPx - sizePx else barWidthPx + gapPx) - selNodeLeftPx
-                        val top = (barHeightPx - sizePx) / 2f - selNodeTopPx
-                        GlassFuse(
-                            bounds = DpRect(left.toDp(), top.toDp(), (left + sizePx).toDp(), (top + sizePx).toDp()),
-                            cornerRadius = (sizePx / 2f).toDp(),
-                            smoothing = -(accessoryFuse.smoothing.coerceAtLeast(1.dp)),
-                            anchored = true,
-                        ).apply { follow = trailingAccessory.link }
-                    }
-                } else null
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .offset { IntOffset(selNodeLeftPx, selNodeTopPx) }
-                        // `size` alone is COERCED to the parent's constraints, and the parent is
-                        // the bar - so the node was silently measured at the bar's height while
-                        // the body's uniforms were computed for the taller frame it asked for.
-                        // With a 4 dp style overflow that was a 4 px registration error nothing
-                        // caught; sized from the pose it became 26 px, and the held body was
-                        // drawn half a bar too high with its own item's ordinary ink left showing
-                        // underneath. Measure unbounded first, exactly as the non-pose selector
-                        // below already does, then take the size that was asked for.
-                        .wrapContentSize(Alignment.TopStart, unbounded = true)
-                        .size(width = envelopeDp, height = nodeHeightDp)
-                        .then(if (lensThrough != null && lensThroughLayer != null && accessoryLink != null) {
-                            Modifier.drawBehind {
-                                recordLensThrough(lensThrough, lensThroughLayer, barState, barDrawing, accessoryLink,
-                                    glassRegion?.root, darkenAccessory = style.lens.tintLift < 0f)
-                            }
-                        } else Modifier)
-                        .liquidGlassCore(
-                            state = state,
-                            shape = selectorShape,
-                            style = selGlassStyle,
-                            light = style.light,
-                            interaction = if (motionEnabled) {
-                                style.lensInteraction
-                            } else {
-                                GlassInteraction.ReducedMotion
-                            },
-                            materialize = materialize,
-                            pressSource = press,
-                            refractContent = lensCarriesInk,
-                            through = lensThrough ?: barState,
-                            // The bar keeps its own outline. The node's declared envelope
-                            // accommodates held growth and Calm's rounded moving taps.
-                            fuse = selLensAccessoryFuse,
-                            lensFormation = glassSelectorFormation(style, selLift, selTransit, selTravel),
-                            body = handle?.body?.movedInto(selNodeLeftPx.toFloat(), overflowTopPx.toFloat()),
-                            poseBody = poseHandle?.render,
-                            endpointComposite = lensCarriesInk,
-                            packedEndpoint = supportsGlassEndpointInputs && spec?.response == GlassResponse.Calm,
-                            tintWithinThrough = if (spec?.response == GlassResponse.Calm) barDrawing else null,
-                            shadowRing = glassLensShadowRing(style),
-                            // The page-driven lift belongs to a lens a hold formed (#72): a tap's transit, which forms the
-                            // selector part way, keeps the tone it had before the lift.
-                            broadContentLift = if (style.lens.rawShare > 0.001f && style.lens.rawBlur >= 40.dp) {
-                                poseHandle?.holdLean ?: 1f
-                            } else 0f,
-                        ),
-                ) {
-                    if (lensCarriesInk) {
-                        // The selected variant of the same one layout, at the bar's own size and
-                        // origin and at native resolution. It is the C1 ink of the endpoint
-                        // compositor; nothing here is scaled by the body's deformation.
-                        Box(
-                            // Measured at the **bar's** size whatever the node's constraints are,
-                            // and placed at the bar's origin: the selected row is one layout of
-                            // the same items at the same coordinates as the ordinary row, and the
-                            // node only decides how much of it the aperture can show.
-                            modifier = Modifier
-                                .layout { measurable, constraints ->
-                                    val placeable = measurable.measure(
-                                        Constraints.fixed(
-                                            barWidthPx.roundToInt(),
-                                            barHeightPx.roundToInt(),
-                                        ),
-                                    )
-                                    layout(constraints.maxWidth, constraints.maxHeight) {
-                                        // The same rounded origin the node and the body use, and
-                                        // at scale 1: native ink never borrows the material's
-                                        // render scale.
-                                        placeable.place(-selNodeLeftPx, -selNodeTopPx)
-                                    }
-                                }
-                                .graphicsLayer {
-                                    // This layer has the selector node's size, but both ink
-                                    // endpoints scale about the BAR centre. A default .5 pivot
-                                    // shifted the selected source by (scale-1)*(barCentre-nodeCentre).
-                                    transformOrigin = TransformOrigin(
-                                        (barWidthPx / 2f - selNodeLeftPx) / envelopePx,
-                                        (barHeightPx / 2f - selNodeTopPx) / nodeHeightPx,
-                                    )
-                                    scaleX = selBarScale
-                                    scaleY = selBarScale
-                                }
-                                // In the bar-sized child's own frame (the layout above measures
-                                // everything after it at the bar's size), so the press pivots on
-                                // the bar centre: passing the node origin moved the held ink about
-                                // 17 px left and 10 up of the bar's own icons (video2, 1.8 s).
-                                .glassMaterialForeground(barDrawing, share = itemShare)
-                                .glassInkLift(inkLiftState.value),
-                        ) {
-                            ItemRow(
-                                count = itemCount,
-                                inset = style.contentPadding,
-                                geometry = geometry,
-                                selectedFor = { index -> !usePose || style.lensInkAll || index == selActiveIndex },
-                                onClick = null,
-                                item = item,
-                                emphasisIndex = selActiveIndex,
-                                emphasis = glassTransitInkScale(style, selLift, selTransit),
-                                allScale = 1f / (1f - selInkZoom),
-                            )
-                        }
-                    }
-                }
-                }
-                // #107: keep the tab bar under its yielding accessory so the accessory glass and icon stay intact,
-                // and lift only the selector lens into a portal drawn immediately above the accessory.
-                if (reachesAccessory && glassRegion != null) {
-                    GlassPortal(Modifier.fillMaxSize(), aboveLink = accessoryLink) {
-                        Box(Modifier.fillMaxSize()) { poseSelector() }
-                    }
                 } else {
-                    poseSelector()
+                    awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
                 }
-                return@BoxWithConstraints
-            }
+                if (grabbed == null) {
+                    // Lifted without dragging (a tap: the item's clickable selects, once),
+                    // or taken by another node / a vertical scroll (a cancel: nobody
+                    // selects). Both end in releaseToSelection below.
+                    if (liftedWithoutDrag(down.id)) tapped = lastIndex
+                    return@awaitEachGesture
+                }
 
-            // The selector. Positioned explicitly with unbounded constraints: it is taller than
-            // the bar while held, and both `size` (coerced to the parent) and `requiredSize`
-            // (centred within it) would place it wrongly.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset { IntOffset(selectorLeft().roundToInt(), selectorTop().roundToInt()) }
-                    .wrapContentSize(Alignment.TopStart, unbounded = true),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = selectorWidth, height = selectorHeight)
-                        .graphicsLayer {
-                            // Volume-preserving: what it gains along the travel it loses across.
-                            scaleX = 1f + gel
-                            scaleY = 1f - gel
-                        }
-                        .liquidGlass(
-                            state = state,
-                            shape = selectorShape,
-                            style = selectorStyle,
-                            light = style.light,
-                            interaction = if (motionEnabled) style.lensInteraction else GlassInteraction.ReducedMotion,
-                            pressSource = press,
-                            refractContent = lensCarriesInk,
-                            through = barState,
-                        ),
-                ) {
-                    if (lensCarriesInk) {
-                        // The same row again, selected, laid out at the bar's size and pinned to
-                        // the bar's origin so it does not move with the lens. The lens shows
-                        // whatever part of it it happens to be over, refracted.
-                        Box(
-                            modifier = Modifier.layout { measurable, constraints ->
-                                val placeable = measurable.measure(
-                                    Constraints.fixed(barWidthPx.roundToInt(), barHeightPx.roundToInt()),
-                                )
-                                layout(constraints.maxWidth, constraints.maxHeight) {
-                                    placeable.place(-selectorLeft().roundToInt(), -selectorTop().roundToInt())
-                                }
-                            },
-                        ) {
-                            // Grown with the bar, about the bar's centre, and the tab under the
-                            // lens grown again about its own centre, exactly as the copy on the
-                            // bar is, so the two copies stay on top of each other.
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer {
-                                        scaleX = barScale
-                                        scaleY = barScale
-                                    }
-                                    .glassMaterialForeground(barDrawing, share = itemShare),
-                            ) {
-                                ItemRow(
-                                    count = itemCount,
-                                    inset = style.contentPadding,
-                                    geometry = geometry,
-                                    selectedFor = { index -> !usePose || style.lensInkAll || index == activeIndex },
-                                    onClick = null,
-                                    item = item,
-                                    emphasisIndex = activeIndex,
-                                    emphasis = glassTransitInkScale(style,lift,transitAppearance),
-                                )
-                            }
-                        }
+                committed = glassTabBarDrag(frame, touch, down, grabbed, tracker, lastIndex, flingVelocity)
+            } finally {
+                // However the gesture ends — lift, cancel, or the node going away —
+                // the finger is no longer on the glass.
+                gestureDown = false
+                if (committed) {
+                    v2Held = false
+                    dragging = false
+                    liveVelocity = 0f
+                    touch.releasePress()
+                } else {
+                    if (tapped >= 0 && tapped != downSelected && !held &&
+                        !(poseHandle?.holdFormed ?: false) && (poseHandle?.controller?.holdLean ?: 0f) < 0.01f &&
+                        style.touchLift && motionEnabled) {
+                        tapRimPulseEpoch++
                     }
+                    touch.releaseToSelection(active = gestureJob?.isActive == true, tapped = tapped)
                 }
             }
         }
     }
+}
+
+/** The part of the gesture after the pointer has crossed the slop: true when a drag ended in a selection. */
+private suspend fun AwaitPointerEventScope.glassTabBarDrag(
+    frame: GlassTabBarFrame,
+    touch: GlassTabBarTouch,
+    down: PointerInputChange,
+    grabbed: PointerInputChange,
+    tracker: VelocityTracker,
+    firstIndex: Int,
+    flingVelocity: Float,
+): Boolean {
+    val style = frame.inputs.style
+    val geometry = frame.layout.geometry
+    val barPress = frame.barPress
+    val handle = frame.handle
+    val poseHandle = frame.poseHandle
+    val anyHandle = frame.anyHandle
+    val select by frame.select
+    var dragIndex by frame.gesture.dragIndexState
+    var offsetX by frame.gesture.offsetXState
+    val motion by frame.gesture.motionState
+    var dragging by frame.gesture.draggingState
+    var liveVelocity by frame.gesture.liveVelocityState
+    var lastIndex = firstIndex
+    motion?.cancel()
+    dragging = true
+    handle?.controller?.beginDrag(down.position.x)
+    handle?.wake()
+    poseHandle?.controller?.beginDrag(down.position.x, down.position.y)
+    poseHandle?.wake()
+
+    // The lens keeps whatever offset from the finger it had when the drag
+    // began, capped at half its own width: grabbing the lens tracks
+    // exactly, grabbing anywhere else brings it to the finger. Measured
+    // from the DOWN, not from where slop was crossed — slop can be tens
+    // of dp, and a drag that loses it cannot reach the outermost tab.
+    val halfSelector = touch.selectorBox.value.width / 2f
+    val grabOffset = (offsetX - down.position.x).coerceIn(-halfSelector, halfSelector)
+
+    fun moveTo(x: Float, y: Float) {
+        // Navigation intent, kept separate from the visible geometry:
+        // the body may protrude, taper or rise while the tab a drag is
+        // previewing stays inside the item sequence.
+        val centre = when {
+            // Intent is the finger, bounded only by the item sequence.
+            // Section 5: never clamp it by the body's half width, and do
+            // not make it follow a silhouette that is free to protrude,
+            // taper or rise away from the tab being chosen.
+            poseHandle != null ->
+                x.coerceIn(geometry.firstCentre, geometry.lastCentre)
+            handle != null -> handle.controller.grabCentreFor(x)
+            else -> (x + grabOffset).coerceIn(geometry.firstCentre, geometry.lastCentre)
+        }
+        if (!anyHandle) offsetX = centre
+        touch.pressAt(x, y)
+        val index = geometry.nearestIndex(centre)
+        if (index != lastIndex) {
+            lastIndex = index
+            dragIndex = index
+        }
+    }
+
+    tracker.addPosition(grabbed.uptimeMillis, grabbed.position)
+    handle?.controller?.pointerMove(grabbed.position.x, grabbed.uptimeMillis / 1000.0)
+    poseHandle?.controller?.pointerMove(
+        grabbed.position.x, grabbed.position.y, grabbed.uptimeMillis / 1000.0,
+    )
+    moveTo(grabbed.position.x, grabbed.position.y)
+
+    // Only the pointer that crossed slop drives the lens. If Compose hands the
+    // drag to another finger, that interaction is cancelled rather than followed
+    // with a tracker full of positions from two fingers (the simpler policy).
+    var handoff = false
+    val onDrag: (PointerInputChange) -> Unit = move@ { change ->
+        if (change.id != grabbed.id) {
+            handoff = true
+            return@move
+        }
+        tracker.addPosition(change.uptimeMillis, change.position)
+        liveVelocity = tracker.calculateVelocity().x
+        // The press now drags the lens (a hold alone does not): the bar keeps
+        // only its drag share ([GlassInteraction.dragPressShare]).
+        if (!barPress.dragging && abs(change.position.x - down.position.x) > viewConfiguration.touchSlop) {
+            barPress.dragging = true
+        }
+        handle?.controller?.pointerMove(change.position.x, change.uptimeMillis / 1000.0)
+        handle?.wake()
+        poseHandle?.controller?.pointerMove(
+            change.position.x, change.position.y, change.uptimeMillis / 1000.0,
+        )
+        poseHandle?.wake()
+        moveTo(change.position.x, change.position.y)
+        change.consume()
+    }
+    val completed = if (poseHandle != null) drag(grabbed.id, onDrag)
+        else horizontalDrag(grabbed.id, onDrag)
+
+    // The terminal sample of the active pointer: its lift. It is part of the
+    // gesture the tracker judges: without it a finger that stops, holds and then
+    // lifts is released with the velocity it had before it stopped (the tracker
+    // only assumes a stop between two samples 40 ms apart) and the lens flings
+    // to the next tab from a standstill (Phase 2 audit trace 1).
+    val terminal = currentEvent.changes.firstOrNull { it.id == grabbed.id }
+    val terminalUp = terminal != null && !terminal.pressed
+    if (terminalUp) tracker.addPosition(terminal!!.uptimeMillis, terminal.position)
+    val released = tracker.calculateVelocity().x
+    dragging = false
+    liveVelocity = 0f
+
+    val projected = decideDragEnd(completed, terminalUp, handoff, lastIndex, released, flingVelocity, geometry)
+        ?: return false   // cancelled: no selection, the caller releases to the selection
+    if (poseHandle != null) {
+        // The lift is the gesture's last sample: integrate up to it and
+        // install its position, or the travel between the last move and
+        // the lift is lost to the release (2026-10-15 review).
+        if (terminalUp) poseHandle.controller.pointerMove(
+            terminal!!.position.x, terminal.position.y, terminal.uptimeMillis / 1000.0)
+        // Every pose coordinate and velocity is preserved; only the
+        // equilibria move to the resting body, so translation and shape
+        // recover together from the shape the body actually has.
+        poseHandle.controller.pointerUp(projected)
+        poseHandle.wake()
+    } else if (handle != null) {
+        // The body keeps its own centre velocity, which is not the
+        // finger's whenever it is also changing size, and recovers its
+        // shape under the release envelope.
+        handle.controller.pointerUp(projected)
+        handle.wake()
+    } else {
+        // Settle first, so the effect watching the selection sees a spring
+        // already aimed at the right place and leaves its velocity alone.
+        frame.gesture.settleTo(geometry.centreOf(projected), released, style.settle)
+    }
+    dragIndex = projected
+    select(projected)
+    return true
+}
+
+/** The capsule selector's outline, which the bar's bows out to meet; null when there is none to join. */
+private fun glassTabBarFuse(frame: GlassTabBarFrame, look: GlassTabBarLook, barScale: Float): GlassFuse? {
+    val style = frame.inputs.style
+    val density = frame.layout.density
+    val barWidthPx = frame.layout.barWidthPx
+    val barHeightPx = frame.layout.barHeightPx
+    val anyHandle = frame.anyHandle
+    val lift = look.lift
+    val selectorWidthPx = look.selectorWidthPx
+    val selectorHeightPx = look.selectorHeightPx
+    val gel = look.gel
+    // The lens's outline, in the plate's own coordinates: the plate is laid out at the
+    // grown size and centred, so the outer origin sits (1 - barScale) / 2 inside it.
+    return if (!anyHandle && lift > 0.01f && style.lensFuse > 0.dp) {
+        val lw = selectorWidthPx * (1f + gel)
+        val lh = selectorHeightPx * (1f - gel)
+        val cx = look.selectorLeft() + selectorWidthPx / 2f - barWidthPx * (1f - barScale) / 2f
+        val cy = look.selectorTop() + selectorHeightPx / 2f - barHeightPx * (1f - barScale) / 2f
+        with(density) {
+            GlassFuse(
+                bounds = DpRect(
+                    left = (cx - lw / 2f).toDp(),
+                    top = (cy - lh / 2f).toDp(),
+                    right = (cx + lw / 2f).toDp(),
+                    bottom = (cy + lh / 2f).toDp(),
+                ),
+                cornerRadius = (minOf(lw, lh) / 2f).toDp(),
+                smoothing = style.lensFuse * lift,
+            )
+        }
+    } else {
+        null
+    }
+}
+
+/** A neighbouring control the bar's material reaches for, and the same neck from the control's side. */
+private fun glassTabBarAccessoryFuse(frame: GlassTabBarFrame, look: GlassTabBarLook, barScale: Float, barFuse: GlassFuse?): GlassFuse? {
+    val style = frame.inputs.style
+    val motionEnabled = frame.inputs.motionEnabled
+    val trailingAccessory = frame.inputs.trailingAccessory
+    val density = frame.layout.density
+    val rtl = frame.layout.rtl
+    val barWidthPx = frame.layout.barWidthPx
+    val barHeightPx = frame.layout.barHeightPx
+    val barDrawing = frame.barDrawing
+    val poseHandle = frame.poseHandle
+    val touchAmount = look.touchAmount
+    // A neighbouring control the bar's material reaches for (iOS 26 Phone: the search
+    // button). Anchored, so the bar's own press growth closes the gap, not the rect.
+    return if (trailingAccessory != null && motionEnabled && barFuse == null) {
+        with(density) {
+            val sizePx = trailingAccessory.size.toPx()
+            val gapPx = trailingAccessory.gap.toPx()
+            val plateOffset = barWidthPx * (barScale - 1f) / 2f
+            val left = (if (rtl) -gapPx - sizePx else barWidthPx + gapPx) + plateOffset
+            val top = (barHeightPx - sizePx) / 2f + barHeightPx * (barScale - 1f) / 2f
+            GlassFuse(
+                bounds = DpRect(left.toDp(), top.toDp(), (left + sizePx).toDp(), (top + sizePx).toDp()),
+                cornerRadius = (sizePx / 2f).toDp(),
+                smoothing = if (trailingAccessory.yieldsToLens && poseHandle != null) {
+                    val endEdge = if (rtl) barWidthPx - poseHandle.left else poseHandle.right
+                    val yield = glassAccessoryYield(poseHandle.formation, endEdge, barWidthPx, barHeightPx)
+                    val pressMix = max(poseHandle.formation, touchAmount).coerceIn(0f, 1f)
+                    if (style.bar.specular == 0f) {
+                        (trailingAccessory.fusion + (9.4.dp - trailingAccessory.fusion).coerceAtLeast(0.dp) * pressMix) * (1f - yield)
+                    } else {
+                        trailingAccessory.fusion * (1f - yield)
+                    }
+                } else trailingAccessory.fusion,
+                anchored = true,
+            ).apply {
+                // Where the accessory is drawn ([GlassTabBarAccessory.link]): its press growth
+                // and pull move and reshape the rect the outline reaches for.
+                follow = trailingAccessory.link
+            }.also { fuse ->
+                // The same neck from the accessory's side: where the bar's grown plate lies about the
+                // accessory's centre, so the accessory can leave its own outline out of the join.
+                val k = fuse.smoothing.toPx()
+                val halfW = barWidthPx * barScale / 2f
+                val halfH = barHeightPx * barScale / 2f
+                if (k > 0.01f) {
+                    trailingAccessory.link?.neck = listOf(
+                        halfW - (left + sizePx / 2f), halfH - (top + sizePx / 2f), halfW, halfH, halfH, k,
+                    )
+                    trailingAccessory.link?.neckBar = barDrawing
+                } else {
+                    trailingAccessory.link?.neck = null
+                    trailingAccessory.link?.neckBar = null
+                }
+            }
+        }
+    } else {
+        trailingAccessory?.link?.neck = null
+        null
+    }
+}
+
+/** The bar's material for this composition: its touch lift and its rim's answer to a tap. */
+private fun glassTabBarMaterial(frame: GlassTabBarFrame, look: GlassTabBarLook): GlassStyle {
+    val style = frame.inputs.style
+    val poseHandle = frame.poseHandle
+    val held = look.held
+    val lift = look.lift
+    val touchAmount = look.touchAmount
+    val barRimPulse = look.barRimPulse
+    val barBaseStyle = if (style.heldLift != 0f) {
+        style.bar.copy(tintLift = style.bar.tintLift + style.heldLift * max(lift, touchAmount))
+    } else {
+        style.bar
+    }
+    val rimPulseValue = barRimPulse.value
+    return if (!held && !(poseHandle?.holdFormed ?: false) && (poseHandle?.controller?.holdLean ?: 0f) < 0.01f &&
+        style.touchLift && style.bar.specular > 0f && abs(rimPulseValue) > 1e-3f) {
+        val rimDelta = if (rimPulseValue > 0f) 0.15f * rimPulseValue * rimPulseValue * rimPulseValue else 0.75f * rimPulseValue
+        barBaseStyle.copy(specular = (barBaseStyle.specular * (1f + rimDelta)).coerceAtLeast(0f))
+    } else {
+        barBaseStyle
+    }
+}
+
+/** The bar itself: its plate and the ordinary row of items. */
+@Composable
+@NonRestartableComposable
+private fun BoxScope.GlassTabBarPlate(frame: GlassTabBarFrame, look: GlassTabBarLook, barScale: Float, fuse: GlassFuse?) {
+    val state = frame.inputs.state
+    val itemCount = frame.inputs.itemCount
+    val style = frame.inputs.style
+    val motionEnabled = frame.inputs.motionEnabled
+    val materialize = frame.inputs.materialize
+    val trailingAccessory = frame.inputs.trailingAccessory
+    val item = frame.inputs.item
+    val barShape = frame.inputs.barShape
+    val lensCarriesInk = frame.inputs.lensCarriesInk
+    val barState = frame.inputs.barState
+    val rtl = frame.layout.rtl
+    val geometry = frame.layout.geometry
+    val selected = frame.layout.selected
+    val activeIndex = frame.activeIndex
+    val barPress = frame.barPress
+    val barDrawing = frame.barDrawing
+    val spec = frame.spec
+    val anyHandle = frame.anyHandle
+    val itemInk = frame.itemInk
+    val transitAppearance = frame.transitAppearance
+    val select by frame.select
+    val lift = look.lift
+    val itemShare = look.itemShare
+    val margin = (style.heldScale - 1f).coerceAtLeast(0f)
+    val barStyle = glassTabBarMaterial(frame, look)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .layout { measurable, constraints ->
+                val w = constraints.maxWidth
+                val h = constraints.maxHeight
+                val gw = (w * (1f + margin)).roundToInt()
+                val gh = (h * (1f + margin)).roundToInt()
+                val placeable = measurable.measure(Constraints.fixed(gw, gh))
+                layout(w, h) { placeable.place((w - gw) / 2, (h - gh) / 2) }
+            }
+            .then(if (!anyHandle) Modifier.liquidGlassSource(barState) else Modifier),
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxSize(fraction = barScale / (1f + margin))
+                // V3 records the bar's **material alone** as what the selector looks
+                // through: no icon and no label is in that source, so no filtered copy of
+                // the ordinary ink can survive underneath the selected ink
+                // (V3-MODEL section 8.2).
+                .then(if (anyHandle) Modifier.liquidGlassSource(barState) else Modifier)
+                .liquidGlassCore(
+                    state = state,
+                    shape = barShape,
+                    style = barStyle,
+                    light = style.light,
+                    // Whole-surface feedback is independent of selector travel.
+                    interaction = if (motionEnabled) style.barInteraction else GlassInteraction.ReducedMotion,
+                    pressSource = barPress,
+                    materialize = materialize,
+                    // The lens is proud of the bar, and on the reference the bar's own
+                    // outline does not simply end under it: it bows out to meet it, one
+                    // liquid silhouette with no crease (measured model, section 2d).
+                    fuse = fuse,
+                    refractContent = false,
+                    through = null,
+                    lensFormation = 0f,
+                    body = null,
+                    endpointComposite = false,
+                    materialDrawing = barDrawing,
+                    topShade = glassBarTopShade(style),
+                    pressTranslateShare = if (spec?.response == GlassResponse.Calm) GlassCalmBarPressTranslate else 0f,
+                    pressTranslateTrailingShare = if (spec?.response == GlassResponse.Calm && trailingAccessory != null) {
+                        GlassCalmBarPressTranslateAccessory
+                    } else 0f,
+                    pressTranslateTrailingSign = if (rtl) -1f else 1f,
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxSize(fraction = 1f / (1f + margin))
+                .graphicsLayer {
+                    scaleX = barScale
+                    scaleY = barScale
+                }
+                .glassMaterialForeground(barDrawing, share = itemShare),
+        ) {
+            ItemRow(
+                count = itemCount,
+                inset = style.contentPadding,
+                geometry = geometry,
+                selectedFor = { index -> !lensCarriesInk && index == activeIndex },
+                onClick = { index -> select(index) },
+                semanticSelected = selected,
+                item = item,
+                emphasisIndex = activeIndex,
+                emphasis = glassTransitInkScale(style,lift,transitAppearance),
+                onMeasured = if (anyHandle) { index, width -> itemInk.widths[index] = width } else null,
+            )
+        }
+    }
+}
+
+/** Sizes the selector's stable node and tells the handle about it. */
+@Composable
+private fun glassSelectorNodeSize(frame: GlassTabBarFrame): GlassSelectorNodeSize {
+    val style = frame.inputs.style
+    val density = frame.layout.density
+    val barWidthPx = frame.layout.barWidthPx
+    val barHeightPx = frame.layout.barHeightPx
+    val press = frame.press
+    val spec = frame.spec
+    val usePose = frame.usePose
+    val handle = frame.handle
+    val poseHandle = frame.poseHandle
+    val selectorBar = frame.selectorBar
+    // The V3 selector occupies a **stable** node: the bar plus the held overflow,
+    // never resized and never re-placed. The body moves and deforms inside it as
+    // continuous floating-point geometry, so the moving optical origin is never
+    // rounded to a whole pixel and the raster allocation never churns.
+    // **One** rounded overflow. The node was placed at `-round(overflow)`, its native
+    // ink at `+round(overflow)`, and the body translated by the unrounded value: at a
+    // fractional density that put the contour in a different vertical frame from the
+    // aperture and the ink it is supposed to be registered with.
+    // The style's `lensOverflow` is a 4 dp constant that predates the pose model and
+    // has no relation to how far the held body actually grows. Section 5.1's rule -
+    // a finite allocation is a safety limit, not a material wall - applies to this
+    // axis exactly as it does to the width, so the pose path sizes it from the pose.
+    val overflowPx = remember(selectorBar, spec, style.lensOverflow, usePose) { max(
+        with(density) { style.lensOverflow.toPx() },
+        if (usePose) spec!!.maxAccommodationOverflow(selectorBar, poseHandle!!.controller.spec) else 0f,
+    ) }
+    val overflowTopPx = overflowPx.roundToInt()
+    // A node just big enough for the widest body this style allows, plus the held
+    // overflow. It is a **stable** size - never reallocated - and it follows the body
+    // by whole pixels while the body's own centre stays continuous inside it, so the
+    // moving optical origin is never rounded and the raster never churns. Sizing it
+    // to the whole bar would be simpler and would put five times the pixels through
+    // three shader passes every frame for no gain.
+    // A finite allocation is a safety limit, not a material wall: the node is sized
+    // for the widest body this style can produce so the body is never shrunk to hide
+    // missing pixels (parity brief section 5.1).
+    val widest = remember(selectorBar, spec, barWidthPx) {
+        handle?.controller?.maxBodyWidth()
+            ?: spec!!.maxAccommodationWidth(selectorBar, barWidthPx, poseHandle!!.controller.spec)
+    }
+    // The horizontal pad is the rim's optical margin - it was always the style's own
+    // overflow - and must not follow the vertical excursion the pose path now sizes
+    // the node's HEIGHT from. Letting it do so added about 200 px of node width for
+    // nothing: `widest` already contains every horizontal term the body has.
+    val sidePx = with(density) { style.lensOverflow.toPx() }
+    val envelopePx = min(
+        barWidthPx,
+        widest.coerceAtLeast(2f * (selectorBar?.baseHalfWidth ?: 0f)) +
+            4f * sidePx + 8f,
+    )
+    val envelopeDp = with(density) { envelopePx.toDp() }
+    val nodeHeightPx = (barHeightPx + 2f * overflowPx).roundToInt().toFloat()
+    val nodeHeightDp = with(density) { nodeHeightPx.toDp() }
+    // The frame this displayed frame uses, published to the handle so the body, the
+    // aperture, the native ink and the touch point all read the same origin instead
+    // of each resolving a moving centre for itself. `nodeLeft()` is computed once,
+    // from the body snapshot this composition is drawing.
+    handle?.envelopeWidth = envelopePx
+    handle?.nodeHeight = nodeHeightPx
+    handle?.overflowTop = overflowTopPx.toFloat()
+    handle?.barWidth = barWidthPx
+    handle?.pressSource = press
+    val poseFrameChanged = poseHandle != null &&
+        (poseHandle.envelopeWidth != envelopePx || poseHandle.nodeHeight != nodeHeightPx)
+    poseHandle?.envelopeWidth = envelopePx
+    poseHandle?.nodeHeight = nodeHeightPx
+    poseHandle?.overflowTop = overflowTopPx.toFloat()
+    poseHandle?.barWidth = barWidthPx
+    poseHandle?.pressSource = press
+    // The first composition seeds the body before this block has told the handle how
+    // big its node is, so that first snapshot carries a translation built from zeros.
+    // Republish now that the frame is known, or one frame renders from it.
+    if (poseHandle != null && (poseFrameChanged || poseHandle.render == null)) poseHandle.publish()
+    return GlassSelectorNodeSize(overflowTopPx, envelopePx, envelopeDp, nodeHeightPx, nodeHeightDp)
+}
+
+/** The drawn body follows the bar's pressed content. */
+@Composable
+@NonRestartableComposable
+private fun GlassTabBarBodyFollowsPress(frame: GlassTabBarFrame, look: GlassTabBarLook) {
+    val itemCount = frame.inputs.itemCount
+    val style = frame.inputs.style
+    val trailingAccessory = frame.inputs.trailingAccessory
+    val rtl = frame.layout.rtl
+    val barHeightPx = frame.layout.barHeightPx
+    val geometry = frame.layout.geometry
+    val barDrawing = frame.barDrawing
+    val itemShare = look.itemShare
+    // The drawn body follows the bar's pressed content, as its tab does (barShift);
+    // republish when the bar's press moves while the pose loop may be asleep.
+    val poseHandle = frame.poseHandle ?: return
+    val barFrame = barDrawing
+    val firstCentre = geometry.centreOf(0)
+    val lastCentre = geometry.centreOf(itemCount - 1)
+    val wallSpan = (0.15f * barHeightPx).coerceAtLeast(1e-3f)
+    val pressShift: ((Float) -> Float)? = barFrame?.let { state ->
+        { x: Float ->
+            val k = itemShare?.invoke() ?: 1f
+            val d = state.drawing
+            val total = d.contentPoint(x, barHeightPx / 2f).x - x
+            val trans = d.contentPull.translationX
+            // Past either end tab the bar's press translation hands over to the lens's end wall (#237),
+            // so the wall-stopped lens stays where the wall put it while the bar's label clears its rim;
+            // on the accessory side keep 45% so the right lens rim reaches iOS's x=954-955 on 12.45 s.
+            val pastWall = maxOf(firstCentre - x, x - lastCentre, 0f)
+            val onAccSide = trailingAccessory != null && style.bar.specular > 0f && (if (rtl) x < firstCentre else x > lastCentre)
+            val keepTrans = (1f - pastWall / wallSpan).coerceIn(if (onAccSide) 0.25f else 0f, 1f)
+            (total - trans * (1f - keepTrans)) * k
+        }
+    }
+    glassAccessoryLean(frame, poseHandle, barFrame, itemShare, pressShift)
+    LaunchedEffect(poseHandle, barFrame) {
+        if (barFrame != null) snapshotFlow { barFrame.drawing }.collect { poseHandle.publish() }
+    }
+}
+
+/** Leans and stretches the formed lens toward an accessory that yields to it. */
+private fun glassAccessoryLean(
+    frame: GlassTabBarFrame,
+    poseHandle: GlassPoseHandle,
+    barFrame: GlassMaterialDrawingState?,
+    itemShare: (() -> Float)?,
+    pressShift: ((Float) -> Float)?,
+) {
+    val itemCount = frame.inputs.itemCount
+    val style = frame.inputs.style
+    val trailingAccessory = frame.inputs.trailingAccessory
+    val density = frame.layout.density
+    val rtl = frame.layout.rtl
+    val geometry = frame.layout.geometry
+    // #107: on the tab beside an accessory that yields to the lens, the formed lens leans toward it,
+    // past the bar's end and over the accessory's edge (dark IMG_6756: 5.7 dp; light IMG_7048 107.5: 5.5 dp -> x 940),
+    // gated to settled holds so fast drags/wall impacts (JGEY2190 12.28 / 12.45 s) never double-count lean/reach.
+    val leanDp = if (style.bar.specular == 0f) 4.9.dp else GlassAccessoryLensLean
+    val leanPx = if (trailingAccessory?.yieldsToLens == true) with(density) { leanDp.toPx() } else 0f
+    poseHandle.barShift = if (leanPx <= 0f) pressShift else {
+        val endCentre = geometry.centreOf(if (rtl) 0 else itemCount - 1)
+        val half = geometry.slotWidth / 2f
+        val controller = poseHandle.controller
+        val shift: (Float) -> Float = { x ->
+            // A zero-width slot (a bar narrower than its insets) has no tab to lean from.
+            // Past the end tab the lean hands over to the lens's end wall: it fades over its own
+            // length, so the lens's end stays where the hold put it while its centre goes on.
+            val past = (if (rtl) endCentre - x else x - endCentre)
+            val near = when {
+                half <= 0f -> 0f
+                past > 0f -> (1f - past / leanPx).coerceIn(0f, 1f)
+                else -> (1f + past / half).coerceIn(0f, 1f)
+            }
+            val sign = if (rtl) -1f else 1f
+            val barTrans = ((barFrame?.drawing?.contentPull?.translationX ?: 0f) * sign *
+                (itemShare?.invoke() ?: 1f)).coerceAtLeast(0f)
+            val extraLean = (leanPx - barTrans).coerceAtLeast(0f)
+            val stillHold = (1f - glassSmoothstep(0.06f, 0.22f, controller.heldTravel)) *
+                (1f - controller.wallCompressionAmount.coerceIn(0f, 1f))
+            (pressShift?.invoke(x) ?: 0f) +
+                sign * extraLean * near * controller.holdLean.coerceIn(0f, 1f) * stillHold
+        }
+        shift
+    }
+    poseHandle.endStretch = if (leanPx <= 0f || style.bar.specular == 0f) null else {
+        val endCentre = geometry.centreOf(if (rtl) 0 else itemCount - 1)
+        val half = geometry.slotWidth / 2f
+        val reachPx = with(density) { GlassAccessoryLensReach.toPx() }
+        val controller = poseHandle.controller
+        val stretch: (Float) -> Float = { x ->
+            // A zero-width slot (a bar narrower than its insets) has no tab to lean from.
+            // Past the end tab the lean hands over to the lens's end wall: it fades over its own
+            // length, so the lens's end stays where the hold put it while its centre goes on.
+            val past = (if (rtl) endCentre - x else x - endCentre)
+            val near = when {
+                half <= 0f -> 0f
+                past > 0f -> (1f - past / leanPx).coerceIn(0f, 1f)
+                else -> (1f + past / half).coerceIn(0f, 1f)
+            }
+            val stillHold = (1f - glassSmoothstep(0.06f, 0.22f, controller.heldTravel)) *
+                (1f - controller.wallCompressionAmount.coerceIn(0f, 1f))
+            (if (rtl) -1f else 1f) * reachPx * near * controller.holdLean.coerceIn(0f, 1f) * stillHold
+        }
+        stretch
+    }
+}
+
+/** The deforming selector: a stable node the body moves inside, over the bar. */
+@Composable
+@NonRestartableComposable
+private fun BoxScope.GlassTabBarBodySelector(frame: GlassTabBarFrame, look: GlassTabBarLook, accessoryFuse: GlassFuse?) {
+    val reachesAccessory = frame.inputs.reachesAccessory
+    val accessoryLink = frame.inputs.accessoryLink
+    val glassRegion = frame.inputs.glassRegion
+    val node = glassSelectorNodeSize(frame)
+    GlassTabBarBodyFollowsPress(frame, look)
+    // #107 continuity: read poseHandle/animation state directly inside poseSelector so when it is hosted
+    // in its own GlassPortal (aboveLink), Compose invalidates the selector portal in the SAME frame N as
+    // the bar portal instead of waiting for barPortal to push a new content lambda on frame N+1.
+    val poseSelector: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
+        GlassTabBarLens(frame, look, node, accessoryFuse)
+    }
+    // #107: keep the tab bar under its yielding accessory so the accessory glass and icon stay intact,
+    // and lift only the selector lens into a portal drawn immediately above the accessory.
+    if (reachesAccessory && glassRegion != null) {
+        GlassPortal(Modifier.fillMaxSize(), aboveLink = accessoryLink) {
+            Box(Modifier.fillMaxSize()) { poseSelector() }
+        }
+    } else {
+        poseSelector()
+    }
+}
+
+/** The lens: the body's material, looking through the bar, with the selected ink inside it. */
+@Composable
+@NonRestartableComposable
+private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarLook, node: GlassSelectorNodeSize, accessoryFuse: GlassFuse?) {
+    val state = frame.inputs.state
+    val style = frame.inputs.style
+    val motionEnabled = frame.inputs.motionEnabled
+    val materialize = frame.inputs.materialize
+    val selectorShape = frame.inputs.selectorShape
+    val lensCarriesInk = frame.inputs.lensCarriesInk
+    val barState = frame.inputs.barState
+    val accessoryLink = frame.inputs.accessoryLink
+    val lensThrough = frame.inputs.lensThrough
+    val lensThroughLayer = frame.inputs.lensThroughLayer
+    val glassRegion = frame.inputs.glassRegion
+    val density = frame.layout.density
+    val selected = frame.layout.selected
+    val press = frame.press
+    val barDrawing = frame.barDrawing
+    val spec = frame.spec
+    val handle = frame.handle
+    val poseHandle = frame.poseHandle
+    val dragIndex by frame.gesture.dragIndexState
+    val settleVelocity by frame.gesture.settleVelocityState
+    val dragging by frame.gesture.draggingState
+    val liveVelocity by frame.gesture.liveVelocityState
+    val v2LiftState = look.v2LiftState
+    val overflowTopPx = node.overflowTopPx
+    val envelopeDp = node.envelopeDp
+    val nodeHeightDp = node.nodeHeightDp
+    val selLift = poseHandle?.formation ?: handle?.formation ?: v2LiftState.value
+    val selTransit = poseHandle?.transitAppearance ?: 0f
+    val selHeldTravel = poseHandle?.heldTravel ?: 0f
+    val selFringeSpeed = (abs(if (dragging) liveVelocity else settleVelocity) /
+        with(density) { GlassSelectorFringeSpeed.toPx() }).coerceIn(0f, 1f)
+    val selTravel = if (poseHandle != null) selHeldTravel else max(selHeldTravel, selFringeSpeed)
+    val selStyle = glassSelectorMaterial(style, selLift, selTransit, selTravel,
+        heldLensTravel = selHeldTravel, formedTap = poseHandle?.tapFormed ?: false,
+        formedHold = poseHandle?.holdFormed ?: false, holdReleasing = poseHandle?.holdReleasing ?: false,
+        holdLook = poseHandle?.holdLook ?: selLift, holdRim = poseHandle?.holdRim ?: selLift)
+    val selBarScale = 1f + (style.heldScale - 1f) * selLift
+    // The held lens's ink zoom (GlassStyle.heldMagnification), as the content pass applies it: about the lens's
+    // own centre. Calm takes it per item instead, each tab about its own centre, so the ink a lens crosses
+    // stays where its tab is: on iOS 27 a lens resting between two tabs shows both icons grown in place
+    // (LOLL8185 26.445 s: Keypad's dots sit within 1.4 px of where they are with the lens centred on Keypad,
+    // 133 px away; about the lens centre they would be 18 px further out, as ours were). Same zoom, same
+    // result under a lens centred on its tab. Measured positions; the pivot is the only change.
+    val selInkZoom = if (spec?.response == GlassResponse.Calm && selStyle.profile == GlassProfile.Held) {
+        (selStyle.heldMagnification * selStyle.heldLens).coerceIn(0f, 0.6f)
+    } else 0f
+    val selGlassStyle = if (selInkZoom > 0f) selStyle.copy(heldMagnification = 0f) else selStyle
+    val selActiveIndex = if (dragIndex >= 0) dragIndex else selected
+    val selNodeLeftPx = handle?.nodeLeft() ?: poseHandle!!.nodeLeft()
+    val selNodeTopPx = poseHandle?.nodeTop() ?: -overflowTopPx
+    val selLensAccessoryFuse = glassLensAccessoryFuse(frame, accessoryFuse, selLift, selNodeLeftPx, selNodeTopPx)
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopStart)
+            .offset { IntOffset(selNodeLeftPx, selNodeTopPx) }
+            // `size` alone is COERCED to the parent's constraints, and the parent is
+            // the bar - so the node was silently measured at the bar's height while
+            // the body's uniforms were computed for the taller frame it asked for.
+            // With a 4 dp style overflow that was a 4 px registration error nothing
+            // caught; sized from the pose it became 26 px, and the held body was
+            // drawn half a bar too high with its own item's ordinary ink left showing
+            // underneath. Measure unbounded first, exactly as the non-pose selector
+            // below already does, then take the size that was asked for.
+            .wrapContentSize(Alignment.TopStart, unbounded = true)
+            .size(width = envelopeDp, height = nodeHeightDp)
+            .then(if (lensThrough != null && lensThroughLayer != null && accessoryLink != null) {
+                Modifier.drawBehind {
+                    recordLensThrough(lensThrough, lensThroughLayer, barState, barDrawing, accessoryLink,
+                        glassRegion?.root, darkenAccessory = style.lens.tintLift < 0f)
+                }
+            } else Modifier)
+            .liquidGlassCore(
+                state = state,
+                shape = selectorShape,
+                style = selGlassStyle,
+                light = style.light,
+                interaction = if (motionEnabled) {
+                    style.lensInteraction
+                } else {
+                    GlassInteraction.ReducedMotion
+                },
+                materialize = materialize,
+                pressSource = press,
+                refractContent = lensCarriesInk,
+                through = lensThrough ?: barState,
+                // The bar keeps its own outline. The node's declared envelope
+                // accommodates held growth and Calm's rounded moving taps.
+                fuse = selLensAccessoryFuse,
+                lensFormation = glassSelectorFormation(style, selLift, selTransit, selTravel),
+                body = handle?.body?.movedInto(selNodeLeftPx.toFloat(), overflowTopPx.toFloat()),
+                poseBody = poseHandle?.render,
+                endpointComposite = lensCarriesInk,
+                packedEndpoint = supportsGlassEndpointInputs && spec?.response == GlassResponse.Calm,
+                tintWithinThrough = if (spec?.response == GlassResponse.Calm) barDrawing else null,
+                shadowRing = glassLensShadowRing(style),
+                // The page-driven lift belongs to a lens a hold formed (#72): a tap's transit, which forms the
+                // selector part way, keeps the tone it had before the lift.
+                broadContentLift = if (style.lens.rawShare > 0.001f && style.lens.rawBlur >= 40.dp) {
+                    poseHandle?.holdLean ?: 1f
+                } else 0f,
+            ),
+    ) {
+        if (lensCarriesInk) {
+            GlassTabBarLensInk(frame, look, node, selNodeLeftPx, selNodeTopPx, selBarScale, selActiveIndex, selInkZoom,
+                glassTransitInkScale(style, selLift, selTransit))
+        }
+    }
+}
+
+/** The held lens's own neck to the accessory. */
+private fun glassLensAccessoryFuse(
+    frame: GlassTabBarFrame,
+    accessoryFuse: GlassFuse?,
+    selLift: Float,
+    selNodeLeftPx: Int,
+    selNodeTopPx: Int,
+): GlassFuse? {
+    val motionEnabled = frame.inputs.motionEnabled
+    val trailingAccessory = frame.inputs.trailingAccessory
+    val reachesAccessory = frame.inputs.reachesAccessory
+    val density = frame.layout.density
+    val rtl = frame.layout.rtl
+    val barWidthPx = frame.layout.barWidthPx
+    val barHeightPx = frame.layout.barHeightPx
+    val poseHandle = frame.poseHandle
+    // [GlassTabBarAccessory.lensFusion]: a held lens at the accessory's end takes the neck
+    // the bar gives up, in the lens node's own frame. When lensFusion is 0 on a linked accessory
+    // that stays fused to the bar (#235), pass a negative-smoothing reference fuse while the lens
+    // is raised so the material shader keeps its red/green rim copy off the fused waist without
+    // altering the lens outline or resting frames.
+    return if (trailingAccessory != null && motionEnabled && poseHandle != null &&
+        trailingAccessory.lensFusion > 0.dp) {
+        // A formed (held) lens only: the neck bridges just the last few px, so it shows only
+        // once the lens has reached the end; a tap's partial formation never draws it.
+        val f = ((selLift - 0.5f) / 0.5f).coerceIn(0f, 1f)
+        val taken = f * f * (3f - 2f * f)
+        if (taken <= 0.01f) null else with(density) {
+            val sizePx = trailingAccessory.size.toPx()
+            val gapPx = trailingAccessory.gap.toPx()
+            val left = (if (rtl) -gapPx - sizePx else barWidthPx + gapPx) - selNodeLeftPx
+            val top = (barHeightPx - sizePx) / 2f - selNodeTopPx
+            GlassFuse(
+                bounds = DpRect(left.toDp(), top.toDp(), (left + sizePx).toDp(), (top + sizePx).toDp()),
+                cornerRadius = (sizePx / 2f).toDp(),
+                smoothing = trailingAccessory.lensFusion * taken,
+                anchored = true,
+            ).apply { follow = trailingAccessory.link }
+        }
+    } else if (reachesAccessory && motionEnabled && poseHandle != null && accessoryFuse != null && selLift > 0.01f) {
+        with(density) {
+            val sizePx = trailingAccessory!!.size.toPx()
+            val gapPx = trailingAccessory.gap.toPx()
+            val left = (if (rtl) -gapPx - sizePx else barWidthPx + gapPx) - selNodeLeftPx
+            val top = (barHeightPx - sizePx) / 2f - selNodeTopPx
+            GlassFuse(
+                bounds = DpRect(left.toDp(), top.toDp(), (left + sizePx).toDp(), (top + sizePx).toDp()),
+                cornerRadius = (sizePx / 2f).toDp(),
+                smoothing = -(accessoryFuse.smoothing.coerceAtLeast(1.dp)),
+                anchored = true,
+            ).apply { follow = trailingAccessory.link }
+        }
+    } else null
+}
+
+/** The selected row, at the bar's own size and origin whatever the lens does. */
+@Composable
+@NonRestartableComposable
+private fun GlassTabBarLensInk(
+    frame: GlassTabBarFrame,
+    look: GlassTabBarLook,
+    node: GlassSelectorNodeSize,
+    selNodeLeftPx: Int,
+    selNodeTopPx: Int,
+    selBarScale: Float,
+    selActiveIndex: Int,
+    selInkZoom: Float,
+    emphasis: Float,
+) {
+    val itemCount = frame.inputs.itemCount
+    val style = frame.inputs.style
+    val item = frame.inputs.item
+    val barWidthPx = frame.layout.barWidthPx
+    val barHeightPx = frame.layout.barHeightPx
+    val geometry = frame.layout.geometry
+    val barDrawing = frame.barDrawing
+    val usePose = frame.usePose
+    val inkLiftState = look.inkLiftState
+    val itemShare = look.itemShare
+    val envelopePx = node.envelopePx
+    val nodeHeightPx = node.nodeHeightPx
+    // The selected variant of the same one layout, at the bar's own size and
+    // origin and at native resolution. It is the C1 ink of the endpoint
+    // compositor; nothing here is scaled by the body's deformation.
+    Box(
+        // Measured at the **bar's** size whatever the node's constraints are,
+        // and placed at the bar's origin: the selected row is one layout of
+        // the same items at the same coordinates as the ordinary row, and the
+        // node only decides how much of it the aperture can show.
+        modifier = Modifier
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(
+                    Constraints.fixed(
+                        barWidthPx.roundToInt(),
+                        barHeightPx.roundToInt(),
+                    ),
+                )
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    // The same rounded origin the node and the body use, and
+                    // at scale 1: native ink never borrows the material's
+                    // render scale.
+                    placeable.place(-selNodeLeftPx, -selNodeTopPx)
+                }
+            }
+            .graphicsLayer {
+                // This layer has the selector node's size, but both ink
+                // endpoints scale about the BAR centre. A default .5 pivot
+                // shifted the selected source by (scale-1)*(barCentre-nodeCentre).
+                transformOrigin = TransformOrigin(
+                    (barWidthPx / 2f - selNodeLeftPx) / envelopePx,
+                    (barHeightPx / 2f - selNodeTopPx) / nodeHeightPx,
+                )
+                scaleX = selBarScale
+                scaleY = selBarScale
+            }
+            // In the bar-sized child's own frame (the layout above measures
+            // everything after it at the bar's size), so the press pivots on
+            // the bar centre: passing the node origin moved the held ink about
+            // 17 px left and 10 up of the bar's own icons (video2, 1.8 s).
+            .glassMaterialForeground(barDrawing, share = itemShare)
+            .glassInkLift(inkLiftState.value),
+    ) {
+        ItemRow(
+            count = itemCount,
+            inset = style.contentPadding,
+            geometry = geometry,
+            selectedFor = { index -> !usePose || style.lensInkAll || index == selActiveIndex },
+            onClick = null,
+            item = item,
+            emphasisIndex = selActiveIndex,
+            emphasis = emphasis,
+            allScale = 1f / (1f - selInkZoom),
+        )
+    }
+}
+
+/** The capsule selector. */
+@Composable
+@NonRestartableComposable
+private fun BoxScope.GlassTabBarCapsuleSelector(frame: GlassTabBarFrame, look: GlassTabBarLook, barScale: Float) {
+    val state = frame.inputs.state
+    val itemCount = frame.inputs.itemCount
+    val style = frame.inputs.style
+    val motionEnabled = frame.inputs.motionEnabled
+    val item = frame.inputs.item
+    val selectorShape = frame.inputs.selectorShape
+    val lensCarriesInk = frame.inputs.lensCarriesInk
+    val barState = frame.inputs.barState
+    val density = frame.layout.density
+    val barWidthPx = frame.layout.barWidthPx
+    val barHeightPx = frame.layout.barHeightPx
+    val geometry = frame.layout.geometry
+    val activeIndex = frame.activeIndex
+    val press = frame.press
+    val barDrawing = frame.barDrawing
+    val usePose = frame.usePose
+    val poseHandle = frame.poseHandle
+    val transitAppearance = frame.transitAppearance
+    val settleVelocity by frame.gesture.settleVelocityState
+    val dragging by frame.gesture.draggingState
+    val liveVelocity by frame.gesture.liveVelocityState
+    val lift = look.lift
+    val itemShare = look.itemShare
+    val selectorWidth = look.selectorWidth
+    val selectorHeight = look.selectorHeight
+    val gel = look.gel
+    // The rim split follows how fast the lens moves (#73/#94): iOS's fringe energy rises 5-30x from a
+    // still lens to one at 400-1500 px/s (3x). heldTravel is filtered for the strain and stayed under
+    // 0.04 through IMG_6756's drag, so the lens's own speed, over 400 dp/s, drives it as well.
+    val fringeSpeed = (abs(if (dragging) liveVelocity else settleVelocity) /
+        with(density) { GlassSelectorFringeSpeed.toPx() }).coerceIn(0f, 1f)
+    val selectorStyle = glassSelectorMaterial(style, lift, transitAppearance, max(poseHandle?.heldTravel ?: 0f, fringeSpeed),
+        heldLensTravel = poseHandle?.heldTravel ?: 0f, formedTap = poseHandle?.tapFormed ?: false,
+        formedHold = poseHandle?.holdFormed ?: false, holdReleasing = poseHandle?.holdReleasing ?: false,
+        holdLook = poseHandle?.holdLook ?: lift, holdRim = poseHandle?.holdRim ?: lift)
+
+    // The selector. Positioned explicitly with unbounded constraints: it is taller than
+    // the bar while held, and both `size` (coerced to the parent) and `requiredSize`
+    // (centred within it) would place it wrongly.
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopStart)
+            .offset { IntOffset(look.selectorLeft().roundToInt(), look.selectorTop().roundToInt()) }
+            .wrapContentSize(Alignment.TopStart, unbounded = true),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = selectorWidth, height = selectorHeight)
+                .graphicsLayer {
+                    // Volume-preserving: what it gains along the travel it loses across.
+                    scaleX = 1f + gel
+                    scaleY = 1f - gel
+                }
+                .liquidGlass(
+                    state = state,
+                    shape = selectorShape,
+                    style = selectorStyle,
+                    light = style.light,
+                    interaction = if (motionEnabled) style.lensInteraction else GlassInteraction.ReducedMotion,
+                    pressSource = press,
+                    refractContent = lensCarriesInk,
+                    through = barState,
+                ),
+        ) {
+            if (lensCarriesInk) {
+                // The same row again, selected, laid out at the bar's size and pinned to
+                // the bar's origin so it does not move with the lens. The lens shows
+                // whatever part of it it happens to be over, refracted.
+                Box(
+                    modifier = Modifier.layout { measurable, constraints ->
+                        val placeable = measurable.measure(
+                            Constraints.fixed(barWidthPx.roundToInt(), barHeightPx.roundToInt()),
+                        )
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.place(-look.selectorLeft().roundToInt(), -look.selectorTop().roundToInt())
+                        }
+                    },
+                ) {
+                    // Grown with the bar, about the bar's centre, and the tab under the
+                    // lens grown again about its own centre, exactly as the copy on the
+                    // bar is, so the two copies stay on top of each other.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = barScale
+                                scaleY = barScale
+                            }
+                            .glassMaterialForeground(barDrawing, share = itemShare),
+                    ) {
+                        ItemRow(
+                            count = itemCount,
+                            inset = style.contentPadding,
+                            geometry = geometry,
+                            selectedFor = { index -> !usePose || style.lensInkAll || index == activeIndex },
+                            onClick = null,
+                            item = item,
+                            emphasisIndex = activeIndex,
+                            emphasis = glassTransitInkScale(style,lift,transitAppearance),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -67,8 +67,9 @@ import kotlin.math.roundToInt
  * @param background the colour behind the app wherever it draws nothing.
  * @param glass what [glassEffect] draws when it is given no [Glass].
  * @param containerSpacing [GlassEffectContainer]'s default merge distance.
- * @param renderScale the fraction of full resolution glass renders at, 0.25 to 1. 1 by default. With
- *   [LocalGlassAdaptiveQuality] on, the theme lowers it while frames are being missed.
+ * @param renderScale the fraction of full resolution glass renders at, 0.25 to 1. 1 by default. This is the most the
+ *   theme uses: on Android it lowers it by itself, down to 0.25, while frames are being missed, and raises it again
+ *   afterwards. [LocalGlassAdaptiveQuality] says when, and turns that off.
  * @param reduceTransparency Reduce Transparency, 0 to 1: raises the material's opacity. On the web it
  *   follows `prefers-reduced-transparency` by default; Android and the desktop have no such setting, so
  *   drive it from an in-app control there (see the accessibility guide).
@@ -185,7 +186,7 @@ internal val LocalGlassDefaults = staticCompositionLocalOf {
 /** One recording of the screen and the glass drawn over it. */
 @Stable
 internal class GlassRegion(val state: LiquidGlassState) {
-    /** The share of its render scale [LocalGlassAdaptiveQuality] holds this theme at; 1 when it is off. */
+    /** The share of its render scale [LocalGlassAdaptiveQuality] holds this theme at; 1 when nothing is missed or it is off. */
     var adaptiveFactor by mutableFloatStateOf(1f)
 
     var root: LayoutCoordinates? = null

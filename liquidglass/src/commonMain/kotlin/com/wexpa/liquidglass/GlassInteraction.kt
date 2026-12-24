@@ -371,6 +371,7 @@ class GlassPressSource internal constructor() {
         if (!isPressed) {
             pressCount++
             cancelled = false
+            GlassHeldPresses.down()
         }
         this.localPosition = localPosition
         this.pullOffset = pullOffset
@@ -382,6 +383,7 @@ class GlassPressSource internal constructor() {
      * lifted rather than sliding back to the middle of the panel.
      */
     fun release() {
+        if (isPressed) GlassHeldPresses.up()
         isPressed = false
         dragging = false
     }
@@ -490,6 +492,7 @@ internal fun rememberGlassPress(
             down = true
             pulling = true
             pressCount++
+            GlassHeldPresses.down()
             try {
                 while (true) {
                     val change = awaitPointerEvent().changes.firstOrNull { it.id == first.id } ?: break
@@ -508,6 +511,7 @@ internal fun rememberGlassPress(
             } finally {
                 down = false
                 pulling = false
+                GlassHeldPresses.up()
             }
         }
     }

@@ -41,7 +41,7 @@ LazyColumn(
 | Dark tint | `0.41 (1 - smoothstep(10 dp, 34 dp, d))` toward grey 124, the same for every hue | measured, 0.8 level rms against the measured profile (the gate was 5) |
 | Light tint | none | measured (1 to 3 levels, no consistent sign) |
 | Fade-in with scroll | 24 dp of scroll, from 0 at rest | authored |
-| Bottom edge | a mirror of the top | authored: the take's bottom edge sits under the glass toolbar |
+| Bottom edge | a mirror of the top, only when asked for | authored, and iOS draws nothing there where it could be measured (below) |
 
 Notes:
 
@@ -51,6 +51,12 @@ Notes:
 - While the modifier's intensity is zero (at rest, at the end of a list) it draws exactly as if it were absent.
 - `ground` is used by `GlassScrollEdgeStyle.Hard` only (a uniform band, the older composable's look). The measured
   effect does not fade toward the app's ground.
+- Prefer the default, `GlassScrollEdges.Top`. Under a floating bar iOS 27 leaves the bottom edge alone. **Measured** in
+  Settings (dark, 84 frames of a scrolling list under the floating search field): text keeps its full white 255 and its
+  sharpest step stays 199 to 221 levels a pixel in every band from 340 dp above the screen's end to the last row, on both
+  sides of the field. The same reading on that take's top bar gives white 33 to 46 and steps of 1 to 5. In the App Store
+  (light) the last 14 dp under the tab bar still hold black text at 0 with steps of 235. `Bottom` and `Both` remain for
+  apps that want the effect there; that look is ours, not iOS's.
 - A taller bar: iOS measures from the bar's own edge, which was not measured here. The `height` parameter scales the
   measured profile, so a taller bar can stretch it; that stretching is authored.
 

@@ -4,8 +4,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.GlassStyle
+import com.wexpa.liquidglass.LocalGlassAdaptiveQuality
 
 /**
  * Regular glass over flat saturated colour, the device fixture of the colour transfer (#201): see
@@ -19,6 +21,7 @@ class ColourTransferActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val dark = intent?.getBooleanExtra("dark", true) ?: true
         val glass = if (intent?.getBooleanExtra("cc", false) == true) Glass(GlassStyle.controlCenterTile()) else Glass.Regular
-        setContent { ColourTransferScene(dark = dark, glass = glass) }
+        // A fixture renders at full resolution whatever the frame rate (#250).
+        setContent { CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) { ColourTransferScene(dark = dark, glass = glass) } }
     }
 }

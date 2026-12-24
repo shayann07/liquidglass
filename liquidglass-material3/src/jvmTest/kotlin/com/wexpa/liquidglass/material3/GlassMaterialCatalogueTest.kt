@@ -258,7 +258,7 @@ class GlassMaterialCatalogueTest {
         }
     }
 
-    private fun shoot(name: String, content: @Composable () -> Unit) = runDesktopComposeUiTest(780, 1688, testTimeout = 8.minutes) { // railDark takes ~2 min on a fast desktop; CI runners are slower (26 Oct)
+    private fun shoot(name: String, content: @Composable () -> Unit) = runDesktopComposeUiTest(780, 1688, testTimeout = 15.minutes) { // railDark takes ~2 min on a fast desktop, 534 s on a loaded laptop (25 Dec)
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(2f)) {
                 Box(Modifier.size(390.dp, 844.dp).testTag("page")) { content() }

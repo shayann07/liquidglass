@@ -1,3 +1,10 @@
+## 24 December 2026 - #249 release builds crashed where a tab bar was shown (Claude)
+
+- `GlassTabBar`'s body (one lambda, 9478 code units, 276 registers) split into small functions over five holder classes; code moved, not
+  rewritten; `ItemCell` and everything below `ItemRow` untouched. Each function unpacks its holder into locals, so the lambdas Compose
+  remembers keep the captures they had, and the parts are non-restartable, so recomposition scopes are the same.
+- D8 fault: one register used as a float and a boolean. Reproduced on Android 9, 14 and 17, not only 14.
+- Evidence `review/atlas/tab-bar-verify-error-2026-12-24`; guard `GlassTabBarMethodSizeTest`.
 ## 22 December 2026 - #140 Liquid Glass for screens built from Views (Claude)
 
 - `LiquidGlassView` (final, a `FrameLayout`) + `View.glassBackground(glass, cornerRadiusDp)` in `androidMain` only; XML attributes in

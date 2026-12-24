@@ -1,9 +1,31 @@
 # Development status and visual guide
 
-Updated **22 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); `main` is 1.1.0-SNAPSHOT and unreleased, and the entries below dated after 20 October describe `main`, not a published version.
+Updated **24 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); `main` is 1.1.0-SNAPSHOT and unreleased, and the entries below dated after 20 October describe `main`, not a published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
+
+## Calm held lens and rim (24 December, #247)
+
+- The bar's far end no longer speckles while a held lens sits at the last tab (a mask that amplified rounding noise).
+- The resting dark bar's glow reaches 1.5 bevels inward (was 1); within a level of iOS from 5 px in.
+- The dark held lens's rim is a glint on its flat top and bottom and a faint neutral line round the ends: within 6 levels of iOS off the crown (was up to 43 over).
+- The colour fans at the lens's corners are red at two and blue at two, green outermost, as on iOS; none along the runs. Not matched: iOS's finest striation, and its blue tint over the search button's edge.
+- The Calm bars' straight edges ease into their round ends, within 0.3 px of iOS (was 1.7 px off), and the ends' bright poles fell to iOS's level.
+- Desktop GPU replay against the owner's recordings; no device capture ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-lens-rim-2026-12-22/README.md)).
+
+## The tab bar in release builds (24 December, #249)
+
+- Release builds of the 1.1.0 candidate crashed as soon as a `GlassTabBar` was composed: `VerifyError`, seen on a
+  Huawei JKM-LX1 (Android 9), a G-Tab C30 (Android 14) and a Pixel 7 (Android 17). Debug builds ran.
+- Cause: the bar's body was a single method of 9478 code units and 276 registers, and D8 (AGP 9.5.1, no R8) gave a
+  number and a boolean the same register in it. The body is now split into small functions, the largest 1711 units
+  and 47 registers; `GlassTabBarMethodSizeTest` keeps it so.
+- **Verified:** on the Pixel 7 (Android 17, the shader path) and the Huawei (Android 9, the stand-in) the release build crashes
+  on three screens before the split and runs on all three after it, taps and drags included; a desktop replay's 2212 frames in four styles are identical to `main`.
+- **Not verified yet:** the split release build on Android 14, where the crash was first seen.
+- **Not verified:** whether apps built from the published 1.0.0 are affected; other AGP versions; R8 builds.
+- [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-verify-error-2026-12-24/README.md).
 
 ## Screens built from Views (22 December, #140)
 
@@ -19,7 +41,11 @@ research remains available; this page identifies which later changes supersede i
 
 ## Main after 1.0 (24 October)
 
+- 22 December: Scroll edge, bottom (#207, #247): measured on a native Settings take, iOS 27 draws none under a floating search field (84 frames, text 255 and steps of 199-221 levels a pixel in every band to the last row; the same estimator reads 33-46 and 1-5 under the top bar). Dark, one app; the App Store in light shows sharp black text in its last 14 dp. No code change: `Bottom` stays authored. Not matched: that take's top bar is iOS's hard style (black 0 -> 10, card 28.7 -> 21, white -> about 65, flat over the bar's 101 dp, a one-pixel line at its end); `GlassScrollEdgeStyle.Hard` is still authored. Control Center tile content (#113) measured and documented; nothing is built for it.
+- 22 December: Slider and RangeSlider on the native slider's numbers (#205, #247): thumb 37 x 24 dp, track 6 dp, unfilled 0.10, measured on two Settings stills (dark, at rest); shadow fitted. Desktop software renders only. Not measured: the native slider held, dragged or in light; held timing needs a device and a recording.
+- 22 December: Switch, light scheme (#205, #247): Safari's measured track colours by default (on (51, 200, 89), off (197, 197, 199)) instead of the theme's. Web control, not a native capture.
 - 22 December: dark held lens over a light page (#192). Black type under it now reads 189-190 against iOS's 185-190 (`T192-dark`; was 121-123), patch 10th percentile 196-200 against 196-206. Desktop render; black ink on white and the regular dark bar only, no device capture.
+- 24 December: Adaptive resolution is on by default on Android 13+ (#250): the theme steps `renderScale` down to 0.25 while frames are late, at any frame rate, and back up afterwards; `LocalGlassAdaptiveQuality provides false` turns it off. Thresholds authored; unit tests of the rule on the JVM. Switched on by the owner's decision; its effect on a weak GPU has not been measured on a device yet. Pixel 7: a list of glass cards 79-80 % to 14-16 % late frames in two steps (0.5625), none on the tab bar ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/adaptive-default-2026-12-25/README.md)).
 - 22 December: Calm selector pass (#235-#239, #70). A tap's selector stays the pill until mid-trip and is a clear bubble of its bar's height in flight (two-tab tap, lens centre within 20 px of iOS at seven instants; bubble height 1.013 of the bar against iOS's 1.008-1.018); a hold takes a travelling tap over without a jump; the held lens is a capsule and presses against the bar's end; the bar and its search button read as one body under the lens; the pressed bar leans toward the finger (-5.7 / +9.1 px against iOS -5.6 / +9.2); the light neck opens as iOS's. Desktop GPU replay against the owner's recordings, one clip per behaviour; no device capture. Open: iOS's bubble and held lens sit 4.5-7.5 px low on one clip (not followed), and its content smear at the bubble's ends is stronger. [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/selector-2026-12-22/README.md).
 - 19 November (evening): Held lens and selector (#103, #92, #108). Releasing a held lens no longer jumps in one frame: three release curves fitted to iOS's `IMG_6756` holds (rim 64 per second, outline 46, fill and lean 23), the 35 ms freeze removed; on the 60 fps replay the crossing frame's colour change reads 0.54x / 0.12x of its neighbours at p50 / p90 (iOS 1.01x / 0.51x; 5.95x / 15.23x before) and its intensity change 0.99x / 0.91x (iOS 0.94x / 1.15x; 2.34x / 1.87x before), rim colour split 0.69 of iOS's (0.71 before). The unmasked rim still drops in one frame at the chroma threshold. The dark held lens has edge tone 92/255 (was 65) and a one-pixel-wider outline that keeps the lens's colour: peaks 98 to 103 against iOS 98 at 43.79 s, 92 to 95 against 92 at 35.5 s, colour split 0.87 per touch. The held lens's top edge is level and within 1 px of iOS across the crown (it sagged up to 6 px), and the navy band is 473 / 422 / 466 px against iOS 622 / 678 / 589 with colour split 1.03 of iOS's. Desktop replays of `IMG_6756` only: light, other recordings and a device not scored; the held lens does not follow the finger's vertical pull (raw rows 10 to 15 px low), which is open.
 - 19 November (evening): Outer contour (#202 follow-up): `outerContour` is a 2.5 px band, 1 : 0.5 : 0 over the first three pixel centres outside the outline, closed within 20 degrees of the lit poles; the light rim constants move to -0.30 (plus-darker) / 0.13. Targets are measured (worst row 1.1 levels on a Python mirror of the shader); the Control Center toggle renders its sides at 2 / 11 / 21 at layers 102 / 56 / 10 (measured 24 / 7 / 0; the 1.5 px band gave 55 / 36 / 6) and its poles at 102 / 56 / 10 (measured the same). The pole gate is authored. Lab-material rim (#97): the detail kernel keeps its 1 px reach at the rim and the wide tone is read at the refracted point except along the bottom rim (share fitted on the calibration stills); the light `title_pill_white_half` interior is 6.9 levels from its recording against a gate of 6, open. Rim lobe gate (#100): bit-identical, fewer instructions. Desktop renders; no Android device capture for these.
@@ -84,7 +110,7 @@ research remains available; this page identifies which later changes supersede i
   0 to 2 at 183-217 ms reads 4 levels further from iOS (#94). Internal spec, Skia and .NET mirrored (#70 open). [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tap-end-wall-2026-11-16/README.md).
 - 2 November: Calm's tap clock runs 1.2× for two-tab trips (internal): they arrive within 6 ms of iOS on docs/1 (was 39 ms
   late); JGEY2190 gains 33 ms and stays 65 ms late. The pill's level through the tap is no closer overall (#70 open). [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/two-tab-tap-2026-11-02/README.md).
-- 2 November: `LocalGlassAdaptiveQuality` (opt-in, Android): the theme lowers its render scale while frames are missed and
+- 2 November (superseded on 24 December: on by default, lower floor): `LocalGlassAdaptiveQuality` (opt-in, Android): the theme lowers its render scale while frames are missed and
   restores it after 3 s, stepping only while the glass is still (#118). Checked on a Pixel 7: no step on ordinary taps,
   forced misses step 1 → 0.5 and back, gestures survive. [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/adaptive-quality-2026-11-02/README.md).
 - 22 December: search mode (#112): `GlassTabBar(..., searchState, searchField)`. Two open layouts (keyboard up: field and close button; keyboard away: also the selected tab's circle) and one spring, **measured** on two 60 Hz iPhone takes. Compose only (ports and Material 3 do not have it). The host supplies `imePadding` and Android back (the sample's `PhoneActivity --ez search true` shows both). Desktop tests only; not yet checked on a device.
@@ -207,6 +233,12 @@ research remains available; this page identifies which later changes supersede i
   46 on `/#material3`; 6 to 4 and 36 to 33 on Atlas Studio. Pixel-identical on the desktop replay. Load time not re-measured (no quiet
   machine); the wide-input material variant is still a second program.
   [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-demo-one-program-2026-11-15/README.md).
+- 22 December: cold first visits of the 1.1.0 candidate against the deployed build, Chrome on an RTX 3050 laptop
+  (Direct3D 11), machine busy with other builds: ready in 36-66 s against 31-45 s, almost all of it shader linking. The
+  candidate's three large programs are about 10,000 characters longer and linked 1.1-1.9x slower in every paired load.
+  All loads rendered. Only the loader's text changed.
+  [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-22/README.md).
+
 ## Scoring tools (7 November, #101)
 
 - Light holds and drags now have a score (`tools/measure_light_hold.py`): against IMG_7049 the

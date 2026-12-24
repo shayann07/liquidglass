@@ -77,8 +77,8 @@ The glass `Scaffold` is the root: it records the screen once and every glass com
 | `FloatingActionButton`, `SmallFloatingActionButton`, `LargeFloatingActionButton`, `ExtendedFloatingActionButton` | prominent glass tinted with `containerColor` |
 | `Card` (both), `ElevatedCard`, `OutlinedCard` | frosted glass panels; a clickable card is interactive glass |
 | `AssistChip`, `FilterChip`, `InputChip`, `SuggestionChip` | glass capsules; a selected chip is prominent glass |
-| `Switch` | an iOS switch: a 63 x 28 dp track (in a dark scheme the measured iOS on green and off grey, otherwise the theme colours) and a 37 x 24 dp knob (measured) that turns into a clear glass lens 1.56 x 1.6 times larger while pressed |
-| `Slider` | iOS's thin continuous 4 dp track in the primary colour, running under the thumb's whole travel, and a 24 x 16 dp opaque white thumb that does not change while dragged (measured on Safari's slider) |
+| `Switch` | an iOS switch: a 63 x 28 dp track (iOS's on green and off grey: measured on the native switch in a dark scheme, on Safari's in a light one) and a 37 x 24 dp knob (measured) that turns into a clear glass lens 1.56 x 1.6 times larger while pressed |
+| `Slider` | iOS's continuous 6 dp track, filled in the primary colour, running under the thumb's whole travel, and a 37 x 24 dp opaque white thumb (both measured on iOS 27's native slider at rest) that does not change while dragged (Safari's slider; the native one was not recorded held) |
 | `SingleChoiceSegmentedButtonRow`, `SegmentedButton` | iOS's segmented control: a glass capsule with a lens selection |
 | `MultiChoiceSegmentedButtonRow`, `SegmentedButton(checked)` | a glass capsule; checked segments are prominent glass |
 | `PrimaryTabRow`, `SecondaryTabRow`, `TabRow`, `Tab` | the same segmented control |
@@ -136,5 +136,7 @@ on a panel they take the panel's frost, because glass on glass samples the page 
 Evidence: [review/atlas/material3-2026-10-18](https://github.com/shayann07/liquidglass/blob/main/review/atlas/material3-2026-10-18/README.md).
 
 Evidence for the measured controls and menu, with captions, sources and limits: the Switch and Slider
-([`review/atlas/switch-slider-2026-11-18`](https://github.com/shayann07/liquidglass/blob/main/review/atlas/switch-slider-2026-11-18/README.md)) and the menu panel
+([`review/atlas/switch-slider-2026-11-18`](https://github.com/shayann07/liquidglass/blob/main/review/atlas/switch-slider-2026-11-18/README.md), and the
+native slider and light colours in
+[`review/atlas/native-controls-2026-12-22`](https://github.com/shayann07/liquidglass/blob/main/review/atlas/native-controls-2026-12-22/README.md)) and the menu panel
 ([`review/atlas/menu-panel-2026-11-18`](https://github.com/shayann07/liquidglass/blob/main/review/atlas/menu-panel-2026-11-18/README.md)).

@@ -32,7 +32,9 @@ import kotlin.time.Duration.Companion.minutes
 class GlassThemeComponentsTest {
     private val out = File("build/reports/atlas/glass-effect").apply { mkdirs() }
 
-    @Test fun theTabBarDrawsWhereItIsLaidOutAndTakesItsOwnTaps() = runComposeUiTest(testTimeout = 4.minutes) {
+    // Harness limits, not scores: on a loaded 22-25 December machine this case took 230-236 s and the yielding-accessory
+    // case below 370-418 s, on main as on the branches measured, against the 4 minutes they had.
+    @Test fun theTabBarDrawsWhereItIsLaidOutAndTakesItsOwnTaps() = runComposeUiTest(testTimeout = 8.minutes) {
         var selected by mutableIntStateOf(0)
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
@@ -107,7 +109,7 @@ class GlassThemeComponentsTest {
      * and when the last tab's held lens reaches across it, the lens draws over the accessory and
      * refracts the accessory's own rendering rather than the bar's fused silhouette.
      */
-    @Test fun aLinkedYieldingAccessoryStaysVisibleAndRefractsThroughHeldLens() = runComposeUiTest(testTimeout = 4.minutes) {
+    @Test fun aLinkedYieldingAccessoryStaysVisibleAndRefractsThroughHeldLens() = runComposeUiTest(testTimeout = 8.minutes) {
         lateinit var linkRef: GlassAccessoryLink
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
