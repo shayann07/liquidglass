@@ -343,7 +343,8 @@ internal data class GlassPoseSpec(
     val releaseTrailingCarry: Float = 1f,
     /** How fast the trailing edge may pass its rest after the impact, in slots per second ([releaseTrailingInOmega] only);
      * it may go [RELEASE_TRAIL_CAP_RISE] faster per resting width it is still behind. A lens let go slowly is also
-     * damped more. So a throw lands as far past its rest however stretched it was, and a slow one hardly passes it. 0 (default) is off. See [Calm]. */
+     * damped more. So a throw lands as far past its rest however stretched it was, and a slow one hardly passes it.
+     * 0 (default) is off. See [Calm]. */
     val releaseTrailingCap: Float = 0f,
     /**
      * Opt-in, [releaseTrailingEdge] only: how far past the bar's end a still-formed released lens
@@ -643,8 +644,11 @@ internal data class GlassPoseSpec(
          * 199-207 px, where ours went to 280-288. The .15 came from two five-tab clips read as about 1.73 slots between
          * tabs, a width a lens of iOS's one size already has on five tabs. */
         val Calm = CalmWallLanding.copy(maxAccommodationSlots = 0f, heldTravelStrain = .6f, heldTravelStrainOmega = 10f,
-            heldReferenceSpeed = 8f, heldShapeReferenceSpeed = 2f, heldShapeSpeedPower = 4f, heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
-            endTravelCapRatio = .40f, heldEndWallReach = .20f, heldBreathGain = .12f, releaseTrailingCap = 2.2f, releaseTrailingCarry = .4f, heldRimFringe = .4f, formFromMovement = 1f, formRiseOmega = 75f,
+            heldReferenceSpeed = 8f, heldShapeReferenceSpeed = 2f, heldShapeSpeedPower = 4f,
+            heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
+            endTravelCapRatio = .40f, heldEndWallReach = .20f,
+            heldBreathGain = .12f, releaseTrailingCap = 2.2f, releaseTrailingCarry = .4f, heldRimFringe = .4f,
+            formFromMovement = 1f, formRiseOmega = 75f,
             pressFormation = 0f, holdThresholdSeconds = .110f, heldFormRiseOmega = 40f, heldGrowthOmega = 120f,
             tapAreaGain = .60f, tapAppearanceArea = .53f, tapAppearanceFallOmega = 33f, tapDistanceLaw = true,
             releaseStillHoldSeconds = 0f, releaseStillFadeOmega = 36f, releaseMovingFadeOmega = 12f, tapLongTripRate = 1.2f, tapFarTripRate = 1.1f, tapClockSlotDp = 262f / 3f, tapEndWallReach = .068f, tapEndWallKnee = .015f, tapEndWallBulge = .20f, tapSpineFallOmega = 15f, tapRecoilGain = 1.9f, tapKeepsFormedLens = true, barPressDelaySeconds = .075f, barPressStiffness = 1700f, heldInkLift = 22f / 255f, selectionHaptics = true, hoverScale = 1.06f)
@@ -2077,7 +2081,8 @@ internal class GlassPoseController(
                     val behind = (-endpointDirection * (releaseTrail.value - releaseTrail.target)).coerceAtLeast(0f) /
                         max(reference.width, 1f)
                     val capped = spec.releaseTrailingCap > 0f
-                    val zeta = if (!capped) spec.releaseTrailingInZeta else RELEASE_TRAIL_SLOW_ZETA + (spec.releaseTrailingInZeta - RELEASE_TRAIL_SLOW_ZETA) *
+                    val zeta = if (!capped) spec.releaseTrailingInZeta else RELEASE_TRAIL_SLOW_ZETA +
+                        (spec.releaseTrailingInZeta - RELEASE_TRAIL_SLOW_ZETA) *
                         smoothstep(RELEASE_TRAIL_SLOW_SLOTS, RELEASE_TRAIL_FAST_SLOTS, releaseLiftSlots)
                     releaseTrail.step(dt, spec.releaseTrailingInOmega * (1f + spec.releaseTrailingStiffening * behind), zeta)
                     if (capped && releaseTrailImpact) {
@@ -3027,7 +3032,8 @@ internal class GlassPoseController(
         const val HOLD_FRINGE_SETTLED = .38f
         /** The held lens's breath (#238, 25 December). Measured on the lens's height in two recordings (LOLL8185 21.3-32.5 s,
          * IMG_6756 41.8-53.0 s): it follows a squeeze v^1.5 / (v^1.5 + v0^1.5) of the lens's speed v on a spring of
-         * 11.1-11.7 rad/s, damping ratio .17-.29, within 1.9 px rms; v0 3.6 slots per second. The top of the damping range: no second swing shows in either recording.
+         * 11.1-11.7 rad/s, damping ratio .17-.29, within 1.9 px rms; v0 3.6 slots per second. The top of the damping range: no
+         * second swing shows in either recording.
          * Not covered: iOS's lens also swings as it leaves the bar's end, from a squeeze the wall leaves in it (207-210 px at 1.8
          * slots per second there, 216 at the same speed towards the wall). [GlassPoseSpec.heldBreathGain] is authored. */
         const val HELD_BREATH_SPEED = 3.6f
