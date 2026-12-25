@@ -9,12 +9,12 @@ names and parameters. An app that uses Material 3 changes its imports and gets i
 shapes and motion in its own colour scheme.
 
 <p align="center">
-  <img src="assets/material3-light.png" width="300" alt="A Material 3 music app in glass, light scheme: top bar, segmented control, buttons, chips, a frosted mini player with a switch and a slider, and the tab bar with a search button, over album art">
-  <img src="assets/material3-dark.png" width="300" alt="The same app in the dark scheme">
+  <img src="assets/material3-planets-light.webp" width="300" alt="The planets app in glass, light theme: the list of moons with filter chips, an open settings menu with two switches, and the tab bar">
+  <img src="assets/material3-planets-dark.webp" width="300" alt="The planets app in glass, dark theme: Jupiter under a card, a round heart button and the tab bar with its search button">
 </p>
-<p align="center"><sub>Rendered by the library (desktop Skia, 390 × 844 dp at density 3, scaled down), scrolled so the album art passes under the glass, from Material's default light and dark schemes; only the imports differ from a Material 3 app. These renders predate the native slider sizes and light switch colours of 22 December (<a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/native-controls-2026-12-22/README.md">current look</a>). The same screen runs on Android and in the browser. <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/material3-polish-2026-10-20/README.md">Evidence and limits</a>; <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/showcase-2026-10-19/README.md">earlier renders and Pixel 7 captures</a>.</sub></p>
+<p align="center"><sub>The demo app, built only from these components. Our renders: desktop Skia on Direct3D, 390 × 844 dp at density 2, with the components' defaults except the tint of filled buttons and selected chips in the light theme, which is stronger for contrast. The same app runs on Android and in the browser. <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/planets-2026-12-26/README.md">Phone pictures, contrast and limits</a>.</sub></p>
 
-[Try it in your browser](demo.md#material-3). The change is the imports:
+[Try it in your browser](demo.md). The change is the imports:
 
 ```kotlin
 // before

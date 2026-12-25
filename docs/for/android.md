@@ -9,9 +9,9 @@ whose selection becomes a lens you can drag and throw, and a glass version of ev
 component. The same code runs on desktop and on the web through Compose Multiplatform. The material
 and the motion are fitted to iOS screen recordings and scored against them.
 
-![A Material 3 app in glass, dark scheme: top bar, buttons, chips, a frosted mini player and the floating tab bar](../assets/material3-dark.png)
+![The planets app in glass, dark theme: Jupiter under a card, a round heart button and the tab bar with its search button](../assets/material3-planets-dark.webp)
 
-*Our render: the Material 3 showcase, desktop Skia, the same shader as Android's AGSL path.*
+*Our render: the demo app, desktop Skia, the same shader as Android's AGSL path.*
 
 ```kotlin
 // build.gradle.kts

@@ -9,6 +9,10 @@
   text follows the theme, so labels disappear. Blocks 2.0.0; fixed on its own branch after this one.
 - Not checked: a press timed into a resolution step.
 - Next: merge on green, then the contrast fault, the web `Switch` freeze (#78) and the remaining #247 rows, each on its own branch.
+## Planets demo apps (26 December, `p4/planets`, committed locally, not pushed)
+
+- Done: every screen on desktop captures, on a Pixel 7 (rotation, back, keyboard, app killed) and on a Huawei with Android 9, both themes.
+  Next: the web build in a browser. Look: `review/atlas/planets-2026-12-26/README.md`; pictures: `:desktop:planetsCapture`.
 
 ## 25 December: glass without shaders (`p4/standin`, committed locally, not pushed)
 

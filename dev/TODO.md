@@ -11,6 +11,24 @@
 - [ ] Ports: regenerate the shader copies and mirror the motion (slow release, crown, hold fringe) in the web, React Native and .NET selectors.
 - [ ] iOS's resting pill blurs the page under it more than ours; iOS's light bars mirror text at the bottom edge too (IMG_7048 75 s), ours do not.
 - [ ] iOS's hold fringe also colours the lens's far cap; ours has the same amount of colour, but only along the top and bottom rims.
+## Found by the planets app (26 December, `p4/planets`; library, not fixed there)
+
+- [ ] Right to left, every free glass is drawn shifted by the window's width less its own: the overlay's `Box` (`GlassOverlay`, GlassRegion.kt)
+      aligns to the start, then adds the absolute position. The heart leaves the screen; the tab bar's search icon stands away from its circle.
+- [ ] Direct3D rejects a glass program, `error: division by zero` in `wideAt` (GlassShaderSource.kt): the tab bar's selector when it moves in the
+      light appearance, 2 failures a move. Its content was empty and Skia wrote `half4(0)`, so the branch divides by a constant 0. Buttons, chips
+      and cards do not fail, nor does the dark bar.
+- [ ] Glass in the overlay (sheet, search panel) shows the page without the scrim laid over it: white text on the dark sheet measures 3.4:1 over a
+      bright planet, 1.9:1 on the search panel, at the defaults. The app dims its page instead.
+- [ ] `GlassMaterialDefaults.prominent` in the light appearance: white text 3.2:1 over a pale page with an accent that gives 7:1 when opaque.
+- [ ] Glass lies in the order it was composed: a sheet composed in the same frame as a pager's page lies under that page's cards.
+- [ ] After a theme change the glass keeps the old appearance for one frame; glass new to a screen appears one frame late.
+- [ ] At a font scale of 2 the tab bar cuts "Planets"; the segmented control is 40 dp high, below 48.
+- [ ] Glass inside a sheet: the segmented control's rim bends the sharp page, not the sheet's frosted picture, so a hard blue or brown streak runs
+      along it over Neptune and Jupiter in the light appearance.
+- [ ] Pixel 7, tab change over a page: 61 ms median, 89 at the 90th percentile, 34 of 134 frames missed at the first change after a start;
+      18 / 35 ms and about 2 % at later ones; 9 / 11 ms with the stand-in instead of glass. The page behind is not the cost (18 / 32 without it).
+      Likely full render scale before the adaptive quality lowers it; not proven.
 
 ## #247 light-appearance rows (25 December, `p3/light247`)
 

@@ -12,44 +12,55 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.wexpa.liquidglass.sample.LocalPlanetPictures
 import com.wexpa.liquidglass.sample.MaterialShowcase
+import com.wexpa.liquidglass.sample.Planet
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * The shared Material 3 showcase (the screen the Android sample, the desktop app and the web demo run),
- * rendered at a phone's size for the README and the docs: 390 x 844 dp at density 3.
+ * The planets app (the screen the Android sample, the desktop app and the web demo run), rendered at a
+ * phone's size for the README and the docs: 390 x 844 dp at density 3.
  *
- * The limit is the harness's, not a score: the CPU rasteriser pays for the whole material program on
- * every glass pixel. Measured alone on a quiet machine on 22 Dec 2026, `light` took 297 s on main
- * before the 1.1.0 material (9effb52b) and 367 s with it, so the 6 minute limit it had no longer holds it.
+ * The limit is the harness's, not a score, and no check depends on it: the CPU rasteriser pays for the whole
+ * material program on every glass pixel. Measured on 26 Dec 2026, `light` took 566 s and `dark` 446 s on a
+ * developer's machine; hosted runners vary about 2x in speed, so 12 minutes was too close.
  */
 @OptIn(ExperimentalTestApi::class)
 class MaterialShowcaseRenderTest {
     private val out = File("build/reports/atlas/showcase").apply { mkdirs() }
 
     private fun shoot(
-        name: String, dark: Boolean, scroll: androidx.compose.ui.unit.Dp = 0.dp,
+        name: String, dark: Boolean, scroll: Dp = 0.dp, planet: Planet = Planet.Jupiter,
         width: Int = 390, height: Int = 844, density: Float = 3f,
-    ) = runDesktopComposeUiTest((width * density).toInt(), (height * density).toInt(), testTimeout = 12.minutes) {
+    ) = runDesktopComposeUiTest((width * density).toInt(), (height * density).toInt(), testTimeout = 20.minutes) {
+        val pictures = resourcePlanetPictures()
+        // The first frame needs the picture in memory: a load that ends during the render draws the page twice.
+        kotlinx.coroutines.runBlocking {
+            pictures.load(planet.picture(dark))
+            Planet.entries.forEach { pictures.load(it.smallPicture(dark)) }
+        }
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(density)) {
-                Box(Modifier.size(width.dp, height.dp).testTag("app")) { MaterialShowcase(onSwitchScreen = {}, startDark = dark, startScroll = scroll) }
+            CompositionLocalProvider(LocalDensity provides Density(density), LocalPlanetPictures provides pictures) {
+                Box(Modifier.size(width.dp, height.dp).testTag("app")) {
+                    MaterialShowcase(onSwitchScreen = {}, startDark = dark, startScroll = scroll, startPlanet = planet)
+                }
             }
         }
         waitForIdle()
         ImageIO.write(onNodeWithTag("app").captureToImage().toAwtImage(), "png", File(out, "$name.png"))
     }
 
-    @Test fun light() = shoot("showcase-light", dark = false)
+    @Test fun light() = shoot("showcase-light", dark = false, planet = Planet.Uranus)
     @Test fun dark() = shoot("showcase-dark", dark = true)
-    /** Scrolled so the hero art passes under the top bar, segmented control and buttons. */
+    /** The list of moons, scrolled so its rows pass under the tab bar. */
     @Test fun scrolled() = shoot("showcase-scrolled-light", dark = false, scroll = 170.dp)
     @Test fun scrolledDark() = shoot("showcase-scrolled-dark", dark = true, scroll = 170.dp)
     /** A desktop browser window, as the web demo is usually seen: 1280 x 800 dp at density 1. */
-    @Test fun wide() = shoot("showcase-wide-light", dark = false, width = 1280, height = 800, density = 1f)
+    @Test fun wide() = shoot("showcase-wide-light", dark = false, planet = Planet.Uranus, width = 1280, height = 800, density = 1f)
     @Test fun wideDark() = shoot("showcase-wide-dark", dark = true, width = 1280, height = 800, density = 1f)
 }

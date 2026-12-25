@@ -15,6 +15,21 @@
 - Why not animate over it or step less often: the settings also change for dark mode and accessibility, which an app cannot delay.
 - `review/atlas/theme-step-keeps-glass-2026-12-25/`. A baseline profile was measured again (first frame of a tap 20.9 against 19.3 ms) and left out.
 - Review of #256: the lens's rim light and hue were measured from the node's centre, which in the ports is the bar's; now from the lens's.
+## 25-26 December 2026 - the demo apps open on planets (Claude, `p4/planets`)
+
+- The album showcase is replaced by the planets app on Android, desktop and web. The two planets of a swipe are drawn whole behind the pager and
+  travel by just enough that neither overlaps nor is cut (`planetTravel`); on a wide window the text stands left, the planet right.
+- Glass lies in the order it was composed, and a pager composes its glass during layout: a sheet opened together with its page lay under
+  that page's card. The app composes sheet and search a frame later (`PlanetsApp`, `under`).
+- Contrast is measured on GPU captures with the real ink (`:desktop:planetsCapture`, set `contrast`): it asked for a veil behind the pale
+  theme's tab bar, darker accents and more accent in the pale theme's filled buttons. A deeper scrim did not help the dark sheet: glass in the
+  overlay does not see it, so the app darkens its page under the sheet's outline and under the search. Worst text now 4.57:1 of 1704.
+- Phones found what captures did not: a sheet half raised in landscape, rows washed out above the bar, a tooltip on the status bar, a title
+  half covered in search. The arrow keys did nothing before a click (focus asked for before the pager was composed); a test found that.
+- Tab change on a Pixel 7: the planet is not the cost, the glass is. Figures in `review/atlas/planets-2026-12-26`.
+- Behaviour tests use `LiquidGlassDiagnostics.standIn`: 19 tests in 24 s; with the real glass on the CPU some ran past six minutes.
+- Library faults found, not fixed here: see TODO, "Found by the planets app".
+
 ## 25 December 2026 - the stand-in without shaders (Claude, p4/standin)
 
 - `fallbackSurface` defaulted to near-black for every style, so light tints faded into it. Unspecified now means derived
