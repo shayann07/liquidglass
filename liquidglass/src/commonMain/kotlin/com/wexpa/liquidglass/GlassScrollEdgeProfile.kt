@@ -19,8 +19,9 @@ import androidx.compose.ui.graphics.Color
  * - Blur masks (fitted, to those widths): two blurred copies of the content, sigma 3.33 dp (A) and 1 dp (B), laid
  *   over the sharp content with the masks below, give the measured edge widths at 22, 25, 28, 32 and 35 dp. A is
  *   at full strength to 5 dp, B to 28 dp.
- * - Intensity ramp, 24 dp of scroll (authored) and the bottom edge, a mirror of the top (authored): neither was
- *   measurable (the take's bottom edge is under the glass toolbar; at rest the page header hides the effect).
+ * - Intensity ramp, 24 dp of scroll (authored): not measurable, at rest the page header hides the effect.
+ * - The bottom edge, a mirror of the top (authored). iOS 27 draws none under a floating search field (measured in
+ *   Settings, dark); no take shows it anywhere else.
  */
 internal object GlassScrollEdgeProfile {
     /** Measured: the dark tint's strength at the edge. */

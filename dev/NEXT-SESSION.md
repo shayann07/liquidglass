@@ -1,4 +1,13 @@
-## RESUME HERE (25 December): the last batch before v2, PR #253
+## RESUME HERE (25 December): 2.0.0 prepared on `release/2.0.0-prep`
+
+- Version, changelog, migration page and release text are 2.0.0; the changelog still says "(unreleased)": put the date in with the tag.
+- Open, needs the owner: the yes to tag; the Android 14 tablet for #249 and #250; #63, #64, #67, #74 (devices and accounts this machine
+  does not have); #203 (Calm on the measured material).
+- Open, engineering: the unticked rows in TODO.md and #247; the first press of the Material 3 `Switch` on the web still freezes 8-13 s (#78).
+- Not checked: a release build on a phone with AGP 9.5.3; the web demo in Firefox and Safari.
+- CI: the library's tests run in four parts, the desktop app's in their own job; `build` is the required check that waits for them all.
+
+## 25 December: the last batch before v2, PR #253
 
 - In it, and looked at on a Pixel 7: the tab bar crash (#249), adaptive resolution (#250), the resting program (#100), the first tap (#71),
   search mode (#112), Calm taps and light Calm (#247), glass that is not placed, a held switch in glass, a hidden `LiquidGlassView` child.

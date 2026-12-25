@@ -28,8 +28,7 @@
 
 ## #247 components rows (24 December, `p3/comp247`)
 
-- [ ] Core, `GlassScrollEdgeProfile.kt` KDoc: it says the bottom edge, "a mirror of the top (authored)", was not measurable. It now
-      is: iOS 27 draws no bottom effect under a floating search field (native Settings take, dark). Reword; no constant changes.
+- [x] Core, `GlassScrollEdgeProfile.kt` KDoc: says what iOS 27 does at the bottom edge.
 - [ ] Core, `GlassScrollEdgeStyle.Hard` (0.90 / 0.18 toward the ground, authored) has a reference: the top bar of the same Settings take,
       dark. The bar is 302 px (101 dp) tall and flat over its whole height: black 0 -> 10, card 28.7 -> 21, green (47, 210, 88) ->
       about (22, 64, 34), white 255 -> about 65, the content blurred, and one brighter pixel row (44) at its lower edge.

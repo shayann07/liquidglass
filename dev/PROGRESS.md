@@ -1,3 +1,10 @@
+## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
+
+- The build job reached 180 min with every library test passed, so the suite is split by a hash of the class name (`-Pliquidglass.shard`).
+- `AtlasDesktopTest` ran out of 20 min on a slow runner. Suspected our own slowdown; timed the old and the new code on one PC, and it is not.
+- The plugin's TestKit builds failed once with the reason hidden; the log now prints it, so a failed download is retried.
+- #78: glass without a selector body has its own smaller program on Skiko and the web, `review/atlas/web-cold-load-2026-12-25`.
+
 ## 25 December 2026 - glass left behind by its layout, and a glass list's GPU cost (Claude)
 
 - The overlay drew glass whose element was composed but no longer placed. `GlassPlacement.kt` tracks it; entries, portals and container
