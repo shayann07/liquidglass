@@ -9,14 +9,15 @@ by itself, so an app showed this without doing anything.
 
 ![Five frames in a row before the fix, and five after](blink.png)
 
-Screen recordings of the sample's Material showcase on a Pixel 7, without the status bar. Top: five consecutive recorded frames of the
-2.0.0 candidate; the second has no glass, the third and fourth have the bars out of place. Bottom: five consecutive frames of the fixed
-build. The two rows are not the same moment or tab.
+Screen recordings (`screenrecord`) of the sample's Material showcase, release builds on a Pixel 7 with Android 17, drawn by the Android runtime
+shaders; without the status bar. Top: five consecutive recorded frames of the 2.0.0 candidate (main at 448acca0); the second has no glass, the third and fourth have the bars out of place. Bottom: five consecutive frames of the fixed
+build (the change of 38054256, before a last edit that only spares a recomposition). The two rows are not the same moment or tab.
 
 | Ten seconds, six tab taps | Runs | Recorded frames | Frames without glass |
 | :-- | :-- | :-- | :-- |
 | 2.0.0 candidate, before the fix | 1 shown here | 189 | 3 |
 | Fixed | 3 | 356, 332, 350 | 0, 0, 0 |
+| Fixed, as committed in 38054256 | 2 | 318, 351 | 0, 0 |
 
 A frame counts as without glass when the Play button's colour is missing from its place. The build of 18 November, before adaptive
 resolution, had none in two runs (157 and 171 frames).

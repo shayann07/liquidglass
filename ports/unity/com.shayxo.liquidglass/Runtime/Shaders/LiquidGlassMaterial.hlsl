@@ -1710,7 +1710,7 @@ float4 glassMain(float2 coord) {
         // inside its bar after a tap shows no coloured line on iOS (docs/1 0.95-1.05 s and 1.90-2.00 s), where this ramp
         // drew a yellow-green ring all round it once the tap had formed the lens. A lens with no footprint keeps the ramp.
         float rimClear = 1.0;
-        if (rimBand > 0.0 && uTintMaskX.w > 0.5) {
+        if (depth < 5.0 && uTintMaskX.w > 0.5) { // as deep as rimBand and rimLine reach
             float2 rimPoint = float2(dot(uTintMaskX.xy, local) + uTintMaskX.z, dot(uTintMaskY.xy, local) + uTintMaskY.z);
             rimClear = 1.0 - clamp(float(sampleField(rimPoint).a), 0.0, 1.0);
         }
@@ -1721,7 +1721,14 @@ float4 glassMain(float2 coord) {
         float darkRim = calmRim * (1.0 - step(0.5, uHeldEdgeTone));
         // On the dark lens the hue also falls with depth, green or yellow at the outline and red 3-4 px in: about 0.065 of a
         // turn a px (IMG_6756 35.45-35.9 s, top and bottom at three places, four frames). It was one yellow all through (#238).
-        float hue = frac(0.17 + 0.25 * p.x / max(halfSize.x, 1.0) - 0.065 * darkRim * clamp(depth - 1.5, 0.0, 3.0));
+        // Along the lens, from its own centre and in its own float widths: the node is the room the lens moves in, and its
+        // size differs with the bar and the port (Compose's follows the lens, the ports' is the whole bar). 0.431 is the
+        // scored lens's float width in its node, 180 of 417 px (IMG_6756's bar), which the two gains below were fitted in.
+        float lensX = p.x / max(halfSize.x, 1.0);
+        if (uBodyKind > 1.5) {
+            lensX = 0.431 * (p.x - uPoseC.x) / max(uPoseA.x * (uPoseD.x + uPoseD.y * uPoseD.z), 1.0);
+        }
+        float hue = frac(0.17 + 0.25 * lensX - 0.065 * darkRim * clamp(depth - 1.5, 0.0, 3.0));
         float3 spectrum = float3(clamp(abs(hue * 6.0 - 3.0) - 1.0, 0.0, 1.0),
                                clamp(2.0 - abs(hue * 6.0 - 2.0), 0.0, 1.0),
                                clamp(2.0 - abs(hue * 6.0 - 4.0), 0.0, 1.0));
@@ -1738,7 +1745,7 @@ float4 glassMain(float2 coord) {
         // times the other diagonal's in five holds at two places (IMG_6756 35.5-43.79 s, rim92.py), so it is the light's
         // direction and not the phone's tilt. Ours was even all round. By position and not by the normal alone: iOS's is at
         // its brightest float way out along the straight run, where the normal is still upright.
-        float rimDiagonal = clamp(-2.0 * p.x / max(halfSize.x, 1.0) * n.y, 0.0, 1.0);
+        float rimDiagonal = clamp(-2.0 * lensX * n.y, 0.0, 1.0);
         float rimLine = 1.0 - smoothstep(3.0, 5.0, depth); // rimBand without its ramp: the line's crest is the outermost pixel
         col *= float(1.0 + 0.45 * rimDiagonal * darkRim * rimLine * rimClear * heldAmt * mat);
     }

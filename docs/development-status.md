@@ -358,6 +358,10 @@ composition but not placement. It now follows both, for `glassEffect`, container
   unchanged. Open: on `#material3` the first press of the switch still freezes the page, for 8-13 s (14-25 s before), another early press can for 5-7 s
   (7-9 before), and the selector still links the full program. Not measured: an idle machine, installed Chrome, Firefox, Safari, a phone.
   [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-25/README.md).
+- 25 December, later: the first press of the switch on `#material3` freezes the page for 0.6 s, was 17.2 s in the same session, and the second no longer does (was
+  6.4 s); medians of six cold loads each, same laptop and browser, busy. A clear lens has a small program of its own on desktop and web, and the card behind it
+  reuses its program. The held switch differs on 2 pixels by one level. Atlas Studio loads the small program at the start, 0.4-0.9 s more. Open: the first
+  press of the segmented row still links one large program (6-7 s). [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-switch-first-press-2026-12-25/README.md).
 
 ## Scoring tools (7 November, #101)
 

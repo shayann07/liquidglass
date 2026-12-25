@@ -24,18 +24,41 @@ internal fun glassShaderWithWideInput(source: String): String {
         .replace(packedSample, "half4 s = wideContent.eval(q);")
 }
 
-/** Caller owns the result; [input] remains borrowed. No readback or second blur is introduced. */
+/**
+ * Caller owns the result; [input] remains borrowed. No readback or second blur is introduced.
+ *
+ * [blurred]: Skia keeps a wide blur at reduced size and scales it up while the material samples it. Where a panel is drawn
+ * again into a small layer, as a card is behind the lens of a switch on it, that image ends within half a texel of the
+ * layer's edge, and Skia then links the whole material a second time with a soft edge around the sample (#78: 10 s in the
+ * first press). An identity transform with linear sampling asks for one more pixel of blur, as the strip's own transform does.
+ */
 internal fun glassWideInputFilter(
     builder: RuntimeShaderBuilder,
     strip: Float,
     scale: Float,
     input: ImageFilter?,
+    blurred: Boolean = false,
+): ImageFilter {
+    if (blurred) {
+        return ImageFilter.makeMatrixTransform(Matrix33.IDENTITY, SamplingMode.LINEAR, input).closing { margined ->
+            glassWideInputFilter(builder, strip, scale, input, margined)
+        }
+    }
+    return glassWideInputFilter(builder, strip, scale, input, input)
+}
+
+private fun glassWideInputFilter(
+    builder: RuntimeShaderBuilder,
+    strip: Float,
+    scale: Float,
+    input: ImageFilter?,
+    content: ImageFilter?,
 ): ImageFilter {
     // Inverse mapping of the old lookup: sample(q * scale + (0, strip)). Declaring
     // both transforms here lets Skia map destination clips back to the storage rectangle.
     return ImageFilter.makeOffset(0f, -strip, input, null).closing { shifted ->
         ImageFilter.makeMatrixTransform(Matrix33.makeScale(1f / scale), SamplingMode.LINEAR, shifted).closing { wide ->
-            ImageFilter.makeRuntimeShader(builder, arrayOf("content", "wideContent"), arrayOf(input, wide))
+            ImageFilter.makeRuntimeShader(builder, arrayOf("content", "wideContent"), arrayOf(content, wide))
         }
     }
 }

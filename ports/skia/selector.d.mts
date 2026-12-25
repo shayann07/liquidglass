@@ -34,6 +34,8 @@ export interface CalmSelectorState {
   holdFormed: boolean;
   /** Compose's holdReleasing (#103): a formed hold is releasing back to rest. Pass as `holdReleasing`. */
   holdReleasing: boolean;
+  /** Compose's flickLanding (#111): a formed hold was let go while it travelled and is still landing. Pass as `flickLanding`. */
+  flickLanding: boolean;
   /** Compose's holdLook (#103): the formation a held lens's fill follows, draining slower after release. Pass as `holdLook`. */
   holdLook: number;
   /** Compose's holdRim (#103): the released hold's rim-dispersion scale (64/s fall). Pass as `holdRim`. */
@@ -54,7 +56,7 @@ export class CalmSelectorController {
   motionEnabled: boolean;
   readonly mode: 'rest' | 'tap' | 'pending' | 'held' | 'released';
   readonly formation: number; readonly transitAppearance: number; readonly heldTravel: number; readonly tapFormed: boolean;
-  readonly holdFormed: boolean; readonly holdReleasing: boolean; readonly holdLook: number; readonly holdRim: number; readonly holdLean: number;
+  readonly holdFormed: boolean; readonly holdReleasing: boolean; readonly flickLanding: boolean; readonly holdLook: number; readonly holdRim: number; readonly holdLean: number;
   readonly isHeld: boolean; readonly isIdle: boolean; readonly centreX: number; readonly centreY: number;
   attach(bar: CalmSelectorBar, itemBounds?: ArrayLike<number> | null, itemCentres?: ArrayLike<number> | null, inkHalfHeight?: number): void;
   snapToRest(index: number): void;

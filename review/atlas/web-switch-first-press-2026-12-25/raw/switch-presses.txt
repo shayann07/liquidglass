@@ -1,0 +1,64 @@
+A round 1: ready 34518 ms (ready), 51 programs, link time 32800 ms
+  first  took 18549  frozen 17377  lens draws 3  programs 5  links 9824/44705 7369/44840
+  second took 7904  frozen 6572  lens draws 16  programs 1  links 6464/44960
+  still  took 2935  frozen 21  lens draws 22  programs 0  links none
+  tap    took 792  frozen 31  lens draws 1  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4
+B round 1: ready 33100 ms (ready), 51 programs, link time 31458 ms
+  first  took 1988  frozen 774  lens draws 3  programs 4  links 565/28960
+  second took 1408  frozen 35  lens draws 19  programs 0  links none
+  still  took 2969  frozen 35  lens draws 18  programs 0  links none
+  tap    took 797  frozen 31  lens draws 2  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4
+A round 2: ready 32983 ms (ready), 51 programs, link time 31297 ms
+  first  took 18783  frozen 17578  lens draws 3  programs 5  links 9670/44705 7707/44840
+  second took 8120  frozen 6792  lens draws 12  programs 1  links 6693/44960
+  still  took 2912  frozen 31  lens draws 22  programs 0  links none
+  tap    took 794  frozen 32  lens draws 3  programs 0  links none
+B round 2: ready 35582 ms (ready), 51 programs, link time 33869 ms
+  first  took 2109  frozen 939  lens draws 3  programs 4  links 774/28960
+  second took 1413  frozen 38  lens draws 18  programs 0  links none
+  still  took 2922  frozen 33  lens draws 20  programs 0  links none
+  tap    took 798  frozen 39  lens draws 2  programs 0  links none
+A round 3: ready 35756 ms (ready), 51 programs, link time 33970 ms
+  first  took 18626  frozen 17447  lens draws 3  programs 5  links 9561/44705 7646/44840
+  second took 8150  frozen 6808  lens draws 13  programs 1  links 6744/44960
+  still  took 2992  frozen 35  lens draws 16  programs 0  links none
+  tap    took 818  frozen 32  lens draws 2  programs 0  links none
+B round 3: ready 28922 ms (ready), 51 programs, link time 27118 ms
+  first  took 1857  frozen 655  lens draws 3  programs 4  links 444/28960
+  second took 1455  frozen 34  lens draws 16  programs 0  links none
+  still  took 3033  frozen 34  lens draws 20  programs 0  links none
+  tap    took 792  frozen 32  lens draws 2  programs 0  links none
+A round 4: ready 31185 ms (ready), 51 programs, link time 29522 ms
+  first  took 18202  frozen 17003  lens draws 3  programs 5  links 9768/44705 7029/44840
+  second took 7177  frozen 5819  lens draws 15  programs 1  links 5738/44960
+  still  took 2994  frozen 35  lens draws 15  programs 0  links none
+  tap    took 783  frozen 34  lens draws 1  programs 0  links none
+B round 4: ready 30865 ms (ready), 51 programs, link time 28944 ms
+  first  took 1750  frozen 557  lens draws 3  programs 4  links 383/28960
+  second took 1417  frozen 32  lens draws 22  programs 0  links none
+  still  took 2930  frozen 35  lens draws 18  programs 0  links none
+  tap    took 799  frozen 31  lens draws 3  programs 0  links none
+A round 5: ready 30102 ms (ready), 51 programs, link time 28267 ms
+  first  took 15926  frozen 14784  lens draws 3  programs 5  links 8500/44705 6134/44840
+  second took 5791  frozen 4489  lens draws 16  programs 1  links 4433/44960
+  still  took 2880  frozen 19  lens draws 22  programs 0  links none
+  tap    took 816  frozen 40  lens draws 2  programs 0  links none
+B round 5: ready 24640 ms (ready), 51 programs, link time 23102 ms
+  first  took 1657  frozen 485  lens draws 3  programs 4  links 336/28960
+  second took 1438  frozen 25  lens draws 22  programs 0  links none
+  still  took 2961  frozen 35  lens draws 22  programs 0  links none
+  tap    took 795  frozen 29  lens draws 3  programs 0  links none
+A round 6: ready 37542 ms (ready), 51 programs, link time 35725 ms
+  first  took 16681  frozen 15496  lens draws 3  programs 5  links 8860/44705 6396/44840
+  second took 7536  frozen 6195  lens draws 15  programs 1  links 6116/44960
+  still  took 2985  frozen 35  lens draws 17  programs 0  links none
+  tap    took 816  frozen 33  lens draws 3  programs 0  links none
+B round 6: ready 30566 ms (ready), 51 programs, link time 28938 ms
+  first  took 1718  frozen 540  lens draws 3  programs 4  links 366/28960
+  second took 1444  frozen 49  lens draws 12  programs 0  links none
+  still  took 2916  frozen 38  lens draws 20  programs 0  links none
+  tap    took 809  frozen 36  lens draws 2  programs 0  links none
+A: first press, 6 loads: frozen median 17190 (17377, 17578, 17447, 17003, 14784, 15496) ms; took median 18375.5 (18549, 18783, 18626, 18202, 15926, 16681) ms
+B: first press, 6 loads: frozen median 606 (774, 939, 655, 557, 485, 540) ms; took median 1803.5 (1988, 2109, 1857, 1750, 1657, 1718) ms
