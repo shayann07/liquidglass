@@ -6,7 +6,7 @@
   displacement `LiquidGlass.kt` now passes the contour as a dark share instead. No shader and no public API changed.
 - A wide button's label keeps its proportions in a pull (`glassContentPull`): the smaller of the body's two scales, blended by
   `glassAreaPreservingRoundness`. Authored. The .NET port's free button is round in use and is unchanged.
-- The first two seen on a Pixel 7, before and after: `review/atlas/pressed-glass-on-top-2026-12-25/`.
+- All three seen on a Pixel 7, before and after: `review/atlas/pressed-glass-on-top-2026-12-25/`.
 
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 

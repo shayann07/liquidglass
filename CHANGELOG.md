@@ -31,10 +31,11 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
   a button pulled over a dark card. Its contour now darkens what is under it.
   - Default look changed: the outer contour of light glass while it is pressed, pulled or springing back, over coloured pages. At rest
     and on white it is unchanged, and so is dark glass. No public API change.
-- Both seen fixed on a Pixel 7, light appearance.
+- Both seen fixed on a Pixel 7, light and dark.
 - Fixed: the letters of a wide button or chip were drawn 1.5 to 1.6 times taller at their normal width in a long pull. The body still
   stretches; its content now moves with it and keeps its proportions. Round buttons are unchanged, and the response blends from round to
-  2:1. **Authored**: iOS was only recorded pulling a round button. Not checked on a phone yet.
+  2:1. **Authored**: iOS was only recorded pulling a round button. Seen on a Pixel 7,
+  light and dark: "Shuffle" pulled 640 px is 110 x 26 px, was 110 x 45, and 111 x 28 at rest.
   - Default look changed: the content of wide interactive glass while it is pressed or pulled. No public API change.
 - Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order. While a tab bar is held, a
   second dark rim still shows round its search button.
