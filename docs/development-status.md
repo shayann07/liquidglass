@@ -47,6 +47,18 @@ right-to-left layout. Before, each was drawn away from it; 1.0.0 has the fault. 
 
 - **Not verified:** a phone, and `LiquidGlassView`, in a right-to-left layout.
 
+## Four faults seen on a Pixel 7 (26 December)
+
+- Android's Remove animations and the web's three accessibility settings are followed while the app is open.
+- Open search survives a rotation.
+- Dialogs, sheets, menus and cards no longer show a line where a straight edge meets a corner. [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/dialog-corner-seam-2026-12-26/README.md).
+- Quiet text on Material 3 glass panels reads 4.5:1 over dark content, and a dialog's buttons 3:1 over strong art. The accent stays vivid on tabs and buttons
+  ([figures](accessibility.md#coloured-text-on-glass)).
+- In the sample's Phone scene the open search field sits above the keyboard in landscape too; it was behind it.
+- Seen on a Pixel 7, the old and the new build with one script; a light dialog's Cancel over the pink cover went from 2.6:1 to 3.3:1.
+- **Open:** the ports still carry the old corner blend. Accents stay below 4.5:1 over strong or dark art (a selected tab 1.9:1 over a dark
+  cover), and in a dark scheme so does all text over bright art (a dialog's body about 2:1 over the brightest part).
+
 ## Pressed and pulled glass (25 December)
 
 A button pulled over a neighbour is drawn over it, was cut off at its edge; and light glass no longer carries a ring of the page from

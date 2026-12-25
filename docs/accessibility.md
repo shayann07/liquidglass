@@ -14,8 +14,9 @@ Since 1.1 the library reads what the platform offers by itself (#115):
 
 They are the *defaults* of `LiquidGlassTheme(reduceTransparency, increaseContrast)` and
 `GlassTabBar(motionEnabled)`. Pass your own values, as below, to drive them from your app's settings instead;
-an explicit argument always wins. They are read when the theme or bar enters the composition (on Android
-again after a configuration change), not watched.
+an explicit argument always wins. A change made while the app is open is followed too: Remove animations on Android and all
+three settings on the web are watched while glass is on screen, and Android's contrast level is read again with the
+configuration change it causes. The desktop has no portable setting, so nothing is read there.
 
 ## Reduce Transparency — no Android setting exists
 
@@ -96,6 +97,21 @@ val materializeSpec = if (reduceMotion) GlassMotion.MaterializeReduced else Glas
 `ReducedMotion` drops the press scale, the bounce and the gel, and halves the glow. The feedback
 survives, the elasticity does not — which is what the setting asks for, rather than removing the
 response altogether.
+
+## Coloured text on glass
+
+On iOS the accent stays vivid on glass, and here too: a selected tab or segment and a glass button's label are drawn in your scheme's
+primary colour, light and dark. Glass takes much of its tone from the page, so no fixed colour reads equally well on all of it. Worst
+cases with Material's default purple in a light scheme, measured on a Pixel 7: 1.9:1 for the selected tab over dark album art.
+
+- Text on a glass panel in the quieter `onSurfaceVariant`, such as a dialog's body, is darkened (paled in a dark scheme) until it reads
+  4.5:1 on panels over dark content.
+- An action on a panel (a dialog's, snackbar's or tooltip's button) is darkened a little in a light scheme, up to 3:1 over a strong pink. It keeps
+  its hue and at least 80 % of its strength; an accent that cannot do both, such as a bright green or blue, is left as it is.
+- Over a black page the same purple action reads about 2.2:1 (calculated).
+
+For more contrast everywhere, pass a darker colour (`contentColor`, or `colors` of the component), and match `dark` to what your screen
+shows behind the glass: over a white page even white text reads only 2.0:1 on a dark panel.
 
 ## Keyboard focus
 

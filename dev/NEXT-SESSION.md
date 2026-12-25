@@ -17,6 +17,7 @@
   text follows the theme, so labels disappear. Blocks 2.0.0; fixed on its own branch after this one.
 - Not checked: a press timed into a resolution step.
 - Next: merge on green, then the contrast fault, the web `Switch` freeze (#78) and the remaining #247 rows, each on its own branch.
+
 ## Planets demo apps (26 December, `p4/planets`, committed locally, not pushed)
 
 - Done: every screen on desktop captures, on a Pixel 7 (rotation, back, keyboard, app killed) and on a Huawei with Android 9, both themes.
@@ -29,6 +30,12 @@
 - Next: merge with the other 25 December branches (`GlassRegion.kt` changes in three places), then run the full suite. Not run on Android 10 to 12.
 
 ## 2.0.0 prepared on `release/2.0.0-prep` (25 December)
+
+## RESUME HERE (26 December): four Pixel faults, `p4/robust`
+
+- Done and seen on the Pixel 7: see TODO.md. Next: the ports' shader regeneration with the other branches of the day.
+
+## RESUME HERE (25 December): 2.0.0 prepared on `release/2.0.0-prep`
 
 - Version, changelog, migration page and release text are 2.0.0; the changelog still says "(unreleased)": put the date in with the tag.
 - Open, needs the owner: the yes to tag; the Android 14 tablet for #249 and #250; #63, #64, #67, #74 (devices and accounts this machine

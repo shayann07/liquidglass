@@ -185,8 +185,8 @@ fun Snackbar(
     shape: Shape = SnackbarDefaults.shape,
     glass: Glass = GlassMaterialDefaults.panel,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    actionContentColor: Color = MaterialTheme.colorScheme.primary,
-    dismissActionContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    actionContentColor: Color = actionOnGlass,
+    dismissActionContentColor: Color = quietOnGlass,
     content: @Composable () -> Unit,
 ) {
     val message = @Composable {
@@ -224,9 +224,9 @@ fun Snackbar(
     shape: Shape = SnackbarDefaults.shape,
     glass: Glass = GlassMaterialDefaults.panel,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    actionColor: Color = MaterialTheme.colorScheme.primary,
-    actionContentColor: Color = MaterialTheme.colorScheme.primary,
-    dismissActionContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    actionColor: Color = actionOnGlass,
+    actionContentColor: Color = actionOnGlass,
+    dismissActionContentColor: Color = quietOnGlass,
 ) {
     val visuals = snackbarData.visuals
     Snackbar(

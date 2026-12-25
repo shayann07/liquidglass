@@ -58,6 +58,24 @@ Without shaders the library draws a plain surface in the glass's place. Found on
 - `GlassGallery` is drawn under a dark theme, to match its white labels.
 - Sample: the Phone scene's theme follows its palette, not the system, so its light search button stays light on a dark phone.
 
+### Four faults seen on a Pixel 7 (26 December)
+
+- Fixed: Android's Remove animations, switched while the app was open, was ignored until a restart. Glass now follows it at once, and the
+  web's reduced motion, reduced transparency and contrast settings too. The desktop still reads none.
+- Fixed: a rotation closed the tab bar's open search. `rememberGlassSearchState` now survives it; the text is your field's to keep.
+- Fixed: a dialog, sheet, menu or card showed a line inside the glass where its straight edge met its round corner
+  ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/dialog-corner-seam-2026-12-26/README.md)). The corner's lens now fades out over one corner radius instead of a fifth of one. The length is authored.
+  - Default look changed: glass on the measured map whose corners are not a full half circle, within one radius of each corner. Capsules,
+    circles, the tab bars and the corner itself are unchanged.
+- Fixed: a dialog's quiet text and its buttons were hard to read on light glass over dark or strongly coloured content (2.4:1 for the buttons over
+  a pink cover). The quiet text now reads 4.5:1 on panels over dark content, light and dark; the buttons, and a snackbar's action, reach 3:1 over
+  that cover and keep the accent's hue ([details](docs/accessibility.md#coloured-text-on-glass)).
+  - Default look changed: `onSurfaceVariant` text on Material 3 glass panels is darker in a light scheme and paler in a dark one; Material's purple on
+    a light panel's action goes from #6750A4 to #56428A. Tabs, segments, chips and glass buttons are unchanged. Pass `contentColor` for the old one.
+- Sample app only: the Phone scene's search field was behind the keyboard in landscape. The bar was placed from the top of a scene taller than the room left. Its typed text
+  now survives a rotation too.
+- No public API change. The JavaScript, .NET, Flutter, Unity and Qt ports get the corner with the next shader regeneration.
+
 ### Pressed glass stays on top (25 December)
 
 - Fixed: a button pulled over a neighbour composed after it went under that neighbour and was cut off flat. Pressed glass is now drawn
@@ -128,6 +146,8 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 | Calm slow release, held lens's outline; dark hold's rim colours (#95, #238, #107) | big bounce; flat crown; grey rim | as measured | — |
 | Glass elements, menus, tooltips and fixed-slot selectors in right-to-left layouts | drawn away from their place | in their place | — |
 | Content of a wide button while pressed or pulled | stretched with the body | keeps its proportions | — |
+| Quiet text and actions on Material 3 glass panels | the scheme's colours, 2.4:1 over pink art | 4.5:1 and 3:1, same hue | pass `contentColor` |
+| Glass with corners short of a half circle, beside each corner | lens ends in 0.2 radius, a visible line | fades over one radius | — |
 | Light glass's outer contour while pressed or pulled | the page at its resting place, less a share | what is under it, darkened by that share | — |
 | Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |
 | Every Calm tab-bar tap (#247) | — | moves, stretches and lands as measured | — |

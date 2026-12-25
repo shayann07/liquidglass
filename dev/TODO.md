@@ -27,6 +27,14 @@
       18 / 35 ms and about 2 % at later ones; 9 / 11 ms with the stand-in instead of glass. The page behind is not the cost (18 / 32 without it).
       Likely full render scale before the adaptive quality lowers it; not proven.
 
+## Four faults from the Pixel 7 walk (26 December, `p4/robust`)
+
+- [x] Remove animations live; search survives a rotation; dialog corner seam; quiet text and actions on Material 3 panels;
+      landscape search above the keyboard in the sample.
+- [x] All four seen on the Pixel 7.
+- [ ] Regenerate the ports' shaders with the next batch.
+- [ ] Accents over dark or strong art (a selected tab 1.9:1) and any text on dark glass over white: needs ink that follows the backdrop.
+
 ## #247 light-appearance rows (25 December, `p3/light247`)
 
 - [x] #239 join's height, width 9.4 -> 6 dp. #104 bar ends, items 52 and 53. #103 item 97: within its gate, no change.

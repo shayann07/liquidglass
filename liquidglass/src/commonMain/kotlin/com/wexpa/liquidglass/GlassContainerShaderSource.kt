@@ -122,6 +122,8 @@ float fieldAt(float2 p) {
     return d;
 }
 
+$GLASS_REST_SOURCE_SKSL
+
 // The corner weight of whichever member is nearest: in a fused body each member keeps its own
 // runs and arcs, and the fillet between two members takes the nearer one's.
 float nearestCornerWeight(float2 p) {
@@ -137,8 +139,10 @@ float nearestCornerWeight(float2 p) {
                 float2 q = abs(p - (uRect[i].xy + halfSize)) - halfSize + r;
                 float soft = max(r * 0.2, 1.0);
                 w = smoothstep(-soft, 0.0, min(q.x, q.y));
-                // A capsule member on the measured map rests on that map along its straight runs too (restCorner, #216).
-                if (uRestMap > 0.5) w = mix(w, 1.0, smoothstep(0.9, 1.0, r / max(min(halfSize.x, halfSize.y), 1e-4)));
+                // On the measured map a corner hands over to its runs as it does alone, and a capsule member rests on that map
+                // along its straight runs too (restCorner, #216).
+                if (uRestMap > 0.5) w = mix(restRunIn(p - (uRect[i].xy + halfSize), halfSize, float4(r)), 1.0,
+                    smoothstep(0.9, 1.0, r / max(min(halfSize.x, halfSize.y), 1e-4)));
             }
         }
     }
@@ -252,8 +256,6 @@ float snellShift(float slope, float ior) {
 float heldSource(float u) {
     return (u < 0.5) ? (1.3 * u - 0.29) : u;
 }
-
-$GLASS_REST_SOURCE_SKSL
 
 // Whether a point's nearest bit of outline is a corner arc (1) or a straight run (0), with a
 // short blend along the run so the rest lens does not begin at a seam. Inside a corner's own

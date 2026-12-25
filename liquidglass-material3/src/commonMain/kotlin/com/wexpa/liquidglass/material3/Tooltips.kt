@@ -171,7 +171,7 @@ fun TooltipScope.RichTooltip(
     maxWidth: Dp = 320.dp,
     shape: Shape = RoundedCornerShape(20.dp),
     glass: Glass = GlassMaterialDefaults.panel,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    contentColor: Color = quietOnGlass,
     titleContentColor: Color = MaterialTheme.colorScheme.onSurface,
     tonalElevation: Dp = 0.dp,
     shadowElevation: Dp = 0.dp,
