@@ -309,7 +309,7 @@ Three focused JVM classes pass (21 tests); flat-page scorer all PASS. Evidence `
 
 ## 7 November 2026 — Pixel 7 session (Claude, Sonnet)
 
-The owner connected a Pixel 7 for part of the day (serial 29211FDH200FT8; the 2 November unit was 28121FDH2006ZF). Release builds of
+The owner connected a Pixel 7 for part of the day (unit B; the 2 November unit was unit A). Release builds of
 old main `13ec13b` and current main `06a33aa`, throwaway #81 harness (not committed), captures local under `.local/pixel/`. Evidence and
 raw outputs: `review/atlas/pixel7-checks-2026-11-07`.
 
