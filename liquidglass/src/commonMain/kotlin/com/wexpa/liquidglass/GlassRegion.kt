@@ -155,10 +155,9 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     }
     if (region == null) {
         GlassWarnings.missingRoot()
-        val density = LocalDensity.current
-        val direction = LocalLayoutDirection.current
+        val standIn = GlassStandInSettings(defaults.dark, defaults.reduceTransparency, defaults.increaseContrast)
         return@composed drawWithContent {
-            drawGlassFallback(style, resolved.light(defaults.dark), shape.cornerRadiiPx(size, direction, density), with(density) { style.bevel.toPx() })
+            drawGlassFallback(style, resolved.light(defaults.dark), shape, standIn)
             drawContent()
         }
     }
@@ -171,6 +170,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     entry.portal = portal
     entry.light = resolved.light(defaults.dark)
     entry.state = region.rememberStateFor(defaults)
+    entry.defaults = defaults
     entry.link = link
     // In the overlay only a lens lying on other glass is drawn from the registry, over that glass; the rest in place.
     val inPlace = inOverlay && entry.within == null
@@ -375,6 +375,8 @@ internal class GlassOverlayEntry(
     var light: GlassLight by mutableStateOf(GlassLight.Default)
     var state: LiquidGlassState? by mutableStateOf(null)
     var link: GlassAccessoryLink? by mutableStateOf(null)
+    /** The settings where the element is composed, which a nested theme may have changed; the overlay is outside that theme. */
+    var defaults: GlassDefaults? by mutableStateOf(null)
     val press = GlassPressSource()
     /** The element left composition: its layers may already be released. */
     var disposed = false
@@ -407,7 +409,9 @@ private fun GlassOverlay(region: GlassRegion, modifier: Modifier) {
     Box(modifier) {
         for (layer in region.drawOrder()) key(layer) {
             when (layer) {
-                is GlassOverlayEntry -> OverlayGlass(region, layer)
+                is GlassOverlayEntry -> CompositionLocalProvider(LocalGlassDefaults provides (layer.defaults ?: LocalGlassDefaults.current)) {
+                    OverlayGlass(region, layer)
+                }
                 is GlassPortalEntry -> PortalContent(region, layer)
             }
         }

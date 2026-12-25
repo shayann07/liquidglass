@@ -1,3 +1,12 @@
+## 25 December 2026 - the stand-in without shaders (Claude, p4/standin)
+
+- `fallbackSurface` defaulted to near-black for every style, so light tints faded into it. Unspecified now means derived
+  (`glassStandInSurface`); why not compare with the old default: an app may have set exactly that colour.
+- Whether the surface is dark comes from the material's own grey tint when that is strong enough, else from the theme. Shell glass
+  (Control Center tile, dock) names its dark surface.
+- `LiquidGlassDiagnostics.standIn` turns the shaders off in a test, which is the only way to run the tab bar's path without them on a desktop.
+- Evidence: `review/atlas/android-stand-in-2026-12-25`.
+
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 
 - The build job reached 180 min with every library test passed, so the suite is split by a hash of the class name (`-Pliquidglass.shard`).

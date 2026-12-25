@@ -367,6 +367,10 @@ internal fun GlassTabBar(
             GlassTabBarPlate(frame, look, barScale, barFuse ?: accessoryFuse)
             if (frame.anyHandle) GlassTabBarBodySelector(frame, look, accessoryFuse)
             else GlassTabBarCapsuleSelector(frame, look, barScale)
+            // Without a lens to carry the selected ink, the tabs are drawn over the selector.
+            if (!frame.inputs.lensCarriesInk) {
+                Box(Modifier.fillMaxSize().glassBarGrowthRoom(style.heldScale)) { GlassTabBarPlateItems(frame, look, barScale) }
+            }
         }
     }
     }
@@ -1546,41 +1550,24 @@ private fun glassTabBarMaterial(frame: GlassTabBarFrame, look: GlassTabBarLook):
 @NonRestartableComposable
 private fun BoxScope.GlassTabBarPlate(frame: GlassTabBarFrame, look: GlassTabBarLook, barScale: Float, fuse: GlassFuse?) {
     val state = frame.inputs.state
-    val itemCount = frame.inputs.itemCount
     val style = frame.inputs.style
     val motionEnabled = frame.inputs.motionEnabled
     val materialize = frame.inputs.materialize
     val trailingAccessory = frame.inputs.trailingAccessory
-    val item = frame.inputs.item
     val barShape = frame.inputs.barShape
     val lensCarriesInk = frame.inputs.lensCarriesInk
     val barState = frame.inputs.barState
     val rtl = frame.layout.rtl
-    val geometry = frame.layout.geometry
-    val selected = frame.layout.selected
-    val activeIndex = frame.activeIndex
     val barPress = frame.barPress
     val barDrawing = frame.barDrawing
     val spec = frame.spec
     val anyHandle = frame.anyHandle
-    val itemInk = frame.itemInk
-    val transitAppearance = frame.transitAppearance
-    val select by frame.select
-    val lift = look.lift
-    val itemShare = look.itemShare
     val margin = (style.heldScale - 1f).coerceAtLeast(0f)
     val barStyle = glassTabBarMaterial(frame, look)
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .layout { measurable, constraints ->
-                val w = constraints.maxWidth
-                val h = constraints.maxHeight
-                val gw = (w * (1f + margin)).roundToInt()
-                val gh = (h * (1f + margin)).roundToInt()
-                val placeable = measurable.measure(Constraints.fixed(gw, gh))
-                layout(w, h) { placeable.place((w - gw) / 2, (h - gh) / 2) }
-            }
+            .glassBarGrowthRoom(style.heldScale)
             .then(if (!anyHandle) Modifier.liquidGlassSource(barState) else Modifier),
     ) {
         Box(
@@ -1622,31 +1609,69 @@ private fun BoxScope.GlassTabBarPlate(frame: GlassTabBarFrame, look: GlassTabBar
                     pressTranslateTrailingSign = if (rtl) -1f else 1f,
                 ),
         )
-        Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxSize(fraction = 1f / (1f + margin))
-                .graphicsLayer {
-                    scaleX = barScale
-                    scaleY = barScale
-                }
-                .glassMaterialForeground(barDrawing, share = itemShare),
-        ) {
-            ItemRow(
-                count = itemCount,
-                inset = style.contentPadding,
-                geometry = geometry,
-                selectedFor = { index -> !lensCarriesInk && index == activeIndex },
-                onClick = { index -> select(index) },
-                semanticSelected = selected,
-                item = item,
-                emphasisIndex = activeIndex,
-                emphasis = glassTransitInkScale(style,lift,transitAppearance),
-                onMeasured = if (anyHandle) { index, width -> itemInk.widths[index] = width } else null,
-            )
-        }
+        if (lensCarriesInk) GlassTabBarPlateItems(frame, look, barScale)
     }
 }
+
+/** Room round the bar for the size it grows to while held ([GlassTabBarStyle.heldScale]), without taking any in layout. */
+private fun Modifier.glassBarGrowthRoom(heldScale: Float): Modifier = layout { measurable, constraints ->
+    val grown = 1f + (heldScale - 1f).coerceAtLeast(0f)
+    val w = constraints.maxWidth
+    val h = constraints.maxHeight
+    val gw = (w * grown).roundToInt()
+    val gh = (h * grown).roundToInt()
+    val placeable = measurable.measure(Constraints.fixed(gw, gh))
+    layout(w, h) { placeable.place((w - gw) / 2, (h - gh) / 2) }
+}
+
+/** The bar's own row of tabs, in a box with [glassBarGrowthRoom]. */
+@Composable
+@NonRestartableComposable
+private fun BoxScope.GlassTabBarPlateItems(frame: GlassTabBarFrame, look: GlassTabBarLook, barScale: Float) {
+    val itemCount = frame.inputs.itemCount
+    val style = frame.inputs.style
+    val item = frame.inputs.item
+    val lensCarriesInk = frame.inputs.lensCarriesInk
+    val geometry = frame.layout.geometry
+    val selected = frame.layout.selected
+    val activeIndex = frame.activeIndex
+    val barDrawing = frame.barDrawing
+    val anyHandle = frame.anyHandle
+    val itemInk = frame.itemInk
+    val transitAppearance = frame.transitAppearance
+    val select by frame.select
+    val lift = look.lift
+    val itemShare = look.itemShare
+    val margin = (style.heldScale - 1f).coerceAtLeast(0f)
+    Box(
+        modifier = Modifier
+            .align(Alignment.Center)
+            .fillMaxSize(fraction = 1f / (1f + margin))
+            .graphicsLayer {
+                scaleX = barScale
+                scaleY = barScale
+            }
+            .glassMaterialForeground(barDrawing, share = itemShare),
+    ) {
+        ItemRow(
+            count = itemCount,
+            inset = style.contentPadding,
+            geometry = geometry,
+            selectedFor = { index -> !lensCarriesInk && index == activeIndex },
+            onClick = { index -> select(index) },
+            semanticSelected = selected,
+            item = item,
+            emphasisIndex = activeIndex,
+            emphasis = glassTransitInkScale(style,lift,transitAppearance),
+            onMeasured = if (anyHandle) { index, width -> itemInk.widths[index] = width } else null,
+        )
+    }
+}
+
+/** [style], and what stands in for it where the shaders do not draw it. */
+@Composable
+private fun glassTabBarSelectorStyle(frame: GlassTabBarFrame, style: GlassStyle): GlassStyle =
+    glassSelectorStandIn(style, frame.inputs.style.bar, LocalGlassDefaults.current.dark, shaders = frame.inputs.lensCarriesInk)
 
 /** Sizes the selector's stable node and tells the handle about it. */
 @Composable
@@ -1910,7 +1935,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
     val selInkZoom = if (spec?.response == GlassResponse.Calm && selStyle.profile == GlassProfile.Held) {
         (selStyle.heldMagnification * selStyle.heldLens).coerceIn(0f, 0.6f)
     } else 0f
-    val selGlassStyle = if (selInkZoom > 0f) selStyle.copy(heldMagnification = 0f) else selStyle
+    val selGlassStyle = glassTabBarSelectorStyle(frame, if (selInkZoom > 0f) selStyle.copy(heldMagnification = 0f) else selStyle)
     val selActiveIndex = if (dragIndex >= 0) dragIndex else selected
     val selNodeLeftPx = handle?.nodeLeft() ?: poseHandle!!.nodeLeft()
     val selNodeTopPx = poseHandle?.nodeTop() ?: -overflowTopPx
@@ -2145,10 +2170,10 @@ private fun BoxScope.GlassTabBarCapsuleSelector(frame: GlassTabBarFrame, look: G
     // 0.04 through IMG_6756's drag, so the lens's own speed, over 400 dp/s, drives it as well.
     val fringeSpeed = (abs(if (dragging) liveVelocity else settleVelocity) /
         with(density) { GlassSelectorFringeSpeed.toPx() }).coerceIn(0f, 1f)
-    val selectorStyle = glassSelectorMaterial(style, lift, transitAppearance, max(poseHandle?.heldTravel ?: 0f, fringeSpeed),
+    val selectorStyle = glassTabBarSelectorStyle(frame, glassSelectorMaterial(style, lift, transitAppearance, max(poseHandle?.heldTravel ?: 0f, fringeSpeed),
         heldLensTravel = poseHandle?.heldTravel ?: 0f, formedTap = poseHandle?.tapFormed ?: false,
         formedHold = poseHandle?.holdFormed ?: false, holdReleasing = poseHandle?.holdReleasing ?: false,
-        holdLook = poseHandle?.holdLook ?: lift, holdRim = poseHandle?.holdRim ?: lift)
+        holdLook = poseHandle?.holdLook ?: lift, holdRim = poseHandle?.holdRim ?: lift))
 
     // The selector. Positioned explicitly with unbounded constraints: it is taller than
     // the bar while held, and both `size` (coerced to the parent) and `requiredSize`
@@ -2978,9 +3003,6 @@ data class GlassTabBarStyle(
             fresnel = 0f,
             innerShadow = 0f,
             invertsWithBackdrop = false,
-            // Below Android 13 there is no shader. A lighter surface, because on that path the
-            // items colour themselves and a selected item on a selected-coloured capsule vanishes.
-            fallbackSurface = Color(0x3DFFFFFF),
         )
 
         /**
@@ -3029,7 +3051,6 @@ data class GlassTabBarStyle(
             fresnel = 0f,
             innerShadow = 0f,
             invertsWithBackdrop = false,
-            fallbackSurface = Color(0x3DFFFFFF),
         )
 
         /**
@@ -3056,7 +3077,6 @@ data class GlassTabBarStyle(
             innerShadow = 0f,
             contactShadow = 0f,
             invertsWithBackdrop = false,
-            fallbackSurface = Color(0x3DFFFFFF),
         )
 
         /**
@@ -3103,7 +3123,6 @@ data class GlassTabBarStyle(
             innerShadow = 0f,
             contactShadow = 0f,
             invertsWithBackdrop = false,
-            fallbackSurface = Color(0x3DFFFFFF),
         )
 
         /** A dark-appearance bar, every number measured off the reference. */

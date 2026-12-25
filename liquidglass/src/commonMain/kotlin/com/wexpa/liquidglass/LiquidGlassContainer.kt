@@ -16,6 +16,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -36,6 +38,7 @@ internal class GlassMember internal constructor() : GlassPlaced {
     override var placed: Boolean by mutableStateOf(false)
     internal var bounds: Rect by mutableStateOf(Rect.Zero)
     internal var radius: Float by mutableStateOf(0f)
+    internal var shape: Shape by mutableStateOf(CapsuleShape)
     /** Set by [glassEffectID]: while it runs, the member is drawn at the morph's bounds. */
     internal var morph: GlassMorphHandle? = null
 
@@ -58,8 +61,8 @@ internal interface LiquidGlassContainerScope {
  * The merge is geometry, not an animation, so it behaves correctly at any speed — which is
  * what makes it read as liquid rather than as two rectangles cross-fading.
  *
- * Requires the shader path; see [LiquidGlassSupport.hasShaders]. Without it each member falls
- * back to its own plain surface, which does not fuse.
+ * Requires the shader path; see [LiquidGlassSupport.hasShaders]. Without it each member is painted
+ * as its own plain surface, which does not fuse.
  */
 @Composable
 internal fun LiquidGlassContainer(
@@ -76,11 +79,16 @@ internal fun LiquidGlassContainer(
     val wideLayer = rememberGraphicsLayer()
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
+    val standIn = GlassStandInSettings(LocalGlassDefaults.current.dark, state.frost, state.contrast)
+    // Without a theme there is never a backdrop. Under one, a frame without it is only the first.
+    val noBackdrop = LocalGlassRegion.current == null
+
     val scope = remember(members) {
         object : LiquidGlassContainerScope {
             override fun Modifier.glassMember(shape: Shape, morph: GlassMorphHandle?): Modifier = composed {
                 val member = remember { GlassMember().also { members += it } }
                 member.morph = morph
+                member.shape = shape
                 // A member that leaves composition takes its body with it; otherwise its last
                 // bounds stay fused into the container and every re-entry adds another slot.
                 DisposableEffect(member) { onDispose { members -= member } }
@@ -233,11 +241,23 @@ internal fun LiquidGlassContainer(
                         glassLayer.renderEffect = effect
                         translate(-pad, -pad) { drawLayer(glassLayer) }
                     }
+                } else if (!glassDrawsWithShaders || (noBackdrop && source == null)) {
+                    drawMemberStandIns(members, origin, style, light, standIn)
                 }
                 drawContent()
             },
     ) {
         scope.content()
+    }
+}
+
+/** Each member's own surface, where it would have been part of the merged body. */
+private fun DrawScope.drawMemberStandIns(members: List<GlassMember>, container: Offset, style: GlassStyle, light: GlassLight,
+                                         settings: GlassStandInSettings) {
+    for (m in members) {
+        if (!m.placed || m.bounds.isEmpty) continue
+        val at = m.drawn(container)
+        inset(at.left, at.top, size.width - at.right, size.height - at.bottom) { drawGlassFallback(style, light, m.shape, settings) }
     }
 }
 

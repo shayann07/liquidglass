@@ -395,6 +395,7 @@ internal fun Modifier.liquidGlassCore(
         quickAction = interaction?.quickAction == true,
     )
     val direction = LocalLayoutDirection.current
+    val standIn = GlassStandInSettings(LocalGlassDefaults.current.dark, state.frost, state.contrast)
     val measured = Size(layoutSize.width.toFloat(), layoutSize.height.toFloat())
     val footprint=rememberGlassFootprint(shape,measured,density,direction,materialDrawing!=null,easedCaps=style.capFold>0f)
     // The field is rasterised at the same origin the layer is recorded at: one pad, computed by
@@ -668,7 +669,7 @@ internal fun Modifier.liquidGlassCore(
                 val bounds = sampleBounds(pad, effectiveDelta, size, state.sourceSize)
                 if (!hasSampleRegion(bounds)) {
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
-                        drawGlassFallback(style, light, radii, style.bevel.toPx(), body, poseBody)
+                        drawGlassFallback(style, light, shape, standIn, body, poseBody, materialize)
                     }
                     if (contentFollows) withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         this@drawWithContent.drawContent() } else drawContent()
@@ -1122,7 +1123,7 @@ internal fun Modifier.liquidGlassCore(
             }
 
             withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
-                drawGlassFallback(style, light, radii, style.bevel.toPx(), body, poseBody)
+                drawGlassFallback(style, light, shape, standIn, body, poseBody, materialize)
             }
             if (contentFollows) withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                 this@drawWithContent.drawContent() } else drawContent()

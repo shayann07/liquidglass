@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.wexpa.liquidglass.CapsuleShape
 import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.GlassStyle
 import com.wexpa.liquidglass.glassEffect
 
 /**
@@ -129,6 +130,9 @@ internal object KnobSpec {
     val DisabledKnob = Color(0xFFE5E5EA)
 }
 
+/** The held knob's lens. Where glass cannot refract it stays the white knob: a clear film would leave nothing to see. */
+private val HeldKnob = Glass(GlassStyle.clearLens(KnobSpec.LensStrength).copy(fallbackSurface = Color.White))
+
 /** Test tag of the knob's own node, so tests read its real, current size and position. */
 internal const val GlassKnobTestTag = "liquidglass:knob"
 internal const val SliderThumbTestTag = "liquidglass:sliderThumb"
@@ -153,7 +157,7 @@ internal fun GlassKnob(held: Boolean, enabled: Boolean) {
         val look = if (lens) {
             Modifier.drawBehind {
                 if (!lensDrawn) drawOutline(CapsuleShape.createOutline(size, layoutDirection, this), Color.White)
-            }.glassEffect(Glass.Lens(KnobSpec.LensStrength), CapsuleShape)
+            }.glassEffect(HeldKnob, CapsuleShape)
         } else {
             Modifier.background(if (enabled) Color.White else KnobSpec.DisabledKnob, CapsuleShape)
         }
