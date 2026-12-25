@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
@@ -67,6 +68,7 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
     ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet")) {
         val scroll = rememberScrollState()
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
+        DisposableEffect(state) { onDispose { state.sheetBounds = Rect.Zero } }
         Column(Modifier.onGloballyPositioned { state.sheetBounds = Rect(it.positionInRoot(), it.size.toSize()) }
             .verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {

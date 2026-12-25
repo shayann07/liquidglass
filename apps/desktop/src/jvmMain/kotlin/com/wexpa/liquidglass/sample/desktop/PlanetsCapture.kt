@@ -60,7 +60,6 @@ fun main(args: Array<String>) {
             "contrast" -> contrast(stage)
             "motion" -> motion(stage)
             "stills" -> stills(stage)
-            "probe" -> stage.probe()
             else -> error("Unknown set $set")
         }
         kotlin.system.exitProcess(0)
@@ -158,7 +157,7 @@ private fun motionPhone(stage: CaptureStage) = stage.app(390, 844, 1f, true) {
     run(40, "g-fling-back")
 }
 
-internal class Capture(private val stage: CaptureStage, private val scene: ImageComposeScene, val state: PlanetsState) {
+private class Capture(private val stage: CaptureStage, private val scene: ImageComposeScene, val state: PlanetsState) {
     lateinit var pager: PagerState
     private var frame = 0
 
@@ -225,7 +224,7 @@ private fun <T> onSwing(block: () -> T): T {
 }
 
 /** An off-screen GPU surface that never takes focus, as the phone replay's. */
-internal class CaptureStage(val out: File) {
+private class CaptureStage(val out: File) {
     var nanos = 0L
     private val pictures = resourcePlanetPictures()
     private var draw: ((Surface) -> Unit)? = null
@@ -270,21 +269,6 @@ internal class CaptureStage(val out: File) {
 
     fun write(bitmap: Bitmap, name: String) = Image.makeFromBitmap(bitmap).use { image ->
         File(out, "$name.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
-    }
-
-    fun scene(w: Int, h: Int, dark: Boolean, content: @androidx.compose.runtime.Composable () -> Unit, block: ((Int) -> Unit) -> Unit) {
-        width = w * 2; height = h * 2
-        lateinit var scene: ImageComposeScene
-        SwingUtilities.invokeAndWait {
-            scene = ImageComposeScene(width, height, Density(2f), LayoutDirection.Ltr, Dispatchers.Swing) {
-                androidx.compose.material3.MaterialTheme(if (dark) androidx.compose.material3.darkColorScheme() else androidx.compose.material3.lightColorScheme(), content = content)
-            }
-            val inner = ImageComposeScene::class.java.getDeclaredField("scene").apply { isAccessible = true }.get(scene) as ComposeScene
-            val recomposer = ImageComposeScene::class.java.getDeclaredField("frameRecomposer").apply { isAccessible = true }.get(scene) as FrameRecomposer
-            draw = { surface -> recomposer.performFrame(nanos); inner.measureAndLayout(); inner.draw(surface.canvas.asComposeCanvas()) }
-        }
-        block { n -> repeat(n) { draw().close(); Thread.sleep(2) } }
-        SwingUtilities.invokeAndWait { draw = null; scene.close() }
     }
 
     /** The app at [w] x [h] dp, settled and with its pictures loaded, for [block] to drive. */
