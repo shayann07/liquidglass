@@ -143,8 +143,9 @@ class AtlasStudioTest {
             return lens()
         }
         assertEquals(page.right - margin, drag(Offset(2000f, 0f)).right, 1f)
-        assertEquals(page.left + margin, drag(Offset(-2000f, 0f)).left, 1f)
         assertEquals(page.top + margin, drag(Offset(0f, -2000f)).top, 1f)
+        // On the planet's name, from where it has to come away again: the text is under the magnifier.
+        assertEquals(page.left + margin, drag(Offset(-2000f, 0f)).left, 1f)
         assertEquals(page.bottom - margin, drag(Offset(0f, 2000f)).bottom, 1f)
         onNodeWithTag("lens-toggle").performClick()
         onNodeWithTag("atlas-lens").assertDoesNotExist()

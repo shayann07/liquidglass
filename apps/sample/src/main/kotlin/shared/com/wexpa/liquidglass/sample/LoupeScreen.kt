@@ -33,6 +33,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
@@ -273,11 +274,14 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
                     drift.typeAt = carousel.selected.ordinal.toFloat()
                 }
                 AtlasBackdrop(scene, carousel, drift, ink, layout, Modifier.pageDrag(scene, carousel, drift, viewport) { release(it) })
+                // The page's text is under the magnifier, which shows it enlarged; the card and the controls are over it.
+                val stack = remember { TextStack() }
+                if (scene != 1) AtlasHeader(planet, ink, layout, stack, choose, step)
                 // Under the other glass: a lens shows the page and not the glass it lies on, so over the card it would
                 // cut a hole in it. It stays composed while it is away, because glass is drawn in the order it arrives.
                 Magnifier(loupeStyle, magnification, lensVisible, layout, viewport, ink, at = { lensAt }, home = layout.lensHome(scene, planet),
                     onMove = { lensAt = it }, onZoom = zoom)
-                AtlasGlass(scene, carousel, ink, layout, moving, choose, step)
+                AtlasNote(scene, planet, ink, layout, stack, moving)
                 ControlRail(magnification, moving, !reduceMotion, ink,
                     Modifier.align(if (layout.shape == AtlasShape.Wide) Alignment.CenterEnd else Alignment.TopEnd)
                         .safeDrawingPadding().padding(if (layout.shape == AtlasShape.Wide) 24.dp else 16.dp),
@@ -368,40 +372,50 @@ private fun AtlasBackdrop(scene: Int, carousel: PlanetCarousel, drift: AtlasDrif
     }
 }
 
-/** The name, the chooser and the card. The Type scene is made of names already, so there only the card stays. */
+/** The heights in px of the header and the card, which stand under one another without being in one column (see [LoupeScreen]). */
+private class TextStack {
+    var header by mutableIntStateOf(0)
+    var card by mutableIntStateOf(0)
+}
+
+private val AtlasLayout.cardGap get() = if (shape == AtlasShape.Wide) 24.dp else 12.dp
+
+/** Where the page's text begins: a wide window centres the header and the card together, the others start at the top. */
+private fun BoxScope.textPlace(layout: AtlasLayout): Modifier = if (layout.shape == AtlasShape.Wide)
+    Modifier.align(Alignment.CenterStart).safeDrawingPadding().padding(start = layout.textMargin, top = 16.dp, bottom = BarBottom)
+else Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(start = layout.textMargin, top = 16.dp)
+
+/** The name and the chooser. The Type scene is made of names already and has neither. */
 @Composable
-private fun BoxScope.AtlasGlass(scene: Int, carousel: PlanetCarousel, ink: AtlasInk, layout: AtlasLayout, moving: Boolean,
-                                choose: (Planet) -> Unit, step: (Int) -> Unit) {
-    val planet = carousel.selected
+private fun BoxScope.AtlasHeader(planet: Planet, ink: AtlasInk, layout: AtlasLayout, stack: TextStack, choose: (Planet) -> Unit, step: (Int) -> Unit) {
+    val wide = layout.shape == AtlasShape.Wide
+    Column(textPlace(layout).offset { IntOffset(0, if (wide) -(layout.cardGap.roundToPx() + stack.card) / 2 else 0) }
+        .onSizeChanged { stack.header = it.height }.width(layout.textWidth)) {
+        PlanetName(planet, if (wide) 92 else 44, ink)
+        PlanetChooser(planet, wide, layout.dots, ink, choose, step)
+    }
+}
+
+/** The card, with what it says in this scene. */
+@Composable
+private fun BoxScope.AtlasNote(scene: Int, planet: Planet, ink: AtlasInk, layout: AtlasLayout, stack: TextStack, moving: Boolean) {
+    if (!layout.cardFits) return
     val text = when (scene) {
         0 -> CardText(planet.highlight, planet.detail, "Drag this card and watch its edge.")
         1 -> CardText("Two kinds of glass", "This card frosts the words behind it.", "The magnifier keeps them sharp.")
         else -> CardText("Distances to scale", "Ten times Earth's distance from the Sun.", "Drag this card along the lines.")
     }.let { if (layout.cardExplains) it else CardText(it.title, it.fact, null) }
     val scale = if (scene == 2) layout.orbits.unit * 10 else null
-    val wide = layout.shape == AtlasShape.Wide
-    val header: @Composable ColumnScope.() -> Unit = {
-        PlanetName(planet, if (wide) 92 else 44, ink)
-        PlanetChooser(planet, wide, layout.dots, ink, choose, step)
-    }
-    val card: @Composable (Modifier) -> Unit = { place ->
-        if (layout.cardFits) DraggableCard(place, layout, moving) { AtlasCard(text, ink, scale, Modifier.width(layout.cardWidth)) }
-    }
-    val aboveBar = Modifier.navigationBarsPadding().padding(bottom = BarBottom + BarHeight + 16.dp)
-    when {
-        layout.shape == AtlasShape.Tall -> {
-            if (scene != 1) Column(Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(start = 24.dp, top = 16.dp).width(layout.textWidth), content = header)
-            card(Modifier.align(Alignment.BottomCenter).then(aboveBar))
-        }
-        scene == 1 -> card(Modifier.align(Alignment.BottomStart).safeDrawingPadding().then(
-            if (layout.width >= 1200.dp) Modifier.padding(bottom = BarBottom) else Modifier.padding(bottom = BarBottom + BarHeight + 16.dp))
-            .padding(start = layout.textMargin))
-        else -> Column(Modifier.align(if (wide) Alignment.CenterStart else Alignment.TopStart).safeDrawingPadding()
-            .padding(start = layout.textMargin, top = 16.dp, bottom = if (wide) BarBottom else 0.dp).width(layout.textWidth)) {
-            header()
-            card(Modifier.padding(top = if (wide) 24.dp else 12.dp))
+    val place = when {
+        layout.shape == AtlasShape.Tall -> Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = BarBottom + BarHeight + 16.dp)
+        scene == 1 -> Modifier.align(Alignment.BottomStart).safeDrawingPadding()
+            .padding(start = layout.textMargin, bottom = if (layout.width >= 1200.dp) BarBottom else BarBottom + BarHeight + 16.dp)
+        else -> textPlace(layout).offset {
+            val below = stack.header + layout.cardGap.roundToPx()
+            IntOffset(0, if (layout.shape == AtlasShape.Wide) below / 2 else below)
         }
     }
+    DraggableCard(place.onSizeChanged { stack.card = it.height }, layout, moving) { AtlasCard(text, ink, scale, Modifier.width(layout.cardWidth)) }
 }
 
 /** Moves [content] with the finger, a little behind it: the lag is a pull, and the glass stretches with it. */

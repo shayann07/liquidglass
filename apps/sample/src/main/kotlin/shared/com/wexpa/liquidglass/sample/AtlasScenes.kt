@@ -13,7 +13,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -132,8 +131,7 @@ internal class AtlasInk(val dark: Boolean) {
     /** Quieter than [ink] on glass, whose ground is never as plain as the page's. */
     val onGlass = ink.copy(alpha = .94f)
 
-    /** The planet's accent; a touch darker in the light theme, where Uranus's own is 4.49:1 on the ground. */
-    fun accent(planet: Planet): Color = if (dark) planet.accentDark else lerp(planet.accentLight, ink, .06f)
+    fun accent(planet: Planet): Color = planet.accent(dark)
 }
 
 /** One huge planet, cropped by the window, with room beside or above it for its name. */
