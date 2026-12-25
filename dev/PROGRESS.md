@@ -2,7 +2,8 @@
 
 - `fallbackSurface` defaulted to near-black for every style, so light tints faded into it. Unspecified now means derived
   (`glassStandInSurface`); why not compare with the old default: an app may have set exactly that colour.
-- Whether the surface is dark comes from the material's own grey tint when that is strong enough, else from the theme. Shell glass
+- Whether the surface is dark comes from the material's own grey tint, else from the theme; for a style that may invert (`Regular`) from the
+  theme first, or the sample's white text on `GlassStyle.Regular` in a dark theme could not be read. Shell glass
   (Control Center tile, dock) names its dark surface.
 - `LiquidGlassDiagnostics.standIn` turns the shaders off in a test, which is the only way to run the tab bar's path without them on a desktop.
 - Evidence: `review/atlas/android-stand-in-2026-12-25`.

@@ -88,7 +88,8 @@ class GlassStandInTest {
 
     @Test fun textReadsOnEveryMaterialInBothAppearances() {
         val glasses = mapOf("Regular" to Glass.Regular, "Clear" to Glass.Clear, "TabBar" to Glass.TabBar, "Toolbar" to Glass.Toolbar,
-            "Thick" to Glass(GlassStyle.Thick), "Chrome" to Glass(GlassStyle.Chrome),
+            "Thick" to Glass(GlassStyle.Thick), "Chrome" to Glass(GlassStyle.Chrome), "Plain" to Glass(GlassStyle()),
+            "Regular style" to Glass(GlassStyle.Regular),
             "Menu" to Glass(GlassStyle.menu(false), GlassStyle.menu(true)), "Sheet" to Glass(GlassStyle.sheet(false), GlassStyle.sheet(true)))
         val failures = mutableListOf<String>()
         for ((name, glass) in glasses) for (dark in listOf(false, true)) for (page in pages) {
@@ -101,11 +102,17 @@ class GlassStandInTest {
         assertTrue(failures.isEmpty(), failures.joinToString("\n"))
     }
 
-    /** `GlassStyle()` is one light material for both themes, with shaders as without, so what lies on it is dark ink. */
-    @Test fun aLightMaterialStaysLightInADarkTheme() {
+    /** A style tied to one appearance keeps it in both themes: one that does not invert, or whose tint is nearly solid. */
+    @Test fun aStyleMadeForOneAppearanceKeepsIt() {
+        val light = listOf(GlassStyle().copy(invertsWithBackdrop = false), GlassStyle.Regular.copy(tint = Color.White.copy(alpha = .9f)))
+        val darkOnes = listOf(GlassStyle.menu(true), GlassStyle.Regular.copy(tint = Color.Black.copy(alpha = .9f)))
         for (dark in listOf(false, true)) for (page in pages) {
-            val c = worst(panel(Glass(GlassStyle()), dark, page), Color.Black)
-            assertTrue(c >= 4.5f, "dark=$dark over $page: $c")
+            for ((i, style) in light.withIndex()) worst(panel(Glass(style), dark, page), Color.Black).let {
+                assertTrue(it >= 4.5f, "light style $i, dark=$dark over $page: $it")
+            }
+            for ((i, style) in darkOnes.withIndex()) worst(panel(Glass(style), dark, page), Color.White).let {
+                assertTrue(it >= 4.5f, "dark style $i, dark=$dark over $page: $it")
+            }
         }
     }
 

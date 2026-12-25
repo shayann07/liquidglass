@@ -166,8 +166,8 @@ internal fun Modifier.liquidGlassSource(
  *
  * Where the platform can run the shader the panel is a real optical element: the backdrop is
  * blurred, bent through the bevel, tinted against its own brightness, and lit. Where it
- * cannot — see [LiquidGlassSupport] — it degrades to a tinted surface with the same rim
- * lighting, which is a plainer material rather than a broken one.
+ * cannot — see [LiquidGlassSupport] — it degrades to a plain surface with the tint and an
+ * edge, which is a plainer material rather than a broken one.
  */
 // Reads LiquidGlassDiagnostics, which is off by default: with no rig running, debugCoverage is 0 and the
 // pad is the style's own, so this path is exactly the production one.

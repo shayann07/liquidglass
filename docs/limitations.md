@@ -23,8 +23,9 @@ on the actual host, not only a successful shader compilation.
 a plain light or dark surface in the glass's shape, with its tint and an edge. It does not refract, blur, magnify
 or join neighbouring pieces, and a tab bar's selector is a film under the labels ([on Android 9](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-stand-in-2026-12-25/README.md)).
 
-The surface follows the material and the theme, so give the glass your theme's text colours: white text on light
-glass is unreadable there. `fallbackSurface` sets a colour of your own.
+Give the glass your theme's text colours. The surface follows the theme for every glass variant, for `GlassStyle.Regular`
+and for your copies of it. A style made for one appearance, such as `GlassStyle.menu(dark = true)`, keeps that one.
+`fallbackSurface` sets a colour of your own.
 Check `LiquidGlassSupport.hasShaders` if you want to change the design rather than the colour.
 
 ## Weak GPUs

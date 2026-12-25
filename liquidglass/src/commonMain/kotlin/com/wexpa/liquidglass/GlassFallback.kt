@@ -42,6 +42,8 @@ private const val GroundAlpha = .95f
 private const val MidLuminance = .18f
 /** From this opacity a grey tint is the material's own colour, and says which appearance it was made for. */
 private const val OwnTintAlpha = .25f
+/** From this opacity it says so even for a style that may invert: above every Tint Amount of the measured glass (.70). */
+private const val FixedTintAlpha = .75f
 private val LightEdge = Color.Black.copy(alpha = .14f)
 private val LensFilm = Color.White.copy(alpha = .10f)
 private val SelectorOnDark = Color.White.copy(alpha = .16f)
@@ -50,12 +52,18 @@ private val SelectorOnLight = Color.Black.copy(alpha = .07f)
 
 private val Color.isGrey: Boolean get() = max(red, max(green, blue)) - min(red, min(green, blue)) <= .1f
 
-/** Whether [style]'s stand-in is a dark surface: by the app's own surface, else by the material's tint, else by the theme. */
+/**
+ * Whether [style]'s stand-in is a dark surface: by the app's own surface, else by the material's tint, else by the theme.
+ *
+ * A style that may invert ([GlassStyle.invertsWithBackdrop]: [GlassStyle.Regular] and its copies) is not tied to the
+ * appearance of its tint, so the theme decides for it. The page shows through the real one; the text on it is the theme's.
+ */
 internal fun glassStandInIsDark(style: GlassStyle, themeDark: Boolean): Boolean {
     val set = style.fallbackSurface
+    val own = if (style.invertsWithBackdrop) FixedTintAlpha else OwnTintAlpha
     return when {
         set.isSpecified && set.alpha >= .5f -> set.luminance() < MidLuminance
-        style.tint.isGrey && style.tint.alpha >= OwnTintAlpha -> style.tint.luminance() < MidLuminance
+        style.tint.isGrey && style.tint.alpha >= own -> style.tint.luminance() < MidLuminance
         else -> themeDark
     }
 }
@@ -69,9 +77,10 @@ internal fun glassStandInSurface(style: GlassStyle, settings: GlassStandInSettin
     val contrast = settings.increaseContrast.coerceIn(0f, 1f)
     val darkest = lerp(DarkGround, Color.Black, contrast)
     val lightest = lerp(LightGround, Color.White, contrast)
-    val tint = style.tint
-    val tinted = tint.copy(alpha = (tint.alpha * (1f + 1.8f * tint.alpha)).coerceAtMost(1f))
-        .compositeOver(if (glassStandInIsDark(style, settings.dark)) darkest else lightest)
+    val dark = glassStandInIsDark(style, settings.dark)
+    // The tint of the other appearance would turn the surface into neither.
+    val tint = style.tint.let { if (it.isGrey && it.alpha >= OwnTintAlpha && (it.luminance() < MidLuminance) != dark) Color.Transparent else it }
+    val tinted = tint.copy(alpha = (tint.alpha * (1f + 1.8f * tint.alpha)).coerceAtMost(1f)).compositeOver(if (dark) darkest else lightest)
     val surface = if (!tint.isGrey) tinted else Color(
         red = tinted.red.coerceIn(darkest.red, lightest.red),
         green = tinted.green.coerceIn(darkest.green, lightest.green),
