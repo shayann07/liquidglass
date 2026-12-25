@@ -39,7 +39,7 @@ difference over the landing:
 | 16.82 s, 16.0 | 26 | 28 | 37 | 5.0 | 12.8 |
 | 25.62 s, 7.3 | 38 | 43 | 34 | 3.8 | 2.6 |
 | 28.66 s | 2 | 10 | 15 | 4.2 | 6.7 |
-| 33.30 s, 17.2 | 40 | 35 | 35 | 3.6 | 4.6 |
+| 33.30 s, 17.2 | 39 | 35 | 35 | 3.6 | 4.6 |
 | **Mean** | | | | **10.2** | **4.7** |
 
 Both columns use fitted fingers, "before" an earlier fit than "after", so a few px of a single row's difference can be the finger's. Two throws got
