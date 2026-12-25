@@ -146,12 +146,12 @@ fun RowScope.NavigationBarItem(
     }
 }
 
-/** Colours for glass navigation items: the scheme's primary for the selected tab and onSurface for the rest, both adjusted until they read on glass. */
+/** Colours for glass navigation items: the scheme's primary for the selected tab, onSurface for the rest. */
 object GlassNavigationDefaults {
     @Composable
     fun itemColors(
-        selectedColor: Color = accentOnGlass,
-        unselectedColor: Color = tabOnGlass,
+        selectedColor: Color = MaterialTheme.colorScheme.primary,
+        unselectedColor: Color = MaterialTheme.colorScheme.onSurface,
         disabledColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = .38f),
     ): NavigationBarItemColors = NavigationBarItemDefaults.colors(
         selectedIconColor = selectedColor, selectedTextColor = selectedColor, indicatorColor = Color.Transparent,
@@ -184,13 +184,13 @@ private fun NavigationItemContent(slot: NavigationSlot, selected: Boolean) {
     val c = slot.colors
     val iconColor = when {
         !slot.enabled -> c?.disabledIconColor ?: Color.Gray
-        selected -> c?.selectedIconColor ?: accentOnGlass
-        else -> c?.unselectedIconColor ?: tabOnGlass
+        selected -> c?.selectedIconColor ?: MaterialTheme.colorScheme.primary
+        else -> c?.unselectedIconColor ?: MaterialTheme.colorScheme.onSurface
     }
     val textColor = when {
         !slot.enabled -> c?.disabledTextColor ?: Color.Gray
-        selected -> c?.selectedTextColor ?: accentOnGlass
-        else -> c?.unselectedTextColor ?: tabOnGlass
+        selected -> c?.selectedTextColor ?: MaterialTheme.colorScheme.primary
+        else -> c?.unselectedTextColor ?: MaterialTheme.colorScheme.onSurface
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         CompositionLocalProvider(LocalContentColor provides iconColor) { Box(Modifier.size(24.dp), Alignment.Center) { slot.icon() } }

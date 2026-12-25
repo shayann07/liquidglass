@@ -80,7 +80,7 @@ private fun GlassSegmentedControl(modifier: Modifier, height: Dp, content: @Comp
         val slot = slots.getOrNull(index) ?: return@GlassTabBar
         val color = when {
             !slot.enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
-            isSelected -> slot.selectedColor ?: accentOnGlass
+            isSelected -> slot.selectedColor ?: MaterialTheme.colorScheme.primary
             else -> slot.unselectedColor ?: MaterialTheme.colorScheme.onSurface
         }
         CompositionLocalProvider(LocalContentColor provides color) {
@@ -164,7 +164,7 @@ fun MultiChoiceSegmentedButtonRowScope.SegmentedButton(
     // colour (primary) would vanish into it: take onPrimary, as Button does, unless the caller chose.
     val scheme = MaterialTheme.colorScheme
     val color = if (!checked) colors.inactiveContentColor
-        else if (colors.activeContentColor == scheme.primary || colors.activeContentColor == accentOnGlass) scheme.onPrimary else colors.activeContentColor
+        else if (colors.activeContentColor == scheme.primary) scheme.onPrimary else colors.activeContentColor
     TextButton(onClick = { onCheckedChange(!checked) }, modifier = modifier.weight(1f), enabled = enabled, shape = CapsuleShape,
         glass = if (checked) GlassMaterialDefaults.prominent() else Glass.Identity, contentColor = color,
         contentPadding = contentPadding, interactionSource = interactionSource) { label() }
@@ -174,7 +174,7 @@ fun MultiChoiceSegmentedButtonRowScope.SegmentedButton(
 object SegmentedButtonDefaults {
     @Composable
     fun colors(
-        activeContentColor: Color = accentOnGlass,
+        activeContentColor: Color = MaterialTheme.colorScheme.primary,
         inactiveContentColor: Color = MaterialTheme.colorScheme.onSurface,
     ): SegmentedButtonColors = M3SegmentedButtonDefaults.colors(activeContentColor = activeContentColor,
         inactiveContentColor = inactiveContentColor, activeContainerColor = Color.Transparent,
@@ -259,7 +259,7 @@ fun LeadingIconTab(
     icon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    selectedContentColor: Color = accentOnGlass,
+    selectedContentColor: Color = MaterialTheme.colorScheme.primary,
     unselectedContentColor: Color = MaterialTheme.colorScheme.onSurface,
     interactionSource: MutableInteractionSource? = null,
 ) = Tab(selected, onClick, modifier, enabled,
@@ -314,7 +314,7 @@ fun Tab(
     enabled: Boolean = true,
     text: @Composable (() -> Unit)? = null,
     icon: @Composable (() -> Unit)? = null,
-    selectedContentColor: Color = accentOnGlass,
+    selectedContentColor: Color = MaterialTheme.colorScheme.primary,
     unselectedContentColor: Color = MaterialTheme.colorScheme.onSurface,
     interactionSource: MutableInteractionSource? = null,
 ) {
