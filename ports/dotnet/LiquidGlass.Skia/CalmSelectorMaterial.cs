@@ -19,6 +19,8 @@ public sealed record CalmHold(bool Formed, bool Releasing, double Look, double R
     /// <summary>The hold was let go while it travelled and is still landing (Compose's flickLanding, #111): the icon and the
     /// label are drawn out to the lens's rim.</summary>
     public bool FlickLanding { get; init; }
+    /// <summary>How far a still held lens's rim split stands toward its travelling value, dark glass only (Compose's holdFringe, #107).</summary>
+    public double Fringe { get; init; }
 }
 
 public static class CalmSelectorMaterial
@@ -159,6 +161,8 @@ public static class CalmSelectorMaterial
                 // lens's split rises from the still value with its travel, its ink taking a share of it.
                 var motionDrive = h0.Formed ? Math.Clamp(h, 0, 1) : Math.Clamp(Math.Max(h, anyClear), 0, 1);
                 var split = fold["dispersion"] + (fold["heldMovingDispersion"] - fold["dispersion"]) * motionDrive;
+                // The glass's rim only: iOS's ink stays clean inside a held lens (#107). Dark glass; light holds were not measured for it.
+                var rimSplit = lightCalm ? split : fold["dispersion"] + (fold["heldMovingDispersion"] - fold["dispersion"]) * Math.Max(motionDrive, Math.Clamp((float)h0.Fringe, 0, 1));
                 // #103: a lens formed by a hold keeps its identity (profile, restMap) and, once releasing, its outline tone
                 // through release instead of snapping at 0.5, while its dispersion decays on iOS's faster rim rate (holdRim, 64/s).
                 var rimScale = h0.Releasing ? Math.Max(Math.Clamp((float)h0.Rim, 0, 1), Math.Clamp(h, 0, 1)) : 1f;
@@ -179,7 +183,7 @@ public static class CalmSelectorMaterial
                         values["uEdgeShadow"] = [values["uEdgeShadow"][0] * (1f - .25f * lightTapClear)];
                     }
                 }
-                values["uAberration"] = [split * rimScale]; values["uInkSplit"] = [split * rimScale * fold["inkSplitShare"]];
+                values["uAberration"] = [rimSplit * rimScale]; values["uInkSplit"] = [split * rimScale * fold["inkSplitShare"]];
                 if (tapFold)
                 {
                     values["uAberration"] = [fold["movingDispersion"]]; values["uInkSplit"] = [fold["movingDispersion"] * fold["transitInkSplitShare"]];

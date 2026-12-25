@@ -278,6 +278,13 @@ test('material: the ink reaches the rim after a flick, never after a still relea
   assert.equal(at({flickLanding: true}).uFoldCorners, at({}).uFoldCorners, 'the glass itself is unchanged');
 });
 
+test('material: a new hold colours the rim of a still dark lens, never its ink (#107)', () => {
+  const at = (dark, holdFringe) => calmSelectorMaterial({dark, formation: 1, formedHold: true, holdFringe}).values;
+  assert.ok(at(true, .6).uAberration > at(true, 0).uAberration * 1.05);
+  assert.equal(at(true, .6).uInkSplit, at(true, 0).uInkSplit);
+  assert.equal(at(false, .6).uAberration, at(false, 0).uAberration);
+});
+
 test('material: a hold-formed lens keeps its outline tone and sheds its rim on holdRim (#103)', () => {
   const rest = calmSelectorMaterial({dark: true, formation: .4}).values;
   const held = calmSelectorMaterial({dark: true, formation: .4, formedHold: true, holdReleasing: true, holdLook: .7, holdRim: .5}).values;

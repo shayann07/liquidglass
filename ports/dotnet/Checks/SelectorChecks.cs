@@ -235,6 +235,10 @@ internal static class SelectorChecks
         var restMat = CalmSelectorMaterial.Selector(true, .4, 0, 0);
         var lensMat = CalmSelectorMaterial.Selector(true, 1, 0, 0);
         var fullMat = CalmSelectorMaterial.Selector(true, 1, 0, 0, false, new CalmHold(true, false, 1, 1));
+        // #107: a new hold colours the rim of a still dark lens, never its ink.
+        var fringeMat = CalmSelectorMaterial.Selector(true, 1, 0, 0, false, new CalmHold(true, false, 1, 1) { Fringe = .6 });
+        Check(fringeMat.Values["uAberration"][0] > fullMat.Values["uAberration"][0] * 1.05f, "A new hold's rim has no colours");
+        Check(fringeMat.Values["uInkSplit"][0] == fullMat.Values["uInkSplit"][0], "A new hold colours its ink");
         var heldMat = CalmSelectorMaterial.Selector(true, .4, 0, 0, false, new CalmHold(true, true, .7, .5));
         Check(Math.Abs(lensMat.Values["uHeldEdgeTone"][0] - 92f / 255) < 1e-6 && heldMat.Values["uHeldEdgeTone"][0] == lensMat.Values["uHeldEdgeTone"][0]
             && heldMat.Values["uHeldEdgeTone"][0] > restMat.Values["uHeldEdgeTone"][0], "Held-release outline tone");

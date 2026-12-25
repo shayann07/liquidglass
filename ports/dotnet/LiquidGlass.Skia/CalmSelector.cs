@@ -49,7 +49,9 @@ public sealed record CalmSelectorSpec
     public bool ReleaseTrailingEdge { get; init; } public double TapShortTripRate { get; init; } = 1;
     public double ReleaseTrailingInOmega { get; init; } = 0; public double ReleaseTrailingInZeta { get; init; } = 1;
     public double ReleaseTrailingCarry { get; init; } = 1; public double ReleaseWallGive { get; init; } = 0;
-    public double ReleaseTrailingStiffening { get; init; } = 0;
+    public double ReleaseTrailingStiffening { get; init; } = 0; public double ReleaseTrailingCap { get; init; } = 0;
+    public double ReleaseSquash { get; init; } = 0; public double ReleaseSquashHeld { get; init; } = 0;
+    public double ReleaseSquashOmega { get; init; } = 14; public double ReleaseSquashZeta { get; init; } = .4;
     public double TapAppearanceArea { get; init; } = 0; public double TapAppearanceSpine { get; init; } = 0;
     public double TapAppearanceFallOmega { get; init; } = 0; public double ReleaseFormationSpeed { get; init; } = 0;
     public double ReleaseStillHoldSeconds { get; init; } = 0;
@@ -68,6 +70,7 @@ public sealed record CalmSelectorSpec
     public bool TapDistanceLaw { get; init; }
     /// <summary>The held lens's superellipse blend (#93) at full formation, and its exponent.</summary>
     public double HeldSquircle { get; init; } = 0; public double SquircleExponent { get; init; } = 3;
+    public double HeldSpineGrow { get; init; } = 0; public double HeldRimFringe { get; init; } = 0;
 
     /// <summary>GlassPoseSpec.Calm.</summary>
     public static CalmSelectorSpec Calm { get; } = new()
@@ -83,14 +86,15 @@ public sealed record CalmSelectorSpec
         TapAppearanceSpine = .13, TapAppearanceFallOmega = 33, ReleaseFormationSpeed = 3,
         GraspOmega = 120, HeldFormRiseOmega = 40, HeldGrowthOmega = 120, PressFormation = 0, HoldThresholdSeconds = .11,
         ReleaseTrailingEdge = true, ReleaseRecoveryOmega = 13,
-        ReleaseTrailingInOmega = 9, ReleaseTrailingInZeta = .3, ReleaseTrailingCarry = .1, ReleaseWallGive = .35,
-        ReleaseTrailingStiffening = .5, ReleaseStillHoldSeconds = 0, ReleaseStillFadeOmega = 36, ReleaseMovingFadeOmega = 12,
+        ReleaseTrailingInOmega = 9, ReleaseTrailingInZeta = .3, ReleaseTrailingCap = 2.2, ReleaseTrailingCarry = .4, ReleaseWallGive = .35,
+        ReleaseSquash = 7, ReleaseSquashHeld = 2.5, ReleaseSquashOmega = 14, ReleaseSquashZeta = .35,
+        ReleaseTrailingStiffening = .5, ReleaseStillHoldSeconds = 0, ReleaseStillFadeOmega = 36, ReleaseMovingFadeOmega = 20,
         TapLongTripRate = 1.2, TapFarTripRate = 1.1, TapClockSlotDp = 262.0 / 3,
         TapEndWallReach = .068, TapEndWallKnee = .015, TapEndWallBulge = .20, TapSpineFallOmega = 15, TapRecoilGain = 1.9,
         HeldEndWallReach = .20, HeldEndWallKnee = .02,
         TapKeepsFormedLens = true, TapDistanceLaw = true,
         HeldTravelStrain = .6, HeldTravelStrainOmega = 10,
-        HeldSquircle = 0,
+        HeldSquircle = .4, SquircleExponent = 2.7, HeldSpineGrow = .019, HeldRimFringe = .4,
     };
 }
 
@@ -320,6 +324,11 @@ public sealed class CalmSelectorController
         ContactRegainMargin = 0, ContactRegainAccommodation = 1, AccommodationResolvePx = 1,
         AccommodationResolvePressure = .01, CoverageEpsilon = .5, ContactRegainFormation = .02, RegrabFormation = .15,
         WallPullHeights = 20, ReleaseImpactReach = .3, ReleaseStillSlots = .5,
+        // A throw's landing (#95): the trailing edge's cap and damping by lift speed, and touch to lift for the squash.
+        ReleaseTrailCapRise = 6, ReleaseTrailSlowSlots = 4.2, ReleaseTrailFastSlots = 7, ReleaseTrailSlowZeta = .7,
+        ReleaseFlickSeconds = .36, ReleaseHoldSeconds = .47,
+        // The colours of a hold's rim as it starts (#107).
+        HoldFringeStart = .6, HoldFringeKeep = .17, HoldFringeSettled = .38,
         // #103: critical fall rates (per second) of a released hold's fill/lean/reach, chromatic rim and still-release
         // outline pressure (IMG_6756: 21/s, 64/s, 46/s).
         HoldLookFallOmega = 23, HoldRimFallOmega = 64, StillPressureFallOmega = 46,
@@ -327,6 +336,7 @@ public sealed class CalmSelectorController
         WallReboundHeldDecay = 2.6, WallReboundDecay = 14, WallReboundPressure = .020, WallReboundReleaseSpan = .35;
     private double releasedAt; private bool releasedStill;
     private bool trailImpact;
+    private double releaseSquashP, releaseSquashV, releaseLiftSlots, holdFormedAt;
 
     private readonly SelectorPose pose = new(), velocity = new(), equilibrium = new(), lastGood = new(), lastGoodVelocity = new(),
         lastPublished = new(), probePose = new(), scratchPose = new();
@@ -335,7 +345,7 @@ public sealed class CalmSelectorController
     private double tapRecoilTake, tapRecoilSide = 1, tapPressSeconds;
     private bool tapPressed;
     private readonly SelectorSpring form = new(), transit = new(), travel = new(), tapArea = new(), releaseEdge = new(),
-        releaseTrail = new(), graspX = new(), graspY = new(), scratch = new(), holdLookSpring = new(), holdRimSpring = new();
+        releaseTrail = new(), graspX = new(), graspY = new(), scratch = new(), holdLookSpring = new(), holdRimSpring = new(), releaseSquash = new();
     private bool holdFormedLatch;
     private readonly double[] contour = new double[ContourSamples * 2];
     private SelectorReference reference = new(1, 1);
@@ -377,6 +387,19 @@ public sealed class CalmSelectorController
     public double HoldLook => Math.Max(Formation, Math.Clamp(holdLookSpring.Value, 0, 1));
     /// <summary>The rim-dispersion scale of a released hold, falling at iOS's measured 64/s (Compose's holdRim, #103).</summary>
     public double HoldRim => Math.Clamp(holdRimSpring.Value, 0, 1);
+    /// <summary>How far a still held lens's rim split stands toward its travelling value (Compose's holdFringe, #107).</summary>
+    public double HoldFringe
+    {
+        get
+        {
+            if (Spec.HeldRimFringe <= 0 || !holdFormedLatch) return 0;
+            var settled = Smoothstep(HoldFringeKeep, HoldFringeSettled, now - holdFormedAt);
+            return Formation * (HoldFringeStart + (Spec.HeldRimFringe - HoldFringeStart) * settled);
+        }
+    }
+    private bool HoldFringeIsSettling => Spec.HeldRimFringe > 0 && Mode == CalmSelectorMode.Held && holdFormedLatch && now - holdFormedAt < HoldFringeSettled;
+    // The wall cushion on a formed lens (Compose's wallShare).
+    private double WallShare => Spec.HeldEndWallReach >= 0 ? Math.Clamp(wallCushion.Value, 0, 1) * Formation : 0;
     /// <summary><see cref="HoldLook"/> for accessory lean and reach: active while held or released, 0 for taps (Compose's holdLean, #107, #103).</summary>
     public double HoldLean
     {
@@ -387,7 +410,7 @@ public sealed class CalmSelectorController
         }
     }
     /// <summary>The hold terms the selector material takes (#103).</summary>
-    public CalmHold Hold => new(HoldFormed, HoldReleasing, HoldLook, HoldRim) { FlickLanding = HoldReleasing && !releasedStill };
+    public CalmHold Hold => new(HoldFormed, HoldReleasing, HoldLook, HoldRim) { FlickLanding = HoldReleasing && !releasedStill, Fringe = HoldFringe };
     private bool HoldLookSettling => Mode != CalmSelectorMode.Held && (holdLookSpring.Value > 0 || holdRimSpring.Value > 0);
     public double HeldTravel => Math.Clamp(travel.Value, 0, 1);
     public bool IsHeld => Mode == CalmSelectorMode.Held;
@@ -395,7 +418,7 @@ public sealed class CalmSelectorController
     public double CentreY => pose.Cy;
     public CalmSelectorBar Bar => bar ?? throw new InvalidOperationException("Attach a bar first");
     public bool IsIdle => Mode != CalmSelectorMode.PressPending && !tapAreaActive && TransitAppearance < 1e-4 &&
-        HeldTravel < 1e-4 && quietSteps >= QuietSteps && !HoldLookSettling && strainDrive.Value == 0 &&
+        HeldTravel < 1e-4 && quietSteps >= QuietSteps && !HoldLookSettling && !HoldFringeIsSettling && strainDrive.Value == 0 &&
         // A formation on its way to its target: a still hold's first steps are below the quiet threshold.
         Math.Abs(form.Target - form.Value) < .001 &&
         Math.Abs(wallCushion.Target - wallCushion.Value) < .001 && Math.Abs(wallCushion.Velocity) < .01 &&
@@ -438,12 +461,30 @@ public sealed class CalmSelectorController
         if (!first && started) { ClearOwnership(); SnapToRest(requestedIndex); }
     }
 
+    // Takes the squash out of the pose, so the pressure spring only sees its own state. A lens caught again keeps it.
+    private void TakeReleaseSquash()
+    {
+        if (Mode == CalmSelectorMode.Released) { pose.P -= releaseSquashP; velocity.P -= releaseSquashV; }
+        else releaseSquash.SnapTo(0);
+        releaseSquashP = releaseSquashV = 0;
+    }
+
+    private void GiveReleaseSquash(double dt)
+    {
+        if (releaseSquash.Value == 0 && releaseSquash.Velocity == 0) return;
+        releaseSquash.Step(dt, Spec.ReleaseSquashOmega, Spec.ReleaseSquashZeta);
+        if (Math.Abs(releaseSquash.Value) < .001 && Math.Abs(releaseSquash.Velocity) < .02) releaseSquash.SnapTo(0);
+        releaseSquashP = releaseSquash.Value; releaseSquashV = releaseSquash.Velocity;
+        pose.P += releaseSquashP; velocity.P += releaseSquashV;
+    }
+
     public void SnapToRest(int index)
     {
         var b = Bar;
         stepDebt = 0;
         releaseEdgeActive = false; tapAreaActive = false; tapWallEngaged = false; tapFormedLatch = false; tapFormedArmed = false; tapDistance = 0; tapClearFloor = 0; holdCatchUpDist = 0; releaseImpactActive = false;
         holdFormedLatch = false; holdLookSpring.SnapTo(0); holdRimSpring.SnapTo(0);
+        releaseSquash.SnapTo(0); releaseSquashP = releaseSquashV = 0;
         heldWallCx = heldWallDx = heldWallP = 0; tapRecoil.SnapTo(0); tapRecoilTake = 0; tapPressed = false; wallCushion.SnapTo(0); wallCushionLast = wallRebound = wallCompression = 0;
         requestedIndex = index; RestIndex = Math.Clamp(index, 0, Math.Max(b.Count - 1, 0));
         pose.Reset(); velocity.Reset();
@@ -788,6 +829,7 @@ public sealed class CalmSelectorController
             releaseEdge.Value = pose.Cx + dir * LandingHalfWidth(); releaseEdge.Velocity = velocity.Cx + dir * LandingHalfWidthVelocity();
             releaseEdge.Target = b.CentreOf(RestIndex) + dir * refr.Width * .5;
             releaseTrail.Value = pose.Cx - dir * LandingHalfWidth(); releaseTrail.Velocity = velocity.Cx - dir * LandingHalfWidthVelocity(); trailImpact = false;
+            releaseLiftSlots = Math.Abs(velocity.Cx) / Math.Max(b.SlotWidth, 1);
             releaseTrail.Target = b.CentreOf(RestIndex) - dir * refr.Width * .5;
         }
         releaseEdgeActive = coupleReleaseEdge;
@@ -854,7 +896,7 @@ public sealed class CalmSelectorController
         // #103: keep the formed hold's lens identity through release and let fill/lean decay on iOS's slower curve.
         var holdMode = Mode == CalmSelectorMode.Held || (Mode == CalmSelectorMode.Released && releasedFromHold);
         if (!MotionEnabled || !holdMode || (Mode == CalmSelectorMode.Released && form.Value <= 1e-3)) holdFormedLatch = false;
-        else if (Mode == CalmSelectorMode.Held && Formation >= .5) holdFormedLatch = true;
+        else if (Mode == CalmSelectorMode.Held && Formation >= .5) { if (!holdFormedLatch) holdFormedAt = now; holdFormedLatch = true; }
         if (MotionEnabled && Mode == CalmSelectorMode.Held) { holdLookSpring.SnapTo(Formation); holdRimSpring.SnapTo(Formation); }
         else
         {
@@ -998,6 +1040,7 @@ public sealed class CalmSelectorController
             var holdBrake = s.TapDistanceLaw && Mode == CalmSelectorMode.Held ? (1 - .65 * Smoothstep(.45, .85, wallCompression)) * Math.Clamp(1 - .85 * wallRebound, .25, 1) : 1;
             ex += (maturingHold ? .16 : (tapMotion ? s.TapElongationSlots : s.ElongationSlots * holdBrake)) * slot * t;
         }
+        if (Mode == CalmSelectorMode.Held && MotionEnabled) ex += s.HeldSpineGrow * b.Height * Formation;
         equilibrium.Dx = ex; equilibrium.Dy = 0;
 
         var heldDecel = s.TapDistanceLaw && Mode == CalmSelectorMode.Held && (speed < 3.5 || wallCompression > .55) && reversalInterval > 0.12;
@@ -1016,7 +1059,9 @@ public sealed class CalmSelectorController
         else if (Mode != CalmSelectorMode.Held && equilibrium.P < pose.P) pressureRate = s.PressureFallOmega;
         else if ((heldNow || maturingHold) && s.HeldGrowthOmega > 0 && equilibrium.P > pose.P && form.Value < .98) pressureRate = s.HeldGrowthOmega;
         else pressureRate = s.PressureOmega;
+        TakeReleaseSquash();
         if (!coupleArea) (pose.P, velocity.P) = StepState(dt, pose.P, velocity.P, equilibrium.P, pressureRate, s.PressureZeta);
+        GiveReleaseSquash(dt);
         (pose.Acc, velocity.Acc) = StepState(dt, pose.Acc, velocity.Acc, equilibrium.Acc, s.AccommodationOmega, 1);
         var twoSlotFall = s.TapDistanceLaw ? 1 - .18 * Smoothstep(.95, 1.50, tripBodies) * (1 - Smoothstep(2.05, 2.75, tripBodies)) : 1;
         double spo, spz;
@@ -1161,11 +1206,23 @@ public sealed class CalmSelectorController
                 { releaseEdge.Value = dir * (leadBefore - wall) > 0 ? leadBefore : wall; releaseEdge.Velocity = 0; }
                 // The leading edge meets the bar's end: the impact takes the trailing edge's speed, once.
                 if (!trailImpact && dir * (releaseEdge.Value - (dir > 0 ? b.Width : 0)) >= -ReleaseImpactReach * b.Height)
-                { trailImpact = true; releaseTrail.Velocity *= s.ReleaseTrailingCarry; }
+                {
+                    trailImpact = true; releaseTrail.Velocity *= s.ReleaseTrailingCarry;
+                    releaseSquash.Velocity -= s.ReleaseSquash + (s.ReleaseSquashHeld - s.ReleaseSquash) *
+                        Smoothstep(ReleaseFlickSeconds, ReleaseHoldSeconds, tapPressSeconds);
+                }
                 if (s.ReleaseTrailingInOmega > 0 && dir * releaseTrail.Velocity > 0)
                 {
                     var behind = Math.Max(0, -dir * (releaseTrail.Value - releaseTrail.Target)) / Math.Max(refr.Width, 1);
-                    releaseTrail.Step(dt, s.ReleaseTrailingInOmega * (1 + s.ReleaseTrailingStiffening * behind), s.ReleaseTrailingInZeta);
+                    var capped = s.ReleaseTrailingCap > 0;
+                    var zeta = !capped ? s.ReleaseTrailingInZeta : ReleaseTrailSlowZeta + (s.ReleaseTrailingInZeta - ReleaseTrailSlowZeta) *
+                        Smoothstep(ReleaseTrailSlowSlots, ReleaseTrailFastSlots, releaseLiftSlots);
+                    releaseTrail.Step(dt, s.ReleaseTrailingInOmega * (1 + s.ReleaseTrailingStiffening * behind), zeta);
+                    if (capped && trailImpact)
+                    {
+                        var most = (s.ReleaseTrailingCap + ReleaseTrailCapRise * behind) * Math.Max(b.SlotWidth, 1);
+                        if (dir * releaseTrail.Velocity > most) releaseTrail.Velocity = dir * most;
+                    }
                 }
                 else releaseTrail.Step(dt, s.ReleaseRecoveryOmega, s.ReleaseRecoveryZeta);
                 var caps = refr.R * Math.Exp(pose.P) + Math.Max(pose.Acc, 0);
@@ -1241,7 +1298,7 @@ public sealed class CalmSelectorController
             var radiusVelocity = refr.R * Math.Exp(pose.P) * velocity.P;
             var slowTapQuiet = Math.Max(Math.Max(Math.Abs(velocity.Cx), Math.Abs(radiusVelocity)), Math.Abs(velocity.Dx + radiusVelocity)) < refr.Width * .002;
             var recoilSettled = Math.Abs(tapRecoil.Value) < .1 && Math.Abs(tapRecoil.Velocity) < 1.5;
-            var canFinish = recoilSettled && (coupleTapArea && tapClock < 1 && (!s.TapDistanceLaw || tripBodies < 2.2) ? visuallySettledArea && slowTapQuiet : settled || visuallySettledArea);
+            var canFinish = recoilSettled && releaseSquash.Value == 0 && (coupleTapArea && tapClock < 1 && (!s.TapDistanceLaw || tripBodies < 2.2) ? visuallySettledArea && slowTapQuiet : settled || visuallySettledArea);
             if (canFinish)
             {
                 if (coupleArea)
@@ -1458,7 +1515,7 @@ public sealed class CalmSelectorController
         [(float)frame.Spine, (float)frame.Radius, (float)frame.ScaleX, (float)frame.Band()])
     {
         // The held lens's superellipse blend (#93), plus wall compression cushion.
-        E = [(float)Squircle, (float)SquircleExponent, 0, 0],
+        E = [(float)Squircle, (float)SquircleExponent, (float)WallShare, 0],
     };
 }
 

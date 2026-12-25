@@ -64,8 +64,8 @@ function transitPigmentFade(product) {
  * rim-mirror blend).
  */
 export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, heldTravel = 0, formedTap = false,
-  formedHold = false, holdReleasing = false, flickLanding = false, holdLook = formation, holdRim = formation} = {}) {
-  if (![formation, transit, heldTravel, holdLook, holdRim].every(Number.isFinite)) throw new RangeError('Finite formation, transit, heldTravel, holdLook and holdRim required');
+  formedHold = false, holdReleasing = false, flickLanding = false, holdLook = formation, holdRim = formation, holdFringe = 0} = {}) {
+  if (![formation, transit, heldTravel, holdLook, holdRim, holdFringe].every(Number.isFinite)) throw new RangeError('Finite formation, transit, heldTravel, holdLook, holdRim and holdFringe required');
   const style = DATA.styles[dark ? 'dark' : 'light'];
   // Pigment: the lens/pill blend, its tint faded by the transit (glassTransitStyle).
   // holdLook lets a released hold's fill drain slower than its formation (#103).
@@ -117,6 +117,9 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
     else if (style.tapOpticsFold > 0 && (formation >= .5 || heldTravel > 0 || formedHold || anyClear > 0)) {
       const motionDrive = formedHold ? clamp(heldTravel, 0, 1) : clamp(Math.max(heldTravel, anyClear), 0, 1);
       const motionSplit = DATA.fold.dispersion + (DATA.fold.heldMovingDispersion - DATA.fold.dispersion) * motionDrive;
+      // The glass's rim only: iOS's ink stays clean inside a held lens (#107). Dark glass; light holds were not measured for it.
+      const rimSplit = lightCalm ? motionSplit : DATA.fold.dispersion +
+        (DATA.fold.heldMovingDispersion - DATA.fold.dispersion) * Math.max(motionDrive, clamp(holdFringe, 0, 1));
       // #103: a lens formed by a hold keeps its identity (profile, restMap) and, once releasing, its outline tone through
       // release instead of snapping at 0.5, while its dispersion decays on iOS's faster rim rate (holdRim, 64/s).
       const rimScale = holdReleasing ? Math.max(clamp(holdRim, 0, 1), clamp(heldTravel, 0, 1)) : 1;
@@ -129,7 +132,7 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
           uEdgeShadow: lightCalm ? values.uEdgeShadow * (1 - .25 * lightTapClear) : values.uEdgeShadow} : values;
       values = {...lens, ...mirror,
         uRimMirror: heldTravel > 0 ? (DATA.fold.heldRimMirror ?? DATA.fold.rimMirror) : DATA.fold.rimMirror,
-        uAberration: motionSplit * rimScale, uInkSplit: motionSplit * rimScale * DATA.fold.inkSplitShare};
+        uAberration: rimSplit * rimScale, uInkSplit: motionSplit * rimScale * DATA.fold.inkSplitShare};
     }
   }
   // The ink inside a clear tap bubble bends apart from the glass round it (Compose glassSelectorInkFold, #94): the content
