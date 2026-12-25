@@ -1,3 +1,17 @@
+## Found by the planets app (26 December, `p4/planets`; library, not fixed there)
+
+- [ ] Right to left, every free glass is drawn shifted by the window's width less its own: the overlay's `Box` (`GlassOverlay`, GlassRegion.kt)
+      aligns to the start, then adds the absolute position. The heart leaves the screen; the tab bar's search icon stands away from its circle.
+- [ ] Direct3D rejects a glass program, `error: division by zero` in `wideAt` (GlassShaderSource.kt): the tab bar's selector when it moves in the
+      light appearance, 2 failures a move. Its content was empty and Skia wrote `half4(0)`, so the branch divides by a constant 0. Buttons, chips
+      and cards do not fail, nor does the dark bar.
+- [ ] Glass in the overlay (sheet, search panel) shows the page without the scrim laid over it: white text on the dark sheet measures 3.4:1 over a
+      bright planet, 1.9:1 on the search panel, at the defaults. The app dims its page instead.
+- [ ] `GlassMaterialDefaults.prominent` in the light appearance: white text 3.2:1 over a pale page with an accent that gives 7:1 when opaque.
+- [ ] Glass lies in the order it was composed: a sheet composed in the same frame as a pager's page lies under that page's cards.
+- [ ] After a theme change the glass keeps the old appearance for one frame; glass new to a screen appears one frame late.
+- [ ] At a font scale of 2 the tab bar cuts "Planets"; the segmented control is 40 dp high, below 48.
+
 ## #247 light-appearance rows (25 December, `p3/light247`)
 
 - [x] #239 join's height, width 9.4 -> 6 dp. #104 bar ends, items 52 and 53. #103 item 97: within its gate, no change.

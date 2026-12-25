@@ -5,6 +5,13 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## The demo apps show planets (26 December)
+
+The Material 3 showcase is now one app on Android, the desktop and the web: a planet per page, its moons, saved planets, search and
+settings, all from `liquidglass-material3`. Checked on desktop GPU captures only, in both themes, at phone, landscape, tablet and wide sizes and
+font scales 1.3 and 2.0; not yet on a phone or in a browser. Known: right to left, the library draws glass away from its place.
+[Pictures, contrast and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/planets-2026-12-26/README.md).
+
 ## Changing a theme setting (25 December, #250)
 
 A step of the adaptive resolution used to take all glass off the screen for a frame and move the page under the bars for about two more.
