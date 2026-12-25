@@ -1273,7 +1273,7 @@
       "liquidglass.maui": {
         "type": "Project",
         "dependencies": {
-          "LiquidGlass": "[1.1.0-SNAPSHOT, )",
+          "LiquidGlass": "[2.0.0, )",
           "Microsoft.Maui.Controls": "[10.0.110, )",
           "SkiaSharp.Views.Maui.Controls": "[4.153.1, )"
         }
@@ -1685,7 +1685,7 @@
       "liquidglass.maui": {
         "type": "Project",
         "dependencies": {
-          "LiquidGlass": "[1.1.0-SNAPSHOT, )",
+          "LiquidGlass": "[2.0.0, )",
           "Microsoft.Maui.Controls": "[10.0.110, )",
           "SkiaSharp.Views.Maui.Controls": "[4.153.1, )"
         }

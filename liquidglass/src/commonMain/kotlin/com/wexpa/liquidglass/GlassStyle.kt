@@ -1520,7 +1520,7 @@ data class GlassStyle(
  * `y` is negative upward, matching Compose's coordinate system. The default is straight above,
  * `(0, -1)`: every resting iOS 27 rim measured (the Safari lab stills, the recorded tab bars, Control
  * Center) is lit the same at its top and bottom edges and not at all at its sides, which is what a
- * light straight above draws. Before 1.1.0 the default was the authored `(-0.35, -0.94)`.
+ * light straight above draws. Before 2.0.0 the default was the authored `(-0.35, -0.94)`.
  */
 @Immutable
 data class GlassLight(val x: Float = 0f, val y: Float = -1f) {

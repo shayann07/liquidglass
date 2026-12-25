@@ -1,13 +1,117 @@
 # Changelog
 
 This file records user-visible development changes. Published artifacts are identified separately;
-A version heading means that version is published; anything above the newest one is on `main` only.
+A dated version heading means that version is published. A heading marked unreleased is being prepared:
+its entries are in no published version.
 
 Flutter: `liquiglass` 1.0.0 is on pub.dev (<https://pub.dev/packages/liquiglass>), uploaded by hand on
 20 October; later tags publish it from the release workflow.
 
+## 2.0.0 (unreleased)
+
+What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-to-2.md).
+
+- Regular glass follows newly measured iOS 27 material: grey, colour, rim, outline and an overhead default light.
+- The Calm tab bar's taps, held lens, search-button join and light appearance are closer to the iOS recordings.
+- New: search mode, menu and sheet materials, `glassScrollEdge`, `GlassToolbarGroup` and a Control Center tile.
+- New: `LiquidGlassView`, for Android screens built from Views.
+- Interactive glass presses and pulls like iOS 27's search button. `GlassInteraction.Calm` keeps the older response.
+- Accessibility: platform motion, transparency and contrast settings, keyboard focus, large text and haptics.
+- Android: glass lowers its own resolution on a device that misses frames.
+- Fixed: the selector on Android 12 and older, the first-tap stall, and glass left on screen when unplaced.
+- The default look changed in many places. The table lists every entry that says so.
+- No public Compose API was removed since 1.0.0.
+
+### Default look changes since 1.0.0
+
+One row per "Default look changed" line below, newest first, as listed there. Ten further entries say "none".
+"Before" is what the entry compares with, which can be a state between 1.0.0 and 2.0.0. A dash: the entry names none.
+
+| What changed | Before | Now | Keep the old look |
+| :-- | :-- | :-- | :-- |
+| Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |
+| Every Calm tab-bar tap (#247) | — | moves, stretches and lands as measured | — |
+| Calm bars' round ends; dark Calm glow and held lens (#247) | — | ease as iOS's; new glow and rim | — |
+| `Slider`, `RangeSlider` size | thumb 24 x 16 dp, track 4 dp | thumb 37 x 24 dp, track 6 dp | — |
+| `Switch`, light scheme | on: primary; off: on-surface 0.16 | on (51, 200, 89), off (197, 197, 199) | pass `colors` |
+| Dark type under a held dark Calm lens on light pages (#192) | reads darker | reads light grey, as iOS | — |
+| A bar given a `searchState` | — | search mode as measured on 60 Hz takes | — |
+| Resolution on a device that misses frames (#250) | full `renderScale` | steps down; softer rim | `LocalGlassAdaptiveQuality provides false` |
+| `GlassTabBar` selector, Android 12 and older (#65) | capsule several times its size | the right size | — |
+| Calm taps, held lens at the ends, pressed lean, light neck | — | as measured on the recordings | — |
+| Held, dragged or thrown Calm lens; tapped selector's rim | — | ink drawn to the rim; earlier growth | — |
+| Rim highlight of every glass | leans to the upper left | top and bottom | `GlassLight(-0.35f, -0.94f)` |
+| Dark band outside the 2026 contour | 1.5 px; light rim 0.31 / 0.25 | 2.5 px, deeper; plus-darker light rim | — |
+| Release of a held lens (#103) | held 35 ms, dropped in one frame | falls over about 0.15 s | — |
+| Dark Calm held lens outline (#92) | 65/255 tone | 92/255, one pixel wider | — |
+| Held lens top edge and navy band (#108) | edge sagged up to 6 px | level, iOS's band width | — |
+| Rim rows and interiors of lab-material styles (#97) | — | detail kept through the rim band | — |
+| Long Calm taps; 90 Hz screens (#70) | — | plateau ends sooner; same path as 60 Hz | — |
+| Ports: release of a held lens | held, then dropped | as Compose's | — |
+| Ports: Calm taps | — | swell more, recover pigment fuller | — |
+| Pressed and held interactive glass (#114) | not graded | lit toward the light, +-0.038 | — |
+| Interactive glass press and pull (#196) | Calm response | like the search button; 160 dp+ anchored | `GlassInteraction.Calm` |
+| Interactive glass with Reduce Motion | full response | no scale, no pull, half glow | — |
+| `systemBackdrop()` (Control Center layer, #206) | 142 over black, 82 over white | 10 over black, 102 over white | — |
+| Regular glass away from Tint 50 (#208) | dark Tint 0 over grey 128: 93; light 198 | 134; 182 | — |
+| Outermost pixel of every glass shape (#202) | partly covered | fully covered | — |
+| Rim of Material 3 and `Ios27` bars, 0-3 px in (#202) | full-bevel ramp | steeper, up to 18 levels darker | — |
+| Resting merged glass, 4-12 px in (#202) | up to 10 levels darker than lone glass | the same as lone glass | — |
+| Dark Calm bar caps and round glass in its style (#109) | button rim 8.7 levels rms from iOS | 2.5 levels rms; caps 5-10 brighter than iOS | — |
+| Outer rim band on the measured map (#202) | constant 0.876 W | 1.41 to 0.91 W | — |
+| Lighting of wide pills, aspect over 1.5 (#214) | lit from the dome field | lit from the true shape | — |
+| Merged glass rim and legibility (#211) | parts missing | as lone glass, slightly changed | — |
+| Dark `DropdownMenu` and `ModalBottomSheet` (#102, #204) | black reads 32, 9.9 dp; sheet was the card panel | 59, 8.17 dp; measured sheet | sheet: `glass = GlassMaterialDefaults.panel` |
+| `Switch`, `Slider`, `RangeSlider` (#205; slider size changed again above) | switch 62 dp; slider track 6 dp | switch 63 dp; track 4 dp, thumb 24 x 16 dp | `colors` for colour |
+| `DropdownMenu` material (#204; dark superseded by #102) | card-like panel | blurrier, more opaque | `DropdownMenu(glass = GlassMaterialDefaults.panel)` |
+| Skia scene's held navigation lens (#193) | painter's default blend | the pose's superellipse blend | — |
+| Free-standing lens in Skia, .NET, React Native (#191) | bare magnifier | rim, tint and shadow | pass lighting false |
+| Dark `CalmClear()` over bright content (#203) | 30-45 levels too bright | the measured material | — |
+| `Calm()` bars under a sideways or diagonal pull | right drag 167 px tall, diagonal 169 | 169, 172; no sideways stretch | — |
+| Capsules on the measured map, at rest (#216) | lines hooked at the round end | content folds along straight edges | — |
+| Regular glass over coloured content (#201) | dark over pure red: 185, 32, 32 | 255, 17, 15 | — |
+| Dark Calm taps of two tabs or more (#70) | ink teardrops to about 178 ms | to about 212 ms | — |
+| Regular glass material (#200) | detail filtered along the axis; grey 128 dark: 109 | three-term material; 134 | — |
+| Calm taps on the first or last tab | about 10 px past the bar's end | stop at it | — |
+| Calm taps across two tabs | 39 ms late | within 6 ms of iOS | — |
+| Held lens beside a `yieldsToLens` accessory (#107) | left edge 585 px | 602 (iOS 605) | — |
+| Light Calm held lens, rows below it (#104) | 7.18 levels rms | 3.43 | — |
+| Light Calm held lens outline (#128) | 245 | 227 | — |
+| Calm thrown lens on landing (#111) | 9.1 levels rms | 5.2; milky about 80 ms longer | — |
+| Calm held lens caps while moving (#121) | 546 label px | 825 | — |
+| Light `Calm()` bar, top 45 px (#128) | 245 | 240-241 | — |
+| Light Calm shadow (#128) | halo; gap reads 251 | faint band; 255 | — |
+| Calm thrown lens label (#94, #111) | 457 label px | 724 | — |
+| Dark Calm bar rim at the caps (#109) | 8.4 levels rms | 3.1 | — |
+| Platform accessibility settings (#115) | not followed | followed by default | pass explicit values |
+| Calm tap selector formation (#120) | about .25 | about .74 | — |
+| Calm bar press swell (#106) | a tap swells the bar | starts after 75 ms | — |
+| Calm ink through a held lens (#105) | — | about 22 levels brighter | — |
+| Haptics on Calm taps and tab changes (#116) | none | selection tick | provide your own `LocalHapticFeedback` |
+| Calm still press and release (#106) | release 330 ms | about 75 ms; lens at 110 ms | — |
+| Comb streaks in Calm tap transits (#124, #108) | green and black streaks | gone | — |
+| Tab bar at font scale 1.5 and above (#145) | — | holding a tab magnifies it | — |
+| Keyboard-focused tab (#117) | — | 2 dp blue focus ring | — |
+| Calm tab under a mouse pointer (#117) | — | lifts 6% | — |
+| Calm held lens size (#93) | height ratio 1.20 | 1.183 | — |
+| Calm held lens in fast scrubbing (#119) | 102 px tall | at least about 139 px | — |
+| Free buttons and search accessory (#125) | body tilted 20 degrees on a diagonal pull | press flash, upright oval | — |
+| Calm held lens outline shape (#93; superseded: a capsule again) | capsule | squarer (superellipse blend) | — |
+| `inApp` and `toolbar` caps and round buttons (#97) | legacy map | measured map | — |
+| Dark Calm bar rim line (#96; superseded in part) | 70/66/55/44 | 98/88/65/45 | — |
+| `DropdownMenu` corners (#102) | 24 dp | 34 dp | — |
+| Calm held lens outline and glow (#92) | grey ring, glow 15 px deep | bright top and bottom, short glow | — |
+| Calm held lens rim band (#73, #77) | 0.3 | 1.1, with colour fringes | — |
+| `Slider`, `RangeSlider` in right-to-left layouts (#89) | fill from the left edge | fill from the thumb's side | — |
+| `Slider`, `RangeSlider` track ends (#79) | short of the thumb's travel | under the whole travel | — |
+
+### Changes
+
 - Fixed on Android: a child of `LiquidGlassView` set to `INVISIBLE` stayed on the screen with its glass (#140, 25 December). Compose drops the redraw a view asks of its parent when it hides; each child now sits in a holder of its own that passes it on, so `child.parent` is that holder. Checked by a device test on a Pixel 7 (Android 17).
 - Fixed: a held Material 3 `Switch` inside glass (a glass card, dialog, sheet or menu) showed the sharp page behind it through its knob, like a hole (25 December; seen fixed on a Pixel 7; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/nested-glass-2026-12-25/README.md)). A `Glass.Lens` inside a `glassEffect` element now looks through that element: its glass and the content on it. Lenses that lie on no glass, and switches at rest, are pixel-identical. It follows that glass when it is switched on or off under the lens. Other glass in glass still samples the page. No public API change.
+- Faster first visit on the web: the demo is ready in 17.1 s, was 27.9 (Atlas Studio), and 16.3 s, was 22.1 (`#material3`) (#78, 25 December; **measured**, medians of five interleaved cold loads each, RTX 3050 laptop through Direct3D 11, machine busy; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-25/README.md)). Nearly all of that wait is the browser linking three large glass programs. On desktop and web, glass without a selector's body now draws with a program generated from the same shader without the body's code, which links in about half the time; the selector keeps the full one.
+  - Pixels unchanged: equal bytes on the desktop CPU backend in 200 cases (at rest, pressed, forming, fused, linked, held, both accessibility modes, a sampled shape), and no differing pixel on the opening `#material3` screen on the GPU. Android's programs are untouched. No public API change.
+  - Still open: on `#material3` the first press of the `Switch` links two more programs and freezes the page for 8-13 s (14-25 s before), and another early press can link one more (5-7 s, was 7-9).
 - Fixed: the Material 3 `Switch` had no knob for one frame as it was pressed, on any surface (25 December; desktop test, five settings). The white knob now stays until the glass one is drawn. No public API change.
 - React Native: glass that moves over an unchanged page blurs that page once, not on every frame (#66, 25 December; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/react-native-frame-timing-2026-12-25/README.md)). **Measured** on a Pixel 7 with live glass over a page image three screens tall: about 20 positions a second before, 83-86 after, 83-84 without glass; a native list with glass over a snapshot keeps the 90 Hz. `recordGlass` no longer sets a source the painter already has. No API change.
 - Fixed: the open search field had a hole in its glass, and a second circle showed beside the bar as it opened (#112, 25 December; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/search-mode-2026-12-25/README.md)). A bar that leaves, or lets go of the button beside it, now takes back the neck it had published; an app that removes a bar and keeps its button had the same fault. Seen fixed on a Pixel 7, dark and light. No public API change.
@@ -61,7 +165,7 @@ Flutter: `liquiglass` 1.0.0 is on pub.dev (<https://pub.dev/packages/liquiglass>
   - Motion and sizes are now **measured** on two 60 Hz iPhone takes (F-searchmode-dark and -light, the score). Opening and closing are one spring (damping 0.82, stiffness 530; 90 % at 133 ms, settled about 270 ms), was 300 ms entering and 200 ms leaving, authored. Field 47.7 -> 48 dp, close button 47.1 -> 48 dp, gap 9.2 -> 8 dp with the keyboard up and 12 dp without, the circle 48 dp in the label ink, and the layout follows the keyboard's travel. The close button comes out of the field's end from progress 0.85 (was growing from 0.25; judged by eye). Not matched: iOS's per-state row margins (the row keeps its host's width), the close button's press, the press light and the accent glyph on release.
   - Sample: `PhoneActivity --ez search true` wires search mode into the phone scene with a text field, the row kept above the keyboard (`imePadding`) and system back closing search. Without the extra the scene is as before.
   - Default look changed: any bar given a `searchState`, as above.
-- Web demo: the loader no longer promises "a few seconds on a laptop"; it says a minute or more (#78, 22 December; the new text is not yet built or seen on screen). Cold first visits on an RTX 3050 laptop through Direct3D, on a machine busy with other builds, took 36-66 s on this candidate and 31-45 s on the deployed build, nearly all of it linking three glass shader programs; the candidate's are about 10,000 characters longer. All 21 loads rendered. The load time itself is unchanged ([measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-22/README.md)).
+- Web demo: the loader no longer promises "a few seconds on a laptop"; it says a minute or more (#78, 22 December; both texts [seen on screen](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-25/README.md#the-loaders-texts) on 25 December). Cold first visits on an RTX 3050 laptop through Direct3D, on a machine busy with other builds, took 36-66 s on this candidate and 31-45 s on the deployed build, nearly all of it linking three glass shader programs; the candidate's are about 10,000 characters longer. All 21 loads rendered. The load time itself is unchanged ([measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-22/README.md)).
 - The glass lowers its own resolution on a device that cannot keep up (#250, 24 December). On Android 13 and later `LiquidGlassTheme` steps its `renderScale` down while more than a quarter of the frames are late (×0.75, 0.5625, 0.42, 0.32, 0.25) and back up after 3 s without a late frame. `LocalGlassAdaptiveQuality` (#118, below; not in 1.0.0) did this only when asked, stopped at half, and never acted below about 20 frames a second, where it is needed most; it now judges any frame rate, waits out a slow gesture, and doubles its wait when a step up fails. The thresholds are authored. Switched on by the owner's decision; its effect on a weak GPU has not been measured on a device yet. On a Pixel 7, scrolling a list of glass cards went from 79-80 % late frames to 14-16 % (median 121 to 32 ms) with two steps, to 0.5625, and the tab bar never stepped ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/adaptive-default-2026-12-25/README.md)). What motivated it is measured: 700-750 ms a frame on a G-Tab C30 (Mali-G57), where the old rule, which needed 20 frames in a second, could not act. [Rule and opt-out](docs/performance.md#letting-the-theme-lower-it-by-itself).
   - Default look changed: on a device that misses frames the glass now renders at a lower resolution by itself, so its rim is softer there. To keep the old behaviour provide `LocalGlassAdaptiveQuality provides false` above the theme. The desktop and web are unchanged. No public signature changes.
 - Fixed: on Android 12 and older the tab bar's selector was drawn as a capsule several times its size (22 December, found on a Huawei JKM-LX1 with Android 9, #65). Without shaders the library paints a stand-in, and for a selector, which is a body inside a larger element, it painted the whole element: a pale capsule centred on the selected tab and running off the screen. The call dates from 1 October, so 1.0.0 has the fault. The stand-in now covers the body's own bounds (`GlassFallbackBodyTest`); glass without a body is unchanged ([before and after on the device](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android9-fallback-2026-12-22/README.md)).

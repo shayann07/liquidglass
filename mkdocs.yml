@@ -121,6 +121,7 @@ nav:
   - Development & visuals: development-status.md
   - Using it:
       - Getting started: getting-started.md
+      - Migrating to 2.0: migrating-to-2.md
       - Material 3, in glass: material3.md
       - How it works: how-it-works.md
       - Shapes: shapes.md

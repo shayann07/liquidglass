@@ -1,6 +1,6 @@
 # Development status and visual guide
 
-Updated **25 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); `main` is 1.1.0-SNAPSHOT and unreleased, and the entries below dated after 20 October describe `main`, not a published version.
+Updated **25 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
@@ -326,6 +326,11 @@ composition but not placement. It now follows both, for `glassEffect`, container
   candidate's three large programs are about 10,000 characters longer and linked 1.1-1.9x slower in every paired load.
   All loads rendered. Only the loader's text changed.
   [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-22/README.md).
+- 25 December: glass without a selector's body draws with a smaller program on desktop and web. Cold first visits, five interleaved loads
+  each, Chromium headless shell on the same laptop, busy: Atlas Studio ready in 17.1 s, was 27.9 (medians); `#material3` 16.3, was 22.1. Pixels
+  unchanged. Open: on `#material3` the first press of the switch still freezes the page, for 8-13 s (14-25 s before), another early press can for 5-7 s
+  (7-9 before), and the selector still links the full program. Not measured: an idle machine, installed Chrome, Firefox, Safari, a phone.
+  [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-25/README.md).
 
 ## Scoring tools (7 November, #101)
 

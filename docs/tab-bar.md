@@ -135,7 +135,7 @@ and with its 0.3 band and neck (right). Bottom: the light held lens at the searc
 
 ## Taps, the bar's ends and the search button (22 December)
 
-What the Calm selector does since the 1.1.0 selector pass, each scored against the owner's iOS 27 recordings
+What the Calm selector does since the 2.0.0 selector pass, each scored against the owner's iOS 27 recordings
 ([evidence and numbers](https://github.com/shayann07/liquidglass/blob/main/review/atlas/selector-2026-12-22/README.md)):
 
 - **A tap.** The selector leaves as the dark pill, turns into a clear bubble about half-way along its trip and is the
@@ -524,7 +524,7 @@ deformation trails the movement.
 `GlassTabBarStyle.Ios27` is `Dark` with iOS 27's rim, measured on iOS 27's 44 pt navigation buttons
 ([the record](research/ios27-measurements-raw.md)):
 
-- a dark contour outside the outline (`outerContour` 0.61, a 2.5 px band since 1.1.0), strongest at
+- a dark contour outside the outline (`outerContour` 0.61, a 2.5 px band since 2.0.0), strongest at
   the unlit sides and zero at the lit poles;
 - the bar's lit edge scaled to iOS 27's peak (0.256 against `Dark`'s 0.213) and half-depth
   (2.37 px against 1.8);

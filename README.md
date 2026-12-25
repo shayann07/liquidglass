@@ -27,7 +27,7 @@ versions of every Material 3 component.</p>
 
 | Stack | Install | Guide |
 | :-- | :-- | :-- |
-| **Compose Multiplatform** (Android, desktop, web) | `plugins { id("dev.shayxo.liquidglass") version "1.0.0" }` | [Getting started](docs/getting-started.md) |
+| **Compose Multiplatform** (Android, desktop, web) | `plugins { id("dev.shayxo.liquidglass") version "2.0.0" }` | [Getting started](docs/getting-started.md) |
 | **Material 3** (Compose) | change the imports, or `./gradlew liquidGlassAdopt` | [Material 3](docs/material3.md) |
 | **Web**, any framework | `npm install @shayxo.dev/liquidglass` | [`<liquid-glass>`](docs/web-component.md) |
 | **React Native** (Android, web) | `npm install @shayxo.dev/liquidglass-react-native` | [React Native](docs/react-native.md) |
@@ -37,6 +37,8 @@ versions of every Material 3 component.</p>
 | **Unity** (Built-in, URP) | Package Manager → git URL `…/liquidglass.git?path=/ports/unity/com.shayxo.liquidglass` (not yet run in Unity) | [Unity](docs/unity.md) |
 
 iOS is not a target on any stack: iOS 26 draws Liquid Glass natively.
+
+Coming from 1.0? See [Migrating to 2.0](docs/migrating-to-2.md).
 
 ### Compose: one modifier, SwiftUI's names
 
@@ -183,7 +185,7 @@ The maintainer has one Windows machine and one Android phone. If you have a Mac,
 a Linux desktop with a real GPU, a ten-minute check helps a lot: see the
 [`needs-device` issues](https://github.com/shayann07/liquidglass/issues?q=is%3Aopen+label%3Aneeds-device).
 The iOS parity work is tracked in the
-[1.1.0 milestone](https://github.com/shayann07/liquidglass/milestones). Issues labelled
+[iOS 27 parity milestone](https://github.com/shayann07/liquidglass/milestones). Issues labelled
 [`needs-dataset`](https://github.com/shayann07/liquidglass/issues?q=is%3Aopen+label%3Aneeds-dataset) depend on the
 maintainer's private iOS recordings and are assigned to them; the other `parity` issues carry measured targets and,
 where it helps, [short clips](review/atlas/issue-clips-2026-10-26/README.md) to work from.

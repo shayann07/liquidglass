@@ -199,7 +199,12 @@ neighbours, custom shapes) still cost it time. On Android, glass that cannot fus
 those branches' switches as constants. **Measured** against the build without it in the same session (25.2 and 25.0 ms): 15.1 and 15.0 ms at full
 resolution, and 11.2 against 13.6 ms at 0.7, where the 11.1 ms refresh now holds the figure. At rest the card list and the tab bars are
 pixel-identical to that build; the Material showcase differs on 714 pixels, each by one level. A press does not change program. A frame at full
-resolution still misses 90 Hz. Desktop and web keep the single program.
+resolution still misses 90 Hz.
+Desktop and web split the material differently (#78, 25 December): glass without a selector's body (every panel, bar, button and loupe) draws with a program
+that leaves the body's code out, and a tab bar's or segmented row's selector with the full one. The resting program is not used there: a resting bar
+already carries a fuse and shares its program with resting panels, so it would be one more program to link. **Measured** on the web demo, cold first visits on an RTX 3050 laptop through Direct3D 11,
+machine busy, five interleaved loads each: ready in 17.1 s instead of 27.9 (medians, Atlas Studio) and 16.3 instead of 22.1 (`#material3`)
+([method and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-25/README.md)).
 The cost is a second program to compile, once per install (Android keeps compiled pipelines). **Measured** with app data cleared: the card
 list's first frame takes 1018 and 1052 ms (1078 and 1072 before); opening a screen with a tab bar after it then holds one frame for 516 and
 507 ms (243 and 239 before), because one of the full program's two pipelines is still built there.
@@ -293,7 +298,7 @@ exists today is `renderScale`.
 ## Letting the theme lower it by itself
 
 On Android 13 and later the theme lowers its own `renderScale` while frames are being missed. This is on by default
-on `main` since 24 December; 1.0.0 does not have it. `renderScale` is the most it uses. To keep that value whatever the frame rate, turn it off above the outermost theme (a nested one follows its parent's, so a provider between the two changes nothing):
+from 2.0.0; 1.0.0 does not have it. `renderScale` is the most it uses. To keep that value whatever the frame rate, turn it off above the outermost theme (a nested one follows its parent's, so a provider between the two changes nothing):
 
 ```kotlin
 CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {

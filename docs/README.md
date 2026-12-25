@@ -24,8 +24,8 @@ change the optics, read [How it works](how-it-works.md) and then
 [the research](research/README.md). If you are here to decide whether it fits your app, read
 [Limitations](limitations.md) first — it is deliberately the most detailed document here.
 
-The current development snapshot replaces the public API with `LiquidGlassTheme` at the root and
-`Modifier.glassEffect` on any element (named after SwiftUI's), and adds a continuous free magnifier
+Since 0.2 the public API is `LiquidGlassTheme` at the root and
+`Modifier.glassEffect` on any element (named after SwiftUI's), with a continuous free magnifier
 and a calm navigation preset. Explore them in [Atlas Studio](atlas-studio.md), or read the
 [porting contract](porting.md) for other UI stacks. These are authored additions, not a new claim of
 full Apple parity.

@@ -16,15 +16,23 @@ internal fun ComponentActivity.adaptiveQuality(): Boolean {
     return intent?.getBooleanExtra("adaptive", true) ?: true
 }
 
-/** The listener is the whole process's, so a screen has it only while it is in front. */
+/** The screens in front, in the order they came: more than one in split screen. */
+private val screensInFront = LinkedHashSet<ComponentActivity>()
+
+/**
+ * The listener is the whole process's, so it is there only while a measured screen is in front. A line names the screens
+ * in front, not the one that stepped: a step does not say whose it is, and a screen behind may still recover its scale.
+ */
 @OptIn(LiquidGlassDiagnosticApi::class)
 internal fun ComponentActivity.logAdaptiveQuality() {
-    val screen = javaClass.simpleName
     lifecycle.addObserver(LifecycleEventObserver { _, event ->
         when (event) {
-            Lifecycle.Event.ON_RESUME -> LiquidGlassDiagnostics.adaptiveQualityListener = { Log.i("GlassAdaptive", "factor $it $screen") }
-            Lifecycle.Event.ON_PAUSE -> LiquidGlassDiagnostics.adaptiveQualityListener = null
-            else -> {}
+            Lifecycle.Event.ON_RESUME -> screensInFront += this
+            Lifecycle.Event.ON_PAUSE -> screensInFront -= this
+            else -> return@LifecycleEventObserver
+        }
+        LiquidGlassDiagnostics.adaptiveQualityListener = if (screensInFront.isEmpty()) null else { factor ->
+            Log.i("GlassAdaptive", "factor $factor, in front: ${screensInFront.joinToString { it.javaClass.simpleName }}")
         }
     })
 }

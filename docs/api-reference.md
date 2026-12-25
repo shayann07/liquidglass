@@ -587,7 +587,7 @@ corner and colour are not measured; the rim fields are `inApp`'s. iOS does not d
 the share sheet; the Photos long-press menu dims it to 0.52, and reads 11 to 31 levels lighter than the pop-up menu fit
 (open known difference). `menu()` without an argument remains the earlier fit on the Photos menu. Material 3's
 `DropdownMenu` draws `GlassMaterialDefaults.menu` and `ModalBottomSheet` draws `GlassMaterialDefaults.sheet` by default;
-`GlassMaterialDefaults.panel` is the look before 1.1.0.
+`GlassMaterialDefaults.panel` is the look before 2.0.0.
 
 **Control Center tiles** (#206): `GlassStyle.controlCenterTile(active = false)` is the glass of an iOS 27 Control Center
 tile (a round toggle, a wide Focus pill, the media tile, a slider track) over the Control Center layer, measured on
@@ -637,12 +637,12 @@ brightening term.
 
 `outerContour` is iOS 27's version of that line, and it is a different mechanism: it lies
 entirely **outside** the outline (the outermost wholly covered pixel is untouched), a 2.5 px band
-that weighs the first three pixel centres outside 1 : 0.5 : 0 (since 1.1.0; it was 1.5 px), and it
+that weighs the first three pixel centres outside 1 : 0.5 : 0 (since 2.0.0; it was 1.5 px), and it
 is strongest where the rim is unlit and closed within 20 degrees of the lit poles. Measured on iOS
 27's 44 pt buttons over white, it removes 0.61 of the backdrop at the sides in a dark appearance,
 with no pole share. In a light appearance a negative `outerContour` is a plus-darker blend of its
 magnitude, which Material 3's iOS 27 rim sets to -0.30, with a smaller pole share (0.13,
-`outerContourFloor`; it was 0.31 / 0.25 before 1.1.0). In the dark appearance it is drawn as black
+`outerContourFloor`; it was 0.31 / 0.25 before 2.0.0). In the dark appearance it is drawn as black
 at that opacity, so it shows over light content and vanishes over black. It is off (0)
 on every core preset. `GlassMaterialDefaults` in `liquidglass-material3` turns it on with the
 measured values, with the light straight overhead (`GlassLight(0f, -1f)`, measured at 0.0
@@ -721,7 +721,7 @@ data class GlassLight(val x: Float = 0f, val y: Float = -1f) {
 Where the key light sits, as a unit vector in the panel's own space. `y` is negative upward,
 matching Compose. The default is straight above: every resting iOS 27 rim measured (the Safari
 lab stills, the recorded tab bars, Control Center) is lit the same at its top and bottom edges and
-not at all at its sides. Before 1.1.0 the default was the authored `(-0.35, -0.94)`, above and
+not at all at its sides. Before 2.0.0 the default was the authored `(-0.35, -0.94)`, above and
 slightly to the left; pass `GlassLight(-0.35f, -0.94f)` to keep that look.
 
 ### `lerpGlassStyle` / `animateGlassStyle`
