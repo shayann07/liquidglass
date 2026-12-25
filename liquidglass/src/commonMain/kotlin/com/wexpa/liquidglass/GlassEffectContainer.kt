@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
@@ -19,6 +20,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -185,26 +187,32 @@ internal fun GlassPortal(modifier: Modifier, aboveLink: GlassAccessoryLink? = nu
         Box(modifier) { content(orphan) }
         return
     }
-    val entry = remember(region) { GlassPortalEntry() }
-    entry.state = region.rememberStateFor(LocalGlassDefaults.current)
-    entry.locals = currentCompositionLocalContext
-    entry.content = content
+    val entry = remember(region) { GlassPortalEntry().also { it.region = region } }
     entry.aboveLink = aboveLink
     entry.belowLink = belowLink
-    DisposableEffect(region, entry) {
-        region.layers += entry
-        onDispose { region.layers -= entry }
-    }
-    Layout(modifier.tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }) { _, constraints ->
-        entry.constraints = constraints
+    PublishPortal(region, entry, content)
+    Layout(modifier.tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }.relayoutBy(entry.site)) { _, constraints ->
+        entry.offer(constraints)
         val s = entry.size
         layout(constraints.constrainWidth(s.width), constraints.constrainHeight(s.height)) {}
     }
 }
 
+/** Hands the overlay what [entry] shows, in the frame it is composed in, for as long as this call stays. */
+@Composable
+private fun PublishPortal(region: GlassRegion, entry: GlassPortalEntry, content: @Composable (LiquidGlassState) -> Unit) {
+    val changed = entry.show(region.rememberStateFor(LocalGlassDefaults.current), currentCompositionLocalContext, content)
+    if (changed) SideEffect { entry.changed() }
+    DisposableEffect(region, entry) {
+        region.add(entry)
+        onDispose { region.remove(entry) }
+    }
+}
+
 @Stable
-internal class GlassPortalEntry : GlassPlaced {
-    override var placed by mutableStateOf(false)
+internal class GlassPortalEntry : GlassLayer() {
+    /** The call site's layout, which takes the size the overlay measures. */
+    val site = GlassRelayout()
     var constraints by mutableStateOf(Constraints())
     var position by mutableStateOf(IntOffset.Zero)
     var size by mutableStateOf(IntSize.Zero)
@@ -218,22 +226,48 @@ internal class GlassPortalEntry : GlassPlaced {
     /** Fill the theme's root instead of taking the call site's place (dialogs, sheets, menus). */
     var fillRoot = false
 
-    fun place(root: LayoutCoordinates?, coordinates: LayoutCoordinates) {
+    /** Takes what the call site composes now; true when any of it is new. */
+    fun show(state: LiquidGlassState, locals: CompositionLocalContext, content: @Composable (LiquidGlassState) -> Unit): Boolean {
+        val same = Snapshot.withoutReadObservation { this.state === state && this.locals === locals && this.content === content }
+        this.state = state; this.locals = locals; this.content = content
+        return !same
+    }
+
+    /** The call site was measured with [next]. */
+    fun offer(next: Constraints) {
+        if (Snapshot.withoutReadObservation { constraints } == next) return
+        constraints = next
+        layout.measureAgain()
+    }
+
+    /** The overlay measured the content at [next]. */
+    fun measured(next: IntSize) {
+        if (Snapshot.withoutReadObservation { size } == next) return
+        size = next
+        site.measureAgain()
+    }
+
+    override fun place(root: LayoutCoordinates?, coordinates: LayoutCoordinates) {
         if (root == null || !root.isAttached || !coordinates.isAttached) return
         val p = root.localPositionOf(coordinates, androidx.compose.ui.geometry.Offset.Zero)
-        position = IntOffset(p.x.roundToInt(), p.y.roundToInt())
+        val next = IntOffset(p.x.roundToInt(), p.y.roundToInt())
+        laidOut = true
+        if (Snapshot.withoutReadObservation { position } == next) return
+        position = next
+        layout.placeAgain()
     }
 }
 
-/** The overlay's half of [GlassPortal]: measures the content with the placeholder's constraints. */
+/** The overlay's half of [GlassPortal]: measures the content with the placeholder's constraints. [version] is only there to change. */
+@Suppress("UNUSED_PARAMETER")
 @Composable
-internal fun PortalContent(region: GlassRegion, entry: GlassPortalEntry) {
+internal fun PortalContent(region: GlassRegion, entry: GlassPortalEntry, version: Int) {
     val locals = entry.locals ?: return
     CompositionLocalProvider(locals) {
       // The overlay is not recorded, so glass composed here draws in place (see glassEffect).
       CompositionLocalProvider(LocalGlassPortal provides entry) {
         // Laid out over the whole overlay and placed where the call site is, so that touches reach it.
-        Layout(content = { entry.content(entry.state ?: region.state) }) { measurables, overlay ->
+        Layout(content = { entry.content(entry.state ?: region.state) }, modifier = Modifier.relayoutBy(entry.layout)) { measurables, overlay ->
             if (entry.fillRoot) {
                 val all = measurables.map { it.measure(Constraints.fixed(overlay.maxWidth, overlay.maxHeight)) }
                 return@Layout layout(overlay.maxWidth, overlay.maxHeight) { all.forEach { it.place(0, 0) } }
@@ -241,9 +275,11 @@ internal fun PortalContent(region: GlassRegion, entry: GlassPortalEntry) {
             val placeables = measurables.map { it.measure(entry.constraints) }
             val w = placeables.maxOfOrNull { it.width } ?: 0
             val h = placeables.maxOfOrNull { it.height } ?: 0
-            if (entry.size != IntSize(w, h)) entry.size = IntSize(w, h)
-            val p = entry.position
-            layout(overlay.maxWidth, overlay.maxHeight) { if (entry.placed) placeables.forEach { it.place(p.x, p.y) } }
+            entry.measured(IntSize(w, h))
+            layout(overlay.maxWidth, overlay.maxHeight) {
+                val p = entry.position
+                if (entry.placed) placeables.forEach { it.place(p.x, p.y) }
+            }
         }
       }
     }
@@ -265,12 +301,6 @@ fun GlassOverlay(content: @Composable androidx.compose.foundation.layout.BoxScop
         Box(Modifier.fillMaxSize(), content = content)
         return
     }
-    val entry = remember(region) { GlassPortalEntry().also { it.fillRoot = true } }
-    entry.state = region.rememberStateFor(LocalGlassDefaults.current)
-    entry.locals = currentCompositionLocalContext
-    entry.content = { Box(Modifier.fillMaxSize(), content = content) }
-    DisposableEffect(region, entry) {
-        region.layers += entry
-        onDispose { region.layers -= entry }
-    }
+    val entry = remember(region) { GlassPortalEntry().also { it.region = region; it.fillRoot = true } }
+    PublishPortal(region, entry) { Box(Modifier.fillMaxSize(), content = content) }
 }

@@ -262,6 +262,8 @@ internal fun Modifier.liquidGlass(
      * pressed and pulled away. Drawing only.
      */
     link: GlassAccessoryLink? = null,
+    /** The size it is about to be laid out at, where the caller knows: an outline drawn from a path has it on the first frame. */
+    initialSize: IntSize = IntSize.Zero,
 ): Modifier = liquidGlassCore(
     state = state,
     shape = shape,
@@ -279,6 +281,7 @@ internal fun Modifier.liquidGlass(
     materialDrawing = link?.drawing,
     clipThroughToBounds = through != null && link?.barState === through,
     neckLink = link,
+    initialSize = initialSize,
 )
 
 /**
@@ -313,6 +316,7 @@ internal fun Modifier.liquidGlassCore(
     lensFormation: Float,
     /** The content pass's own [GlassStyle.foldAtCorners]; NaN follows the style (#94). */
     inkFoldCorners: Float = Float.NaN,
+    initialSize: IntSize = IntSize.Zero,
     /** A touch amount the caller holds at [touchGlowAt], apart from the press (#236); the larger of the two is drawn. */
     touchGlow: Float = 0f,
     touchGlowAt: Offset = Offset.Zero,
@@ -383,7 +387,7 @@ internal fun Modifier.liquidGlassCore(
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     // The size, for the same reason: reading `coordinates.size` in composition never sees a
     // resize in place, so the field, the band, the pad and the drag policy kept the first size.
-    var layoutSize by remember { mutableStateOf(IntSize.Zero) }
+    var layoutSize by remember { mutableStateOf(initialSize) }
     val density = LocalDensity.current
     // A body's pad, held at its largest (see GlassPadFloor), per render scale and density.
     val padFloor = remember(state.renderScale, density) { GlassPadFloor() }
