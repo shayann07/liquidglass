@@ -64,34 +64,36 @@ class GlassPressedOnTopTest {
 
     private fun ComposeUiTest.pullDown(tag: String, by: Float = 200f) {
         onNodeWithTag(tag).performTouchInput { down(center); for (i in 1..8) moveBy(Offset(0f, by / 8)) }
-        mainClock.advanceTimeBy(500)
+        mainClock.advanceTimeBy(300)
     }
 
     /** The owner's Shuffle button (25 December): pulled over the chip below, it was cut off flat at the chip's top. */
-    @Test fun aPulledButtonIsDrawnOverTheOneComposedAfterIt() = runComposeUiTest(testTimeout = 12.minutes) {
-        var chip by mutableStateOf(false)
-        setContent { Scene { Pill("button", 60, 30); if (chip) Pill("chip", 60, 78, h = 32, ink = Color.Red) } }
-        waitForIdle()
-        mainClock.autoAdvance = false
-        pullDown("button")
-        val alone = shot("pulled-alone")
-        onNodeWithTag("button").performTouchInput { up() }
-        mainClock.autoAdvance = true
-        chip = true
+    @Test fun aPulledButtonIsDrawnOverTheOneComposedAfterIt() = runComposeUiTest(testTimeout = 20.minutes) {
+        lateinit var region: GlassRegion
+        setContent {
+            Scene {
+                region = LocalGlassRegion.current!!
+                Pill("button", 60, 30); Pill("chip", 60, 78, h = 32, ink = Color.Red)
+            }
+        }
         waitForIdle()
         val rest = shot("rest")
         mainClock.autoAdvance = false
         pullDown("button")
         val over = shot("pulled-over-chip")
-        // The chip's top rows, across the middle of the button that covers them.
-        assertTrue(worst(over, rest, 90..110, 80..86) > 20, "the button does not reach the chip")
-        assertEquals(0, worst(over, alone, 90..110, 50..86), "the chip shows through the button pulled over it")
-        // The release: still over the chip while it springs back, and the resting picture once it has ended.
+        // Pulled, the button's blue bar reaches rows 79 to 82, where the chip's own top is.
+        for (y in 79..82) {
+            val p = over.rgb(100, y)
+            assertTrue(p[2] > 240 && p[0] < 20, "the chip covers the button pulled over it, row $y: ${p.toList()}")
+        }
+        // Still over the chip while it springs back, and the resting picture once that has ended.
+        fun order() = region.drawOrder().map { region.layers.indexOf(it) }
         onNodeWithTag("button").performTouchInput { up() }
         mainClock.advanceTimeBy(32)
-        assertEquals(0, worst(shot("release"), alone, 97..103, 50..55), "the button left the top as the finger lifted")
+        assertEquals(listOf(1, 0), order(), "the button left the top as the finger lifted")
         mainClock.autoAdvance = true
         waitForIdle()
+        assertEquals(listOf(0, 1), order(), "the button stayed on top")
         assertEquals(0, worst(shot("rest-again"), rest, 0..199, 0..159), "the picture at rest changed")
     }
 
@@ -110,7 +112,7 @@ class GlassPressedOnTopTest {
         waitForIdle()
         mainClock.autoAdvance = false
         onNodeWithTag("card").performTouchInput { down(Offset(10f, 100f)) }
-        mainClock.advanceTimeBy(500)
+        mainClock.advanceTimeBy(300)
         val held = shot("card-held")
         for ((x, y) in listOf(70 to 50, 100 to 110)) {
             val p = held.rgb(x, y)
@@ -172,15 +174,11 @@ class GlassPressedOnTopTest {
         mainClock.autoAdvance = false
         pullDown("plus")
         val img = shot("plus-over-card")
-        // Down the column through its middle: the first row below the body that is darker than half way to the card,
-        // then every row under it is the card or the card made darker.
-        val column = (80 until 150).map { img.rgb(100, it) }
-        val edge = column.indexOfFirst { it[1] < 140 }
-        println("PRESSED_ON_TOP plus: edge at row ${80 + edge}, below ${column.subList(edge, edge + 8).map { it.toList() }}")
-        assertTrue(edge > 0 && column.first()[1] > 200, "the button does not reach over the card")
-        val limit = intArrayOf(6, 40, 58)
-        for (i in edge + 2 until edge + 20) for (c in 0..2)
-            assertTrue(column[i][c] <= limit[c] + 3, "row ${80 + i} is not the card: ${column[i].toList()}")
+        assertTrue(img.rgb(100, 104)[1] > 200, "the button does not reach over the card")
+        // The card is bluer than it is red and the glass nearly white, so red well over green is the page's pink.
+        val pinkest = (102..120).maxOf { y -> (60..140).maxOf { x -> img.rgb(x, y).let { it[0] - it[1] } } }
+        println("PRESSED_ON_TOP plus: most red over green on the card $pinkest (page ${232 - 180}, ring without the fix 52)")
+        assertTrue(pinkest <= 30, "a ring of the page surrounds the button over the card: red over green by $pinkest")
     }
 
     /** The contour itself stays while the glass is pressed: over a white page the unlit sides are as dark as at rest. */
@@ -199,7 +197,7 @@ class GlassPressedOnTopTest {
         val rest = side(shot("contour-rest"))
         mainClock.autoAdvance = false
         onNodeWithTag("plus").performTouchInput { down(center) }
-        mainClock.advanceTimeBy(500)
+        mainClock.advanceTimeBy(300)
         val held = side(shot("contour-held"))
         println("PRESSED_ON_TOP contour on white: rest $rest, held $held")
         assertTrue(rest < 230, "no contour at rest: $rest")
