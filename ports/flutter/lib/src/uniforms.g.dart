@@ -79,6 +79,7 @@ const List<(String, int)> _materialUniforms = [
   ('uMaterialize', 1),
   ('uFrost', 1),
   ('uContrast', 1),
+  ('uContrastSolid', 4),
   ('uDebugCoverage', 1),
   ('uBody', 4),
   ('uBodyY', 1),

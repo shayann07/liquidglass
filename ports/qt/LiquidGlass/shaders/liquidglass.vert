@@ -86,6 +86,7 @@ layout(std140, binding = 0) uniform buf {
     float uMaterialize;
     float uFrost;
     float uContrast;
+    vec4 uContrastSolid;
     float uDebugCoverage;
     vec4 uBody;
     float uBodyY;

@@ -1,6 +1,6 @@
 /** Apache-2.0. Framework-independent surfaces and lenses using production SkSL. */
 import {compileGlassEffects, clearMaterialUniforms} from './renderer.js';
-import {inAppMaterialUniforms, clearLensUniforms, CLEAR_LENS} from './material.js';
+import {contrastSolid, inAppMaterialUniforms, clearLensUniforms, CLEAR_LENS} from './material.js';
 import {createBackdropSampler} from './backdrop.js';
 import {glassShaderSources} from './shaders.js';
 import {calmSelectorMaterial, calmBarMaterial, calmMaterialUniforms} from './selector-material.js';
@@ -159,6 +159,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       Object.assign(uniforms,{
         uRadii:Array(4).fill(height/2),uRefractBand:.6*height/2,uFormation:0,
         uScale:sizeFactor(width,height,density),uMaterialize:materialize,uFrost:reducedTransparency,uContrast:increasedContrast,
+        uContrastSolid:contrastSolid(uniforms.uTint,uniforms.uLift,dark,increasedContrast),
       });
       if(fusing)Object.assign(uniforms,{uFuse:fuse.slice(0,4),uFuseShape:[fuse[4],fuse[5]]});
       sampler??=createBackdropSampler(kit);
@@ -206,6 +207,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
         // GlassStyle.bodyBandScale: the lens refracts over this share of the body's own band.
         uPoseC:[cx-width/2,cy-height/2,bx,by],uRefractBand:pose.d[3]*Math.min(Math.max(values.bodyBandScale??1,.25),4),uBandBottom:(values.bodyBandScale??1)>1?.3:0,
         uRadii:Array(4).fill(Math.min(nodeW,nodeH)/2),uScale:sizeFactor(nodeW,nodeH,density),
+        // The selector lies on a bar that is already solid and stays a lens: uContrastSolid is left at zero.
         uMaterialize:materialize,uFrost:reducedTransparency,uContrast:increasedContrast,
       });
       if(fusing)Object.assign(uniforms,{uFuse:fuse.slice(0,4),uFuseShape:[fuse[4],fuse[5]]});
