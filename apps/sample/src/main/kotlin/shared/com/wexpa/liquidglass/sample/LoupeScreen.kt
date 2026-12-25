@@ -150,7 +150,12 @@ internal class AtlasLayout(val width: Dp, val height: Dp, val scale: Float, val 
     fun lensHome(scene: Int, planet: Planet): DpOffset {
         val at = when (scene) {
             0 -> planet(planet).let { (centre, r) -> DpOffset(centre.x + r * planet.sight.x, centre.y + r * planet.sight.y) }
-            1 -> DpOffset(width * if (shape == AtlasShape.Tall) .56f else .62f, height * if (shape == AtlasShape.Tall) .32f else .36f)
+            // On the last letters of a name.
+            1 -> when (shape) {
+                AtlasShape.Tall -> DpOffset(width * .56f, height * .32f)
+                AtlasShape.Side -> DpOffset(textMargin + letters * 2.6f, height * .28f)
+                AtlasShape.Wide -> DpOffset(textMargin + letters * 2.6f, height * .36f)
+            }
             else -> DpOffset(width * orbits.sunX, height * orbits.sunY)
         }
         val r = lens / 2
@@ -349,8 +354,9 @@ private fun AtlasBackdrop(scene: Int, carousel: PlanetCarousel, drift: AtlasDrif
         }
         Canvas(Modifier.fillMaxSize()) {
             if (scene == 2) drawClearing(ink, layout.textEnd.toPx(), above = layout.shape == AtlasShape.Tall)
-            // The light ground is close to the light planets, so it needs less of it, but dark letters need as much.
-            val strength = if (scene == 1) .80f else if (ink.dark) .74f else .35f
+            // The light ground is close to the light planets, so less of it does, except on a phone, where the card and
+            // the whole bar lie on the planet.
+            val strength = if (scene == 1) .80f else if (ink.dark) .74f else if (layout.shape == AtlasShape.Tall) .60f else .35f
             drawFade(ink, strength, layout.fade.first.toPx(), layout.fade.second.toPx())
         }
     }

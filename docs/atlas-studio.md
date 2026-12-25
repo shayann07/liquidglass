@@ -5,14 +5,14 @@ A planet fills the window and a clear glass magnifier is dragged across it: it s
 and rings larger and bends them towards its edge. The planets are our own renders, not photographs; their
 figures are NASA's.
 
-The two pictures below show the screen before 25 December 2026; captures of the planets replace them.
+![Atlas Studio, Jupiter in the dark theme](assets/atlas-planets.jpg)
 
-![Atlas Studio, Sky scene](assets/atlas-sky.jpg)
+![Atlas Studio, Neptune in the light theme](assets/atlas-planets-light.jpg)
 
-![Atlas Studio, Type scene](assets/atlas-type.jpg)
+![Atlas Studio, the Type scene](assets/atlas-type.jpg)
 
-*Deterministic GPU replay (`:desktop:phoneReplay` with `atlas.replay.variant=atlas`, 1200 × 750 dp
-at 1.5×), 14 October 2026. Not a performance measurement.*
+*Our own renders by `:desktop:atlasStills`, 1200 × 750 dp at 1.5×, 26 December 2026, drift stopped. They show the
+layout and the material, not performance or a phone.*
 
 ## Run and inspect
 
@@ -31,9 +31,13 @@ The Calm navigation bar (`GlassTabBarStyle.Calm()`) is the only scene switcher:
   Kepler's third law. Planet sizes are not to scale and where each planet starts is not a date.
 
 The round button beside the bar puts the magnifier away and brings it back over the planet's best-known
-feature. It slides under the card and the controls. The control rail holds the magnifier's zoom (1 to 2.5, also the scroll wheel over the magnifier and
-the plus and minus keys), the motion switch and the theme switch. The theme follows the system until you
-switch it. On the desktop and the web the rail's last button opens the planets app. The card can be dragged; its glass stretches as it catches up with the pointer.
+feature. The magnifier slides under the card and the controls. The control rail holds its zoom (1 to 2.5,
+1.8 at the start, also the scroll wheel over the magnifier and the plus and minus keys), the motion switch and
+the theme switch. The theme follows the system until you switch it. On the desktop and the web the rail's last
+button opens the planets app. The card can be dragged; its glass stretches as it catches up with the pointer.
+
+In the dark theme the card and the rail use the library's glass at Tint Amount 100, iOS's Tinted setting. At the
+default, white text on them reads at about 2:1 over a bright planet.
 
 The scenes drift slowly. Reduce Motion or the motion switch stops the drift, disables elasticity and turns a
 planet's arrival into a short fade. The drift also rests while the window is minimised or the app is in the

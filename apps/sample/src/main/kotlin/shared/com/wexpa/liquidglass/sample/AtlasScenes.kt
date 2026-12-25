@@ -255,7 +255,9 @@ internal fun LinesBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, p
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val names = remember(measurer, density) {
-        Planet.entries.map { measurer.measure(it.title, TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium)) }
+        // The drawing does not grow with the reader's text size, so its names stop where they would meet each other.
+        val size = 13.sp * (minOf(density.fontScale, 1.3f) / density.fontScale)
+        Planet.entries.map { measurer.measure(it.title, TextStyle(fontSize = size, fontWeight = FontWeight.Medium)) }
     }
     Canvas(Modifier.fillMaxSize()) {
         drawRect(ink.ground)
