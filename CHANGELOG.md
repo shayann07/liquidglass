@@ -22,6 +22,21 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - The default look changed in many places. The table lists every entry that says so.
 - No public Compose API was removed since 1.0.0.
 
+### Four faults seen on a Pixel 7 (26 December)
+
+- Fixed: Android's Remove animations, switched while the app was open, was ignored until a restart. Glass now follows it at once, and the
+  web's reduced motion, reduced transparency and contrast settings too. The desktop still reads none.
+- Fixed: a rotation closed the tab bar's open search. `rememberGlassSearchState` now survives it; the text is your field's to keep.
+- Fixed: a dialog, sheet, menu or card showed a line inside the glass where its straight edge met its round corner
+  ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/dialog-corner-seam-2026-12-26/README.md)). The corner's lens now fades out over one corner radius instead of a fifth of one. The length is authored.
+  - Default look changed: glass on the measured map whose corners are not a full half circle, within one radius of each corner. Capsules,
+    circles, the tab bars and the corner itself are unchanged.
+- Fixed: Material 3 components drew the scheme's primary colour, and a quieter grey, as text on light glass over dark content: 1.9:1 on a
+  selected tab, 2.4:1 to 3.9:1 on a dialog's buttons. They are now darkened until they read 4.5:1 there, and paled in a dark scheme
+  ([limits](docs/accessibility.md#coloured-text-on-glass)).
+  - Default look changed: coloured and quiet text on glass is much darker in a light scheme (Material's purple is nearly black) and a little paler in a dark one. Pass `contentColor` or `colors` for the old one.
+- No public API change. The JavaScript, .NET, Flutter, Unity and Qt ports get the corner with the next shader regeneration.
+
 ### Pressed glass stays on top (25 December)
 
 - Fixed: a button pulled over a neighbour composed after it went under that neighbour and was cut off flat. Pressed glass is now drawn
@@ -63,6 +78,8 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
+| Text in the primary or a quiet colour on light Material 3 glass | the scheme's colour, 1.9:1 over dark art | darkened, 4.5:1 or more | pass `contentColor` or `colors` |
+| Glass with corners short of a half circle, beside each corner | lens ends in 0.2 radius, a visible line | fades over one radius | — |
 | Light glass's outer contour while pressed or pulled | the page at its resting place, less a share | what is under it, darkened by that share | — |
 | Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |
 | Every Calm tab-bar tap (#247) | — | moves, stretches and lands as measured | — |

@@ -14,8 +14,9 @@ Since 1.1 the library reads what the platform offers by itself (#115):
 
 They are the *defaults* of `LiquidGlassTheme(reduceTransparency, increaseContrast)` and
 `GlassTabBar(motionEnabled)`. Pass your own values, as below, to drive them from your app's settings instead;
-an explicit argument always wins. They are read when the theme or bar enters the composition (on Android
-again after a configuration change), not watched.
+an explicit argument always wins. A change made while the app is open is followed too: Remove animations on Android and all
+three settings on the web are watched while glass is on screen, and Android's contrast level is read again with the
+configuration change it causes. The desktop has no portable setting, so nothing is read there.
 
 ## Reduce Transparency — no Android setting exists
 
@@ -73,6 +74,25 @@ val materializeSpec = if (reduceMotion) GlassMotion.MaterializeReduced else Glas
 `ReducedMotion` drops the press scale, the bounce and the gel, and halves the glow. The feedback
 survives, the elasticity does not — which is what the setting asks for, rather than removing the
 response altogether.
+
+## Coloured text on glass
+
+The Material 3 components draw a selected tab, a dialog's buttons and a glass button's label in your scheme's primary colour. In a
+light scheme that colour is chosen for an opaque light surface, and glass over dark art is much darker: Material's default purple
+read 1.9:1 on a selected tab there. The defaults are now darkened until they read 4.5:1 on light glass over dark art, and on panels and
+buttons over a black page. With Material's default colours that is close to black, so a selected tab stands out by its pill more
+than by its colour. In a dark scheme they are paled in the same way for dark art. A colour you pass yourself is drawn as it is.
+
+Where a default cannot be enough, because the glass itself, measured on iOS, is the limit:
+
+| Glass | Over | Best possible text | Contrast |
+| :-- | :-- | :-- | --: |
+| Light tab bar, selected tab | a black page | black | 3.9:1 |
+| Dark panel or button | a white page | white | 2.0:1 |
+| Dark tab bar, selected tab | a white page | white | 3.3:1 |
+
+(Worked out from the measured tones over flat pages.) Match `dark` to what your screen shows behind the glass, or turn on
+[Increase Contrast](#increase-contrast-a-partial-analogue).
 
 ## Keyboard focus
 

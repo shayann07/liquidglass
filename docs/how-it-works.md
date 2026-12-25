@@ -166,7 +166,9 @@ The measured resting map (`GlassRestMap.Measured`: Regular, `inApp` and `toolbar
 different on a capsule since 2.0.0: it holds along the straight runs too, because over the Safari
 lab pill's stripes iOS displaces the run's outer band as it does the round end's and nothing
 changes where the end begins. With the corner-only lens, text lines hooked at each cap start.
-Shapes whose corners are short of the half-height keep the corner-only lens.
+Shapes whose corners are short of the half-height keep the corner-only lens. On this map it fades out over one corner radius
+along the straight run, not 0.2 R: near the rim the corner looks 0.85 R into the glass, and handed over in 0.2 R that drew a line where
+a dialog's edge met its corner ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/dialog-corner-seam-2026-12-26/README.md)). Both lengths are authored.
 
 `GlassEffectContainer` runs the same two paths with one difference: a fused body is chrome at
 rest, so its lens formation is always 0. It also still lacks some terms of the single-element

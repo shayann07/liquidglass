@@ -1,3 +1,7 @@
+## RESUME HERE (26 December): four Pixel faults, `p4/robust`
+
+- Done and seen on the Pixel 7: see TODO.md. Next: the ports' shader regeneration with the other branches of the day.
+
 ## RESUME HERE (25 December): 2.0.0 prepared on `release/2.0.0-prep`
 
 - Version, changelog, migration page and release text are 2.0.0; the changelog still says "(unreleased)": put the date in with the tag.

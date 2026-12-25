@@ -360,6 +360,7 @@ bar gives way and a round close button comes out of the field's end. The close b
 reverses it from wherever the transition is, and the selected tab is untouched.
 
 ```kotlin
+var query by rememberSaveable { mutableStateOf("") }
 val search = rememberGlassSearchState()
 GlassTabBar(3, selected, { selected = it }, search,
     searchField = { BasicTextField(query, { query = it }) },
@@ -371,6 +372,9 @@ It is on by default for a bar given a `searchState`; a bar without one is unchan
 has opened and gives it up when search closes. The keyboard is the system's. Keeping the row above it is the host's, like
 any bottom bar (`Modifier.imePadding()`), and so is closing search on Android's system back (`BackHandler`). Reduce
 Motion swaps the two states with no travel.
+
+Search that is open stays open when Android recreates the activity, as a rotation does. The text is your field's, so keep it in
+`rememberSaveable`, as above.
 
 The open row has two layouts. With the keyboard up it is the field and the close button. With the keyboard away (dragged
 down) the selected tab also stays, as a circle before the field, and tapping it closes search. The bar reads the keyboard

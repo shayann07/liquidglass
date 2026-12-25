@@ -68,8 +68,4 @@ tasks.matching { it.name == "checkComposeUiTestConfigurationForWasmJs" }.configu
 
 // runDesktopComposeUiTest (Compose 1.12.1) wraps the test in runTest with the default 60 s timeout and
 // ignores its own testTimeout; phone-sized glass renders need longer (CI runners about 3x local).
-tasks.withType<Test>().configureEach {
-    systemProperty("kotlinx.coroutines.test.default_timeout", "15m")
-    // The dialog pictures (GlassDialogCornerRender), opt-in: -Pliquidglass.evidence=<dir>, or =print.
-    providers.gradleProperty("liquidglass.evidence").orNull?.let { systemProperty("liquidglass.evidence", it) }
-}
+tasks.withType<Test>().configureEach { systemProperty("kotlinx.coroutines.test.default_timeout", "15m") }
