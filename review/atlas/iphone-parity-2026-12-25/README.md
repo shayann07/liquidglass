@@ -2,6 +2,8 @@
 
 Desktop GPU replays of the sample's phone scene at 3x, `GlassTabBarStyle.Calm()`, dark, against the iOS recordings docs/2, LOLL8185 and
 IMG_6756 at the same timestamps. The recordings are private: only our renders and the numbers are here. Not checked on a phone.
+Section 3's "after" is the final code (7ef5fba5). Sections 1, 2 and 4 were rendered earlier on this branch, before the swing described in section 3 was
+removed and the no-shader work (#65) was merged; neither is meant to change them, and they were not rendered again.
 "Before" is `bb219a14`. Compose only: the ports' shader copies and selectors do not have these changes.
 
 ## 1. Text at the bottom edge
@@ -63,15 +65,18 @@ The full width is closer; the part over the bar is a pixel or two narrower than 
 earlier.
 
 The swing is not done and nothing of it ships. iOS's lens rises 5-8 px past its height for about 0.15 s at 21.8, 23.7 and 27.9 s of
-LOLL8185 and 42.3 s of IMG_6756. A lightly damped spring on the lens's speed was tried at two strengths and removed, because the height over
-the five windows of LOLL8185 got worse, not better:
+LOLL8185 and 42.3 s of IMG_6756. A lightly damped spring on the lens's speed was tried at two strengths and removed: it made
+no real difference to the height and missed two of the four moments.
 
-| Height against iOS, px rms | No swing | Strength .12 | Strength .45 |
-| :-- | --: | --: | --: |
-| LOLL8185, five windows | 3.11 | 3.28 | 3.35 |
+| Height against iOS, px rms | Before | Now, no spring | Spring .12 | Spring .45 |
+| :-- | --: | --: | --: | --: |
+| LOLL8185, five windows | 3.11 | 3.29 | 3.28 | 3.35 |
+| IMG_6756 42.0-42.7 s | 6.12 | not rendered | not rendered | 5.97 |
+| IMG_6756 46.0-46.8 s | 11.09 | not rendered | not rendered | 10.57 |
 
-The crown and width changes were already in both tried renders, so part of the difference may be theirs. At 21.8 and 42.3 s the spring left
-ours at 219-221 px where iOS's reaches 225-228. There iOS's lens has just left the bar's end: it is 207-210 px tall at 1.8 slots a second,
+So the new crown and width cost 0.2 px on LOLL8185 (at 22.5-23.3 s the lens now stands 2-3 px too tall while it moves).
+
+At 21.8 and 42.3 s the spring left ours at 219-221 px where iOS's reaches 225-228. There iOS's lens has just left the bar's end: it is 207-210 px tall at 1.8 slots a second,
 against 216 at the same speed on its way to the other end. That points to a squeeze the wall leaves in the lens, which was not tried.
 
 ## 4. The fringe of a new hold (#107)
