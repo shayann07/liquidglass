@@ -90,7 +90,7 @@ class GlassIncreaseContrastTest {
             if (hold != null) {
                 onNodeWithTag("scene").performTouchInput { down(hold) }
                 mainClock.autoAdvance = false
-                repeat(60) { mainClock.advanceTimeByFrame() }
+                repeat(24) { mainClock.advanceTimeByFrame() }
             }
             image = onNodeWithTag("scene").captureToImage().toAwtImage()
         }
@@ -118,11 +118,17 @@ class GlassIncreaseContrastTest {
     /** The inside of the 180 x 72 panel at (30, 34), clear of its rim and of the solid's border. */
     private val inside = Area(30 + 14, 34 + 10, 30 + 180 - 14, 34 + 72 - 10)
 
-    @Composable private fun Panel(page: Page, dark: Boolean, contrast: Float, glass: Glass) {
+    /** [inside] of the panel [index] places down in a scene of several. */
+    private fun inside(index: Int) = Area(inside.left, inside.top + index * 100, inside.right, inside.bottom + index * 100)
+
+    /** The glasses one under another on one page: a scene each would cost a program compilation each. */
+    @Composable private fun Panel(page: Page, dark: Boolean, contrast: Float, vararg glasses: Glass) {
         LiquidGlassTheme(dark = dark, increaseContrast = contrast) {
-            Box(Modifier.size(240.dp, 140.dp)) {
+            Box(Modifier.size(240.dp, (40 + glasses.size * 100).dp)) {
                 PageContent(page)
-                Box(Modifier.offset(30.dp, 34.dp).size(180.dp, 72.dp).glassEffect(glass, RoundedCornerShape(24.dp)))
+                glasses.forEachIndexed { i, glass ->
+                    Box(Modifier.offset(30.dp, (34 + i * 100).dp).size(180.dp, 72.dp).glassEffect(glass, RoundedCornerShape(24.dp)))
+                }
             }
         }
     }
@@ -136,11 +142,13 @@ class GlassIncreaseContrastTest {
         val misses = ArrayList<String>()
         val glasses = listOf("Regular" to Glass.Regular, "Clear" to Glass.Clear, "Toolbar" to Glass.Toolbar,
             "one light style for both themes" to Glass(GlassStyle.Regular), "Thick" to Glass(GlassStyle.Thick))
-        for ((name, glass) in glasses) for (dark in listOf(false, true)) for (contrast in listOf(.5f, 1f)) for (page in Page.entries) {
-            val img = capture(null) { Panel(page, dark, contrast, glass) }
-            val worst = img.worst(inside, inkOf(dark))
-            println("INCREASE_CONTRAST $name dark=$dark contrast=$contrast ${page.name}: worst %.2f".format(worst))
-            if (worst < 4.5) misses += "$name dark=$dark contrast=$contrast ${page.name}: worst pixel %.2f:1".format(worst)
+        for (dark in listOf(false, true)) for (contrast in listOf(.5f, 1f)) for (page in Page.entries) {
+            val img = capture(null) { Panel(page, dark, contrast, *glasses.map { it.second }.toTypedArray()) }
+            glasses.forEachIndexed { i, (name, _) ->
+                val worst = img.worst(inside(i), inkOf(dark))
+                println("INCREASE_CONTRAST $name dark=$dark contrast=$contrast ${page.name}: worst %.2f".format(worst))
+                if (worst < 4.5) misses += "$name dark=$dark contrast=$contrast ${page.name}: worst pixel %.2f:1".format(worst)
+            }
         }
         check(misses)
     }
@@ -166,15 +174,18 @@ class GlassIncreaseContrastTest {
         val tints = listOf(Triple(Color(0xFF007AFF), false, Color.White), Triple(Color(0xFF0A84FF), true, Color.White),
             Triple(Color(0xFF6750A4).copy(alpha = .62f), false, Color.White),
             Triple(Color(0xFFD0BCFF).copy(alpha = .62f), true, Color(0xFF381E72)))
-        for ((tint, dark, ink) in tints) for (contrast in listOf(.5f, 1f)) for (page in Page.entries) {
-            val img = capture(null) { Panel(page, dark, contrast, Glass.Regular.tint(tint)) }
-            val case = "tint ${argb(tint).toUInt().toString(16)} dark=$dark contrast=$contrast ${page.name}"
-            val worst = img.worst(inside, ink)
-            println("INCREASE_CONTRAST $case: worst %.2f".format(worst))
-            if (worst < 4.5) misses += "$case: worst pixel %.2f:1".format(worst)
-            // Every tint here has more blue than green, by 0.26 to 0.52 of full scale: a black or white solid has none.
-            val least = img.pixels(inside).minOf { (it and 255) - (it shr 8 and 255) }
-            if (contrast == 1f && least < 30) misses += "$case: the tint is gone (blue - green down to $least)"
+        for (dark in listOf(false, true)) for (contrast in listOf(.5f, 1f)) for (page in Page.entries) {
+            val shown = tints.filter { it.second == dark }
+            val img = capture(null) { Panel(page, dark, contrast, *shown.map { Glass.Regular.tint(it.first) }.toTypedArray()) }
+            shown.forEachIndexed { i, (tint, _, ink) ->
+                val case = "tint ${argb(tint).toUInt().toString(16)} dark=$dark contrast=$contrast ${page.name}"
+                val worst = img.worst(inside(i), ink)
+                println("INCREASE_CONTRAST $case: worst %.2f".format(worst))
+                if (worst < 4.5) misses += "$case: worst pixel %.2f:1".format(worst)
+                // Every tint here has more blue than green, by 0.26 to 0.52 of full scale: a black or white solid has none.
+                val least = img.pixels(inside(i)).minOf { (it and 255) - (it shr 8 and 255) }
+                if (contrast == 1f && least < 30) misses += "$case: the tint is gone (blue - green down to $least)"
+            }
         }
         check(misses)
     }
@@ -254,7 +265,7 @@ class GlassIncreaseContrastTest {
             Triple("light Calm", true, GlassTabBarStyle.Calm(dark = false)), Triple("dark Calm", false, GlassTabBarStyle.Calm(dark = true)))
         for ((name, dark, style) in bars) for (page in Page.entries) {
             val img = capture(null) { Bar(page, dark, 1f, style) { _, _ -> } }
-            val ink = if (style == null) inkOf(dark) else inkOf(!dark)
+            val ink = inkOf(if (style == null) dark else !dark)
             val height = (style ?: GlassTabBarStyle.Calm(dark)).height.value.toInt()
             val bar = img.worst(Area(200, 44 + 10, 320, 44 + height - 10), ink)
             val selected = img.worst(Area(48, 44 + height / 2 - 8, 72, 44 + height / 2 + 8), ink)
@@ -344,13 +355,14 @@ class GlassIncreaseContrastTest {
     @Test fun writesTheEvidenceSheets() {
         // The gallery's upper part, above its own Reduce Transparency and Increase Contrast panels.
         println("INCREASE_CONTRAST_OFF gallery: ${crc(capture(null) { Box(Modifier.size(400.dp, 800.dp)) { GlassGallery() } })}")
-        for (dark in listOf(false, true)) for (page in Page.entries) {
+        for (dark in listOf(false, true)) {
             val theme = if (dark) "dark" else "light"
-            println("INCREASE_CONTRAST_OFF $theme ${page.name}: ${crc(capture(null, density = 2f) { Sheet(page, dark, 0f) })}")
-            if (page != Page.Stripes && page != Page.Photo) continue
-            println("INCREASE_CONTRAST_OFF held $theme ${page.name}: ${crc(capture("held-$theme-${page.name}-off", 2f, Offset(120f, 150f)) { Bar(page, dark, 0f, null, barItem(dark)) })}")
-            capture("held-$theme-${page.name}-on", 2f, Offset(120f, 150f)) { Bar(page, dark, 1f, null, barItem(dark)) }
-            capture("sheet-$theme-${page.name}-on", density = 2f) { Sheet(page, dark, 1f) }
+            for (page in Page.entries) println("INCREASE_CONTRAST_OFF $theme ${page.name}: ${crc(capture(null) { Sheet(page, dark, 0f) })}")
+            for (page in listOf(Page.Stripes, Page.Photo)) capture("sheet-$theme-${page.name}", density = 2f) { Sheet(page, dark, 1f) }
+            for (contrast in listOf(0f, 1f)) {
+                val held = capture(if (contrast > 0f) "held-$theme" else null, hold = Offset(60f, 75f)) { Bar(Page.Photo, dark, contrast, null, barItem(dark)) }
+                if (contrast == 0f) println("INCREASE_CONTRAST_OFF held $theme: ${crc(held)}")
+            }
         }
     }
 
