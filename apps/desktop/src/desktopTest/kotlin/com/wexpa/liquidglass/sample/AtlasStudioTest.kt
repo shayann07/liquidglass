@@ -86,6 +86,26 @@ class AtlasStudioTest {
         assertEquals("Saturn", name())
     }
 
+    @Test fun onlyTheKeyboardShowsARingRoundAControl() = atlas(390, 700, .5f, content = {
+        LoupeScreen(reduceMotion = true, animateBackdrop = false, startDark = true)
+    }) {
+        // Twice, so that everything but the ring is as it was.
+        fun toggled(): List<Int> {
+            repeat(2) { onNodeWithTag("lens-toggle").performClick(); settle() }
+            return button()
+        }
+        val untouched = button()
+        assertEquals(untouched, toggled(), "a click leaves no ring")
+        onNodeWithTag("lens-toggle").performKeyInput { pressKey(Key.ShiftLeft) }
+        settle()
+        assertNotEquals(untouched, button(), "a key shows it")
+        assertEquals(untouched, toggled(), "and a click takes it away")
+    }
+
+    private fun DesktopComposeUiTest.button(): List<Int> = onNodeWithTag("lens-toggle").fetchSemanticsNode().boundsInRoot.let { b ->
+        onNodeWithTag("app").captureToImage().toAwtImage().let { it.getRGB(b.left.toInt(), b.top.toInt(), b.width.toInt(), b.height.toInt(), null, 0, b.width.toInt()).toList() }
+    }
+
     @Test fun aSwipeTurnsThePageAndAShortOneDoesNot() = atlas(390, 844, .5f, content = {
         LoupeScreen(reduceMotion = true, animateBackdrop = false, startDark = true)
     }) {

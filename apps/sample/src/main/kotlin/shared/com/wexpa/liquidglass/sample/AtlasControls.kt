@@ -1,9 +1,12 @@
 package com.wexpa.liquidglass.sample
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -26,13 +29,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
@@ -40,16 +44,48 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.wexpa.liquidglass.*
+import kotlinx.coroutines.launch
 import kotlin.math.pow
 import kotlin.math.roundToInt
+
+/**
+ * Whether the last input was a key. The platform's input mode starts as the keyboard's on the desktop and a click does
+ * not change it, so a clicked control kept its ring.
+ */
+internal val LocalKeyboardInUse = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(false) }
+
+/** Shades a control while it is held. The default also shades the one last clicked, until something else is. */
+internal class PressShade(private val colour: Color) : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = Node(interactionSource, colour)
+    override fun equals(other: Any?) = other is PressShade && other.colour == colour
+    override fun hashCode() = colour.hashCode()
+
+    private class Node(private val interactions: InteractionSource, private val colour: Color) : Modifier.Node(), DrawModifierNode {
+        private val held = mutableStateListOf<PressInteraction.Press>()
+        override fun onAttach() {
+            coroutineScope.launch {
+                interactions.interactions.collect { when (it) {
+                    is PressInteraction.Press -> held += it
+                    is PressInteraction.Release -> held -= it.press
+                    is PressInteraction.Cancel -> held -= it.press
+                } }
+            }
+        }
+        override fun onDetach() = held.clear()
+        override fun ContentDrawScope.draw() {
+            if (held.isNotEmpty()) drawRect(colour)
+            drawContent()
+        }
+    }
+}
 
 /** A ring round the control the keyboard is on. A pointer never shows it. */
 internal fun Modifier.keyboardRing(colour: Color, corner: Dp = 100.dp): Modifier = composed {
     var focused by remember { mutableStateOf(false) }
-    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val keyboard = LocalKeyboardInUse.current
     onFocusChanged { focused = it.hasFocus }.drawWithContent {
         drawContent()
-        if (focused && keyboard) {
+        if (focused && keyboard.value) {
             val w = 2.dp.toPx()
             val r = minOf(corner.toPx(), size.minDimension / 2f)
             drawRoundRect(colour, Offset(w, w), Size(size.width - 2 * w, size.height - 2 * w), CornerRadius(r), style = Stroke(w))

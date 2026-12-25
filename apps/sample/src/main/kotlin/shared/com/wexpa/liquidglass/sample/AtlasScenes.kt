@@ -248,10 +248,11 @@ internal class OrbitPlan(val sunX: Float, val sunY: Float, val unit: Dp)
 
 /**
  * The eight orbits as circles, their distances to one scale, on a ruled protractor. Each planet goes round
- * at its own rate, an Earth year in a minute. Where each one starts is composed, not a date.
+ * at its own rate, an Earth year in a minute. Where each one starts is composed, not a date. The page's own text
+ * ends at [textEnd] (see [drawClearing]); a planet's name fades as it comes near, rather than half showing through.
  */
 @Composable
-internal fun LinesBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, plan: OrbitPlan) {
+internal fun LinesBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, plan: OrbitPlan, textEnd: Dp, above: Boolean) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val names = remember(measurer, density) {
@@ -295,14 +296,15 @@ internal fun LinesBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, p
             drawCircle(ink.ground, r + 3.dp.toPx(), spot)
             drawCircle(colour, r, spot)
             // The inner planets' names would lie on top of one another; the chosen one is always named.
-            if (outer || chosen) {
+            val clear = (((if (above) spot.y else spot.x) - textEnd.toPx()) / 72.dp.toPx() * 2f - 1f).coerceIn(0f, 1f)
+            if ((outer || chosen) && clear > 0f) {
                 val name = names[planet.ordinal]
                 val gap = r + 8.dp.toPx()
                 // On the other side of its planet where the page would cut it off.
                 val fits = spot.x + gap + name.size.width < size.width - 8.dp.toPx()
                 val corner = spot + Offset(if (fits) gap else -gap - name.size.width, -name.size.height / 2f)
                 drawRect(ink.ground, corner - Offset(3.dp.toPx(), 0f), Size(name.size.width + 6.dp.toPx(), name.size.height.toFloat()))
-                drawText(name, colour, corner)
+                drawText(name, colour, corner, alpha = clear)
             }
         }
     }

@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -24,6 +25,7 @@ import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -239,10 +241,14 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
     val zoom: (Int) -> Unit = { by -> magnification = ((magnification * 10).roundToInt() + by).coerceIn(10, 25) / 10f }
     val selectScene: (Int) -> Unit = { scene = it; onSceneObserved?.invoke(it) }
 
+    val keyboard = remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    val press = remember(ink) { PressShade(ink.ink.copy(alpha = .14f)) }
     // Around the theme, not in it: glass content is composed in the theme's overlay, and its unused keys come here.
-    Box(modifier.fillMaxSize().onKeyEvent { event ->
+    CompositionLocalProvider(LocalKeyboardInUse provides keyboard, LocalIndication provides press) { Box(modifier.fillMaxSize().pointerInput(Unit) {
+        awaitPointerEventScope { while (true) if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) keyboard.value = false }
+    }.onPreviewKeyEvent { keyboard.value = true; false }.onKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
         when (event.key) {
             Key.DirectionLeft -> step(-1)
@@ -308,7 +314,7 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
                 }
             }
         }
-    }
+    } }
 }
 
 /** Planets the Type page passes in a second. */
@@ -350,7 +356,7 @@ private fun AtlasBackdrop(scene: Int, carousel: PlanetCarousel, drift: AtlasDrif
             1 -> TypeBackdrop(planet, drift, ink, layout.width, layout.textMargin, layout.letters, layout.lettersTop,
                 // Clear of the control rail on a phone.
                 sentence = if (layout.shape == AtlasShape.Tall) layout.textWidth + 8.dp else minOf(layout.width - layout.textMargin * 2, 620.dp))
-            else -> LinesBackdrop(planet, drift, ink, layout.orbits)
+            else -> LinesBackdrop(planet, drift, ink, layout.orbits, layout.textEnd, above = layout.shape == AtlasShape.Tall)
         }
         Canvas(Modifier.fillMaxSize()) {
             if (scene == 2) drawClearing(ink, layout.textEnd.toPx(), above = layout.shape == AtlasShape.Tall)
