@@ -6,7 +6,7 @@ namespace LiquidGlass.Skia;
 /// <summary>A lens's options. By default (<c>Lighting</c> true) a lens has the Compose clear-lens preset (<c>GlassStyle.clearLens</c>,
 /// what <c>Glass.Lens</c> draws): a rim highlight, a thin white tint and a contact shadow, so a free-standing lens reads as glass over
 /// flat or low-detail content. It is authored in Compose, not an iOS measurement. <c>Lighting</c> false is the bare magnification
-/// map (the lens before 1.1.0). <c>Shadow</c> false skips the contact shadow;
+/// map (the lens before 2.0.0). <c>Shadow</c> false skips the contact shadow;
 /// <c>Density</c> is px per dp (the preset's dp terms scale); <c>LightX</c>/<c>LightY</c> point toward the light (y up is negative).</summary>
 public sealed record GlassLensOptions(bool Lighting = true, bool Shadow = true, float Density = 1,
     float LightX = 0f, float LightY = -1f);

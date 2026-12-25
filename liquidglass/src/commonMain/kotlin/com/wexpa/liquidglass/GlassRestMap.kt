@@ -12,7 +12,7 @@ import kotlin.math.roundToLong
  * record, 190 measured display-to-source landmark pairs, both appearances, both calibration targets),
  * compiled as the table in [GlassRestMapTable]. It is a scoped candidate, not a global replacement:
  *
- *  - It changes only the resting contribution. Since 1.1.0, on a capsule (corners at its half-height) it holds
+ *  - It changes only the resting contribution. Since 2.0.0, on a capsule (corners at its half-height) it holds
  *    along the straight runs too (the Safari lab pill's horizontal stripes, 16 November stills, show the run's
  *    outer band displaced as the round end's is, with no change where the end begins); shapes with smaller
  *    corners, and [Legacy], keep the corner-only lens and the straight-run formula. The fully formed

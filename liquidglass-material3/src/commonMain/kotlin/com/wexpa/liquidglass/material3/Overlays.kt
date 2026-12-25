@@ -197,7 +197,7 @@ fun rememberModalBottomSheetState(
  * Material 3's `ModalBottomSheet` as an iOS sheet: a floating glass panel inset from the screen's
  * edges, over a light scrim, in the app's window. Drag it down or tap the scrim to dismiss. It draws
  * [GlassMaterialDefaults.sheet], measured on iOS 27's share sheet; pass [GlassMaterialDefaults.panel] for the
- * card-like look before 1.1.0. iOS draws no scrim behind the share sheet (measured); this one keeps its scrim.
+ * card-like look before 2.0.0. iOS draws no scrim behind the share sheet (measured); this one keeps its scrim.
  */
 @Composable
 fun ModalBottomSheet(
@@ -273,7 +273,7 @@ fun DragHandle(modifier: Modifier = Modifier, color: Color = MaterialTheme.color
  * Material 3's `DropdownMenu` as an iOS menu: a glass panel below its anchor (the layout it is
  * placed in, as Material's), in the app's window. Tap outside to dismiss. The panel is
  * [GlassMaterialDefaults.menu] (blurrier and more opaque than a card); pass [GlassMaterialDefaults.panel]
- * for the look before 1.1.0.
+ * for the look before 2.0.0.
  */
 @Composable
 fun DropdownMenu(
