@@ -22,6 +22,8 @@ kotlin {
             dependencies {
                 implementation(project(":liquidglass"))
                 implementation(project(":liquidglass-material3"))
+                // Already supplied at run time by Compose; needed directly for the back gesture.
+                implementation(libs.navigationevent.compose)
                 implementation(libs.compose.runtime)
                 implementation(libs.compose.foundation)
                 implementation(libs.compose.ui)

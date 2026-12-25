@@ -19,6 +19,8 @@ kotlin {
                 implementation(project(":liquidglass"))
                 // The Material 3 showcase shared with the web demo and the Android sample.
                 implementation(project(":liquidglass-material3"))
+                // Already supplied at run time by Compose; needed directly for the back gesture.
+                implementation(libs.navigationevent.compose)
                 implementation(compose.desktop.currentOs)
                 // Already supplied at runtime by Compose; needed directly for non-reentrant diagnostics.
                 implementation(libs.kotlinx.coroutines.swing)
