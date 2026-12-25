@@ -126,7 +126,7 @@ dedicated trailing search tab.
 
 ## P4 — below Android 13
 
-Everything good in this field needs API 33. We degrade to a tinted surface with rim lighting,
+Everything good in this field needs API 33. We degrade to a plain surface with the tint and an edge,
 which is honest but plain. QWEA0 does real refraction and chromatic aberration down to API 24
 through a NEON path in C++. That is a large piece of work and it is the difference between a
 library that looks right for most users and one that looks right for all of them. Schedule it

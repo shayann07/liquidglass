@@ -105,8 +105,9 @@ Current limits of the renderer: glass draws above content that is not glass, and
 an ancestor's alpha. Do not fade glass by fading a parent; change its `Glass` instead (for example
 to `Glass.Identity`, or through `animateGlassStyle`).
 
-Where the platform cannot run the shader this degrades to `style.fallbackSurface` with the same
-rim lighting.
+Where the platform cannot run the shader this draws a plain surface in the glass's shape, with its tint and an
+edge: light or dark as the material and the theme are, or `style.fallbackSurface` when you set one. A `Glass.Lens`
+stays clear, without magnifying.
 
 ### `Glass`
 
@@ -508,7 +509,7 @@ data class GlassStyle(
     val fresnel: Float = 0.10f,
     val highlightChroma: Float = 0.7f,
     val innerShadow: Float = 0.07f,
-    val fallbackSurface: Color = Color(0xF2141416),
+    val fallbackSurface: Color = Color.Unspecified,   // derived; see "Below Android 13" in Getting started
     val invertsWithBackdrop: Boolean = true,
     val dimmingLayer: Float = 0f,
     val restMap: GlassRestMap = GlassRestMap.Legacy,

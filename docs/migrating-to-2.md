@@ -48,7 +48,9 @@ CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
 ## Android
 
 - `minSdk` (24) and `compileSdk` are unchanged. The full shader still needs Android 13.
-- On Android 12 and older, the tab bar's selector is now the right size.
+- On Android 12 and older, which have no shaders, glass is a light or dark surface that follows your theme, in the
+  glass's own shape; it was near-black under every style. A `fallbackSurface` you set is painted as before.
+  The tab bar's selector there is the right size and lies under the labels.
 - `LiquidGlassView` is new, for screens built from Views. The Android artifact now carries resources.
 - The library no longer ships a baseline profile. It showed no measurable gain.
 - A list of glass cards can still miss 90 Hz at full resolution. See [Performance](performance.md).

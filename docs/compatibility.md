@@ -56,7 +56,7 @@ To keep a look exactly as it is, pin the liquidglass version.
 
 | Platform | Minimum | Rendering |
 | :-- | :-- | :-- |
-| Android | API 24 | API 33+ (Android 13): the full shader (AGSL). API 24-32: a tinted fallback with rim lighting, no refraction. Screens built from Views: `LiquidGlassView`. |
+| Android | API 24 | API 33+ (Android 13): the full shader (AGSL). API 24-32: a plain light or dark surface with the tint and an edge, no refraction. Screens built from Views: `LiquidGlassView`. |
 | Desktop JVM | JDK 11 | Skia (Skiko). Windows and Linux checked; macOS not yet checked. |
 | Web (Compose) | browsers with WebAssembly GC | Skia (Skiko), the same code as desktop. |
 | Web component | evergreen browsers | Live refraction in Chromium; frosted glass in Firefox and Safari; the canvas engine everywhere CanvasKit runs. |

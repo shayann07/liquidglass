@@ -125,15 +125,16 @@ private fun GlassPanel(
             .glassEffect(glass, shape),
         contentAlignment = Alignment.Center,
     ) {
-        Label(label)
+        // The gallery is a light theme: without shaders its glass is a light surface, too light for the white label.
+        Label(label, color = if (glassDrawsWithShaders) Color.White else Color.Black)
     }
 }
 
 @Composable
-private fun Label(text: String, size: Int = 15) {
+private fun Label(text: String, size: Int = 15, color: Color = Color.White) {
     BasicText(
         text = text,
-        style = TextStyle(color = Color.White, fontSize = size.sp, fontWeight = FontWeight.Medium),
+        style = TextStyle(color = color, fontSize = size.sp, fontWeight = FontWeight.Medium),
     )
 }
 

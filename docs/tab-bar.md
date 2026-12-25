@@ -545,9 +545,9 @@ slider whose default is its midpoint, so there is no longer a single correct opa
 
 ## Where the shader is unavailable
 
-Below Android 13 the lens is a plain surface (`fallbackSurface`), the items colour themselves —
-`item` is called once per tab with the real selection — and everything about the gesture still
-works.
+Below Android 13 the lens is a film under the tabs, lighter than a dark bar and darker than a light one, or the
+`fallbackSurface` you set on the style's `pill` and `lens`. The items colour themselves — `item` is called once per
+tab with the real selection — and everything about the gesture still works.
 
 ## Right-to-left layouts
 
