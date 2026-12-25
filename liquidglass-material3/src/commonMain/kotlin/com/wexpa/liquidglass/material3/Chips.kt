@@ -185,8 +185,8 @@ fun Snackbar(
     shape: Shape = SnackbarDefaults.shape,
     glass: Glass = GlassMaterialDefaults.panel,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    actionContentColor: Color = MaterialTheme.colorScheme.primary,
-    dismissActionContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    actionContentColor: Color = accentOnGlass,
+    dismissActionContentColor: Color = quietOnGlass,
     content: @Composable () -> Unit,
 ) {
     val message = @Composable {
@@ -224,9 +224,9 @@ fun Snackbar(
     shape: Shape = SnackbarDefaults.shape,
     glass: Glass = GlassMaterialDefaults.panel,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    actionColor: Color = MaterialTheme.colorScheme.primary,
-    actionContentColor: Color = MaterialTheme.colorScheme.primary,
-    dismissActionContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    actionColor: Color = accentOnGlass,
+    actionContentColor: Color = accentOnGlass,
+    dismissActionContentColor: Color = quietOnGlass,
 ) {
     val visuals = snackbarData.visuals
     Snackbar(
@@ -279,7 +279,7 @@ fun NavigationRailItem(
     label: @Composable (() -> Unit)? = null,
     alwaysShowLabel: Boolean = true,
     colors: NavigationRailItemColors = NavigationRailItemDefaults.colors(
-        selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary,
+        selectedIconColor = accentOnGlass, selectedTextColor = accentOnGlass,
         indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = .14f)),
     interactionSource: MutableInteractionSource? = null,
 ) = M3NavigationRailItem(selected = selected, onClick = onClick, icon = icon, modifier = modifier, enabled = enabled,

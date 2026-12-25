@@ -69,7 +69,7 @@ fun AlertDialog(
     glass: Glass = GlassMaterialDefaults.panel,
     iconContentColor: Color = MaterialTheme.colorScheme.secondary,
     titleContentColor: Color = MaterialTheme.colorScheme.onSurface,
-    textContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    textContentColor: Color = quietOnGlass,
     properties: DialogProperties = DialogProperties(),
 ) = BasicAlertDialog(onDismissRequest, modifier, properties) {
     Column(Modifier.widthIn(min = 270.dp, max = 400.dp).glassEffect(glass, shape).padding(24.dp)) { OnGlassPanel {

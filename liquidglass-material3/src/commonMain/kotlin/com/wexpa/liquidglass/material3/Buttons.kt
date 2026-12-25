@@ -90,7 +90,7 @@ fun ElevatedButton(
     enabled: Boolean = true,
     shape: Shape = ButtonDefaults.elevatedShape,
     glass: Glass = GlassMaterialDefaults.regular,
-    contentColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = accentOnGlass,
     border: BorderStroke? = null,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
@@ -105,7 +105,7 @@ fun OutlinedButton(
     enabled: Boolean = true,
     shape: Shape = ButtonDefaults.outlinedShape,
     glass: Glass = GlassMaterialDefaults.regular,
-    contentColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = accentOnGlass,
     border: BorderStroke? = null,
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
@@ -121,7 +121,7 @@ fun TextButton(
     enabled: Boolean = true,
     shape: Shape = ButtonDefaults.textShape,
     glass: Glass = Glass.Identity,
-    contentColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = if (glass == Glass.Identity && !LocalOnGlassPanel.current) MaterialTheme.colorScheme.primary else accentOnGlass,
     border: BorderStroke? = null,
     contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
     interactionSource: MutableInteractionSource? = null,
@@ -246,7 +246,7 @@ fun FilledTonalIconToggleButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable () -> Unit,
 ) = IconToggleButton(checked, onCheckedChange, modifier, enabled, glass, checkedGlass,
-    MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.onSecondaryContainer, shape, interactionSource, content)
+    quietOnGlass, MaterialTheme.colorScheme.onSecondaryContainer, shape, interactionSource, content)
 
 /** Material 3's `OutlinedIconToggleButton`: see [IconToggleButton]. */
 @Composable
@@ -261,7 +261,7 @@ fun OutlinedIconToggleButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable () -> Unit,
 ) = IconToggleButton(checked, onCheckedChange, modifier, enabled, glass, checkedGlass,
-    MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.inverseOnSurface, shape, interactionSource, content)
+    quietOnGlass, MaterialTheme.colorScheme.inverseOnSurface, shape, interactionSource, content)
 
 // ---- Floating action buttons ----------------------------------------------------------------------
 

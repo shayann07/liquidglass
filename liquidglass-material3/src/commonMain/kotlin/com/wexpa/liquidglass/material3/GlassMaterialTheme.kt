@@ -5,8 +5,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.Glass
@@ -132,6 +134,42 @@ private fun Ios27Rim(style: GlassStyle, dark: Boolean): GlassStyle = style.copy(
     outerContourFloor = if (dark) 0f else 0.13f,
     dispersion = 0f,
 )
+
+/**
+ * Coloured text on plain glass: a selected tab, a dialog's buttons, a glass button's label. The scheme's primary, darkened
+ * in a light scheme as far as [readableOnLightGlass] needs. Any colour an app passes is drawn as it is.
+ */
+internal val accentOnGlass: Color @Composable get() = onGlass(MaterialTheme.colorScheme.primary)
+
+/** Quieter text on plain glass, such as a dialog's body: the scheme's onSurfaceVariant, as [accentOnGlass]. */
+internal val quietOnGlass: Color @Composable get() = onGlass(MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+private fun onGlass(color: Color): Color {
+    // Dark glass over a bright page leaves no colour to pick: over white even white text reads 2:1 on it.
+    val dark = MaterialTheme.colorScheme.isDark
+    return remember(color, dark) { if (dark) color else readableOnLightGlass(color) }
+}
+
+/** The least contrast of text on glass (WCAG AA for text of ordinary size). */
+private const val TextContrast = 4.5f
+
+/**
+ * Light glass at its darkest, over a black page: the measured tone reads 132.5 there (`GlassMaterial.labLift` and
+ * `labOpacity`), taken as 130 for rounding. The tab bar's own measured tone goes lower, to 106 under the selected tab,
+ * where black text reads 3.9:1: over a nearly black page no dark ink is enough there.
+ */
+private val DarkestLightGlass = Color(130, 130, 130)
+
+/** [color], or the same hue darkened until it reads [TextContrast] on [DarkestLightGlass]. Authored, not measured on iOS. */
+internal fun readableOnLightGlass(color: Color): Color {
+    val most = (DarkestLightGlass.luminance() + .05f) / TextContrast - .05f
+    val now = color.luminance()
+    if (now <= most) return color
+    val share = most / now
+    val c = color.convert(ColorSpaces.LinearSrgb)
+    return Color(c.red * share, c.green * share, c.blue * share, color.alpha, ColorSpaces.LinearSrgb).convert(ColorSpaces.Srgb)
+}
 
 /** True when the scheme is a dark one (its surface is dark). */
 internal val ColorScheme.isDark: Boolean get() = surface.luminance() < .5f

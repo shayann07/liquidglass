@@ -146,11 +146,11 @@ fun RowScope.NavigationBarItem(
     }
 }
 
-/** Colours for glass navigation items: the scheme's primary for the selected tab, onSurface for the rest. */
+/** Colours for glass navigation items: the scheme's primary for the selected tab, darkened in a light scheme until it reads on glass, onSurface for the rest. */
 object GlassNavigationDefaults {
     @Composable
     fun itemColors(
-        selectedColor: Color = MaterialTheme.colorScheme.primary,
+        selectedColor: Color = accentOnGlass,
         unselectedColor: Color = MaterialTheme.colorScheme.onSurface,
         disabledColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = .38f),
     ): NavigationBarItemColors = NavigationBarItemDefaults.colors(
@@ -184,12 +184,12 @@ private fun NavigationItemContent(slot: NavigationSlot, selected: Boolean) {
     val c = slot.colors
     val iconColor = when {
         !slot.enabled -> c?.disabledIconColor ?: Color.Gray
-        selected -> c?.selectedIconColor ?: MaterialTheme.colorScheme.primary
+        selected -> c?.selectedIconColor ?: accentOnGlass
         else -> c?.unselectedIconColor ?: MaterialTheme.colorScheme.onSurface
     }
     val textColor = when {
         !slot.enabled -> c?.disabledTextColor ?: Color.Gray
-        selected -> c?.selectedTextColor ?: MaterialTheme.colorScheme.primary
+        selected -> c?.selectedTextColor ?: accentOnGlass
         else -> c?.unselectedTextColor ?: MaterialTheme.colorScheme.onSurface
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
