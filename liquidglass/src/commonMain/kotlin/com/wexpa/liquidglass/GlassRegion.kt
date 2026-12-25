@@ -74,7 +74,7 @@ import kotlin.math.roundToInt
  * @param glass what [glassEffect] draws when it is given no [Glass].
  * @param containerSpacing [GlassEffectContainer]'s default merge distance.
  * @param renderScale the fraction of full resolution glass renders at, 0.25 to 1. 1 by default. This is the most the
- *   theme uses: on Android it lowers it by itself, down to 0.25, while frames are being missed, and raises it again
+ *   theme uses: on Android it lowers it by itself, down to 0.25, while the GPU falls behind, and raises it again
  *   afterwards. [LocalGlassAdaptiveQuality] says when, and turns that off.
  * @param reduceTransparency Reduce Transparency, 0 to 1: raises the material's opacity. On the web it
  *   follows `prefers-reduced-transparency` by default; Android and the desktop have no such setting, so

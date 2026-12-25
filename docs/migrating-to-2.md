@@ -35,7 +35,7 @@ exactly, stay on `1.0.0`. The full list is in the
 
 ## Adaptive resolution is on
 
-On Android 13 and later, `LiquidGlassTheme` now lowers its `renderScale` while frames are being missed,
+On Android 13 and later, `LiquidGlassTheme` now lowers its `renderScale` while the GPU falls behind,
 and raises it again. The rim gets softer at the lower steps. To keep the resolution fixed, provide this
 above the outermost theme ([rule](performance.md#letting-the-theme-lower-it-by-itself)):
 

@@ -19,8 +19,11 @@ where it was laid out. Both seen fixed on a Pixel 7, light appearance.
 
 - After a few holds the resting search button's outline was wide and soft with a broken line outside it. The cause was adaptive
   resolution: at a lowered scale the outline was drawn 2.5 layer pixels wide instead of 2.5 screen pixels, and the bar's own copy of the
-  button's outline no longer fell on the button's. Glass at rest is now drawn at the theme's own scale, and the outline keeps its width at
-  every scale.
+  button's outline no longer fell on the button's. The outline now keeps its width at every scale, and each glass leaves the other's outline
+  to it. 600 ms after the last frame the resting glass is drawn once at the theme's own scale.
+- The rule that lowers the resolution (#250) now reacts within a few frames of a clear miss, judged by GPU time against a 60 Hz frame. It
+  used Android's own deadline, which on a Pixel 7 stretched to 83 ms while every frame took about 80, so it saw few late frames.
+  It keeps what it learned until the process ends. Thresholds are authored.
 - The held lens painted over the search button up to the end of its own layer: a second dark rim, dashes and a cut icon. It now leaves the
   button to itself, except where the two join.
 - Reproduced and fixed in desktop renders at the phone's density. **Not checked on a phone yet.**

@@ -8,12 +8,14 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlin.time.TimeSource
 
 /**
- * Lets [LiquidGlassTheme] lower the glass's render resolution by itself while frames are missed (#118, #250).
+ * Lets [LiquidGlassTheme] lower the glass's render resolution by itself while the GPU falls behind (#118, #250).
  * **On by default.** Provide `false` above the theme to keep its `renderScale` whatever the frame rate:
  *
  * ```kotlin
@@ -22,34 +24,29 @@ import kotlin.time.TimeSource
  * }
  * ```
  *
+ * **Evidence** (authored): a frame is late when the GPU took longer over it than a 60 Hz frame lasts, 16.7 ms, whatever the
+ * display's own rate, so a 90 or 120 Hz screen is not held to its shorter frame. Where Android reports no GPU time, a
+ * frame counts as late when it held the screen up for more than one and a half of those. The platform's own deadline
+ * is not used: it stretches with the backlog, so a device that is far behind reports most frames on time. The first
+ * frame after a rest is no evidence either.
+ *
  * **The ladder** (authored): the theme's `renderScale` times 0.75, 0.5625, 0.42, 0.32, then 0.25, and never below
- * 0.25 of full resolution, the renderer's floor. A device that still misses frames there stays there.
+ * 0.25 of full resolution, the renderer's floor. A device that is still late there stays there.
  *
- * **One step down** when more than a quarter of the recent frames missed their deadline, judged on whichever of
- * these fills first:
- * - 20 frames within the last second;
- * - one second of drawing, however few frames that is, with at least three of them late. This is what a device
- *   drawing a few frames a second reaches. It counts drawing time, not time at rest, over the last ten seconds, and
- *   leaves out the first frame after a rest, the first second of the app, and the four frames a step's own rebuild
- *   draws.
+ * **Down** at once when three of the last five frames were late, by one or two rungs, as far as the late frames say is
+ * needed; by one when more than a quarter of the last twenty were. One slow frame never does it.
  *
- * So one slow frame, such as the first frame of a tap while the GPU clock rises, never triggers a step.
+ * **Back up** one rung after five seconds of drawing without a late frame, and only if the GPU time measured there leaves room for the
+ * larger one. Time at rest does not count. A climb that has to be taken back doubles the wait, up to 80 seconds.
+ * What was learned holds for the life of the process, through pauses and new screens.
  *
- * **One step back up**, retracing the ladder, after three seconds without a missed frame; a screen at rest counts.
- * Each time a step up has to be taken back the wait doubles, up to 48 seconds, so a device that cannot hold the
- * higher resolution does not keep trying it.
+ * **At rest**, 600 ms after the last frame and with no finger on glass, the glass is drawn once more at the theme's own
+ * `renderScale`. The first frame of whatever moves next is back at the learned scale. If something keeps ending those
+ * rests without a touch, the pause grows to 4.8 seconds, and a device that needs more than 250 ms for that one frame is not asked again.
  *
- * **Every step waits** until no frame has been drawn for 300 ms, or for twice as long as the last frame took if that
- * is longer, and until no finger is down on glass, so a step never
- * lands under one.
+ * The theme cannot tell what the GPU was busy with: an app whose own drawing is too heavy lowers the glass too.
  *
- * **At rest it is always sharp.** Once nothing has been drawn for that long, the glass is drawn once more at the
- * theme's own `renderScale` and stays so; the lowered scale returns within the first few frames of the next
- * movement. A device on which that one frame takes longer than 250 ms does not repeat it, and climbs the ladder instead.
- *
- * The theme cannot tell why a frame was late: an app whose own work misses deadlines lowers the glass too.
- *
- * Android 13 and later only: each rendered frame's deadline comes from the window's frame metrics, which cost nothing
+ * Android 13 and later only: the frame times come from the window's frame metrics, which cost nothing
  * while nothing redraws. Older versions draw a stand-in with no resolution to lower. The desktop and web do not
  * adapt: the theme keeps its `renderScale` there.
  */
@@ -58,198 +55,178 @@ val LocalGlassAdaptiveQuality = staticCompositionLocalOf { true }
 /** The render-scale factors a step moves along, top first: x0.75 a rung down to the renderer's floor. Authored. */
 internal val GlassQualityLadder = floatArrayOf(1f, 0.75f, 0.5625f, 0.42f, 0.32f, 0.25f)
 
+/** What a process has learned about its device: kept through pauses and shared by every theme. Read and written on the main thread. */
+internal class GlassQualityMemory {
+    var rung = 0
+    /** When [rung] last changed. */
+    var steppedAt = Long.MIN_VALUE
+    /** Climbs that had to be taken back; each doubles the wait before the next. */
+    var failedClimbs = 0
+    /** The full-scale frame at rest took too long once. */
+    var refiningIsTooSlow = false
+
+    companion object { val Process = GlassQualityMemory() }
+}
+
 /**
- * The pure decision behind [LocalGlassAdaptiveQuality]: a render-scale factor from a stream of frames,
- * each either on time or missed. Times are nanoseconds from any monotonic origin. Every threshold is authored.
+ * The pure decision behind [LocalGlassAdaptiveQuality]: a render-scale factor from a stream of frames. Times are nanoseconds
+ * from any monotonic origin. Every threshold is authored.
  */
 internal class GlassQualityGovernor(
+    private val memory: GlassQualityMemory = GlassQualityMemory(),
     private val ladder: FloatArray = GlassQualityLadder,
-    private val windowNanos: Long = 1_000_000_000L,
-    private val missShare: Float = 0.25f,
-    private val minFrames: Int = 20,
-    private val recoverNanos: Long = 3_000_000_000L,
-    private val idleNanos: Long = 300_000_000L,
 ) {
-    private var rung = 0
-    private var targetRung = 0
+    /** The factor to draw at: the learned rung, the top while [refined]. */
+    val factor: Float get() = if (refined) ladder[0] else ladder[memory.rung]
 
-    /** The factor in force: [target] once the glass has been still for long enough ([apply]), the top while [sharp]. */
-    val factor: Float get() = if (sharp) ladder[0] else ladder[rung]
-
-    /** The glass is at rest and drawn at full scale, whatever the rung ([sharpen]). */
-    var sharp = false
+    /** The glass is at rest and was drawn once at full scale; the rung stays what it was. */
+    var refined = false
         private set
-    private var sharpSince = Long.MIN_VALUE
-    /** Frames still expected from the sharp redraw itself; they are not movement, or a still screen would cycle. */
-    private var sharpRedraws = 0
-    /** Frames drawn while [sharp] without a rest between them. */
-    private var sharpFrames = 0
-    private var sharpIsTooSlow = false
 
-    /** There is something to wait for: a step to apply, a rest to draw sharply or a rung to climb back. */
-    val busy: Boolean get() = rung > 0 || targetRung != rung
+    /** Something to do at the next rest. */
+    val waitsForRest: Boolean get() = climbDue || (memory.rung > 0 && !refined && !memory.refiningIsTooSlow)
 
-    /** What [busy] waits for lands at the next still moment, not after seconds. */
-    val waitsForRest: Boolean get() = targetRung != rung || (rung > 0 && !sharp && !sharpIsTooSlow)
+    /** The scale last changed: a frame begun before it says nothing about the scale in force. */
+    private var changedAt = memory.steppedAt
+    /** The rung the evidence below belongs to. */
+    private var judged = memory.rung
+    private var lastFinish = Long.MIN_VALUE
+    private var lastDraw = Long.MIN_VALUE
 
-    /** The factor the frames call for; it takes effect at the next still moment ([apply]). */
-    val target: Float get() = ladder[targetRung]
+    /** GPU load of the frames at this rung, 1 being a whole 60 Hz frame. */
+    private val loads = ArrayDeque<Float>()
+    /** Time drawn at this rung since a frame was late. */
+    private var drawnNanos = 0L
+    private var climbDue = false
+    private var climbed = false
 
-    private var firstFrame = Long.MIN_VALUE
-    private var lastFrame = Long.MIN_VALUE
-    private var lastDuration = 0L
-
-    // The last second's frames: what a device that draws 20 of them in it is judged on.
-    private val times = ArrayDeque<Long>()
-    private val misses = ArrayDeque<Boolean>()
-    private var missCount = 0
-
-    /** A frame of the slow window: when it finished, the drawing time it stands for, and whether it was late. */
-    private class Drawn(val at: Long, val busy: Long, val missed: Boolean)
-
-    // The last second of drawing time: what a device too slow for 20 frames a second is judged on.
-    private val drawn = ArrayDeque<Drawn>()
-    /** Frames still to leave out of [drawn], because the last step's rebuild drew them. */
-    private var rebuildFrames = 0
-    /** Frames still to leave out altogether after [sharp] ended. */
-    private var settlingFrames = 0
-
-    private var lastMiss = Long.MIN_VALUE
-    private var lastStep = Long.MIN_VALUE
-    private var steppedUp = false
-    /** Step-ups that had to be taken back; each doubles the wait before the next. */
-    private var failedSteps = 0
+    /** The refined frame has not been drawn yet. */
+    private var refining = false
+    private var pauseNanos = PauseNanos
+    private var touchesAtRest = 0
 
     /**
-     * Feeds one rendered frame that finished at [now] and took [duration] (0 when unknown, which leaves it out of
-     * the slow window); returns true when [target] changed.
+     * Feeds one rendered frame: when it finished, how long it took from its vsync and how long the GPU worked on it (0
+     * when unknown). The report comes at [now], with later frames already on their way. Returns true when [factor] changed.
      */
-    fun onFrame(now: Long, missed: Boolean, duration: Long = 0L): Boolean {
-        val previous = lastFrame
-        if (firstFrame == Long.MIN_VALUE) firstFrame = now
-        lastFrame = now
-        lastDuration = duration
-        if (sharp) return blur(previous, now, duration)
-        if (settlingFrames > 0) { settlingFrames--; return false }
-        if (targetRung < rung && missed) {
-            // A miss while a step back up waits cancels it: the scale it would leave is still needed.
-            targetRung = rung
-            forget(); lastMiss = now
-            return true
-        }
-        // Frames drawn before a pending step down lands say nothing about the scale it moves to.
-        if (targetRung != rung) return false
-        times.addLast(now); misses.addLast(missed)
-        if (missed) { missCount++; lastMiss = now }
-        while (times.isNotEmpty() && now - times.first() > windowNanos) {
-            times.removeFirst()
-            if (misses.removeFirst()) missCount--
-        }
-        noteDrawn(previous, now, missed, duration)
-        val late = (times.size >= minFrames && missCount > missShare * times.size) || drawingIsLate()
-        if (!late || rung == ladder.lastIndex) return false
-        if (steppedUp) { failedSteps++; steppedUp = false }
-        targetRung = rung + 1
-        lastStep = now
-        // The frames that led here were drawn at the old scale; judge the new one on its own frames.
-        forget()
-        return true
-    }
-
-    /**
-     * Draws the resting glass once at full scale; returns true when [factor] changed. The rung stays: movement returns to
-     * it ([onFrame]), so a device that needs the lowered scale has it for all but the first frames of a gesture.
-     */
-    fun sharpen(now: Long): Boolean {
-        if (sharp || rung == 0 || targetRung != rung || sharpIsTooSlow || now - lastFrame < stillNanos()) return false
-        sharp = true
-        sharpSince = now
-        sharpRedraws = RebuildFrames
-        sharpFrames = 0
-        return true
-    }
-
-    /** A frame while [sharp]: one alone keeps it (the sharp frame, a clock's tick), more in a row are movement. */
-    private fun blur(previous: Long, now: Long, duration: Long): Boolean {
-        if (duration > SharpNanos) sharpIsTooSlow = true
-        if (sharpRedraws > 0 && now - duration - sharpSince < RestNanos) { sharpRedraws--; return false }
-        if (now - duration - previous > RestNanos) sharpFrames = 0
-        if (++sharpFrames < MovingFrames) return false
-        sharp = false
-        // Frames already on their way were drawn at full scale: they say nothing about the rung.
-        settlingFrames = RebuildFrames
-        return rung > 0
-    }
-
-    private fun stillNanos(): Long = maxOf(idleNanos, 2 * lastDuration)
-
-    private fun noteDrawn(previous: Long, now: Long, missed: Boolean, duration: Long) {
-        if (rebuildFrames > 0) { rebuildFrames--; return }
-        if (duration <= 0L || now - firstFrame < WarmUpNanos) return
+    fun onFrame(finished: Long, duration: Long, gpu: Long, now: Long = finished): Boolean {
+        follow()
+        val previous = lastFinish
+        lastFinish = maxOf(previous, finished)
+        lastDraw = maxOf(lastDraw, finished)
+        val began = finished - duration
+        if (refined && !refining && duration > TooSlowNanos) memory.refiningIsTooSlow = true
+        if (refined || (changedAt != Long.MIN_VALUE && began < changedAt)) return false
         // The first frame after a rest pays for the rest (clocks, caches), not for the resolution.
-        if (previous == Long.MIN_VALUE || now - duration - previous > RestNanos) return
-        // Frames overlap in the pipeline: each stands only for the time since the one before it.
-        drawn.addLast(Drawn(now, minOf(duration, now - previous), missed))
-        while (now - drawn.first().at > DrawnAgeNanos) drawn.removeFirst()
-        while (drawn.size > MinLate && drawn.sumOf { it.busy } - drawn.first().busy >= windowNanos) drawn.removeFirst()
-    }
-
-    private fun drawingIsLate(): Boolean {
-        val late = drawn.count { it.missed }
-        return late >= MinLate && late > missShare * drawn.size && drawn.sumOf { it.busy } >= windowNanos
-    }
-
-    /** Steps back up once nothing has missed for long enough; returns true when [target] changed. */
-    fun recover(now: Long): Boolean {
-        if (rung == 0 || targetRung != rung) return false
-        val wait = recoverNanos shl minOf(failedSteps, MaxDoublings)
-        if (now - maxOf(lastMiss, lastStep) < wait) return false
-        targetRung = rung - 1
-        lastStep = now
-        forget()
+        if (previous == Long.MIN_VALUE || began - previous > RestNanos) return false
+        val held = minOf(duration, finished - previous)
+        val load = if (gpu > 0) gpu / BudgetNanos else (held / (1.5f * BudgetNanos)).let { if (it > 1f) it else 0f }
+        loads.addLast(load)
+        if (loads.size > Window) loads.removeFirst()
+        if (load <= 1f) {
+            drawnNanos += held
+            if (memory.rung > 0 && drawnNanos >= ClimbNanos shl minOf(memory.failedClimbs, MaxDoublings) && hasRoomAbove()) climbDue = true
+            return false
+        }
+        drawnNanos = 0L
+        climbDue = false
+        val late = loads.takeLast(Burst).filter { it > 1f }.sorted()
+        val rungs = when {
+            late.size >= BurstLate -> rungsFor(late[late.size / 2])
+            loads.size == Window && loads.count { it > 1f } > Window / 4 -> 1
+            else -> return false
+        }
+        if (memory.rung == ladder.lastIndex) return false
+        if (climbed) memory.failedClimbs++
+        climbed = false
+        step(minOf(memory.rung + rungs, ladder.lastIndex), now)
         return true
     }
 
-    /** Puts [target] in force if the glass is still; returns true when the rung changed. */
-    fun apply(now: Long): Boolean {
-        // A slow device is still drawing between two frames that finish 700 ms apart.
-        if (targetRung == rung || now - lastFrame < stillNanos()) return false
-        steppedUp = targetRung < rung
-        rung = targetRung
-        lastStep = now
-        forget()
-        rebuildFrames = RebuildFrames
+    /** One rung, or two where [load] would still be over the budget at the next. */
+    private fun rungsFor(load: Float): Int =
+        if (memory.rung + 1 < ladder.lastIndex && load * pixels(memory.rung + 1) > 1f) 2 else 1
+
+    /** The work at [rung] against the work now: it goes with the pixels, at most. */
+    private fun pixels(rung: Int): Float = (ladder[rung] / ladder[memory.rung]).let { it * it }
+
+    private fun hasRoomAbove(): Boolean = loads.max() * pixels(memory.rung - 1) <= 1f
+
+    /**
+     * A frame is about to be drawn at [now], for whatever reason; [touches] counts the presses so far. Returns true when
+     * [factor] changed: that frame is already drawn at the learned scale.
+     */
+    fun onDraw(now: Long, touches: Int = 0): Boolean {
+        lastDraw = now
+        if (!refined) return false
+        if (refining && now - changedAt < RestNanos) { refining = false; return false }
+        val untouched = touches == touchesAtRest
+        pauseNanos = if (untouched && now - changedAt < BriefNanos) minOf(pauseNanos * 2, PauseNanos * 8) else PauseNanos
+        refined = false
+        // The rung is the same: what was measured at it before the rest still holds.
+        changedAt = now
         return true
     }
 
-    private fun forget() {
-        times.clear(); misses.clear(); missCount = 0
-        drawn.clear()
+    /** Polled while [waitsForRest] and no finger is down. Returns true when [factor] changed. */
+    fun rest(now: Long, touches: Int = 0): Boolean {
+        follow()
+        val pause = now - lastDraw
+        if (!waitsForRest || refined || pause < PauseNanos) return false
+        val before = factor
+        if (climbDue) {
+            step(memory.rung - 1, now)
+            climbed = true
+        }
+        if (memory.rung > 0 && !memory.refiningIsTooSlow && pause >= pauseNanos) {
+            refined = true
+            refining = true
+            touchesAtRest = touches
+            changedAt = now
+        }
+        return factor != before
+    }
+
+    private fun step(rung: Int, now: Long) {
+        memory.rung = rung
+        memory.steppedAt = now
+        follow()
+    }
+
+    /** Starts the evidence over when the rung changed, here or in another theme on the same screen, which sees the same frames. */
+    private fun follow() {
+        if (judged == memory.rung) return
+        judged = memory.rung
+        climbed = false
+        changedAt = memory.steppedAt
+        loads.clear()
+        drawnNanos = 0L
+        climbDue = false
     }
 
     private companion object {
-        /** Late frames the slow window needs, so one or two long ones are never enough. */
-        const val MinLate = 3
-        /** Drawing older than this says nothing about now. */
-        const val DrawnAgeNanos = 10_000_000_000L
+        /** A 60 Hz frame. */
+        const val BudgetNanos = 16_666_667f
+        const val Burst = 5
+        const val BurstLate = 3
+        const val Window = 20
         /** A gap longer than this between two frames is a rest. */
         const val RestNanos = 100_000_000L
-        /** The slow window ignores an app's opening second: start-up is slow on every device. */
-        const val WarmUpNanos = 1_000_000_000L
-        /** Frames a step's own rebuild draws (counted on a Pixel 7, #118). */
-        const val RebuildFrames = 4
-        /** Frames in a row, at rest, that mean the glass is moving again. Authored. */
-        const val MovingFrames = 2
-        /** A sharp frame slower than this is not worth its wait: a touch would have to sit it out. Authored. */
-        const val SharpNanos = 250_000_000L
-        /** 3 s doubles at most to 48 s. */
+        const val ClimbNanos = 5_000_000_000L
+        /** 5 s doubles at most to 80 s. */
         const val MaxDoublings = 4
+        /** Longer than a text cursor's blink, which must not count as a rest. */
+        const val PauseNanos = 600_000_000L
+        /** A rest shorter than this that no touch ended was not one. */
+        const val BriefNanos = 2_000_000_000L
+        /** A refined frame slower than this is not worth its wait: a touch would have to sit it out. */
+        const val TooSlowNanos = 250_000_000L
     }
 }
 
 /**
- * The presses on glass that are down, anywhere in the app. A finger that rests on glass draws no frame, so a waiting
- * step would land under it: [rememberGlassAdaptiveScale] waits for the lift instead, however long the hold. Whoever
+ * The presses on glass that are down, anywhere in the app. A finger that rests on glass draws no frame, so it would
+ * look like a rest: [rememberGlassAdaptiveScale] waits for the lift instead, however long the hold. Whoever
  * counts a press down also counts it up when its element leaves the screen (the pointer handlers in a `finally`, [rememberGlassPressSource] when it is disposed), so none is left behind.
  */
 internal object GlassHeldPresses {
@@ -257,9 +234,13 @@ internal object GlassHeldPresses {
     var count = 0
         private set
 
+    /** Presses ever; a change means there was a touch in between. */
+    var downs = 0
+        private set
+
     val any: Boolean get() = count > 0
 
-    fun down() { count++ }
+    fun down() { count++; downs++ }
 
     fun up() { if (count > 0) count-- }
 }
@@ -270,50 +251,46 @@ private val glassClockOrigin = TimeSource.Monotonic.markNow()
 internal fun glassClockNanos(): Long = glassClockOrigin.elapsedNow().inWholeNanoseconds
 
 /**
- * Calls [onFrame] for each rendered frame, with whether it missed its deadline, how long it took and how long ago it
- * finished (nanoseconds), for as long as [enabled] and this stays in the composition. Platforms that cannot tell
- * never call it.
+ * Calls [onFrame] for each rendered frame, with how long it took, how long the GPU worked on it (0 when unknown) and how
+ * long ago it finished, and [onDraw] just before each one is drawn, for as long as [enabled] and this stays in the
+ * composition. Platforms that cannot tell never call either.
  */
 @Composable
-internal expect fun GlassFrameMisses(enabled: Boolean, onFrame: (missed: Boolean, duration: Long, age: Long) -> Unit)
+internal expect fun GlassFrameTimes(enabled: Boolean, onDraw: () -> Unit, onFrame: (duration: Long, gpu: Long, age: Long) -> Unit)
 
-/** The factor a theme's glass draws its render scale by ([LiquidGlassState.drawScale]): 1 unless frames are being missed. */
+/** The factor a theme's glass draws its render scale by ([LiquidGlassState.drawScale]): 1 unless frames are late. */
 @Stable
-internal class GlassAdaptiveScale {
-    var factor by mutableFloatStateOf(1f)
+internal class GlassAdaptiveScale(initial: Float = 1f) {
+    var factor by mutableFloatStateOf(initial)
+    /** There is a rest to wait for. Read by the polling only, never while composing. */
+    var waiting by mutableStateOf(false)
 }
 
 /** The scale [LiquidGlassTheme] adapts, kept at 1 while not [enabled]. A change only draws the glass again. */
 @OptIn(LiquidGlassDiagnosticApi::class)
 @Composable
 internal fun rememberGlassAdaptiveScale(enabled: Boolean): GlassAdaptiveScale {
-    // A new enabled period starts from full scale: history from before adaptation was turned off says nothing now.
-    val scale = remember(enabled) { GlassAdaptiveScale() }
-    val governor = remember(enabled) { GlassQualityGovernor() }
-    var busy by remember(enabled) { mutableStateOf(false) }
+    val governor = remember(enabled) { GlassQualityGovernor(GlassQualityMemory.Process) }
+    val scale = remember(enabled) { GlassAdaptiveScale(if (enabled) governor.factor else 1f) }
     fun publish() {
+        scale.waiting = governor.waitsForRest
         if (scale.factor == governor.factor) return
         scale.factor = governor.factor
         LiquidGlassDiagnostics.adaptiveQualityListener?.invoke(governor.factor)
     }
-    GlassFrameMisses(enabled) { missed, duration, age ->
-        if (governor.onFrame(glassClockNanos() - age, missed, duration)) {
-            publish()
-            busy = governor.busy
-        }
+    GlassFrameTimes(enabled, onDraw = { if (governor.onDraw(glassClockNanos(), GlassHeldPresses.downs)) publish() }) { duration, gpu, age ->
+        val now = glassClockNanos()
+        governor.onFrame(now - age, duration, gpu, now)
+        publish()
     }
-    LaunchedEffect(governor, busy) {
-        // Polls while a step is pending or the scale is lowered: a delay requests no frame, so an idle screen stays idle.
-        while (enabled && governor.busy) {
-            delay(if (governor.waitsForRest) 100 else 500)
-            val now = glassClockNanos()
-            governor.recover(now)
-            if (!GlassHeldPresses.any) governor.apply(now)
-            // After the step, so that a rest draws the glass once for both.
-            governor.sharpen(now)
+    LaunchedEffect(governor, scale) {
+        while (enabled) {
+            snapshotFlow { scale.waiting }.first { it }
+            // A delay requests no frame, so an idle screen stays idle.
+            delay(200)
+            if (!GlassHeldPresses.any) governor.rest(glassClockNanos(), GlassHeldPresses.downs)
             publish()
         }
-        busy = false
     }
     return scale
 }

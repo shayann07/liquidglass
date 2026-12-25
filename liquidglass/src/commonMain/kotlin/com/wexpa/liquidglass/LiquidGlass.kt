@@ -2272,8 +2272,8 @@ object LiquidGlassDiagnostics {
     var tapKeepsFormedLens: Boolean? = null
 
     /**
-     * When set, [LocalGlassAdaptiveQuality] counts a frame as missed once it runs past this fraction of its deadline,
-     * so a rig can drive the governor's steps on a device that meets its deadlines (#118); null in production.
+     * When set, [LocalGlassAdaptiveQuality] counts a frame as late once its GPU time runs past this fraction of the usual
+     * limit, so a rig can drive the governor's steps on a device that keeps up (#118); null in production.
      */
     var adaptiveDeadlineScale: Float? = null
 
