@@ -55,7 +55,7 @@ class AtlasDesktopTest {
             capture("scene-$scene")
         }
         onNodeWithTag("zoom-in").performClick()
-        onNodeWithTag("atlas-lens").assertContentDescriptionEquals("Magnifier, 150 percent")
+        onNodeWithTag("atlas-lens").assertContentDescriptionEquals("Magnifier, 190 percent")
         onNodeWithTag("lens-toggle").performClick()
         onNodeWithTag("atlas-lens").assertDoesNotExist()
         onNodeWithTag("lens-toggle").performClick()

@@ -85,6 +85,15 @@ tasks.register<JavaExec>("phoneReplay") {
     args(providers.gradleProperty("atlas.replay.script").orNull ?: "", providers.gradleProperty("atlas.replay.out").orNull ?: "",
         providers.gradleProperty("atlas.replay.variant").getOrElse("calm"))
 }
+// Off-screen GPU pictures of Atlas Studio with the contrast of every text (see AtlasStills.kt).
+tasks.register<JavaExec>("atlasStills") {
+    val main = kotlin.targets.getByName("desktop").compilations.getByName("main")
+    classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
+    mainClass.set("com.wexpa.liquidglass.sample.desktop.AtlasStillsKt")
+    jvmArgs("-Dskiko.gpu.priority=discrete")
+    args(providers.gradleProperty("atlas.stills.out").getOrElse(layout.buildDirectory.dir("reports/atlas/stills").get().asFile.path),
+        providers.gradleProperty("atlas.stills.pick").getOrElse(".*"))
+}
 // Off-screen GPU pictures of the planets app, for review and contrast measurement (see PlanetsCapture.kt).
 tasks.register<JavaExec>("planetsCapture") {
     val main = kotlin.targets.getByName("desktop").compilations.getByName("main")
@@ -103,6 +112,4 @@ tasks.withType<Test>().configureEach {
     }
     // The colour-transfer evidence renders (#201) draw only when asked for: -Patlas.colourTransfer=true.
     providers.gradleProperty("atlas.colourTransfer").orNull?.let { systemProperty("atlas.colourTransfer", it) }
-    // Which Atlas Studio renders AtlasStudioTest draws and measures, by name, and at what density.
-    for (name in listOf("atlas.shots", "atlas.shotDensity")) providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
 }
