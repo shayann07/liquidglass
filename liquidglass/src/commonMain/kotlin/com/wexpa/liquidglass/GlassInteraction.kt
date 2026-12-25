@@ -43,7 +43,7 @@ enum class GlassPullShape {
      * A free-standing button pulled off its place, as iOS 26's Phone search button is: the body
      * follows the finger by [GlassInteraction.pullFollow] (resisted by [GlassInteraction.pullLimit]),
      * stretching along the pull and thinning across it, and its content moves and stretches with
-     * it. Drawing only: layout, hit targets and pointer coordinates stay where they were. The
+     * it; on a wide control the content moves but keeps its proportions (authored). Drawing only: layout, hit targets and pointer coordinates stay where they were. The
      * backdrop is still read at the button's layout position. Measured on IMG_6756 (display
      * colours, 2026-10-15): the body rises up to 114 px, 297-303 px tall and 158-166 px wide.
      */

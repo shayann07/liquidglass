@@ -585,8 +585,10 @@ internal fun Modifier.liquidGlassCore(
 
     // Publish the already animated, viewport-bounded result once. Both ink variants read
     // it during drawing, so they do not run separate springs or transform pointer targets.
-    // [GlassPullShape.Free]: the content travels and stretches with the body.
-    val contentFollows = pullEnabled && interaction?.pullShape == GlassPullShape.Free
+    // [GlassPullShape.Free]: the content travels with the body, and stretches with it where the control is round.
+    val contentPull = if (pullEnabled && interaction?.pullShape == GlassPullShape.Free) {
+        glassContentPull(pullDeformation, pressScaleX, pressScaleY, measured.width, measured.height)
+    } else null
 
     val footprintFuse = if (materialDrawing != null && fuse != null && fuse.anchored && fuse.smoothing > 0.dp &&
         measured.width > 0f && measured.height > 0f) {
@@ -676,7 +678,7 @@ internal fun Modifier.liquidGlassCore(
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         drawGlassFallback(style, light, radii, style.bevel.toPx(), body, poseBody)
                     }
-                    if (contentFollows) withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
+                    if (contentPull != null) withGlassMaterialPull(contentPull.pull, contentPull.pressX, contentPull.pressY) {
                         this@drawWithContent.drawContent() } else drawContent()
                     return@drawWithContent
                 }
@@ -1125,7 +1127,7 @@ internal fun Modifier.liquidGlassCore(
                             }
                         }
                     } else {
-                        if (contentFollows) withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
+                        if (contentPull != null) withGlassMaterialPull(contentPull.pull, contentPull.pressX, contentPull.pressY) {
                             this@drawWithContent.drawContent() } else drawContent()
                     }
                     return@drawWithContent
@@ -1135,7 +1137,7 @@ internal fun Modifier.liquidGlassCore(
             withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                 drawGlassFallback(style, light, radii, style.bevel.toPx(), body, poseBody)
             }
-            if (contentFollows) withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
+            if (contentPull != null) withGlassMaterialPull(contentPull.pull, contentPull.pressX, contentPull.pressY) {
                 this@drawWithContent.drawContent() } else drawContent()
         }
 }

@@ -32,6 +32,10 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
   - Default look changed: the outer contour of light glass while it is pressed, pulled or springing back, over coloured pages. At rest
     and on white it is unchanged, and so is dark glass. No public API change.
 - Both seen fixed on a Pixel 7, light appearance.
+- Fixed: the letters of a wide button or chip were drawn 1.5 to 1.6 times taller at their normal width in a long pull. The body still
+  stretches; its content now moves with it and keeps its proportions. Round buttons are unchanged, and the response blends from round to
+  2:1. **Authored**: iOS was only recorded pulling a round button. Not checked on a phone yet.
+  - Default look changed: the content of wide interactive glass while it is pressed or pulled. No public API change.
 - Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order. While a tab bar is held, a
   second dark rim still shows round its search button.
 
@@ -63,6 +67,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
+| Content of a wide button while pressed or pulled | stretched with the body | keeps its proportions | — |
 | Light glass's outer contour while pressed or pulled | the page at its resting place, less a share | what is under it, darkened by that share | — |
 | Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |
 | Every Calm tab-bar tap (#247) | — | moves, stretches and lands as measured | — |

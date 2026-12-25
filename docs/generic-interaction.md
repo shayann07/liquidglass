@@ -63,7 +63,10 @@ held, because iOS's icons hold still on a tap (within 0.1 px) and follow the bar
 
 `GlassPullShape.Free` is the exception for a free-standing button, such as iOS 26's Phone search
 button: the body leaves its place with the finger (`pullFollow`, resisted by `pullLimit`), stretches
-along the pull and thins across it, and its content travels with it. After the lift it returns
+along the pull and thins across it, and its content travels with it. A round button's content stretches
+with the body, as the recorded button's does. On a capsule at least twice as long as it is high the
+content keeps its proportions, so letters are not drawn out, and between the two shapes the response
+blends; that part is authored, since no iOS recording shows a wide button pulled. After the lift it returns
 through `GlassMotion.FreeRelease` and its edge away from the pull holds at its resting position, so
 the overshoot lands as a squash against that edge (the width bulges 0.2 as much), then rebounds.
 `pullLiftShare` dims the press glow once the finger moves. Layout, hit targets and pointer

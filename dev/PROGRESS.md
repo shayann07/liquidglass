@@ -4,7 +4,9 @@
   with what rests on it, above them until its release has settled.
 - A pulled light button carried a ring of its laid-out page: the light outer contour writes the page it read there. Past 1 px of
   displacement `LiquidGlass.kt` now passes the contour as a dark share instead. No shader and no public API changed.
-- Seen on a Pixel 7, before and after: `review/atlas/pressed-glass-on-top-2026-12-25/`.
+- A wide button's label keeps its proportions in a pull (`glassContentPull`): the smaller of the body's two scales, blended by
+  `glassAreaPreservingRoundness`. Authored. The .NET port's free button is round in use and is unchanged.
+- The first two seen on a Pixel 7, before and after: `review/atlas/pressed-glass-on-top-2026-12-25/`.
 
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 

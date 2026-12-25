@@ -24,5 +24,7 @@ Top: "Shuffle" pulled down over the chip "Recently added". Bottom, twice the siz
 - Injected touches are not a finger. One phone, one recording of each build, light appearance only.
 - A displaced contour darkens by a share of what is under it, where iOS's takes away a fixed amount: ours is lighter over mid-tones.
 - Not fixed: while a tab bar is held, a second dark rim still shows round its search button, weaker than before over a coloured page.
-- Not fixed: the letters of a wide button grow 1.5 to 1.6 times taller in a long pull and keep their normal width.
+- The picture shows the letters of "Shuffle" drawn 1.6 times taller at their normal width. A later change (26 December) keeps a wide
+  button's content in proportion while its body stretches. That is authored, not measured on iOS, which was only recorded pulling a
+  round button; it is covered by `GlassLabelPullTest` and has not been looked at on a phone yet.
 - Inside a dialog, a sheet or a `GlassEffectContainer` a pulled button is still drawn in layout order.
