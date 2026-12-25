@@ -119,8 +119,8 @@ internal static class NavigationTrackChecks
         foreach (var t in times)
         {
             var o = older.Sample(t); var n = coarse.Sample(t);
-            Check(o.RimPulse == 0 && !o.Hold.FlickLanding, $"A version 2 track pulses or lands from a flick at {t}");
-            Check(Same(o with { RimPulse = n.RimPulse, Hold = o.Hold with { FlickLanding = n.Hold.FlickLanding } }, n), $"A version 2 track plays differently at {t}");
+            Check(o.RimPulse == 0 && o.Hold is { FlickLanding: false }, $"A version 2 track pulses or lands from a flick at {t}");
+            Check(Same(o with { RimPulse = n.RimPulse, Hold = o.Hold! with { FlickLanding = n.Hold!.FlickLanding } }, n), $"A version 2 track plays differently at {t}");
         }
         Throws<ArgumentException>(() => NavigationTrack.FromData(new NavigationTrackData(2, 1, 1, v2Old.Columns[1..])));
         Throws<ArgumentException>(() => NavigationTrack.FromData(new NavigationTrackData(1, 1, 1, v1Data.Columns[1..])));

@@ -93,3 +93,7 @@ test-results/
 
 # .NET check output run from the repository root by mistake (use ports/dotnet/artifacts)
 /artifacts/
+
+# JVM crash logs: they hold local paths and the user name.
+hs_err_pid*.log
+replay_pid*.log

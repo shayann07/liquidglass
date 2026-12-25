@@ -367,7 +367,7 @@ public sealed class CalmSelectorController
     public double Formation => Math.Clamp(form.Value, 0, 1);
     public double TransitAppearance => Math.Clamp(transit.Value, 0, .95);
     /// <summary>The tap in transit formed the selector past half and has not settled (Compose's tapFormed, #70): pass it
-    /// to <see cref="CalmSelectorMaterial.Selector(bool, double, double, double, bool)"/>.</summary>
+    /// to <see cref="CalmSelectorMaterial.Selector(bool, double, double, double, bool, CalmHold)"/>.</summary>
     public bool TapFormed => tapFormedLatch && (transit.Value > 1e-4 || form.Value > 1e-3);
     /// <summary>A hold formed the selector past half and has not let go; keeps the lens's identity through release (Compose's holdFormed, #103).</summary>
     public bool HoldFormed => holdFormedLatch;

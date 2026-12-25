@@ -20,8 +20,8 @@ The corpus is large, but it is not 45,000 independent, fully observed ray maps. 
 | APP | D:\Work\AndroidStudioProjects\SideProjects\kmp\Vitals |
 | K | D:\Work\AndroidStudioProjects\SideProjects\kmp\liquidglass\liquidglass\src\commonMain\kotlin\com\wexpa\liquidglass |
 | JT | D:\Work\AndroidStudioProjects\SideProjects\kmp\liquidglass\liquidglass\src\jvmTest\kotlin\com\wexpa\liquidglass |
-| FF | C:\Users\shaya\AppData\Local\Programs\Stremio\ffmpeg.exe |
-| FP | C:\Users\shaya\AppData\Local\Programs\Stremio\ffprobe.exe |
+| FF | ffmpeg |
+| FP | ffprobe |
 | ADB | D:\DevSetup\Android\Sdk\platform-tools\adb.exe |
 
 Resolve every abbreviated file against this table, including in generated records. Work in the named repo before any git command. Do not change branches, discard existing work, commit, push, tag or publish remotely. A vX.Y.Z tag is a release. Local Maven publication is the required implementation bridge from L to APP, not an external release. APP's Android module is :androidApp. The device is Galaxy S24+, adb transport 4. Never select it by an assumed default transport.

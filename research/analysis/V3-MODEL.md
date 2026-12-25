@@ -793,13 +793,13 @@ New reference directories, small and explicitly authorized to inspect:
 
 The Apple page-edge stills are `IMG_6685.HEIC`, `IMG_6686.HEIC`, `IMG_6687.HEIC` in:
 
-`C:\Users\shaya\AppData\Local\Packages\5319275A.WhatsAppDesktop_cv1g1gvanyjgm\LocalState\sessions\53A9D18659FD953F2A9B354BEB162BDC012B7995\transfers\2026-37\`.
+`<local message attachments>`.
 
 Owner's current Vitals page-edge crops:
 
-- `C:\Users\shaya\AppData\Local\Temp\codex-clipboard-49d20397-304c-4da7-8e5d-ec5c74ce3142.png`
-- `C:\Users\shaya\AppData\Local\Temp\codex-clipboard-37fa6e45-6562-4ad6-8a13-0064521c48da.png`
-- `C:\Users\shaya\AppData\Local\Temp\codex-clipboard-374137a5-7000-4505-b631-01a3ead7a7ae.png`
+- `<local temp>\codex-clipboard-49d20397-304c-4da7-8e5d-ec5c74ce3142.png`
+- `<local temp>\codex-clipboard-37fa6e45-6562-4ad6-8a13-0064521c48da.png`
+- `<local temp>\codex-clipboard-374137a5-7000-4505-b631-01a3ead7a7ae.png`
 
 Preserve these few transient sources onto D: with original-byte hashes if not already preserved by the owner-final pass. Never overwrite originals.
 
