@@ -21,8 +21,9 @@ import kotlin.math.roundToLong
  *  - It was measured at one radius: 72 reference px on the iPhone 13's 3 px/pt screen, which the
  *    library carries as its 24 dp design unit by convention (a point is not a measured Android dp
  *    equivalence). At any other radius the shader evaluates the same normalised table, which is a scale
- *    extrapolation (`s_R(d) = (R/72) s_72(d 72/R)`), not a second measurement; the Vitals bar's 31 dp
- *    corner is such an extrapolation.
+ *    extrapolation (`s_R(d) = (R/72) s_72(d 72/R)`). It was checked at one more, the dark tab bar's 93 px (31 dp)
+ *    ends (docs/2 0.5 s, 25 December, #247): the four rows 0.5-3.5 px inside iOS's bottom edge show the page
+ *    78.5 / 70.5 / 65.5 / 62.5 px inside, where the scaled table says 78.8 / 72.0 / 65.8 / 61.2.
  *  - Its rim band (d < 6 reference px, under the outline) is the Safari lab pill's measured source depth,
  *    which rises steeply toward the outline (1.41 W at d = 0.5 px, 0.91 W at 5.5 px; #202), not the constant
  *    the Photos table once extended; below 0.5 px it is a constant, under the displacement fade over the
@@ -30,7 +31,7 @@ import kotlin.math.roundToLong
  *    they are the same scale extrapolation (a fixed-width rim effect would not scale: authored).
  *
  * The default is [Legacy], except [GlassStyle.inApp] and [GlassStyle.toolbar], which use [Measured] since
- * 26 October (#97): the role it was measured on. Immutable per style.
+ * 26 October (#97), the role it was measured on, and the dark `GlassTabBarStyle.Calm` bar since 25 December (#247). Immutable per style.
  */
 enum class GlassRestMap {
     Legacy,

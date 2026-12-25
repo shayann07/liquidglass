@@ -1,4 +1,22 @@
-## RESUME HERE (25 December): 2.0.0 prepared on `release/2.0.0-prep`
+## RESUME HERE (25 December, evening): PR #256, `p4/rows247`
+
+- In it: `LiquidGlassTheme` keeps its region and its glass and only swaps the settings (#250), the #247 rows for taps, the held lens and flicks,
+  and flick landings in recorded tracks. The first 2.0.0 candidate blinked on every resolution step; do not ship a build without this.
+- Checked on a Pixel 7 (release build): 12 screens, no blank frame in five runs, first tap after an install, first frame of a gesture.
+- Checked on a Huawei with Android 9: every screen opens, no crash, steady memory. The stand-in without shaders has faults of its own
+  (a held switch goes black, light glass fades to grey, the selected label is washed out, a path is drawn as a rectangle).
+- FAILS on the Pixel 7, and in 1.0.0 too: with the system contrast above standard, glass picks black or white against the backdrop while
+  text follows the theme, so labels disappear. Blocks 2.0.0; fixed on its own branch after this one.
+- Not checked: a press timed into a resolution step.
+- Next: merge on green, then the contrast fault, the web `Switch` freeze (#78) and the remaining #247 rows, each on its own branch.
+
+## 25 December: glass without shaders (`p4/standin`, committed locally, not pushed)
+
+- Android 12 and older, and glass without a theme: a light or dark surface in the glass's own shape. Rules in `GlassFallback.kt`, tests in
+  `GlassStandInTest` and `GlassStandInMaterialTest`, pictures in `review/atlas/android-stand-in-2026-12-25`.
+- Next: merge with the other 25 December branches (`GlassRegion.kt` changes in three places), then run the full suite. Not run on Android 10 to 12.
+
+## 2.0.0 prepared on `release/2.0.0-prep` (25 December)
 
 - Version, changelog, migration page and release text are 2.0.0; the changelog still says "(unreleased)": put the date in with the tag.
 - Open, needs the owner: the yes to tag; the Android 14 tablet for #249 and #250; #63, #64, #67, #74 (devices and accounts this machine
@@ -7,6 +25,11 @@
   links one large program, 6-7 s (#78; the switch's own freeze is fixed on `p4/web78c`: 17.2 to 0.6 s).
 - Not checked: a release build on a phone with AGP 9.5.3; the web demo in Firefox and Safari.
 - CI: the library's tests run in four parts, the desktop app's in their own job; `build` is the required check that waits for them all.
+
+## 25 December: #247 iPhone rows, branch `p4/rows247b` (local commits, not pushed)
+
+- Done in Compose: bottom edge of the dark bar, slow releases, the held lens's crown and width, the fringe of a new hold.
+- Next: regenerate the ports' shader copies and mirror the motion there; `GlassShaderBundleTest` fails until then. Rows left are in TODO.md.
 
 ## 25 December: the last batch before v2, PR #253
 

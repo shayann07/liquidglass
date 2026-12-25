@@ -162,7 +162,7 @@ straight run shows what is under it, plus a few px of inward offset. The blend b
 runs over 0.2 R along the edge. `lensFormation` then carries both toward the full fold while a
 finger tracks the surface.
 
-The measured resting map (`GlassRestMap.Measured`: Regular, `inApp` and `toolbar`; the tab bars keep the legacy map) is
+The measured resting map (`GlassRestMap.Measured`: Regular, `inApp`, `toolbar` and the dark `Calm()` tab bar; the light one keeps the legacy map) is
 different on a capsule since 2.0.0: it holds along the straight runs too, because over the Safari
 lab pill's stripes iOS displaces the run's outer band as it does the round end's and nothing
 changes where the end begins. With the corner-only lens, text lines hooked at each cap start.

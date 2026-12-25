@@ -80,6 +80,8 @@ uniform float   uLiftAdapt;    // how far the lift falls with the wide-kernel lu
 uniform float3  uChromaGain;   // the measured colour transfer (#201), as in the panel shader
 uniform float3  uChromaSlope;
 uniform float   uChromaWeight;
+uniform float   uContrast;     // Increase Contrast, 0..1
+uniform float4  uContrastSolid; // what it turns the glass into: rgb, and the share covered (glassContrastSolid); 0 on a lens
 
 $GLASS_OKLAB_SOURCE
 
@@ -399,10 +401,12 @@ half4 main(float2 coord) {
     float detailWeight = (uWideStrip >= 1.0) ? smoothstep(0.02, 0.10, max(uFineShare, abs(uDetailLift))) : 1.0;
     // A soft copy ([GlassStyle.softDetail]) samples its scatter unrotated, as the panel shader does.
     float2 rot = (uSoftDetail >= 0.5) ? float2(1.0, 0.0) : tapRotation(coord);
+    // The measured rest map's soft copy stays soft up to the outline, as in the panel shader (#247).
+    bool softRim = uRestMap >= 0.5 && uSoftDetail >= 0.5;
     half3 soft = sharp;
     float contrast = 0.0;
     if (detailWeight > 0.0) {
-        half3 detailCopy = (uDetailCross >= 0.5) ? detailAt(coord + push, uBlur) : blurredAt(coord + push, uBlur * e, rot);
+        half3 detailCopy = (uDetailCross >= 0.5) ? detailAt(coord + push, uBlur) : blurredAt(coord + push, uBlur * (softRim ? 1.0 : e), rot);
         soft = (detailWeight < 1.0) ? mix(sharp, detailCopy, half(detailWeight)) : detailCopy;
         // Local contrast, as in the panel shader: the rim sample and the interior sample bracket the backdrop's high
         // frequencies, so their luma difference stands in for text scrolling underneath (legibility term below).
@@ -410,7 +414,7 @@ half4 main(float2 coord) {
     }
     float rimSharp = (1.0 - e) * (1.0 - e);
     half3 bg;
-    if (uWideKernel >= 2.0) {
+    if (uWideKernel >= 2.0 || softRim) {
         // The rim band (#202), as in the panel shader: within about 5-8 pt of the outline the crisp copy may only
         // contribute its colour fringe, so no step is drawn at the true row.
         half3 axis = half3(backdropAt(coord + push));
@@ -519,6 +523,13 @@ half4 main(float2 coord) {
     // See GlassShaderSource: centred just inside the edge, clear of the coverage ramp.
     float rimDark = clamp(1.0 - abs(depth - 1.5) / 1.5, 0.0, 1.0);
     col -= half3(half(rimDark * uEdgeShadow));
+
+    // Increase Contrast, as in the panel shader.
+    if (uContrast > 0.0) {
+        half3 solid = half3(uContrastSolid.rgb);
+        col = mix(col, solid, half(uContrastSolid.a));
+        col += half3(half(clamp(uContrast, 0.0, 1.0) * edge * ((luma(solid) > 0.5) ? -0.85 : 0.85)));
+    }
 
     half4 result = half4(clamp(col, half3(0.0), half3(1.0)), 1.0) * half(coverage);
     if (outerBand > 0.0) {

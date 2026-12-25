@@ -20,9 +20,12 @@ on the actual host, not only a successful shader compilation.
 ## Android 13+ for the real material
 
 `RuntimeShader` is API 33. Below that there is no optical path at all — the material degrades to
-a tinted surface with the same rim lighting. It does not provide shader refraction.
+a plain light or dark surface in the glass's shape, with its tint and an edge. It does not refract, blur, magnify
+or join neighbouring pieces, and a tab bar's selector is a film under the labels ([on Android 9](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-stand-in-2026-12-25/README.md)).
 
-Supply a `fallbackSurface` whenever the glass carries labels, or they will be unreadable there.
+Give the glass your theme's text colours. The surface follows the theme for every glass variant, for `GlassStyle.Regular`
+and for your copies of it. A style made for one appearance, such as `GlassStyle.menu(dark = true)`, keeps that one.
+`fallbackSurface` sets a colour of your own.
 Check `LiquidGlassSupport.hasShaders` if you want to change the design rather than the colour.
 
 ## Weak GPUs
@@ -174,7 +177,7 @@ and in [the calibration study](research/ios27-calibration-study.md).
 ## The rest lens is measured at one size, and selected per style
 
 The corner lens of chrome at rest has two source maps, selected by `GlassStyle.restMap`.
-`GlassRestMap.Legacy`, the constructor's default (and the tab bar's), is the map that shipped: the ring 0.55 W inside mapped onto
+`GlassRestMap.Legacy`, the constructor's default (and the light tab bar's), is the map that shipped: the ring 0.55 W inside mapped onto
 the outer band. `GlassRestMap.Measured` is the resting-corner table fitted in the closeout on
 190 display-to-source landmark pairs read off the Photos toolbar's 72 px ends (24 pt on the phone, the library's 24 dp design unit by convention) in both
 appearances over both calibration targets; against the same pairs the shipping map is 6-7 px

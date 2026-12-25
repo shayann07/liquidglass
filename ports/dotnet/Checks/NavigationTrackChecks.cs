@@ -102,7 +102,7 @@ internal static class NavigationTrackChecks
         // A version 1 track (before the hold terms) still loads and plays as it did: no hold, the fill following the formation.
         var v2Data = coarse.ToData();
         Check(v2Data.Version == 3, "A baked track is version 3");
-        int[] added = [35, 36, 37, 44, 45];
+        int[] added = [35, 36, 37, 44, 45, 46];
         var v1Data = new NavigationTrackData(1, v2Data.Step, v2Data.Duration, v2Data.Columns.Where((_, i) => !added.Contains(i)).ToArray());
         var old = NavigationTrack.FromData(JsonSerializer.Deserialize<NavigationTrackData>(JsonSerializer.Serialize(v1Data))!);
         Check(old.Length == coarse.Length && old.ToData().Version == 3, "A version 1 track did not load");
@@ -112,15 +112,15 @@ internal static class NavigationTrackChecks
             Check(o.Hold == new CalmHold(false, false, o.Formation, o.Formation), $"A version 1 track has a hold at {t}");
             Check(Same(o with { Hold = n.Hold, RimPulse = n.RimPulse }, n), $"A version 1 track plays differently at {t}");
         }
-        // A version 2 track (before the rim pulse) still loads and plays with no pulse.
-        var v2Old = new NavigationTrackData(2, v2Data.Step, v2Data.Duration, v2Data.Columns.Where((_, i) => i != 37).ToArray());
+        // A version 2 track (before the rim pulse and the flick landing) still loads and plays with neither.
+        var v2Old = new NavigationTrackData(2, v2Data.Step, v2Data.Duration, v2Data.Columns.Where((_, i) => i is not (37 or 46)).ToArray());
         var older = NavigationTrack.FromData(JsonSerializer.Deserialize<NavigationTrackData>(JsonSerializer.Serialize(v2Old))!);
         Check(older.Length == coarse.Length && older.ToData().Version == 3, "A version 2 track did not load");
         foreach (var t in times)
         {
             var o = older.Sample(t); var n = coarse.Sample(t);
-            Check(o.RimPulse == 0, $"A version 2 track pulses at {t}");
-            Check(Same(o with { RimPulse = n.RimPulse }, n), $"A version 2 track plays differently at {t}");
+            Check(o.RimPulse == 0 && o.Hold is { FlickLanding: false }, $"A version 2 track pulses or lands from a flick at {t}");
+            Check(Same(o with { RimPulse = n.RimPulse, Hold = o.Hold! with { FlickLanding = n.Hold!.FlickLanding } }, n), $"A version 2 track plays differently at {t}");
         }
         Throws<ArgumentException>(() => NavigationTrack.FromData(new NavigationTrackData(2, 1, 1, v2Old.Columns[1..])));
         Throws<ArgumentException>(() => NavigationTrack.FromData(new NavigationTrackData(1, 1, 1, v1Data.Columns[1..])));

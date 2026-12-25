@@ -155,10 +155,13 @@ class GlassCalmBarRenderTest {
 
     @Test fun darkCalmBarAndLensMatchSpec192OverLightAndDarkPages() = runComposeUiTest(testTimeout = 6.minutes) {
         var pageMode by mutableIntStateOf(0) // 0 = white, 1 = light text (~231 mean w/ black bars), 2 = black
+        // The held lens over type is captured at full scale, as the recordings are. At a quarter scale a 1 dp stripe is
+        // under a pixel wide, and the lens's p10 moves between 224 and 248 with a one-pixel shift of the page.
+        var fullScale by mutableStateOf(false)
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(3f)) {
                 val bg = if (pageMode == 2) Color.Black else Color.White
-                val state = rememberLiquidGlassState(bg, renderScale = 0.25f)
+                val state = rememberLiquidGlassState(bg, renderScale = if (fullScale) 1f else 0.25f)
                 Box(Modifier.size(350.dp, 140.dp).testTag("spec192-scene")) {
                     Box(Modifier.fillMaxSize().liquidGlassSource(state).background(bg)) {
                         if (pageMode == 1) {
@@ -213,7 +216,9 @@ class GlassCalmBarRenderTest {
         val textPill = pct(patch(textRest, pillX, midY), 0.5)
         node.performTouchInput { down(Offset(139f, 93f)); advanceEventTime(500); moveTo(Offset(139f, 93f)) }
         waitForIdle()
+        fullScale = true; waitForIdle()
         val textHeld = onNodeWithTag("spec192-scene").captureToImage().toAwtImage()
+        fullScale = false; waitForIdle()
         val textHeldPatch = patch(textHeld, pillX, midY)
         val textHeldLensP10 = pct(textHeldPatch, 0.1)
         val textHeldLensP25 = pct(textHeldPatch, 0.25)

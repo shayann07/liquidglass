@@ -1,3 +1,38 @@
+## 25 December 2026 - #247 remaining iPhone rows (Claude, p4/rows247b)
+
+- Dark Calm rests on the measured map. Tried first: only a softer blur at the rim; it left the text upright.
+- #95: the "13-44 px too far" was mostly the replay's inferred finger. Refitted so our lens runs along iOS's while held, three of nine
+  throws were already right; the slow release (7.69 s) was not, and is fixed in the trailing edge's spring.
+- #238: crown and width are closer. The swing is not done: a spring on the speed squeeze was built and removed (rms 3.28-3.35 px, 3.29 without; 3.11 before the crown). iOS's lens
+  is 207-210 px at 1.8 slots/s after leaving the wall and 216 at the same speed towards it, so the wall probably stores it.
+- #107: the rim's split was held back until the lens moved. A hold now opens at .6 of the moving split and settles at .4.
+- Numbers, method and limits: `review/atlas/iphone-parity-2026-12-25`.
+
+## 25 December 2026 - glass blinked on every resolution step (Claude)
+
+- Found on the Pixel 7 in the 2.0.0 candidate: all glass gone for a frame, then two frames with bars laid out from a height of 0. The theme
+  remembered its region by its state, so any changed setting replaced both. The region now stays and adopts the new state.
+- Why not animate over it or step less often: the settings also change for dark mode and accessibility, which an app cannot delay.
+- `review/atlas/theme-step-keeps-glass-2026-12-25/`. A baseline profile was measured again (first frame of a tap 20.9 against 19.3 ms) and left out.
+- Review of #256: the lens's rim light and hue were measured from the node's centre, which in the ports is the bar's; now from the lens's.
+## 25 December 2026 - the stand-in without shaders (Claude, p4/standin)
+
+- `fallbackSurface` defaulted to near-black for every style, so light tints faded into it. Unspecified now means derived
+  (`glassStandInSurface`); why not compare with the old default: an app may have set exactly that colour.
+- Whether the surface is dark comes from the material's own grey tint, else from the theme; for a style that may invert (`Regular`) from the
+  theme first, or the sample's white text on `GlassStyle.Regular` in a dark theme could not be read. Shell glass
+  (Control Center tile, dock) names its dark surface.
+- `LiquidGlassDiagnostics.standIn` turns the shaders off in a test, which is the only way to run the tab bar's path without them on a desktop.
+- Evidence: `review/atlas/android-stand-in-2026-12-25`.
+## 25 December 2026 - Increase Contrast takes one side per element (Claude, p4/contrast)
+
+- The shader picked black or white per pixel from the backdrop's luma, while the text on the glass was coloured for the theme. The host now
+  decides (`GlassContrast.kt`) from the theme the glass is composed in, and passes the colour and cover in `uContrastSolid`.
+- Why the theme and not the tint: one light style under a dark theme with white labels is common (our own samples do it).
+- The container program had no contrast term at all and now has one. The port shaders and their setters are not regenerated here.
+- Pixel 7, contrast levels 0.5 and 1.0: good, except the sample's light Phone scene, which declared the system's dark theme and so got a black search
+  button under a dark glyph. The scene's theme now follows its palette.
+
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 
 - The build job reached 180 min with every library test passed, so the suite is split by a hash of the class name (`-Pliquidglass.shard`).

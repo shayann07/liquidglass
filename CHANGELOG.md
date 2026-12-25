@@ -22,6 +22,36 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - The default look changed in many places. The table lists every entry that says so.
 - No public Compose API was removed since 1.0.0.
 
+### Glass on Android 12 and older (25 December, #65)
+
+Without shaders the library draws a plain surface in the glass's place. Found on a Huawei with Android 9
+([before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-stand-in-2026-12-25/README.md)):
+
+- Fixed: light glass faded to dark grey, because every style stood on a near-black surface. It is now one light or dark surface, as the
+  material and the theme are, and text made for that appearance reads at 4.5:1 or better anywhere on it.
+- Fixed: a selected tab's or segment's label was washed out by the selector painted over it. The selector now lies under the labels.
+- Fixed: a held `Switch` knob turned black; it stays white. `Glass.Lens` is a clear film instead of a dark disc.
+- Fixed: every shape is drawn as itself. A path was drawn as its box, and unequal corners as four of the first one.
+- Fixed: the pieces of a `GlassEffectContainer` were not drawn at all, `GlassStyle.coverSheet()` hid the sheet, and a tinted button faded
+  toward black at its bottom.
+- Reduce Transparency, Increase Contrast and a tab bar's `materialize` now act on this surface too.
+- `GlassStyle.fallbackSurface` is `Color.Unspecified` by default and then derived; it was `Color(0xF2141416)`. A colour an app sets is
+  painted as before. Nothing changes where shaders run, except glass without a `LiquidGlassTheme`, which draws the same surface.
+  - Default look changed: glass on Android 12 and older, and glass without a theme.
+
+### Increase Contrast keeps text readable (25 December)
+
+- Fixed: with Increase Contrast on, glass turned black or white pixel by pixel from the page behind it, so black text could end up on black
+  glass and white on white, in blotches over a mixed page. Android 14's contrast setting switches this on by itself, at any level above
+  standard. 1.0.0 has the same fault when `increaseContrast` is passed. Glass now takes one tone for the whole element: light under
+  `LiquidGlassTheme(dark = false)`, dark under `dark = true`, with a contrasting border
+  ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md), [Accessibility](docs/accessibility.md)).
+  - Default look changed: glass under Increase Contrast only, as above; without the setting no pixel changes. No way to keep the old look.
+- Tinted glass keeps its tint, opaque, and lenses (a switch's knob, a magnifier, the tab bar's selector) stay lenses with a border.
+- `GlassEffectContainer` now follows Increase Contrast; it ignored it.
+- `GlassGallery` is drawn under a dark theme, to match its white labels.
+- Sample: the Phone scene's theme follows its palette, not the system, so its light search button stays light on a dark phone.
+
 ### The tab bar's tap, again against iOS (25 December, #247)
 
 - A tapped `Calm()` bubble draws the icon it reaches out to its rim, with blue and green fringes, as iOS's does; an earlier change had
@@ -32,9 +62,25 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - The held dark lens's rim turns from yellow at the outline to red three pixels in, as iOS's does; it was one yellow.
 - The held `Calm()` lens keeps one width between two tabs ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flick-landing-2026-12-25/README.md)). It used to widen over both when the finger slowed there: the part standing over
   the bar went to 280-288 px where iOS's stays at 199-207 (two recordings). The web, React Native and .NET selectors follow.
-- A lens flicked onto a tab lands with its icon and label drawn out to its rims, as iOS's does; one let go while still does not. The live
-  web and .NET selectors carry it; a baked navigation track does not.
+- A lens flicked onto a tab lands with its icon and label drawn out to its rims, as iOS's does; one let go while still does not. The web,
+  React Native and .NET selectors and baked navigation tracks carry it.
 - The held dark lens's rim is brighter at the lower left and the upper right, as iOS's is in five holds; it was even all round.
+- Page text no longer runs straight through the dark `Calm()` bar's bottom edge: in the last ten pixels and round the ends the bar shows
+  the text from further inside, upside down and soft, as iOS's does ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-parity-2026-12-25/README.md)). `CalmClear()`'s dark bar does the same; light
+  bars and the older presets are unchanged. Compose only: the ports' copies are not regenerated yet.
+- A `Calm()` lens let go slowly near the bar's end settles with hardly a bounce, as iOS's does (its trailing edge ran 55 px past, iOS 10);
+  a hard throw lands about 40 px past it from any distance, and at iOS's pace. Compose only.
+- A held `Calm()` lens has a slightly bowed top and bottom, where they were straight for longer than iOS's, and is 8 px wider: 347, iOS's 349.
+  Compose only.
+- A held dark lens shows warm and cool fringes along its rim as the hold starts, and keeps fainter ones while it is still. They showed only
+  while it moved. Compose only.
+
+### Changing a theme setting keeps the glass on screen (25 December, #250)
+
+- Fixed: when `LiquidGlassTheme` changed its render scale, dark mode, transparency or contrast, every glass element left the screen for one
+  frame, and bars were then laid out from a height of 0 for about two more. Adaptive resolution, new since 1.0.0 and on by default, did
+  this by itself: on a Pixel 7, three times in ten seconds of tab taps. Now none in three runs
+  ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/theme-step-keeps-glass-2026-12-25/README.md)).
 
 ### Default look changes since 1.0.0
 
@@ -43,6 +89,9 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
+| Glass under Increase Contrast | black or white per pixel, from the page | one tone, the theme's side; tints kept | — |
+| Dark Calm bar's last ten pixels and round ends (#247) | page text straight through | text from further inside, upside down, soft | — |
+| Calm slow release, held lens's outline; dark hold's rim colours (#95, #238, #107) | big bounce; flat crown; grey rim | as measured | — |
 | Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |
 | Every Calm tab-bar tap (#247) | — | moves, stretches and lands as measured | — |
 | Calm bars' round ends; dark Calm glow and held lens (#247) | — | ease as iOS's; new glow and rim | — |
@@ -51,6 +100,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 | Dark type under a held dark Calm lens on light pages (#192) | reads darker | reads light grey, as iOS | — |
 | A bar given a `searchState` | — | search mode as measured on 60 Hz takes | — |
 | Resolution on a device that misses frames (#250) | full `renderScale` | steps down; softer rim | `LocalGlassAdaptiveQuality provides false` |
+| All glass on Android 12 and older, or without a theme (#65) | fades to near-black | a light or dark surface | set `GlassStyle.fallbackSurface` to `Color(0xF2141416)` |
 | `GlassTabBar` selector, Android 12 and older (#65) | capsule several times its size | the right size | — |
 | Calm taps, held lens at the ends, pressed lean, light neck | — | as measured on the recordings | — |
 | Held, dragged or thrown Calm lens; tapped selector's rim | — | ink drawn to the rim; earlier growth | — |

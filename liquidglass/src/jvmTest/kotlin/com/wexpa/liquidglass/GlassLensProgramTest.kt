@@ -45,6 +45,11 @@ class GlassLensProgramTest {
         "no lens" to { it.copy(heldLens = 0f, heldMagnification = 0f) },
         "less transparency" to { it.copy(frost = 1f) },
         "more contrast" to { it.copy(contrast = 1f) },
+        // A lens takes the border alone, light or dark by the side its solid would have had.
+        "more contrast, light side" to { it.copy(contrast = 1f, contrastSolid = floatArrayOf(0.97f, 0.96f, 0.95f, 0f)) },
+        "more contrast, dark side" to { it.copy(contrast = 1f, contrastSolid = floatArrayOf(0.03f, 0.02f, 0.04f, 0f)) },
+        "measured rest map, soft detail" to { it.copy(restMap = 1f, softDetail = 1f, foldCorners = 2f) },
+        "end wall" to { it.copy(poseE = floatArrayOf(0.4f, 4f, 0.7f, 0f)) },
     )
 
     @Test

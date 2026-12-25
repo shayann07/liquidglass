@@ -5,6 +5,33 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Glass on Android 12 and older (25 December, #65)
+
+A device without shaders draws a plain surface where the glass would be. A walk through the sample on a Huawei JKM-LX1 (Android 9) found
+it unreadable in places: light glass faded to dark grey, the selected label lay under its selector, a held switch knob was black, a star
+was a rectangle, and merged pieces were missing. The surface is now light or dark as the theme is and has the glass's own shape.
+
+- **Verified:** desktop tests of the same drawing, with text at 4.5:1 or better on every material and on the Material components in both
+  schemes; the release sample on the Huawei in light and dark ([before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-stand-in-2026-12-25/README.md)).
+- **Not verified:** Android 10 to 12, which take the same path. Its colours are authored; iOS has no such surface.
+## Increase Contrast (25 December)
+
+Glass under Increase Contrast now turns solid on the side its content is coloured for, in one tone, instead of black or white per pixel from
+the page. Black or white content on plain glass keeps at least 4.5:1 at its worst pixel over light, dark, striped and photographic pages, in
+both themes, in desktop renders. Merged glass follows the setting too; lenses stay lenses.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md), [Accessibility](accessibility.md).
+
+- Seen on a Pixel 7 at contrast levels 0.5 and 1.0, light and dark: one tone per element, tints kept, the held lens clear.
+- **Open:** the ports do not have the change yet.
+
+## Changing a theme setting (25 December, #250)
+
+A step of the adaptive resolution used to take all glass off the screen for a frame and move the page under the bars for about two more.
+The glass now stays and only its settings change. On a Pixel 7: 0 such frames in three runs of ten seconds, was 3 in each run. The same
+path serves dark mode, also seen on the phone (for one frame the glass keeps its old appearance over the new page), and Reduce
+Transparency, covered by a desktop test only.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/theme-step-keeps-glass-2026-12-25/README.md).
+
 ## React Native on a phone (25 December, #66)
 
 - A native list with two glass surfaces over a snapshot scrolls at 88.5-89.9 frames a second on a 90 Hz Pixel 7, as without glass.
@@ -31,6 +58,11 @@ Desktop replays of one iPhone recording (21 taps) and one hold; not yet seen on 
 differences: the label's stretch at the bottom rim is about 40 % of iOS's on the tap where iOS's bubble hangs below the bar, and the
 glow and the bar's lift fade 20-50 ms before iOS's, which may be the replay's guess of when the finger lifted.
 
+The dark bar's bottom edge (same day, [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-parity-2026-12-25/README.md)): page text is bent away in
+its last ten pixels, as on iOS, instead of running straight through. iOS's resting pill also blurs the page under it more than ours.
+With it: slow releases hardly bounce, the held lens has a bowed crown and iOS's width, and a dark hold starts with coloured fringes.
+The ports' shader copies and selectors do not have these yet.
+
 The held lens (same day, [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flick-landing-2026-12-25/README.md)):
 it keeps one width between two tabs, lands from a flick with its icon and label drawn out to its rims, and its rim is lit at the lower
 left and the upper right. The label's lowest row after a flick stays 11-18 px above iOS's, whose lens hangs lower.
@@ -39,6 +71,9 @@ left and the upper right. The label's lowest row after a flick stays 11-18 px ab
 
 - Warm, 0 to 1.6 % of frames are late at 90 and 60 Hz, as on 18 November; the material needs an estimated 20 to 36 % more GPU work, which
   the phone covers with a higher clock. The first frame of nearly every gesture is still late (19 to 34 ms).
+- That first frame depends on how the app is compiled. The median first frame of a tap took 24.0 ms side-loaded, 20.9 ms compiled with the
+  profiles that other libraries ship, and 19.3 ms compiled with a full profile (24 taps each; 16.6 ms would be on time). A profile of our own
+  would save at most 1.6 ms, so none is shipped. It is one late frame at the start of a gesture, not a pause.
 - [Method, tables and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/pixel7-frame-budget-2026-12-25/README.md).
 
 ## A held switch inside glass (25 December)

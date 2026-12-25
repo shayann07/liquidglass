@@ -174,7 +174,7 @@ test('Increase Contrast mixes the glass toward a near-solid in both engines', as
   await page.goto('/index.html?scheme=light');
   await expect(page.locator('#c-card')).toHaveAttribute('data-engine', 'canvas', {timeout: 30000});
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('#card').shadowRoot.querySelector('.tint')).backgroundImage))
-    .toContain('rgba(247, 247, 247, 0.88)');
+    .toContain('rgba(247, 247, 247, 0.95)');
   const centre = () => page.evaluate(() => {
     const c = document.querySelector('#c-card').shadowRoot.querySelector('canvas.shader');
     const d = c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data;

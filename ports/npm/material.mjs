@@ -179,5 +179,5 @@ export const PROVENANCE = Object.freeze([
   {name: 'Backdrop pad', value: '32 px around the element, clipped back to its shape', kind: 'authored', kotlin: null, source: 'this package'},
   {name: 'Frost fallback blur', value: 'the same two kernels as two stacked backdrop-filter layers; no refraction', kind: 'authored', kotlin: null, source: 'this package'},
   {name: 'Fallback saturation', value: 'saturate(1) by default (the measured model has no saturation term)', kind: 'authored', kotlin: null, source: 'this package (--liquid-glass-saturation)'},
-  {name: 'Increase Contrast solid', value: 'mix toward 0.97 (light) or 0.02 (dark) at 0.88, chosen by scheme', kind: 'authored', kotlin: null, source: 'this package; Kotlin chooses by backdrop luma'},
+  {name: 'Increase Contrast solid', value: 'covered 0.95 by 0.97 (light) or 0.02 (dark), chosen by scheme; a strong tint keeps its colour', kind: 'inherited', kotlin: 'authored', source: 'GlassContrast.kt glassContrastSolid'},
 ]);

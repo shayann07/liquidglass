@@ -211,6 +211,8 @@ private fun replay(args: Array<String>) {
     // passes that compared against the recordings decoded as sRGB (2026-10-15).
     val palette = if (baseVariant.endsWith("recorded")) PhonePalette.Recorded
         else if ("light" in baseVariant) PhonePalette.Light else PhonePalette.Natural
+    // "+page=<up dp>[,<detail line down dp>]": the list moved under the bar, to line its text up with a recording's page (#247).
+    val page = variant.substringAfter("+page=", "").substringBefore('+').split(',').mapNotNull { it.toFloatOrNull() }
 
     // "+flat=<levels>[+flatstep=<ms>]": a flat page under the real bar (PhoneScene.flatPage). <levels> is one or more
     // colours separated by ';', each a grey "128" or "r,g,b"; colour n shows from n * flatstep ms (default 500) of the
@@ -243,7 +245,8 @@ private fun replay(args: Array<String>) {
                 else if (variant.startsWith("clock")) ClockScene(selected, { selected = it }, style = ClockGeometry.style(style))
                 else if (variant.startsWith("whatsapp")) WhatsAppScene(selected, { selected = it },
                     style = WhatsAppGeometry.style(style), card = "+plain" !in variant, light = "light" in variant)
-                else PhoneScene(selected, { selected = it }, palette = palette, style = style,
+                else PhoneScene(selected, { selected = it }, style = style, scroll = page.getOrElse(0) { 0f },
+                    palette = palette.copy(detailDrop = androidx.compose.ui.unit.Dp(page.getOrElse(1) { palette.detailDrop.value })),
                     callsBadge = if ("+badge" in variant) 2 else 0,
                     flatPage = flatLevels.getOrNull(flatIndex.intValue),
                     lensFusion = androidx.compose.ui.unit.Dp(variant.substringAfter("+lfuse=", "").substringBefore('+').toFloatOrNull() ?: 0f),
