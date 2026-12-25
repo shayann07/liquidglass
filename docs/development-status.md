@@ -13,6 +13,7 @@ research remains available; this page identifies which later changes supersede i
 - Quiet text on Material 3 glass panels reads 4.5:1 over dark content, and a dialog's buttons 3:1 over strong art. The accent stays vivid on tabs and buttons
   ([figures](accessibility.md#coloured-text-on-glass)).
 - In the sample's Phone scene the open search field sits above the keyboard in landscape too; it was behind it.
+- Seen on a Pixel 7, the old and the new build with one script; a light dialog's Cancel over the pink cover went from 2.6:1 to 3.3:1.
 - **Open:** the ports still carry the old corner blend. Accents stay below 4.5:1 over strong or dark art (a selected tab 1.9:1 over a dark
   cover), and in a dark scheme so does all text over bright art (a dialog's body about 2:1 over the brightest part).
 

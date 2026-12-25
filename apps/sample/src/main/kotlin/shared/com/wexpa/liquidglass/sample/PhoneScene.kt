@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -155,7 +156,7 @@ fun PhoneScene(
         }
         val barTop = PhoneGeometry.barCentreY - PhoneGeometry.barHeight / 2
         if (searchState != null) {
-            var query by remember { mutableStateOf("") }
+            var query by rememberSaveable { mutableStateOf("") }
             GlassTabBar(
                 3, selected, onSelected, searchState,
                 searchField = { SearchField(query, { query = it }, palette) },
