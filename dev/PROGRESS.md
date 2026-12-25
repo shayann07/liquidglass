@@ -14,6 +14,14 @@
   (Control Center tile, dock) names its dark surface.
 - `LiquidGlassDiagnostics.standIn` turns the shaders off in a test, which is the only way to run the tab bar's path without them on a desktop.
 - Evidence: `review/atlas/android-stand-in-2026-12-25`.
+## 25 December 2026 - Increase Contrast takes one side per element (Claude, p4/contrast)
+
+- The shader picked black or white per pixel from the backdrop's luma, while the text on the glass was coloured for the theme. The host now
+  decides (`GlassContrast.kt`) from the theme the glass is composed in, and passes the colour and cover in `uContrastSolid`.
+- Why the theme and not the tint: one light style under a dark theme with white labels is common (our own samples do it).
+- The container program had no contrast term at all and now has one. The port shaders and their setters are not regenerated here.
+- Pixel 7, contrast levels 0.5 and 1.0: good, except the sample's light Phone scene, which declared the system's dark theme and so got a black search
+  button under a dark glyph. The scene's theme now follows its palette.
 
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 

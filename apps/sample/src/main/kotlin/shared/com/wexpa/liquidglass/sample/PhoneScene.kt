@@ -2,7 +2,6 @@ package com.wexpa.liquidglass.sample
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
@@ -142,8 +141,9 @@ fun PhoneScene(
     // button opens a text field. Null keeps the two controls below, the scene the replays and scores render.
     searchState: GlassSearchState? = null,
 ) {
-    // The search row draws its own glyphs in the theme's ink, so there the theme follows the page, not the system.
-    val dark = if (searchState != null) palette != PhonePalette.Light else isSystemInDarkTheme()
+    // The theme follows the page, not the system: the search button's glyph is in the page's ink, and under Increase
+    // Contrast glass turns solid on its theme's side.
+    val dark = palette != PhonePalette.Light
     LiquidGlassTheme(dark = dark, background = flatPage ?: palette.page, renderScale = renderScale) {
     Box(modifier.size(PhoneGeometry.width, PhoneGeometry.height).background(flatPage ?: palette.page)) {
         Box(Modifier.fillMaxSize()) {

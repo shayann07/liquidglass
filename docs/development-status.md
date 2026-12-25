@@ -14,6 +14,15 @@ was a rectangle, and merged pieces were missing. The surface is now light or dar
 - **Verified:** desktop tests of the same drawing, with text at 4.5:1 or better on every material and on the Material components in both
   schemes; the release sample on the Huawei in light and dark ([before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-stand-in-2026-12-25/README.md)).
 - **Not verified:** Android 10 to 12, which take the same path. Its colours are authored; iOS has no such surface.
+## Increase Contrast (25 December)
+
+Glass under Increase Contrast now turns solid on the side its content is coloured for, in one tone, instead of black or white per pixel from
+the page. Black or white content on plain glass keeps at least 4.5:1 at its worst pixel over light, dark, striped and photographic pages, in
+both themes, in desktop renders. Merged glass follows the setting too; lenses stay lenses.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md), [Accessibility](accessibility.md).
+
+- Seen on a Pixel 7 at contrast levels 0.5 and 1.0, light and dark: one tone per element, tints kept, the held lens clear.
+- **Open:** the ports do not have the change yet.
 
 ## Changing a theme setting (25 December, #250)
 

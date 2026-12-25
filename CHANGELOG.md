@@ -39,6 +39,19 @@ Without shaders the library draws a plain surface in the glass's place. Found on
   painted as before. Nothing changes where shaders run, except glass without a `LiquidGlassTheme`, which draws the same surface.
   - Default look changed: glass on Android 12 and older, and glass without a theme.
 
+### Increase Contrast keeps text readable (25 December)
+
+- Fixed: with Increase Contrast on, glass turned black or white pixel by pixel from the page behind it, so black text could end up on black
+  glass and white on white, in blotches over a mixed page. Android 14's contrast setting switches this on by itself, at any level above
+  standard. 1.0.0 has the same fault when `increaseContrast` is passed. Glass now takes one tone for the whole element: light under
+  `LiquidGlassTheme(dark = false)`, dark under `dark = true`, with a contrasting border
+  ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md), [Accessibility](docs/accessibility.md)).
+  - Default look changed: glass under Increase Contrast only, as above; without the setting no pixel changes. No way to keep the old look.
+- Tinted glass keeps its tint, opaque, and lenses (a switch's knob, a magnifier, the tab bar's selector) stay lenses with a border.
+- `GlassEffectContainer` now follows Increase Contrast; it ignored it.
+- `GlassGallery` is drawn under a dark theme, to match its white labels.
+- Sample: the Phone scene's theme follows its palette, not the system, so its light search button stays light on a dark phone.
+
 ### The tab bar's tap, again against iOS (25 December, #247)
 
 - A tapped `Calm()` bubble draws the icon it reaches out to its rim, with blue and green fringes, as iOS's does; an earlier change had
@@ -67,6 +80,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
+| Glass under Increase Contrast | black or white per pixel, from the page | one tone, the theme's side; tints kept | — |
 | Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |
 | Every Calm tab-bar tap (#247) | — | moves, stretches and lands as measured | — |
 | Calm bars' round ends; dark Calm glow and held lens (#247) | — | ease as iOS's; new glow and rim | — |

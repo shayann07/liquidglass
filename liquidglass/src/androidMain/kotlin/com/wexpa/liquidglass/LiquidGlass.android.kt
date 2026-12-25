@@ -134,6 +134,7 @@ internal actual fun createGlassRenderEffect(
     shader.setFloatUniform("uMaterialize", uniforms.materialize)
     shader.setFloatUniform("uFrost", uniforms.frost)
     shader.setFloatUniform("uContrast", uniforms.contrast)
+    shader.setFloatUniform("uContrastSolid", uniforms.contrastSolid[0], uniforms.contrastSolid[1], uniforms.contrastSolid[2], uniforms.contrastSolid[3])
     shader.setFloatUniform("uDebugCoverage", uniforms.debugCoverage)
     shader.setFloatUniform("uMirror", uniforms.mirror)
     shader.setFloatUniform("uFresnel", uniforms.fresnel)
@@ -478,6 +479,8 @@ internal actual fun createGlassContainerRenderEffect(
     shader.setFloatUniform("uChromaGain", uniforms.chroma[0], uniforms.chroma[1], uniforms.chroma[2])
     shader.setFloatUniform("uChromaSlope", uniforms.chroma[3], uniforms.chroma[4], uniforms.chroma[5])
     shader.setFloatUniform("uChromaWeight", uniforms.chroma[6])
+    shader.setFloatUniform("uContrast", uniforms.contrast)
+    shader.setFloatUniform("uContrastSolid", uniforms.contrastSolid[0], uniforms.contrastSolid[1], uniforms.contrastSolid[2], uniforms.contrastSolid[3])
 
     // The interior blur is NOT chained ahead of the shader: pre-blurring destroys exactly the
     // detail the rim is supposed to bend. backdropBlur is the opt-in that does pre-blur, for

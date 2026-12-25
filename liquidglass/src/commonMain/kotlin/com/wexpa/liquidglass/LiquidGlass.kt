@@ -95,9 +95,8 @@ internal class LiquidGlassState(
     /**
      * Increase Contrast, 0 to 1.
      *
-     * Maps to `AccessibilityManager.isHighTextContrastEnabled` on Android, which is about text
-     * rather than materials, so it is an approximation of Apple's setting rather than the same
-     * thing. The material goes predominantly black or white with a contrasting border.
+     * The material goes predominantly black or white with a contrasting border: the side the content on
+     * the glass was coloured for, never the page's ([glassContrastSolid]).
      */
     val contrast: Float,
     /**
@@ -261,6 +260,8 @@ internal fun Modifier.liquidGlass(
      * pressed and pulled away. Drawing only.
      */
     link: GlassAccessoryLink? = null,
+    /** See [liquidGlassCore]. */
+    contrastSide: Boolean? = null,
 ): Modifier = liquidGlassCore(
     state = state,
     shape = shape,
@@ -278,6 +279,7 @@ internal fun Modifier.liquidGlass(
     materialDrawing = link?.drawing,
     clipThroughToBounds = through != null && link?.barState === through,
     neckLink = link,
+    contrastSide = contrastSide,
 )
 
 /**
@@ -348,6 +350,9 @@ internal fun Modifier.liquidGlassCore(
     pressTranslateTrailingShare: Float = 0f,
     /** Sign (+1 LTR, -1 RTL) of the trailing side for [pressTranslateTrailingShare]. */
     pressTranslateTrailingSign: Float = 1f,
+    /** Under Increase Contrast, the side this element's content is coloured for, true for dark, where the caller knows
+     * better than the theme ([glassBarContrastSide]); null asks the style and the theme. */
+    contrastSide: Boolean? = null,
 ): Modifier = composed {
     val glassLayer = rememberGraphicsLayer()
     val endpointLayer = rememberGraphicsLayer()
@@ -395,7 +400,8 @@ internal fun Modifier.liquidGlassCore(
         quickAction = interaction?.quickAction == true,
     )
     val direction = LocalLayoutDirection.current
-    val standIn = GlassStandInSettings(LocalGlassDefaults.current.dark, state.frost, state.contrast)
+    val themeDark = LocalGlassDefaults.current.dark
+    val standIn = GlassStandInSettings(themeDark, state.frost, state.contrast)
     val measured = Size(layoutSize.width.toFloat(), layoutSize.height.toFloat())
     val footprint=rememberGlassFootprint(shape,measured,density,direction,materialDrawing!=null,easedCaps=style.capFold>0f)
     // The field is rasterised at the same origin the layer is recorded at: one pad, computed by
@@ -775,6 +781,10 @@ internal fun Modifier.liquidGlassCore(
                         materialize = materialize.coerceIn(0f, 1f),
                         frost = state.frost,
                         contrast = state.contrast,
+                        contrastSolid = glassContrastSolid(style, state.contrast, themeDark,
+                            flip = if (style.invertsWithBackdrop && sizeFactor < 0.5f) state.inversion else 0f,
+                            lens = refractContent || style.profile == GlassProfile.Held || style.profile == GlassProfile.Lens,
+                            side = contrastSide),
                         debugCoverage = if (LiquidGlassDiagnostics.coverageOnly) 1f else 0f,
                         lightX = light.x,
                         lightY = light.y,
@@ -1820,6 +1830,8 @@ internal data class GlassUniforms(
     val materialize: Float,
     val frost: Float,
     val contrast: Float,
+    /** [glassContrastSolid]: the solid's colour and cover under [contrast]. */
+    val contrastSolid: FloatArray = EMPTY_FUSE,
     /** Diagnostic only (see [LiquidGlassDiagnostics]): 1 renders flat colour times coverage. */
     val debugCoverage: Float = 0f,
     val lightX: Float,
@@ -1864,7 +1876,7 @@ internal data class GlassUniforms(
             touchX == other.touchX &&
             touchY == other.touchY && touchAmount == other.touchAmount && pressGrade == other.pressGrade && pressWhite == other.pressWhite &&
             materialize == other.materialize && frost == other.frost &&
-            contrast == other.contrast && debugCoverage == other.debugCoverage &&
+            contrast == other.contrast && contrastSolid.contentEquals(other.contrastSolid) && debugCoverage == other.debugCoverage &&
             fresnel == other.fresnel && highlightChroma == other.highlightChroma &&
             legibility == other.legibility &&
             background == other.background &&

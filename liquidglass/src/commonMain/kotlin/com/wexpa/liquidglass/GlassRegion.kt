@@ -372,9 +372,9 @@ internal class GlassOverlayEntry(
     var interaction: GlassInteraction? by mutableStateOf(null)
     var light: GlassLight by mutableStateOf(GlassLight.Default)
     var state: LiquidGlassState? by mutableStateOf(null)
-    var link: GlassAccessoryLink? by mutableStateOf(null)
     /** The settings where the element is composed, which a nested theme may have changed; the overlay is outside that theme. */
     var defaults: GlassDefaults? by mutableStateOf(null)
+    var link: GlassAccessoryLink? by mutableStateOf(null)
     val press = GlassPressSource()
     /** The element left composition: its layers may already be released. */
     var disposed = false

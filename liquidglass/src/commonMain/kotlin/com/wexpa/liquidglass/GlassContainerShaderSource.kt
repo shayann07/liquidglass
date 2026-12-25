@@ -80,6 +80,8 @@ uniform float   uLiftAdapt;    // how far the lift falls with the wide-kernel lu
 uniform float3  uChromaGain;   // the measured colour transfer (#201), as in the panel shader
 uniform float3  uChromaSlope;
 uniform float   uChromaWeight;
+uniform float   uContrast;     // Increase Contrast, 0..1
+uniform float4  uContrastSolid; // what it turns the glass into: rgb, and the share covered (glassContrastSolid); 0 on a lens
 
 $GLASS_OKLAB_SOURCE
 
@@ -519,6 +521,13 @@ half4 main(float2 coord) {
     // See GlassShaderSource: centred just inside the edge, clear of the coverage ramp.
     float rimDark = clamp(1.0 - abs(depth - 1.5) / 1.5, 0.0, 1.0);
     col -= half3(half(rimDark * uEdgeShadow));
+
+    // Increase Contrast, as in the panel shader.
+    if (uContrast > 0.0) {
+        half3 solid = half3(uContrastSolid.rgb);
+        col = mix(col, solid, half(uContrastSolid.a));
+        col += half3(half(clamp(uContrast, 0.0, 1.0) * edge * ((luma(solid) > 0.5) ? -0.85 : 0.85)));
+    }
 
     half4 result = half4(clamp(col, half3(0.0), half3(1.0)), 1.0) * half(coverage);
     if (outerBand > 0.0) {

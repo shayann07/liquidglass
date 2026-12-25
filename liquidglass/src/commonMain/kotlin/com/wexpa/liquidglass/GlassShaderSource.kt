@@ -115,6 +115,7 @@ uniform float   uPressWhite;   // a quick-action press mixes the body toward whi
 uniform float   uMaterialize;  // 0 the shader is a pass-through of the backdrop, 1 full material
 uniform float   uFrost;        // Reduce Transparency, 0..1
 uniform float   uContrast;     // Increase Contrast, 0..1
+uniform float4  uContrastSolid; // what it turns the glass into: rgb, and the share covered (glassContrastSolid); 0 on a lens
 uniform float   uDebugCoverage;// diagnostic only: 1 = constant magenta times the production coverage, no material
 
 uniform float4  uBody;         // V3 body: left centre x, right centre x, left radius, right radius, in the centred frame
@@ -1285,11 +1286,15 @@ half4 main(float2 coord) {
     col += half3(half(touchFall * 0.06 * mat));
 
     // Increase Contrast: Apple's guidance is that the material becomes predominantly black or
-    // white with a contrasting border, rather than losing the effect entirely.
-    float contrastBoost = clamp(uContrast, 0.0, 1.0);
-    half3 solid = (bgLuma > 0.5) ? half3(0.02) : half3(0.97);
-    col = mix(col, solid, half(contrastBoost * 0.88));
-    col += half3(half(contrastBoost * edge * ((bgLuma > 0.5) ? 0.85 : -0.85)));
+    // white with a contrasting border, rather than losing the effect entirely. One colour for the whole
+    // element, chosen by the host for the content on it; a choice per pixel from the backdrop put black
+    // glass under black text and broke into blotches over a mixed page.
+    if (uContrast > 0.0) {
+        half3 solid = half3(uContrastSolid.rgb);
+        col = mix(col, solid, half(uContrastSolid.a * mat));
+        float border = clamp(uContrast, 0.0, 1.0) * edge * mat * (1.0 - fuseMute);
+        col += half3(half(border * ((luma(solid) > 0.5) ? -0.85 : 0.85)));
+    }
 
     // Endpoint mode emits the opaque material B1 so semantic ink can be composited over it once
     // and the complete endpoint then replaced under one aperture coverage
