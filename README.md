@@ -38,6 +38,8 @@ versions of every Material 3 component.</p>
 
 iOS is not a target on any stack: iOS 26 draws Liquid Glass natively.
 
+Coming from 1.0? See [Migrating to 2.0](docs/migrating-to-2.md).
+
 ### Compose: one modifier, SwiftUI's names
 
 ```kotlin

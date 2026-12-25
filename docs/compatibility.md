@@ -18,6 +18,8 @@ From 1.0.0 it follows [Semantic Versioning](https://semver.org):
 - **Major** (X.0.0): removals and incompatible changes, each deprecated in at least one earlier minor
   release first, with the replacement named in the deprecation message.
 
+2.0.0 removes no public Compose API. What differs from 1.0.0 is in [Migrating to 2.0](migrating-to-2.md).
+
 ## What is stable
 
 | Stack | Artifacts | Stable surface |
