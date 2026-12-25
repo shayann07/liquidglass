@@ -38,7 +38,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,8 +62,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.PopupPositionProvider
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.glassScrollEdge
 import com.wexpa.liquidglass.material3.AlertDialog
@@ -186,10 +190,29 @@ internal fun Modifier.goneInSearch(state: PlanetsState): Modifier {
     return graphicsLayer { this.alpha = alpha }
 }
 
-/** The app's one gap between a button and its tooltip: a pressed glass button grows into the usual 4 dp. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Places a tooltip [gap] px above its button, or below it where that would leave the [safe] area. Material's own rule
+ * knows the window's edges only, and put it on the status bar.
+ */
+internal class TooltipPosition(private val safe: IntRect, private val gap: Int, private val margin: Int) : PopupPositionProvider {
+    /** [safe] holds the insets from the window's four edges. */
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val first = safe.left + margin
+        val last = windowSize.width - safe.right - margin - popupContentSize.width
+        val above = anchorBounds.top - gap - popupContentSize.height
+        return IntOffset((anchorBounds.center.x - popupContentSize.width / 2).coerceIn(first, last.coerceAtLeast(first)),
+            if (above >= safe.top) above else anchorBounds.bottom + gap)
+    }
+}
+
+/** The app's one place for a tooltip. The gap is wide because a pressed glass button grows by about 8 dp. */
 @Composable
-internal fun tooltipPosition() = TooltipDefaults.rememberPlainTooltipPositionProvider(12.dp)
+internal fun tooltipPosition(insets: WindowInsets = WindowInsets.safeDrawing): PopupPositionProvider {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val safe = IntRect(insets.getLeft(density, direction), insets.getTop(density), insets.getRight(density, direction), insets.getBottom(density))
+    return remember(safe, density) { with(density) { TooltipPosition(safe, 12.dp.roundToPx(), 8.dp.roundToPx()) } }
+}
 
 /** A picture, two lines and what stands at the end: the row of every list in the app. */
 @Composable

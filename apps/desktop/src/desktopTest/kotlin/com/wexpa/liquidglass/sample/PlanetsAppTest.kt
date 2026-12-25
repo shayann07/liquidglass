@@ -1,6 +1,8 @@
 package com.wexpa.liquidglass.sample
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -10,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -19,14 +22,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.wexpa.liquidglass.LiquidGlassTheme
+import kotlin.test.*
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
-import kotlin.test.*
-import kotlin.time.Duration.Companion.minutes
 
 /** What the planets app does. Drawn at a quarter of a phone's density: these check behaviour, not pixels. */
 @OptIn(ExperimentalTestApi::class)
@@ -102,6 +110,38 @@ class PlanetsAppTest {
     @Test fun aSearchWithoutRoomForARowShowsNoResults() = app(PlanetsState(darkChoice = true).apply { searching = true }, size = DpSize(844.dp, 120.dp)) {
         onNodeWithTag("search").assertExists()
         onNodeWithTag("found-Mercury").assertDoesNotExist()
+    }
+
+    // The status bars of a Huawei JKM-LX1 and a Pixel 7, worked out from where the heart stands in their screenshots.
+    @Test fun theHeartsTooltipStaysOffTheStatusBarAndTheHeart() {
+        for ((phone, statusBar) in listOf(DpSize(360.dp, 780.dp) to 28.dp, DpSize(411.dp, 914.dp) to 52.dp)) runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(.5f), LocalPlanetPictures provides pictures()) {
+                    LiquidGlassTheme(dark = true) {
+                        Box(Modifier.size(phone)) {
+                            SaveButton(Planet.Mercury, false, Modifier.align(Alignment.TopEnd).padding(top = statusBar + 24.dp, end = 24.dp),
+                                WindowInsets(top = statusBar)) {}
+                        }
+                    }
+                }
+            }
+            onNodeWithTag("save").performTouchInput { longClick() }
+            waitForIdle()
+            val heart = onNodeWithTag("save").fetchSemanticsNode().boundsInWindow
+            val text = onNodeWithText("Save Mercury").fetchSemanticsNode().boundsInWindow
+            val px = .5f
+            assertTrue(text.top >= statusBar.value * px, "The tooltip's text at $text is on the ${statusBar.value} dp status bar")
+            assertTrue(text.right <= phone.width.value * px, "The tooltip's text at $text leaves the screen")
+            assertTrue(text.bottom <= heart.top - 8 * px || text.top >= heart.bottom + 8 * px, "The tooltip's text at $text is on the heart at $heart")
+        }
+    }
+
+    @Test fun aTooltipStandsAboveItsButtonWhereThereIsRoom() {
+        val place = TooltipPosition(IntRect(0, 84, 0, 0), gap = 36, margin = 24)
+        fun at(top: Int) = place.calculatePosition(IntRect(864, top, 1008, top + 144), IntSize(1080, 2340), LayoutDirection.Ltr, IntSize(300, 86))
+        assertEquals(IntOffset(756, 600 - 36 - 86), at(600))
+        assertEquals(84, at(84 + 36 + 86).y)
+        assertEquals(84 + 36 + 85 + 144 + 36, at(84 + 36 + 85).y)
     }
 
     @Test fun theWheelAndTheArrowKeysTurnThePage() = app {
