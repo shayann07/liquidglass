@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Atlas Studio · LiquidGlass</title>
+    <title>Planets in Liquid Glass</title>
     <link rel="icon" href="data:,">
     <script>
         // The demo needs WebAssembly GC: the smallest module that declares a GC struct type (as
@@ -21,7 +21,14 @@
         });
     </script>
     <style>
-        html, body { margin: 0; height: 100%; overflow: hidden; background: #05070d; }
+        /* The planets app's two grounds, so the loader and the first frame are one colour. */
+        html { --ground: #020309; --text: #ffffff; --quiet: #a3a7b0; --track: #1c2131; --fill: #ffb574; --link: #ffb574; }
+        @media (prefers-color-scheme: light) {
+            html { --ground: #dbe3e6; --text: #0c2a2e; --quiet: #3d5458; --track: #bccace; --fill: #944300; --link: #944300; }
+        }
+        html[data-theme="dark"] { --ground: #020309; }
+        html[data-theme="light"] { --ground: #dbe3e6; }
+        html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground); }
         /* Compose owns this element and replaces its children; the loader stays outside it. */
         #app { position: fixed; inset: 0; }
         /* Shown until the app has drawn settled frames (Main.kt sets data-state="ready"). The bar is a
@@ -29,16 +36,16 @@
         #loader {
             position: fixed; inset: 0; z-index: 10; box-sizing: border-box; padding: 24px;
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-            background: #05070d; color: #d6dae4; text-align: center;
+            background: var(--ground); color: var(--text); text-align: center;
             font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
             transition: opacity .25s;
         }
         #loader[data-state="ready"] { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
-        #loader small { max-width: 34em; color: #8a91a3; }
-        #loader a { color: #9dbcff; }
-        #loader .bar { width: min(240px, 60vw); height: 4px; border-radius: 2px; background: #1c2131; overflow: hidden; }
+        #loader small { max-width: 34em; color: var(--quiet); }
+        #loader a { color: var(--link); }
+        #loader .bar { width: min(240px, 60vw); height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
         #loader .bar::after {
-            content: ""; display: block; width: 40%; height: 100%; border-radius: 2px; background: #9dbcff;
+            content: ""; display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--fill);
             animation: loading 1.2s ease-in-out infinite;
         }
         #loader[data-state="failed"] .bar { display: none; }

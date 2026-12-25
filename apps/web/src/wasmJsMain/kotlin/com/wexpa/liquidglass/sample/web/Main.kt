@@ -1,29 +1,22 @@
 package com.wexpa.liquidglass.sample.web
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.ComposeViewport
 import com.wexpa.liquidglass.sample.LocalPlanetPictures
 import com.wexpa.liquidglass.sample.LoupeScreen
 import com.wexpa.liquidglass.sample.MaterialShowcase
+import com.wexpa.liquidglass.sample.PlanetsLink
 import kotlinx.browser.document
 import kotlinx.browser.window
+import org.w3c.dom.events.Event
 
 /**
- * The live demo: Atlas Studio (the Loupe screen) or, at `#material3`, a Material 3 app built from
- * `liquidglass-material3`. Each links to the other; the address keeps the choice. index.html shows a
- * loader until [awaitSettledFrames] returns.
+ * The live demo: the planets app, built from `liquidglass-material3` (also at `#material3`, its address
+ * before it opened first), or Atlas Studio at `#atlas`. Each links to the other. index.html shows a loader until [awaitSettledFrames] returns.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
@@ -39,21 +32,21 @@ fun main() {
             val loader = document.getElementById("loader")
             if (loader?.getAttribute("data-state") != "failed") loader?.setAttribute("data-state", "ready")
         }
-        var material by remember { mutableStateOf(window.location.hash == "#material3") }
-        /** Shows the Material 3 app ([m]) or Atlas Studio, and keeps the choice in the address. */
-        fun show(m: Boolean) { material = m; window.location.hash = if (m) "material3" else "" }
         val pictures = remember { fetchedPlanetPictures() }
-        CompositionLocalProvider(LocalPlanetPictures provides pictures) {
-        if (material) MaterialShowcase(onSwitchScreen = { show(false) })
-        else Box {
-            LoupeScreen()
-            Text(
-                "Material 3 demo →", color = Color.White, fontSize = 13.sp,
-                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
-                    .background(Color(0x99000000), RoundedCornerShape(50)).clickable { show(true) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            )
+        var atlas by remember { mutableStateOf(window.location.hash == "#atlas") }
+        // The browser's Back button moves between the two apps as well.
+        DisposableEffect(Unit) {
+            val follow: (Event) -> Unit = { atlas = window.location.hash == "#atlas" }
+            window.addEventListener("hashchange", follow)
+            onDispose { window.removeEventListener("hashchange", follow) }
         }
+        CompositionLocalProvider(LocalPlanetPictures provides pictures) {
+            if (atlas) Box {
+                LoupeScreen()
+                PlanetsLink(Modifier.align(Alignment.BottomEnd)) { window.location.hash = "material3" }
+            } else MaterialShowcase(onSwitchScreen = { window.location.hash = "atlas" },
+                reduceMotion = remember { window.matchMedia("(prefers-reduced-motion: reduce)").matches },
+                onThemeShown = { dark -> document.documentElement?.setAttribute("data-theme", if (dark) "dark" else "light") })
         }
     }
 }
