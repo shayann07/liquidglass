@@ -37,7 +37,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import com.wexpa.liquidglass.GlassOverlay
 import com.wexpa.liquidglass.material3.Button
 import com.wexpa.liquidglass.material3.ModalBottomSheet
@@ -63,7 +67,8 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
     ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet")) {
         val scroll = rememberScrollState()
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
-        Column(Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 24.dp),
+        Column(Modifier.onGloballyPositioned { state.sheetBounds = Rect(it.positionInRoot(), it.size.toSize()) }
+            .verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(planet.title, Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
             SingleChoiceSegmentedButtonRow {

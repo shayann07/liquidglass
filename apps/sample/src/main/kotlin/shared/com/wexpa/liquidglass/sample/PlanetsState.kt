@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 
 internal enum class PlanetsTab { Planets, Moons, Saved }
 
@@ -27,6 +28,8 @@ internal class PlanetsState(tab: PlanetsTab = PlanetsTab.Planets, sheet: Boolean
     val saved = mutableStateListOf<Planet>()
     /** Whether the planet stands beside its text; null until that page is laid out. Not kept: the window decides it. */
     var beside by mutableStateOf<Boolean?>(null)
+    /** Where the open sheet's content is, in px in the window. Not kept: the sheet reports it. */
+    var sheetBounds by mutableStateOf(Rect.Zero)
 
     fun toggleSaved(planet: Planet) { if (!saved.remove(planet)) saved.add(planet) }
 

@@ -123,7 +123,7 @@ class PlanetsAppTest {
         onNodeWithText("142,984 km").assertExists()
         state.sheet = false
         state.darkChoice = false
-        waitUntil(10_000) { themes.last() == false }
+        waitUntil(timeoutMillis = 10_000) { themes.last() == false }
     }
 
     @Test fun everythingTheUserSetSurvivesARotation() {

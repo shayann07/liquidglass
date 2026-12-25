@@ -102,6 +102,8 @@ private fun stills(stage: CaptureStage) {
         state.sheet = false; state.tab = PlanetsTab.Moons; run(60); save("small-dark-moons-font20")
     }
     stage.app(800, 1280, 1.5f, false, Planet.Neptune) { save("tablet-light-neptune") }
+    stage.app(390, 844, 2f, true, Planet.Neptune) { save("phone-dark-neptune") }
+    stage.app(390, 844, 2f, false, Planet.Uranus) { save("phone-light-uranus") }
     stage.app(1920, 1080, 1f, true, Planet.Saturn) { save("full-hd-dark-saturn") }
 }
 

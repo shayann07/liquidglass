@@ -28,6 +28,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -111,12 +114,17 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
                 }
             }
         }) { padding ->
-            // Glass over the page shows it as recorded, without the scrims laid over it. Dark panels over a bright planet
-            // would turn mid grey under white text, so the page itself is dimmed, and more for search, which has its rows on it.
-            val dim by animateFloatAsState(if (state.searching) .65f else if (state.sheet && dark) .35f else 0f, tween(PictureFadeMillis))
+            // Glass over the page shows it as recorded, without the scrims laid over it, and dark panels over a bright planet
+            // would turn mid grey under white text. So the page itself is dimmed: all of it for search, and under a dark
+            // sheet only what the sheet covers, because the zoom slider needs the planet above it.
+            val dim by animateFloatAsState(if (state.searching) .65f else 0f, tween(PictureFadeMillis))
             Box(Modifier.fillMaxSize().drawWithContent {
                 drawContent()
                 if (dim > 0f) drawRect(planetGround(dark), alpha = dim)
+                if (state.sheet && dark) with(state.sheetBounds) {
+                    // The sheet's outline: its content with the grabber above and the padding below.
+                    drawRoundRect(planetGround(dark), Offset(left, top - 25.dp.toPx()), Size(width, height + 41.dp.toPx()), CornerRadius(38.dp.toPx()), alpha = .8f)
+                }
             }) {
                 when (state.tab) {
                     PlanetsTab.Planets -> PlanetsPage(state, pager, dark, reduceMotion, padding.calculateBottomPadding())
