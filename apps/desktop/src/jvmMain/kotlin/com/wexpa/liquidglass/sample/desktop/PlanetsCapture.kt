@@ -1,10 +1,11 @@
+@file:OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.wexpa.liquidglass.sample.desktop
 
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
-import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeCanvas
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -142,7 +143,7 @@ private class Capture(private val stage: CaptureStage, private val scene: ImageC
         val bitmap = stage.draw()
         stage.write(bitmap, name)
         bitmap.close()
-        val rows = SwingUtilities2.get { texts() }
+        val rows = onSwing { texts() }
         File(stage.out, "$name.csv").writeText("tag,text,left,top,right,bottom\n" + rows.joinToString("\n"))
         println("PLANETS saved $name")
     }
@@ -159,7 +160,7 @@ private class Capture(private val stage: CaptureStage, private val scene: ImageC
     }
 
     fun tap(tag: String? = null, text: String? = null) {
-        val at = SwingUtilities2.get {
+        val at = onSwing {
             nodes().first { n ->
                 if (tag != null) n.config.getOrNull(SemanticsProperties.TestTag) == tag
                 else n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
@@ -170,17 +171,17 @@ private class Capture(private val stage: CaptureStage, private val scene: ImageC
     }
 
     fun pointer(type: PointerEventType, at: Offset, down: Boolean) = SwingUtilities.invokeAndWait {
-        @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
         scene.sendPointerEvent(type, listOf(ComposeScenePointer(PointerId(1), at, down, PointerType.Touch)), timeMillis = stage.nanos / 1_000_000)
     }
 }
 
-private object SwingUtilities2 {
-    fun <T> get(block: () -> T): T { var v: Result<T>? = null; SwingUtilities.invokeAndWait { v = runCatching(block) }; return v!!.getOrThrow() }
+private fun <T> onSwing(block: () -> T): T {
+    var result: Result<T>? = null
+    SwingUtilities.invokeAndWait { result = runCatching(block) }
+    return result!!.getOrThrow()
 }
 
 /** An off-screen GPU surface that never takes focus, as the phone replay's. */
-@OptIn(InternalComposeUiApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 private class CaptureStage(val out: File) {
     var nanos = 0L
     private val pictures = resourcePlanetPictures()
@@ -255,7 +256,7 @@ private class CaptureStage(val out: File) {
         capture.pager = pager
         val needed = listOf(planet.picture(dark), planet.smallPicture(!dark))
         val until = System.nanoTime() + 20_000_000_000
-        while (SwingUtilities2.get { needed.any { pictures.cached(it) == null } } && System.nanoTime() < until) capture.run(1)
+        while (onSwing { needed.any { pictures.cached(it) == null } } && System.nanoTime() < until) capture.run(1)
         capture.run(40)
         capture.block()
         SwingUtilities.invokeAndWait { draw = null; scene.close() }
