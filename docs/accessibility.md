@@ -49,9 +49,27 @@ LiquidGlassTheme(background = ground, increaseContrast = if (highContrastEnabled
 Both settings apply to every glass element under the theme. A theme nested inside another
 changes them for its subtree only.
 
-At 1 the material goes predominantly black or white — chosen against the backdrop's luminance —
-with a contrasting border. That is Apple's stated behaviour: the effect becomes solid rather
-than disappearing, so the element keeps its shape and its affordance.
+The material goes predominantly black or white with a contrasting border. That is Apple's stated
+behaviour: the effect becomes solid rather than disappearing, so the element keeps its shape and its
+affordance. The library makes one choice for the whole element, on the side its content was coloured for,
+and never from the page behind it:
+
+| Glass | Turns |
+| :-- | :-- |
+| Any glass under `LiquidGlassTheme(dark = false)` | light, with a dark border: use dark content |
+| Any glass under `LiquidGlassTheme(dark = true)` | dark, with a light border: use light content |
+| `Glass.….tint(color)` with a strong tint | the tint itself, opaque; darkened or lightened only if white or black text on it would miss 4.5:1 |
+| Glass made dark in every theme (`GlassStyle.inApp(dark = true)`, a Control Center tile, the dock) | dark |
+| A `GlassTabBar` | the side of its style, so `Calm(dark = false)` stays light in a dark theme |
+| A lens: `Glass.Lens`, a switch's knob, the tab bar's selector | not solid; it only gains the border |
+
+So `dark` has to match the text on the glass. White labels under `dark = false` end up white on white.
+
+Black or white content on plain glass keeps at least 4.5:1 at 0.5 and at 1, over light, dark, striped and
+photographic pages (desktop renders, worst pixel; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md)).
+On a strong tint the library assumes white text where white reaches 3:1 on the colour, and black text otherwise: white text on a
+light tint such as yellow or iOS's green stays hard to read. `GlassScrollEdge` effects and the cover sheet's edge do not react to this
+setting.
 
 ## Reduce Motion — a real analogue
 

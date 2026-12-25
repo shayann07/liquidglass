@@ -63,7 +63,7 @@ Children using the same settings share one view.
 | `containerSpacing` | `GlassEffectContainer`'s default merge distance. |
 | `renderScale` | 0.25 to 1. The fraction of full resolution the glass renders at. See [Performance](performance.md#rendering-at-reduced-resolution). On Android the theme lowers it by itself while frames are missed; see `LocalGlassAdaptiveQuality`. |
 | `reduceTransparency` | 0 to 1. Reduce Transparency: raises the material's opacity. Android has no system setting; drive it from your own. See [Accessibility](accessibility.md). |
-| `increaseContrast` | 0 to 1. Increase Contrast: the material goes predominantly black or white with a contrasting border. |
+| `increaseContrast` | 0 to 1. Increase Contrast: the material goes predominantly white (light theme) or black (dark theme) with a contrasting border; tinted glass keeps its tint. See [Accessibility](accessibility.md#increase-contrast-a-partial-analogue). |
 
 ### `LocalGlassAdaptiveQuality`
 

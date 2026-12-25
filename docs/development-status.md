@@ -5,6 +5,15 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Increase Contrast (25 December)
+
+Glass under Increase Contrast now turns solid on the side its content is coloured for, in one tone, instead of black or white per pixel from
+the page. Black or white content on plain glass keeps at least 4.5:1 at its worst pixel over light, dark, striped and photographic pages, in
+both themes, in desktop renders. Merged glass follows the setting too; lenses stay lenses.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md), [Accessibility](accessibility.md).
+
+- **Open:** not yet seen on a phone since the fix.
+
 ## Changing a theme setting (25 December, #250)
 
 A step of the adaptive resolution used to take all glass off the screen for a frame and move the page under the bars for about two more.

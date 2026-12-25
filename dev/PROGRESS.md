@@ -1,3 +1,10 @@
+## 25 December 2026 - Increase Contrast takes one side per element (Claude, p4/contrast)
+
+- The shader picked black or white per pixel from the backdrop's luma, while the text on the glass was coloured for the theme. The host now
+  decides (`GlassContrast.kt`) from the theme the glass is composed in, and passes the colour and cover in `uContrastSolid`.
+- Why the theme and not the tint: one light style under a dark theme with white labels is common (our own samples do it).
+- The container program had no contrast term at all and now has one. The port shaders and their setters are not regenerated here.
+
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 
 - The build job reached 180 min with every library test passed, so the suite is split by a hash of the class name (`-Pliquidglass.shard`).
