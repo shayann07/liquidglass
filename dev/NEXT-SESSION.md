@@ -22,7 +22,7 @@
 
 ## 25 December: #247 iPhone rows, branch `p4/rows247b` (local commits, not pushed)
 
-- Done in Compose: bottom edge of the dark bar, slow releases, the held lens's swing and crown, the fringe of a new hold.
+- Done in Compose: bottom edge of the dark bar, slow releases, the held lens's crown and width, the fringe of a new hold.
 - Next: regenerate the ports' shader copies and mirror the motion there; `GlassShaderBundleTest` fails until then. Rows left are in TODO.md.
 
 ## 25 December: the last batch before v2, PR #253

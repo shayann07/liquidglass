@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 /**
  * The held lens's height after a drag (#238): iOS's swings 4-8 px past its resting 221 px about 0.25-0.3 s after the finger
- * slows (LOLL8185 21.8, 22.95, 23.67 and 27.9 s; IMG_6756 42.35 s), then settles.
+ * slows (LOLL8185 22.95, 23.67 and 27.9 s), then settles. Its swing on leaving the bar's end (21.8 s; IMG_6756 42.35 s) is not modelled.
  */
 class GlassHeldBreathTest {
     private val bar = GlassSelectorBar(834f, 186f, 21.75f, 3, 93f, 142.5f, 80f, 90f, 150f, 150f, 3f, 800f)

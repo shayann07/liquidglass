@@ -46,24 +46,37 @@ Both columns use fitted fingers, "before" an earlier fit than "after", so a few 
 worse, 16.82 and 28.66 s, by 8 and 3 px rms. A tenth throw, 23.29 s, is left out: there the fitted finger still has our lens 110 px ahead of iOS's
 before the throw begins. Peaks are read from the pose trace over the samples the recording gives, up to the next touch.
 
-## 3. The held lens's height and crown (#238)
+## 3. The held lens's crown, width and swing (#238)
 
-The rise is not the wall's: iOS's lens overshoots its height whenever it slows (225 px against a rest of 220 at 21.8, 23.7 and 27.9 s of
-LOLL8185, 228 at 42.35 s of IMG_6756). It is modelled as a spring on the lens's speed, 11.4 rad/s, damping .29. The flat run of the crown is
-137 px on iOS, 163 before and 143 after, at 24.4 s of LOLL8185. The spring's final strength is authored and has not been scored on a replay yet.
+![Before left, after right](held-lens-crown.png)
+
+*Our renders, a lens held still between two tabs (LOLL8185 24.4 s): before left, after right.*
+
+| Lens held still, LOLL8185 24.4 s | iOS | Before | After |
+| :-- | --: | --: | --: |
+| Flat run of the crown (within a pixel of its top) | 137 | 163 | 148 |
+| Width standing over the bar | 206 | 196 | 202 |
+| Height | 219 | 219 | 219 |
+
+The swing is only partly done. iOS's lens rises 5-8 px past its height for about 0.15 s at 21.8, 23.7 and 27.9 s of LOLL8185 and 42.3 s of IMG_6756.
+Ours now swings after a hard stop, but at 21.8 and 42.3 s it stays at 219-221 px where iOS's reaches 225-228. There iOS's lens has just left
+the bar's end: it is 207-210 px tall at 1.8 slots a second, against 216 at the same speed on its way to the other end. So the squeeze that
+rebounds comes from the wall, which a spring on the speed alone does not have. A stronger spring was tried (gain .45): it did not
+reach those two moments either and overshot at 22.9 s (231 px, iOS 228). The spring's rate and damping are fitted, its strength is authored.
 
 ## 4. The fringe of a new hold (#107)
 
 ![Before left, after right](hold-fringe.png)
 
-*Our renders of a hold on Keypad: before left, after right; 0.1 s after the lens forms above, settled below.*
+*Our renders of a hold on Keypad: before left, after right; 0.1 s after the lens forms above, settled below. Only the fringe differs; both
+have the new outline.*
 
 Warm pixels (red 30 over blue) in x 640-1100, y 420-690 of IMG_6756:
 
 | Time | 34.83 s | 34.90 s | 34.98 s | 35.05 s | 35.17 s | 35.3 s | 36.0 s |
 | :-- | --: | --: | --: | --: | --: | --: | --: |
 | iOS | 231 | 532 | 600 | 496 | 340 | 328 | 380 |
-| Before | 3 | 7 | 6 | 6 | 6 | 6 | 6 |
-| After | 157 | 606 | 691 | 600 | 421 | 421 | 421 |
+| Before | 4 | 8 | 9 | 9 | 9 | 9 | 9 |
+| After | 286 | 603 | 711 | 611 | 435 | 435 | 435 |
 
 The amount matches, the place only partly: iOS also colours the lens's far cap over the search button, ours only the top and bottom rims.

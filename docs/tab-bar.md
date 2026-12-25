@@ -122,8 +122,8 @@ Six notes from a check on a phone, each compared with the iOS recordings and cha
 - **Text under the bar's ends.** iOS's rounded ends lens what lies beyond them: an icon's edge outside
   the bar shows ~30 px inside its cap. Calm's bar now does the same at its ends only
   (`GlassStyle.capFold`), leaving the straight runs alone, where a fold garbled text.
-- **A held lens breathes.** Since 25 December a held lens that slows or stops swings a few pixels taller than its rest for about 0.15 s, on a
-  lightly damped spring fitted to its height in two recordings. Its crown is slightly bowed instead of flat, and a dark hold starts
+- **A held lens breathes.** Since 25 December a held lens that stops hard swings a few pixels taller than its rest for a moment, on a lightly
+  damped spring. iOS's also swings as it leaves the bar's end; ours does not yet. Its crown is slightly bowed instead of flat, and a dark hold starts
   with warm and cool fringes that fade to fainter ones within 0.4 s.
 - **Text at the dark bar's bottom edge.** Since 25 December the dark bar rests on the measured map (`GlassRestMap.Measured`): its last
   ten pixels, and its ends, show the page from up to 79 px further in, upside down and soft, as iOS's does. The picture below is

@@ -3027,7 +3027,9 @@ internal class GlassPoseController(
         const val HOLD_FRINGE_SETTLED = .38f
         /** The held lens's breath (#238, 25 December). Measured on the lens's height in two recordings (LOLL8185 21.3-32.5 s,
          * IMG_6756 41.8-53.0 s): it follows a squeeze v^1.5 / (v^1.5 + v0^1.5) of the lens's speed v on a spring of
-         * 11.1-11.7 rad/s, damping ratio .17-.29, within 1.9 px rms; v0 3.6 slots per second. The top of the damping range: no second swing shows in either recording. */
+         * 11.1-11.7 rad/s, damping ratio .17-.29, within 1.9 px rms; v0 3.6 slots per second. The top of the damping range: no second swing shows in either recording.
+         * Not covered: iOS's lens also swings as it leaves the bar's end, from a squeeze the wall leaves in it (207-210 px at 1.8
+         * slots per second there, 216 at the same speed towards the wall). [GlassPoseSpec.heldBreathGain] is authored. */
         const val HELD_BREATH_SPEED = 3.6f
         const val HELD_BREATH_OMEGA = 11.4f
         const val HELD_BREATH_ZETA = .29f
