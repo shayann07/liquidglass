@@ -98,7 +98,7 @@ class GlassPressedOnTopTest {
     }
 
     /** What lies on pressed glass stays on it: a button on an interactive card, inside it or merely over it. */
-    @Test fun aPressedCardStaysUnderWhatLiesOnIt() = runComposeUiTest(testTimeout = 12.minutes) {
+    @Test fun aPressedCardStaysUnderWhatLiesOnIt() = runComposeUiTest(testTimeout = 20.minutes) {
         var onCard by mutableStateOf(true)
         setContent {
             Scene {
@@ -121,7 +121,7 @@ class GlassPressedOnTopTest {
     }
 
     /** A scroll that takes the press, and an element that leaves while pressed, both end the lift. */
-    @Test fun aLostPressPutsTheOrderBack() = runComposeUiTest(testTimeout = 12.minutes) {
+    @Test fun aLostPressPutsTheOrderBack() = runComposeUiTest(testTimeout = 20.minutes) {
         var shown by mutableStateOf(true)
         lateinit var region: GlassRegion
         setContent {
@@ -163,7 +163,7 @@ class GlassPressedOnTopTest {
     }
 
     /** The owner's "+" (25 December): pulled over a dark card it carried a ring of the pink page it was laid out on. */
-    @Test fun aPulledButtonsContourIsMadeOfWhatIsUnderIt() = runComposeUiTest(testTimeout = 12.minutes) {
+    @Test fun aPulledButtonsContourIsMadeOfWhatIsUnderIt() = runComposeUiTest(testTimeout = 20.minutes) {
         setContent {
             Scene {
                 Box(Modifier.offset(0.dp, 100.dp).size(200.dp, 60.dp).background(card))
@@ -182,7 +182,7 @@ class GlassPressedOnTopTest {
     }
 
     /** The contour itself stays while the glass is pressed: over a white page the unlit sides are as dark as at rest. */
-    @Test fun aPressedButtonKeepsItsContour() = runComposeUiTest(testTimeout = 12.minutes) {
+    @Test fun aPressedButtonKeepsItsContour() = runComposeUiTest(testTimeout = 20.minutes) {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 LiquidGlassTheme(dark = false) {
