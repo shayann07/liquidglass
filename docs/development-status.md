@@ -379,8 +379,13 @@ composition but not placement. It now follows both, for `glassEffect`, container
   [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-25/README.md).
 - 25 December, later: the first press of the switch on `#material3` freezes the page for 0.6 s, was 17.2 s in the same session, and the second no longer does (was
   6.4 s); medians of six cold loads each, same laptop and browser, busy. A clear lens has a small program of its own on desktop and web, and the card behind it
-  reuses its program. The held switch differs on 2 pixels by one level. Atlas Studio loads the small program at the start, 0.4-0.9 s more. Open: the first
-  press of the segmented row still links one large program (6-7 s). [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-switch-first-press-2026-12-25/README.md).
+  reuses its program. The held switch differs on 2 pixels by one level. Atlas Studio loads the small program at the start, 0.4-0.9 s more.
+  [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-switch-first-press-2026-12-25/README.md).
+- 26 December: pressing the segmented row on `#material3` no longer freezes the page. In six cold loads of the old build one of the first presses stopped it for
+  3.4-5.5 s each time (median 4.1); in six of the new one the longest stop was 0.09 s. Same laptop and browser, one or two other builds running. `ready` is not later. Open:
+  frosted bars, and clear or legacy glass, are not covered; Firefox, Safari and a phone were not measured. [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-segmented-first-press-2026-12-26/README.md).
+- 26 December: a glass shader no longer fails to compile ("division by zero") when the layer it samples holds nothing. Seen on Windows, 126 errors in 1,200 frames of one app, now
+  none; no visible glass was missing there. Not checked on Android. The generated ports keep the old text until they are regenerated. [Cause and test](https://github.com/shayann07/liquidglass/blob/main/review/atlas/glass-empty-input-2026-12-26/README.md).
 
 ## Scoring tools (7 November, #101)
 

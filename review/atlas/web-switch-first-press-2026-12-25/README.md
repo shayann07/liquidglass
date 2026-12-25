@@ -65,7 +65,8 @@ and enlarged four times without smoothing. Desktop browser, not a phone.*
 ## Limits and what is open
 
 - **Open:** the first press of the segmented row on `#material3` still links one large program (45,471 characters), 7.0 and 8.8 s before, 6.4 and 7.2 s after,
-  two loads each. It is a different program and was there before.
+  two loads each. It is a different program and was there before. Fixed on
+  26 December: [segmented row](../web-segmented-first-press-2026-12-26/README.md).
 - The page still takes about 30 s to be ready on this busy machine; this change does not aim at that.
 - A glass container of several fused panels (`GlassContainer`) does not get the extra pixel; a lens on one was not looked at.
 - Not measured: an idle machine, installed Chrome, Firefox, Safari, another GPU, a phone's browser, and the desktop app's own frame times.

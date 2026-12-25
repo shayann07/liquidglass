@@ -1,3 +1,10 @@
+## 26 December 2026 - the segmented row's freeze and an uncompiled shader (Claude, p4/webshader)
+
+- The row drawn behind its own selector is recorded only where the selector shows it, so its width sweeps; at 512 px it filled a texture and Skia linked the
+  material again. No size rule can hold there, so the filter asks for the whole layer. Two versions failed first: a far offset lost the
+  draw where a layer has no bounds, and a stray copy of the layer made a second large program while loading.
+- "Division by zero" is Skia's compiler, not ANGLE: an input with nothing recorded becomes a constant 0.
+
 ## 25 December 2026 - #247 remaining iPhone rows (Claude, p4/rows247b)
 
 - Dark Calm rests on the measured map. Tried first: only a softer blur at the rim; it left the text upright.
