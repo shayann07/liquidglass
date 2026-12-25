@@ -4,7 +4,7 @@
 
 The Material showcase's dialog on a Pixel 7, corners enlarged twice. Before, a line crosses the glass where the straight edge meets the
 round corner: at the top left and lower right in portrait, at both ends of the lower edge in landscape. After, there is none.
-The button text is darker in the second pair for another reason: see the changelog of the same day.
+The nearly black button text in the second pair is not what ships: that build carried a colour change that was withdrawn the same day.
 
 ## What was wrong
 
