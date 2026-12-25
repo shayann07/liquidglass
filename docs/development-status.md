@@ -14,9 +14,17 @@ where it was laid out. Both seen fixed on a Pixel 7, light appearance.
 - **Open:** a wide button pulled far down draws its letters 1.5 to 1.6 times taller at their normal width. That follows the round search
   button's measured law, which nothing measured extends to wide buttons.
 - **Open:** inside a dialog, a sheet or a `GlassEffectContainer` a pulled button is still drawn in layout order.
-- **Open:** while a tab bar is held, a second dark rim shows round its search button.
-- **Open:** after a few holds in a row the resting search button's outline is wide and soft, with a broken line outside it. Builds from
-  before this change do the same. Adaptive resolution is the likely cause, not yet confirmed.
+
+## The search button beside the tab bar (26 December)
+
+- After a few holds the resting search button's outline was wide and soft with a broken line outside it. The cause was adaptive
+  resolution: at a lowered scale the outline was drawn 2.5 layer pixels wide instead of 2.5 screen pixels, and the bar's own copy of the
+  button's outline no longer fell on the button's. Glass at rest is now drawn at the theme's own scale, and the outline keeps its width at
+  every scale.
+- The held lens painted over the search button up to the end of its own layer: a second dark rim, dashes and a cut icon. It now leaves the
+  button to itself, except where the two join.
+- Reproduced and fixed in desktop renders at the phone's density. **Not checked on a phone yet.**
+  [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/lowered-scale-rim-2026-12-26/README.md).
 
 ## Changing a theme setting (25 December, #250)
 

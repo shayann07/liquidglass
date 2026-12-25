@@ -32,8 +32,17 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
   - Default look changed: the outer contour of light glass while it is pressed, pulled or springing back, over coloured pages. At rest
     and on white it is unchanged, and so is dark glass. No public API change.
 - Both seen fixed on a Pixel 7, light appearance.
-- Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order. While a tab bar is held, a
-  second dark rim still shows round its search button.
+- Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order.
+
+### The search button beside the tab bar, at rest and during a hold (26 December)
+
+- Fixed: after several holds in a row the resting glass kept a lowered resolution (#250), which drew its dark outline up to 3.5 times
+  as heavy (desktop, 0.25 of full resolution), with a broken second line round the search button. Glass at rest is now always drawn at the
+  theme's own `renderScale`, and below full resolution the outline keeps its width.
+- Fixed: a held tab bar lens painted over the search button beside it, up to an invisible edge: a second dark rim, dark dashes at its top
+  and bottom, and a cut in the icon. Each glass now leaves the other's part to it, except where the two join.
+- A step of the adaptive resolution no longer composes anything again; it only draws. No public API change
+  ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/lowered-scale-rim-2026-12-26/README.md)).
 
 ### The tab bar's tap, again against iOS (25 December, #247)
 

@@ -55,8 +55,11 @@
 
 ## Adaptive resolution (#250, review of #253)
 
-- [ ] A press that lands in the one frame between a resolution step and its recomposition loses its glass response (the click itself
-      arrives): the step replaces the region and its entries, and the press lives in the entry. Keep the press beside the element.
+- [x] A press that lands in the one frame between a resolution step and its recomposition lost its glass response: a step no longer
+      recomposes or replaces anything, it only draws (26 December).
+- [x] Wide, soft, broken outline on the resting search button after several holds (`GlassLoweredScaleTest`).
+- [ ] Look at both on the Pixel 7: eight holds in a row, then the resting button; and a hold frame by frame.
+- [ ] The rim highlight and the edge light are still a fixed number of layer pixels wide while the scale is lowered and the glass moves.
 
 ## The first tap after a cold start (#71, 25 December, `p3/perf100`)
 

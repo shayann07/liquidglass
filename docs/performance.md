@@ -312,6 +312,7 @@ CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
 | One step down | More than a quarter of the recent frames missed their deadline, judged on 20 frames within a second or on one second of drawing with at least three late frames, whichever fills first |
 | One step up | 3 s without a missed frame, a screen at rest included. The wait doubles each time a step up has to be taken back, to 48 s at most |
 | When a step lands | Once nothing has been drawn for 300 ms, or for twice the last frame's duration if that is longer, and once no finger is down on glass, however long it rests there |
+| At rest | Always the theme's own `renderScale`: once the glass is still it is drawn once more at that scale. The lowered one returns within the first frames of the next movement. Where that one sharp frame takes over 250 ms it is not repeated |
 
 The second way of judging is for slow devices, down to about one frame every five seconds (it needs three late ones within ten):
 one that draws a frame every 750 ms never has 20 frames in a second, and
@@ -319,7 +320,10 @@ the first version of this rule (2 November) needed them, so it did nothing below
 steps: the first frame of a tap, while the GPU clock rises, is not counted there. Each step changes how sharp
 the glass is at once, which is why it waits for the glass to be still. Nothing is sampled while the screen is idle.
 
-What the lower steps look like: the outline, position and colour stay, and the compressed image at the rim gets softer.
+What being sharp at rest costs: one full-resolution frame each time the glass comes to rest while the scale is lowered, and about two or
+three at the start of the next movement. At full resolution it costs nothing. (Derived from the rule, not timed on a device.)
+
+What the lower steps look like while the glass moves: the outline, position and colour stay, and the compressed image at the rim gets softer.
 Below about 0.5 the rim stops reading as a lens; the steps under 0.5625 have not been captured on a device. That is the trade: a
 device that gets there was missing its frames at every step above.
 

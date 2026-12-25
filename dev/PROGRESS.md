@@ -1,3 +1,11 @@
+## 26 December 2026 - the search button beside the bar, late glass, glass on a sheet (Claude, p4/latelayer)
+
+- Resting outline wide and broken after holds: the contour was 2.5 layer px at any scale, and the bar painted the button's fused outline
+  on its own pixel grid. `outerContourBand` box-averages the line; `fusedOwnKeep` leaves each fused body its own part;
+  `GlassQualityGovernor.sharpen` draws resting glass at full scale. New internal uniform `uLayer`: the ports' hosts must set it when their
+  shaders are next generated (0 reads as before).
+- The held lens (drawn above the button) had no such mask at all in its endpoint program: same function there.
+
 ## 26 December 2026 - pressed and pulled glass (Claude, p4/feel)
 
 - A pressed button was drawn under its later neighbours: the overlay draws in composition order. `GlassRegion.liftedOrder()` now moves it,
