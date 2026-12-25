@@ -27,13 +27,13 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - Fixed: a button pulled over a neighbour composed after it went under that neighbour and was cut off flat. Pressed glass is now drawn
   over the glass that follows it until its release has settled. What lies on it at rest stays on it, and dialogs, sheets and menus
   opened later stay above it ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/pressed-glass-on-top-2026-12-25/README.md)).
-- Fixed: light glass drawn away from its place, by a press or a pull, carried a ring of the page it was laid out on: pink pixels round a
-  button pulled over a dark card, a second rim round a tab bar's search button while the bar is held. Its contour now darkens what is
-  under it.
+- Fixed: light glass drawn away from its place, by a press or a pull, carried a ring of the page it was laid out on, such as pink pixels round
+  a button pulled over a dark card. Its contour now darkens what is under it.
   - Default look changed: the outer contour of light glass while it is pressed, pulled or springing back, over coloured pages. At rest
     and on white it is unchanged, and so is dark glass. No public API change.
-- Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order.
-- Not checked on a phone yet.
+- Both seen fixed on a Pixel 7, light appearance.
+- Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order. While a tab bar is held, a
+  second dark rim still shows round its search button.
 
 ### The tab bar's tap, again against iOS (25 December, #247)
 

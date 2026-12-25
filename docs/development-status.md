@@ -8,12 +8,15 @@ research remains available; this page identifies which later changes supersede i
 ## Pressed and pulled glass (25 December)
 
 A button pulled over a neighbour is drawn over it, was cut off at its edge; and light glass no longer carries a ring of the page from
-where it was laid out. Both faults were seen on a Pixel 7; the fix has not been checked on a phone yet.
+where it was laid out. Both seen fixed on a Pixel 7, light appearance.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/pressed-glass-on-top-2026-12-25/README.md).
 
 - **Open:** a wide button pulled far down draws its letters 1.5 to 1.6 times taller at their normal width. That follows the round search
   button's measured law, which nothing measured extends to wide buttons.
 - **Open:** inside a dialog, a sheet or a `GlassEffectContainer` a pulled button is still drawn in layout order.
+- **Open:** while a tab bar is held, a second dark rim shows round its search button.
+- **Open:** after a few holds in a row the resting search button's outline is wide and soft, with a broken line outside it. Builds from
+  before this change do the same. Adaptive resolution is the likely cause, not yet confirmed.
 
 ## Changing a theme setting (25 December, #250)
 

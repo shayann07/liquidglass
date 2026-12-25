@@ -1,3 +1,11 @@
+## 26 December 2026 - pressed and pulled glass (Claude, p4/feel)
+
+- A pressed button was drawn under its later neighbours: the overlay draws in composition order. `GlassRegion.liftedOrder()` now moves it,
+  with what rests on it, above them until its release has settled.
+- A pulled light button carried a ring of its laid-out page: the light outer contour writes the page it read there. Past 1 px of
+  displacement `LiquidGlass.kt` now passes the contour as a dark share instead. No shader and no public API changed.
+- Seen on a Pixel 7, before and after: `review/atlas/pressed-glass-on-top-2026-12-25/`.
+
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 
 - The build job reached 180 min with every library test passed, so the suite is split by a hash of the class name (`-Pliquidglass.shard`).
