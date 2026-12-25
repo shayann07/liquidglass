@@ -14,7 +14,12 @@ public sealed record CalmMaterial(IReadOnlyDictionary<string, float[]> Values, f
 /// <summary>The held-lens terms of the selector material (Compose's holdFormed, holdReleasing, holdLook and holdRim, #103),
 /// from <see cref="CalmSelectorController.Hold"/>: a lens formed by a hold keeps its identity through release, its fill
 /// drains on <c>Look</c> and its rim dispersion on <c>Rim</c>.</summary>
-public sealed record CalmHold(bool Formed, bool Releasing, double Look, double Rim);
+public sealed record CalmHold(bool Formed, bool Releasing, double Look, double Rim)
+{
+    /// <summary>The hold was let go while it travelled and is still landing (Compose's flickLanding, #111): the icon and the
+    /// label are drawn out to the lens's rim.</summary>
+    public bool FlickLanding { get; init; }
+}
 
 public static class CalmSelectorMaterial
 {
@@ -167,7 +172,7 @@ public static class CalmSelectorMaterial
                 {
                     values["uProfile"] = (float[])style.Lens["uProfile"].Clone();
                     values["uHeldLens"] = [Math.Max(values["uHeldLens"][0], .95f * anyClear)];
-                    values["uHeldMagnification"] = [values["uHeldMagnification"][0] * (1f - anyClear)];
+                    values["uHeldMagnification"] = [values["uHeldMagnification"][0] * (1f - fold["tapZoomCut"] * anyClear)];
                     if (lightCalm)
                     {
                         if (lightTapClear > 0f) values["uHeldEdgeTone"] = (float[])style.Lens["uHeldEdgeTone"].Clone();
@@ -182,7 +187,7 @@ public static class CalmSelectorMaterial
                     {
                         values["uProfile"] = (float[])style.Lens["uProfile"].Clone();
                         values["uHeldLens"] = [Math.Max(values["uHeldLens"][0], .95f * anyClear)];
-                        values["uHeldMagnification"] = [values["uHeldMagnification"][0] * (1f - anyClear)];
+                        values["uHeldMagnification"] = [values["uHeldMagnification"][0] * (1f - fold["tapZoomCut"] * anyClear)];
                         if (lightCalm)
                         {
                             if (lightTapClear > 0f) values["uHeldEdgeTone"] = (float[])style.Lens["uHeldEdgeTone"].Clone();
@@ -200,6 +205,12 @@ public static class CalmSelectorMaterial
                 }
             }
         }
+        // The ink inside a clear tap bubble bends apart from the glass round it (Compose glassSelectorInkFold, #94): the
+        // content pass draws the icon and the label out to the bubble's rim, and so for a lens let go in motion while it
+        // lands (#111). Anywhere else the ink follows the glass.
+        var inkOut = style.TapOptics > 0 && style.TapOpticsFold > 0 && style.TouchLift
+            && (h0.Formed ? h0.FlickLanding : a > (style.Bar["uSpecular"][0] == 0f ? .04f : .35f));
+        values["inkFoldCorners"] = [!inkOut ? values["uFoldCorners"][0] : h0.Formed ? fold["flickFoldCorners"] : fold["transitFoldCorners"]];
         var band = style.TapOpticsFold > 0 && h > 0 ? Math.Clamp(h * style.TapOpticsFold, 0, 1) : folded;
         return new(values, Math.Clamp(band, 0, 1), values["rawShare"][0], values["rawBlur"][0]);
     }

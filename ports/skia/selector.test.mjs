@@ -271,6 +271,13 @@ test('held-lens release: formation, rim and fill fall on their own curves (#103)
   assert.ok(!c.holdFormed && !c.holdReleasing && c.holdLook === 0 && c.holdRim === 0 && c.isIdle, 'settles and sleeps');
 });
 
+test('material: the ink reaches the rim after a flick, never after a still release (#111)', () => {
+  const at = extra => calmSelectorMaterial({dark: true, formation: .9, formedHold: true, holdReleasing: true, heldTravel: .5, ...extra}).values;
+  assert.ok(at({flickLanding: true}).inkFoldCorners < 1);
+  assert.equal(at({flickLanding: false}).inkFoldCorners, at({}).uFoldCorners);
+  assert.equal(at({flickLanding: true}).uFoldCorners, at({}).uFoldCorners, 'the glass itself is unchanged');
+});
+
 test('material: a hold-formed lens keeps its outline tone and sheds its rim on holdRim (#103)', () => {
   const rest = calmSelectorMaterial({dark: true, formation: .4}).values;
   const held = calmSelectorMaterial({dark: true, formation: .4, formedHold: true, holdReleasing: true, holdLook: .7, holdRim: .5}).values;

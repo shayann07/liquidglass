@@ -88,6 +88,12 @@ class GlassSelectorPortMaterialTest {
         "contactShadowOffset" to listOf(if (s.contactShadowOffset.isSpecified) s.contactShadowOffset.value else -1f),
     )
 
+    /** The content pass's own uFoldCorners (#94): the bend of the ink inside a clear tap bubble, else the glass's. */
+    private fun inkFold(style: GlassTabBarStyle, transit: Float, material: GlassStyle): Map<String, List<Float>> {
+        val ink = glassSelectorInkFold(style, transit, formedHold = false)
+        return mapOf("inkFoldCorners" to if (ink.isNaN()) uniforms(material).getValue("uFoldCorners") else listOf(ink))
+    }
+
     private val dpFields = listOf("uRefractDepth", "uHeldGlowReach", "uHeldEdgeRecovery", "uWideKernel", "uBevel", "uBlur", "uRimSoft")
 
     private fun json(map: Map<String, List<Float>>): String = map.entries.joinToString(",", "{", "}") { (k, v) ->
@@ -108,21 +114,21 @@ class GlassSelectorPortMaterialTest {
                 val material = glassSelectorMaterial(style, formation, transit, travel)
                 val lensFormation = glassSelectorFormation(style, formation, transit, travel)
                 samples += "{\"dark\":$dark,\"formation\":$formation,\"transit\":$transit,\"heldTravel\":$travel," +
-                    "\"uFormation\":${lensFormation.coerceIn(0f, 1f)},\"values\":${json(uniforms(material))}}"
+                    "\"uFormation\":${lensFormation.coerceIn(0f, 1f)},\"values\":${json(uniforms(material) + inkFold(style, transit, material))}}"
             }
             // A tap that formed the selector past half, settling below it (#70).
             for (formation in listOf(.2f, .49f)) for (transit in listOf(.3f, .8f)) for (travel in listOf(0f, .6f)) {
                 val material = glassSelectorMaterial(style, formation, transit, travel, formedTap = true)
                 val lensFormation = glassSelectorFormation(style, formation, transit, travel)
                 samples += "{\"dark\":$dark,\"formation\":$formation,\"transit\":$transit,\"heldTravel\":$travel,\"formedTap\":true," +
-                    "\"uFormation\":${lensFormation.coerceIn(0f, 1f)},\"values\":${json(uniforms(material))}}"
+                    "\"uFormation\":${lensFormation.coerceIn(0f, 1f)},\"values\":${json(uniforms(material) + inkFold(style, transit, material))}}"
             }
         }
         val fold = GlassStyle().copy(profile = GlassProfile.Measured)
         val text = "{\"dpFields\":${dpFields.joinToString(",", "[", "]") { "\"$it\"" }},\n" +
-            "\"fold\":{\"measuredProfile\":${fold.profile.uniform},\"foldCorners\":1.0,\"transitFoldCorners\":$GlassSelectorTransitFoldCorners,\"rimMirror\":$GlassSelectorRimMirror,\"heldRimMirror\":$GlassSelectorHeldRimMirror," +
+            "\"fold\":{\"measuredProfile\":${fold.profile.uniform},\"foldCorners\":1.0,\"transitFoldCorners\":$GlassSelectorTransitFoldCorners,\"flickFoldCorners\":$GlassSelectorFlickFoldCorners,\"rimMirror\":$GlassSelectorRimMirror,\"heldRimMirror\":$GlassSelectorHeldRimMirror," +
             "\"rimMirrorGain\":$GlassSelectorRimGain,\"dispersion\":$GlassSelectorRimDispersion,\"movingDispersion\":$GlassSelectorRimFringeMoving," +
-            "\"heldMovingDispersion\":$GlassSelectorHeldFringeMoving,\"inkSplitShare\":$GlassSelectorInkSplitShare,\"transitInkSplitShare\":$GlassSelectorTransitInkSplitShare},\n" +
+            "\"heldMovingDispersion\":$GlassSelectorHeldFringeMoving,\"inkSplitShare\":$GlassSelectorInkSplitShare,\"transitInkSplitShare\":$GlassSelectorTransitInkSplitShare,\"tapZoomCut\":$GlassSelectorTapZoomCut},\n" +
             "\"styles\":{\n$styles},\n\"samples\":[\n${samples.joinToString(",\n")}]}\n"
         val file = File("../ports/skia/fixtures/selector-material.json")
         if (System.getProperty("liquidglass.exportShaders") == "true") { file.parentFile.mkdirs(); file.writeText(text) }

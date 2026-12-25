@@ -85,7 +85,7 @@ new output directory from the library root (the script refuses to overwrite an e
 
 ```powershell
 $env:OWNER_SERIAL='localhost:58657' # re-check adb identity first
-& 'C:\Users\shaya\AppData\Local\Programs\Python\Python312\python.exe' research/analysis/v3/owner-repair/device_motion.py pixel10/repeat
+python research/analysis/v3/owner-repair/device_motion.py pixel10/repeat
 ```
 
 Rediscover adb identity/foreground first. Compare **active intervals**, not equal percentages

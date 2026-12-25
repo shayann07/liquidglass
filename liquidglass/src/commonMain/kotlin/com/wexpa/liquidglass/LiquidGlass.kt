@@ -310,6 +310,11 @@ internal fun Modifier.liquidGlassCore(
     through: LiquidGlassState?,
     fuse: GlassFuse?,
     lensFormation: Float,
+    /** The content pass's own [GlassStyle.foldAtCorners]; NaN follows the style (#94). */
+    inkFoldCorners: Float = Float.NaN,
+    /** A touch amount the caller holds at [touchGlowAt], apart from the press (#236); the larger of the two is drawn. */
+    touchGlow: Float = 0f,
+    touchGlowAt: Offset = Offset.Zero,
     body: GlassBody?,
     /**
      * The pose body, when this selector uses the 2D deforming shape rather than the two-disk
@@ -673,6 +678,8 @@ internal fun Modifier.liquidGlassCore(
                 // only leaves its contour, rim light and edge shade out where the two bodies have joined.
                 val fusePx = fuse?.toMaterialPx(size, this, pullDeformation, materialPressX, materialPressY)
                     ?: neckLink?.drawnNeck()?.also { it[5] = -it[5] }
+                val pressLight = press.amount * (interaction?.illumination ?: 0f)
+                val glowing = touchGlow > pressLight
                 val fullUniforms = GlassUniforms(
                         width = size.width,
                         height = size.height,
@@ -697,6 +704,7 @@ internal fun Modifier.liquidGlassCore(
                         heldGlowReach = style.heldGlowReach.toPx().coerceAtLeast(0f),
                         // GlassStyle.capFold rides on the same uniform above 1: arcs only, folded at rest.
                         foldCorners = if (style.capFold > 0f) 1f + style.capFold.coerceIn(0f, 1f) else style.foldAtCorners.coerceIn(0f, 1f),
+                        inkFoldCorners = inkFoldCorners,
                         rimMirror = style.rimMirror.coerceIn(0f, 1f),
                         rimMirrorGain = style.rimMirrorGain.coerceIn(.05f, 1f),
                         heldEdgeRecovery = style.heldEdgeRecovery.toPx().coerceAtLeast(0f),
@@ -758,9 +766,9 @@ internal fun Modifier.liquidGlassCore(
                         bevel = style.bevel.toPx(),
                         backdrop = bounds,
                         background = state.background,
-                        touchX = press.x,
-                        touchY = press.y,
-                        touchAmount = press.amount * (interaction?.illumination ?: 0f),
+                        touchX = if (glowing) touchGlowAt.x else press.x,
+                        touchY = if (glowing) touchGlowAt.y else press.y,
+                        touchAmount = if (glowing) touchGlow else pressLight,
                         pressGrade = GlassPressGrade * press.still * (interaction?.illumination ?: 0f),
                         pressWhite = if (interaction?.quickAction == true) GlassQuickActionWhite * press.amount else 0f,
                         materialize = materialize.coerceIn(0f, 1f),
@@ -1703,6 +1711,8 @@ internal data class GlassUniforms(
     val heldGlowReach: Float = 0f,
     /** [GlassStyle.foldAtCorners]. */
     val foldCorners: Float = 0f,
+    /** [foldCorners] for the content pass alone; NaN follows it. */
+    val inkFoldCorners: Float = Float.NaN,
     /** [GlassStyle.rimMirror]. */
     val rimMirror: Float = 0f,
     /** [GlassStyle.rimMirrorGain]. */
@@ -1832,6 +1842,9 @@ internal data class GlassUniforms(
     val rimSoft: Float,
     val tintAbsorb: Float,
 ) {
+    /** `uFoldCorners` of the content pass. */
+    val contentFoldCorners: Float get() = if (inkFoldCorners.isNaN()) foldCorners else inkFoldCorners
+
     override fun equals(other: Any?): Boolean =
         other is GlassUniforms &&
             width == other.width && height == other.height &&
@@ -1862,7 +1875,7 @@ internal data class GlassUniforms(
             rimSoft == other.rimSoft && tintAbsorb == other.tintAbsorb &&
             profile == other.profile && formation == other.formation && heldLens == other.heldLens &&
             heldMagnification == other.heldMagnification && heldGlow == other.heldGlow &&
-            heldGlowReach == other.heldGlowReach && foldCorners == other.foldCorners &&
+            heldGlowReach == other.heldGlowReach && foldCorners == other.foldCorners && inkFoldCorners.compareTo(other.inkFoldCorners) == 0 &&
             rimMirror == other.rimMirror && rimMirrorGain == other.rimMirrorGain &&
             heldEdgeRecovery == other.heldEdgeRecovery && heldEdgeTone == other.heldEdgeTone && softDetail == other.softDetail && detailLift == other.detailLift && toneCurve == other.toneCurve && detailCross == other.detailCross && chroma.contentEquals(other.chroma) && heldGlowFloor == other.heldGlowFloor &&
             restMap == other.restMap &&

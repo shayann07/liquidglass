@@ -19,12 +19,12 @@ public sealed record NavigationTrackData(int Version, double Step, double Durati
 
 /// <summary>A baked navigation: <see cref="Sample"/> is the bar's state at any time, whatever order it is asked in. Exact at a step;
 /// in between, numbers interpolate linearly (the pose's inverse is recomputed from the interpolated matrix) and decisions
-/// (<c>Held</c>, <c>TapFormed</c>, <c>Hold.Formed</c>, <c>Hold.Releasing</c>, <c>Selected</c>, <c>Active</c>) keep the earlier step's value. Before 0 it is the first step,
+/// (<c>Held</c>, <c>TapFormed</c>, <c>Hold.Formed</c>, <c>Hold.Releasing</c>, <c>Hold.FlickLanding</c>, <c>Selected</c>, <c>Active</c>) keep the earlier step's value. Before 0 it is the first step,
 /// after the last the last. Immutable and safe to share between threads.</summary>
 public sealed class NavigationTrack
 {
     // Columns: numbers that interpolate, then decisions that snap, then the stored inverse (never interpolated).
-    private const int Numbers = 8 + 4 + 7 + 16 + 2 + 1, Decisions = 8, Columns = Numbers + Decisions + 4;
+    private const int Numbers = 8 + 4 + 7 + 16 + 2 + 1, Decisions = 9, Columns = Numbers + Decisions + 4;
     internal const int ColumnCount = Columns;
     private readonly double[][] columns;
 
@@ -45,10 +45,10 @@ public sealed class NavigationTrack
         ArgumentNullException.ThrowIfNull(data);
         // A version 1 track (before #103) lacks the hold columns: what the old code drew is no hold, the fill following the
         // formation (HoldLook = HoldRim = Formation, as Compose's default) and the lens neither hold-formed nor releasing.
-        if (data is { Version: 1, Columns.Length: Columns - 5 } && data.Columns.All(c => c is not null))
+        if (data is { Version: 1, Columns.Length: Columns - 6 } && data.Columns.All(c => c is not null))
             data = new NavigationTrackData(2, data.Step, data.Duration, UpgradeV1(data.Columns));
-        // A version 2 track (before #111) lacks the rim pulse: the bar's rim never pulsed, which is a column of zeros.
-        if (data is { Version: 2, Columns.Length: Columns - 1 } && data.Columns.All(c => c is not null))
+        // A version 2 track (before #111) lacks the rim pulse and the flick landing: neither ever happened, which are columns of zeros.
+        if (data is { Version: 2, Columns.Length: Columns - 2 } && data.Columns.All(c => c is not null))
             data = new NavigationTrackData(3, data.Step, data.Duration, UpgradeV2(data.Columns));
         if (data.Version != 3 || !(data.Step > 0) || !double.IsFinite(data.Duration) || data.Columns is not { Length: Columns } cols ||
             cols[0] is not { Length: >= 1 } || cols.Any(c => c is null || c.Length != cols[0].Length || c.Any(v => !double.IsFinite(v))))
@@ -57,8 +57,9 @@ public sealed class NavigationTrack
     }
 
     // Version 1 layout: 35 numbers, 6 decisions, 4 inverse. Version 2 adds holdLook and holdRim after the numbers and
-    // holdFormed and holdReleasing after the decisions. Version 3 adds rimPulse (#111) after holdRim.
-    private static double[][] UpgradeV2(double[][] v2) => [.. v2[..37], new double[v2[0].Length], .. v2[37..]];
+    // holdFormed and holdReleasing after the decisions. Version 3 adds rimPulse after holdRim and flickLanding after
+    // the decisions (#111).
+    private static double[][] UpgradeV2(double[][] v2) => [.. v2[..37], new double[v2[0].Length], .. v2[37..45], new double[v2[0].Length], .. v2[45..]];
 
     private static double[][] UpgradeV1(double[][] v1)
     {
@@ -79,7 +80,7 @@ public sealed class NavigationTrack
         row.AddRange(p.A.Select(v => (double)v)); row.AddRange(p.C.Select(v => (double)v));
         row.AddRange(p.D.Select(v => (double)v)); row.AddRange(p.E!.Select(v => (double)v));
         row.AddRange(new[] { c.HoldLook, c.HoldRim, nav.RimPulse });
-        row.AddRange(new double[] { c.TapFormed ? 1 : 0, c.IsHeld ? 1 : 0, f.Held ? 1 : 0, f.Active ? 1 : 0, active ? 1 : 0, nav.Selected, c.HoldFormed ? 1 : 0, c.HoldReleasing ? 1 : 0 });
+        row.AddRange(new double[] { c.TapFormed ? 1 : 0, c.IsHeld ? 1 : 0, f.Held ? 1 : 0, f.Active ? 1 : 0, active ? 1 : 0, nav.Selected, c.HoldFormed ? 1 : 0, c.HoldReleasing ? 1 : 0, c.Hold.FlickLanding ? 1 : 0 });
         row.AddRange(p.AInv.Select(v => (double)v));
         return row.ToArray();
     }
@@ -92,7 +93,7 @@ public sealed class NavigationTrack
         var d = Numbers;
         var feedback = new GlassFeedback(r[12], r[13], r[14], r[15], r[16], r[17], r[18], r[d + 2] != 0, r[d + 3] != 0);
         return new NavigationSample(r[0], r[1], new CalmSelectorExtents(r[8], r[9], r[10], r[11]), r[2], r[3], r[4], r[5], r[6], r[7],
-            r[d + 1] != 0, r[d] != 0, pose, feedback, (int)r[d + 5], r[d + 4] != 0, new CalmHold(r[d + 6] != 0, r[d + 7] != 0, r[35], r[36]), r[37]);
+            r[d + 1] != 0, r[d] != 0, pose, feedback, (int)r[d + 5], r[d + 4] != 0, new CalmHold(r[d + 6] != 0, r[d + 7] != 0, r[35], r[36]) { FlickLanding = r[d + 8] != 0 }, r[37]);
     }
 
     /// <summary>The state at <paramref name="seconds"/>.</summary>

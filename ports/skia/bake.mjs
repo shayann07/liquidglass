@@ -12,7 +12,7 @@ const LERP = [
   'feedback.matrix.0', 'feedback.matrix.1', 'feedback.matrix.2', 'feedback.matrix.3',
   'feedback.offset.0', 'feedback.offset.1', 'feedback.press',
 ];
-const SNAP = ['selector.tapFormed', 'selector.holdFormed', 'selector.holdReleasing', 'selector.held', 'feedback.held', 'feedback.active', 'active', 'selected'];
+const SNAP = ['selector.tapFormed', 'selector.holdFormed', 'selector.holdReleasing', 'selector.held', 'feedback.held', 'feedback.active', 'active', 'selected', 'selector.flickLanding'];
 const FIELDS = [...LERP, ...SNAP];
 const INDEX = new Map(FIELDS.map((name, i) => [name, i]));
 const A = [0, 1, 2, 3].map(i => INDEX.get(`pose.a.${i}`));
@@ -30,6 +30,7 @@ function encode(state) {
     'selector.protrusion': s.protrusion, 'selector.itemFollow': s.itemFollow,
     'selector.holdLook': s.holdLook, 'selector.holdRim': s.holdRim, 'selector.rimPulse': s.rimPulse ?? 0,
     'selector.holdFormed': s.holdFormed ? 1 : 0, 'selector.holdReleasing': s.holdReleasing ? 1 : 0,
+    'selector.flickLanding': s.flickLanding ? 1 : 0,
     'extents.left': e.left, 'extents.right': e.right, 'extents.top': e.top, 'extents.bottom': e.bottom,
     'extents.width': e.width, 'extents.height': e.height,
     'feedback.press': f.press, 'selector.tapFormed': s.tapFormed ? 1 : 0, 'selector.held': s.held ? 1 : 0,
@@ -53,7 +54,7 @@ function decode(row) {
       formation: v('selector.formation'), transitAppearance: v('selector.transitAppearance'), tapFormed: !!v('selector.tapFormed'),
       touch: v('selector.touch'), heldTravel: v('selector.heldTravel'), held: !!v('selector.held'), protrusion: v('selector.protrusion'),
       itemFollow: v('selector.itemFollow'),
-      holdFormed: !!v('selector.holdFormed'), holdReleasing: !!v('selector.holdReleasing'),
+      holdFormed: !!v('selector.holdFormed'), holdReleasing: !!v('selector.holdReleasing'), flickLanding: !!v('selector.flickLanding'),
       holdLook: v('selector.holdLook'), holdRim: v('selector.holdRim'), rimPulse: v('selector.rimPulse'),
       pose: {a: quad('a'), aInv: quad('aInv'), c: quad('c'), d: quad('d'), e: quad('e')},
     },
@@ -93,9 +94,10 @@ function makeTrack({step, duration, columns}) {
 
 // Version 1 tracks (before #103) lack the four hold columns. What the old code drew is no hold at all: the fill followed the
 // formation (holdLook = formation, as Compose's default), the lens was never hold-formed or releasing, so the rim scale never applied.
-// Version 2 tracks (before #111) lack the rimPulse column: the bar's rim never pulsed, which is a column of zeros.
+// Version 2 tracks (before #111) lack the rimPulse and flickLanding columns: the bar's rim never pulsed and no lens landed from a
+// flick, which are columns of zeros.
 const V1_ADDED = new Set(['selector.holdLook', 'selector.holdRim', 'selector.holdFormed', 'selector.holdReleasing']);
-const V2_ADDED = new Set(['selector.rimPulse']);
+const V2_ADDED = new Set(['selector.rimPulse', 'selector.flickLanding']);
 const V2_STORED = STORED.filter(name => !V2_ADDED.has(name));
 const V1_STORED = V2_STORED.filter(name => !V1_ADDED.has(name));
 function upgrade(columns, stored) {
@@ -108,7 +110,7 @@ function upgrade(columns, stored) {
 /** The stored column names in order (for tests; not exported by the package). */
 export const TRACK_COLUMNS = STORED;
 
-/** Rebuild a track from `track.toJSON()`; tracks saved at version 1 (before the hold terms) or 2 (before the rim pulse) still load and play as they did. */
+/** Rebuild a track from `track.toJSON()`; tracks saved at version 1 (before the hold terms) or 2 (before the rim pulse and the flick landing) still load and play as they did. */
 export function navigationTrack(json) {
   let {version, step, duration, columns} = json ?? {};
   if (version === 1 && Array.isArray(columns) && columns.length === V1_STORED.length && columns.every(c => Array.isArray(c))) {

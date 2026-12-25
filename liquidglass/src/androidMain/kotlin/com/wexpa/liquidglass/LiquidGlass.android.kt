@@ -300,7 +300,7 @@ internal actual fun createGlassContentRenderEffect(
     shader.setFloatUniform("uTouchAmt", uniforms.touchAmount)
     shader.setFloatUniform("uProfile", uniforms.profile)
     shader.setFloatUniform("uFormation", uniforms.formation)
-    shader.setFloatUniform("uFoldCorners", uniforms.foldCorners)
+    shader.setFloatUniform("uFoldCorners", uniforms.contentFoldCorners)
     shader.setFloatUniform("uRimMirror", uniforms.rimMirror)
     shader.setFloatUniform("uRimMirrorGain", uniforms.rimMirrorGain)
     shader.setFloatUniform("uHeldLens", uniforms.heldLens)

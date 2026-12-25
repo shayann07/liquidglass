@@ -7,6 +7,8 @@ import kotlin.math.max
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -147,17 +149,17 @@ class GlassPoseDynamicsTest {
     }
 
     @Test
-    fun anOrdinaryTapStaysInsideTheBar() {
-        val b = bar()
-        val c = controller(b, startAt = 0)
-        c.retarget(4)
-        var worst = 0f
-        step(c, b, 0f, 1.2f) { worst = max(worst, c.protrusion()) }
-        assertTrue(worst <= 0.25f, "an ordinary tap escaped the bar by $worst px")
-    }
-
-    // ------------------------------------------------------------- 2D directional
-
+    fun anOrdinaryTapStaysInsideTheBar() {
+        val b = bar()
+        val c = controller(b, startAt = 0)
+        c.retarget(4)
+        var worst = 0f
+        step(c, b, 0f, 1.2f) { worst = max(worst, c.protrusion()) }
+        assertTrue(worst <= 0.25f, "an ordinary tap escaped the bar by $worst px")
+    }
+
+    // ------------------------------------------------------------- 2D directional
+
     @Test
     fun aHeldDragStretchesTowardAnArbitraryDirection() {
         // The response the horizontal-only body could not produce at all. The spine is a vector:
@@ -556,6 +558,57 @@ class GlassPoseDynamicsTest {
         assertTrue(c.pressureLog > 0.01f, "pressure was not reported (${c.pressureLog})")
         assertTrue(c.accommodationDemand > 0f, "accommodation was not reported")
         assertTrue(c.strainMagnitude >= 0f, "strain was not reported")
+    }
+
+    @Test
+    fun todaysCalmLensKeepsItsWidthBetweenTwoTabs() {
+        // iOS's lens is as wide with a finger resting between two tabs as over one (LOLL8185 24.1-25.1 s, IMG_6756
+        // 44.9-45.9 s: 199-207 px standing over the bar, where ours went to 280-288). The control is the .15 it had.
+        fun widthHeldAt(position: Float, spec: GlassPoseSpec): Float {
+            val b = bar(width = 833f, count = 3)
+            val (bounds, centres) = boundsOf(b)
+            val c = GlassPoseController(spec)
+            c.attach(b, bounds, centres, inkHalfHeight = b.baseHalfHeight * 0.62f)
+            c.snapToRest(0)
+            val x = b.centreOf(0) + position * b.slotWidth
+            c.pointerDown(x, b.centreY, 0.0, eligible = true)
+            c.beginDrag(x, b.centreY)
+            step(c, b, 0f, 1.5f)
+            val e = GlassPoseExtents()
+            c.extents(e)
+            return e.width
+        }
+        val over = widthHeldAt(1f, GlassPoseSpec.Calm)
+        val between = widthHeldAt(.5f, GlassPoseSpec.Calm)
+        val before = widthHeldAt(.5f, GlassPoseSpec.Calm.copy(maxAccommodationSlots = .15f))
+        println("POSE-BETWEEN over=%.1f between=%.1f with .15=%.1f".format(over, between, before))
+        assertEquals(over, between, 2f, "the lens is wider between two tabs than over one")
+        assertTrue(before > over + 20f, "the control does not widen, so this test proves nothing: $before against $over")
+    }
+
+    @Test
+    fun onlyALensLetGoInMotionIsAFlickLanding() {
+        // iOS draws the ink out to the rim after a flick (docs/2 8.625-8.70 s) and never after a still release
+        // (IMG_6756 36.2, 38.7 and 40.8 s).
+        fun release(moving: Boolean): GlassPoseController {
+            val b = bar(width = 833f, count = 3)
+            val (bounds, centres) = boundsOf(b)
+            val c = GlassPoseController(GlassPoseSpec.Calm)
+            c.attach(b, bounds, centres, inkHalfHeight = b.baseHalfHeight * 0.62f)
+            c.snapToRest(2)
+            val x = b.centreOf(2)
+            c.pointerDown(x, b.centreY, 0.0, eligible = true)
+            c.beginDrag(x, b.centreY)
+            step(c, b, 0f, 0.5f)
+            step(c, b, 0.5f, 0.6f) { t ->
+                if (moving) c.pointerMove(x - (t - 0.5f) * 10f * 1.6f * b.slotWidth, b.centreY, t.toDouble())
+            }
+            assertFalse(c.flickLanding, "still held")
+            c.pointerUp(if (moving) 0 else 2)
+            return c
+        }
+        assertTrue(release(moving = true).flickLanding, "a flick")
+        assertFalse(release(moving = false).flickLanding, "a still release")
     }
 
     // ------------------------------------------------------------------ the clock
