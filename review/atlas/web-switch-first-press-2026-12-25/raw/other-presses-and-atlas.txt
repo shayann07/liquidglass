@@ -1,0 +1,393 @@
+== before atlas 1
+tap 1066 42 took 1518 new links 10/758
+tap 605 745 took 1548 new links 10/537 10/777 17/1946 9/735 16/1648 26/1994 13/1690 10/973 7/1108 12/980 15/951 8/951 26/1588 20/951 16/1588 12/543
+tap 700 745 took 1432 new links 13/1708 32/1708 7/1125 13/959 50/1254 49/2474
+tap 794 745 took 1514 new links 10/593
+tap 640 335 took 1471 new links
+tap 160 725 took 1433 new links 11/857
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 32162 ready links 58
+6 at 972 ms 36 chars 635/3251
+9 at 1132 ms 8357 chars 44840/531
+12 at 9612 ms 7333 chars 45411/531
+13 at 16959 ms 39 chars 119/3249
+16 at 17105 ms 11846 chars 54083/531
+19 at 29034 ms 2590 chars 28873/531
+20 at 31635 ms 80 chars 9339/871
+23 at 31745 ms 63 chars 1631/3583
+51 at 39550 ms 32 chars 1708/531
+54 at 40377 ms 50 chars 1254/531
+55 at 40430 ms 49 chars 2474/531
+first | 44840 |  draws 680 82x52 135x48 91x48 200x52 226x48 275x98
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 454 180x62 300x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 180x155
+first | 28873 | uBodyKind,uEndpointAlpha draws 227 180x155 300x183
+first | 9339 | uBodyKind draws 227 180x155 300x183
+first | 45411 | uWideStrip draws 227 62x62
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 226 300x183
+first | 44840 | uHeldLens draws 225 200x200
+== before material3 1
+tap 640 106 took 10565 new links 8/916 27/951 30/1588 7/446 5/777 26/1708 8751/45471 10/543
+tap 449 160 took 1715 new links 7/817 11/617
+tap 605 760 took 1670 new links 7/971 16/1708 90/9518 12/1153 10/1757 27/3251 9/1776 11/1977 10/1736 12/973 27/3251 10/1402 7/1047 24/2283 9/1819 20/1948
+tap 590 686 took 1517 new links
+tap 768 651 took 1590 new links 11/1950 16/1354 9/1442
+tap 1242 32 took 1569 new links
+tap 640 400 took 1363 new links
+tap 849 760 took 1606 new links 18/1708 14/1708 11/1979 7/869 28/3251 7/1176 8/1339 10/1603 9/1037 29/3251 6/847 7/887
+tap 832 651 took 1568 new links
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 35718 ready links 92
+1 at 856 ms 34 chars 119/3153
+26 at 1465 ms 7806 chars 45411/531
+39 at 9586 ms 52 chars 1295/3251
+42 at 9666 ms 31 chars 1708/531
+43 at 9774 ms 7038 chars 44180/531
+48 at 16977 ms 14687 chars 54083/531
+49 at 31714 ms 3653 chars 28873/531
+50 at 35377 ms 187 chars 9339/871
+57 at 40106 ms 8751 chars 45471/531
+63 at 52310 ms 90 chars 9518/871
+first | 45411 | uWideStrip draws 64 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 14 410x62 62x62
+first | 44180 | uFuse,uFuseShape,uWideStrip draws 10 410x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 488x205
+first | 28873 | uBodyKind,uEndpointAlpha draws 9 488x205 410x213
+first | 9339 | uBodyKind draws 9 488x205 410x213
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 8 410x213 488x205
+== after atlas 1
+tap 1066 42 took 1532 new links 10/758
+tap 605 745 took 1578 new links 7/537 30/1708 10/777 33/1946 11/735 11/1648 31/1994 29/1690 11/973 11/1108 11/980 28/951 24/951 26/1588 46/1254 36/2474 7/543
+tap 700 745 took 1483 new links 31/1708 18/1125 8/959 24/951 20/1588
+tap 794 745 took 1426 new links 11/593
+tap 640 335 took 1410 new links
+tap 160 725 took 1428 new links 6/857
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 32902 ready links 59
+9 at 997 ms 6534 chars 44840/531
+12 at 7664 ms 7027 chars 45411/531
+13 at 14702 ms 38 chars 119/3249
+16 at 14902 ms 13302 chars 54083/531
+19 at 28253 ms 3138 chars 28873/531
+20 at 31407 ms 85 chars 9339/871
+23 at 31529 ms 65 chars 1631/3583
+33 at 32021 ms 775 chars 28960/701
+38 at 38629 ms 33 chars 1946/543
+41 at 38732 ms 31 chars 1994/543
+49 at 39598 ms 46 chars 1254/531
+50 at 39647 ms 36 chars 2474/531
+52 at 40301 ms 31 chars 1708/531
+first | 44840 |  draws 686 82x52 135x48 91x48 200x52 226x48 275x98
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 458 180x62 300x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 180x155
+first | 28873 | uBodyKind,uEndpointAlpha draws 229 180x155 300x183
+first | 9339 | uBodyKind draws 229 180x155 300x183
+first | 45411 | uWideStrip draws 229 62x62
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 228 300x183
+first | 28960 |  draws 227 200x200
+== after material3 1
+tap 640 106 took 8825 new links 26/951 28/1588 10/446 8/916 26/1708 11/777 7195/45471 6/543
+tap 449 160 took 1639 new links 10/817 10/617
+tap 605 760 took 1618 new links 10/971 11/1153 10/1757 40/3251 12/1776 12/1977 18/1736 11/973 29/3251 10/1402 7/1047 10/2283 10/1948
+tap 590 686 took 1479 new links
+tap 768 651 took 1575 new links 21/1950 11/1354 19/1442
+tap 1242 32 took 1504 new links
+tap 640 400 took 1364 new links
+tap 849 760 took 1565 new links 13/1708 13/1708 9/1979 8/1037 25/3251 6/869 24/3251 8/1176 8/1339 11/1603 9/847 6/887
+tap 832 651 took 1566 new links
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 30181 ready links 89
+1 at 713 ms 59 chars 119/3153
+11 at 928 ms 55 chars 635/3251
+26 at 1405 ms 6219 chars 45411/531
+43 at 8110 ms 6901 chars 44180/531
+44 at 15015 ms 46 chars 1254/531
+46 at 15088 ms 59 chars 1255/3251
+48 at 15249 ms 11952 chars 54083/531
+49 at 27223 ms 2605 chars 28873/531
+50 at 29843 ms 160 chars 9339/871
+57 at 34310 ms 7195 chars 45471/531
+64 at 45886 ms 40 chars 1275/3251
+first | 45411 | uWideStrip draws 64 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 14 410x62 62x62
+first | 44180 | uFuse,uFuseShape,uWideStrip draws 10 410x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 488x205
+first | 28873 | uBodyKind,uEndpointAlpha draws 9 488x205 410x213
+first | 9339 | uBodyKind draws 9 488x205 410x213
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 8 410x213 488x205
+== before atlas 2
+tap 1066 42 took 1499 new links 6/758
+tap 605 745 took 1554 new links 7/537 6/777 18/1946 6/735 16/1648 18/1994 16/1690 11/973 6/1108 12/980 33/1708 30/951 14/951 17/1588 14/951 14/1588 10/543
+tap 700 745 took 1434 new links 18/1708 10/1125 7/959 25/1254 29/2474
+tap 794 745 took 1430 new links 6/593
+tap 640 335 took 1419 new links
+tap 160 725 took 1434 new links 7/857
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 29391 ready links 58
+2 at 816 ms 31 chars 1588/531
+6 at 901 ms 54 chars 635/3251
+9 at 1072 ms 7226 chars 44840/531
+10 at 8311 ms 34 chars 1385/3583
+12 at 8416 ms 5704 chars 45411/531
+13 at 14129 ms 36 chars 119/3249
+15 at 14182 ms 30 chars 1708/531
+16 at 14271 ms 11906 chars 54083/531
+19 at 26224 ms 2687 chars 28873/531
+20 at 28919 ms 77 chars 9339/871
+23 at 29028 ms 62 chars 1631/3583
+44 at 35784 ms 33 chars 1708/531
+45 at 35818 ms 30 chars 951/531
+first | 44840 |  draws 680 82x52 135x48 91x48 200x52 226x48 275x98
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 454 180x62 300x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 180x155
+first | 28873 | uBodyKind,uEndpointAlpha draws 227 180x155 300x183
+first | 9339 | uBodyKind draws 227 180x155 300x183
+first | 45411 | uWideStrip draws 227 62x62
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 226 300x183
+first | 44840 | uHeldLens draws 225 200x200
+== before material3 2
+tap 640 106 took 8730 new links 14/951 14/1588 7/446 7/916 5/777 15/1708 6996/45471 5/543
+tap 449 160 took 1520 new links 6/817 11/617
+tap 605 760 took 1559 new links 6/971 9/1153 8/1757 24/3251 7/1776 12/1977 17/1736 11/973 36/3251 8/1402 14/1047 24/2283 12/1819 9/1948
+tap 590 686 took 1505 new links
+tap 768 651 took 1726 new links 9/1950 10/1354 20/1442
+tap 1242 32 took 1533 new links
+tap 640 400 took 1374 new links
+tap 849 760 took 1577 new links 16/1708 16/1708 11/1979 9/869 26/3251 6/1176 6/1339 11/1603 12/847 16/1037 28/3251 12/887
+tap 832 651 took 1507 new links
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 28317 ready links 90
+1 at 709 ms 39 chars 119/3153
+26 at 1350 ms 5871 chars 45411/531
+33 at 7321 ms 60 chars 1387/3583
+42 at 7664 ms 35 chars 1708/531
+43 at 7762 ms 6084 chars 44180/531
+44 at 13850 ms 47 chars 1254/531
+46 at 13914 ms 36 chars 1255/3251
+48 at 14024 ms 11917 chars 54083/531
+49 at 25964 ms 2113 chars 28873/531
+50 at 28086 ms 80 chars 9339/871
+57 at 32727 ms 6996 chars 45471/531
+69 at 43746 ms 36 chars 1166/3251
+first | 45411 | uWideStrip draws 64 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 14 410x62 62x62
+first | 44180 | uFuse,uFuseShape,uWideStrip draws 10 410x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 488x205
+first | 28873 | uBodyKind,uEndpointAlpha draws 9 488x205 410x213
+first | 9339 | uBodyKind draws 9 488x205 410x213
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 8 410x213 488x205
+== after atlas 2
+tap 1066 42 took 1646 new links 7/758
+tap 605 745 took 1641 new links 7/537 7/777 19/1946 7/735 16/1648 18/1994 16/1690 7/973 7/1108 16/951 15/951 15/1588 13/951 14/1588 27/1254 7/543
+tap 700 745 took 1560 new links 29/2474 18/1708 9/980 18/1708 11/1125 8/959
+tap 794 745 took 1464 new links 7/593
+tap 640 335 took 1537 new links
+tap 160 725 took 1431 new links 7/857
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 32301 ready links 59
+9 at 1204 ms 6865 chars 44840/531
+10 at 8082 ms 31 chars 1385/3583
+12 at 8212 ms 7746 chars 45411/531
+13 at 15969 ms 40 chars 119/3249
+16 at 16155 ms 12099 chars 54083/531
+19 at 28298 ms 2874 chars 28873/531
+20 at 31180 ms 119 chars 9339/871
+23 at 31328 ms 35 chars 1631/3583
+33 at 31758 ms 438 chars 28960/701
+first | 44840 |  draws 686 82x52 135x48 91x48 200x52 226x48 275x98
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 458 180x62 300x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 180x155
+first | 28873 | uBodyKind,uEndpointAlpha draws 229 180x155 300x183
+first | 9339 | uBodyKind draws 229 180x155 300x183
+first | 45411 | uWideStrip draws 229 62x62
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 228 300x183
+first | 28960 |  draws 227 200x200
+== after material3 2
+tap 640 106 took 7948 new links 14/951 15/1588 6/446 10/916 14/1708 6386/45471 6/777 6/543
+tap 449 160 took 1567 new links 7/817 11/617
+tap 605 760 took 1583 new links 10/971 16/1153 16/1757 25/3251 17/1776 20/1977 17/1736 10/973 56/3251 9/1402 10/1047 11/2283 9/1819 19/1948
+tap 590 686 took 1439 new links
+tap 768 651 took 1545 new links 10/1950 9/1354 21/1442
+tap 1242 32 took 1639 new links
+tap 640 400 took 1364 new links
+tap 849 760 took 1692 new links 32/1708 26/1708 21/1979 11/1037 25/3251 10/869 56/3251 12/1176 13/1339 19/1603 9/847 5/887
+tap 832 651 took 1513 new links
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 32549 ready links 90
+11 at 980 ms 40 chars 635/3251
+26 at 1433 ms 7391 chars 45411/531
+39 at 9213 ms 35 chars 1295/3251
+42 at 9272 ms 33 chars 1708/531
+43 at 9353 ms 6524 chars 44180/531
+48 at 16023 ms 13674 chars 54083/531
+49 at 29722 ms 2563 chars 28873/531
+50 at 32298 ms 82 chars 9339/871
+56 at 36463 ms 6386 chars 45471/531
+69 at 47344 ms 56 chars 1166/3251
+78 at 55152 ms 32 chars 1708/531
+84 at 56243 ms 56 chars 1277/3251
+first | 45411 | uWideStrip draws 64 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 14 410x62 62x62
+first | 44180 | uFuse,uFuseShape,uWideStrip draws 10 410x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 488x205
+first | 28873 | uBodyKind,uEndpointAlpha draws 9 488x205 410x213
+first | 9339 | uBodyKind draws 9 488x205 410x213
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 8 410x213 488x205
+== before atlas 3
+tap 1066 42 took 1564 new links 10/758
+tap 605 745 took 1560 new links 10/537 16/1708 9/777 34/1946 11/735 29/1648 17/1994 15/1690 4/973 11/1108 14/980 13/951 25/951 20/1588 13/951 11/1588 7/543
+tap 700 745 took 1450 new links 28/1254 35/2474 31/1708 11/1125 13/959
+tap 794 745 took 1449 new links 9/593
+tap 640 335 took 1440 new links
+tap 160 725 took 1400 new links 11/857
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 30912 ready links 58
+6 at 877 ms 58 chars 635/3251
+9 at 1053 ms 7658 chars 44840/531
+12 at 8826 ms 6494 chars 45411/531
+16 at 15496 ms 11380 chars 54083/531
+19 at 26945 ms 3266 chars 28873/531
+20 at 30224 ms 176 chars 9339/871
+37 at 36619 ms 34 chars 1946/543
+52 at 38138 ms 35 chars 2474/531
+53 at 38243 ms 31 chars 1708/531
+first | 44840 |  draws 662 82x52 135x48 91x48 200x52 226x48 275x98
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 442 180x62 300x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 180x155
+first | 28873 | uBodyKind,uEndpointAlpha draws 221 180x155 300x183
+first | 9339 | uBodyKind draws 221 180x155 300x183
+first | 45411 | uWideStrip draws 221 62x62
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 220 300x183
+first | 44840 | uHeldLens draws 219 200x200
+== after atlas 3
+tap 1066 42 took 1521 new links 10/758
+tap 605 745 took 1516 new links 25/1254 28/2474 6/537 17/1708 6/777 17/1946 6/735 28/1648 23/1994 16/1690 11/973 12/1108 14/980 12/951 11/951 13/1588 11/951 25/1588 10/543
+tap 700 745 took 1457 new links 16/1708 18/1125 13/959
+tap 794 745 took 1448 new links 5/593
+tap 640 335 took 1395 new links
+tap 160 725 took 1426 new links 11/857
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 31134 ready links 59
+2 at 845 ms 32 chars 1588/531
+6 at 919 ms 57 chars 635/3251
+9 at 1088 ms 6187 chars 44840/531
+10 at 7286 ms 31 chars 1385/3583
+12 at 7403 ms 5868 chars 45411/531
+16 at 13380 ms 13449 chars 54083/531
+19 at 26903 ms 3047 chars 28873/531
+20 at 29959 ms 93 chars 9339/871
+23 at 30083 ms 31 chars 1631/3583
+33 at 30401 ms 616 chars 28960/701
+first | 44840 |  draws 683 82x52 135x48 91x48 200x52 226x48 275x98
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 456 180x62 300x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 180x155
+first | 28873 | uBodyKind,uEndpointAlpha draws 228 180x155 300x183
+first | 9339 | uBodyKind draws 228 180x155 300x183
+first | 45411 | uWideStrip draws 228 62x62
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 227 300x183
+first | 28960 |  draws 226 200x200
+== before atlas 4
+tap 1066 42 took 1483 new links 5/758
+tap 605 745 took 1528 new links 8/537 17/1708 33/1708 10/777 15/1946 5/735 22/1648 15/1994 29/1690 11/973 11/1108 6/980 15/951 9/951 12/1588 24/951 25/1588 7/543
+tap 700 745 took 1502 new links 6/1125 11/959 17/2474
+tap 794 745 took 1442 new links 5/593
+tap 640 335 took 1421 new links
+tap 160 725 took 1397 new links 5/857
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 29805 ready links 57
+9 at 1033 ms 7823 chars 44840/531
+12 at 8992 ms 6218 chars 45411/531
+13 at 15218 ms 37 chars 119/3249
+15 at 15268 ms 31 chars 1708/531
+16 at 15407 ms 11062 chars 54083/531
+19 at 26542 ms 2701 chars 28873/531
+20 at 29252 ms 137 chars 9339/871
+36 at 35492 ms 33 chars 1708/531
+first | 44840 |  draws 674 82x52 135x48 91x48 200x52 226x48 275x98
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 450 180x62 300x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 180x155
+first | 28873 | uBodyKind,uEndpointAlpha draws 225 180x155 300x183
+first | 9339 | uBodyKind draws 225 180x155 300x183
+first | 45411 | uWideStrip draws 225 62x62
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 224 300x183
+first | 44840 | uHeldLens draws 223 200x200
+== after atlas 4
+tap 1066 42 took 1504 new links 10/758
+tap 605 745 took 1500 new links 8/537 6/777 14/1946 10/735 12/1648 16/1994 10/1690 10/973 10/1108 10/980 28/951 12/951 14/1588 10/951 12/1588 45/1254 53/2474
+tap 700 745 took 1525 new links 30/1708 17/1708 17/1125 13/959 7/543
+tap 794 745 took 1451 new links 5/593
+tap 640 335 took 1447 new links
+tap 160 725 took 1460 new links 6/857
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 30954 ready links 59
+9 at 1084 ms 6748 chars 44840/531
+12 at 7967 ms 6223 chars 45411/531
+13 at 14199 ms 36 chars 119/3249
+16 at 14373 ms 11963 chars 54083/531
+19 at 26392 ms 3123 chars 28873/531
+20 at 29526 ms 93 chars 9339/871
+23 at 29650 ms 33 chars 1631/3583
+33 at 30050 ms 800 chars 28960/701
+50 at 37495 ms 45 chars 1254/531
+51 at 37544 ms 53 chars 2474/531
+first | 44840 |  draws 680 82x52 135x48 91x48 200x52 226x48 275x98
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 454 180x62 300x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 180x155
+first | 28873 | uBodyKind,uEndpointAlpha draws 227 180x155 300x183
+first | 9339 | uBodyKind draws 227 180x155 300x183
+first | 45411 | uWideStrip draws 227 62x62
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 226 300x183
+first | 28960 |  draws 225 200x200
+== before atlas 5
+tap 1066 42 took 1515 new links 6/758
+tap 605 745 took 1490 new links 6/537 6/777 17/1946 9/735 29/1648 34/1994 14/1690 6/973 6/1108 8/980 17/1708 29/951 10/951 15/1588 10/951 21/1588 5/543
+tap 700 745 took 1456 new links 47/1254 18/2474 15/1708 11/1125 13/959
+tap 794 745 took 1423 new links 4/593
+tap 640 335 took 1418 new links
+tap 160 725 took 1495 new links 6/857
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 33740 ready links 58
+9 at 1079 ms 6480 chars 44840/531
+10 at 7571 ms 49 chars 1385/3583
+12 at 7702 ms 6727 chars 45411/531
+13 at 14441 ms 78 chars 119/3249
+16 at 14622 ms 15452 chars 54083/531
+19 at 30144 ms 3026 chars 28873/531
+20 at 33187 ms 155 chars 9339/871
+39 at 39410 ms 34 chars 1994/543
+51 at 40776 ms 47 chars 1254/531
+first | 44840 |  draws 668 82x52 135x48 91x48 200x52 226x48 275x98
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 446 180x62 300x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 180x155
+first | 28873 | uBodyKind,uEndpointAlpha draws 223 180x155 300x183
+first | 9339 | uBodyKind draws 223 180x155 300x183
+first | 45411 | uWideStrip draws 223 62x62
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 222 300x183
+first | 44840 | uHeldLens draws 221 200x200
+== after atlas 5
+tap 1066 42 took 1502 new links 7/758
+tap 605 745 took 1495 new links 7/537 12/777 32/1946 10/735 29/1648 33/1994 27/1690 12/973 6/1108 6/980 10/951 24/951 11/1588 23/951 24/1588 11/543
+tap 700 745 took 1465 new links 24/1254 25/2474 33/1708 16/1708 17/1125 10/959
+tap 794 745 took 1438 new links 9/593
+tap 640 335 took 1450 new links
+tap 160 725 took 1420 new links 7/857
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 39596 ready links 59
+9 at 1098 ms 8110 chars 44840/531
+12 at 9308 ms 9698 chars 45411/531
+13 at 19018 ms 77 chars 119/3249
+16 at 19257 ms 15490 chars 54083/531
+19 at 34813 ms 3131 chars 28873/531
+20 at 37954 ms 190 chars 9339/871
+33 at 38605 ms 892 chars 28960/701
+37 at 45383 ms 32 chars 1946/543
+40 at 45492 ms 33 chars 1994/543
+53 at 46981 ms 33 chars 1708/531
+first | 44840 |  draws 686 82x52 135x48 91x48 200x52 226x48 275x98
+first | 45411 | uFuse,uFuseShape,uWideStrip draws 458 180x62 300x62
+first | 54083 | uBodyKind,uEndpointAlpha draws 1 180x155
+first | 28873 | uBodyKind,uEndpointAlpha draws 229 180x155 300x183
+first | 9339 | uBodyKind draws 229 180x155 300x183
+first | 45411 | uWideStrip draws 229 62x62
+first | 54083 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 228 300x183
+first | 28960 |  draws 227 200x200

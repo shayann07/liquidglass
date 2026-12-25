@@ -35,6 +35,17 @@ internal actual val backdropBlurInRecording: Boolean = false
 
 internal actual val glassLayerGrid: Int = 0
 
+/**
+ * Skia adds a transparent pixel on each side of a filtered layer and rounds its texture up to a power of two, or halfway
+ * to the next one above 1024. Read off the first presses of the web demo (#78): a 58 px lens with its 2 px pads made a
+ * layer of 62, filled a 64 px texture and linked the material again.
+ */
+internal actual fun glassSideFillsTexture(side: Int): Boolean {
+    val texture = side + 2
+    val power = texture.takeHighestOneBit()
+    return texture >= 16 && (texture == power || power >= 1024 && texture == power + power / 2)
+}
+
 internal actual val glassHasRestingProgram: Boolean = false
 
 internal actual val supportsGlassEndpointInputs: Boolean = true
@@ -79,7 +90,7 @@ internal val GLASS_BODILESS_SHADER_SOURCE: String by lazy { glassShaderWithConst
  * and no other surface ever has a body or an endpoint, so nothing a press, a fuse, a held lens, a custom shape or an accessibility mode moves changes the answer: a
  * second link in the middle of a gesture would freeze a web page for seconds.
  */
-internal fun glassIsBodiless(uniforms: GlassUniforms): Boolean = GLASS_BODY_CONSTANTS.all { it.isZero(uniforms) }
+internal fun glassIsBodiless(uniforms: GlassUniforms): Boolean = GLASS_BODY_CONSTANTS.all { it.isConstant(uniforms) }
 
 private val runtimeEffect: RuntimeEffect? by lazy {
     runCatching { RuntimeEffect.makeForShader(GLASS_SHADER_SOURCE) }.getOrNull()
@@ -87,6 +98,10 @@ private val runtimeEffect: RuntimeEffect? by lazy {
 
 private val bodilessRuntimeEffect: RuntimeEffect? by lazy {
     runCatching { RuntimeEffect.makeForShader(GLASS_BODILESS_SHADER_SOURCE) }.getOrNull()
+}
+
+private val lensRuntimeEffect: RuntimeEffect? by lazy {
+    runCatching { RuntimeEffect.makeForShader(GLASS_LENS_SHADER_SOURCE) }.getOrNull()
 }
 
 private val wideRuntimeEffect: RuntimeEffect by lazy {
@@ -110,25 +125,31 @@ private class GlassProgramUniforms(private val builder: RuntimeShaderBuilder, pr
 }
 
 /**
- * [program] is Android's choice and is not used here. The web links each distinct program for seconds (#78), and
- * resting glass shares its program with bars that fuse and lenses that are held, so the resting program would be one
- * more link, not a cheaper one. What splits the panels without adding a link is whether they have a body.
+ * [GlassProgram.Resting] is Android's choice and is not used here. The web links each distinct program for seconds (#78),
+ * and resting glass shares its program with bars that fuse, so the resting program would be one more link, not a cheaper
+ * one. What splits the panels without adding a link is whether they have a body. A clear lens is worth a further link: its
+ * program is small, and without one a switch's lens linked a whole material under the finger that first held it.
  */
 internal actual fun createGlassRenderEffect(
     uniforms: GlassUniforms,
     program: GlassProgram,
 ): androidx.compose.ui.graphics.RenderEffect? =
-    glassMaterialFilter(uniforms, bodiless = glassIsBodiless(uniforms))?.asComposeRenderEffect()
+    glassMaterialFilter(uniforms, bodiless = glassIsBodiless(uniforms), lens = program == GlassProgram.Lens)?.asComposeRenderEffect()
 
-/** The material's filter with the program named by [bodiless]; the test draws one panel with both. Caller owns the filter. */
-internal fun glassMaterialFilter(uniforms: GlassUniforms, bodiless: Boolean): ImageFilter? {
+/** The material's filter with the program named by [bodiless] or [lens]; the tests draw one panel with both. Caller owns the filter. */
+internal fun glassMaterialFilter(uniforms: GlassUniforms, bodiless: Boolean, lens: Boolean = false): ImageFilter? {
     val useWideInput = uniforms.wideStrip >= 1f && uniforms.wideScale > 0f
     val effect = when {
+        lens -> lensRuntimeEffect
         useWideInput -> if (bodiless) wideBodilessRuntimeEffect else wideRuntimeEffect
         else -> if (bodiless) bodilessRuntimeEffect else runtimeEffect
     } ?: return null
     if (uniforms.width <= 0f || uniforms.height <= 0f) return null
-    val builder = glassShaderBuilder(effect, uniforms, useWideInput, if (bodiless) GLASS_BODY_CONSTANT_NAMES else emptySet())
+    val builder = glassShaderBuilder(effect, uniforms, useWideInput, when {
+        lens -> GLASS_LENS_CONSTANT_NAMES
+        bodiless -> GLASS_BODY_CONSTANT_NAMES
+        else -> emptySet()
+    })
 
     // See the Android actual: only backdropBlur pre-blurs; the interior blur lives in the
     // shader so the rim keeps its detail. Skia's blur takes a sigma directly, so a named sigma
@@ -139,7 +160,7 @@ internal fun glassMaterialFilter(uniforms: GlassUniforms, bodiless: Boolean): Im
     } else {
         null
     }
-    if (useWideInput) return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared)
+    if (useWideInput) return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared, blurred = prepared != null)
     return ImageFilter.makeRuntimeShader(runtimeShaderBuilder = builder, shaderName = "content", input = prepared)
 }
 
