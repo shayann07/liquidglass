@@ -324,7 +324,8 @@ class GlassIncreaseContrastTest {
     @Composable private fun Label(text: String, ink: Color, size: Int = 15) =
         BasicText(text, style = TextStyle(color = ink, fontSize = size.sp, fontWeight = FontWeight.Medium))
 
-    @Composable private fun Sheet(page: Page, dark: Boolean, contrast: Float) {
+    /** [bar] is left out at twice the size, where the test window has no height for it; the held pictures show it. */
+    @Composable private fun Sheet(page: Page, dark: Boolean, contrast: Float, bar: Boolean = true) {
         val ink = inkOf(dark)
         LiquidGlassTheme(dark = dark, increaseContrast = contrast) {
             Box(Modifier.size(340.dp, 470.dp)) {
@@ -348,7 +349,7 @@ class GlassIncreaseContrastTest {
                             Box(Modifier.size(40.dp, 28.dp).glassEffect(Glass.Lens(1.2f)))
                         }
                     }
-                    GlassTabBar(4, 1, {}, Modifier.fillMaxWidth()) { i, _ ->
+                    if (bar) GlassTabBar(4, 1, {}, Modifier.fillMaxWidth()) { i, _ ->
                         Box(Modifier.fillMaxSize(), Alignment.Center) { Label(listOf("Home", "Search", "Saved", "You")[i], ink, 12) }
                     }
                 }
@@ -375,7 +376,7 @@ class GlassIncreaseContrastTest {
             val theme = if (dark) "dark" else "light"
             for (page in listOf(Page.Stripes, Page.Photo)) {
                 println("INCREASE_CONTRAST_OFF $theme ${page.name}: ${crc(capture { Sheet(page, dark, 0f) })}")
-                save("sheet-$theme-${page.name.lowercase()}", capture(density = 2f) { Sheet(page, dark, 1f) })
+                save("sheet-$theme-${page.name.lowercase()}", capture(density = 2f) { Sheet(page, dark, 1f, bar = false) })
             }
             for (contrast in listOf(0f, 1f)) {
                 val held = capture(hold = Offset(57f, 75f)) { Bar(Page.Photo, dark, contrast, null, item = barItem(dark)) }
