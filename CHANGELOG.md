@@ -22,6 +22,13 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - The default look changed in many places. The table lists every entry that says so.
 - No public Compose API was removed since 1.0.0.
 
+### Glass arrives with its page (26 December)
+
+- Fixed: glass new to a screen, such as a card after a tab change, was missing from its first frame. It is now drawn on it, and so are a
+  new tab bar and a new `GlassEffectContainer`.
+- Fixed: after a theme change, glass in a lazy list or a `BoxWithConstraints` kept its old look for one frame over the new page.
+- No public API change ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/same-frame-glass-2026-12-26/README.md)).
+
 ### Pressed glass stays on top (25 December)
 
 - Fixed: a button pulled over a neighbour composed after it went under that neighbour and was cut off flat. Pressed glass is now drawn

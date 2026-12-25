@@ -22,9 +22,18 @@ where it was laid out. Both seen fixed on a Pixel 7, light appearance.
 
 A step of the adaptive resolution used to take all glass off the screen for a frame and move the page under the bars for about two more.
 The glass now stays and only its settings change. On a Pixel 7: 0 such frames in three runs of ten seconds, was 3 in each run. The same
-path serves dark mode, also seen on the phone (for one frame the glass keeps its old appearance over the new page), and Reduce
+path serves dark mode, also seen on the phone (there the glass kept its old appearance for one frame; see the next section), and Reduce
 Transparency, covered by a desktop test only.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/theme-step-keeps-glass-2026-12-25/README.md).
+
+## Glass on the frame its page appears (26 December)
+
+Glass is drawn in a layer above the page. That layer was composed before the page was laid out, so glass composed during layout (a lazy
+list, a `BoxWithConstraints`), and any glass new to the screen, reached it one frame late. It is now composed while it is placed, after the
+page. Desktop tests render frame by frame: new glass, a new bar, a new container and a theme change are complete on their first frame.
+On a Pixel 7, eight tab changes read frame by frame: glass was missing for one frame in all eight before, and in none after. A theme change
+was not checked on the phone.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/same-frame-glass-2026-12-26/README.md).
 
 ## React Native on a phone (25 December, #66)
 

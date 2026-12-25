@@ -1,3 +1,9 @@
+## 26 December 2026 - glass on the frame its page appears (Claude, p4/lateglass)
+
+- Late glass: the overlay registered entries in effects and composed them on the next frame. `GlassOverlay` is now a `SubcomposeLayout`
+  that composes its layers in its placement block, one slot each, recomposed only when the entry's version changes.
+- Pixel 7, planets app, eight tab changes frame by frame: glass missing for one frame in 8 of 8 before, in none after.
+
 ## 26 December 2026 - pressed and pulled glass (Claude, p4/feel)
 
 - A pressed button was drawn under its later neighbours: the overlay draws in composition order. `GlassRegion.liftedOrder()` now moves it,
