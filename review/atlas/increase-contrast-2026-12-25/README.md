@@ -39,7 +39,7 @@ dark one; on tints, the content colour named. The aim is 4.5:1.
 | Tab bar | | | 1.21 | 18.43 |
 | Its selected tab | | | 1.29 | 17.46 |
 
-Over the white page, the black page and the stripes together, the solid of `Glass.Clear` spans 13 of 255 levels, was 215. The border keeps at least
+Over the white page, the black page and the stripes together, the solid of `Glass.Clear` spans 12 of 255 levels, was 214. The border keeps at least
 8.3:1 to the solid.
 
 ## Method
