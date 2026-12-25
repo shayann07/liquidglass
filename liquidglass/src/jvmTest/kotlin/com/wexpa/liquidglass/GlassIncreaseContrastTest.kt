@@ -316,7 +316,7 @@ class GlassIncreaseContrastTest {
     @Composable private fun Sheet(page: Page, dark: Boolean, contrast: Float) {
         val ink = inkOf(dark)
         LiquidGlassTheme(dark = dark, increaseContrast = contrast) {
-            Box(Modifier.size(340.dp, 430.dp)) {
+            Box(Modifier.size(340.dp, 470.dp)) {
                 PageContent(page)
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.fillMaxWidth().glassEffect(shape = RoundedCornerShape(24.dp)).padding(16.dp)) {
