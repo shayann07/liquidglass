@@ -22,6 +22,15 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - The default look changed in many places. The table lists every entry that says so.
 - No public Compose API was removed since 1.0.0.
 
+### The tab bar's tap, again against iOS (25 December, #247)
+
+- A tapped `Calm()` bubble draws the icon it reaches out to its rim, with blue and green fringes, as iOS's does; an earlier change had
+  dropped it. Over 21 taps of one recording the icon's top is 3 px from iOS's (was 16-17) and lets go within one frame of it. The label's
+  own stretch into the bottom rim stays weaker, because iOS's bubble hangs lower there and ours is kept centred. The web, React
+  Native and .NET selectors carry it too.
+- The dark bar glows round a tapping finger: 52-54 of 255 near it against 42-44 at the far end (iOS 54 and 42-43). Compose only.
+- The held dark lens's rim turns from yellow at the outline to red three pixels in, as iOS's does; it was one yellow.
+
 ### Default look changes since 1.0.0
 
 One row per "Default look changed" line below, newest first, as listed there. Ten further entries say "none".

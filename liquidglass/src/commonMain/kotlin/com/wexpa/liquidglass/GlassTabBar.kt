@@ -521,6 +521,8 @@ private class GlassTabBarLook(
     val v2LiftState: State<Float>,
     val itemShare: (() -> Float)?,
     val touchAmount: Float,
+    /** The glow round a tapping finger (#236), as a touch amount. */
+    val tapGlow: Float,
     val barRimPulse: Animatable<Float, AnimationVector1D>,
     val selectorWidth: Dp,
     val selectorHeight: Dp,
@@ -836,6 +838,14 @@ private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBar
         animationSpec = if (gestureDown) tween(50) else tween(260),
         label = "glass_tab_bar_touch",
     )
+    // The dark bar glows round a tapping finger (#236): iOS's reads 54 near it against 43-44 at the far end (docs/1, six
+    // taps, 0-67 ms after the ink leaves) and is even again 0.1 s later. A hold's lens covers the place, so it has none.
+    val tapping = gestureDown && !held && motionEnabled && style.touchLift && style.bar.specular > 0f
+    val tapGlow by animateFloatAsState(
+        targetValue = if (tapping) GlassBarTapGlow else 0f,
+        animationSpec = if (tapping) tween(50) else tween(durationMillis = 100, delayMillis = if (held) 0 else 50),
+        label = "glass_tab_bar_tap_glow",
+    )
     // #111: tap press-lighting dynamics on the bar's own rim — triggered ONLY on tap commit (pointer up
     // to another tab without holding), peaking briefly (+15%) and dipping below rest (-13) at ~200-300 ms
     // before settling back to 0, leaving holds bit-for-bit untouched.
@@ -887,7 +897,7 @@ private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBar
         animationSpec = style.gelSpring,
         label = "glass_tab_bar_gel",
     )
-    return GlassTabBarLook(held, lift, inkLiftState, v2LiftState, itemShare, touchAmount, barRimPulse, selectorWidth, selectorHeight,
+    return GlassTabBarLook(held, lift, inkLiftState, v2LiftState, itemShare, touchAmount, tapGlow, barRimPulse, selectorWidth, selectorHeight,
         selectorWidthPx, selectorHeightPx, selectorRisePx, selectorX, barHeightPx, gel, selectorBox)
 }
 
@@ -1602,6 +1612,9 @@ private fun BoxScope.GlassTabBarPlate(frame: GlassTabBarFrame, look: GlassTabBar
                     endpointComposite = false,
                     materialDrawing = barDrawing,
                     topShade = glassBarTopShade(style),
+                    touchGlow = look.tapGlow,
+                    // Not the press's own point: a quick tap ends before the bar's delayed press begins.
+                    touchGlowAt = frame.gesture.barDownState.value,
                     pressTranslateShare = if (spec?.response == GlassResponse.Calm) GlassCalmBarPressTranslate else 0f,
                     pressTranslateTrailingShare = if (spec?.response == GlassResponse.Calm && trailingAccessory != null) {
                         GlassCalmBarPressTranslateAccessory
@@ -3522,6 +3535,10 @@ internal const val GlassSelectorRimFringeMoving = 0.14f
  * away and drew the dots into bars, .85 left the runs nearly clean. 26 October 0.2 (was 0.75), with the
  * narrow stretch above: the runs fold as iOS's do without losing the label. */
 internal const val GlassSelectorTransitFoldCorners = 0.2f
+
+/** The touch amount of the glow round a finger tapping a dark Calm bar (#236): the shader adds 0.06 of full scale per unit,
+ * so .7 is the 10-11 levels iOS's bar gains there over its far end. */
+internal const val GlassBarTapGlow = 0.7f
 
 /** How much of the held lens's ink zoom a clear tap bubble gives up. iOS's icon grows to 81/69 of its resting width in
  * transit on docs/1 (nine taps) and 79/69 on video1; this share lands between the two. */
