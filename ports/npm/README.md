@@ -190,8 +190,8 @@ reason.
 - `prefers-reduced-motion: reduce` stops the press scale and pull; the glow still appears (it is
   feedback, not motion) without a fade.
 - `prefers-reduced-transparency: reduce` raises the tint by 0.35 (Kotlin's `uFrost` term), and
-  `prefers-contrast: more` mixes the glass 0.88 toward a near-solid (Kotlin's Increase Contrast), in
-  both engines.
+  `prefers-contrast: more` turns the glass near-solid, white in the light scheme and black in the dark one
+  (0.95; strongly tinted glass keeps its tint), as Kotlin's Increase Contrast does, in both engines.
 - Check your own contrast: glass over arbitrary content can fail WCAG ratios. Clear glass in
   particular needs a calm or dimmed background, as Apple's guidance and the Kotlin docs say.
 
@@ -243,7 +243,7 @@ sources and fails if an inherited value drifts. The table is `PROVENANCE` in `ma
 | Filter pad | 32 px | authored | | |
 | Frosted path | the same two kernels, no refraction | authored | | |
 | Fallback saturation | `saturate(1)` | authored | | the measured model has no saturation term |
-| Increase Contrast solid | 0.97 (light) or 0.02 (dark) | authored | | Kotlin picks by backdrop luma, which CSS cannot read |
+| Increase Contrast solid | 0.97 (light) or 0.02 (dark) at 0.95, or a strong tint of its own | inherited | authored | `GlassContrast.kt` |
 | No `backdrop-filter` | tint alpha at least 0.9 | authored | | |
 
 The canvas engine sets none of these: it calls the production painter with `dark`, `density` and the

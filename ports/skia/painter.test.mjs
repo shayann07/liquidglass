@@ -5,7 +5,7 @@ import CanvasKitInit from 'canvaskit-wasm';
 import {createGlassPainter} from 'liquidglass-skia-preview';
 import {createCalmInteraction} from '../web/interaction.mjs';
 import {createBackdropSampler} from './backdrop.mjs';
-import {inAppMaterialUniforms, chromaOf} from './material.mjs';
+import {inAppMaterialUniforms, chromaOf, contrastSolid} from './material.mjs';
 import {compileGlassEffects} from './renderer.mjs';
 
 const kit = await CanvasKitInit();
@@ -44,6 +44,20 @@ test('in-app surface parameters agree with the actual Kotlin factory across both
         expected.forEach((x,i)=>assert(Math.abs(x-got[i])<=1e-6,`${key}[${i}] dark${dark} tint${tintAmount}: ${got[i]} vs Kotlin${x}`));
       }
     }
+  } finally {effects.dispose();}
+});
+
+test('Increase Contrast turns glass into the solid the Compose library picks', async () => {
+  const cases=JSON.parse(await readFile(new URL('fixtures/contrast-solid.json',import.meta.url),'utf8'));
+  assert(cases.length>=30);
+  // A step of the search toward black or white is 1/256 of the way, and Kotlin's runs in single precision.
+  for(const {dark,amount,tint,lift,solid} of cases)
+    contrastSolid(tint,lift,dark,amount).forEach((x,i)=>assert(Math.abs(x-solid[i])<=.005,`${tint} dark ${dark} at ${amount}, [${i}]: ${x} vs Kotlin ${solid[i]}`));
+  const effects=compileGlassEffects(kit,sources);
+  try {
+    const at=increasedContrast=>inAppMaterialUniforms(effects,{width:240,height:80,dark:true,increasedContrast}).uContrastSolid;
+    assert.deepEqual(at(0),[0,0,0,0]);
+    assert.deepEqual(at(1),[.02,.02,.02,.95]);
   } finally {effects.dispose();}
 });
 
