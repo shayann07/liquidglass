@@ -1,8 +1,10 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.modifier.ModifierLocalModifierNode
+import androidx.compose.ui.modifier.ModifierLocalConsumer
+import androidx.compose.ui.modifier.ModifierLocalReadScope
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.UnplacedAwareModifierNode
@@ -31,21 +33,18 @@ private class GlassPlacementNode(var target: GlassPlaced) : Modifier.Node(), Lay
 
 /**
  * Finds the [glassEffect] a lens lies on, for the lens to look through it, and has it record itself meanwhile. It goes to
- * the left of the lens's own [ModifierLocalGlassMorph], so that a lens never finds itself.
+ * the left of the lens's own [ModifierLocalGlassMorph], so that a lens never finds itself. Compose calls it once the lens
+ * is attached and everything above it has provided its values, again whenever that glass comes, goes or is replaced
+ * while the lens stays, and with none as the lens leaves.
  */
-internal data class GlassWithinElement(val entry: GlassOverlayEntry) : ModifierNodeElement<GlassWithinNode>() {
-    override fun create() = GlassWithinNode(entry)
-    override fun update(node: GlassWithinNode) { node.look(null); node.entry = entry; node.find() }
-}
+internal data class GlassWithin(val entry: GlassOverlayEntry) : ModifierLocalConsumer {
+    override fun onModifierLocalsUpdated(scope: ModifierLocalReadScope) {
+        val host = with(scope) { ModifierLocalGlassMorph.current }
+        // What it reads of its own state must not call it again.
+        Snapshot.withoutReadObservation { look(host) }
+    }
 
-internal class GlassWithinNode(var entry: GlassOverlayEntry) : Modifier.Node(), ModifierLocalModifierNode {
-    override fun onAttach() = find()
-    override fun onDetach() = look(null)
-
-    /** Once the changes are applied: a child attaches before its parents have provided anything. */
-    fun find() = sideEffect { if (isAttached) look(ModifierLocalGlassMorph.current) }
-
-    fun look(host: GlassMorphHandle?) {
+    private fun look(host: GlassMorphHandle?) {
         val from = entry.within
         if (from === host) return
         if (from != null) from.lenses--

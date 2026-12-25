@@ -147,6 +147,36 @@ class GlassLensInGlassTest {
 
     @Test fun comesAndGoesInTheOverlay() = comesAndGoes("overlay") { c -> GlassOverlay { c() } }
 
+    private fun differs(a: BufferedImage, b: BufferedImage): Int =
+        (0 until a.height).sumOf { y -> (0 until a.width).count { x -> a.getRGB(x, y) != b.getRGB(x, y) } }
+
+    /** The card's glass goes on and off under a lens that is there all along and does not change itself. */
+    private fun cardSwitched(where: String, wrap: @Composable (@Composable () -> Unit) -> Unit) {
+        val bare = render("$where-switched-card") { wrap { Card(glassCard, { green }, null) } }
+        val fromTheStart = render("$where-switched-lens") { wrap { Card(glassCard, { green }, lens) } }
+        runComposeUiTest(testTimeout = 4.minutes) {
+            var glass: Glass by mutableStateOf(Glass.Identity)
+            setContent { Page { wrap { Card(Modifier.glassEffect(glass, RoundedCornerShape(24.dp)), { green }, lens) } } }
+            waitForIdle()
+            val without = shot()
+            for (round in 1..2) {
+                glass = Glass.Regular
+                waitForIdle()
+                val on = shot("$where-switched-on-$round")
+                showsTheCard("$where, glass on $round", on, bare)
+                // Also drawn over the card, not under it: a covered lens would show the card, and pass the check above.
+                assertEquals(0, differs(on, fromTheStart), "$where: not the lens of a card that always had glass, round $round")
+                glass = Glass.Identity
+                waitForIdle()
+                assertEquals(0, differs(shot(), without), "$where: the lens is not as it was before the card had glass, round $round")
+            }
+        }
+    }
+
+    @Test fun theCardsGlassGoesOnAndOffOnThePage() = cardSwitched("page") { it() }
+
+    @Test fun theCardsGlassGoesOnAndOffInTheOverlay() = cardSwitched("overlay") { c -> GlassOverlay { c() } }
+
     /** Not inside glass: nothing to look through. Rendered for the byte comparison of the record's README. */
     @Test fun aLensOutsideGlass() {
         val page = render("page-lens") { Card(Modifier, { green }, lens) }

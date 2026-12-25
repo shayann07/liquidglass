@@ -130,7 +130,7 @@ internal val LocalGlassMembership = staticCompositionLocalOf<GlassMembership?> {
 
 /**
  * How a [glassEffect] is reached by what is to its right in the chain and by what it contains: by [glassEffectID], which
- * names it, and by a lens lying on it, which looks through it ([GlassWithinElement]).
+ * names it, and by a lens lying on it, which looks through it ([GlassWithin]).
  */
 @Stable
 internal class GlassMorphHandle {

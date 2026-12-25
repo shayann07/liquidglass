@@ -36,9 +36,12 @@ hundred pixels. Desktop and web keep the one program.
   showed the sharp page behind the panel.
 - Only `Glass.Lens` looks through the glass it lies on; other glass in glass still samples the page.
 - Seen on a Pixel 7 in the Material showcase, light. The cost while held is not measured.
+- A lens also finds its glass when that glass is switched on after the lens is there (desktop test).
 - The switch no longer loses its knob for one frame as it is pressed (desktop test, five settings).
 
 ![A held switch in a card, a sheet and a menu, before and after](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/nested-glass-2026-12-25/held-switch-before-after.png)
+
+*Desktop renderer (Skia software, 2 px per dp), our own synthetic scene, dark: not a device capture. Left 1814a761, right with the fix, bbb79f6f.*
 
 [Cause, checks and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/nested-glass-2026-12-25/README.md).
 
@@ -48,6 +51,8 @@ hundred pixels. Desktop and web keep the one program.
 - After search is closed the bar on the phone is drawn exactly as before it opened, with the keyboard up or away, dark and light.
 
 ![The open field before and after, dark and light](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/search-mode-2026-12-25/field-before-after.png)
+
+*Pixel 7, Android 17, release builds, `adb exec-out screencap`, keyboard cropped out, half size. Left c59b334f, right with the fix, b584f4f8. One phone.*
 
 [Cause, checks and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/search-mode-2026-12-25/README.md).
 
@@ -66,6 +71,8 @@ composition but not placement. It now follows both, for `glassEffect`, container
 [Cause, checks and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/unplaced-glass-2026-12-25/README.md).
 
 ![The end of the card list as it first opens, before and after](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/unplaced-glass-2026-12-25/first-open.png)
+
+*Pixel 7, Android 17, release builds, `adb exec-out screencap`, the bottom 900 px of the screen, half size. Left c59b334f, right with the fix, b6a1652c. One phone.*
 
 ## Light appearance: the bar's outline and its join (25 December, #239, #104, #103)
 
