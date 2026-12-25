@@ -33,6 +33,7 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
   - Default look changed: the outer contour of light glass while it is pressed, pulled or springing back, over coloured pages. At rest
     and on white it is unchanged, and so is dark glass. No public API change.
 - Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order.
+- Not checked on a phone yet.
 
 ### The tab bar's tap, again against iOS (25 December, #247)
 

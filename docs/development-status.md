@@ -8,7 +8,7 @@ research remains available; this page identifies which later changes supersede i
 ## Pressed and pulled glass (25 December)
 
 A button pulled over a neighbour is drawn over it, was cut off at its edge; and light glass no longer carries a ring of the page from
-where it was laid out. Both were seen by the owner on a Pixel 7 and are fixed there.
+where it was laid out. Both faults were seen on a Pixel 7; the fix has not been checked on a phone yet.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/pressed-glass-on-top-2026-12-25/README.md).
 
 - **Open:** a wide button pulled far down draws its letters 1.5 to 1.6 times taller at their normal width. That follows the round search
