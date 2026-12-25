@@ -26,12 +26,12 @@ jobs:
         run: python .github/scripts/check_repo_links.py
       - run: mkdocs build --strict
       # The live demo: Atlas Studio compiled to WebAssembly (Compose for Web), served at /demo/.
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: github.event_name != 'pull_request'
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         if: github.event_name != 'pull_request'
         with:
           cache-read-only: true
@@ -41,7 +41,7 @@ jobs:
           .github/scripts/gradle-retry.sh ./gradlew :web:wasmJsBrowserDistribution --stacktrace
           mkdir -p site/demo
           cp -r apps/web/build/dist/wasmJs/productionExecutable/* site/demo/
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         if: github.event_name != 'pull_request'
         with:
           path: site
