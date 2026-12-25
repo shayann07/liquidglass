@@ -116,8 +116,9 @@ the resting pill and settles. Ours kept the lens's outline at about 186 px while
 | Dark pill's height against iOS over 0.1-0.6 s, px rms | 0 | 11.2 | 12.5 |
 
 The height's error is not smaller: before, the patch had no bounce but was near iOS's average. What changed is that the outline and the
-dark are now the same shape, which moves as iOS's does. iOS varies from throw to throw (112-150 px at 0.13 s) in a way neither the speed
-nor the place of the release explains here; ours does not. The trailing edge is as in section 2 (4.7 px rms). The former fade rate, 12/s,
+dark are now the same shape, which moves as iOS's does. iOS varies from throw to throw (112-150 px at 0.13 s) and ours hardly does. Its deepest
+squashes, 97-128 px, follow five of the six throws let go within 0.36 s of the touch; a stronger squash for those and a weaker one for the
+rest gained only about 1 px rms in the motion model, so it was not built. The trailing edge is as in section 2 (4.7 px rms). The former fade rate, 12/s,
 was read on one throw with a replay finger that ran behind iOS's lens. "Before" is 7ef5fba5. A lens let go still was not changed: its fill
-runs 30-40 ms behind iOS's, and it does not dip 4-6 px as iOS's does. Throws at the left end have the same change; an avatar behind the bar
-spoils the readings there. Not checked on a phone.
+runs 30-40 ms behind iOS's, and it does not dip 4-6 px as iOS's does. At the left end, read from the pill's top edge beside the icon
+(ten throws, 0.1-0.6 s), the height's error fell from 18.2 to 14.8 px rms. Not checked on a phone.
