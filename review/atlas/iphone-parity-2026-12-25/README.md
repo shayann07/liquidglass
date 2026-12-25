@@ -110,17 +110,27 @@ the resting pill and settles. Ours kept the lens's outline at about 186 px while
 | Dark fill 0.2 s after the lift, levels under the bar | 18 | 14 | 18 |
 | Fill reaches 20 of its 22 levels at | 0.25 s | 0.35 s | 0.27 s |
 | Fill against iOS over 0.1-0.6 s, levels rms | 0 | 2.8 | 2.0 |
-| Dark pill's height at 0.10-0.14 s | 143 | 147 | 136 |
+| Dark pill's height at 0.10-0.14 s | 143 | 147 | 140 |
 | Dark pill's height at 0.28-0.36 s | 177 | 166 | 170 |
 | Dark pill's height at 0.56-0.62 s | 160 | 163 | 158 |
-| Dark pill's height against iOS over 0.1-0.6 s, px rms | 0 | 11.2 | 12.5 |
 
-The height's error is not smaller: before, the patch had no bounce but was near iOS's average. What changed is that the outline and the
-dark are now the same shape, which moves as iOS's does. iOS varies from throw to throw (112-150 px at 0.13 s) and ours hardly does. Its deepest
-squashes, 97-128 px, follow five of the six throws let go within 0.36 s of the touch; a stronger squash for those and a weaker one for the
-rest gained only about 1 px rms in the motion model, so it was not built. The trailing edge is as in section 2 (4.7 px rms). The former fade rate, 12/s,
-was read on one throw with a replay finger that ran behind iOS's lens. "Before" is 7ef5fba5. A lens let go still was not changed: its fill
-runs 30-40 ms behind iOS's, and it does not dip 4-6 px as iOS's does. At the left end, read from the pill's top edge beside the icon
-(ten throws, 0.1-0.6 s), the height's error fell from 18.2 to 14.8 px rms. A lens let go while moving onto the middle tab
-has no end to meet and still narrows too slowly: 0.18 s after the lift at 6.791 s its left edge is 30 px further out than iOS's. Not checked
-on a phone.
+How far iOS's lens is squashed depends on how long it was held. Five of six throws let go within 0.36 s of the touch leave the pill 97-128 px
+at its lowest; the others, held 0.47 s or more, leave it 141-165 px at 0.13 s. Ours is squashed by 7 for the first and 2.5 for the second.
+Height against iOS, px rms (and mean, ours less iOS's):
+
+| Throws | Time | Right end, before | Right end, after | Left end, before | Left end, after |
+| :-- | :-- | --: | --: | --: | --: |
+| Quick | 0.1-0.2 s | 24.5 (+22.9) | 9.3 (+3.1) | 46.1 (+36.8) | 25.4 (+5.9) |
+| Quick | 0.1-0.6 s | 13.1 (+3.6) | 9.6 (-0.6) | 27.4 (+14.8) | 17.5 (+1.8) |
+| Held | 0.1-0.2 s | 6.7 (-0.8) | 14.7 (-0.5) | 13.5 (+5.6) | 14.4 (-0.8) |
+| Held | 0.1-0.6 s | 9.9 (-4.6) | 12.5 (-5.5) | 8.7 (+1.6) | 10.3 (-3.4) |
+
+Quick throws are closer. Held throws are not closer in height: "before" the reading is of the lens's full-height outline, and what they gain is
+one body that is dark in time. There are three quick and six held throws at the right end, three and seven at the left. At the left end the
+height is read from the pill's top edge beside the icon, and heights above 171 px cannot be read there.
+
+The trailing edge is as in section 2 (4.7 px rms at the right end). At the left end ours passes its rest by 41-42 px where iOS's passes it by
+30-32. The former fade rate, 12/s, was read on one throw with a replay finger that ran behind iOS's lens. "Before" is 7ef5fba5. A lens let go
+still was not changed: its fill runs 30-40 ms behind iOS's, and it does not dip 4-6 px as iOS's does. A lens let go while moving onto the
+middle tab has no end to meet and still narrows too slowly: 0.18 s after the lift at 6.791 s its left edge is 30 px further out than iOS's.
+Not checked on a phone.

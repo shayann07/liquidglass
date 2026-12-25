@@ -26,9 +26,11 @@
 - Not checked: a release build on a phone with AGP 9.5.3; the web demo in Firefox and Safari.
 - CI: the library's tests run in four parts, the desktop app's in their own job; `build` is the required check that waits for them all.
 
-## 25 December: #247 iPhone rows, branch `p4/rows247b` (local commits, not pushed)
+## 25-26 December: #247 iPhone rows, branch `p4/rows247b` (local commits, not pushed)
 
-- Done in Compose: bottom edge of the dark bar, slow releases, the held lens's crown and width, the fringe of a new hold.
+- Done in Compose: bottom edge of the dark bar, slow releases, the held lens's crown and width, the fringe of a new hold, and (26 December)
+  the squash and faster darkening of a lens thrown at the bar's end. Figures and limits: `review/atlas/iphone-parity-2026-12-25`.
+- Not checked: any of it on a phone. Look at throws first, held and quick, at both ends.
 - Next: regenerate the ports' shader copies and mirror the motion there; `GlassShaderBundleTest` fails until then. Rows left are in TODO.md.
 
 ## 25 December: the last batch before v2, PR #253

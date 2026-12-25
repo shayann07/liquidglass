@@ -437,8 +437,10 @@ internal data class GlassPoseSpec(
      * pill's height and back. The two edges keep their own springs. 0 (default) is off. Measured on the dark pill after nine right-end
      * throws of docs/2: iOS's is 112-150 px tall 0.13 s after the lift, 176-187 at 0.3 s and 160 from 0.57 s on, one body
      * throughout. Our outline stood at about 186 px then, round a smaller dark patch, and sank to 162 without a bounce. Calm's
-     * 5, 14 and .35 are fitted. Rendered medians: 136 / 170 / 158 px, iOS 143 / 177 / 160; the bounce is still 7 px short. */
+     * 7 (2.5 held), 14 and .35 are fitted to the drawn pill's height. */
     val releaseSquash: Float = 0f,
+    /** [releaseSquash] for a lens held longer than a flick ([RELEASE_FLICK_SECONDS] to [RELEASE_HOLD_SECONDS] from touch to lift). */
+    val releaseSquashHeld: Float = 0f,
     val releaseSquashOmega: Float = 14f,
     val releaseSquashZeta: Float = .4f,
     /** How much longer a held lens's half-spine is than its pill's, in bar heights: with [heldSquircle]'s slightly bowed crown the
@@ -656,7 +658,7 @@ internal data class GlassPoseSpec(
             heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
             endTravelCapRatio = .40f, heldEndWallReach = .20f,
             releaseTrailingCap = 2.2f, releaseTrailingCarry = .4f, heldRimFringe = .4f,
-            releaseSquash = 5f, releaseSquashOmega = 14f, releaseSquashZeta = .35f,
+            releaseSquash = 7f, releaseSquashHeld = 2.5f, releaseSquashOmega = 14f, releaseSquashZeta = .35f,
             formFromMovement = 1f, formRiseOmega = 75f,
             pressFormation = 0f, holdThresholdSeconds = .110f, heldFormRiseOmega = 40f, heldGrowthOmega = 120f,
             tapAreaGain = .60f, tapAppearanceArea = .53f, tapAppearanceFallOmega = 33f, tapDistanceLaw = true,
@@ -2081,7 +2083,8 @@ internal class GlassPoseController(
                 val end = if (endpointDirection > 0f) bar.width else 0f
                 if (!releaseTrailImpact && endpointDirection * (releaseEdge.value - end) >= -RELEASE_IMPACT_REACH * bar.height) {
                     releaseTrailImpact = true
-                    releaseSquash.velocity -= spec.releaseSquash
+                    releaseSquash.velocity -= spec.releaseSquash + (spec.releaseSquashHeld - spec.releaseSquash) *
+                        smoothstep(RELEASE_FLICK_SECONDS, RELEASE_HOLD_SECONDS, tapPressSeconds)
                     releaseTrail.velocity *= spec.releaseTrailingCarry
                 }
                 if (spec.releaseTrailingInOmega > 0f && endpointDirection * releaseTrail.velocity > 0f) {
@@ -2994,6 +2997,11 @@ internal class GlassPoseController(
         /** How fast a receding wall give ([GlassPoseSpec.releaseWallGive]) may draw back a body
          * beyond it, in bar heights per second: a continuity bound, not a measured rate. */
         const val WALL_PULL_HEIGHTS = 20f
+        /** From touch to lift: a flick at most, a held lens at least ([GlassPoseSpec.releaseSquash]). iOS's lens is squashed to
+         * 97-128 px by five of six throws let go 0.20-0.36 s after the touch (docs/2 7.69, 8.62, 14.86, 15.77, 16.74 s; not the slower
+         * 24.06 s) and to 135-161 by all thirteen let go after 0.47 s or more. The step between the two is authored. */
+        const val RELEASE_FLICK_SECONDS = .36f
+        const val RELEASE_HOLD_SECONDS = .47f
         /** How close to the bar's end, in bar heights, the leading edge counts as meeting it. */
         const val RELEASE_IMPACT_REACH = .3f
         /** Below this centre speed, in slots per second, a release counts as still. */

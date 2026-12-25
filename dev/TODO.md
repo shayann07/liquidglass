@@ -13,7 +13,7 @@
 - [ ] Letting go while moving onto the middle tab: the lens narrows too slowly. docs/2 6.791 s: its left edge is 30 px further out than iOS's 0.18 s
       after the lift and arrives about 0.3 s late (as before 26 December). Releases from stillness agree within a few px from 0.1 s. One clean example;
       find more (JGEY2190 13.386 and 24.397 s, IMG_6756 50.356 s) before changing the width's return.
-- [ ] Letting go: the bounce is 7 px short at 0.3 s; docs/2 16.82 and 28.66 s still land 13 and 7 px rms off (one-offs).
+- [ ] Letting go: thrown at the left end, the trailing edge passes its rest by 41-42 px (iOS 30-32); the bounce is 7 px short at 0.3 s; docs/2 16.82 and 28.66 s still land 13 and 7 px rms off (one-offs).
 - [ ] Ports: regenerate the shader copies and mirror the motion (slow release, throw squash and fade, crown, hold fringe) in the web, React Native and .NET selectors.
 - [ ] iOS's resting pill blurs the page under it more than ours; iOS's light bars mirror text at the bottom edge too (IMG_7048 75 s), ours do not.
 - [ ] iOS's hold fringe also colours the lens's far cap; ours has the same amount of colour, but only along the top and bottom rims.
