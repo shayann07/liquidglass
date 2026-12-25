@@ -55,8 +55,8 @@ the page may not respond meanwhile. No shader, optics or download change. The me
 long-task, link-time, backend and GPU-process readings used here; its default mode (screenshot polling) was not run
 again after that.
 
-**The new text has not been built or seen on screen.** The inline scripts parse; the rebuild and
-`tools/web_demo_states.mjs` waited in the machine's job queue and did not get a turn.
+The new text was not seen on screen that day. It was on 25 December, the first text and the slow-download one:
+[screenshots](../web-cold-load-2026-12-25/README.md#the-loaders-texts).
 
 ## What would make it faster (not done)
 
