@@ -1,3 +1,13 @@
+## 25-26 December 2026 - the demo apps open on planets (Claude, `p4/planets`)
+
+- The album showcase is replaced by the planets app on Android, desktop and web. The two planets of a swipe are drawn whole behind the pager and
+  travel by just enough that neither overlaps nor is cut (`planetTravel`); on a wide window the text stands left, the planet right.
+- Glass lies in the order it was composed, and a pager composes its glass during layout: a sheet opened together with its page lay under
+  that page's card. The app composes sheet and search a frame later (`PlanetsApp`, `under`).
+- Contrast is measured on GPU captures with the real ink (`:desktop:planetsCapture`, set `contrast`): it asked for a veil behind the pale
+  theme's tab bar, darker accents, a deeper scrim behind the dark sheet and more accent in the pale theme's filled buttons.
+- Library faults found, not fixed here: see TODO, "Found by the planets app".
+
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 
 - The build job reached 180 min with every library test passed, so the suite is split by a hash of the class name (`-Pliquidglass.shard`).

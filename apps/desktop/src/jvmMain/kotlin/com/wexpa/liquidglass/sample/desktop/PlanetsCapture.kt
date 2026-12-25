@@ -8,16 +8,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeCanvas
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.platform.FrameRecomposer
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.ComposeScenePointer
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.wexpa.liquidglass.sample.LocalPlanetPictures
@@ -57,6 +60,7 @@ fun main(args: Array<String>) {
             "contrast" -> contrast(stage)
             "motion" -> motion(stage)
             "stills" -> stills(stage)
+            "probe" -> stage.probe()
             else -> error("Unknown set $set")
         }
         kotlin.system.exitProcess(0)
@@ -84,7 +88,7 @@ private fun stills(stage: CaptureStage) {
         stage.app(1200, 750, 1.5f, dark) {
             save("wide-$theme")
             state.tab = PlanetsTab.Moons; run(60); save("wide-$theme-moons")
-            state.tab = PlanetsTab.Planets; state.sheet = true; run(60); save("wide-$theme-sheet")
+            tap(text = "Oberon"); run(60); save("wide-$theme-sheet")
         }
     }
     stage.app(844, 390, 2f, true) { save("landscape-dark") }
@@ -101,11 +105,22 @@ private fun stills(stage: CaptureStage) {
     stage.app(1920, 1080, 1f, true, Planet.Saturn) { save("full-hd-dark-saturn") }
 }
 
+/** Every place with text of its own, for each planet in both themes: each brings another picture and accent behind the glass. */
 private fun contrast(stage: CaptureStage) {
     for (dark in listOf(true, false)) for (planet in Planet.entries) {
         val name = "${planet.name.lowercase()}-${if (dark) "dark" else "light"}"
-        stage.app(390, 844, 2f, dark, planet) { save("contrast-phone-$name") }
-        stage.app(1200, 750, 2f, dark, planet) { save("contrast-wide-$name") }
+        stage.app(390, 844, 2f, dark, planet) {
+            save("contrast-page-$name")
+            state.sheet = true; run(60); save("contrast-sheet-$name", "sheet")
+            state.sheetMoons = true; run(60); save("contrast-sheetmoons-$name", "sheet")
+            state.sheet = false; state.query = "o"; state.searching = true; run(60); save("contrast-search-$name", "search-panel")
+            state.closeSearch(); state.tab = PlanetsTab.Moons; run(60); save("contrast-moons-$name")
+            state.tab = PlanetsTab.Saved; run(60); save("contrast-saved-$name")
+        }
+        stage.app(1200, 750, 2f, dark, planet) {
+            save("contrast-wide-$name")
+            state.sheet = true; run(60); save("contrast-widesheet-$name", "sheet")
+        }
     }
 }
 
@@ -141,7 +156,7 @@ private fun motionPhone(stage: CaptureStage) = stage.app(390, 844, 1f, true) {
     run(40, "g-fling-back")
 }
 
-private class Capture(private val stage: CaptureStage, private val scene: ImageComposeScene, val state: PlanetsState) {
+internal class Capture(private val stage: CaptureStage, private val scene: ImageComposeScene, val state: PlanetsState) {
     lateinit var pager: PagerState
     private var frame = 0
 
@@ -155,24 +170,34 @@ private class Capture(private val stage: CaptureStage, private val scene: ImageC
         Thread.sleep(if (record == null) 4 else 1)
     }
 
-    fun save(name: String) {
+    /** Writes the picture and the texts in it: those inside [within] when something lies over the page. */
+    fun save(name: String, within: String? = null) {
         val bitmap = stage.draw()
         stage.write(bitmap, name)
         bitmap.close()
-        val rows = onSwing { texts() }
-        File(stage.out, "$name.csv").writeText("tag,text,left,top,right,bottom\n" + rows.joinToString("\n"))
+        val rows = onSwing { texts(within) }
+        File(stage.out, "$name.csv").writeText("tag,text,left,top,right,bottom,ink,alpha\n" + rows.joinToString("\n"))
         println("PLANETS saved $name")
     }
 
-    private fun nodes(): List<SemanticsNode> = scene.semanticsOwners.flatMap { owner ->
-        fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
-        all(owner.unmergedRootSemanticsNode)
-    }
+    private fun SemanticsNode.all(): List<SemanticsNode> = listOf(this) + children.flatMap { it.all() }
 
-    private fun texts(): List<String> = nodes().mapNotNull { node ->
+    private fun nodes(): List<SemanticsNode> = scene.semanticsOwners.flatMap { it.unmergedRootSemanticsNode.all() }
+
+    private fun texts(within: String?): List<String> = nodes().let { all ->
+        if (within == null) all else all.first { it.config.getOrNull(SemanticsProperties.TestTag) == within }.all()
+    }.mapNotNull { node ->
         val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") ?: return@mapNotNull null
         val b = node.boundsInRoot
-        "${node.config.getOrNull(SemanticsProperties.TestTag) ?: ""},\"${text.replace("\"", "'")}\",${b.left},${b.top},${b.right},${b.bottom}"
+        "${node.config.getOrNull(SemanticsProperties.TestTag) ?: ""},\"${text.replace("\"", "'")}\",${b.left},${b.top},${b.right},${b.bottom},${ink(node)}"
+    }
+
+    /** The colour a text is written in, as `RRGGBB,alpha`; empty where the text does not say. */
+    private fun ink(node: SemanticsNode): String {
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+        val color = layouts.firstOrNull()?.layoutInput?.style?.color?.takeIf { it.isSpecified } ?: return ","
+        return "%06X,%.3f".format(java.util.Locale.ROOT, color.toArgb() and 0xFFFFFF, color.alpha)
     }
 
     fun tap(tag: String? = null, text: String? = null) {
@@ -198,7 +223,7 @@ private fun <T> onSwing(block: () -> T): T {
 }
 
 /** An off-screen GPU surface that never takes focus, as the phone replay's. */
-private class CaptureStage(val out: File) {
+internal class CaptureStage(val out: File) {
     var nanos = 0L
     private val pictures = resourcePlanetPictures()
     private var draw: ((Surface) -> Unit)? = null
@@ -245,16 +270,31 @@ private class CaptureStage(val out: File) {
         File(out, "$name.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
     }
 
+    fun scene(w: Int, h: Int, dark: Boolean, content: @androidx.compose.runtime.Composable () -> Unit, block: ((Int) -> Unit) -> Unit) {
+        width = w * 2; height = h * 2
+        lateinit var scene: ImageComposeScene
+        SwingUtilities.invokeAndWait {
+            scene = ImageComposeScene(width, height, Density(2f), LayoutDirection.Ltr, Dispatchers.Swing) {
+                androidx.compose.material3.MaterialTheme(if (dark) androidx.compose.material3.darkColorScheme() else androidx.compose.material3.lightColorScheme(), content = content)
+            }
+            val inner = ImageComposeScene::class.java.getDeclaredField("scene").apply { isAccessible = true }.get(scene) as ComposeScene
+            val recomposer = ImageComposeScene::class.java.getDeclaredField("frameRecomposer").apply { isAccessible = true }.get(scene) as FrameRecomposer
+            draw = { surface -> recomposer.performFrame(nanos); inner.measureAndLayout(); inner.draw(surface.canvas.asComposeCanvas()) }
+        }
+        block { n -> repeat(n) { draw().close(); Thread.sleep(2) } }
+        SwingUtilities.invokeAndWait { draw = null; scene.close() }
+    }
+
     /** The app at [w] x [h] dp, settled and with its pictures loaded, for [block] to drive. */
     fun app(w: Int, h: Int, density: Float, dark: Boolean, planet: Planet = Planet.Jupiter, fontScale: Float = 1f, rtl: Boolean = false, block: Capture.() -> Unit) {
         width = (w * density).toInt(); height = (h * density).toInt()
         lateinit var scene: ImageComposeScene
+        val direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
         val state = PlanetsState(darkChoice = dark)
         lateinit var pager: PagerState
         SwingUtilities.invokeAndWait {
-            scene = ImageComposeScene(width, height, Density(density, fontScale), Dispatchers.Swing) {
-                CompositionLocalProvider(LocalPlanetPictures provides pictures,
-                    LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+            scene = ImageComposeScene(width, height, Density(density, fontScale), direction, Dispatchers.Swing) {
+                CompositionLocalProvider(LocalPlanetPictures provides pictures) {
                     pager = rememberPagerState(planet.ordinal) { Planet.entries.size }
                     PlanetsApp(state, pager, onSwitchScreen = {})
                 }

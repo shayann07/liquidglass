@@ -44,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -147,7 +148,10 @@ private fun ListPage(title: String, state: PlanetsState, dark: Boolean, padding:
     if (dark) Canvas(Modifier.fillMaxSize()) { drawStars(stars) }
     LazyVerticalGrid(
         GridCells.Adaptive(300.dp),
-        Modifier.fillMaxSize().testTag("list").glassScrollEdge(planetGround(dark), height = safe.calculateTopPadding() + 24.dp, inverted = false,
+        Modifier.fillMaxSize().testTag("list").drawWithContent {
+            drawContent()
+            drawBarVeil(dark, padding.calculateBottomPadding().toPx())
+        }.glassScrollEdge(planetGround(dark), height = safe.calculateTopPadding() + 24.dp, inverted = false,
             topIntensity = { if (grid.firstVisibleItemIndex > 0) 1f else (grid.firstVisibleItemScrollOffset / ramp).coerceAtMost(1f) },
             bottomIntensity = { 0f }),
         grid,

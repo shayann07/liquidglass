@@ -60,9 +60,7 @@ import com.wexpa.liquidglass.material3.Slider
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onAllMoons: () -> Unit) =
-    ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet"),
-        // Dark glass over a bright planet is mid grey; a deeper scrim than the default keeps white text on it readable.
-        scrimColor = Color.Black.copy(alpha = if (dark) .5f else .2f)) {
+    ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet")) {
         val scroll = rememberScrollState()
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
         Column(Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 24.dp),
@@ -117,7 +115,7 @@ internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, 
         runCatching { focus.requestFocus() }
     }
     val found = searchPlanets(state.query)
-    Box(Modifier.fillMaxSize().background(planetGround(dark).copy(alpha = .6f))
+    Box(Modifier.fillMaxSize().background(planetGround(dark).copy(alpha = .4f))
         .clickable(remember { MutableInteractionSource() }, null, onClick = state::closeSearch))
     BoxWithConstraints(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).widthIn(max = 560.dp).testTag("search-panel")) {
         val room = maxHeight

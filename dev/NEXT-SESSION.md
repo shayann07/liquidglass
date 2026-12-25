@@ -1,3 +1,8 @@
+## Planets demo apps (26 December, `p4/planets`, committed locally, not pushed)
+
+- Done: every screen on desktop captures, both themes. Next: the release APK on a phone (system bars, back, keyboard, rotation) and the web
+  build in a browser. Look: `review/atlas/planets-2026-12-26/README.md`; pictures: `:desktop:planetsCapture`.
+
 ## RESUME HERE (25 December): 2.0.0 prepared on `release/2.0.0-prep`
 
 - Version, changelog, migration page and release text are 2.0.0; the changelog still says "(unreleased)": put the date in with the tag.

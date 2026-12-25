@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.PI
@@ -32,10 +33,20 @@ import kotlin.math.sqrt
 private val Dusk = Color(0xFF02040A)
 private const val DuskAlpha = .74f
 
-/** The pale theme's veil behind the bar: the selected tab is written in the planet's own hue and would sink into the planet. */
 private const val VeilAlpha = .65f
 
-private const val PictureFadeMillis = 200
+/**
+ * Fades what lies behind the tab bar towards the ground. The bar's glass is clear enough that its labels would sink into
+ * a planet of their own hue, or into a pale row of a list.
+ */
+internal fun DrawScope.drawBarVeil(dark: Boolean, bottomBar: Float) {
+    val ground = planetGround(dark)
+    val bar = size.height - bottomBar
+    drawRect(Brush.verticalGradient(0f to ground.copy(alpha = 0f), 1f to ground.copy(alpha = VeilAlpha),
+        startY = bar - size.height * .16f, endY = bar))
+}
+
+internal const val PictureFadeMillis = 200
 
 /** Where a page's texts and card are, in px from the page's start side and top; empty until they are laid out. */
 internal data class PageLayout(val name: Rect = Rect.Zero, val place: Rect = Rect.Zero, val card: Rect = Rect.Zero)
@@ -122,11 +133,7 @@ internal fun PlanetStage(pager: PagerState, dark: Boolean, zoom: () -> Float, re
         }
         if (dark) drawRect(Brush.verticalGradient(0f to Dusk.copy(alpha = 0f), 1f to Dusk.copy(alpha = DuskAlpha),
             startY = size.height * .66f, endY = size.height * .86f))
-        else (size.height - bottomBar).let { bar ->
-            val ground = planetGround(dark)
-            drawRect(Brush.verticalGradient(0f to ground.copy(alpha = 0f), 1f to ground.copy(alpha = VeilAlpha),
-                startY = bar - size.height * .1f, endY = bar))
-        }
+        else drawBarVeil(dark, bottomBar)
     }
 }
 

@@ -1,5 +1,7 @@
 package com.wexpa.liquidglass.sample
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -108,7 +111,13 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
                 }
             }
         }) { padding ->
-            Box(Modifier.fillMaxSize()) {
+            // Glass over the page shows it as recorded, without the scrims laid over it. Dark panels over a bright planet
+            // would turn mid grey under white text, so the page itself is dimmed, and more for search, which has its rows on it.
+            val dim by animateFloatAsState(if (state.searching) .65f else if (state.sheet && dark) .35f else 0f, tween(PictureFadeMillis))
+            Box(Modifier.fillMaxSize().drawWithContent {
+                drawContent()
+                if (dim > 0f) drawRect(planetGround(dark), alpha = dim)
+            }) {
                 when (state.tab) {
                     PlanetsTab.Planets -> PlanetsPage(state, pager, dark, reduceMotion, padding.calculateBottomPadding())
                     PlanetsTab.Moons -> MoonsScreen(state, dark, padding, startScroll, onSwitchScreen) { open(it, moons = true) }
