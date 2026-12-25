@@ -22,7 +22,6 @@ dependencies {
     implementation(libs.compose.material3)
     // The glass Material 3 components and the showcase screen shared with desktop and web.
     implementation(project(":liquidglass-material3"))
-    implementation(libs.compose.material.icons.core)
 
     // Device tests of LiquidGlassView (src/androidTest): `:sample:connectedDebugAndroidTest`.
     androidTestImplementation("androidx.test:core:1.6.1")
