@@ -160,9 +160,14 @@ internal fun glassMaterialFilter(uniforms: GlassUniforms, bodiless: Boolean, len
     } else {
         null
     }
-    if (useWideInput) return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared, blurred = prepared != null)
+    if (useWideInput) return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared, blurred = prepared != null,
+        extent = glassLayerExtent(uniforms.width, uniforms.pad, uniforms.wideStrip, uniforms.wideScale))
     return ImageFilter.makeRuntimeShader(runtimeShaderBuilder = builder, shaderName = "content", input = prepared)
 }
+
+/** No less than either side of the layer a panel is recorded in, with its margin and the strip below it. */
+private fun glassLayerExtent(width: Float, pad: Float, strip: Float, scale: Float): Float =
+    maxOf(width + 2f * pad, strip * (1f + scale)) + 8f
 
 /**
  * [effect] with every uniform of the material set from [uniforms], except the names in [constants], which that
@@ -558,7 +563,8 @@ internal actual fun createGlassContainerRenderEffect(
         null
     }
     if (useWideInput) {
-        return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared).asComposeRenderEffect()
+        return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared,
+            extent = glassLayerExtent(uniforms.width, uniforms.pad, uniforms.wideStrip, uniforms.wideScale)).asComposeRenderEffect()
     }
     return ImageFilter.makeRuntimeShader(
         runtimeShaderBuilder = builder,

@@ -3,12 +3,12 @@ package com.wexpa.liquidglass
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.DirectContext
+import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
-import org.jetbrains.skia.Shader
 import org.jetbrains.skia.Surface
 import org.jetbrains.skiko.SkiaLayer
 import org.jetbrains.skiko.SkikoRenderDelegate
@@ -19,16 +19,17 @@ import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
  * Every glass program, each time with some of its inputs empty.
  *
- * A layer can record nothing where a panel is drawn: a tab bar lies outside the small backdrop of the lens that moves over it, for example.
- * On a GPU Skia then writes the constant `half4(0)` in place of that input's sample and compiles the program again. Any
- * expression that such a constant makes invalid, such as a division by its alpha, is a compile error there, and the
- * panel is not drawn (planets app on Direct3D, 25 December 2026). The CPU backend never compiles that text, so no
+ * A layer can hold nothing where a panel samples it. Seen in the planets app while its tab bar's selector moved: 94 times in one
+ * run, 25 December 2026. On a GPU (Direct3D and OpenGL alike) Skia then writes the constant `half4(0)` in place of that input's sample and compiles the program again. Any
+ * expression that such a constant makes invalid, such as a division by its alpha, is a compile error there, and
+ * that draw is lost. The CPU backend never compiles that text, so no
  * picture test sees it.
  */
 class GlassEmptyInputTest {
@@ -69,14 +70,17 @@ class GlassEmptyInputTest {
         println("GlassEmptyInputTest: ${programs.size} programs, $cases cases compiled")
     }
 
-    /** The check itself has to see the fault it is for: the expression as it was until 26 December 2026. */
+    /** Each program that un-premultiplies its backdrop, with the expression as it was until 26 December 2026. */
+    private fun programsBefore(): Map<String, String> {
+        val now = "c.rgb / max(c.a, half(0.004))"
+        return programs.filterValues { now in it }.mapValues { it.value.replace(now, "c.rgb / c.a") }.also { assertTrue(it.isNotEmpty()) }
+    }
+
+    /** The check itself has to see the fault it is for. */
     @Test
     fun theCheckSeesADivisionByAnEmptyInputsAlpha() {
-        val now = "c.rgb / max(c.a, half(0.004))"
-        for ((name, source) in programs) {
-            if (now !in source) continue
-            val before = source.replace(now, "c.rgb / c.a")
-            val error = assertFailsWith<IllegalArgumentException>(name) { RuntimeEffect.makeForShader(withEmptyInputs(before, setOf("content"))).close() }
+        for ((name, before) in programsBefore()) {
+            val error = assertFailsWith<RuntimeException>(name) { RuntimeEffect.makeForShader(withEmptyInputs(before, setOf("content"))).close() }
             assertTrue("division by zero" in error.message.orEmpty(), "$name: ${error.message}")
         }
     }
@@ -90,16 +94,23 @@ class GlassEmptyInputTest {
         if (System.getProperty("liquidglass.gpu") != "true") return println("GlassEmptyInputTest: GPU check not run (-Pliquidglass.gpu=true)")
         val failed = mutableListOf<String>()
         var cases = 0
+        val picture = Image.makeRaster(ImageInfo.makeN32Premul(16, 16), ByteArray(16 * 16 * 4) { i -> if (i % 4 == 3) -1 else (i * 7).toByte() }, 16 * 4).makeShader()
         onGpu { canvas, read ->
-            for ((name, source) in programs) RuntimeEffect.makeForShader(drawnSource(source)).use { effect ->
-                for (empty in listOf(emptySet<String>()) + emptyInputs(source)) {
-                    val builder = RuntimeShaderBuilder(effect)
-                    for (input in inputs(source)) if (input !in empty) builder.child(input, Shader.makeLinearGradient(0f, 0f, 16f, 16f, intArrayOf(-0x1, -0xff8001)))
-                    canvas.clear(0)
-                    Paint().use { paint -> canvas.drawRect(Rect.makeWH(16f, 16f), paint.apply { shader = builder.makeShader() }) }
-                    if (read() != 0xFF) failed += "$name, empty $empty"
-                    cases++
-                }
+            fun drawn(source: String, empty: Set<String>): Boolean = RuntimeEffect.makeForShader(drawnSource(source)).use { effect ->
+                val builder = RuntimeShaderBuilder(effect)
+                for (input in inputs(source)) if (input !in empty) builder.child(input, picture)
+                canvas.clear(0)
+                Paint().use { paint -> canvas.drawRect(Rect.makeWH(16f, 16f), paint.apply { shader = builder.makeShader() }) }
+                read() == 0xFF
+            }
+            for ((name, source) in programs) for (empty in listOf(emptySet<String>()) + emptyInputs(source)) {
+                if (!drawn(source, empty)) failed += "$name, empty $empty"
+                cases++
+            }
+            // And it has to see the fault: the old text draws with its backdrop there, and not without it.
+            for ((name, before) in programsBefore()) {
+                assertTrue(drawn(before, emptySet()), "$name before the fix, nothing empty")
+                assertFalse(drawn(before, setOf("content")), "$name before the fix, empty content: this GPU check sees nothing")
             }
         }
         println("GlassEmptyInputTest: $cases cases on the GPU, ${failed.size} not drawn")
@@ -107,7 +118,9 @@ class GlassEmptyInputTest {
     }
 
     private fun inputs(source: String): List<String> =
-        Regex("""uniform\s+shader\s+(\w+)\s*;""").findAll(source).map { it.groupValues[1] }.toList().also { assertTrue(it.isNotEmpty()) }
+        Regex("""uniform\s+shader\s+(\w+)\s*;""").findAll(source).map { it.groupValues[1] }
+            .filter { it != "wholeLayer" } // Never sampled, always empty: see wholeLayerInput.
+            .toList().also { assertTrue(it.isNotEmpty()) }
 
     /** Each input alone, then all of them. */
     private fun emptyInputs(source: String): List<Set<String>> = inputs(source).let { all -> (all.map { setOf(it) } + setOf(all.toSet())).distinct() }
@@ -149,9 +162,11 @@ class GlassEmptyInputTest {
             layer.renderDelegate = object : SkikoRenderDelegate {
                 override fun onRender(canvas: Canvas, width: Int, height: Int, nanoTime: Long) {
                     if (result != null) return
+                    // Skiko makes the context after it has recorded the first frame.
+                    val context = gpuContext(layer) ?: return
                     result = runCatching {
                         val info = ImageInfo.makeN32Premul(16, 16)
-                        Surface.makeRenderTarget(gpuContext(layer), false, info).use { surface ->
+                        Surface.makeRenderTarget(context, false, info).use { surface ->
                             Bitmap().use { bitmap ->
                                 bitmap.allocPixels(info)
                                 block(surface.canvas) {
@@ -175,18 +190,22 @@ class GlassEmptyInputTest {
                 isVisible = true
             }
         }
-        Thread.sleep(500)
-        SwingUtilities.invokeAndWait { layer.renderImmediately() }
+        // The window backend starts on its own time.
+        val until = System.nanoTime() + 60_000_000_000
+        while (result == null && System.nanoTime() < until) {
+            Thread.sleep(100)
+            SwingUtilities.invokeAndWait { layer.renderImmediately() }
+        }
         println("GlassEmptyInputTest: ${layer.renderApi}, ${layer.renderInfo.lines().joinToString(" ").trim()}")
         SwingUtilities.invokeAndWait { layer.dispose(); frame.dispose() }
         assertNotNull(result, "nothing was rendered").getOrThrow()
     }
 
-    /** The context behind [layer], which Skiko does not expose. */
-    private fun gpuContext(layer: SkiaLayer): DirectContext {
-        val redrawer = checkNotNull(layer.javaClass.getMethod("getRedrawer\$skiko").invoke(layer)) { "No redrawer" }
+    /** The context behind [layer], which Skiko does not expose; null before its first frame. */
+    private fun gpuContext(layer: SkiaLayer): DirectContext? {
+        val redrawer = layer.javaClass.getMethod("getRedrawer\$skiko").invoke(layer) ?: return null
         val handler = redrawer.javaClass.getDeclaredField("contextHandler").apply { isAccessible = true }.get(redrawer)
         val field = generateSequence<Class<*>>(handler.javaClass) { it.superclass }.flatMap { it.declaredFields.asSequence() }.first { it.name == "context" }
-        return assertNotNull(field.apply { isAccessible = true }.get(handler) as DirectContext?, "No GPU context")
+        return field.apply { isAccessible = true }.get(handler) as DirectContext?
     }
 }
