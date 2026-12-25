@@ -9,6 +9,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 
+/** False where glass is drawn by its stand-in: no shader on the device, or [LiquidGlassDiagnostics.standIn] in a test. */
+@OptIn(LiquidGlassDiagnosticApi::class)
+internal val glassDrawsWithShaders: Boolean get() = LiquidGlassSupport.hasShaders && !LiquidGlassDiagnostics.standIn
+
 /**
  * The material without a backdrop.
  *

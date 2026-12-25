@@ -114,7 +114,7 @@ internal fun LiquidGlassContainer(
                 val delta = panelOffsetInSource(state.sourceCoordinates, coordinates)
 
                 if (source != null && delta != null &&
-                    LiquidGlassSupport.hasShaders && active.isNotEmpty()
+                    glassDrawsWithShaders && active.isNotEmpty()
                 ) {
                     // Whole layer pixels, as recordPad gives a single panel: the layer is sized
                     // with the integer pad, so a fractional one would leave the translate, uPad

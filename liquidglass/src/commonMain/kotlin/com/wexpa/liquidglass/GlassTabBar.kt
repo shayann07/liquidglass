@@ -234,7 +234,7 @@ internal fun GlassTabBar(
 
     // The lens carries the selected ink only where the shader can refract it. Without the shader
     // the selector is a plain surface and the items colour themselves.
-    val lensCarriesInk = LiquidGlassSupport.hasShaders
+    val lensCarriesInk = glassDrawsWithShaders
 
     // What the lens looks through: the bar's own rendered output, plate and items together.
     val barState = rememberLiquidGlassState(

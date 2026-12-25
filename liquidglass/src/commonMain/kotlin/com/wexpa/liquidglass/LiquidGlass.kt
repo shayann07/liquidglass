@@ -411,7 +411,7 @@ internal fun Modifier.liquidGlassCore(
     )
     // Measured once per shape and size, never per frame. Null for every shape that has a closed
     // form, which is all of them until someone reaches for a path.
-    val hasShaders = LiquidGlassSupport.hasShaders
+    val hasShaders = glassDrawsWithShaders
     val pathField = if (hasShaders && shape.needsSampledField(measured, direction, density)) {
         rememberGlassPathField(
             shape = shape,
@@ -626,7 +626,7 @@ internal fun Modifier.liquidGlassCore(
             @Suppress("UNUSED_EXPRESSION") panelPosition
             val delta = panelOffsetInSource(state.sourceCoordinates, coordinates)
 
-            if (source != null && delta != null && LiquidGlassSupport.hasShaders) {
+            if (source != null && delta != null && glassDrawsWithShaders) {
                 // Apple's material samples "an area larger than itself" — that is what makes it
                 // lens rather than merely blur. Record that margin, or displacement at the rim
                 // clamps against the panel's own edge and the lensing has nothing to bend.
@@ -653,7 +653,7 @@ internal fun Modifier.liquidGlassCore(
                 } else {
                     fusedPad
                 }
-                val useEndpoint = endpointComposite && refractContent && LiquidGlassSupport.hasShaders
+                val useEndpoint = endpointComposite && refractContent && glassDrawsWithShaders
                 val sizeFactor = elementSizeFactor(size, this)
                 val tintDrawing=tintWithinThrough?.drawing
                 val tintOrigin=through?.let { panelOffsetInSource(it.sourceCoordinates,coordinates) }
@@ -2179,6 +2179,9 @@ object LiquidGlassDiagnostics {
     /** Called with the new factor whenever [LocalGlassAdaptiveQuality] steps the render scale (#118); null in production. */
     var adaptiveQualityListener: ((Float) -> Unit)? = null
 
+    /** When true, glass draws the stand-in of a device without shaders (Android 12 and older), so it can be tested on one that has them. */
+    var standIn: Boolean = false
+
     /** Back to the production defaults: no pad override, no coverage-only rendering, no split override. */
     fun reset() {
         recordPadOverridePx = null
@@ -2192,6 +2195,7 @@ object LiquidGlassDiagnostics {
         tapKeepsFormedLens = null
         adaptiveDeadlineScale = null
         adaptiveQualityListener = null
+        standIn = false
     }
 
     /** Runs [block] with these settings and resets them afterwards, whatever [block] does. */
