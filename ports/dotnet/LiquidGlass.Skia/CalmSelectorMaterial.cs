@@ -17,7 +17,7 @@ public sealed record CalmMaterial(IReadOnlyDictionary<string, float[]> Values, f
 public sealed record CalmHold(bool Formed, bool Releasing, double Look, double Rim)
 {
     /// <summary>The hold was let go while it travelled and is still landing (Compose's flickLanding, #111): the icon and the
-    /// label are drawn out to the lens's rim. A baked navigation track does not carry it.</summary>
+    /// label are drawn out to the lens's rim.</summary>
     public bool FlickLanding { get; init; }
 }
 

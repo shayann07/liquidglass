@@ -13,8 +13,8 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class GlassRegionLifecycleTest {
-    /** Replacing root settings disposes old leases and attaches nested consumers to the new recording. */
-    @Test fun rootSettingsReplacementReleasesOldRegionWithNestedConsumersAlive() = runComposeUiTest(testTimeout = 4.minutes) {
+    /** Replacing root settings releases old leases and attaches nested consumers to the new recording. */
+    @Test fun rootSettingsReplacementReleasesOldViewsWithNestedConsumersAlive() = runComposeUiTest(testTimeout = 4.minutes) {
         var rootLevel by mutableFloatStateOf(0f)
         var show by mutableStateOf(true)
         lateinit var root: GlassRegion
@@ -28,12 +28,12 @@ class GlassRegionLifecycleTest {
             }
         }
         waitForIdle()
-        val old = root
-        val oldView = old.views.values.single()
+        val region = root
+        val oldView = region.views.values.single()
         runOnIdle { rootLevel = .25f }; waitForIdle()
-        assertNotSame(old, root)
-        assertTrue(old.views.isEmpty(), "Replacing the root must release every old lease")
-        assertTrue(old.layers.isEmpty())
+        assertSame(region, root, "A changed setting keeps the region, so its glass stays on screen")
+        assertEquals(2, root.layers.size)
+        // single(): the old settings' view must have been released.
         val replacement = root.views.values.single()
         assertNotSame(oldView, replacement)
         assertSame(root.state.layer, replacement.layer)
