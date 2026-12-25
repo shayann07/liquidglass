@@ -64,7 +64,7 @@ function transitPigmentFade(product) {
  * rim-mirror blend).
  */
 export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, heldTravel = 0, formedTap = false,
-  formedHold = false, holdReleasing = false, holdLook = formation, holdRim = formation} = {}) {
+  formedHold = false, holdReleasing = false, flickLanding = false, holdLook = formation, holdRim = formation} = {}) {
   if (![formation, transit, heldTravel, holdLook, holdRim].every(Number.isFinite)) throw new RangeError('Finite formation, transit, heldTravel, holdLook and holdRim required');
   const style = DATA.styles[dark ? 'dark' : 'light'];
   // Pigment: the lens/pill blend, its tint faded by the transit (glassTransitStyle).
@@ -133,10 +133,11 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
     }
   }
   // The ink inside a clear tap bubble bends apart from the glass round it (Compose glassSelectorInkFold, #94): the content
-  // pass draws the icon and the label out to the bubble's rim. Anywhere else the ink follows the glass.
-  const inkOut = !formedHold && style.tapOptics > 0 && style.tapOpticsFold > 0 && style.touchLift
-    && transit > (style.bar.uSpecular === 0 ? .04 : .35);
-  values = {...values, inkFoldCorners: inkOut ? DATA.fold.transitFoldCorners : values.uFoldCorners};
+  // pass draws the icon and the label out to the bubble's rim, and so for a lens let go in motion while it lands (#111).
+  // Anywhere else the ink follows the glass.
+  const inkOut = style.tapOptics > 0 && style.tapOpticsFold > 0 && style.touchLift
+    && (formedHold ? flickLanding : transit > (style.bar.uSpecular === 0 ? .04 : .35));
+  values = {...values, inkFoldCorners: !inkOut ? values.uFoldCorners : formedHold ? DATA.fold.flickFoldCorners : DATA.fold.transitFoldCorners};
   const uFormation = style.tapOpticsFold > 0 && heldTravel > 0
     ? clamp(heldTravel * style.tapOpticsFold, 0, 1) : fold;
   return {values, uFormation: clamp(uFormation, 0, 1)};

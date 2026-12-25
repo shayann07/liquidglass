@@ -614,8 +614,14 @@ internal data class GlassPoseSpec(
          * 1.05 about its middle carries a lens at the end tab 14 px outward), so the reach on the bar's own scale is
          * 37 px, .20 of its height. The travel
          * past the tab is authored: the recordings do not show the finger, only that the lens's inner end went 59
-         * and 67 px past its resting place; .40 lets it. Ours stopped 13 px past the tab and stood 363 x 208 px. */
-        val Calm = CalmWallLanding.copy(heldTravelStrain = .6f, heldTravelStrainOmega = 10f,
+         * and 67 px past its resting place; .40 lets it. Ours stopped 13 px past the tab and stood 363 x 208 px.
+         *
+         * No widening between tabs (25 December, #247 row of #95): [maxAccommodationSlots] 0, was .15. A finger that slows
+         * between two tabs no longer widens the lens over both. Measured on LOLL8185 24.1-25.1, 26.5-27.0 and 31.0-32.1 s and
+         * IMG_6756 42.5-43.0, 44.9-45.9 and 46.7-47.0 s: iOS's lens keeps one width there, the part standing over the bar
+         * 199-207 px, where ours went to 280-288. The .15 came from two five-tab clips read as about 1.73 slots between
+         * tabs, a width a lens of iOS's one size already has on five tabs. */
+        val Calm = CalmWallLanding.copy(maxAccommodationSlots = 0f, heldTravelStrain = .6f, heldTravelStrainOmega = 10f,
             heldReferenceSpeed = 8f, heldShapeReferenceSpeed = 2f, heldShapeSpeedPower = 4f, heldSquircle = 0f,
             endTravelCapRatio = .40f, heldEndWallReach = .20f, formFromMovement = 1f, formRiseOmega = 75f,
             pressFormation = 0f, holdThresholdSeconds = .110f, heldFormRiseOmega = 40f, heldGrowthOmega = 120f,
@@ -712,6 +718,8 @@ internal class GlassPoseController(
     val holdFormed: Boolean get() = holdFormedLatch
     /** #103: a formed hold is releasing back to rest, so its rim dispersion can taper smoothly with formation. Optics only. */
     val holdReleasing: Boolean get() = holdFormedLatch && mode == GlassPoseMode.Released && releasedFromHold
+    /** A formed hold let go while it travelled, still landing: iOS draws the ink out to the lens's rim then, and never after a still release (#111 item 125). Optics only. */
+    val flickLanding: Boolean get() = holdReleasing && !releasedStill
     /** #103: a held lens's fill, lean and reach, tracking [formation] while held and falling at [HOLD_LOOK_FALL_OMEGA] after release. */
     private val holdLookSpring = GlassSpring()
     /** #103: a released hold's chromatic rim decay, tracking [formation] while held and falling at [HOLD_RIM_FALL_OMEGA] after release. */

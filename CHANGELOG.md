@@ -30,6 +30,11 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
   Native and .NET selectors carry it too.
 - The dark bar glows round a tapping finger: 52-54 of 255 near it against 42-44 at the far end (iOS 54 and 42-43). Compose only.
 - The held dark lens's rim turns from yellow at the outline to red three pixels in, as iOS's does; it was one yellow.
+- The held `Calm()` lens keeps one width between two tabs ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flick-landing-2026-12-25/README.md)). It used to widen over both when the finger slowed there: the part standing over
+  the bar went to 280-288 px where iOS's stays at 199-207 (two recordings). The web, React Native and .NET selectors follow.
+- A lens flicked onto a tab lands with its icon and label drawn out to its rims, as iOS's does; one let go while still does not. The live
+  web and .NET selectors carry it; a baked navigation track does not.
+- The held dark lens's rim is brighter at the lower left and the upper right, as iOS's is in five holds; it was even all round.
 
 ### Default look changes since 1.0.0
 

@@ -1263,6 +1263,13 @@ half4 main(float2 coord) {
         // Red has one channel lit where yellow has two: on the dark lens the ramp keeps yellow's brightness at every hue.
         half3 spectrumMid = mix(half3(0.5), half3(dot(spectrum, half3(1.0 / 3.0)) - 1.0 / 6.0), half(darkRim));
         col = mix(col, mean + (spectrum - spectrumMid) * half(0.9), half(amount));
+        // The dark lens's rim is lit along one diagonal, lower left and upper right (#92 item 7): iOS's peak there is 1.2-1.45
+        // times the other diagonal's in five holds at two places (IMG_6756 35.5-43.79 s, rim92.py), so it is the light's
+        // direction and not the phone's tilt. Ours was even all round. By position and not by the normal alone: iOS's is at
+        // its brightest half way out along the straight run, where the normal is still upright.
+        float rimDiagonal = clamp(-2.0 * p.x / max(halfSize.x, 1.0) * n.y, 0.0, 1.0);
+        float rimLine = 1.0 - smoothstep(3.0, 5.0, depth); // rimBand without its ramp: the line's crest is the outermost pixel
+        col *= half(1.0 + 0.45 * rimDiagonal * darkRim * rimLine * rimClear * heldAmt * mat);
     }
 
     // Illumination from within, under the fingertip. A sixth of a stop at the peak: measured

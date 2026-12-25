@@ -96,6 +96,8 @@ class GlassTapInkReachTest {
         assertTrue(glassSelectorInkFold(calm, 0f, formedHold = false).isNaN(), "at rest the ink follows the glass")
         assertEquals(GlassSelectorTransitFoldCorners, glassSelectorInkFold(calm, 0.9f, formedHold = false))
         assertTrue(glassSelectorInkFold(calm, 0.9f, formedHold = true).isNaN(), "a held lens keeps its own ink map")
+        assertEquals(GlassSelectorFlickFoldCorners, glassSelectorInkFold(calm, 0f, formedHold = true, flickLanding = true),
+            "a lens let go in motion lands with its ink drawn out (#111)")
         assertTrue(glassSelectorInkFold(GlassTabBarStyle.V3(), 0.9f, formedHold = false).isNaN(), "V3 is unchanged")
     }
 }

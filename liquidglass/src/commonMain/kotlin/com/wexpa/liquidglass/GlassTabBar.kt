@@ -1953,7 +1953,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
                 // accommodates held growth and Calm's rounded moving taps.
                 fuse = selLensAccessoryFuse,
                 lensFormation = glassSelectorFormation(style, selLift, selTransit, selTravel),
-                inkFoldCorners = glassSelectorInkFold(style, selTransit, poseHandle?.holdFormed ?: false),
+                inkFoldCorners = glassSelectorInkFold(style, selTransit, poseHandle?.holdFormed ?: false, poseHandle?.flickLanding ?: false),
                 body = handle?.body?.movedInto(selNodeLeftPx.toFloat(), overflowTopPx.toFloat()),
                 poseBody = poseHandle?.render,
                 endpointComposite = lensCarriesInk,
@@ -3554,12 +3554,18 @@ private fun glassSmoothstep(e0: Float, e1: Float, x: Float): Float {
  * the label out to the bubble's rim (#94 item 23), while the glass keeps the held lens's own rim. NaN follows the glass.
  */
 @OptIn(LiquidGlassDiagnosticApi::class)
-internal fun glassSelectorInkFold(style: GlassTabBarStyle, transitAppearance: Float, formedHold: Boolean): Float {
-    if (formedHold || style.tapOptics <= 0f || style.tapOpticsFold <= 0f || !style.touchLift) return Float.NaN
+internal fun glassSelectorInkFold(style: GlassTabBarStyle, transitAppearance: Float, formedHold: Boolean,
+                                  /** [GlassPoseController.flickLanding]: a lens let go in motion lands with its ink drawn out as well (#111). */
+                                  flickLanding: Boolean = false): Float {
+    if (style.tapOptics <= 0f || style.tapOpticsFold <= 0f || !style.touchLift) return Float.NaN
     val clearFrom = if (style.bar.specular == 0f) 0.04f else 0.35f
-    if (transitAppearance <= clearFrom) return Float.NaN
-    return LiquidGlassDiagnostics.selectorFringe?.getOrNull(2) ?: GlassSelectorTransitFoldCorners
+    if (if (formedHold) !flickLanding else transitAppearance <= clearFrom) return Float.NaN
+    return LiquidGlassDiagnostics.selectorFringe?.getOrNull(2)
+        ?: if (formedHold) GlassSelectorFlickFoldCorners else GlassSelectorTransitFoldCorners
 }
+
+/** [glassSelectorInkFold] of a lens let go in motion; the content shader takes its tails from nearer the icon's edge (authored, docs/2 8.625-8.70 s). */
+internal const val GlassSelectorFlickFoldCorners = 0.5f
 
 /** `lensFormation` for the selector: the transit fold while unheld, the held lens's travel
  * (rim-mirror blend at its caps) while held. */

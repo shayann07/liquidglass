@@ -77,7 +77,7 @@ public sealed record CalmSelectorSpec
         PressureFallOmega = 14, FormRiseOmega = 75, FormFromMovement = 1, TapPressureOmega = 45, HeldHeightRatio = 1.183,
         HeldReferenceSpeed = 8, HeldShapeReferenceSpeed = 2, HeldShapeSpeedPower = 4,
         ElongationSlots = .28, Squeeze = .47, PullStrainPerDp = 0,
-        PullPressurePerDp = 0, PullFollow = 0, EndTravelCapRatio = .40, MaxAccommodationSlots = .15,
+        PullPressurePerDp = 0, PullFollow = 0, EndTravelCapRatio = .40, MaxAccommodationSlots = 0,
         TravelOnly = true, ReleaseTravel = true, TapRecoilArea = true, HeldTravelPressureOmega = 60,
         TapSpineLimitSlots = .45, TapAreaGain = .60, TapShortTripRate = .75, TapAppearanceArea = .53,
         TapAppearanceSpine = .13, TapAppearanceFallOmega = 33, ReleaseFormationSpeed = 3,
@@ -387,7 +387,7 @@ public sealed class CalmSelectorController
         }
     }
     /// <summary>The hold terms the selector material takes (#103).</summary>
-    public CalmHold Hold => new(HoldFormed, HoldReleasing, HoldLook, HoldRim);
+    public CalmHold Hold => new(HoldFormed, HoldReleasing, HoldLook, HoldRim) { FlickLanding = HoldReleasing && !releasedStill };
     private bool HoldLookSettling => Mode != CalmSelectorMode.Held && (holdLookSpring.Value > 0 || holdRimSpring.Value > 0);
     public double HeldTravel => Math.Clamp(travel.Value, 0, 1);
     public bool IsHeld => Mode == CalmSelectorMode.Held;

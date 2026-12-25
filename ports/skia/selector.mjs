@@ -54,7 +54,7 @@ export const CALM_SELECTOR_SPEC = Object.freeze({
   pressureFallOmega: 14, formRiseOmega: 75, formFromMovement: 1, tapPressureOmega: 45, heldHeightRatio: 1.183,
   heldReferenceSpeed: 8, heldShapeReferenceSpeed: 2, heldShapeSpeedPower: 4,
   elongationSlots: .28, squeeze: .47, pullStrainPerDp: 0,
-  pullPressurePerDp: 0, pullFollow: 0, endTravelCapRatio: .40, maxAccommodationSlots: .15,
+  pullPressurePerDp: 0, pullFollow: 0, endTravelCapRatio: .40, maxAccommodationSlots: 0,
   travelOnly: true, releaseTravel: true, tapRecoilArea: true, heldTravelPressureOmega: 60,
   tapSpineLimitSlots: .45, tapAreaGain: .60, tapShortTripRate: .75, tapAppearanceArea: .53,
   tapAppearanceSpine: .13, tapAppearanceFallOmega: 33, releaseFormationSpeed: 3,
@@ -340,6 +340,8 @@ export class CalmSelectorController {
   get holdFormed() { return this.holdFormedLatch; }
   /** GlassPoseController.holdReleasing (#103): a formed hold is releasing back to rest. */
   get holdReleasing() { return this.holdFormedLatch && this.mode === MODE.Released && this.releasedFromHold; }
+  /** GlassPoseController.flickLanding (#111): a formed hold let go while it travelled, still landing. */
+  get flickLanding() { return this.holdReleasing && !this.releasedStill; }
   /** GlassPoseController.holdLook (#103): the formation a held lens's fill follows, falling at HOLD_LOOK_FALL_OMEGA after release. */
   get holdLook() { return Math.max(this.formation, clamp(this.holdLookSpring.value, 0, 1)); }
   /** GlassPoseController.holdRim (#103): the rim-dispersion scale of a released hold, falling at HOLD_RIM_FALL_OMEGA. */
@@ -1484,7 +1486,7 @@ export function createCalmNavigation({bar, selected = 0, onSelect = () => {}, sp
     state(originX = 0, originY = 0) {
       const e = controller.extents();
       return {centreX: controller.centreX, centreY: controller.centreY, extents: e,
-        formation: controller.formation, transitAppearance: controller.transitAppearance, tapFormed: controller.tapFormed, holdFormed: controller.holdFormed, holdReleasing: controller.holdReleasing,
+        formation: controller.formation, transitAppearance: controller.transitAppearance, tapFormed: controller.tapFormed, holdFormed: controller.holdFormed, holdReleasing: controller.holdReleasing, flickLanding: controller.flickLanding,
         holdLook: controller.holdLook, holdRim: controller.holdRim, touch: touchAt(clock),
         rimPulse: pulseFrom === null || controller.isHeld || controller.holdFormed || controller.holdLean >= .01 ? 0 : rimPulseAt(clock - pulseFrom),
         heldTravel: controller.heldTravel, held: controller.isHeld, protrusion: controller.protrusion(),

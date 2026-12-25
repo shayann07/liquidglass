@@ -31,6 +31,10 @@ Desktop replays of one iPhone recording (21 taps) and one hold; not yet seen on 
 differences: the label's stretch at the bottom rim is about 40 % of iOS's on the tap where iOS's bubble hangs below the bar, and the
 glow and the bar's lift fade 20-50 ms before iOS's, which may be the replay's guess of when the finger lifted.
 
+The held lens (same day, [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flick-landing-2026-12-25/README.md)):
+it keeps one width between two tabs, lands from a flick with its icon and label drawn out to its rims, and its rim is lit at the lower
+left and the upper right. The label's lowest row after a flick stays 11-18 px above iOS's, whose lens hangs lower.
+
 ## The tab bar on a Pixel 7 (25 December, #100)
 
 - Warm, 0 to 1.6 % of frames are late at 90 and 60 Hz, as on 18 November; the material needs an estimated 20 to 36 % more GPU work, which
