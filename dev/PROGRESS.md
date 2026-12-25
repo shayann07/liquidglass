@@ -12,6 +12,8 @@
 - `AtlasDesktopTest` ran out of 20 min on a slow runner. Suspected our own slowdown; timed the old and the new code on one PC, and it is not.
 - The plugin's TestKit builds failed once with the reason hidden; the log now prints it, so a failed download is retried.
 - #78: glass without a selector body has its own smaller program on Skiko and the web, `review/atlas/web-cold-load-2026-12-25`.
+- #78, the switch's first press: the freeze was Skia linking the material again for the lens, for the card drawn behind it (soft border on a blur that ends at a small
+  layer's edge) and for a 62 px layer that fills a 64 px texture. Lens program, one pixel of margin, off-grid layers. `review/atlas/web-switch-first-press-2026-12-25`.
 
 ## 25 December 2026 - glass left behind by its layout, and a glass list's GPU cost (Claude)
 

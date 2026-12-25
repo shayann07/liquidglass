@@ -30,6 +30,8 @@ internal actual val backdropBlurInRecording: Boolean = true
 // HWUI rounds layer textures up to 64 px a side (LAYER_SIZE in its SkiaGpuPipeline).
 internal actual val glassLayerGrid: Int = 64
 
+internal actual fun glassSideFillsTexture(side: Int): Boolean = false // The grid above decides.
+
 internal actual val glassHasRestingProgram: Boolean = true
 
 internal actual val supportsGlassEndpointInputs: Boolean = false

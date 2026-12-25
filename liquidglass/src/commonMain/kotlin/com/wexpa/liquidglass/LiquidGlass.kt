@@ -1438,10 +1438,11 @@ internal class GlassPadFloor {
  * image that fills its texture than for one that covers part of it. Glass changes size as it moves, so the first frame
  * to land on a multiple of the grid compiled the whole glass shader again: a 500 ms frame in the middle of the first
  * tap on a Pixel 7 (review/atlas/first-tap-layer-grid-2026-12-25). The extra pixel is margin past the pad.
+ * Desktop and web textures follow another rule, [glassSideFillsTexture] (#78).
  */
 internal fun IntSize.offGrid(grid: Int = glassLayerGrid): IntSize {
-    if (grid <= 0) return this
-    return IntSize(if (width % grid == 0) width + 1 else width, if (height % grid == 0) height + 1 else height)
+    fun fills(side: Int) = if (grid > 0) side % grid == 0 else glassSideFillsTexture(side)
+    return IntSize(if (fills(width)) width + 1 else width, if (fills(height)) height + 1 else height)
 }
 
 /**
@@ -1578,8 +1579,11 @@ internal expect val supportsGlassEndpointInputs: Boolean
  */
 internal expect val backdropBlurInRecording: Boolean
 
-/** The step, in pixels, the platform rounds a layer's texture up to; 0 where sizes need no care. See [offGrid]. */
+/** The step, in pixels, the platform rounds a layer's texture up to; 0 where [glassSideFillsTexture] decides. See [offGrid]. */
 internal expect val glassLayerGrid: Int
+
+/** Whether a layer [side] pixels long fills its texture exactly, where textures do not follow a [glassLayerGrid]. */
+internal expect fun glassSideFillsTexture(side: Int): Boolean
 
 /**
  * Corner radii in px, in the order the shader expects: TL, TR, BR, BL.
@@ -1902,14 +1906,15 @@ internal data class GlassUniforms(
  * [GlassProgram.Full]. The answer does not depend on anything a press moves, and a surface that may fuse
  * stays on the full program even while apart, so neither a press nor a join compiles a program in mid-gesture
  * (#71). What still changes it: the system's Reduce Transparency or Increase Contrast turning on, and a
- * style or shape swapped for one outside this set.
+ * style or shape swapped for one outside this set. [GlassProgram.Lens] is the same choice for a clear lens
+ * ([GLASS_LENS_CONSTANTS]), and neither accessibility setting changes that one.
  */
-internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean): GlassProgram =
-    if (!canFuse && uniforms.wideStrip >= 1f && uniforms.wideScale > 0f && GLASS_RESTING_CONSTANTS.all { it.isZero(uniforms) }) {
-        GlassProgram.Resting
-    } else {
-        GlassProgram.Full
-    }
+internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean): GlassProgram = when {
+    canFuse -> GlassProgram.Full
+    uniforms.wideStrip >= 1f && uniforms.wideScale > 0f && GLASS_RESTING_CONSTANTS.all { it.isConstant(uniforms) } -> GlassProgram.Resting
+    GLASS_LENS_CONSTANTS.all { it.isConstant(uniforms) } -> GlassProgram.Lens
+    else -> GlassProgram.Full
+}
 
 /** True where [createGlassRenderEffect] honours [GlassProgram.Resting], so the full program has to be warmed beside it. */
 internal expect val glassHasRestingProgram: Boolean
@@ -1920,7 +1925,7 @@ private var glassFullProgramWarmed = false
 /** Test hook: called with each panel's uniforms and chosen program when its effect is built. Null in production. */
 internal var glassProgramProbe: ((GlassUniforms, GlassProgram) -> Unit)? = null
 
-/** [program] is honoured where a second program is worth its compile (Android); elsewhere the full one draws. */
+/** Android honours [GlassProgram.Resting] and desktop and web [GlassProgram.Lens], where each is worth its compile; the full program draws the rest. */
 internal expect fun createGlassRenderEffect(
     uniforms: GlassUniforms,
     program: GlassProgram = GlassProgram.Full,

@@ -1318,15 +1318,19 @@ internal enum class GlassProgram {
 
     /** [GLASS_RESTING_SHADER_SOURCE]: the same text for glass whose [GLASS_RESTING_CONSTANTS] are all zero. */
     Resting,
+
+    /** [GLASS_LENS_SHADER_SOURCE]: the same text for a clear lens ([GLASS_LENS_CONSTANTS]). Desktop and web only (#78). */
+    Lens,
 }
 
-/** A uniform of the material that the resting program declares as the constant zero. */
+/** A uniform of the material that a smaller program declares as the constant [value], zero unless said otherwise. */
 internal class GlassShaderConstant(
     val name: String,
     /** Its SkSL type, as declared in [GLASS_SHADER_SOURCE]. */
     val type: String,
-    /** True when [GlassUniforms] holds exactly positive zero for it, so the constant and the uniform are the same value. */
-    val isZero: (GlassUniforms) -> Boolean,
+    val value: Float = 0f,
+    /** True when [GlassUniforms] holds exactly [value] for it (positive zero for zero), so the constant and the uniform are the same. */
+    val isConstant: (GlassUniforms) -> Boolean,
 )
 
 private fun zero(v: Float): Boolean = v.toRawBits() == 0
@@ -1359,13 +1363,14 @@ internal val GLASS_RESTING_CONSTANTS: List<GlassShaderConstant> = listOf(
 /** The names of [GLASS_RESTING_CONSTANTS]: the resting program declares no uniform of these names, so binding skips them. */
 internal val GLASS_RESTING_CONSTANT_NAMES: Set<String> = GLASS_RESTING_CONSTANTS.mapTo(HashSet()) { it.name }
 
-/** [source] with each of [constants] declared as the constant zero instead of a uniform. Fails if a declaration is not found once. */
+/** [source] with each of [constants] declared as a constant instead of a uniform. Fails if a declaration is not found once. */
 internal fun glassShaderWithConstants(source: String, constants: List<GlassShaderConstant>): String {
     var out = source
     for (c in constants) {
         val declaration = Regex("""uniform\s+${c.type}\s+${c.name};""")
         check(declaration.findAll(out).count() == 1) { "Glass shader contract changed: ${c.name}" }
-        val value = if (c.type == "float") "0.0" else "${c.type}(0.0)"
+        val number = "${c.value.toInt()}.0".also { check(c.value == c.value.toInt().toFloat()) { "Not a whole number: ${c.name}" } }
+        val value = if (c.type == "float") number else "${c.type}($number)"
         out = declaration.replace(out, "const ${c.type} ${c.name} = $value;")
     }
     return out
@@ -1377,3 +1382,30 @@ internal fun glassShaderWithConstants(source: String, constants: List<GlassShade
  * programs cannot drift apart, and `GlassVariantIdentityTest` holds them to equal pixels.
  */
 internal val GLASS_RESTING_SHADER_SOURCE: String by lazy { glassShaderWithConstants(GLASS_SHADER_SOURCE, GLASS_RESTING_CONSTANTS) }
+
+/**
+ * What a clear lens ([GlassStyle.clearLens]) never uses: a selector's body and endpoint, a sampled shape, a fusion, the
+ * wide tone strip, scatter and dispersion. All of it is fixed by the style and the shape, so nothing a press moves is here;
+ * the lens strength, the touch light, formation and the accessibility modes stay uniforms.
+ */
+internal val GLASS_LENS_CONSTANTS: List<GlassShaderConstant> =
+    setOf(
+        "uBodyKind", "uBody", "uBodyY", "uTintMaskX", "uTintMaskY", "uEndpointAlpha", "uShapeKind", "uFuse", "uFuseShape",
+    ).let { names ->
+        GLASS_RESTING_CONSTANTS.filter { it.name in names }.also { check(it.size == names.size) { "Glass resting uniforms changed" } }
+    } + listOf(
+        GlassShaderConstant("uProfile", "float", GlassProfile.Lens.uniform) { it.profile == GlassProfile.Lens.uniform },
+        GlassShaderConstant("uWideStrip", "float") { zero(it.wideStrip) },
+        GlassShaderConstant("uWideKernel", "float") { zero(it.wideKernel) },
+        GlassShaderConstant("uBlur", "float") { zero(it.blurRadius) },
+        GlassShaderConstant("uAberration", "float") { zero(it.aberration) },
+    )
+
+/** The names of [GLASS_LENS_CONSTANTS], which the lens program declares no uniform for. */
+internal val GLASS_LENS_CONSTANT_NAMES: Set<String> = GLASS_LENS_CONSTANTS.mapTo(HashSet()) { it.name }
+
+/**
+ * The lens program (#78): [GLASS_SHADER_SOURCE] with [GLASS_LENS_CONSTANTS] as constants. Direct3D links it in about a
+ * tenth of the time the lens took before, and a switch's lens first appears under a finger. `GlassLensProgramTest` holds the two to equal pixels.
+ */
+internal val GLASS_LENS_SHADER_SOURCE: String by lazy { glassShaderWithConstants(GLASS_SHADER_SOURCE, GLASS_LENS_CONSTANTS) }
