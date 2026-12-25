@@ -34,16 +34,16 @@ class PlanetStageTest {
 
     /** On a phone a planet runs behind the card and the bar; beside the text, behind most of the bar and the search button only. */
     @Test fun everyPlanetReachesTheGlassAndLeavesTheTextFree() {
-        for (page in pages) for (planet in Planet.entries) {
-            val place = page.place(planet)
+        for (page in pages) for (planet in Planet.entries) for (zoom in listOf(.8f, 1f, 1.2f)) {
+            val place = page.place(planet, zoom)
             val bar = page.size.height - 78f + 8f
             assertTrue(place.centre.y + place.radius >= bar, "${page.name}: $planet ends above the tab bar")
             val card = page.layout.card
             if (page.beside) {
                 val width = page.size.width
-                assertTrue(place.startAt(bar) <= width / 2f - 200f + 400f * .45f, "${page.name}: $planet misses the tab bar")
-                assertTrue(place.endAt(bar) >= width / 2f + 130f, "${page.name}: $planet misses the search button")
-                assertTrue(place.centre.x - place.radius > card.right, "${page.name}: $planet's disc lies behind the text")
+                assertTrue(place.startAt(bar) <= width / 2f - 200f + 400f * .32f, "${page.name}: $planet misses the tab bar")
+                assertTrue(place.endAt(bar) >= width / 2f + 200f, "${page.name}: $planet misses the search button")
+                assertTrue(place.centre.x - place.radius > card.right - 1f, "${page.name}: $planet's disc lies behind the text")
             } else assertTrue(place.start < card.right && place.end > card.left, "${page.name}: $planet passes beside the card")
             for (text in listOf(page.layout.name, page.layout.place)) for (y in text.top.toInt()..text.bottom.toInt()) {
                 assertTrue(place.startAt(y.toFloat()) > text.right, "${page.name}: $planet lies behind its text at $y")

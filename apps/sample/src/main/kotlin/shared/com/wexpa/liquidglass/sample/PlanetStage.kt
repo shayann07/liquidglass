@@ -155,7 +155,8 @@ internal fun planetPlace(planet: Planet, size: Size, layout: PageLayout, beside:
         val down = h - bottomBar - y
         val overBar = (w - barWidth) / 2f + barWidth * .15f + sqrt(max(0f, radius * radius - down * down))
         val x = max(layout.card.right + h * .021f + radius, if (rings) w * .72f else min(w * .708f, overBar))
-        return PlanetPlace(Offset(x, y), radius * zoom, planet)
+        // The edge beside the text stays where it is at every zoom, and Saturn, zoomed out, does not lift off the bar.
+        return PlanetPlace(Offset(x + radius * (zoom - 1f), y + if (rings) radius * max(0f, 1f - zoom) else 0f), radius * zoom, planet)
     }
     // The lowest line a planet has to reach: a third into the tab bar.
     val bar = h - bottomBar * .67f
@@ -163,7 +164,7 @@ internal fun planetPlace(planet: Planet, size: Size, layout: PageLayout, beside:
     val top = max(h * .2f, layout.place.bottom + h * .025f)
     if (rings) {
         val radius = full * .75f * zoom
-        return PlanetPlace(Offset(w * .5f, max(top + radius, bar - full * .75f)), radius, planet)
+        return PlanetPlace(Offset(w * .5f, max(top + radius, bar - radius)), radius, planet)
     }
     val x = when (planet) { Planet.Neptune -> .385f; Planet.Uranus -> .55f; else -> .64f }
     // Zoomed in, the top stays under the name; zoomed out, the centre stays, so the disc still reaches the glass.

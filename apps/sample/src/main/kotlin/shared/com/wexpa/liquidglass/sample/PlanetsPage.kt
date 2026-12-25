@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -126,7 +127,7 @@ internal fun PlanetsPage(state: PlanetsState, pager: PagerState, dark: Boolean, 
             if (beside) BoxWithConstraints(Modifier.fillMaxSize().onPlaced { page.page = it }) {
                 // One group in the middle of the height; it scrolls when a large font makes it taller than the window.
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+                    Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                         .padding(start = start, top = if (large) bottomBar + 8.dp else 16.dp, bottom = bottomBar + 8.dp)
                         .widthIn(max = if (large) TextColumnWidth else ShortTextColumnWidth),
