@@ -44,9 +44,8 @@ class SearchAboveKeyboardTest {
         runDesktopComposeUiTest(width, height, testTimeout = 6.minutes) {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                    Box(Modifier.fillMaxSize()) {
-                        content(GlassSearchState(initiallyExpanded = true),
-                            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets(bottom = keyboard.dp)))
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                        content(GlassSearchState(initiallyExpanded = true), Modifier.windowInsetsPadding(WindowInsets(bottom = keyboard.dp)))
                     }
                 }
             }
@@ -79,7 +78,7 @@ class SearchAboveKeyboardTest {
     /** All an app has to do: the bar at the bottom of the window, with the keyboard's inset as padding. */
     @Test fun aBarAtTheBottomOfTheWindowNeedsOnlyTheInset() = assertAbove(274, open(274, listOf("bar", "field")) { state, place ->
         LiquidGlassTheme(dark = true, background = Color.Black) {
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                 Box(place) {
                     GlassTabBar(3, 0, {}, state, { Box(Modifier.size(100.dp, 20.dp).testTag("field")) },
                         Modifier.padding(bottom = 21.dp).width(372.dp).testTag("bar"), style = GlassTabBarStyle.Calm()) { _, _ -> Box(Modifier.size(23.dp)) }

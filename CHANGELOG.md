@@ -36,7 +36,7 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
   that cover and keep the accent's hue ([details](docs/accessibility.md#coloured-text-on-glass)).
   - Default look changed: `onSurfaceVariant` text on Material 3 glass panels is darker in a light scheme and paler in a dark one; Material's purple on
     a light panel's action goes from #6750A4 to #56428A. Tabs, segments, chips and glass buttons are unchanged. Pass `contentColor` for the old one.
-- Sample: the Phone scene's search field was behind the keyboard in landscape. The bar was placed from the top of a scene taller than the room left.
+- Sample app only: the Phone scene's search field was behind the keyboard in landscape. The bar was placed from the top of a scene taller than the room left.
 - No public API change. The JavaScript, .NET, Flutter, Unity and Qt ports get the corner with the next shader regeneration.
 
 ### Pressed glass stays on top (25 December)

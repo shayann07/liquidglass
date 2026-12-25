@@ -38,14 +38,14 @@ class GlassSelectionColourTest {
         return sqrt((p.red - q.red) * (p.red - q.red) + (p.green - q.green) * (p.green - q.green) + (p.blue - q.blue) * (p.blue - q.blue))
     }
 
-    /** Notes the content colour it is given, by name. */
-    @Composable private fun Ink(name: String, seen: MutableMap<String, Color>) {
-        seen[name] = LocalContentColor.current
+    /** Notes every content colour it is given, by name: a bar composes each tab twice, once as selected and once not. */
+    @Composable private fun Ink(name: String, seen: MutableMap<String, Set<Color>>) {
+        seen[name] = seen[name].orEmpty() + LocalContentColor.current
         Box(Modifier.size(20.dp, 10.dp))
     }
 
-    private fun inks(dark: Boolean, content: @Composable (MutableMap<String, Color>) -> Unit): Map<String, Color> {
-        val seen = mutableMapOf<String, Color>()
+    private fun inks(dark: Boolean, content: @Composable (MutableMap<String, Set<Color>>) -> Unit): Map<String, Set<Color>> {
+        val seen = mutableMapOf<String, Set<Color>>()
         runDesktopComposeUiTest(420, 700, testTimeout = 6.minutes) {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(1f)) {
@@ -63,26 +63,24 @@ class GlassSelectionColourTest {
         for (dark in listOf(false, true)) {
             val scheme = if (dark) darkColorScheme() else lightColorScheme()
             val seen = inks(dark) { seen ->
-                NavigationBar {
-                    repeat(2) { i -> NavigationBarItem(i == 0, {}, { Ink("bar icon $i", seen) }, label = { Ink("bar label $i", seen) }) }
-                }
+                NavigationBar { repeat(2) { i -> NavigationBarItem(i == 0, {}, { Ink("bar icon", seen) }, label = { Ink("bar label", seen) }) } }
                 SingleChoiceSegmentedButtonRow {
-                    repeat(2) { i -> SegmentedButton(i == 0, {}, SegmentedButtonDefaults.itemShape(i, 2)) { Ink("segment $i", seen) } }
+                    repeat(2) { i -> SegmentedButton(i == 0, {}, SegmentedButtonDefaults.itemShape(i, 2)) { Ink("segment", seen) } }
                 }
-                TabRow(0) { repeat(2) { i -> Tab(i == 0, {}, text = { Ink("tab $i", seen) }) } }
+                TabRow(0) { repeat(2) { i -> Tab(i == 0, {}, text = { Ink("tab", seen) }) } }
                 NavigationRail(Modifier.size(80.dp, 200.dp)) {
-                    repeat(2) { i -> NavigationRailItem(i == 0, {}, { Ink("rail icon $i", seen) }, label = { Ink("rail label $i", seen) }) }
+                    repeat(2) { i -> NavigationRailItem(i == 0, {}, { Ink("rail icon", seen) }, label = { Ink("rail label", seen) }) }
                 }
             }
-            for (name in listOf("bar icon", "bar label", "segment", "tab", "rail icon", "rail label")) {
-                val on = seen.getValue("$name 0")
-                val off = seen.getValue("$name 1")
-                val apart = distance(on, off)
-                println("dark $dark, $name: selected $on, other $off, ${"%.3f".format(apart)} apart")
-                assertTrue(apart >= clear, "dark $dark, $name: only $apart between the selected colour and the others'")
-                assertEquals(scheme.primary, on, "dark $dark, $name, selected")
+            for ((name, inks) in seen) {
+                println("dark $dark, $name: $inks")
+                assertEquals(2, inks.size, "dark $dark, $name: one colour for the selected and one for the others, not $inks")
+                val apart = distance(inks.first(), inks.last())
+                assertTrue(apart >= clear, "dark $dark, $name: only $apart between the selected colour and the others', $inks")
+                assertTrue(scheme.primary in inks, "dark $dark, $name: the selected one is not the accent, $inks")
             }
-            assertEquals(scheme.onSurface, seen.getValue("bar label 1"), "dark $dark, a tab that is not selected")
+            assertEquals(6, seen.size)
+            for (name in listOf("bar icon", "bar label", "segment", "tab")) assertTrue(scheme.onSurface in seen.getValue(name), "dark $dark, $name")
         }
     }
 
@@ -94,7 +92,7 @@ class GlassSelectionColourTest {
                 OutlinedButton(onClick = {}) { Ink("outlined", seen) }
                 TextButton(onClick = {}) { Ink("text button on the page", seen) }
             }
-            for ((name, ink) in seen) assertEquals(accent, ink, "dark $dark, $name")
+            for ((name, ink) in seen) assertEquals(setOf(accent), ink, "dark $dark, $name")
         }
     }
 }
