@@ -326,6 +326,11 @@ composition but not placement. It now follows both, for `glassEffect`, container
   candidate's three large programs are about 10,000 characters longer and linked 1.1-1.9x slower in every paired load.
   All loads rendered. Only the loader's text changed.
   [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-22/README.md).
+- 25 December: glass without a selector's body draws with a smaller program on desktop and web. Cold first visits, five interleaved loads
+  each, Chromium headless shell on the same laptop, busy: Atlas Studio ready in 17.1 s, was 27.9 (medians); `#material3` 16.3, was 22.1. Pixels
+  unchanged. Open: the first press of the Material 3 switch still freezes the page, for 8-9 s (14-25 s before), and the selector still links the
+  full program. Not measured: an idle machine, installed Chrome, Firefox, Safari, a phone.
+  [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-25/README.md).
 
 ## Scoring tools (7 November, #101)
 

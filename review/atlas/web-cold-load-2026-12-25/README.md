@@ -1,5 +1,82 @@
 # Web demo: a smaller program for glass without a body, and the loader's texts on screen (#78) - 25 December 2026
 
+**A first visit is ready 39 % sooner on Atlas Studio (27.9 to 17.1 s) and 26 % sooner on `#material3` (22.1 to 16.3 s), medians of
+five cold loads each; the new build was faster in all ten pairs. The pixels are the same.** The machine was busy, so the seconds are upper figures.
+
+## What links on a first visit
+
+Skia links 33 programs on Atlas Studio and 51 on `#material3`, one after another on the main thread. Three of them are the glass
+material and take 85-95 % of the time. They are one source: Skia wraps it differently for each way its input is sampled. Reading the uniforms at every
+draw showed that each does a different job in the opening frame:
+
+| Program | Draws | Switched on at rest | Also switched on by a press |
+| :-- | :-- | :-- | :-- |
+| Plain input | loupe, chips, cards (Atlas) | held lens | - |
+| Wide input (two wrappers on `#material3`) | bars, buttons, cards | fuse with the button beside it | - |
+| Endpoint | the selector | body, endpoint, tint mask | held lens, its bottom band, fuse |
+
+So **Android's resting program would not help here**: a resting bar already has its fuse on, and it shares its program with resting panels.
+It would be a further program to link, and its warm-up would link the full one in the first frame too. No heavy program was linked twice with the same text.
+
+## The change
+
+On desktop and web (one shared code path), glass without a selector's body draws with a "bodiless" program: the full source with the six body uniforms
+declared as the constant zero, so the compiler drops that code. The selector keeps the full program. The number of links is the same. Whether a surface
+has a body does not depend on a press, a fuse, a held lens, a custom shape or an accessibility mode, so none of them can start a second link.
+
+## Results (seconds; median, with the range)
+
+| Route and build | loads | `ready` | link time | longest main-thread task |
+| :-- | --: | --: | --: | --: |
+| Atlas Studio, before | 5 | 27.9 (21.4-38.2) | 26.0 (19.9-36.3) | 26.7 (20.5-37.0) |
+| Atlas Studio, after | 5 | 17.1 (15.9-25.9) | 15.5 (14.5-24.1) | 16.1 (15.1-24.8) |
+| `#material3`, before | 5 | 22.1 (19.3-34.2) | 20.5 (17.9-32.6) | 13.8 (12.5-22.9) |
+| `#material3`, after | 5 | 16.3 (15.3-19.6) | 14.6 (13.9-18.0) | 11.4 (10.8-14.3) |
+
+Saving per pair: Atlas Studio 55, 7, 26, 47, 17 %; `#material3` 51, 27, 37, 26, 21 %.
+
+**First presses.** Both builds link up to three more material programs after the page is ready, the new one the smaller versions of the same three:
+
+| First press | before (two runs) | after (two runs) |
+| :-- | --: | --: |
+| Material 3 `Switch` (two programs) | 25.3, 14.0 s | 8.1, 9.2 s |
+| One later press on `#material3` (one program; which press varies) | 8.2, 8.6 s | 4.6, 7.1 s |
+| Any press tried on Atlas Studio | no freeze | no freeze |
+
+Each figure includes about 1.4 s of scripted press. **The freeze on the switch is older than this change and is still there.**
+
+## Pixels
+
+- CPU backend: `GlassBodilessProgramTest` draws both programs through the production filters and requires equal bytes in 200 cases.
+- GPU, opening screen: `#material3` has no differing pixel in four before/after pairs. Atlas Studio moves by itself; the one pair caught on the same frame has none either.
+- GPU, 0.7 s after each of nine presses on `#material3`: at most 177 pixels differ, by one level, except once while a bar was still settling (1,000 pixels, up to 22 levels).
+
+![Atlas Studio after the change](after-atlas.jpg)
+
+![Material 3 after the change](after-material3.jpg)
+
+*Opening screens of the new build one second after `ready`, 1280 x 800, same browser and backend as below.*
+
+## Method
+
+- **Before:** `fb5b80a0`. **After:** the same with the bodiless program. Both `:web:wasmJsBrowserDistribution`, served from localhost with gzip.
+- `tools/measure_web_demo.mjs`, one new browser and profile per load (cold HTTP and shader caches), before then after on each route, one pair of routes a round.
+- Playwright's Chromium headless shell 156.0.8078.4, ANGLE (NVIDIA GeForce RTX 3050 6GB Laptop GPU, Direct3D 11), Windows 11, i5-13420H. Named with
+  `MEASURE_EXECUTABLE`, and `MEASURE_ARGS="--use-gl=angle --use-angle=d3d11 --enable-gpu --ignore-gpu-blocklist --force_high_performance_gpu"`.
+- Presses: a scripted 350 ms press and a 25 px drag, with every `linkProgram` timed. `raw/` holds the output of both.
+
+## Limits
+
+- **Not an idle machine**: other builds ran throughout, and single pairs differ from 7 to 55 %. Headless, one browser, one computer. The 22 December figures used
+  installed Chrome 159 in a window and do not compare with these.
+- Not measured: Firefox, Safari, a phone, OpenGL or Metal drivers, the deployed site.
+
+## What is left
+
+The selector's full program (5-6 s) is now the largest link. On the captured shaders alone, linking the three old programs through the browser's
+parallel compile took 8.4-9.2 s against 13.8-15.0 one after another. Skia asks for each result at once, so using that needs the shader text before Skia
+does, which is a design of its own. The same would be the way to remove the freeze on the switch.
+
 ## The loader's texts
 
 | First text (1.1 s after navigation) | Slow download (from 6 s, app not started) |

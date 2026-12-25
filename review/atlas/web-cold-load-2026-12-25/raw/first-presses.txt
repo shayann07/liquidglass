@@ -1,0 +1,628 @@
+#### before
+tap 832 651 took 25250 new links 7/1233 12119/54189 6/971 11776/54324 19/1708
+tap 640 106 took 1536 new links 13/951 14/1588 6/916 5/446 5/777 6/543
+tap 449 160 took 1486 new links 6/817 4/617
+tap 605 760 took 8242 new links 11/1708 6626/54955 8/1153 10/1757 16/3251 9/1776 7/1977 8/1736 5/973 31/3251 8/1402 7/1047 9/2283 7/1819 11/1948
+tap 590 686 took 1426 new links 
+tap 768 651 took 1443 new links 10/1950 10/1354 7/1442
+tap 1242 32 took 1420 new links 
+tap 640 400 took 1363 new links 
+tap 849 760 took 1405 new links 5/847 9/1759 5/1355 10/1619 7/1979 11/1037 24/3251 8/869 26/3251 8/1176 8/1339 12/1603 5/887
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 22368 ready links 95
+1 at 557 ms 40 chars 119/3153
+26 at 1065 ms 6174 chars 54895/531
+43 at 7609 ms 6422 chars 53664/531
+48 at 14150 ms 6485 chars 53687/531
+49 at 20679 ms 1510 chars 28230/531
+50 at 22196 ms 60 chars 9339/871
+52 at 26156 ms 12119 chars 54189/531
+54 at 38334 ms 11776 chars 54324/531
+65 at 55375 ms 6626 chars 54955/531
+73 at 62474 ms 31 chars 1166/3251
+first | 54895 | uWideStrip draws 64 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+first | 54895 | uFuse,uFuseShape,uWideStrip draws 14 410x62 62x62
+first | 53664 | uFuse,uFuseShape,uWideStrip draws 10 410x62
+first | 53687 | uBodyKind,uEndpointAlpha draws 1 488x225
+first | 28230 | uBodyKind,uEndpointAlpha draws 9 488x225 410x230
+first | 9339 | uBodyKind draws 9 488x225 410x230
+first | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 8 410x230 488x225
+tap0 | 54895 | uWideStrip draws 341 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap0 | 54895 | uFuse,uFuseShape,uWideStrip draws 93 410x62 62x62
+tap0 | 53664 | uFuse,uFuseShape,uWideStrip draws 62 410x62
+tap0 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 62 410x230 488x225
+tap0 | 28230 | uBodyKind,uEndpointAlpha draws 62 410x230 488x225
+tap0 | 9339 | uBodyKind draws 62 410x230 488x225
+tap0 | 54189 | uWideStrip draws 3 488x98
+tap0 | 54324 | uHeldLens draws 3 37x24 57x38
+tap1 | 54895 | uWideStrip draws 671 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap1 | 54895 | uFuse,uFuseShape,uWideStrip draws 183 410x62 62x62
+tap1 | 53664 | uFuse,uFuseShape,uWideStrip draws 122 410x62
+tap1 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 62 410x230 488x225
+tap1 | 28230 | uBodyKind,uEndpointAlpha draws 62 410x230 488x225
+tap1 | 9339 | uBodyKind draws 122 410x230 488x225
+tap1 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 60 488x225
+tap1 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 60 488x225
+tap2 | 54895 | uWideStrip draws 1100 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap2 | 54895 | uFuse,uFuseShape,uWideStrip draws 300 410x62 62x62
+tap2 | 53664 | uFuse,uFuseShape,uWideStrip draws 200 410x62
+tap2 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 100 410x230
+tap2 | 28230 | uBodyKind,uEndpointAlpha draws 100 410x230
+tap2 | 9339 | uBodyKind draws 200 410x230 488x225
+tap2 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 100 488x225
+tap2 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 100 488x225
+tap3 | 54895 | uWideStrip draws 495 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap3 | 54895 | uFuse,uFuseShape,uWideStrip draws 156 410x62 62x62
+tap3 | 53664 | uFuse,uFuseShape,uWideStrip draws 134 410x62
+tap3 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 2 410x230
+tap3 | 28230 | uBodyKind,uEndpointAlpha draws 2 410x230
+tap3 | 9339 | uBodyKind draws 74 410x230 488x225
+tap3 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 72 488x225 410x230
+tap3 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 72 488x225 410x230
+tap3 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom,uFuse,uFuseShape draws 16 410x230
+tap3 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom,uFuse,uFuseShape draws 16 410x230
+tap3 | 9339 | uBodyKind,uFuse,uFuseShape draws 16 410x230
+tap3 | 54955 | uFuse,uFuseShape,uWideStrip draws 1 62x62
+tap4 | 54895 | uWideStrip draws 176 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap4 | 54895 | uFuse,uFuseShape,uWideStrip draws 48 410x62 62x62
+tap4 | 53664 | uFuse,uFuseShape,uWideStrip draws 32 410x62
+tap4 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 32 410x230 488x225
+tap4 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 32 410x230 488x225
+tap4 | 9339 | uBodyKind draws 32 410x230 488x225
+tap5 | 54895 | uWideStrip draws 1089 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap5 | 54895 | uFuse,uFuseShape,uWideStrip draws 297 410x62 62x62
+tap5 | 53664 | uFuse,uFuseShape,uWideStrip draws 198 410x62
+tap5 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 198 410x230 488x225
+tap5 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 198 410x230 488x225
+tap5 | 9339 | uBodyKind draws 198 410x230 488x225
+tap6 | 54895 | uWideStrip draws 462 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap6 | 54895 | uFuse,uFuseShape,uWideStrip draws 126 410x62 62x62
+tap6 | 53664 | uFuse,uFuseShape,uWideStrip draws 84 410x62
+tap6 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 84 410x230 488x225
+tap6 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 84 410x230 488x225
+tap6 | 9339 | uBodyKind draws 84 410x230 488x225
+tap8 | 54895 | uWideStrip draws 985 44x44 96x44 106x44 93x44 129x32 488x98 488x40 624x433
+tap8 | 54895 | uFuse,uFuseShape,uWideStrip draws 249 410x62 62x62
+tap8 | 53664 | uFuse,uFuseShape,uWideStrip draws 166 410x62
+tap8 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 166 410x230 488x225
+tap8 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 166 410x230 488x225
+tap8 | 9339 | uBodyKind draws 166 410x230 488x225
+tap 605 745 took 1483 new links 10/951 10/1588 5/537 6/777 31/1946 5/735 9/1648 11/1708 14/1994 14/1690 5/973 11/1108 7/980 13/951 9/951 10/1588 18/1254 4/543
+tap 700 745 took 1441 new links 24/2474 8/1125 5/959 11/1708
+tap 640 335 took 1430 new links 
+tap 160 725 took 1400 new links 6/857
+tap 1066 42 took 1438 new links 5/758
+tap 794 745 took 1421 new links 6/593
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 20577 ready links 58
+9 at 847 ms 6048 chars 54324/531
+12 at 6975 ms 5896 chars 54895/531
+13 at 12876 ms 36 chars 119/3249
+16 at 12978 ms 5756 chars 53687/531
+19 at 18781 ms 1398 chars 28230/531
+20 at 20188 ms 68 chars 9339/871
+37 at 24385 ms 31 chars 1946/543
+first | 54324 |  draws 668 82x52 135x48 91x48 200x52 226x48 275x98
+first | 54895 | uFuse,uFuseShape,uWideStrip draws 446 180x62 300x62
+first | 53687 | uBodyKind,uEndpointAlpha draws 1 180x162
+first | 28230 | uBodyKind,uEndpointAlpha draws 223 180x162 300x196
+first | 9339 | uBodyKind draws 223 180x162 300x196
+first | 54895 | uWideStrip draws 223 62x62
+first | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 222 300x196
+first | 54324 | uHeldLens draws 221 200x200
+tap0 | 54324 |  draws 207 200x52 226x48 275x98
+tap0 | 54895 | uFuse,uFuseShape,uWideStrip draws 138 300x62
+tap0 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 3 300x196
+tap0 | 28230 | uBodyKind,uEndpointAlpha draws 3 300x196
+tap0 | 9339 | uBodyKind draws 69 300x196
+tap0 | 54895 | uWideStrip draws 69 62x62
+tap0 | 54324 | uHeldLens draws 69 200x200
+tap0 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 66 300x196
+tap0 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 66 300x196
+tap1 | 54324 |  draws 252 200x52 226x48 275x98
+tap1 | 54895 | uFuse,uFuseShape,uWideStrip draws 168 300x62
+tap1 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 84 300x196
+tap1 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 84 300x196
+tap1 | 9339 | uBodyKind draws 84 300x196
+tap1 | 54895 | uWideStrip draws 84 62x62
+tap1 | 54324 | uHeldLens draws 84 200x200
+tap2 | 54324 |  draws 273 200x52 226x48 275x98
+tap2 | 54895 | uFuse,uFuseShape,uWideStrip draws 182 300x62
+tap2 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 91 300x196
+tap2 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 91 300x196
+tap2 | 9339 | uBodyKind draws 91 300x196
+tap2 | 54895 | uWideStrip draws 91 62x62
+tap2 | 54324 | uHeldLens draws 91 200x200
+tap3 | 54324 |  draws 267 200x52 226x48 275x98
+tap3 | 54895 | uFuse,uFuseShape,uWideStrip draws 178 300x62
+tap3 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 89 300x196
+tap3 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 89 300x196
+tap3 | 9339 | uBodyKind draws 89 300x196
+tap3 | 54895 | uWideStrip draws 89 62x62
+tap3 | 54324 | uHeldLens draws 89 200x200
+tap4 | 54324 |  draws 273 200x52 226x48 275x98
+tap4 | 54895 | uFuse,uFuseShape,uWideStrip draws 182 300x62
+tap4 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 91 300x196
+tap4 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 91 300x196
+tap4 | 9339 | uBodyKind draws 91 300x196
+tap4 | 54895 | uWideStrip draws 91 62x62
+tap4 | 54324 | uHeldLens draws 91 200x200
+tap5 | 54324 |  draws 273 200x52 226x48 275x98
+tap5 | 54895 | uFuse,uFuseShape,uWideStrip draws 182 300x62
+tap5 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 91 300x196
+tap5 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 91 300x196
+tap5 | 9339 | uBodyKind draws 91 300x196
+tap5 | 54895 | uWideStrip draws 91 62x62
+tap5 | 54324 | uHeldLens draws 42 200x200
+#### after
+tap 832 651 took 8098 new links 8/1233 3837/44309 7/971 3028/44444 16/1708
+tap 640 106 took 4553 new links 26/951 19/1588 8/916 5/446 9/1708 3037/45075 11/777 5/543
+tap 449 160 took 1493 new links 7/817 11/617
+tap 605 760 took 1524 new links 8/1153 8/1757 30/3251 9/1776 12/1977 9/1736 7/973 24/3251 10/1402 7/1047 11/2283 12/1948
+tap 590 686 took 1478 new links 
+tap 768 651 took 1468 new links 10/1950 8/1354 12/1442
+tap 1242 32 took 1527 new links 
+tap 640 400 took 1356 new links 
+tap 849 760 took 1561 new links 15/1708 10/1979 6/869 25/3251 10/1176 7/1339 11/1603 7/1037 24/3251 5/847 7/887
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 15184 ready links 92
+1 at 565 ms 33 chars 119/3153
+26 at 1069 ms 3474 chars 45015/531
+43 at 4868 ms 3072 chars 43784/531
+48 at 8056 ms 5630 chars 53687/531
+49 at 13707 ms 1293 chars 28230/531
+50 at 15008 ms 58 chars 9339/871
+52 at 18837 ms 3837 chars 44309/531
+54 at 22722 ms 3028 chars 44444/531
+61 at 27244 ms 3037 chars 45075/531
+first | 45015 | uWideStrip draws 64 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+first | 45015 | uFuse,uFuseShape,uWideStrip draws 14 410x62 62x62
+first | 43784 | uFuse,uFuseShape,uWideStrip draws 10 410x62
+first | 53687 | uBodyKind,uEndpointAlpha draws 1 488x225
+first | 28230 | uBodyKind,uEndpointAlpha draws 9 488x225 410x230
+first | 9339 | uBodyKind draws 9 488x225 410x230
+first | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 8 410x230 488x225
+tap0 | 45015 | uWideStrip draws 352 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap0 | 45015 | uFuse,uFuseShape,uWideStrip draws 96 410x62 62x62
+tap0 | 43784 | uFuse,uFuseShape,uWideStrip draws 64 410x62
+tap0 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 64 410x230 488x225
+tap0 | 28230 | uBodyKind,uEndpointAlpha draws 64 410x230 488x225
+tap0 | 9339 | uBodyKind draws 64 410x230 488x225
+tap0 | 44309 | uWideStrip draws 3 488x98
+tap0 | 44444 | uHeldLens draws 3 37x24 57x38
+tap1 | 45015 | uWideStrip draws 648 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap1 | 45015 | uFuse,uFuseShape,uWideStrip draws 177 410x62 62x62
+tap1 | 43784 | uFuse,uFuseShape,uWideStrip draws 118 410x62
+tap1 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 60 410x230 488x225
+tap1 | 28230 | uBodyKind,uEndpointAlpha draws 60 410x230 488x225
+tap1 | 9339 | uBodyKind draws 118 410x230 488x225
+tap1 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha draws 1 488x225
+tap1 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha draws 1 488x225
+tap1 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 57 488x225
+tap1 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 57 488x225
+tap1 | 45075 | uWideStrip draws 1 488x40
+tap2 | 45015 | uWideStrip draws 1111 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap2 | 45015 | uFuse,uFuseShape,uWideStrip draws 303 410x62 62x62
+tap2 | 43784 | uFuse,uFuseShape,uWideStrip draws 202 410x62
+tap2 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 101 410x230
+tap2 | 28230 | uBodyKind,uEndpointAlpha draws 101 410x230
+tap2 | 9339 | uBodyKind draws 202 410x230 488x225
+tap2 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 101 488x225
+tap2 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 101 488x225
+tap3 | 45015 | uWideStrip draws 495 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap3 | 45015 | uFuse,uFuseShape,uWideStrip draws 159 410x62 62x62
+tap3 | 43784 | uFuse,uFuseShape,uWideStrip draws 140 410x62
+tap3 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 11 410x230
+tap3 | 28230 | uBodyKind,uEndpointAlpha draws 11 410x230
+tap3 | 9339 | uBodyKind draws 70 410x230 488x225
+tap3 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 59 488x225 410x230
+tap3 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 59 488x225 410x230
+tap3 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom,uFuse,uFuseShape draws 20 410x230
+tap3 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom,uFuse,uFuseShape draws 20 410x230
+tap3 | 9339 | uBodyKind,uFuse,uFuseShape draws 20 410x230
+tap3 | 45075 | uFuse,uFuseShape,uWideStrip draws 1 62x62
+tap4 | 45015 | uWideStrip draws 176 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap4 | 45015 | uFuse,uFuseShape,uWideStrip draws 48 410x62 62x62
+tap4 | 43784 | uFuse,uFuseShape,uWideStrip draws 32 410x62
+tap4 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 16 410x230
+tap4 | 28230 | uBodyKind,uEndpointAlpha draws 16 410x230
+tap4 | 9339 | uBodyKind draws 32 410x230 488x225
+tap4 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 16 488x225
+tap4 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 16 488x225
+tap5 | 45015 | uWideStrip draws 1089 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap5 | 45015 | uFuse,uFuseShape,uWideStrip draws 297 410x62 62x62
+tap5 | 43784 | uFuse,uFuseShape,uWideStrip draws 198 410x62
+tap5 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 99 410x230
+tap5 | 28230 | uBodyKind,uEndpointAlpha draws 99 410x230
+tap5 | 9339 | uBodyKind draws 198 410x230 488x225
+tap5 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 99 488x225
+tap5 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 99 488x225
+tap6 | 45015 | uWideStrip draws 462 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap6 | 45015 | uFuse,uFuseShape,uWideStrip draws 126 410x62 62x62
+tap6 | 43784 | uFuse,uFuseShape,uWideStrip draws 84 410x62
+tap6 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 42 410x230
+tap6 | 28230 | uBodyKind,uEndpointAlpha draws 42 410x230
+tap6 | 9339 | uBodyKind draws 84 410x230 488x225
+tap6 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 42 488x225
+tap6 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 42 488x225
+tap8 | 45015 | uWideStrip draws 1068 44x44 96x44 106x44 93x44 129x32 488x98 488x40 624x433
+tap8 | 45015 | uFuse,uFuseShape,uWideStrip draws 270 410x62 62x62
+tap8 | 43784 | uFuse,uFuseShape,uWideStrip draws 180 410x62
+tap8 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 90 410x230
+tap8 | 28230 | uBodyKind,uEndpointAlpha draws 90 410x230
+tap8 | 9339 | uBodyKind draws 180 410x230 488x225
+tap8 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 90 488x225
+tap8 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 90 488x225
+tap 605 745 took 1476 new links 13/951 14/1588 6/537 6/777 16/1946 6/735 16/1648 16/1708 13/1994 12/1690 6/973 6/1108 6/980 11/951 10/951 9/1588 18/1254 23/2474 7/543
+tap 700 745 took 1434 new links 10/1125 17/1708 8/959
+tap 640 335 took 1447 new links 
+tap 160 725 took 1400 new links 7/857
+tap 1066 42 took 1432 new links 6/758
+tap 794 745 took 1421 new links 7/593
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 18360 ready links 58
+9 at 1005 ms 5940 chars 44444/531
+12 at 7020 ms 3257 chars 45015/531
+13 at 10284 ms 32 chars 119/3249
+16 at 10395 ms 6173 chars 53687/531
+19 at 16637 ms 1410 chars 28230/531
+20 at 18053 ms 64 chars 9339/871
+first | 44444 |  draws 674 82x52 135x48 91x48 200x52 226x48 275x98
+first | 45015 | uFuse,uFuseShape,uWideStrip draws 450 180x62 300x62
+first | 53687 | uBodyKind,uEndpointAlpha draws 1 180x162
+first | 28230 | uBodyKind,uEndpointAlpha draws 225 180x162 300x196
+first | 9339 | uBodyKind draws 225 180x162 300x196
+first | 45015 | uWideStrip draws 225 62x62
+first | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 224 300x196
+first | 44444 | uHeldLens draws 223 200x200
+tap0 | 44444 |  draws 210 200x52 226x48 275x98
+tap0 | 45015 | uFuse,uFuseShape,uWideStrip draws 140 300x62
+tap0 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 2 300x196
+tap0 | 28230 | uBodyKind,uEndpointAlpha draws 2 300x196
+tap0 | 9339 | uBodyKind draws 70 300x196
+tap0 | 45015 | uWideStrip draws 70 62x62
+tap0 | 44444 | uHeldLens draws 70 200x200
+tap0 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 68 300x196
+tap0 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 68 300x196
+tap1 | 44444 |  draws 258 200x52 226x48 275x98
+tap1 | 45015 | uFuse,uFuseShape,uWideStrip draws 172 300x62
+tap1 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 86 300x196
+tap1 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 86 300x196
+tap1 | 9339 | uBodyKind draws 86 300x196
+tap1 | 45015 | uWideStrip draws 86 62x62
+tap1 | 44444 | uHeldLens draws 86 200x200
+tap2 | 44444 |  draws 279 200x52 226x48 275x98
+tap2 | 45015 | uFuse,uFuseShape,uWideStrip draws 186 300x62
+tap2 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 93 300x196
+tap2 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 93 300x196
+tap2 | 9339 | uBodyKind draws 93 300x196
+tap2 | 45015 | uWideStrip draws 93 62x62
+tap2 | 44444 | uHeldLens draws 93 200x200
+tap3 | 44444 |  draws 270 200x52 226x48 275x98
+tap3 | 45015 | uFuse,uFuseShape,uWideStrip draws 180 300x62
+tap3 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 90 300x196
+tap3 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 90 300x196
+tap3 | 9339 | uBodyKind draws 90 300x196
+tap3 | 45015 | uWideStrip draws 90 62x62
+tap3 | 44444 | uHeldLens draws 90 200x200
+tap4 | 44444 |  draws 273 200x52 226x48 275x98
+tap4 | 45015 | uFuse,uFuseShape,uWideStrip draws 182 300x62
+tap4 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 91 300x196
+tap4 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 91 300x196
+tap4 | 9339 | uBodyKind draws 91 300x196
+tap4 | 45015 | uWideStrip draws 91 62x62
+tap4 | 44444 | uHeldLens draws 91 200x200
+tap5 | 44444 |  draws 273 200x52 226x48 275x98
+tap5 | 45015 | uFuse,uFuseShape,uWideStrip draws 182 300x62
+tap5 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 91 300x196
+tap5 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 91 300x196
+tap5 | 9339 | uBodyKind draws 91 300x196
+tap5 | 45015 | uWideStrip draws 91 62x62
+tap5 | 44444 | uHeldLens draws 43 200x200
+#### before
+tap 832 651 took 14012 new links 7/1233 7160/54189 5/971 5581/54324 13/1708
+tap 640 106 took 1496 new links 10/951 10/1588 7/916 4/446 10/777 7/543
+tap 449 160 took 1426 new links 9/817 5/617
+tap 605 760 took 1562 new links 14/1708 9/1153 10/1757 24/3251 8/1776 8/1977 9/1736 7/973 20/3251 9/1402 6/1047 12/2283 11/1819 10/1948
+tap 590 686 took 1429 new links 
+tap 768 651 took 1414 new links 8/1950 10/1354 9/1442
+tap 1242 32 took 1431 new links 
+tap 640 400 took 1381 new links 
+tap 849 760 took 8635 new links 13/1708 11/1979 7/847 8/1154 17/1759 7/1174 8/1262 7/1355 10/1619 7548/54466 6/869 25/3251 14/1176 7/1339 10/1603
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 29074 ready links 97
+1 at 662 ms 33 chars 119/3153
+26 at 1215 ms 11036 chars 54895/531
+43 at 12662 ms 8984 chars 53664/531
+48 at 21778 ms 5794 chars 53687/531
+49 at 27592 ms 1295 chars 28230/531
+50 at 28893 ms 61 chars 9339/871
+52 at 32752 ms 7160 chars 54189/531
+54 at 39972 ms 5581 chars 54324/531
+90 at 59118 ms 7548 chars 54466/531
+first | 54895 | uWideStrip draws 64 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+first | 54895 | uFuse,uFuseShape,uWideStrip draws 14 410x62 62x62
+first | 53664 | uFuse,uFuseShape,uWideStrip draws 10 410x62
+first | 53687 | uBodyKind,uEndpointAlpha draws 1 488x225
+first | 28230 | uBodyKind,uEndpointAlpha draws 9 488x225 410x230
+first | 9339 | uBodyKind draws 9 488x225 410x230
+first | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 8 410x230 488x225
+tap0 | 54895 | uWideStrip draws 352 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap0 | 54895 | uFuse,uFuseShape,uWideStrip draws 96 410x62 62x62
+tap0 | 53664 | uFuse,uFuseShape,uWideStrip draws 64 410x62
+tap0 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 64 410x230 488x225
+tap0 | 28230 | uBodyKind,uEndpointAlpha draws 64 410x230 488x225
+tap0 | 9339 | uBodyKind draws 64 410x230 488x225
+tap0 | 54189 | uWideStrip draws 3 488x98
+tap0 | 54324 | uHeldLens draws 3 37x24 57x38
+tap1 | 54895 | uWideStrip draws 715 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap1 | 54895 | uFuse,uFuseShape,uWideStrip draws 195 410x62 62x62
+tap1 | 53664 | uFuse,uFuseShape,uWideStrip draws 130 410x62
+tap1 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 66 410x230 488x225
+tap1 | 28230 | uBodyKind,uEndpointAlpha draws 66 410x230 488x225
+tap1 | 9339 | uBodyKind draws 130 410x230 488x225
+tap1 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 64 488x225
+tap1 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 64 488x225
+tap2 | 54895 | uWideStrip draws 1067 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap2 | 54895 | uFuse,uFuseShape,uWideStrip draws 291 410x62 62x62
+tap2 | 53664 | uFuse,uFuseShape,uWideStrip draws 194 410x62
+tap2 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 97 410x230
+tap2 | 28230 | uBodyKind,uEndpointAlpha draws 97 410x230
+tap2 | 9339 | uBodyKind draws 194 410x230 488x225
+tap2 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 97 488x225
+tap2 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 97 488x225
+tap3 | 54895 | uWideStrip draws 550 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap3 | 54895 | uFuse,uFuseShape,uWideStrip draws 178 410x62 62x62
+tap3 | 53664 | uFuse,uFuseShape,uWideStrip draws 156 410x62
+tap3 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 2 410x230
+tap3 | 28230 | uBodyKind,uEndpointAlpha draws 2 410x230
+tap3 | 9339 | uBodyKind draws 77 410x230 488x225
+tap3 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 75 488x225 410x230
+tap3 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 75 488x225 410x230
+tap3 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom,uFuse,uFuseShape draws 23 410x230
+tap3 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom,uFuse,uFuseShape draws 23 410x230
+tap3 | 9339 | uBodyKind,uFuse,uFuseShape draws 23 410x230
+tap4 | 54895 | uWideStrip draws 176 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap4 | 54895 | uFuse,uFuseShape,uWideStrip draws 48 410x62 62x62
+tap4 | 53664 | uFuse,uFuseShape,uWideStrip draws 32 410x62
+tap4 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 32 410x230 488x225
+tap4 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 32 410x230 488x225
+tap4 | 9339 | uBodyKind draws 32 410x230 488x225
+tap5 | 54895 | uWideStrip draws 1034 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap5 | 54895 | uFuse,uFuseShape,uWideStrip draws 282 410x62 62x62
+tap5 | 53664 | uFuse,uFuseShape,uWideStrip draws 188 410x62
+tap5 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 188 410x230 488x225
+tap5 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 188 410x230 488x225
+tap5 | 9339 | uBodyKind draws 188 410x230 488x225
+tap6 | 54895 | uWideStrip draws 484 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap6 | 54895 | uFuse,uFuseShape,uWideStrip draws 132 410x62 62x62
+tap6 | 53664 | uFuse,uFuseShape,uWideStrip draws 88 410x62
+tap6 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 88 410x230 488x225
+tap6 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 88 410x230 488x225
+tap6 | 9339 | uBodyKind draws 88 410x230 488x225
+tap8 | 54895 | uWideStrip draws 558 44x44 96x44 106x44 93x44 129x32 488x98 488x40 624x433
+tap8 | 54895 | uFuse,uFuseShape,uWideStrip draws 150 410x62 62x62
+tap8 | 53664 | uFuse,uFuseShape,uWideStrip draws 99 410x62
+tap8 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 100 410x230 488x225
+tap8 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 100 410x230 488x225
+tap8 | 9339 | uBodyKind draws 100 410x230 488x225
+tap8 | 54466 | uFuse,uFuseShape,uWideStrip draws 1 410x62
+tap 605 745 took 1510 new links 12/951 12/1588 6/537 11/777 15/1946 4/735 9/1648 19/1708 19/1994 10/1690 7/973 6/1108 10/951 6/980 12/1708 7/951 19/1588 16/1254 7/543
+tap 700 745 took 1421 new links 7/1125 7/959 28/2474
+tap 640 335 took 1401 new links 
+tap 160 725 took 1438 new links 4/857
+tap 1066 42 took 1409 new links 11/758
+tap 794 745 took 1399 new links 9/593
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 20168 ready links 58
+9 at 796 ms 5708 chars 54324/531
+12 at 6575 ms 5759 chars 54895/531
+13 at 12343 ms 31 chars 119/3249
+16 at 12447 ms 6059 chars 53687/531
+19 at 18560 ms 1263 chars 28230/531
+20 at 19830 ms 54 chars 9339/871
+first | 54324 |  draws 668 82x52 135x48 91x48 200x52 226x48 275x98
+first | 54895 | uFuse,uFuseShape,uWideStrip draws 446 180x62 300x62
+first | 53687 | uBodyKind,uEndpointAlpha draws 1 180x162
+first | 28230 | uBodyKind,uEndpointAlpha draws 223 180x162 300x196
+first | 9339 | uBodyKind draws 223 180x162 300x196
+first | 54895 | uWideStrip draws 223 62x62
+first | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 222 300x196
+first | 54324 | uHeldLens draws 221 200x200
+tap0 | 54324 |  draws 204 200x52 226x48 275x98
+tap0 | 54895 | uFuse,uFuseShape,uWideStrip draws 136 300x62
+tap0 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 2 300x196
+tap0 | 28230 | uBodyKind,uEndpointAlpha draws 2 300x196
+tap0 | 9339 | uBodyKind draws 68 300x196
+tap0 | 54895 | uWideStrip draws 68 62x62
+tap0 | 54324 | uHeldLens draws 68 200x200
+tap0 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 66 300x196
+tap0 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 66 300x196
+tap1 | 54324 |  draws 249 200x52 226x48 275x98
+tap1 | 54895 | uFuse,uFuseShape,uWideStrip draws 166 300x62
+tap1 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 83 300x196
+tap1 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 83 300x196
+tap1 | 9339 | uBodyKind draws 83 300x196
+tap1 | 54895 | uWideStrip draws 83 62x62
+tap1 | 54324 | uHeldLens draws 83 200x200
+tap2 | 54324 |  draws 267 200x52 226x48 275x98
+tap2 | 54895 | uFuse,uFuseShape,uWideStrip draws 178 300x62
+tap2 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 89 300x196
+tap2 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 89 300x196
+tap2 | 9339 | uBodyKind draws 89 300x196
+tap2 | 54895 | uWideStrip draws 89 62x62
+tap2 | 54324 | uHeldLens draws 89 200x200
+tap3 | 54324 |  draws 276 200x52 226x48 275x98
+tap3 | 54895 | uFuse,uFuseShape,uWideStrip draws 184 300x62
+tap3 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 92 300x196
+tap3 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 92 300x196
+tap3 | 9339 | uBodyKind draws 92 300x196
+tap3 | 54895 | uWideStrip draws 92 62x62
+tap3 | 54324 | uHeldLens draws 92 200x200
+tap4 | 54324 |  draws 270 200x52 226x48 275x98
+tap4 | 54895 | uFuse,uFuseShape,uWideStrip draws 180 300x62
+tap4 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 90 300x196
+tap4 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 90 300x196
+tap4 | 9339 | uBodyKind draws 90 300x196
+tap4 | 54895 | uWideStrip draws 90 62x62
+tap4 | 54324 | uHeldLens draws 90 200x200
+tap5 | 54324 |  draws 267 200x52 226x48 275x98
+tap5 | 54895 | uFuse,uFuseShape,uWideStrip draws 178 300x62
+tap5 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 89 300x196
+tap5 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 89 300x196
+tap5 | 9339 | uBodyKind draws 89 300x196
+tap5 | 54895 | uWideStrip draws 89 62x62
+tap5 | 54324 | uHeldLens draws 41 200x200
+#### after
+tap 832 651 took 9208 new links 6/1233 4377/44309 7/971 3560/44444 14/1708
+tap 640 106 took 7107 new links 15/951 16/1588 10/916 5/446 5/777 15/1708 5627/45075 6/543
+tap 449 160 took 1525 new links 6/817 6/617
+tap 605 760 took 1537 new links 14/1153 8/1757 25/3251 9/1776 10/1977 9/1736 7/973 26/3251 8/1402 7/1047 12/2283 9/1819 12/1948
+tap 590 686 took 1481 new links 
+tap 768 651 took 1457 new links 9/1950 8/1354 10/1442
+tap 1242 32 took 1493 new links 
+tap 640 400 took 1365 new links 
+tap 849 760 took 1536 new links 14/1708 11/1979 6/869 26/3251 5/1176 10/1339 9/1603 5/847 8/1037 23/3251 6/887
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 22343 ready links 93
+26 at 1106 ms 4677 chars 45015/531
+43 at 6192 ms 5014 chars 43784/531
+48 at 11351 ms 9293 chars 53687/531
+49 at 20673 ms 1489 chars 28230/531
+50 at 22170 ms 63 chars 9339/871
+52 at 26034 ms 4377 chars 44309/531
+54 at 30455 ms 3560 chars 44444/531
+62 at 35851 ms 5627 chars 45075/531
+first | 45015 | uWideStrip draws 64 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+first | 45015 | uFuse,uFuseShape,uWideStrip draws 14 410x62 62x62
+first | 43784 | uFuse,uFuseShape,uWideStrip draws 10 410x62
+first | 53687 | uBodyKind,uEndpointAlpha draws 1 488x225
+first | 28230 | uBodyKind,uEndpointAlpha draws 9 488x225 410x230
+first | 9339 | uBodyKind draws 9 488x225 410x230
+first | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 8 410x230 488x225
+tap0 | 45015 | uWideStrip draws 352 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap0 | 45015 | uFuse,uFuseShape,uWideStrip draws 96 410x62 62x62
+tap0 | 43784 | uFuse,uFuseShape,uWideStrip draws 64 410x62
+tap0 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 64 410x230 488x225
+tap0 | 28230 | uBodyKind,uEndpointAlpha draws 64 410x230 488x225
+tap0 | 9339 | uBodyKind draws 64 410x230 488x225
+tap0 | 44309 | uWideStrip draws 3 488x98
+tap0 | 44444 | uHeldLens draws 3 37x24 57x38
+tap1 | 45015 | uWideStrip draws 659 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap1 | 45015 | uFuse,uFuseShape,uWideStrip draws 180 410x62 62x62
+tap1 | 43784 | uFuse,uFuseShape,uWideStrip draws 120 410x62
+tap1 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 61 410x230 488x225
+tap1 | 28230 | uBodyKind,uEndpointAlpha draws 61 410x230 488x225
+tap1 | 9339 | uBodyKind draws 120 410x230 488x225
+tap1 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 59 488x225
+tap1 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 59 488x225
+tap1 | 45075 | uWideStrip draws 1 488x40
+tap2 | 45015 | uWideStrip draws 1133 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap2 | 45015 | uFuse,uFuseShape,uWideStrip draws 309 410x62 62x62
+tap2 | 43784 | uFuse,uFuseShape,uWideStrip draws 206 410x62
+tap2 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 103 410x230
+tap2 | 28230 | uBodyKind,uEndpointAlpha draws 103 410x230
+tap2 | 9339 | uBodyKind draws 206 410x230 488x225
+tap2 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 103 488x225
+tap2 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 103 488x225
+tap3 | 45015 | uWideStrip draws 506 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap3 | 45015 | uFuse,uFuseShape,uWideStrip draws 164 410x62 62x62
+tap3 | 43784 | uFuse,uFuseShape,uWideStrip draws 144 410x62
+tap3 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 2 410x230
+tap3 | 28230 | uBodyKind,uEndpointAlpha draws 2 410x230
+tap3 | 9339 | uBodyKind draws 70 410x230 488x225
+tap3 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 68 488x225 410x230
+tap3 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 68 488x225 410x230
+tap3 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom,uFuse,uFuseShape draws 22 410x230
+tap3 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom,uFuse,uFuseShape draws 22 410x230
+tap3 | 9339 | uBodyKind,uFuse,uFuseShape draws 22 410x230
+tap4 | 45015 | uWideStrip draws 176 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap4 | 45015 | uFuse,uFuseShape,uWideStrip draws 48 410x62 62x62
+tap4 | 43784 | uFuse,uFuseShape,uWideStrip draws 32 410x62
+tap4 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 32 410x230 488x225
+tap4 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 32 410x230 488x225
+tap4 | 9339 | uBodyKind draws 32 410x230 488x225
+tap5 | 45015 | uWideStrip draws 1067 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap5 | 45015 | uFuse,uFuseShape,uWideStrip draws 291 410x62 62x62
+tap5 | 43784 | uFuse,uFuseShape,uWideStrip draws 194 410x62
+tap5 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 194 410x230 488x225
+tap5 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 194 410x230 488x225
+tap5 | 9339 | uBodyKind draws 194 410x230 488x225
+tap6 | 45015 | uWideStrip draws 473 44x44 96x44 106x44 93x44 129x32 488x98 488x40
+tap6 | 45015 | uFuse,uFuseShape,uWideStrip draws 129 410x62 62x62
+tap6 | 43784 | uFuse,uFuseShape,uWideStrip draws 86 410x62
+tap6 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 86 410x230 488x225
+tap6 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 86 410x230 488x225
+tap6 | 9339 | uBodyKind draws 86 410x230 488x225
+tap8 | 45015 | uWideStrip draws 1050 44x44 96x44 106x44 93x44 129x32 488x98 488x40 624x433
+tap8 | 45015 | uFuse,uFuseShape,uWideStrip draws 264 410x62 62x62
+tap8 | 43784 | uFuse,uFuseShape,uWideStrip draws 176 410x62
+tap8 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 176 410x230 488x225
+tap8 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 176 410x230 488x225
+tap8 | 9339 | uBodyKind draws 176 410x230 488x225
+tap 605 745 took 1472 new links 9/951 11/1588 5/537 6/777 14/1946 6/735 17/1648 11/1708 12/1994 10/1690 4/973 5/1108 6/980 12/951 11/951 10/1588 6/543
+tap 700 745 took 1430 new links 21/1254 28/2474 8/1125 7/959
+tap 640 335 took 1439 new links 
+tap 160 725 took 1412 new links 5/857
+tap 1066 42 took 1392 new links 5/758
+tap 794 745 took 1399 new links 6/593
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11) parallel=true 156.0.8078.4
+ready 17635 ready links 57
+9 at 1022 ms 5132 chars 44444/531
+12 at 6232 ms 3659 chars 45015/531
+13 at 9899 ms 41 chars 119/3249
+16 at 10028 ms 5797 chars 53687/531
+19 at 15858 ms 1364 chars 28230/531
+20 at 17233 ms 76 chars 9339/871
+first | 44444 |  draws 665 82x52 135x48 91x48 200x52 226x48 275x98
+first | 45015 | uFuse,uFuseShape,uWideStrip draws 444 180x62 300x62
+first | 53687 | uBodyKind,uEndpointAlpha draws 1 180x162
+first | 28230 | uBodyKind,uEndpointAlpha draws 222 180x162 300x196
+first | 9339 | uBodyKind draws 222 180x162 300x196
+first | 45015 | uWideStrip draws 222 62x62
+first | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 221 300x196
+first | 44444 | uHeldLens draws 220 200x200
+tap0 | 44444 |  draws 219 200x52 226x48 275x98
+tap0 | 45015 | uFuse,uFuseShape,uWideStrip draws 146 300x62
+tap0 | 53687 | uBodyKind,uTintMaskX,uTintMaskY,uEndpointAlpha draws 2 300x196
+tap0 | 28230 | uBodyKind,uEndpointAlpha draws 2 300x196
+tap0 | 9339 | uBodyKind draws 73 300x196
+tap0 | 45015 | uWideStrip draws 73 62x62
+tap0 | 44444 | uHeldLens draws 73 200x200
+tap0 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 71 300x196
+tap0 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 71 300x196
+tap1 | 44444 |  draws 252 200x52 226x48 275x98
+tap1 | 45015 | uFuse,uFuseShape,uWideStrip draws 168 300x62
+tap1 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 84 300x196
+tap1 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 84 300x196
+tap1 | 9339 | uBodyKind draws 84 300x196
+tap1 | 45015 | uWideStrip draws 84 62x62
+tap1 | 44444 | uHeldLens draws 84 200x200
+tap2 | 44444 |  draws 273 200x52 226x48 275x98
+tap2 | 45015 | uFuse,uFuseShape,uWideStrip draws 182 300x62
+tap2 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 91 300x196
+tap2 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 91 300x196
+tap2 | 9339 | uBodyKind draws 91 300x196
+tap2 | 45015 | uWideStrip draws 91 62x62
+tap2 | 44444 | uHeldLens draws 91 200x200
+tap3 | 44444 |  draws 270 200x52 226x48 275x98
+tap3 | 45015 | uFuse,uFuseShape,uWideStrip draws 180 300x62
+tap3 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 90 300x196
+tap3 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 90 300x196
+tap3 | 9339 | uBodyKind draws 90 300x196
+tap3 | 45015 | uWideStrip draws 90 62x62
+tap3 | 44444 | uHeldLens draws 90 200x200
+tap4 | 44444 |  draws 267 200x52 226x48 275x98
+tap4 | 45015 | uFuse,uFuseShape,uWideStrip draws 178 300x62
+tap4 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 89 300x196
+tap4 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 89 300x196
+tap4 | 9339 | uBodyKind draws 89 300x196
+tap4 | 45015 | uWideStrip draws 89 62x62
+tap4 | 44444 | uHeldLens draws 89 200x200
+tap5 | 44444 |  draws 267 200x52 226x48 275x98
+tap5 | 45015 | uFuse,uFuseShape,uWideStrip draws 178 300x62
+tap5 | 53687 | uBodyKind,uHeldLens,uTintMaskX,uTintMaskY,uEndpointAlpha,uBandBottom draws 89 300x196
+tap5 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 89 300x196
+tap5 | 9339 | uBodyKind draws 89 300x196
+tap5 | 45015 | uWideStrip draws 89 62x62
+tap5 | 44444 | uHeldLens draws 42 200x200
