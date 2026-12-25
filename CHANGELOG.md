@@ -25,7 +25,7 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 ### The demo apps open on planets (25 December)
 
 - The Material 3 showcase is a new app: one planet per page under glass, with moons, saved planets, search and settings. It replaces the
-  album screen on Android, the desktop and the web, uses `liquidglass-material3` at its defaults and follows the system's theme.
+  album screen on Android, the desktop and the web, is built only from `liquidglass-material3` and follows the system's theme.
 - It is the first screen of the Android sample and of the web demo. Atlas Studio is at `#atlas` there; `#material3` still opens this app.
 
 ### Glass on Android 12 and older (25 December, #65)

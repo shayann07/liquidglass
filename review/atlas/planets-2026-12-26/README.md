@@ -17,7 +17,22 @@ The demo app on Android, the desktop and the web, built from `liquidglass-materi
 
 ## Contrast (measured)
 
-CONTRAST
+Every visible text of eight screens, for all eight planets in both themes: 1704 texts on GPU captures at `6b037959`, none below 4.5:1. Each text's
+real colour is compared with the least favourable 1 % of the pixels behind it.
+
+| Screen | Dark, worst | Light, worst |
+| :-- | --: | --: |
+| Planet page | 5.78 | 5.2 |
+| Sheet, facts | 7.5 | 4.62 |
+| Sheet, moons | 6.3 | 4.62 |
+| Search | 4.57 | 7.62 |
+| Moons | 6.28 | 4.59 |
+| Saved | 7.31 | 4.59 |
+| Wide page | 6.53 | 5.27 |
+| Wide sheet | 7.31 | 4.63 |
+
+The app helps in four places: it dims its page under a dark sheet and under the search, fades the page out behind the tab bar, and tints the
+light theme's filled buttons more strongly than the library's default.
 
 ## Tab change on the Pixel 7 (measured)
 
