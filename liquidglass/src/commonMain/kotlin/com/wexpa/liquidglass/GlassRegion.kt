@@ -174,7 +174,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
         if (!inOverlay || entry.within != null) region.layers += entry
         onDispose { entry.disposed = true; region.layers -= entry }
     }
-    var modifier = (if (lens) GlassWithinElement(entry).then(withMorph) else withMorph)
+    var modifier = (if (lens) GlassWithin(entry).then(withMorph) else withMorph)
         .tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }
     if (resolved.isInteractive && !inPlace) modifier = modifier.pointerInput(entry) { observePress(entry.press) }
     // The content is drawn over the glass by the overlay, so nothing is drawn here: what is recorded
@@ -274,9 +274,20 @@ internal class GlassRegion(val state: LiquidGlassState) {
      * draws right after the glass that publishes that link (#107: the tab bar over its own search button, so a held
      * lens leaning past the bar's end draws over the button), and one with a [GlassPortalEntry.belowLink] right before
      * it: the bar itself, which paints the button's outline too, also when it was composed after the button (search mode
-     * closing). Everything else, a dialog opened later included, keeps its place over both.
+     * closing). Everything else, a dialog opened later included, keeps its place over both. A lens never draws below the
+     * glass it lies on, which may have entered composition later (glass switched on under a lens that was there).
      */
     fun drawOrder(): List<Any> {
+        val out = linkedOrder().toMutableList()
+        for (lens in out.filter { it is GlassOverlayEntry && it.within != null }.asReversed()) {
+            val host = out.indexOfFirst { it is GlassOverlayEntry && it.morph === (lens as GlassOverlayEntry).within }
+            val at = out.indexOf(lens)
+            if (host > at) { out.removeAt(at); out.add(host, lens) }
+        }
+        return out
+    }
+
+    private fun linkedOrder(): List<Any> {
         val linked = layers.filter { l ->
             l is GlassPortalEntry && layers.any { it is GlassOverlayEntry && it.link != null && (it.link === l.aboveLink || it.link === l.belowLink) }
         }
@@ -336,7 +347,7 @@ internal class GlassOverlayEntry(
     /** The element left composition: its layers may already be released. */
     var disposed = false
     var morph: GlassMorphHandle? = null
-    /** The glass this lens lies on and looks through ([GlassWithinNode]); null for a lens on none, and for any other glass. */
+    /** The glass this lens lies on and looks through ([GlassWithin]); null for a lens on none, and for any other glass. */
     var within: GlassMorphHandle? by mutableStateOf(null)
     private var root: LayoutCoordinates? = null
 

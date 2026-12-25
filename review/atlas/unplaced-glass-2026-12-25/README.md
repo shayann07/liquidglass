@@ -3,7 +3,7 @@
 ![The end of the card list as it first opens, before and after](first-open.png)
 
 *Pixel 7, Android 17, release builds, `adb exec-out screencap`, the bottom 900 px of the sample's `MaterialConversionActivity`
-three to four seconds after it opened, at half size. Left c59b334f: Card 5 over the end of Card 4. Right: with the fix.*
+three to four seconds after it opened, at half size. Left c59b334f: Card 5 over the end of Card 4. Right: with the fix (b6a1652c).*
 
 ## Cause
 

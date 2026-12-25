@@ -6,7 +6,7 @@ second, 3 px/dp. Not captured on a phone. The iOS 27 recordings are private: onl
 
 ![Our renders of one two-tab tap, before and after, from 33 to 467 ms](two-tab-tap.png)
 
-*Our renders only, brightened 1.6 times. A two-tab tap lifted after 17 ms; the figures are milliseconds after the bar first reacts.*
+*Our renders only, from the desktop replay (Skia on Direct3D), not a phone capture; brightened 1.6 times. "After" is 7071a0fe. A two-tab tap lifted after 17 ms; the figures are milliseconds after the bar first reacts.*
 
 ## Method
 

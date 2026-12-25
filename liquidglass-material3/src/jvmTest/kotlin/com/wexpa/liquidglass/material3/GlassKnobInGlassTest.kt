@@ -79,20 +79,20 @@ class GlassKnobInGlassTest {
         }
         // Every frame is looked at before the test fails, so that the pictures of a failing run are complete.
         val wrong = ArrayList<String>()
-        fun check(img: BufferedImage, frame: String) {
+        fun check(img: BufferedImage, frame: String, white: Boolean = true, green: Boolean = true) {
             val p = img.getRGB(x, y); val r = p shr 16 and 255; val g = p shr 8 and 255; val bl = p and 255
             val above = img.stripes((b.top - 4).toInt()); val mid = img.stripes(y)
             println("KNOB_IN_GLASS $label $name $frame: centre $r $g $bl, stripes above the track $above, on it $mid")
             if (!inGlass) return
-            // White at rest, the green track through the lens: never the page.
+            // White at rest, the green track through the lens while held, either as one turns into the other: never the page.
             if (maxOf(above, mid) >= 40) wrong += "$frame: the page's stripes show through the knob ($above above the track, $mid on it)"
-            if (!(r > 230 && g > 230 && bl > 230) && !(g > r + 60 && g > bl + 40)) wrong += "$frame: the knob shows ($r, $g, $bl)"
+            if (!(white && r > 230 && g > 230 && bl > 230) && !(green && g > r + 60 && g > bl + 40)) wrong += "$frame: the knob shows ($r, $g, $bl)"
         }
         /** Pixels over the track, around the knob's place at rest, that are neither the track's green nor near it: none without a knob. */
         fun BufferedImage.knob(): Int = (y - 26..y + 26).sumOf { row -> (x - 42..x).count { col ->
             val p = getRGB(col, row); abs((p shr 16 and 255) - 48) + abs((p shr 8 and 255) - 209) + abs((p and 255) - 88) > 24
         } }
-        check(rest, "rest")
+        check(rest, "rest", green = false)
         onNodeWithTag("switch").performTouchInput { down(Offset(42.5f * 2, center.y)) }
         for (f in 1..3) {
             mainClock.advanceTimeByFrame()
@@ -101,13 +101,13 @@ class GlassKnobInGlassTest {
             if (seen < 60) wrong += "press $f: no knob on the track ($seen pixels)"
         }
         mainClock.advanceTimeBy(500)
-        check(shot("held"), "held")
-        onNodeWithTag("switch").performTouchInput { moveBy(Offset(-2f, 0f)) }; mainClock.advanceTimeByFrame(); check(shot(), "drag")
+        check(shot("held"), "held", white = false)
+        onNodeWithTag("switch").performTouchInput { moveBy(Offset(-2f, 0f)) }; mainClock.advanceTimeByFrame(); check(shot(), "drag", white = false)
         // The switch's state is fixed, so the knob stays in its place.
         onNodeWithTag("switch").performTouchInput { up() }
         for (f in 1..2) { mainClock.advanceTimeByFrame(); check(shot(), "release $f") }
         mainClock.advanceTimeBy(600)
-        check(shot("released"), "released")
+        check(shot("released"), "released", green = false)
         assertTrue(wrong.isEmpty(), "$name: " + wrong.joinToString("; "))
     }
 

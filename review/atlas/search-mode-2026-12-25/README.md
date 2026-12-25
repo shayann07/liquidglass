@@ -3,7 +3,7 @@
 ![The open field before and after the fix, dark and light](field-before-after.png)
 
 *Pixel 7, Android 17, release builds, `adb exec-out screencap` of the sample's `PhoneActivity --ez search true`, 2.2 s after a tap on the
-search button, keyboard up (cropped out), half size. Left c59b334f, right with the fix. Our renders, not iPhone frames.*
+search button, keyboard up (cropped out), half size. Left c59b334f, right with the fix (b584f4f8). Our renders, not iPhone frames.*
 
 ## Cause
 
@@ -32,7 +32,7 @@ keyboard up and away, dark and light. The desktop stills of [22 December](../sea
 ![The bar after closing search, before and after the fix](closed-before-after.png)
 
 *Same phone and scene, dark, 3 s (left) and 2 s or more (right) after the tap on the X; top: keyboard up, bottom: keyboard away. Left: a
-debug build of b584f4f8 with logging added. Right: release build with the fix. Half size.*
+debug build of b584f4f8 with logging added. Right: release build with the fix (0ad9a4f8). Half size.*
 
 Two separate faults, both older than the fix above (seen on c59b334f and ecd8fad9, dark):
 

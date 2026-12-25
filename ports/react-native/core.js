@@ -16,8 +16,9 @@ export function bindLiquidGlass({Skia, TileMode, FilterMode, MipmapMode, BlendMo
 
   /** The production painter (ports/skia) drawing through React Native Skia. Device pixels. */
   function createPainter() {
-    const painter = createGlassPainter(kit), setSource = painter.setSource;
+    const painter = createGlassPainter(kit), {setSource, dispose} = painter;
     painter.setSource = image => { setSource(image); sources.set(painter, kit.unwrap(image)); };
+    painter.dispose = () => { sources.delete(painter); dispose(); };
     return painter;
   }
   /** The image each painter refracts now. Setting it again would drop the blur made from it. */

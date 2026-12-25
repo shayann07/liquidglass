@@ -65,11 +65,11 @@ first-tap fix in. Our renders only; nothing here was scored against an iPhone fr
 
 ![At rest and held on Contacts, dark and light](phone-rest-held.png)
 
-*Left at rest, right 1.4 s into a hold.*
+*Pixel 7, `adb exec-out screencap`. Left at rest, right 1.4 s into a hold.*
 
 ![A tap from Calls to Keypad, dark and light](phone-tap.png)
 
-*A tap from Calls to Keypad, read left to right in each half: 0, 33, 67, 100, 135, 167, 200, 235, 270, 300, 345 and 445 ms after the
+*Pixel 7, frames of a `screenrecord`. A tap from Calls to Keypad, read left to right in each half: 0, 33, 67, 100, 135, 167, 200, 235, 270, 300, 345 and 445 ms after the
 first changed frame of the recording.*
 
 **Page text under the dark bar (#72, item 86).** Still legible: "Avery Westbrook" can be read under the resting dark bar, dimmed and
@@ -80,7 +80,7 @@ clearly was not measured here: no iPhone recording at hand has this page.
 
 ![A tap from Today to Search on a five-tab bar](five-tabs-tap-to-last.png)
 
-*The App Store scene's bar (`PhoneActivity --ez appstore true`), 60 ms to 700 ms after the tap's first changed frame, first cell before it.*
+*Pixel 7, frames of a `screenrecord`. The App Store scene's bar (`PhoneActivity --ez appstore true`), 60 ms to 700 ms after the tap's first changed frame, first cell before it.*
 
 How far past the bar's own end the lens changes any pixel by more than 8 levels, on the bar's centre rows, in a screen recording:
 
