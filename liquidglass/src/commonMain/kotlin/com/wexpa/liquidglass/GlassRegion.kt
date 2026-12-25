@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
@@ -98,7 +99,10 @@ fun LiquidGlassTheme(
         return
     }
     val state = rememberLiquidGlassState(background, 0f, reduceTransparency, increaseContrast, scale)
-    val region = remember(state) { GlassRegion(state) }
+    // The region outlives a changed setting (an adaptive step, dark mode, contrast): replacing it took every glass element
+    // off the screen for a frame and laid the bars out from nothing again.
+    val region = remember { GlassRegion(state) }
+    region.adopt(state)
     // Live, not a constructor value: a root already at the renderer's floor keeps its state (and region) through
     // a step, and its nested themes must still follow the factor.
     SideEffect { region.adaptiveFactor = factor }
@@ -222,26 +226,44 @@ internal val LocalGlassDefaults = staticCompositionLocalOf {
 
 /** One recording of the screen and the glass drawn over it. */
 @Stable
-internal class GlassRegion(val state: LiquidGlassState) {
+internal class GlassRegion(state: LiquidGlassState) {
+    /** The theme's own settings and the recording; replaced when a setting changes ([adopt]). */
+    var state by mutableStateOf(state)
+        private set
+
+    /** Takes a changed setting's state, already pointing at the recording there is, so no frame is without a backdrop. */
+    fun adopt(next: LiquidGlassState) {
+        // Unobserved: the theme calls this while composing and must not be composed again for its own write.
+        val old = Snapshot.withoutReadObservation { state }
+        if (next === old) return
+        Snapshot.withoutReadObservation {
+            next.layer = old.layer; next.sourceCoordinates = old.sourceCoordinates; next.sourceSize = old.sourceSize
+        }
+        state = next
+    }
+
+    /** The settings of one view, and the root state it was made from. */
+    internal data class ViewKey(val root: LiquidGlassState, val frost: Float, val contrast: Float, val renderScale: Float)
+
     /** The share of its render scale [LocalGlassAdaptiveQuality] holds this theme at; 1 when nothing is missed or it is off. */
     var adaptiveFactor by mutableFloatStateOf(1f)
 
     var root: LayoutCoordinates? = null
     /** Only settings with live consumers are mirrored into the shared recording. */
-    val views = HashMap<Triple<Float, Float, Float>, LiquidGlassState>()
-    private val consumers = HashMap<Triple<Float, Float, Float>, Int>()
+    val views = HashMap<ViewKey, LiquidGlassState>()
+    private val consumers = HashMap<ViewKey, Int>()
 
     /** Holds one view reference for this consumer until its keys change or composition ends. */
     @Composable
     fun rememberStateFor(d: GlassDefaults): LiquidGlassState =
-        remember(this, d.reduceTransparency, d.increaseContrast, d.renderScale) {
+        remember(this, state, d.reduceTransparency, d.increaseContrast, d.renderScale) {
             GlassViewLease(this, d)
         }.state
 
     /** Shares an active settings view, or uses the root state when its settings already match. */
     internal fun acquire(d: GlassDefaults): LiquidGlassState {
         if (d.reduceTransparency == state.frost && d.increaseContrast == state.contrast && d.renderScale == state.renderScale) return state
-        val key = Triple(d.reduceTransparency, d.increaseContrast, d.renderScale)
+        val key = ViewKey(state, d.reduceTransparency, d.increaseContrast, d.renderScale)
         val view = views.getOrPut(key) {
             LiquidGlassState(state.background, 0f, d.reduceTransparency, d.increaseContrast, d.renderScale).also {
                 it.layer = state.layer; it.sourceCoordinates = state.sourceCoordinates; it.sourceSize = state.sourceSize
@@ -253,9 +275,8 @@ internal class GlassRegion(val state: LiquidGlassState) {
 
     /** Drops one acquired reference and removes a settings view after its final consumer leaves. */
     internal fun release(view: LiquidGlassState) {
-        if (view === state) return
-        val key = Triple(view.frost, view.contrast, view.renderScale)
-        check(views[key] === view)
+        // Null: a root state, present or replaced, which nobody leases.
+        val key = views.entries.firstOrNull { it.value === view }?.key ?: return
         val remaining = consumers.getValue(key) - 1
         if (remaining == 0) {
             consumers.remove(key)

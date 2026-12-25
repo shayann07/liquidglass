@@ -5,6 +5,14 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Changing a theme setting (25 December, #250)
+
+A step of the adaptive resolution used to take all glass off the screen for a frame and move the page under the bars for about two more.
+The glass now stays and only its settings change. On a Pixel 7: 0 such frames in three runs of ten seconds, was 3 in each run. The same
+path serves dark mode, also seen on the phone (for one frame the glass keeps its old appearance over the new page), and Reduce
+Transparency, covered by a desktop test only.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/theme-step-keeps-glass-2026-12-25/README.md).
+
 ## React Native on a phone (25 December, #66)
 
 - A native list with two glass surfaces over a snapshot scrolls at 88.5-89.9 frames a second on a 90 Hz Pixel 7, as without glass.
@@ -39,6 +47,9 @@ left and the upper right. The label's lowest row after a flick stays 11-18 px ab
 
 - Warm, 0 to 1.6 % of frames are late at 90 and 60 Hz, as on 18 November; the material needs an estimated 20 to 36 % more GPU work, which
   the phone covers with a higher clock. The first frame of nearly every gesture is still late (19 to 34 ms).
+- That first frame depends on how the app is compiled. The median first frame of a tap took 24.0 ms side-loaded, 20.9 ms compiled with the
+  profiles that other libraries ship, and 19.3 ms compiled with a full profile (24 taps each; 16.6 ms would be on time). A profile of our own
+  would save at most 1.6 ms, so none is shipped. It is one late frame at the start of a gesture, not a pause.
 - [Method, tables and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/pixel7-frame-budget-2026-12-25/README.md).
 
 ## A held switch inside glass (25 December)

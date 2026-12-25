@@ -165,10 +165,10 @@ test('a version 1 track (before the hold terms) still loads and plays as it did'
   const track = bakeNavigation(config(), events, {step: 1 / 60, duration: DURATION});
   const json = track.toJSON();
   assert.equal(json.version, 3);
-  // A v1 file is the current one without the four hold columns and the rim pulse, in the same order.
-  const added = new Set(['selector.holdLook', 'selector.holdRim', 'selector.holdFormed', 'selector.holdReleasing', 'selector.rimPulse']);
+  // A v1 file is the current one without the four hold columns, the rim pulse and the flick landing, in the same order.
+  const added = new Set(['selector.holdLook', 'selector.holdRim', 'selector.holdFormed', 'selector.holdReleasing', 'selector.rimPulse', 'selector.flickLanding']);
   const v1 = {...json, version: 1, columns: json.columns.filter((_, i) => !added.has(TRACK_COLUMNS[i]))};
-  assert.equal(v1.columns.length, json.columns.length - 5);
+  assert.equal(v1.columns.length, json.columns.length - 6);
   const old = navigationTrack(JSON.parse(JSON.stringify(v1)));
   assert.equal(old.length, track.length);
   for (const t of [0, .1, .333, 1.07, 1.5, 2.9, 3]) {
@@ -176,7 +176,7 @@ test('a version 1 track (before the hold terms) still loads and plays as it did'
     // No hold, as the old code drew: the fill follows the formation, nothing is hold-formed or releasing.
     assert.equal(a.selector.holdFormed, false); assert.equal(a.selector.holdReleasing, false);
     assert.equal(a.selector.holdLook, a.selector.formation); assert.equal(a.selector.holdRim, a.selector.formation);
-    const strip = s => ({...s, selector: {...s.selector, holdFormed: 0, holdReleasing: 0, holdLook: 0, holdRim: 0, rimPulse: 0}});
+    const strip = s => ({...s, selector: {...s.selector, holdFormed: 0, holdReleasing: 0, holdLook: 0, holdRim: 0, rimPulse: 0, flickLanding: 0}});
     assert.equal(FLAT(strip(a)), FLAT(strip(b)), `v1 playback at ${t}`);
   }
   assert.throws(() => navigationTrack({...v1, columns: v1.columns.slice(1)}), /track/);
@@ -185,14 +185,14 @@ test('a version 1 track (before the hold terms) still loads and plays as it did'
 test('a version 2 track (before the rim pulse) still loads and plays with no pulse', () => {
   const track = bakeNavigation(config(), events, {step: 1 / 60, duration: DURATION});
   const json = track.toJSON();
-  const v2 = {...json, version: 2, columns: json.columns.filter((_, i) => TRACK_COLUMNS[i] !== 'selector.rimPulse')};
-  assert.equal(v2.columns.length, json.columns.length - 1);
+  const v2 = {...json, version: 2, columns: json.columns.filter((_, i) => !['selector.rimPulse', 'selector.flickLanding'].includes(TRACK_COLUMNS[i]))};
+  assert.equal(v2.columns.length, json.columns.length - 2);
   const old = navigationTrack(JSON.parse(JSON.stringify(v2)));
   assert.equal(old.length, track.length);
   for (const t of [0, .1, .333, 1.07, 1.5, 2.9, 3]) {
     const a = old.sample(t), b = track.sample(t);
-    assert.equal(a.selector.rimPulse, 0);
-    const strip = s => ({...s, selector: {...s.selector, rimPulse: 0}});
+    assert.equal(a.selector.rimPulse, 0); assert.equal(a.selector.flickLanding, false);
+    const strip = s => ({...s, selector: {...s.selector, rimPulse: 0, flickLanding: 0}});
     assert.equal(FLAT(strip(a)), FLAT(strip(b)), `v2 playback at ${t}`);
   }
   assert.throws(() => navigationTrack({...v2, columns: v2.columns.slice(1)}), /track/);

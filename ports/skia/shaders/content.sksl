@@ -731,7 +731,9 @@ half4 main(float2 coord) {
         float proudRun = (uBodyKind > 1.5) ? smoothstep(1.26, 1.36, length(float2(uPoseA.y, uPoseA.w))) : 1.0;
         float heldRunMap = (inkLens > 0.5) ? mix(u, heldMap, proudRun) : heldMap;
         // A tap's ink is taken from about the middle of an icon's top row, so its tails are as wide as the row (docs/1).
-        float pullPlateau = mix(mix(0.38, 0.24, clamp(uFormation, 0.0, 1.0)), 0.44, tapInk);
+        // A lens let go in motion (a higher uFoldCorners, GlassSelectorFlickFoldCorners) is flatter, its rim nearer the icon:
+        // from as deep the tails would carry the clock's hand, so they are taken from just inside the icon's edge.
+        float pullPlateau = mix(mix(0.38, 0.24, clamp(uFormation, 0.0, 1.0)), 0.44 - 0.4 * max(uFoldCorners - 0.2, 0.0), tapInk);
         float endInkMap = (u >= 0.47) ? u : pullPlateau + (0.47 - pullPlateau) * pow(u / 0.47, 4.4);
         float heldSrc = (inkLens > 0.5) ? mix(heldRunMap, endInkMap, inkEnds) : heldMirror(u, heldMap, corner);
         float src = mix(measuredSource(u, uFormation * mix(1.0, corner, clamp(uFoldCorners, 0.0, 1.0)), restW), mix(u, heldSrc, held), heldFamily);

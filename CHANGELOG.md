@@ -32,9 +32,16 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - The held dark lens's rim turns from yellow at the outline to red three pixels in, as iOS's does; it was one yellow.
 - The held `Calm()` lens keeps one width between two tabs ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flick-landing-2026-12-25/README.md)). It used to widen over both when the finger slowed there: the part standing over
   the bar went to 280-288 px where iOS's stays at 199-207 (two recordings). The web, React Native and .NET selectors follow.
-- A lens flicked onto a tab lands with its icon and label drawn out to its rims, as iOS's does; one let go while still does not. The live
-  web and .NET selectors carry it; a baked navigation track does not.
+- A lens flicked onto a tab lands with its icon and label drawn out to its rims, as iOS's does; one let go while still does not. The web,
+  React Native and .NET selectors and baked navigation tracks carry it.
 - The held dark lens's rim is brighter at the lower left and the upper right, as iOS's is in five holds; it was even all round.
+
+### Changing a theme setting keeps the glass on screen (25 December, #250)
+
+- Fixed: when `LiquidGlassTheme` changed its render scale, dark mode, transparency or contrast, every glass element left the screen for one
+  frame, and bars were then laid out from a height of 0 for about two more. Adaptive resolution, new since 1.0.0 and on by default, did
+  this by itself: on a Pixel 7, three times in ten seconds of tab taps. Now none in three runs
+  ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/theme-step-keeps-glass-2026-12-25/README.md)).
 
 ### Default look changes since 1.0.0
 

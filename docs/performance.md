@@ -316,9 +316,8 @@ CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
 The second way of judging is for slow devices, down to about one frame every five seconds (it needs three late ones within ten):
 one that draws a frame every 750 ms never has 20 frames in a second, and
 the first version of this rule (2 November) needed them, so it did nothing below about 20 frames a second. A single slow frame never
-steps: the first frame of a tap, while the GPU clock rises, is not counted there. Each step rebuilds the glass layers
-once (4 frames on a Pixel 7), which is why it waits for the glass to be still: a rebuild under a finger would cancel the
-gesture. Nothing is sampled while the screen is idle.
+steps: the first frame of a tap, while the GPU clock rises, is not counted there. Each step changes how sharp
+the glass is at once, which is why it waits for the glass to be still. Nothing is sampled while the screen is idle.
 
 What the lower steps look like: the outline, position and colour stay, and the compressed image at the rim gets softer.
 Below about 0.5 the rim stops reading as a lens; the steps under 0.5625 have not been captured on a device. That is the trade: a
