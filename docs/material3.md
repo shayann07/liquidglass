@@ -9,10 +9,10 @@ names and parameters. An app that uses Material 3 changes its imports and gets i
 shapes and motion in its own colour scheme.
 
 <p align="center">
-  <img src="assets/material3-planets-light.webp" width="300" alt="The planets app in glass, light theme: Jupiter behind an open sheet with a segmented control, Jupiter's figures, a zoom slider and a filled button">
+  <img src="assets/material3-planets-light.webp" width="300" alt="The planets app in glass, light theme: the list of moons with filter chips, an open settings menu with two switches, and the tab bar">
   <img src="assets/material3-planets-dark.webp" width="300" alt="The planets app in glass, dark theme: Jupiter under a card, a round heart button and the tab bar with its search button">
 </p>
-<p align="center"><sub>The demo app, built only from these components. Our renders: desktop Skia on Direct3D, 390 × 844 dp at density 2, from the components' defaults except the filled button's tint in the light theme, which is stronger for contrast. The same app runs on Android and in the browser. <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/planets-2026-12-26/README.md">Phone pictures, contrast and limits</a>.</sub></p>
+<p align="center"><sub>The demo app, built only from these components. Our renders: desktop Skia on Direct3D, 390 × 844 dp at density 2, with the components' defaults except the tint of filled buttons and selected chips in the light theme, which is stronger for contrast. The same app runs on Android and in the browser. <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/planets-2026-12-26/README.md">Phone pictures, contrast and limits</a>.</sub></p>
 
 [Try it in your browser](demo.md). The change is the imports:
 
