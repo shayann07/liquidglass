@@ -25,20 +25,26 @@ The contrast is no closer; what changed is that the text is mirrored, as on iOS.
 
 ## 2. Throws at the end wall (#95)
 
-Most of the reported 13-44 px was the replay's inferred finger, which let go 90-150 px behind iOS's lens in fast throws. With the finger
-refitted so that our lens runs along iOS's while held, the trailing edge passes its rest by (px):
+Most of the reported 13-44 px was the replay's inferred finger: it let go with our lens 100-145 px behind iOS's in the fast throws. With the
+finger refitted so that our held lens runs along iOS's (within about 25 px), how far the trailing edge passes its rest, in px, and the rms
+difference over the landing:
 
-| Throw | iOS | Before, old finger | Before, refitted | After, refitted | After, rms |
+| Throw, lift speed (slots/s) | iOS | Before | After | rms before | rms after |
 | :-- | --: | --: | --: | --: | --: |
-| 2.22 s | 41 | 75 | 47 | 38 | 4.3 |
-| 7.75 s, slow | 10 | 55 | 61 | 0 | 13.0 |
-| 14.89 s | 38 | - | 77 | 66 | 35.4 |
-| 16.82 s | 29 | 48 | 36 | 37 | 5.3 |
-| 33.30 s | 40 | 59 | 40 | 38 | 5.8 |
+| 2.22 s, 6.8 | 41 | 47 | 42 | 4.6 | 2.1 |
+| 7.75 s, 4.2 | 8 | 56 | 12 | 31.5 | 6.2 |
+| 9.89 s, 15.8 | 37 | 52 | 34 | 14.0 | 3.4 |
+| 12.44 s, 9.1 | 34 | 48 | 32 | 7.0 | 2.9 |
+| 14.89 s, 11.9 | 38 | 62 | 39 | 17.9 | 1.0 |
+| 16.82 s, 16.0 | 26 | 28 | 37 | 5.0 | 12.8 |
+| 25.62 s, 7.3 | 38 | 43 | 34 | 3.8 | 2.6 |
+| 28.66 s | 2 | 10 | 15 | 4.2 | 6.7 |
+| 33.30 s, 17.2 | 40 | 35 | 35 | 3.6 | 4.6 |
+| **Mean** | | | | **10.2** | **4.7** |
 
-The slow release was the model's own fault and no longer bounces. Mean rms over all nine throws: 11.0 before with the old finger, 9.6 now. The
-14.89 s throw is still open: its edge peaks at the same place as iOS's (638 against 641 px) but 0.1 s late. The two "after" columns use a later
-finger fit than "before, refitted", so a small part of that difference is the finger's.
+Both columns use fitted fingers, "before" an earlier fit than "after", so a few px of a single row's difference can be the finger's. Two throws got
+worse, 16.82 and 28.66 s, by 8 and 3 px rms. A tenth throw, 23.29 s, is left out: there the fitted finger still has our lens 110 px ahead of iOS's
+before the throw begins. Peaks are read from the pose trace over the samples the recording gives, up to the next touch.
 
 ## 3. The held lens's height and crown (#238)
 
