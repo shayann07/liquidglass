@@ -1,9 +1,15 @@
 <h1 align="center">LiquidGlass</h1>
 
 <p align="center"><b>Liquid Glass for every stack, measured against iOS.</b><br>
-Apple's iOS 26 glass for Android, desktop, web, React Native, Flutter and .NET: real refraction of
-whatever is behind it, the tab bar whose selection becomes a lens you can drag and throw, and glass
-versions of every Material 3 component.</p>
+Real refraction of whatever is behind it, on Android, desktop, web, React Native, Flutter and .NET.</p>
+
+<p align="center">
+  <a href="https://liquidglass.shayxo.dev/demo/"><img src="docs/assets/planets-wide.png" width="860" alt="The demo app in a wide window: Jupiter fills the right half, with a glass card, tab bar and round buttons bending the planet behind them"></a>
+</p>
+
+<p align="center"><b><a href="https://liquidglass.shayxo.dev/demo/">Try the live demo in your browser</a></b> ·
+<a href="https://liquidglass.shayxo.dev/">Documentation</a> ·
+<a href="docs/getting-started.md">Getting started</a></p>
 
 <p align="center">
   <a href="https://central.sonatype.com/artifact/dev.shayxo.liquidglass/liquidglass"><img alt="Maven Central" src="https://img.shields.io/maven-central/v/dev.shayxo.liquidglass/liquidglass?label=Maven%20Central"></a>
@@ -15,13 +21,12 @@ versions of every Material 3 component.</p>
 </p>
 
 <p align="center">
-  <img src="docs/assets/navigation.gif" width="780" alt="The tab bar: a tapped selector travels as glass, a held selector lifts into a lens, a thrown lens lands against the end of the bar">
+  <img src="docs/assets/planets-jupiter-dark.png" width="250" alt="Jupiter on a phone in the dark theme: a glass card and tab bar over the Great Red Spot">
+  <img src="docs/assets/planets-neptune-held.png" width="250" alt="Neptune: the tab bar's selection held under a finger, lifted into a lens">
+  <img src="docs/assets/planets-uranus-light.png" width="250" alt="Uranus in the light theme: bright glass with a white rim">
 </p>
-<p align="center"><sub>Rendered by the library (desktop Skia, a deterministic 60 fps replay of a tap, a hold and a throw; shown at 30 fps).</sub></p>
-
-<p align="center"><b><a href="https://liquidglass.shayxo.dev/demo/">Try the live demo in your browser</a></b> ·
-<a href="https://liquidglass.shayxo.dev/">Documentation</a> ·
-<a href="docs/getting-started.md">Getting started</a></p>
+<p align="center"><sub>The demo app, drawn by the library's own renderer (desktop Skia). The planets are our renders, not photographs.
+<a href="review/atlas/planets-2026-12-25/README.md">How these were captured, and their limits</a>.</sub></p>
 
 ## Pick your stack
 
@@ -68,10 +73,10 @@ import com.wexpa.liquidglass.material3.NavigationBarItem
 ```
 
 <p align="center">
-  <img src="review/atlas/material3-polish-2026-10-20/showcase-scrolled-light.png" width="300" alt="A Material 3 music app in glass, light scheme: glass top bar, segmented control, buttons, chips, a frosted mini player and the floating tab bar over album art">
-  <img src="review/atlas/material3-polish-2026-10-20/showcase-scrolled-dark.png" width="300" alt="The same app, dark scheme">
+  <img src="docs/assets/planets-sheet-dark.png" width="250" alt="A glass sheet with a segmented control over Saturn, dark theme">
+  <img src="docs/assets/planets-moons-light.png" width="250" alt="A list of moons scrolling under glass filter chips and the tab bar, light theme">
 </p>
-<p align="center"><sub>Rendered by the library: desktop Skia raster (<code>MaterialShowcaseRenderTest</code>), 390 × 844 dp at density 3, scrolled 170 dp. Not a device or browser capture; a Pixel 7 capture and the limits are in the <a href="review/atlas/material3-polish-2026-10-20/README.md">evidence</a>.</sub></p>
+<p align="center"><sub>Every control in the demo app is a Material 3 component in glass, at its defaults.</sub></p>
 
 ### Web, React Native, Flutter, .NET
 
@@ -106,6 +111,13 @@ var bar = new GlassSurface { Backdrop = new GlassBackdrop(rows), Dark = true, Ra
 <sub>Each image is the library rendering on that stack, captured by its demo app; the review folder next
 to each one gives the revision, the backend, how it was captured and its limits. Qt and Unity are previews:
 rendered in CI only, never yet on a GPU or in the Unity editor.</sub>
+
+## The tab bar
+
+<p align="center">
+  <img src="docs/assets/navigation.gif" width="780" alt="The tab bar: a tapped selector travels as glass, a held selector lifts into a lens, a thrown lens lands against the end of the bar">
+</p>
+<p align="center"><sub>Rendered by the library (desktop Skia, a deterministic 60 fps replay of a tap, a hold and a throw; shown at 30 fps).</sub></p>
 
 ## Why this one
 
@@ -172,12 +184,13 @@ is claimed here to lack anything.
 | Unity | [Built-in and URP shaders, `GlassSurface`](ports/unity/README.md); shader compiled with FXC and rendered on D3D11 WARP in CI, not yet run in Unity ([evidence](review/atlas/unity-2026-10-20/README.md)) |
 | iOS | Not a target: iOS 26 draws Liquid Glass natively |
 
-## Atlas Studio
+## Try it
 
-![Atlas Studio: a magnifier, a top bar, a card and the tab bar over a moving night sky](docs/assets/atlas-sky.jpg)
+![Atlas Studio: a glass magnifier over a planet, with the tab bar and a card below](docs/assets/atlas-planets.png)
 
-The demo app, on desktop, Android and [in your browser](https://liquidglass.shayxo.dev/demo/): a
-scene that keeps moving under every piece of glass. `./gradlew :desktop:run`.
+The planets app opens first on Android and [in your browser](https://liquidglass.shayxo.dev/demo/).
+**Atlas Studio** is where you handle the glass itself: drag a clear magnifier across a planet, a page of
+type or a drawing of the orbits. It is the desktop app (`./gradlew :desktop:run`) and one tap away in the others.
 
 ## Help wanted
 

@@ -31,6 +31,9 @@
             :root { --ground: #dbe3e6; --ink: #0c2a2e; --quiet: #3b5559; --accent: #944300; --track: #0c2a2e33; }
         }
         html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ground); }
+        /* The app sets data-theme once its own theme is on screen; the page behind it follows. */
+        html[data-theme="dark"], html[data-theme="dark"] body { background: #020309; }
+        html[data-theme="light"], html[data-theme="light"] body { background: #dbe3e6; }
         /* Compose owns this element and replaces its children; the loader stays outside it. */
         #app { position: fixed; inset: 0; }
         /* Shown until the app has drawn settled frames (Main.kt sets data-state="ready"). The line is a
