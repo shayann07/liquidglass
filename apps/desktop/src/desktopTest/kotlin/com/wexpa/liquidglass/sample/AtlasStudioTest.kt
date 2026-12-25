@@ -52,7 +52,8 @@ class AtlasStudioTest {
     private fun atlas(width: Int, height: Int, density: Float = 1f, font: Float = 1f, content: @Composable () -> Unit,
                       check: DesktopComposeUiTest.() -> Unit) =
         runDesktopComposeUiTest((width * density).roundToInt(), (height * density).roundToInt(), testTimeout = 20.minutes) {
-            // By hand: every frame costs seconds on the CPU raster, and a drifting scene is never idle.
+            // By hand: every frame costs seconds on the CPU raster, and a drifting scene is never idle. The tests of
+            // behaviour also draw at a quarter of a pixel per dp, which leaves the layout as it is.
             mainClock.autoAdvance = false
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(density, font)) {
@@ -63,12 +64,12 @@ class AtlasStudioTest {
             check()
         }
 
-    /** Finishes every fade and settles the layout in three long frames. */
-    private fun DesktopComposeUiTest.settle() = repeat(3) { mainClock.advanceTimeBy(400, ignoreFrameDuration = true) }
+    /** Enough for a change to be composed, laid out, recorded and drawn: with Reduce Motion nothing has to be waited out. */
+    private fun DesktopComposeUiTest.settle() = repeat(4) { mainClock.advanceTimeByFrame() }
     private fun DesktopComposeUiTest.name() = onNodeWithTag("planet-name").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString { it.text }
     private fun DesktopComposeUiTest.lens(): Rect = onNodeWithTag("atlas-lens").fetchSemanticsNode().boundsInRoot
 
-    @Test fun everyPlanetCanBeChosenByNameByStepAndByKey() = atlas(1000, 640, .5f, content = {
+    @Test fun everyPlanetCanBeChosenByNameByStepAndByKey() = atlas(1000, 640, .25f, content = {
         LoupeScreen(reduceMotion = true, animateBackdrop = false, startDark = true)
     }) {
         assertEquals("Jupiter", name())
@@ -94,6 +95,7 @@ class AtlasStudioTest {
             repeat(2) { onNodeWithTag("lens-toggle").performClick(); settle() }
             return button()
         }
+        settle()
         val untouched = button()
         assertEquals(untouched, toggled(), "a click leaves no ring")
         onNodeWithTag("lens-toggle").performKeyInput { pressKey(Key.ShiftLeft) }
@@ -106,7 +108,7 @@ class AtlasStudioTest {
         onNodeWithTag("app").captureToImage().toAwtImage().let { it.getRGB(b.left.toInt(), b.top.toInt(), b.width.toInt(), b.height.toInt(), null, 0, b.width.toInt()).toList() }
     }
 
-    @Test fun aSwipeTurnsThePageAndAShortOneDoesNot() = atlas(390, 844, .5f, content = {
+    @Test fun aSwipeTurnsThePageAndAShortOneDoesNot() = atlas(390, 844, .25f, content = {
         LoupeScreen(reduceMotion = true, animateBackdrop = false, startDark = true)
     }) {
         fun swipe(from: Float, to: Float) = onNodeWithTag("atlas-canvas").performTouchInput {
@@ -129,12 +131,12 @@ class AtlasStudioTest {
         settle(); assertEquals("Neptune", name())
     }
 
-    @Test fun theMagnifierStopsAtEveryEdgeAndComesBackToItsPlace() = atlas(1000, 640, .5f, content = {
+    @Test fun theMagnifierStopsAtEveryEdgeAndComesBackToItsPlace() = atlas(1000, 640, .25f, content = {
         LoupeScreen(reduceMotion = true, animateBackdrop = false, startDark = true)
     }) {
         val home = lens()
         val page = onNodeWithTag("atlas-canvas").fetchSemanticsNode().boundsInRoot
-        val margin = 12 * .5f
+        val margin = 12 * .25f
         fun drag(by: Offset): Rect {
             onNodeWithTag("atlas-lens").performTouchInput { down(center); moveBy(by); moveBy(by); up() }
             settle()
@@ -153,7 +155,7 @@ class AtlasStudioTest {
 
     @Test fun theThemeFollowsItsSwitchAndNotThePlanet() {
         val seen = ArrayList<Boolean>()
-        atlas(1000, 640, .5f, content = {
+        atlas(1000, 640, .25f, content = {
             LoupeScreen(reduceMotion = true, animateBackdrop = false, startDark = true, onDarkChange = { seen += it })
         }) {
             fun ground() = onNodeWithTag("app").captureToImage().toPixelMap()[3, 3]
@@ -170,10 +172,10 @@ class AtlasStudioTest {
 
     @Test fun reduceMotionStopsTheDriftAndTheSwitchDoesToo() {
         var reduce by mutableStateOf(false)
-        atlas(640, 420, .5f, content = { LoupeScreen(reduceMotion = reduce, startDark = true, initialScene = 2) }) {
-            // The orbits, where Mercury goes round in a quarter of a minute. A step of the drift is at most a tenth of a second.
+        atlas(640, 420, .25f, content = { LoupeScreen(reduceMotion = reduce, startDark = true, initialScene = 1) }) {
+            // The Type page, whose large letters move a seventh of a pixel in four frames.
             fun frame(): List<Int> {
-                repeat(2) { mainClock.advanceTimeBy(100, ignoreFrameDuration = true) }
+                settle()
                 return onNodeWithTag("app").captureToImage().toAwtImage().let { it.getRGB(0, 0, it.width, it.height, null, 0, it.width).toList() }
             }
             assertNotEquals(frame(), frame(), "the scene drifts")
