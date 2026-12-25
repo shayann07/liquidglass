@@ -112,7 +112,7 @@
 
 ## RESUME HERE (7 November, after the Pixel session): Pixel 7 results and what is still open on the device
 
-Pixel 7 (serial 29211FDH200FT8, a different unit from 2 Nov) was connected for part of 7 November. Done, with numbers in
+Pixel 7 (unit B, a different unit from 2 Nov) was connected for part of 7 November. Done, with numbers in
 `review/atlas/pixel7-checks-2026-11-07/README.md`: #81 field build on device (p50 -12% / -17% / -36% at 512x256 / 1080x300 /
 1080x720, identical field hashes); #93 squircle on device (matches the desktop blend at depths 4-8 within 3 px); light held rim
 232 (2 Nov 229), clear to the lower rim; tap timing (one first-frame deadline miss per tap, unchanged); the display kept presenting at
@@ -908,7 +908,7 @@ Progress:
   outline 243, tap optics (light taps refract too); CalmClear legibility 2.5 (App Store text p50/p75 67/98
   vs 69/80); ports: accessoryFuse/AccessoryFuse (bar-button neck, fixture accessory-fuse.json); lens
   refraction depth does not move the top band; the "8 px offset" was wrong (outlines within 2 px);
-  IMG_7049 settles tab-bar blur = one soft copy (dark+light). Device check DONE on Pixel 7 28121FDH2006ZF
+  IMG_7049 settles tab-bar blur = one soft copy (dark+light). Device check DONE on Pixel 7 (unit A)
   (review/atlas/android-device-2026-10-17, local recordings .local/device/2026-10-17). Search-button
   refit (sA/sB/sC: widthRatio 1.3, liftShare .6, limit .6) was started then STOPPED by owner; not scored.
 - 17 Oct: contact shadow under renderScale FIXED (LiquidGlass.kt): the in-backdrop copy was drawn inside
