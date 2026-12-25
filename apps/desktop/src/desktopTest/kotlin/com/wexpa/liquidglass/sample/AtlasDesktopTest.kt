@@ -29,8 +29,9 @@ class AtlasDesktopTest {
         assertEquals(Offset(114f, 114f), boundedLens(Offset.Zero, IntSize(1000, 700), 104f, 10f))
     }
 
-    // Software rendering: 710 s on a GitHub runner on 22 December, and over 12 minutes on a slower one on the 25th.
-    @Test fun actualAtlasSceneSwitchingAndControlsRecover() = runComposeUiTest(testTimeout = 20.minutes) {
+    // Software rendering, so the limits only catch a hang: on GitHub runners 482 to 752 s on 22 December and over 20 minutes on
+    // the slowest on the 25th, the drag test 118 to 384 s. On one PC that day's code took as long as the code before it.
+    @Test fun actualAtlasSceneSwitchingAndControlsRecover() = runComposeUiTest(testTimeout = 40.minutes) {
         val report = File("build/reports/atlas").apply { mkdirs() }
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(.75f)) {
@@ -62,7 +63,7 @@ class AtlasDesktopTest {
         onNodeWithText("Motion reduced").assertExists()
         capture("recovered")
     }
-    @Test fun actualAtlasExtremeDragsRemainAnchoredAndRecover() = runComposeUiTest(testTimeout = 12.minutes) {
+    @Test fun actualAtlasExtremeDragsRemainAnchoredAndRecover() = runComposeUiTest(testTimeout = 20.minutes) {
         val report = File("build/reports/atlas").apply { mkdirs() }
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(.75f)) {
