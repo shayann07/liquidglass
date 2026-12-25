@@ -22,6 +22,12 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - The default look changed in many places. The table lists every entry that says so.
 - No public Compose API was removed since 1.0.0.
 
+### Atlas Studio shows the planets (25 December)
+
+- The sample screen on the desktop, Android and the web is new: a planet that fills the window under a glass magnifier, with a
+  Type and a Lines scene, dark and light themes, and layouts for small windows, phones and large text ([guide](docs/atlas-studio.md)).
+  The tab bar keeps its style, size and place. The library itself is unchanged.
+
 ### The tab bar's tap, again against iOS (25 December, #247)
 
 - A tapped `Calm()` bubble draws the icon it reaches out to its rim, with blue and green fringes, as iOS's does; an earlier change had

@@ -226,7 +226,7 @@ internal suspend fun captureAtlasMotion(window: Container, probe: AtlasMotionPro
             drag(12)
             send(MouseEvent.MOUSE_RELEASED, left, false)
             delay(wait); capture("04-release-${wait}ms")
-            check(probe.scene == 0) { "Native held drag did not select Sky: ${probe.scene}" }
+            check(probe.scene == 0) { "Native held drag did not select Planets: ${probe.scene}" }
         }
         prepare(0)
         send(MouseEvent.MOUSE_PRESSED, left, true)
