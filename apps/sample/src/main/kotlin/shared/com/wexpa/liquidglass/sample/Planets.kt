@@ -72,7 +72,12 @@ enum class Planet(
 
     /** The picture's file name in `assets/planets`, without its extension. */
     fun picture(dark: Boolean): String = "${name.lowercase()}-${if (dark) "dark" else "light"}"
+
+    /** The same picture 192 px wide, for a list: scaling the full one down that far while drawing shimmers. */
+    fun smallPicture(dark: Boolean): String = picture(dark) + SmallSuffix
 }
+
+private const val SmallSuffix = "-small"
 
 /** Space, or the pale studio ground the light theme sets a planet on. */
 fun planetGround(dark: Boolean): Color = if (dark) Color(0xFF020309) else Color(0xFFDBE3E6)
@@ -113,7 +118,9 @@ class CachedPlanetPictures(private val limit: Int = 5, private val source: Plane
         try {
             image = source.load(name)
             kept[name] = image
-            while (kept.size > limit) kept.remove(kept.keys.first())
+            // The small ones are 0.15 MB each and stay.
+            val large = kept.keys.filterNot { it.endsWith(SmallSuffix) }
+            large.take((large.size - limit).coerceAtLeast(0)).forEach { kept.remove(it) }
             return image
         } finally {
             loading.remove(name)
