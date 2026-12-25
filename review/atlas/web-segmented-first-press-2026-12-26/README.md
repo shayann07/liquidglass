@@ -36,12 +36,26 @@ the new build is not slower. An earlier series, stopped after four old and three
 
 `sweep` is a slow drag over the whole row and back, one pixel a frame, so the selector passes every place it can have. It ran after the four presses.
 
+### After the merge with `p4/rows247`
+
+That branch adds to the material's text (the tab bar's measured edge, high contrast solids), so the merged demo (`9c252fe6`) was timed against the same old build:
+
+| Frozen, ms | old build | merged |
+| :-- | :-- | :-- |
+| Segmented row, worst of four presses, three loads each | 3372 (4509, 3372, 3115) | 59 (59, 59, 47) |
+| Switch, first press, six loads each | 425 (343, 376, 622, 546, 401, 449) | 507 (454, 327, 702, 560, 449, 579) |
+
+The old build already has the switch's fix. The switch's difference is inside the spread. **Undecided:** `ready` over these nine loads each is 18.4 s for the old build (14.5 to 30.5)
+and 22.0 s for the merged one (15.8 to 27.8). Both link 51 programs and the large texts grew by 0.6 %; the ranges overlap and the machine was not quiet.
+
 ## Pixels
 
 - Web page, all six pairs of loads: at rest no pixel differs. While the row is held up to 550 pixels differ, by at most 2 levels, and after the presses up to 80, by at most
   2. That is what the old build does against itself (546 and 79, 2 levels): the selector is not at the same instant in two loads.
 - Planets app (tab bar, wide search field), desktop Skia on Direct3D, 100 frames, with the request against without it: at most 227 pixels of a frame differ, each by one
   level; the search field's blinking caret is left out. The app against itself has no other difference.
+- Split programs against the full one, CPU backend, on the merge: equal bytes in 320 bodiless, 264 lens and 24 resting cases, now with contrast solids, the soft rim of the measured
+  rest map and lensed caps. Each of these paths is checked to change the picture.
 - `GlassWholeLayerTest`: the whole layer is recorded under each of 316 clips, the request leaves no pixel of its own on the page, and without it the layer is cut.
 
 ![The held segmented row before and after](held-before-after.png)
