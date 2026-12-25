@@ -14,7 +14,7 @@ shapes and motion in its own colour scheme.
 </p>
 <p align="center"><sub>Rendered by the library (desktop Skia, 390 × 844 dp at density 3, scaled down), scrolled so the album art passes under the glass, from Material's default light and dark schemes; only the imports differ from a Material 3 app. These renders predate the native slider sizes and light switch colours of 22 December (<a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/native-controls-2026-12-22/README.md">current look</a>). The same screen runs on Android and in the browser. <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/material3-polish-2026-10-20/README.md">Evidence and limits</a>; <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/showcase-2026-10-19/README.md">earlier renders and Pixel 7 captures</a>.</sub></p>
 
-[Try it in your browser](demo.md#material-3). The change is the imports:
+[Try it in your browser](demo.md). The change is the imports:
 
 ```kotlin
 // before

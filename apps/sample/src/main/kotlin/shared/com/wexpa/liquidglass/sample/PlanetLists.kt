@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -183,7 +184,7 @@ internal fun MoonDisc(moon: Moon, dark: Boolean) = PlanetDisc(Planet.Mercury, da
 @Composable
 private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () -> Unit) {
     var open by remember { mutableStateOf(false) }
-    var clearing by remember { mutableStateOf(false) }
+    var clearing by rememberSaveable { mutableStateOf(false) }
     Box {
         TooltipBox(TooltipDefaults.rememberPlainTooltipPositionProvider(), { PlainTooltip { Text("Settings") } }, rememberTooltipState()) {
             IconButton({ open = true }, Modifier.size(48.dp).testTag("settings")) { Icon(PlanetIcons.Settings, "Settings") }
