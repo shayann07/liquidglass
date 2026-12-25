@@ -137,38 +137,50 @@ private fun Ios27Rim(style: GlassStyle, dark: Boolean): GlassStyle = style.copy(
 
 /**
  * Coloured text on plain glass: a selected tab, a dialog's buttons, a glass button's label. The scheme's primary, darkened
- * in a light scheme as far as [readableOnLightGlass] needs. Any colour an app passes is drawn as it is.
+ * in a light scheme and lightened in a dark one as far as [readableOnGlass] needs. A colour an app passes is drawn as it is.
  */
 internal val accentOnGlass: Color @Composable get() = onGlass(MaterialTheme.colorScheme.primary)
 
 /** Quieter text on plain glass, such as a dialog's body: the scheme's onSurfaceVariant, as [accentOnGlass]. */
 internal val quietOnGlass: Color @Composable get() = onGlass(MaterialTheme.colorScheme.onSurfaceVariant)
 
+/** The tabs that are not selected: the scheme's onSurface, as [accentOnGlass]. */
+internal val tabOnGlass: Color @Composable get() = onGlass(MaterialTheme.colorScheme.onSurface)
+
 @Composable
 private fun onGlass(color: Color): Color {
-    // Dark glass over a bright page leaves no colour to pick: over white even white text reads 2:1 on it.
     val dark = MaterialTheme.colorScheme.isDark
-    return remember(color, dark) { if (dark) color else readableOnLightGlass(color) }
+    return remember(color, dark) { readableOnGlass(color, dark) }
 }
 
 /** The least contrast of text on glass (WCAG AA for text of ordinary size). */
 private const val TextContrast = 4.5f
 
 /**
- * Light glass at its darkest, over a black page: the measured tone reads 132.5 there (`GlassMaterial.labLift` and
- * `labOpacity`), taken as 130 for rounding. The tab bar's own measured tone goes lower, to 106 under the selected tab,
- * where black text reads 3.9:1: over a nearly black page no dark ink is enough there.
+ * The darkest light glass the text is made for: the tab bar over dark art (108, 29, 92) reads 125, panels and buttons over a
+ * black page 132.5 (measured tones). Over a black page the tab bar goes on to 106, where black text reads 3.9:1.
  */
-private val DarkestLightGlass = Color(130, 130, 130)
+private val DarkestLightGlass = Color(124, 124, 124)
 
-/** [color], or the same hue darkened until it reads [TextContrast] on [DarkestLightGlass]. Authored, not measured on iOS. */
-internal fun readableOnLightGlass(color: Color): Color {
-    val most = (DarkestLightGlass.luminance() + .05f) / TextContrast - .05f
+/** The brightest dark glass the text is made for: a dialog over the same art reads 91. Over white no text reaches 4.5:1. */
+private val BrightestDarkGlass = Color(92, 92, 92)
+
+/** [color], or its hue darkened (light glass) or paled (dark glass) until it reads [TextContrast]. Authored, not measured on iOS. */
+internal fun readableOnGlass(color: Color, dark: Boolean): Color {
     val now = color.luminance()
-    if (now <= most) return color
-    val share = most / now
     val c = color.convert(ColorSpaces.LinearSrgb)
-    return Color(c.red * share, c.green * share, c.blue * share, color.alpha, ColorSpaces.LinearSrgb).convert(ColorSpaces.Srgb)
+    // Luminance is linear in these channels, so one share of the way to black or to white lands on the wanted value.
+    val (share, end) = if (dark) {
+        val least = (BrightestDarkGlass.luminance() + .05f) * TextContrast - .05f
+        if (now >= least) return color
+        (1f - least) / (1f - now) to 1f
+    } else {
+        val most = (DarkestLightGlass.luminance() + .05f) / TextContrast - .05f
+        if (now <= most) return color
+        most / now to 0f
+    }
+    fun part(v: Float) = end + (v - end) * share
+    return Color(part(c.red), part(c.green), part(c.blue), color.alpha, ColorSpaces.LinearSrgb).convert(ColorSpaces.Srgb)
 }
 
 /** True when the scheme is a dark one (its surface is dark). */
