@@ -30,6 +30,15 @@ private const val HueSpread = 0.1f
 /** WCAG AA's 4.5:1 for body text, and a tenth for 8-bit rounding. */
 private const val ReadableRatio = 4.6f
 
+/** The most a tint covers of the page in the material shader. */
+private const val TintCap = 0.95f
+
+/**
+ * How far the glass left under the solid can stray from its tint toward the content's colour, by its own detail and
+ * colour gain: 0.11 to 0.15 of full scale in renders of iOS's dark blue over the striped and photographic test pages.
+ */
+private const val GlassStray = 0.15f
+
 /**
  * The side of a tab bar made for one appearance, true for dark, or null when its tint is too thin to say. A bar's
  * style and its item colours are chosen together, so it keeps its side under a theme of the other appearance.
@@ -55,11 +64,11 @@ internal fun glassContrastSolid(style: GlassStyle, contrast: Float, themeDark: B
     // Eased out, so half the setting already carries small text over any page.
     val cover = GlassContrastCover * amount * (2f - amount)
     val dark = side ?: (themeDark || style.isDarkGlass)
-    val solid = solidOf(style.tint, dark, cover)
+    val solid = solidOf(style.tint, style.tintLift, dark, cover)
     val f = flip.coerceIn(0f, 1f)
     if (f > 0f) {
         val t = style.tint
-        val inverted = solidOf(Color(1f - t.red, 1f - t.green, 1f - t.blue, t.alpha), !dark, cover)
+        val inverted = solidOf(Color(1f - t.red, 1f - t.green, 1f - t.blue, t.alpha), style.tintLift, !dark, cover)
         for (i in solid.indices) solid[i] += (inverted[i] - solid[i]) * f
     }
     return floatArrayOf(solid[0], solid[1], solid[2], if (lens) 0f else cover)
@@ -73,9 +82,9 @@ private val Color.luma: Float get() = 0.2126f * red + 0.7152f * green + 0.0722f 
 private val GlassStyle.isDarkGlass: Boolean
     get() = tint.luma < 0.5f && tint.alpha > 0.05f && (tint.alpha >= StrongHue || tintLift >= 0.05f)
 
-private fun solidOf(tint: Color, dark: Boolean, cover: Float): FloatArray {
+private fun solidOf(tint: Color, lift: Float, dark: Boolean, cover: Float): FloatArray {
     val hue = maxOf(tint.red, tint.green, tint.blue) - minOf(tint.red, tint.green, tint.blue) >= HueSpread
-    if (tint.alpha >= if (hue) StrongHue else StrongTint) return readableTint(tint, cover)
+    if (tint.alpha >= if (hue) StrongHue else StrongTint) return readableTint(tint, lift, cover)
     val base = if (dark) DarkSolid else LightSolid
     val wash = if (hue) tint.alpha else 0f
     return floatArrayOf(base + (tint.red - base) * wash, base + (tint.green - base) * wash, base + (tint.blue - base) * wash)
@@ -86,13 +95,17 @@ private fun solidOf(tint: Color, dark: Boolean, cover: Float): FloatArray {
  * The content is taken to be white where white reaches 3:1 on the tint, as labels on saturated buttons are, and black
  * otherwise: the glass is not told its content's colour.
  */
-private fun readableTint(tint: Color, cover: Float): FloatArray {
+private fun readableTint(tint: Color, lift: Float, cover: Float): FloatArray {
     val whiteContent = 1.05f / (tint.copy(alpha = 1f).luminance() + 0.05f) >= 3f
     val toward = if (whiteContent) 0f else 1f
     // What still shows through the solid, at worst: the tinted glass over a page of the content's own colour.
     val page = if (whiteContent) 1f else 0f
+    val strength = tint.alpha.coerceAtMost(TintCap)
+    // A lift only ever lightens, so it is counted where that takes contrast away.
+    val stray = if (whiteContent) GlassStray + lift.coerceAtLeast(0f) else -GlassStray
+    fun under(v: Float) = (page + (v - page) * strength + stray).coerceIn(0f, 1f)
     fun mixed(v: Float, k: Float) = (v + (toward - v) * k).coerceIn(DarkSolid, LightSolid)
-    fun shown(v: Float, k: Float) = mixed(v, k) * cover + (page + (v - page) * tint.alpha) * (1f - cover)
+    fun shown(v: Float, k: Float) = mixed(v, k) * cover + under(v) * (1f - cover)
     fun readable(k: Float): Boolean {
         val l = Color(shown(tint.red, k), shown(tint.green, k), shown(tint.blue, k)).luminance() + 0.05f
         return (if (whiteContent) 1.05f / l else l / 0.05f) >= ReadableRatio

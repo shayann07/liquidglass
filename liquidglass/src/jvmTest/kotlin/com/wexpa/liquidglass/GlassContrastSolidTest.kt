@@ -56,15 +56,16 @@ class GlassContrastSolidTest {
     }
 
     @Test fun aTintIsKeptAndMovedOnlyAsFarAsItsContentNeeds() {
+        for (base in listOf(GlassStyle.inApp(false), GlassStyle.inApp(true)))
         for (r in 0..4) for (g in 0..4) for (b in 0..4) for (alpha in listOf(.62f, 1f)) for (amount in listOf(.5f, 1f)) {
             val c = Color(r / 4f, g / 4f, b / 4f)
-            val got = solid(GlassStyle.Regular.copy(tint = c.copy(alpha = alpha)), light, amount)
+            val got = solid(base.copy(tint = c.copy(alpha = alpha)), light, amount)
             val white = 1.05f / (c.luminance() + .05f) >= 3f
             val page = if (white) 1f else 0f
-            fun shown(s: Float, t: Float) = s * got[3] + (page + (t - page) * alpha) * (1f - got[3])
+            fun shown(s: Float, t: Float) = s * got[3] + (page + (t - page) * alpha.coerceAtMost(.95f) + base.tintLift).coerceIn(0f, 1f) * (1f - got[3])
             val l = Color(shown(got[0], c.red), shown(got[1], c.green), shown(got[2], c.blue)).luminance() + .05f
             val ratio = if (white) 1.05f / l else l / .05f
-            assertTrue(ratio >= 4.5f, "$c alpha=$alpha amount=$amount: $ratio")
+            assertTrue(ratio >= 4.5f, "$c alpha=$alpha amount=$amount lift=${base.tintLift}: $ratio")
         }
         // Material 3's light primary already carries white at 6:1, so it is not touched.
         val primary = Color(0xFF6750A4)
