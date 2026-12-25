@@ -21,7 +21,8 @@ Left before, right after, cropped to the part both show. Black text belongs to t
 
 ## On a phone
 
-Pixel 7, release build of the sample, 26 December, system contrast off (left of each pair) and at 1.0 (right). At 0.5 every resting screen looks the same.
+Pixel 7, release build of the sample, 26 December, system contrast off (left of each pair) and at 1.0 (right). At 0.5 every resting screen is the same,
+pixel for pixel. Source 7517c05a. Taken with `adb screencap` from a fresh start each time; the held bar is an injected touch on its selected tab, shot after 1.2 s.
 
 ![Material showcase, light and dark theme](phone-material.png)
 
@@ -71,10 +72,13 @@ Over the white page, the black page and the stripes together, the solid of `Glas
 
 - On the phone the frames were looked at, not measured for their worst pixel. One phone, one GPU. Plain and merged glass were seen in the dark theme
   only, and there is no phone picture of the old code.
-- The content's own colour is not changed. The sample's selected blue label on the light bar is 3.2:1 on the phone with and without the setting. Under a held
-  lens, which brightens it, it goes from 3.0 to 2.9 on the light bar and from 3.5 to 4.6 on the dark one. An app that needs 4.5:1 there has to choose a darker accent.
+- The content's own colour is not changed. The sample's selected blue label on the light bar is about 3.2:1 on the phone with and without the setting. Under a
+  held lens, which brightens it, it goes from about 3.0 to 2.9 on the light bar and from 3.5 to 4.6 on the dark one (one frame each, the label's bluest pixel
+  against the median round it). An app that needs 4.5:1 there has to choose a darker accent.
 - Android's setting is read as on or off, so its levels 0.5 and 1.0 both give the full strength. The 0.5 column is an app passing `increaseContrast = 0.5f`.
 - The numbers (0.97 and 0.02 for the solids, 95 % cover, the tint rules) are authored. Apple's guidance names a predominantly black or white
   material with a contrasting border; no iOS recording was compared.
+- A separate button beside a tab bar follows the theme, not the bar's style. The search row's round button for the current tab does so as well, so
+  a light bar style under a dark theme gets it dark, with the tab's own icon on it. Not tested.
 - White content on a light tint (yellow, iOS's green) is not covered: the glass is not told its content's colour and assumes black there.
 - The generated shaders and hand-written setters under `ports/` do not have the change yet.

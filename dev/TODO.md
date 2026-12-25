@@ -1,3 +1,8 @@
+## Increase Contrast (26 December, `p4/contrast`)
+
+- [ ] Ports: regenerate the shaders and set `uContrastSolid` in every hand-written setter; until a port sets it, its increased contrast draws no solid.
+- [ ] Search row with a light bar style under a dark theme: its round button for the current tab turns dark. Decide whether it takes the bar's side.
+
 ## #247 light-appearance rows (25 December, `p3/light247`)
 
 - [x] #239 join's height, width 9.4 -> 6 dp. #104 bar ends, items 52 and 53. #103 item 97: within its gate, no change.
