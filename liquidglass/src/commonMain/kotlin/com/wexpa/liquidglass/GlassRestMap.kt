@@ -187,7 +187,7 @@ float restSource(float u) {
 // How much of the measured map a point beside a corner that is not a capsule's end takes: all of it in the arc, none of it
 // one radius along the straight run. The length is authored; no iOS panel has been measured there. At the rim the map shows
 // what lies 1.41 W = 0.85 R inside the edge and the run what lies under it, so over the 0.2 R of the legacy blend the page
-// sheared by 6 px per px and a dialog showed a line where its edge met its corner; over one radius the shear stays near 1.
+// sheared by 5 px per px and a dialog showed a line where its edge met its corner; over one radius the shear stays near 1.
 // All four corners are weighed (r is top left, top right, bottom right, bottom left, as uRadii), so two blends that meet on
 // a short run join smoothly, and a round corner above a square one does not step where the nearer corner changes.
 float restRunIn(float2 p, float2 halfSize, float4 r) {

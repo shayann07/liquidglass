@@ -4,7 +4,7 @@
   Android uses a `ContentObserver`, the web `matchMedia` change events.
 - `rememberGlassSearchState` is `rememberSaveable`; the state holds only open or closed.
 - Dialog seam: geometry, not light. `cornerWeight` hands the measured map over in 0.2 R, set for the legacy map; at the rim the two sides are
-  0.85 R apart, so the page sheared 6 px per px. `restRunIn` takes one radius and weighs all four corners. Measured map only.
+  0.85 R apart, so the page sheared 5 px per px. `restRunIn` takes one radius and weighs all four corners. Measured map only.
 - Text on glass: the inks were ours (scheme primary, onSurfaceVariant), the glass tone is measured. A first pass darkened every accent to
   4.5:1; on the Pixel the selected tab then looked like the others, so accents went back. Only panels' quiet text (4.5:1) and actions (3:1, hue kept) move.
 - Seen on a Pixel 7 with one script on the old and the new build. Ports not regenerated yet.

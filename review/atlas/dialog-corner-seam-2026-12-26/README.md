@@ -13,7 +13,7 @@ The nearly black button text in the second pair is not what ships: that build ca
 - One was handed over to the other within 0.2 of a radius along the edge. That width was authored for the older map, whose shift is small.
   On the measured map it sheared the page about 5 px for every px along the edge, which reads as a line.
 - It is the refraction and not the light: `GlassCornerRunSeamTest` decodes only the source position of each pixel, with no light, tint or
-  blur, and finds the step. The older map, which has the same light, passes the same gate.
+  blur, and finds the step.
 
 The corner's lens now fades out over one radius. Capsules, circles, the corner itself and the older map draw as before, which the test
 checks too.
@@ -33,4 +33,5 @@ checks too.
 ## Limits
 
 - One phone, stills only. A menu and a sheet were looked at in the new build and show no line, without a picture of them before.
+- The older map keeps its 0.2 of a radius. Its shift at the rim is smaller, so it shears less (about 2 px per px by its formula, not measured).
 - The JavaScript, .NET, Flutter, Unity and Qt ports still draw the old width until their shaders are regenerated.

@@ -85,8 +85,7 @@ cases with Material's default purple in a light scheme, measured on a Pixel 7: 1
   4.5:1 on panels over dark content.
 - An action on a panel (a dialog's, snackbar's or tooltip's button) is darkened a little in a light scheme, up to 3:1 over a strong pink. It keeps
   its hue and at least 80 % of its strength; an accent that cannot do both, such as a bright green or blue, is left as it is.
-- With [Increase Contrast](#increase-contrast-a-partial-analogue) on, choose or keep an accent that reads 4.5:1 on a nearly white or black panel, as
-  Material's default ones do.
+- Over a black page the same purple action reads about 2.2:1 (calculated).
 
 For more contrast everywhere, pass a darker colour (`contentColor`, or `colors` of the component), and match `dark` to what your screen
 shows behind the glass: over a white page even white text reads only 2.0:1 on a dark panel.

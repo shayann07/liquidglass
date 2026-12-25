@@ -49,7 +49,7 @@ class GlassCornerRunSeamTest {
 
     /**
      * At the rim the corner shows content 1.41 W inside the edge and the straight edge shows what is under it: 0.8 radii
-     * apart. Handed over in a fifth of a radius that is 6 px sideways per px, which is drawn as a line across the glass.
+     * apart. Handed over in a fifth of a radius that is 5 px sideways per px, which is drawn as a line across the glass.
      * [gate] lets no line of the page tilt much past 45 degrees on its way between the two.
      */
     private val gate = 1.5f

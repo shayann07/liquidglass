@@ -136,6 +136,15 @@ class GlassInkContrastTest {
         }
     }
 
+    /** On the darkest panel measured under the Pixel's pink cover, level 156: the accent misses 3:1 and the action reaches it. */
+    @Test fun anActionReachesThreeToOneWhereTheAccentDoesNot() {
+        val scheme = lightColorScheme()
+        val panel = Color(156, 156, 156)
+        assertTrue(contrast(scheme.primary, panel) < 3f, "${contrast(scheme.primary, panel)}")
+        val action = actionOnPanel(scheme.primary, scheme.onSurface)
+        assertTrue(contrast(action, panel) >= 2.99f, "$action: ${contrast(action, panel)}")
+    }
+
     /** When 3:1 would cost an accent its colour, the colour wins. */
     @Test fun anAccentThatCannotReachTheRatioIsLeftAlone() {
         val title = lightColorScheme().onSurface
