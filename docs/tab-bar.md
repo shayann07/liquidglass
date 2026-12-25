@@ -65,7 +65,7 @@ pigment keeps its measured fade, a thrown lens stays formed until it settles, an
 stay flat against the end. Since 14 October a fast landing presses into the bar's end and the
 pill narrows briefly from behind before widening back, as in iOS: after the lift its trailing edge
 travels on for about 0.3 s and passes its rest by about 40 px (since 25 December a slow release, 4 slots per second or less,
-closes without that bounce), scored on every wall landing of the
+passes it by about 10), scored on every wall landing of the
 reference recording, and a still-formed lens presses past the bar's end. The moving lens draws the
 content under its caps out toward the rim (`GlassStyle.rimMirrorGain`). A tapped selector mirrors a narrow band
 (rim mirror 0.3), which keeps its label; a held lens that travels mirrors its whole band (1.0), so it

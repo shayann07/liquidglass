@@ -38,8 +38,8 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - Page text no longer runs straight through the dark `Calm()` bar's bottom edge: in the last ten pixels and round the ends the bar shows
   the text from further inside, upside down and soft, as iOS's does ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-parity-2026-12-25/README.md)). `CalmClear()`'s dark bar does the same; light
   bars and the older presets are unchanged. Compose only: the ports' copies are not regenerated yet.
-- A `Calm()` lens let go slowly closes on its tab without a bounce, as iOS's does (its trailing edge ran 55 px past, iOS 10); a hard throw
-  lands about 40 px past it from any distance, as before and as on iOS. Compose only.
+- A `Calm()` lens let go slowly near the bar's end settles with hardly a bounce, as iOS's does (its trailing edge ran 55 px past, iOS 10);
+  a hard throw lands about 40 px past it from any distance, and at iOS's pace. Compose only.
 - A held `Calm()` lens that slows down swings a few pixels taller for about 0.15 s and settles, as iOS's does. Its top and bottom are slightly
   bowed, where they were straight for longer than iOS's, and it stands 7 px wider, at iOS's 350. Compose only.
 - A held dark lens shows warm and cool fringes along its rim as the hold starts, and keeps fainter ones while it is still. They showed only
@@ -60,7 +60,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
 | Dark Calm bar's last ten pixels and round ends (#247) | page text straight through | text from further inside, upside down, soft | — |
-| Calm slow release, held lens's outline and swing; dark hold's rim colours (#95, #238, #107) | bounce; flat crown; grey rim | as measured | — |
+| Calm slow release, held lens's outline and swing; dark hold's rim colours (#95, #238, #107) | big bounce; flat crown; grey rim | as measured | — |
 | Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |
 | Every Calm tab-bar tap (#247) | — | moves, stretches and lands as measured | — |
 | Calm bars' round ends; dark Calm glow and held lens (#247) | — | ease as iOS's; new glow and rim | — |

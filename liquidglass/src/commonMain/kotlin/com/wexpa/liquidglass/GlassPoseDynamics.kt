@@ -342,9 +342,8 @@ internal data class GlassPoseSpec(
      * all of it (the historical landing); authored. */
     val releaseTrailingCarry: Float = 1f,
     /** How fast the trailing edge may pass its rest after the impact, in slots per second ([releaseTrailingInOmega] only);
-     * it may go [RELEASE_TRAIL_CAP_RISE] faster per resting width it is still behind. A lens let go slowly also closes
-     * without the bounce. So a throw lands as far past its rest however stretched it was, and a slow one hardly passes
-     * it. 0 (default) is off. See [Calm]. */
+     * it may go [RELEASE_TRAIL_CAP_RISE] faster per resting width it is still behind. A lens let go slowly is also
+     * damped more. So a throw lands as far past its rest however stretched it was, and a slow one hardly passes it. 0 (default) is off. See [Calm]. */
     val releaseTrailingCap: Float = 0f,
     /**
      * Opt-in, [releaseTrailingEdge] only: how far past the bar's end a still-formed released lens
@@ -2078,7 +2077,7 @@ internal class GlassPoseController(
                     val behind = (-endpointDirection * (releaseTrail.value - releaseTrail.target)).coerceAtLeast(0f) /
                         max(reference.width, 1f)
                     val capped = spec.releaseTrailingCap > 0f
-                    val zeta = if (!capped) spec.releaseTrailingInZeta else 1f + (spec.releaseTrailingInZeta - 1f) *
+                    val zeta = if (!capped) spec.releaseTrailingInZeta else RELEASE_TRAIL_SLOW_ZETA + (spec.releaseTrailingInZeta - RELEASE_TRAIL_SLOW_ZETA) *
                         smoothstep(RELEASE_TRAIL_SLOW_SLOTS, RELEASE_TRAIL_FAST_SLOTS, releaseLiftSlots)
                     releaseTrail.step(dt, spec.releaseTrailingInOmega * (1f + spec.releaseTrailingStiffening * behind), zeta)
                     if (capped && releaseTrailImpact) {
@@ -3015,11 +3014,12 @@ internal class GlassPoseController(
         const val WALL_REBOUND_RELEASE_SPAN = 0.35f
         /** The landing of a throw ([GlassPoseSpec.releaseTrailingCap], #95, 25 December), read on docs/2 with the replay's lens
          * running along iOS's up to the lift. iOS's trailing edge passes its rest at 570-580 px/s (2.2 slots) after throws
-         * let go at 13-17 slots/s from 100 to 180 px behind, and swings 37-42 px past it each time; let go at 4 slots/s
-         * (7.69 s) it closes without a bounce, 10 px past. The rise and the two speeds between are authored. */
+         * let go at 7-17 slots/s from 60 to 180 px behind, and swings 37-42 px past it each time; let go at 4 slots/s
+         * (7.69 s) it swings 10 px past. The rise, the two speeds and the slow damping are fitted to ten landings (5.6 px mean rms). */
         const val RELEASE_TRAIL_CAP_RISE = 6f
         const val RELEASE_TRAIL_SLOW_SLOTS = 4.2f
         const val RELEASE_TRAIL_FAST_SLOTS = 7f
+        const val RELEASE_TRAIL_SLOW_ZETA = .7f
         /** The colours of a hold's rim as it starts (#107, 25 December). Measured on IMG_6756 34.8-36.0 s: about 600 pixels with red
          * 30 levels over blue for 0.1-0.2 s from the moment the lens forms, 330-380 from 0.35 s on. */
         const val HOLD_FRINGE_START = .6f

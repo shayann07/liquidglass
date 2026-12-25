@@ -41,7 +41,7 @@ glow and the bar's lift fade 20-50 ms before iOS's, which may be the replay's gu
 
 The dark bar's bottom edge (same day, [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-parity-2026-12-25/README.md)): page text is bent away in
 its last ten pixels, as on iOS, instead of running straight through. iOS's resting pill also blurs the page under it more than ours.
-With it: slow releases land without a bounce, the held lens breathes and has a bowed crown, and a dark hold starts with coloured fringes.
+With it: slow releases hardly bounce, the held lens breathes and has a bowed crown, and a dark hold starts with coloured fringes.
 The ports' shader copies and selectors do not have these yet.
 
 The held lens (same day, [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flick-landing-2026-12-25/README.md)):
