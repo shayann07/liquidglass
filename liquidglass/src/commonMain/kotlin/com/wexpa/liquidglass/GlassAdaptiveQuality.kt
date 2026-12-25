@@ -28,7 +28,8 @@ import kotlin.time.TimeSource
  * display's own rate, so a 90 or 120 Hz screen is not held to its shorter frame. Where Android reports no GPU time, a
  * frame counts as late when it held the screen up for more than one and a half of those. The platform's own deadline
  * is not used: it stretches with the backlog, so a device that is far behind reports most frames on time. The first
- * frame after a rest is no evidence either.
+ * 300 ms after a rest are no evidence either: a GPU raises its clocks only then (a Pixel 7's frames take three to five
+ * times as long until it has, at every scale), nor are the first 100 ms after a step.
  *
  * **The ladder** (authored): the theme's `renderScale` times 0.75, 0.5625, 0.42, 0.32, then 0.25, and never below
  * 0.25 of full resolution, the renderer's floor. A device that is still late there stays there.
@@ -92,6 +93,8 @@ internal class GlassQualityGovernor(
     private var judged = memory.rung
     private var lastFinish = Long.MIN_VALUE
     private var lastDraw = Long.MIN_VALUE
+    /** When the movement now drawing began: the first frame after a rest. */
+    private var movedAt = Long.MIN_VALUE
 
     /** GPU load of the frames at this rung, 1 being a whole 60 Hz frame. */
     private val loads = ArrayDeque<Float>()
@@ -116,9 +119,11 @@ internal class GlassQualityGovernor(
         lastDraw = maxOf(lastDraw, finished)
         val began = finished - duration
         if (refined && !refining && duration > TooSlowNanos) memory.refiningIsTooSlow = true
-        if (refined || (changedAt != Long.MIN_VALUE && began < changedAt)) return false
-        // The first frame after a rest pays for the rest (clocks, caches), not for the resolution.
-        if (previous == Long.MIN_VALUE || began - previous > RestNanos) return false
+        if (previous == Long.MIN_VALUE || began - previous > RestNanos) movedAt = began
+        // Frames on their way when the scale changed, and the queue they leave behind.
+        if (refined || (changedAt != Long.MIN_VALUE && began < changedAt + StepSettles)) return false
+        // The start of a movement pays for the rest before it (clocks, caches), not for the resolution.
+        if (began - movedAt < WarmUp) return false
         val held = minOf(duration, finished - previous)
         val load = if (gpu > 0) gpu / BudgetNanos else (held / (1.5f * BudgetNanos)).let { if (it > 1f) it else 0f }
         loads.addLast(load)
@@ -212,6 +217,9 @@ internal class GlassQualityGovernor(
         const val Window = 20
         /** A gap longer than this between two frames is a rest. */
         const val RestNanos = 100_000_000L
+        /** How long a GPU takes to raise its clocks after a rest: 250 to 300 ms on a Pixel 7 (26 December). */
+        const val WarmUp = 300_000_000L
+        const val StepSettles = 100_000_000L
         const val ClimbNanos = 5_000_000_000L
         /** 5 s doubles at most to 80 s. */
         const val MaxDoublings = 4

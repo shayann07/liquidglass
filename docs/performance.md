@@ -309,7 +309,7 @@ CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
 | | Rule (authored, not fitted to a device) |
 | :-- | :-- |
 | Resolution | `renderScale` × 0.75, 0.5625, 0.42, 0.32, 0.25, never below 0.25 of full resolution |
-| A late frame | The GPU worked on it for longer than a 60 Hz frame lasts (16.7 ms), whatever the display's own rate. Where Android reports no GPU time: it held the screen up for more than 25 ms. The first frame after a rest does not count |
+| A late frame | The GPU worked on it for longer than a 60 Hz frame lasts (16.7 ms), whatever the display's own rate. Where Android reports no GPU time: it held the screen up for more than 25 ms. The first 300 ms of a movement do not count, because a GPU raises its clocks only then, nor do the first 100 ms after a step |
 | Down | At once, when three of the last five frames were late: one step, or two if one would not be enough. One step when more than a quarter of the last twenty were late |
 | Up | One step after five seconds of drawing without a late frame, if the GPU time leaves room for the larger picture. It lands at the next rest. Time at rest never counts. The wait doubles each time a step up has to be taken back, to 80 s at most |
 | Memory | What was learned holds for the life of the process, through pauses and new screens |
