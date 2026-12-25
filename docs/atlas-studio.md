@@ -31,9 +31,9 @@ The Calm navigation bar (`GlassTabBarStyle.Calm()`) is the only scene switcher:
   Kepler's third law. Planet sizes are not to scale and where each planet starts is not a date.
 
 The round button beside the bar puts the magnifier away and brings it back over the planet's best-known
-feature. The control rail holds the magnifier's zoom (1 to 2.5, also the scroll wheel over the magnifier and
+feature. It slides under the card and the controls. The control rail holds the magnifier's zoom (1 to 2.5, also the scroll wheel over the magnifier and
 the plus and minus keys), the motion switch and the theme switch. The theme follows the system until you
-switch it. The card can be dragged; its glass stretches as it catches up with the pointer.
+switch it. On the desktop and the web the rail's last button opens the planets app. The card can be dragged; its glass stretches as it catches up with the pointer.
 
 The scenes drift slowly. Reduce Motion or the motion switch stops the drift, disables elasticity and turns a
 planet's arrival into a short fade. The drift also rests while the window is minimised or the app is in the
@@ -51,6 +51,13 @@ coordinates when dragged or resized. Sidebars never enter that coordinate system
 ./gradlew :desktop:run -Patlas.capture=/absolute/path/lines.png -Patlas.scene=2
 ./gradlew :desktop:run -Patlas.capture=/absolute/path/light.png -Patlas.theme=light
 ./gradlew :desktop:desktopTest
+```
+
+Every planet, scene, theme and window size at once, off screen, with the contrast of each text in `texts.csv`
+and any control under 48 dp in `targets.csv`:
+
+```sh
+./gradlew :desktop:atlasStills -Patlas.stills.out=/absolute/path/stills -Patlas.stills.pick='wide-.*'
 ```
 
 The application reads its own native Skia buffer and exits after capture. It never photographs the
