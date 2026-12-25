@@ -9,14 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -48,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -55,7 +54,9 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -63,7 +64,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
@@ -84,7 +84,7 @@ internal fun PlanetsPage(state: PlanetsState, pager: PagerState, dark: Boolean, 
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val focus = remember { FocusRequester() }
-    val textBottom = remember { mutableStateMapOf<Planet, Int>() }
+    val layouts = remember { mutableStateMapOf<Planet, PageLayout>() }
     val still by rememberUpdatedState(reduceMotion)
     fun turnTo(page: Int) {
         val target = page.coerceIn(0, Planet.entries.lastIndex)
@@ -99,12 +99,8 @@ internal fun PlanetsPage(state: PlanetsState, pager: PagerState, dark: Boolean, 
         val direction = LocalLayoutDirection.current
         val start = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues().calculateStartPadding(direction) +
             if (beside && large) 64.dp else if (beside) 24.dp else 0.dp
-        val besideText = with(density) { (start + TextColumnWidth + 16.dp).toPx() }
-        val gap = with(density) { 16.dp.toPx() }
-
-        PlanetStage(pager, dark, { state.zoom }, reduceMotion, Modifier.fillMaxSize().testTag("planet-stage")) { planet ->
-            StageRoom(top = (textBottom[planet] ?: 0) + gap, left = besideText, beside = beside)
-        }
+        PlanetStage(pager, dark, { state.zoom }, reduceMotion, beside, with(density) { bottomBar.toPx() },
+            Modifier.fillMaxSize().testTag("planet-stage")) { layouts[it] ?: PageLayout() }
         HorizontalPager(pager, Modifier.fillMaxSize().testTag("planets")
             .mousePaging(pager, ::turnTo)
             .onKeyEvent {
@@ -115,24 +111,32 @@ internal fun PlanetsPage(state: PlanetsState, pager: PagerState, dark: Boolean, 
                 true
             }
             .focusRequester(focus).focusable(),
-        ) { page ->
-            val planet = Planet.entries[page]
-            if (beside) Column(
-                Modifier.fillMaxSize().padding(bottom = if (large) 0.dp else bottomBar).verticalScroll(rememberScrollState())
-                    .heightIn(min = this@BoxWithConstraints.maxHeight - if (large) 0.dp else bottomBar)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))
-                    .padding(start = start).widthIn(max = TextColumnWidth),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                PlanetName(planet, nameSize, Modifier.fillMaxWidth())
-                Spacer(Modifier.height(if (large) 40.dp else 16.dp))
-                HighlightCard(planet) { state.sheetMoons = false; state.sheet = true }
-            } else Box(Modifier.fillMaxSize()) {
-                PlanetName(planet, nameSize, Modifier.fillMaxWidth().onSizeChanged { textBottom[planet] = it.height }
+        ) { index ->
+            val planet = Planet.entries[index]
+            val page = remember(direction) { PageCoordinates(direction == LayoutDirection.Rtl) }
+            fun measured(change: PageLayout.() -> PageLayout) { layouts[planet] = (layouts[planet] ?: PageLayout()).change() }
+            val name = Modifier.onGloballyPositioned { c -> page.boundsOf(c)?.let { measured { copy(name = it) } } }
+            val place = Modifier.onGloballyPositioned { c -> page.boundsOf(c)?.let { measured { copy(place = it) } } }
+            val card = Modifier.onGloballyPositioned { c -> page.boundsOf(c)?.let { measured { copy(card = it) } } }
+            val openSheet = { state.sheetMoons = false; state.sheet = true }
+            if (beside) BoxWithConstraints(Modifier.fillMaxSize().onPlaced { page.page = it }) {
+                // The name at the top and the card at the bottom, so that the planet can pass between them behind the card.
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+                        .padding(start = start, top = if (large) maxHeight * .16f else 16.dp, bottom = bottomBar + if (large) 24.dp else 8.dp)
+                        .widthIn(max = TextColumnWidth),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    PlanetName(planet, nameSize, Modifier.fillMaxWidth().padding(bottom = 16.dp), name, place)
+                    HighlightCard(planet, card, openSheet)
+                }
+            } else Box(Modifier.fillMaxSize().onPlaced { page.page = it }) {
+                PlanetName(planet, nameSize, Modifier.fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                    .padding(start = 24.dp, end = 80.dp, top = 24.dp))
+                    .padding(start = 24.dp, end = 80.dp, top = 24.dp), name, place)
                 Box(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = bottomBar + 8.dp).widthIn(max = 480.dp)) {
-                    HighlightCard(planet) { state.sheetMoons = false; state.sheet = true }
+                    HighlightCard(planet, card, openSheet)
                 }
             }
         }
@@ -143,21 +147,33 @@ internal fun PlanetsPage(state: PlanetsState, pager: PagerState, dark: Boolean, 
     }
 }
 
+/** A page's own coordinates, so that its texts are measured in it wherever a swipe has moved it. */
+private class PageCoordinates(private val rtl: Boolean) {
+    var page: LayoutCoordinates? = null
+
+    /** [child]'s bounds from the page's start side, or null while either is off the screen. */
+    fun boundsOf(child: LayoutCoordinates): Rect? {
+        val page = page?.takeIf { it.isAttached && child.isAttached } ?: return null
+        val b = page.localBoundingBoxOf(child, clipBounds = false)
+        return if (rtl) Rect(page.size.width - b.right, b.top, page.size.width - b.left, b.bottom) else b
+    }
+}
+
 @Composable
-private fun PlanetName(planet: Planet, size: TextUnit, modifier: Modifier) = Column(modifier) {
+private fun PlanetName(planet: Planet, size: TextUnit, modifier: Modifier, name: Modifier, place: Modifier) = Column(modifier) {
     val ink = MaterialTheme.colorScheme.onBackground
     // The name shrinks rather than breaks: at a font scale of 2 "Mercury" is wider than a phone.
-    BasicText(planet.title, Modifier.semantics { heading() }.testTag("name-${planet.name}"),
+    BasicText(planet.title, name.semantics { heading() }.testTag("name-${planet.name}"),
         style = TextStyle(ink, fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false,
         autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = size, stepSize = 1.sp))
-    Text(planet.place, Modifier.testTag("place-${planet.name}"), color = ink.copy(alpha = .82f),
+    Text(planet.place, place.testTag("place-${planet.name}"), color = ink.copy(alpha = .82f),
         fontSize = if (size > 60.sp) 20.sp else 16.sp)
 }
 
 /** The planet's highlight on glass; a tap opens its figures and moons. */
 @Composable
-private fun HighlightCard(planet: Planet, onClick: () -> Unit) =
-    Card(onClick, Modifier.fillMaxWidth().testTag("card-${planet.name}"), shape = RoundedCornerShape(28.dp)) {
+private fun HighlightCard(planet: Planet, modifier: Modifier, onClick: () -> Unit) =
+    Card(onClick, modifier.fillMaxWidth().testTag("card-${planet.name}"), shape = RoundedCornerShape(28.dp)) {
         Row(Modifier.heightIn(min = 84.dp).padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

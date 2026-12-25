@@ -12,12 +12,14 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.platform.FrameRecomposer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.ComposeScenePointer
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.wexpa.liquidglass.sample.LocalPlanetPictures
 import com.wexpa.liquidglass.sample.Planet
 import com.wexpa.liquidglass.sample.PlanetsApp
@@ -108,7 +110,20 @@ private fun contrast(stage: CaptureStage) {
 }
 
 /** Every frame of a swipe by finger, a fling and a theme change each way, on the page and on a list. */
-private fun motion(stage: CaptureStage) = stage.app(390, 844, 1f, true) {
+private fun motion(stage: CaptureStage) {
+    for ((name, w, h, rtl) in listOf(listOf("wide", 1200, 750, false), listOf("rtl", 390, 844, true), listOf("rtl-wide", 1200, 750, true)))
+        stage.app(w as Int, h as Int, 1f, name != "rtl", rtl = rtl as Boolean) {
+            save("rest-$name")
+            val x = w / 2f
+            pointer(PointerEventType.Press, Offset(x, 300f), true)
+            repeat(20) { i -> pointer(PointerEventType.Move, Offset(x + (if (rtl) 1 else -1) * w * .02f * (i + 1), 300f), true); run(1, "h-$name") }
+            pointer(PointerEventType.Release, Offset(x + (if (rtl) 1 else -1) * w * .4f, 300f), false)
+            run(40, "h-$name")
+        }
+    motionPhone(stage)
+}
+
+private fun motionPhone(stage: CaptureStage) = stage.app(390, 844, 1f, true) {
     var y = 400f
     pointer(PointerEventType.Press, Offset(330f, y), true)
     repeat(24) { i -> pointer(PointerEventType.Move, Offset(330f - 11f * (i + 1), y), true); run(1, "a-swipe") }
@@ -231,14 +246,15 @@ private class CaptureStage(val out: File) {
     }
 
     /** The app at [w] x [h] dp, settled and with its pictures loaded, for [block] to drive. */
-    fun app(w: Int, h: Int, density: Float, dark: Boolean, planet: Planet = Planet.Jupiter, fontScale: Float = 1f, block: Capture.() -> Unit) {
+    fun app(w: Int, h: Int, density: Float, dark: Boolean, planet: Planet = Planet.Jupiter, fontScale: Float = 1f, rtl: Boolean = false, block: Capture.() -> Unit) {
         width = (w * density).toInt(); height = (h * density).toInt()
         lateinit var scene: ImageComposeScene
         val state = PlanetsState(darkChoice = dark)
         lateinit var pager: PagerState
         SwingUtilities.invokeAndWait {
             scene = ImageComposeScene(width, height, Density(density, fontScale), Dispatchers.Swing) {
-                CompositionLocalProvider(LocalPlanetPictures provides pictures) {
+                CompositionLocalProvider(LocalPlanetPictures provides pictures,
+                    LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     pager = rememberPagerState(planet.ordinal) { Planet.entries.size }
                     PlanetsApp(state, pager, onSwitchScreen = {})
                 }
