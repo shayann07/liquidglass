@@ -10,6 +10,12 @@
 - Not checked: a press timed into a resolution step.
 - Next: merge on green, then the contrast fault, the web `Switch` freeze (#78) and the remaining #247 rows, each on its own branch.
 
+## 25 December: glass without shaders (`p4/standin`, committed locally, not pushed)
+
+- Android 12 and older, and glass without a theme: a light or dark surface in the glass's own shape. Rules in `GlassFallback.kt`, tests in
+  `GlassStandInTest` and `GlassStandInMaterialTest`, pictures in `review/atlas/android-stand-in-2026-12-25`.
+- Next: merge with the other 25 December branches (`GlassRegion.kt` changes in three places), then run the full suite. Not run on Android 10 to 12.
+
 ## 2.0.0 prepared on `release/2.0.0-prep` (25 December)
 
 - Version, changelog, migration page and release text are 2.0.0; the changelog still says "(unreleased)": put the date in with the tag.

@@ -161,7 +161,7 @@ is claimed here to lack anything.
 | Platform | Status |
 | :-- | :-- |
 | Android 13+ | Full shader (AGSL). Checked on a Pixel 7 |
-| Android below 13 | Tinted fallback with rim lighting; no refraction |
+| Android below 13 | A plain light or dark surface with the tint and an edge; no refraction |
 | Desktop JVM | Full shader (Skia). Windows and Linux tested; macOS untested ([help wanted](https://github.com/shayann07/liquidglass/issues/63)) |
 | Web, Compose (Wasm) | Full shader (Skia), the same code as desktop ([live demo](https://liquidglass.shayxo.dev/demo/)) |
 | Web, any framework | [`<liquid-glass>`](ports/npm/README.md): refracts live HTML in Chromium, frosts elsewhere, or draws the production shaders over a source ([evidence](review/web-component-2026-10-18/README.md)); [CanvasKit port](ports/skia/README.md) |

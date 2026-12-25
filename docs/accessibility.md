@@ -34,6 +34,9 @@ It raises the material's opacity rather than switching it off, which keeps the s
 edge lighting intact for anyone who wants to keep seeing them. It is a slider, not a boolean, if
 you want to offer that.
 
+On Android 12 and older, which draw a plain surface instead of glass, both settings act on that surface: it becomes
+solid, and Increase Contrast adds a border. A `Glass.Lens` stays clear.
+
 ## Increase Contrast — a partial analogue
 
 From Android 14 the system contrast level (`UiModeManager.getContrast()`, Settings → Accessibility →

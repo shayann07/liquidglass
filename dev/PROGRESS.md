@@ -5,6 +5,15 @@
 - Why not animate over it or step less often: the settings also change for dark mode and accessibility, which an app cannot delay.
 - `review/atlas/theme-step-keeps-glass-2026-12-25/`. A baseline profile was measured again (first frame of a tap 20.9 against 19.3 ms) and left out.
 - Review of #256: the lens's rim light and hue were measured from the node's centre, which in the ports is the bar's; now from the lens's.
+## 25 December 2026 - the stand-in without shaders (Claude, p4/standin)
+
+- `fallbackSurface` defaulted to near-black for every style, so light tints faded into it. Unspecified now means derived
+  (`glassStandInSurface`); why not compare with the old default: an app may have set exactly that colour.
+- Whether the surface is dark comes from the material's own grey tint, else from the theme; for a style that may invert (`Regular`) from the
+  theme first, or the sample's white text on `GlassStyle.Regular` in a dark theme could not be read. Shell glass
+  (Control Center tile, dock) names its dark surface.
+- `LiquidGlassDiagnostics.standIn` turns the shaders off in a test, which is the only way to run the tab bar's path without them on a desktop.
+- Evidence: `review/atlas/android-stand-in-2026-12-25`.
 
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 
