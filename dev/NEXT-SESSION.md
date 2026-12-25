@@ -1,4 +1,16 @@
-## RESUME HERE (25 December): 2.0.0 prepared on `release/2.0.0-prep`
+## RESUME HERE (25 December, evening): PR #256, `p4/rows247`
+
+- In it: `LiquidGlassTheme` keeps its region and its glass and only swaps the settings (#250), the #247 rows for taps, the held lens and flicks,
+  and flick landings in recorded tracks. The first 2.0.0 candidate blinked on every resolution step; do not ship a build without this.
+- Checked on a Pixel 7 (release build): 12 screens, no blank frame in five runs, first tap after an install, first frame of a gesture.
+- Checked on a Huawei with Android 9: every screen opens, no crash, steady memory. The stand-in without shaders has faults of its own
+  (a held switch goes black, light glass fades to grey, the selected label is washed out, a path is drawn as a rectangle).
+- FAILS on the Pixel 7, and in 1.0.0 too: with the system contrast above standard, glass picks black or white against the backdrop while
+  text follows the theme, so labels disappear. Blocks 2.0.0; fixed on its own branch after this one.
+- Not checked: a press timed into a resolution step.
+- Next: merge on green, then the contrast fault, the web `Switch` freeze (#78) and the remaining #247 rows, each on its own branch.
+
+## 2.0.0 prepared on `release/2.0.0-prep` (25 December)
 
 - Version, changelog, migration page and release text are 2.0.0; the changelog still says "(unreleased)": put the date in with the tag.
 - Open, needs the owner: the yes to tag; the Android 14 tablet for #249 and #250; #63, #64, #67, #74 (devices and accounts this machine

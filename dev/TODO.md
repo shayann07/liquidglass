@@ -56,7 +56,8 @@
 ## Adaptive resolution (#250, review of #253)
 
 - [ ] A press that lands in the one frame between a resolution step and its recomposition loses its glass response (the click itself
-      arrives): the step replaces the region and its entries, and the press lives in the entry. Keep the press beside the element.
+      arrives). The cause named here, a step replacing the region and its entries, is gone since 25 December: they stay and only the settings
+      change (`GlassThemeStepKeepsGlassTest`). Open: a press timed into that very frame has not been tried again.
 
 ## The first tap after a cold start (#71, 25 December, `p3/perf100`)
 

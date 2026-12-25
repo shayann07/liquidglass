@@ -1,3 +1,11 @@
+## 25 December 2026 - glass blinked on every resolution step (Claude)
+
+- Found on the Pixel 7 in the 2.0.0 candidate: all glass gone for a frame, then two frames with bars laid out from a height of 0. The theme
+  remembered its region by its state, so any changed setting replaced both. The region now stays and adopts the new state.
+- Why not animate over it or step less often: the settings also change for dark mode and accessibility, which an app cannot delay.
+- `review/atlas/theme-step-keeps-glass-2026-12-25/`. A baseline profile was measured again (first frame of a tap 20.9 against 19.3 ms) and left out.
+- Review of #256: the lens's rim light and hue were measured from the node's centre, which in the ports is the bar's; now from the lens's.
+
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 
 - The build job reached 180 min with every library test passed, so the suite is split by a hash of the class name (`-Pliquidglass.shard`).
