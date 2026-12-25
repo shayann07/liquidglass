@@ -335,6 +335,8 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
     var holdLook: Float by mutableFloatStateOf(0f)
     /** [GlassPoseController.holdRim] (#103). */
     var holdRim: Float by mutableFloatStateOf(0f)
+    /** [GlassPoseController.holdFringe] (#107). */
+    var holdFringe: Float by mutableFloatStateOf(0f)
     /** [GlassPoseController.holdLean]: the hold's look, 0 for a tap (#72). */
     var holdLean: Float by mutableFloatStateOf(0f)
     var heldTravel: Float by mutableFloatStateOf(0f)
@@ -403,6 +405,7 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
         flickLanding = controller.flickLanding
         holdLook = controller.holdLook
         holdRim = controller.holdRim
+        holdFringe = controller.holdFringe
         holdLean = controller.holdLean
         heldTravel = controller.heldTravel
         held = controller.isHeld

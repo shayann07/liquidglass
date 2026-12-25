@@ -191,6 +191,8 @@ internal class GlassPoseFrame {
      */
     var squircle: Float = 0f
     var squircleExponent: Float = 3f
+    /** How hard an end wall presses the held lens, 0..1: its rim dims and loses its colours with it (#238). */
+    var wallShare: Float = 0f
 
     fun update(reference: GlassReference, pose: GlassPose) {
         this.reference = reference
@@ -663,5 +665,5 @@ internal fun glassPoseRenderOf(frame: GlassPoseFrame, dx: Float, dy: Float): Gla
         aInv = frame.aInv.copyOf(),
         c = floatArrayOf(frame.cx - dx, frame.cy - dy, frame.bx, frame.by),
         d = floatArrayOf(frame.spine, frame.radius, frame.scaleX, frame.band()),
-        e = floatArrayOf(frame.squircle, frame.squircleExponent, 0f, 0f),
+        e = floatArrayOf(frame.squircle, frame.squircleExponent, frame.wallShare, 0f),
     )

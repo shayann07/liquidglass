@@ -1,3 +1,12 @@
+## 25 December 2026 - #247 remaining iPhone rows (Claude, p4/rows247b)
+
+- Dark Calm rests on the measured map. Tried first: only a softer blur at the rim; it left the text upright.
+- #95: the "13-44 px too far" was mostly the replay's inferred finger. Refitted so our lens runs along iOS's while held, three of nine
+  throws were already right; the slow release (7.69 s) was not, and is fixed in the trailing edge's spring.
+- #238: the rise is not the wall's. It is the held height overshooting whenever the lens slows, so it is a spring on the lens's speed.
+- #107: the rim's split was held back until the lens moved. A hold now opens at .6 of the moving split and settles at .4.
+- Numbers, method and limits: `review/atlas/iphone-parity-2026-12-25`.
+
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 
 - The build job reached 180 min with every library test passed, so the suite is split by a hash of the class name (`-Pliquidglass.shard`).

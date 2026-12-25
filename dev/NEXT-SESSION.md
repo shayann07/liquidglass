@@ -7,6 +7,11 @@
 - Not checked: a release build on a phone with AGP 9.5.3; the web demo in Firefox and Safari.
 - CI: the library's tests run in four parts, the desktop app's in their own job; `build` is the required check that waits for them all.
 
+## 25 December: #247 iPhone rows, branch `p4/rows247b` (local commits, not pushed)
+
+- Done in Compose: bottom edge of the dark bar, slow releases, the held lens's swing and crown, the fringe of a new hold.
+- Next: regenerate the ports' shader copies and mirror the motion there; `GlassShaderBundleTest` fails until then. Rows left are in TODO.md.
+
 ## 25 December: the last batch before v2, PR #253
 
 - In it, and looked at on a Pixel 7: the tab bar crash (#249), adaptive resolution (#250), the resting program (#100), the first tap (#71),

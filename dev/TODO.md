@@ -1,3 +1,11 @@
+## #247 remaining iPhone rows (25 December, `p4/rows247b`)
+
+- [x] Dark bar's bottom edge, throws at the end wall (#95), held lens's swing and crown (#238), fringe of a new hold (#107): numbers in
+      `review/atlas/iphone-parity-2026-12-25`.
+- [ ] Ports: regenerate the shader copies and mirror the motion (slow release, breath, crown, hold fringe) in the web, React Native and .NET selectors.
+- [ ] iOS's resting pill blurs the page under it more than ours; iOS's light bars mirror text at the bottom edge too (IMG_7048 75 s), ours do not.
+- [ ] iOS's hold fringe also colours the lens's far cap; ours has the same amount of colour, but only along the top and bottom rims.
+
 ## #247 light-appearance rows (25 December, `p3/light247`)
 
 - [x] #239 join's height, width 9.4 -> 6 dp. #104 bar ends, items 52 and 53. #103 item 97: within its gate, no change.
