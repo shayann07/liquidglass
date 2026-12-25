@@ -131,7 +131,7 @@ class GlassLabelPullTest {
     private fun pullLabel(name: String, text: String, heightDp: Int, direction: LayoutDirection, fontScale: Float) =
         runComposeUiTest(testTimeout = 20.minutes) {
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(density, fontScale), LocalLayoutDirection provides direction) {
+                CompositionLocalProvider(LocalDensity provides Density(this@GlassLabelPullTest.density, fontScale), LocalLayoutDirection provides direction) {
                     LiquidGlassTheme(dark = false) {
                         Box(Modifier.size(260.dp, 150.dp).background(Color(0xFFE8B4D0)).testTag("scene")) {
                             Box(Modifier.absoluteOffset(20.dp, 24.dp).height(heightDp.dp).glassEffect(Glass.TabBar.interactive(), CapsuleShape)
