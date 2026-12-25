@@ -34,7 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -135,11 +134,11 @@ internal fun PlanetsPage(state: PlanetsState, pager: PagerState, dark: Boolean, 
                         .widthIn(max = if (large) TextColumnWidth else ShortTextColumnWidth),
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    PlanetName(planet, nameSize, Modifier.fillMaxWidth().padding(bottom = if (large) 40.dp else 16.dp), name, place)
+                    PlanetName(planet, nameSize, Modifier.goneInSearch(state).fillMaxWidth().padding(bottom = if (large) 40.dp else 16.dp), name, place)
                     HighlightCard(planet, card, openSheet)
                 }
             } else Box(Modifier.fillMaxSize().onPlaced { page.page = it }) {
-                PlanetName(planet, nameSize, Modifier.fillMaxWidth()
+                PlanetName(planet, nameSize, Modifier.goneInSearch(state).fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                     .padding(start = 24.dp, end = 80.dp, top = 24.dp), name, place)
                 Box(Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = bottomBar + 8.dp).widthIn(max = 480.dp)) {
@@ -148,7 +147,7 @@ internal fun PlanetsPage(state: PlanetsState, pager: PagerState, dark: Boolean, 
             }
         }
         val current = Planet.entries[pager.currentPage]
-        SaveButton(current, current in state.saved, Modifier.align(Alignment.TopEnd)
+        if (!state.searching) SaveButton(current, current in state.saved, Modifier.align(Alignment.TopEnd)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.End))
             .padding(if (beside && large) 40.dp else 24.dp)) { state.toggleSaved(current) }
     }
@@ -196,7 +195,7 @@ private fun HighlightCard(planet: Planet, modifier: Modifier, onClick: () -> Uni
 @Composable
 internal fun SaveButton(planet: Planet, saved: Boolean, modifier: Modifier, onClick: () -> Unit) = Box(modifier) {
     val label = if (saved) "Remove ${planet.title} from saved" else "Save ${planet.title}"
-    TooltipBox(TooltipDefaults.rememberPlainTooltipPositionProvider(), { PlainTooltip { Text(label) } }, rememberTooltipState()) {
+    TooltipBox(tooltipPosition(), { PlainTooltip { Text(label) } }, rememberTooltipState()) {
         IconButton(onClick, Modifier.size(48.dp).testTag("save")) {
             Icon(if (saved) PlanetIcons.Saved else PlanetIcons.Unsaved, label,
                 tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)

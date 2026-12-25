@@ -87,6 +87,18 @@ class PlanetsAppTest {
         onNodeWithText("Save Jupiter").performScrollTo().assertIsDisplayed()
     }
 
+    // The heights a keyboard leaves of a phone on its side: 137 dp on a Pixel 7.
+    @Test fun aLowSearchShowsAWholeRow() = app(PlanetsState(darkChoice = true).apply { searching = true }, size = DpSize(844.dp, 137.dp)) {
+        val row = onNodeWithTag("found-Mercury").getBoundsInRoot()
+        assertTrue(row.bottom - row.top >= 48.dp && row.bottom <= 137.dp, "The first result is at $row")
+        onNodeWithTag("save").assertDoesNotExist()
+    }
+
+    @Test fun aSearchWithoutRoomForARowShowsNoResults() = app(PlanetsState(darkChoice = true).apply { searching = true }, size = DpSize(844.dp, 120.dp)) {
+        onNodeWithTag("search").assertExists()
+        onNodeWithTag("found-Mercury").assertDoesNotExist()
+    }
+
     @Test fun theWheelAndTheArrowKeysTurnThePage() = app {
         onNodeWithTag("planets").performMouseInput { moveTo(center); scroll(1f) }
         waitForIdle()

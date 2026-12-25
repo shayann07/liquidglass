@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -42,12 +44,14 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
@@ -127,27 +131,48 @@ internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, 
     val found = searchPlanets(state.query)
     Box(Modifier.fillMaxSize().background(planetGround(dark).copy(alpha = .4f))
         .clickable(remember { MutableInteractionSource() }, null, onClick = state::closeSearch))
-    BoxWithConstraints(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).widthIn(max = 560.dp).testTag("search-panel")) {
-        val room = maxHeight
-        SearchBar(
-            state.query, { state.query = it }, { found.firstOrNull()?.let { (planet, moon) -> onFound(planet, moon) } },
-            active = true, onActiveChange = {}, modifier = Modifier.focusRequester(focus).testTag("search"),
-            placeholder = { Text("Planets and moons") }, leadingIcon = { Icon(PlanetIcons.Search, null) },
-            trailingIcon = {
-                Box(Modifier.size(48.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) {
-                    if (state.query.isEmpty()) state.closeSearch() else state.query = ""
-                }, Alignment.Center) { Icon(PlanetIcons.Close, if (state.query.isEmpty()) "Close search" else "Clear search") }
-            },
-        ) {
-            if (found.isEmpty()) Text("No planet or moon is called \"${state.query.trim()}\".", Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LazyColumn(Modifier.heightIn(max = (room - 104.dp).coerceAtLeast(72.dp))) {
-                items(found, key = { (planet, moon) -> moon?.name ?: planet.name }) { (planet, moon) ->
-                    ListRow({ if (moon == null) PlanetDisc(planet, dark) else MoonDisc(moon, dark) }, moon?.name ?: planet.title,
-                        if (moon == null) planet.place else "Moon of ${planet.title}",
-                        Modifier.padding(horizontal = 8.dp).testTag("found-${moon?.name ?: planet.name}"), { onFound(planet, moon) })
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On its side a phone has no height to spare, and the field stands between the status bar's icons.
+        val sides = if (maxHeight < 480.dp) WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical
+        BoxWithConstraints(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime).only(sides))
+            .widthIn(max = 560.dp).testTag("search-panel")) {
+            // Under the field, and what the bar and its results panel keep free around them. Where that is less than two
+            // rows a row takes one line, and where not even one fits there is no panel.
+            val room = maxHeight - 88.dp
+            val line = with(LocalDensity.current) { 24.sp.toDp() }
+            val short = room < 144.dp
+            SearchBar(
+                state.query, { state.query = it }, { found.firstOrNull()?.let { (planet, moon) -> onFound(planet, moon) } },
+                active = room >= maxOf(48.dp, line), onActiveChange = {}, modifier = Modifier.focusRequester(focus).testTag("search"),
+                placeholder = { Text("Planets and moons") }, leadingIcon = { Icon(PlanetIcons.Search, null) },
+                trailingIcon = {
+                    Box(Modifier.size(48.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) {
+                        if (state.query.isEmpty()) state.closeSearch() else state.query = ""
+                    }, Alignment.Center) { Icon(PlanetIcons.Close, if (state.query.isEmpty()) "Close search" else "Clear search") }
+                },
+            ) {
+                if (found.isEmpty()) Text("No planet or moon is called \"${state.query.trim()}\".", Modifier.padding(horizontal = 24.dp, vertical = if (short) 4.dp else 24.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LazyColumn(Modifier.heightIn(max = room)) {
+                    items(found, key = { (planet, moon) -> moon?.name ?: planet.name }) { (planet, moon) ->
+                        val name = moon?.name ?: planet.title
+                        val about = if (moon == null) planet.place else "Moon of ${planet.title}"
+                        val row = Modifier.padding(horizontal = 8.dp).testTag("found-${moon?.name ?: planet.name}")
+                        if (short) ShortRow(planet, moon, name, about, dark, row) { onFound(planet, moon) }
+                        else ListRow({ if (moon == null) PlanetDisc(planet, dark) else MoonDisc(moon, dark) }, name, about, row, { onFound(planet, moon) })
+                    }
                 }
             }
         }
     }
 }
+
+/** A result on one line, for a phone on its side with the keyboard up. */
+@Composable
+private fun ShortRow(planet: Planet, moon: Moon?, name: String, about: String, dark: Boolean, modifier: Modifier, onClick: () -> Unit) =
+    Row(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 8.dp),
+        Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        if (moon == null) PlanetDisc(planet, dark, size = 32.dp) else MoonDisc(moon, dark, 32.dp)
+        Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(about, Modifier.weight(1f), fontSize = 14.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }

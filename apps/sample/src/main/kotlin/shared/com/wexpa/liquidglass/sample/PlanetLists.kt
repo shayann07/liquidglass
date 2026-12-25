@@ -1,5 +1,7 @@
 package com.wexpa.liquidglass.sample
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -11,12 +13,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -48,6 +52,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -79,9 +84,10 @@ import com.wexpa.liquidglass.material3.TooltipBox
 internal fun MoonsScreen(state: PlanetsState, dark: Boolean, padding: PaddingValues, startScroll: Dp, onSwitchScreen: () -> Unit,
                          onOpen: (Planet) -> Unit) {
     val rows = Planet.entries.filter { state.moonsOf == null || state.moonsOf == it }.flatMap { p -> p.moons.map { p to it } }
+    val chips = rememberScrollState()
     ListPage("Moons", state, dark, padding, startScroll, onSwitchScreen) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.toEdges(ListMargin).horizontalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+            if (state.searching) Spacer(Modifier.height(56.dp)) else Row(Modifier.toEdges(ListMargin).horizontalScroll(chips).padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
                 Arrangement.spacedBy(8.dp)) {
                 (listOf(null) + Planet.entries.filter { it.moons.isNotEmpty() }).forEach { planet ->
                     FilterChip(state.moonsOf == planet, { state.moonsOf = planet }, { Text(planet?.title ?: "All") },
@@ -162,13 +168,28 @@ private fun ListPage(title: String, state: PlanetsState, dark: Boolean, padding:
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f).semantics { heading() }, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold)
-                SettingsMenu(state, dark, onSwitchScreen)
+                Text(title, Modifier.weight(1f).goneInSearch(state).semantics { heading() }, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold)
+                if (state.searching) Spacer(Modifier.size(48.dp)) else SettingsMenu(state, dark, onSwitchScreen)
             }
         }
         content()
     }
 }
+
+/**
+ * Fades a page's title out while the search lies over it: half of it would show between the field and the results.
+ * Glass takes no alpha from its parent, so the glass beside the title is left out instead.
+ */
+@Composable
+internal fun Modifier.goneInSearch(state: PlanetsState): Modifier {
+    val alpha by animateFloatAsState(if (state.searching) 0f else 1f, tween(PictureFadeMillis))
+    return graphicsLayer { this.alpha = alpha }
+}
+
+/** The app's one gap between a button and its tooltip: a pressed glass button grows into the usual 4 dp. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun tooltipPosition() = TooltipDefaults.rememberPlainTooltipPositionProvider(12.dp)
 
 /** A picture, two lines and what stands at the end: the row of every list in the app. */
 @Composable
@@ -186,7 +207,7 @@ internal fun ListRow(picture: @Composable () -> Unit, title: String, subtitle: S
     }
 
 @Composable
-internal fun PlanetDisc(planet: Planet, dark: Boolean, tint: Color? = null) = Box(Modifier.size(48.dp)) {
+internal fun PlanetDisc(planet: Planet, dark: Boolean, tint: Color? = null, size: Dp = 48.dp) = Box(Modifier.size(size)) {
     rememberPlanetPicture(planet.smallPicture(dark))?.let { picture ->
         Image(picture, null, Modifier.fillMaxSize(), colorFilter = tint?.let { ColorFilter.tint(it, BlendMode.Modulate) })
     }
@@ -194,14 +215,14 @@ internal fun PlanetDisc(planet: Planet, dark: Boolean, tint: Color? = null) = Bo
 
 /** Mercury's cratered disc in [moon]'s colour: the moons have no pictures of their own. */
 @Composable
-internal fun MoonDisc(moon: Moon, dark: Boolean) = PlanetDisc(Planet.Mercury, dark, when (moon.name) {
+internal fun MoonDisc(moon: Moon, dark: Boolean, size: Dp = 48.dp) = PlanetDisc(Planet.Mercury, dark, when (moon.name) {
     "Io" -> Color(0xFFFFE27A)
     "Titan" -> Color(0xFFFFC35C)
     "Phobos", "Deimos", "Callisto" -> Color(0xFFD2BDAB)
     "Triton", "Oberon", "Titania" -> Color(0xFFF6DCD4)
     "Europa", "Enceladus" -> Color(0xFFF4FAFF)
     else -> Color.White
-})
+}, size)
 
 /** The settings button and its menu: the theme, the saved planets and the way to Atlas Studio. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -210,7 +231,7 @@ private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () 
     var open by remember { mutableStateOf(false) }
     var clearing by rememberSaveable { mutableStateOf(false) }
     Box {
-        TooltipBox(TooltipDefaults.rememberPlainTooltipPositionProvider(), { PlainTooltip { Text("Settings") } }, rememberTooltipState()) {
+        TooltipBox(tooltipPosition(), { PlainTooltip { Text("Settings") } }, rememberTooltipState()) {
             IconButton({ open = true }, Modifier.size(48.dp).testTag("settings")) { Icon(PlanetIcons.Settings, "Settings") }
         }
         DropdownMenu(open, { open = false }) {
