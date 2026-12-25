@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -133,7 +134,8 @@ class GlassLabelPullTest {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(this@GlassLabelPullTest.density, fontScale), LocalLayoutDirection provides direction) {
                     LiquidGlassTheme(dark = false) {
-                        Box(Modifier.size(260.dp, 150.dp).background(Color(0xFFE8B4D0)).testTag("scene")) {
+                        Box(Modifier.size(260.dp, 150.dp).background(Color(0xFFE8B4D0)).testTag("scene"),
+                            contentAlignment = AbsoluteAlignment.TopLeft) {
                             Box(Modifier.absoluteOffset(20.dp, 24.dp).height(heightDp.dp).glassEffect(Glass.TabBar.interactive(), CapsuleShape)
                                 .testTag("button").padding(horizontal = paddingDp.dp), contentAlignment = Alignment.Center) {
                                 BasicText(text, style = TextStyle(color = Color.Black, fontSize = 14.sp), maxLines = 1, softWrap = false)

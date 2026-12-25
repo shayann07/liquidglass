@@ -81,10 +81,10 @@ class GlassPressedOnTopTest {
         mainClock.autoAdvance = false
         pullDown("button")
         val over = shot("pulled-over-chip")
-        // Pulled, the button's blue bar covers rows 79 to 81, where the chip's own top is.
-        for (y in 79..81) {
+        // Pulled, the button's nearly white glass covers rows 90 to 98, where the chip's red bar is.
+        for (y in 90..98) {
             val p = over.rgb(100, y)
-            assertTrue(p[2] > 240 && p[0] < 20, "the chip covers the button pulled over it, row $y: ${p.toList()}")
+            assertTrue(p[1] > 200, "the chip covers the button pulled over it, row $y: ${p.toList()}")
         }
         // Still over the chip while it springs back, and the resting picture once that has ended.
         fun order() = region.drawOrder().map { region.layers.indexOf(it) }
