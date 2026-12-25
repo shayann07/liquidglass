@@ -26,7 +26,7 @@ Real refraction of whatever is behind it, on Android, desktop, web, React Native
   <img src="docs/assets/planets-uranus-light.png" width="250" alt="Uranus in the light theme: bright glass with a white rim">
 </p>
 <p align="center"><sub>The demo app, drawn by the library's own renderer (desktop Skia). The planets are our renders, not photographs.
-<a href="review/atlas/planets-2026-12-25/README.md">How these were captured, and their limits</a>.</sub></p>
+<a href="review/atlas/planets-2026-12-26/README.md">How these were captured, and their limits</a>.</sub></p>
 
 ## Pick your stack
 
@@ -186,7 +186,7 @@ is claimed here to lack anything.
 
 ## Try it
 
-![Atlas Studio: a glass magnifier over a planet, with the tab bar and a card below](docs/assets/atlas-planets.png)
+![Atlas Studio: a glass magnifier over a planet, with the tab bar and a card below](docs/assets/atlas-planets.jpg)
 
 The planets app opens first on Android and [in your browser](https://liquidglass.shayxo.dev/demo/).
 **Atlas Studio** is where you handle the glass itself: drag a clear magnifier across a planet, a page of

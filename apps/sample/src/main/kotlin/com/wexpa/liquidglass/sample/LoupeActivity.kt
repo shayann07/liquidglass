@@ -10,7 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 
 /**
- * Loupe, the sample's launcher screen: a planet under a glass magnifier.
+ * Atlas Studio in the sample: a planet under a glass magnifier.
  * See [LoupeScreen].
  *
  *     adb shell am start -n com.wexpa.liquidglass.sample/.LoupeActivity
