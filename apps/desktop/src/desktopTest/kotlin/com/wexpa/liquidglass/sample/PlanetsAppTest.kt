@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -18,6 +22,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import kotlin.test.*
@@ -133,20 +138,39 @@ class PlanetsAppTest {
         assertTrue(state.sheet && state.sheetMoons)
     }
 
-    @Test fun aThemeChangeWaitsForItsPicture() {
+    // The rule alone: the whole app draws its glass on the CPU for every frame a stopped clock is moved by.
+    @Test fun aThemeChangeWaitsForItsPicture() = runComposeUiTest {
         val gate = CompletableDeferred<Unit>()
-        val slow = CachedPlanetPictures { name -> if (name == "jupiter-light") gate.await(); ImageBitmap(4, 4) }
-        app(pictures = slow) {
-            assertEquals(listOf(true), themes)
-            mainClock.autoAdvance = false
-            state.darkChoice = false
-            mainClock.advanceTimeBy(500)
-            assertEquals(listOf(true), themes, "the light theme showed before its planet was loaded")
-            gate.complete(Unit)
-            mainClock.advanceTimeBy(500)
-            assertEquals(listOf(true, false), themes)
-            mainClock.autoAdvance = true // the app's animations have to end before the test can
+        var wanted by mutableStateOf(true)
+        setContent {
+            CompositionLocalProvider(LocalPlanetPictures provides PlanetPictures { gate.await(); ImageBitmap(4, 4) }) {
+                val shown = shownTheme(wanted, Planet.Jupiter)
+                SideEffect { if (themes.lastOrNull() != shown) themes += shown }
+            }
         }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        wanted = false
+        mainClock.advanceTimeBy(500)
+        assertEquals(listOf(true), themes, "the light theme showed before its planet was loaded")
+        gate.complete(Unit)
+        mainClock.advanceTimeBy(100)
+        assertEquals(listOf(true, false), themes)
+    }
+
+    @Test fun aThemeChangeGoesAheadWithoutAPictureThatDoesNotCome() = runComposeUiTest {
+        var wanted by mutableStateOf(true)
+        setContent {
+            CompositionLocalProvider(LocalPlanetPictures provides PlanetPictures { awaitCancellation() }) {
+                val shown = shownTheme(wanted, Planet.Jupiter)
+                SideEffect { if (themes.lastOrNull() != shown) themes += shown }
+            }
+        }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        wanted = false
+        mainClock.advanceTimeBy(2_000)
+        assertEquals(listOf(true, false), themes)
     }
 
     @Test fun aFailedPictureLeavesTheAppUsable() = app(pictures = pictures(fail = true)) {

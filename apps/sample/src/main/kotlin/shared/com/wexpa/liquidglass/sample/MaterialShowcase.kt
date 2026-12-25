@@ -161,7 +161,7 @@ internal fun planetColors(planet: Planet, dark: Boolean): ColorScheme {
  * planet then change in the same frame, and no frame shows one theme's planet on the other's ground.
  */
 @Composable
-private fun shownTheme(wanted: Boolean, planet: Planet): Boolean {
+internal fun shownTheme(wanted: Boolean, planet: Planet): Boolean {
     val pictures = LocalPlanetPictures.current
     var shown by remember { mutableStateOf(wanted) }
     LaunchedEffect(wanted) {
