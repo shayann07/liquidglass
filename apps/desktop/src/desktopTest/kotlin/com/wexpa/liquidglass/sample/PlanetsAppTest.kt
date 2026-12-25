@@ -76,6 +76,21 @@ class PlanetsAppTest {
         onNodeWithTag("moon-Titan").assertDoesNotExist()
     }
 
+    /** Glass lies in the order it was composed: a sheet composed with its page would lie under that page's card. */
+    @Test fun aSheetOpenedFromAListComesAfterItsPage() = app(PlanetsState(PlanetsTab.Moons, darkChoice = true)) {
+        mainClock.autoAdvance = false
+        onNodeWithTag("moon-Io").performClick()
+        var pageFirst = false
+        repeat(10) {
+            mainClock.advanceTimeByFrame()
+            val card = onAllNodesWithTag("card-Jupiter").fetchSemanticsNodes().isNotEmpty()
+            val sheet = onAllNodesWithTag("sheet").fetchSemanticsNodes().isNotEmpty()
+            if (card && !sheet) pageFirst = true
+            assertTrue(!sheet || pageFirst, "the sheet came with its page")
+        }
+        onNodeWithTag("sheet").assertExists()
+    }
+
     @Test fun searchFindsAMoonAndOpensItsPlanet() = app(PlanetsState(darkChoice = true).apply { searching = true }) {
         onNode(hasSetTextAction()).performTextInput("titan")
         waitForIdle()

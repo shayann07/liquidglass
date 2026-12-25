@@ -25,6 +25,8 @@ internal class PlanetsState(tab: PlanetsTab = PlanetsTab.Planets, sheet: Boolean
     var darkChoice by mutableStateOf(darkChoice)
     var zoom by mutableFloatStateOf(1f)
     val saved = mutableStateListOf<Planet>()
+    /** Whether the planet stands beside its text; null until that page is laid out. Not kept: the window decides it. */
+    var beside by mutableStateOf<Boolean?>(null)
 
     fun toggleSaved(planet: Planet) { if (!saved.remove(planet)) saved.add(planet) }
 

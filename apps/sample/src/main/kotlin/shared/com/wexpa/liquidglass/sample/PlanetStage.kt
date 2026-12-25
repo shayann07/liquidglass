@@ -32,6 +32,9 @@ import kotlin.math.sqrt
 private val Dusk = Color(0xFF02040A)
 private const val DuskAlpha = .74f
 
+/** The pale theme's veil behind the bar: the selected tab is written in the planet's own hue and would sink into the planet. */
+private const val VeilAlpha = .65f
+
 private const val PictureFadeMillis = 200
 
 /** Where a page's texts and card are, in px from the page's start side and top; empty until they are laid out. */
@@ -119,6 +122,11 @@ internal fun PlanetStage(pager: PagerState, dark: Boolean, zoom: () -> Float, re
         }
         if (dark) drawRect(Brush.verticalGradient(0f to Dusk.copy(alpha = 0f), 1f to Dusk.copy(alpha = DuskAlpha),
             startY = size.height * .66f, endY = size.height * .86f))
+        else (size.height - bottomBar).let { bar ->
+            val ground = planetGround(dark)
+            drawRect(Brush.verticalGradient(0f to ground.copy(alpha = 0f), 1f to ground.copy(alpha = VeilAlpha),
+                startY = bar - size.height * .1f, endY = bar))
+        }
     }
 }
 

@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -88,6 +89,12 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
         scope.launch { pager.scrollToPage(target.ordinal) }
     }
 
+    // Glass lies in the order it was composed, and a pager or a list composes its glass during layout. A sheet or a search
+    // that opens together with its page therefore waits a frame, or the page's card would lie on top of it.
+    val page = state.tab to state.beside
+    var under by remember { mutableStateOf<Pair<PlanetsTab, Boolean?>?>(null) }
+    LaunchedEffect(page) { withFrameNanos { }; under = page }
+
     MaterialTheme(colorScheme = remember(planet, dark) { planetColors(planet, dark) }) {
         BackHandler(state.tab != PlanetsTab.Planets) { state.tab = PlanetsTab.Planets }
         Scaffold(bottomBar = {
@@ -107,10 +114,10 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
                     PlanetsTab.Moons -> MoonsScreen(state, dark, padding, startScroll, onSwitchScreen) { open(it, moons = true) }
                     PlanetsTab.Saved -> SavedScreen(state, dark, padding, onSwitchScreen) { open(it) }
                 }
-                if (state.sheet) PlanetSheet(state, planet, dark) {
+                if (state.sheet && under == page) PlanetSheet(state, planet, dark) {
                     state.sheet = false; state.moonsOf = planet; state.tab = PlanetsTab.Moons
                 }
-                if (state.searching) PlanetSearch(state, dark) { found, moon -> state.closeSearch(); open(found, if (moon == null) null else true) }
+                if (state.searching && under == page) PlanetSearch(state, dark) { found, moon -> state.closeSearch(); open(found, if (moon == null) null else true) }
             }
         }
     }

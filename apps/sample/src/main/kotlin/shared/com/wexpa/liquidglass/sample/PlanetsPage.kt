@@ -38,6 +38,7 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -100,6 +101,7 @@ internal fun PlanetsPage(state: PlanetsState, pager: PagerState, dark: Boolean, 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val beside = maxWidth > maxHeight && maxWidth >= 560.dp
         val large = minOf(maxWidth, maxHeight) >= 600.dp
+        SideEffect { state.beside = beside }
         val nameSize = if (large) 92.sp else 44.sp
         val direction = LocalLayoutDirection.current
         val start = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues().calculateStartPadding(direction) +
