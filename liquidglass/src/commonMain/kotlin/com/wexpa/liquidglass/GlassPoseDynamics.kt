@@ -436,7 +436,8 @@ internal data class GlassPoseSpec(
      * its height loses there, on a lightly damped spring ([releaseSquashOmega], [releaseSquashZeta]) that swings it past the
      * pill's height and back. The two edges keep their own springs. 0 (default) is off. Measured on the height of the dark pill
      * after nine right-end throws of docs/2: 112-150 px 0.13 s after the lift, up to 176-187 at 0.3 s, 160 from 0.57 s on, where
-     * ours fell from 186 to 162 without a bounce. Calm's 8, 14 and .5 are fitted to those: 10.6 px rms, was 23.8. */
+     * ours sank to 162 without a bounce. Calm's 5, 14 and .35 are fitted to the drawn pill's height there (it is up to 10 px
+     * shorter than the outline while the glass fades): 11.7 px rms, 18.7 without. */
     val releaseSquash: Float = 0f,
     val releaseSquashOmega: Float = 14f,
     val releaseSquashZeta: Float = .4f,
@@ -655,7 +656,7 @@ internal data class GlassPoseSpec(
             heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
             endTravelCapRatio = .40f, heldEndWallReach = .20f,
             releaseTrailingCap = 2.2f, releaseTrailingCarry = .4f, heldRimFringe = .4f,
-            releaseSquash = 8f, releaseSquashOmega = 14f, releaseSquashZeta = .5f,
+            releaseSquash = 5f, releaseSquashOmega = 14f, releaseSquashZeta = .35f,
             formFromMovement = 1f, formRiseOmega = 75f,
             pressFormation = 0f, holdThresholdSeconds = .110f, heldFormRiseOmega = 40f, heldGrowthOmega = 120f,
             tapAreaGain = .60f, tapAppearanceArea = .53f, tapAppearanceFallOmega = 33f, tapDistanceLaw = true,
