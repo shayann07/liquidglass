@@ -52,7 +52,7 @@ class GlassBodilessProgramTest {
         copy(restMap = 1f, softDetail = 1f, detailCross = detailCross, blurRadius = maxOf(blurRadius, 4f), fineShare = maxOf(fineShare, 0.3f), foldCorners = 2f)
 
     /** What a panel without a body can go through while it is on the screen. None of it may change its program. */
-    private val moves: List<Pair<String, (GlassUniforms) -> GlassUniforms>> = listOf(
+    private val moves: List<Pair<String, (GlassUniforms) -> GlassUniforms>> = listOf<Pair<String, (GlassUniforms) -> GlassUniforms>>(
         "rest" to { it },
         "pressed" to { it.copy(touchX = it.width * 0.3f, touchY = it.height * 0.6f, touchAmount = 0.7f, pressGrade = 0.04f, pressWhite = 0.3f, tintLift = it.tintLift + 0.03f) },
         "forming" to { it.copy(formation = 1f, materialize = 0.5f, flip = 1f) },
