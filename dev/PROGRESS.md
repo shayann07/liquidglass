@@ -6,6 +6,8 @@
 - #238: crown and width are closer. The swing is not done: a spring on the speed squeeze was built and removed (rms 3.28-3.35 px, 3.29 without; 3.11 before the crown). iOS's lens
   is 207-210 px at 1.8 slots/s after leaving the wall and 216 at the same speed towards it, so the wall probably stores it.
 - #107: the rim's split was held back until the lens moved. A hold now opens at .6 of the moving split and settles at .4.
+- Letting go (26 December): side-by-side strips showed what the edge score did not: iOS's thrown lens is squashed and one body, ours kept its
+  outline round a dark patch. Squash spring at the wall and fade 12 -> 20/s; 12 had been read on the old, lagging finger.
 - Numbers, method and limits: `review/atlas/iphone-parity-2026-12-25`.
 
 ## 25 December 2026 - glass blinked on every resolution step (Claude)

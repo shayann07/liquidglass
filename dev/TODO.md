@@ -8,7 +8,10 @@
       `review/atlas/iphone-parity-2026-12-25`.
 - [ ] #238: iOS's lens rises 5-8 px for about 0.15 s after it leaves the bar's end (LOLL8185 21.8 s, IMG_6756 42.3 s); ours stays flat there. A
       spring on the speed alone was tried and removed (no gain); try one driven by the wall's stored compression, score with `ours_ht.py`.
-- [ ] Ports: regenerate the shader copies and mirror the motion (slow release, crown, hold fringe) in the web, React Native and .NET selectors.
+- [ ] Held lens, still different from iOS: the dark crescents along the bar's edge are 233-245 px long, iOS 205-210, and end in straight cuts where iOS's
+      curl up; its ink bleeds green and blue into the rim. The bar does not stretch up with the finger (IMG_6756 47 s; owner decision).
+- [ ] Letting go: the bounce is 7 px short at 0.3 s; docs/2 16.82 and 28.66 s still land 13 and 7 px rms off (one-offs).
+- [ ] Ports: regenerate the shader copies and mirror the motion (slow release, throw squash and fade, crown, hold fringe) in the web, React Native and .NET selectors.
 - [ ] iOS's resting pill blurs the page under it more than ours; iOS's light bars mirror text at the bottom edge too (IMG_7048 75 s), ours do not.
 - [ ] iOS's hold fringe also colours the lens's far cap; ours has the same amount of colour, but only along the top and bottom rims.
 

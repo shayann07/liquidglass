@@ -434,10 +434,10 @@ internal data class GlassPoseSpec(
     val heldSquircle: Float = 0f,
     /** How hard a thrown lens is squashed when its leading edge meets the bar's end: the speed, in log-radius per second,
      * its height loses there, on a lightly damped spring ([releaseSquashOmega], [releaseSquashZeta]) that swings it past the
-     * pill's height and back. The two edges keep their own springs. 0 (default) is off. Measured on the height of the dark pill
-     * after nine right-end throws of docs/2: 112-150 px 0.13 s after the lift, up to 176-187 at 0.3 s, 160 from 0.57 s on, where
-     * ours sank to 162 without a bounce. Calm's 5, 14 and .35 are fitted to the drawn pill's height there (it is up to 10 px
-     * shorter than the outline while the glass fades): 11.7 px rms, 18.7 without. */
+     * pill's height and back. The two edges keep their own springs. 0 (default) is off. Measured on the dark pill after nine right-end
+     * throws of docs/2: iOS's is 112-150 px tall 0.13 s after the lift, 176-187 at 0.3 s and 160 from 0.57 s on, one body
+     * throughout. Our outline stood at about 186 px then, round a smaller dark patch, and sank to 162 without a bounce. Calm's
+     * 5, 14 and .35 are fitted. Rendered medians: 136 / 170 / 158 px, iOS 143 / 177 / 160; the bounce is still 7 px short. */
     val releaseSquash: Float = 0f,
     val releaseSquashOmega: Float = 14f,
     val releaseSquashZeta: Float = .4f,

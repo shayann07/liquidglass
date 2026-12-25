@@ -124,6 +124,8 @@ Six notes from a check on a phone, each compared with the iOS recordings and cha
   (`GlassStyle.capFold`), leaving the straight runs alone, where a fold garbled text.
 - **A held lens's outline and colours.** Since 25 December its crown is slightly bowed instead of flat, and a dark hold starts
   with warm and cool fringes that fade to fainter ones within 0.4 s.
+- **Throwing the lens at the bar's end.** Since 26 December a thrown lens is squashed as it meets the end, springs a little taller than the
+  pill and settles, and turns dark in about 0.27 s, as iOS's does. One let go while still just settles.
 - **Text at the dark bar's bottom edge.** Since 25 December the dark bar rests on the measured map (`GlassRestMap.Measured`): its last
   ten pixels, and its ends, show the page from up to 79 px further in, upside down and soft, as iOS's does. The picture below is
   from before that; [the comparison](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-parity-2026-12-25/README.md) shows both.

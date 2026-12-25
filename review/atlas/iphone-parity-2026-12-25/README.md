@@ -95,3 +95,29 @@ Warm pixels (red 30 over blue) in x 640-1100, y 420-690 of IMG_6756:
 | After | 286 | 603 | 711 | 611 | 435 | 435 | 435 |
 
 The amount matches, the place only partly: iOS also colours the lens's far cap over the search button, ours only the top and bottom rims.
+
+## 5. Letting go: one squashed body, dark in time (#95)
+
+![Before left, after right](throw-landing.png)
+
+*Our renders of the throw let go at 16.737 s of docs/2: before left, after right, from 0.013 s to 0.31 s after the lift.*
+
+When iOS's lens is thrown at the bar's end it is one body: it is squashed flat, darkens within a quarter of a second, springs taller than
+the resting pill and settles. Ours kept the lens's outline at about 186 px while a smaller dark patch appeared inside it.
+
+| Median of nine throws at the right end | iOS | Before | After |
+| :-- | --: | --: | --: |
+| Dark fill 0.2 s after the lift, levels under the bar | 18 | 14 | 18 |
+| Fill reaches 20 of its 22 levels at | 0.25 s | 0.35 s | 0.27 s |
+| Fill against iOS over 0.1-0.6 s, levels rms | 0 | 2.8 | 2.0 |
+| Dark pill's height at 0.10-0.14 s | 143 | 147 | 136 |
+| Dark pill's height at 0.28-0.36 s | 177 | 166 | 170 |
+| Dark pill's height at 0.56-0.62 s | 160 | 163 | 158 |
+| Dark pill's height against iOS over 0.1-0.6 s, px rms | 0 | 11.2 | 12.5 |
+
+The height's error is not smaller: before, the patch had no bounce but was near iOS's average. What changed is that the outline and the
+dark are now the same shape, which moves as iOS's does. iOS varies from throw to throw (112-150 px at 0.13 s) in a way neither the speed
+nor the place of the release explains here; ours does not. The trailing edge is as in section 2 (4.7 px rms). The former fade rate, 12/s,
+was read on one throw with a replay finger that ran behind iOS's lens. "Before" is 7ef5fba5. A lens let go still was not changed: its fill
+runs 30-40 ms behind iOS's, and it does not dip 4-6 px as iOS's does. Throws at the left end have the same change; an avatar behind the bar
+spoils the readings there. Not checked on a phone.

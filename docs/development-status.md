@@ -256,6 +256,8 @@ composition but not placement. It now follows both, for `glassEffect`, container
   [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-lens-shadow-2026-11-01/README.md).
 - 1 November: the light held-lens outline reads 227 against iOS's 226 with `heldEdgeTone` 217/255 (was 245 at 243/255) (#128).
   [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-held-outline-2026-11-01/README.md).
+- 26 December: that fade is 20/s now (the 12/s below was read with a replay finger that ran behind iOS's lens), and a lens thrown at the bar's
+  end is squashed there and springs back. Desktop replays against docs/2 only, not checked on a phone.
 - 1 November: a thrown lens's formation falls at 12/s once it slows (was 18/s), so it stays milky as it lands as iOS's
   does (#111 item 124). [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/landing-lift-2026-11-01/README.md).
 - 1 November: a travelling held lens sweeps icons round its caps (its rim mirror band 1.0 while it moves; taps keep 0.3)
