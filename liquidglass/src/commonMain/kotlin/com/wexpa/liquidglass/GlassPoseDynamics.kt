@@ -645,7 +645,7 @@ internal data class GlassPoseSpec(
          * tabs, a width a lens of iOS's one size already has on five tabs. */
         val Calm = CalmWallLanding.copy(maxAccommodationSlots = 0f, heldTravelStrain = .6f, heldTravelStrainOmega = 10f,
             heldReferenceSpeed = 8f, heldShapeReferenceSpeed = 2f, heldShapeSpeedPower = 4f, heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
-            endTravelCapRatio = .40f, heldEndWallReach = .20f, heldBreathGain = .45f, releaseTrailingCap = 2.2f, heldRimFringe = .4f, formFromMovement = 1f, formRiseOmega = 75f,
+            endTravelCapRatio = .40f, heldEndWallReach = .20f, heldBreathGain = .45f, releaseTrailingCap = 2.2f, releaseTrailingCarry = .4f, heldRimFringe = .4f, formFromMovement = 1f, formRiseOmega = 75f,
             pressFormation = 0f, holdThresholdSeconds = .110f, heldFormRiseOmega = 40f, heldGrowthOmega = 120f,
             tapAreaGain = .60f, tapAppearanceArea = .53f, tapAppearanceFallOmega = 33f, tapDistanceLaw = true,
             releaseStillHoldSeconds = 0f, releaseStillFadeOmega = 36f, releaseMovingFadeOmega = 12f, tapLongTripRate = 1.2f, tapFarTripRate = 1.1f, tapClockSlotDp = 262f / 3f, tapEndWallReach = .068f, tapEndWallKnee = .015f, tapEndWallBulge = .20f, tapSpineFallOmega = 15f, tapRecoilGain = 1.9f, tapKeepsFormedLens = true, barPressDelaySeconds = .075f, barPressStiffness = 1700f, heldInkLift = 22f / 255f, selectionHaptics = true, hoverScale = 1.06f)
@@ -3017,9 +3017,9 @@ internal class GlassPoseController(
          * running along iOS's up to the lift. iOS's trailing edge passes its rest at 570-580 px/s (2.2 slots) after throws
          * let go at 13-17 slots/s from 100 to 180 px behind, and swings 37-42 px past it each time; let go at 4 slots/s
          * (7.69 s) it closes without a bounce, 10 px past. The rise and the two speeds between are authored. */
-        const val RELEASE_TRAIL_CAP_RISE = 2f
-        const val RELEASE_TRAIL_SLOW_SLOTS = 4.5f
-        const val RELEASE_TRAIL_FAST_SLOTS = 9f
+        const val RELEASE_TRAIL_CAP_RISE = 6f
+        const val RELEASE_TRAIL_SLOW_SLOTS = 4.2f
+        const val RELEASE_TRAIL_FAST_SLOTS = 7f
         /** The colours of a hold's rim as it starts (#107, 25 December). Measured on IMG_6756 34.8-36.0 s: about 600 pixels with red
          * 30 levels over blue for 0.1-0.2 s from the moment the lens forms, 330-380 from 0.35 s on. */
         const val HOLD_FRINGE_START = .6f
@@ -3031,8 +3031,9 @@ internal class GlassPoseController(
         const val HELD_BREATH_SPEED = 3.6f
         const val HELD_BREATH_OMEGA = 11.4f
         const val HELD_BREATH_ZETA = .29f
-        /** iOS's lens never stands more than 8 px past its 220 however fast the drag was (both recordings): log(1.035). */
-        const val HELD_BREATH_MOST = .034f
+        /** iOS's lens never stands more than 8 px past its 220 however fast the drag was (both recordings), 1.226 of its bar. A
+         * long fast drag already overshoots to 1.19 of the bar on the lens's own springs; this is what that leaves. */
+        const val HELD_BREATH_MOST = .03f
     }
 }
 
