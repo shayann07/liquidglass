@@ -41,7 +41,7 @@ Saving per pair: Atlas Studio 55, 7, 26, 47, 17 %; `#material3` 51, 27, 37, 26, 
 | :-- | --: | --: |
 | Material 3 `Switch` (two programs) | 25.3, 14.0, 20.4, 14.0 s | 8.1, 9.2, 7.8, 13.3, 9.9 s |
 | One later press on `#material3` (one program; the segmented row, the navigation bar or search) | 8.2, 8.6, 7.3, 7.5 s | 4.6, 7.1, 5.9 s, none in two runs |
-| Any of six presses on Atlas Studio | no freeze (two runs) | no freeze (one run) |
+| Any of six presses on Atlas Studio | no freeze (two runs) | no freeze (two runs) |
 
 Each figure includes about 1.4 s of scripted press. **The freeze on the switch is older than this change and is still there.** No press
 linked the full program: a selector composites to the endpoint from its first frame, and no other surface ever has a body or an endpoint.
