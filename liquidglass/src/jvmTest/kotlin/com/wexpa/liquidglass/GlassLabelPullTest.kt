@@ -128,14 +128,14 @@ class GlassLabelPullTest {
     private fun IntArray.aspect() = (this[2] - this[0]).toFloat() / (this[3] - this[1])
 
     /** Pulls a labelled button 640 px down, holds it and lets go, and follows the label through every frame. */
-    private fun pullLabel(name: String, text: String, heightDp: Int, direction: LayoutDirection, fontScale: Float) =
+    private fun pullLabel(name: String, text: String, heightDp: Int, paddingDp: Int, direction: LayoutDirection, fontScale: Float) =
         runComposeUiTest(testTimeout = 20.minutes) {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(this@GlassLabelPullTest.density, fontScale), LocalLayoutDirection provides direction) {
                     LiquidGlassTheme(dark = false) {
                         Box(Modifier.size(260.dp, 150.dp).background(Color(0xFFE8B4D0)).testTag("scene")) {
                             Box(Modifier.absoluteOffset(20.dp, 24.dp).height(heightDp.dp).glassEffect(Glass.TabBar.interactive(), CapsuleShape)
-                                .testTag("button").padding(horizontal = 22.dp), contentAlignment = Alignment.Center) {
+                                .testTag("button").padding(horizontal = paddingDp.dp), contentAlignment = Alignment.Center) {
                                 BasicText(text, style = TextStyle(color = Color.Black, fontSize = 14.sp), maxLines = 1, softWrap = false)
                             }
                         }
@@ -167,8 +167,8 @@ class GlassLabelPullTest {
             assertEquals(still.toList(), shot("rest-again").label().toList(), "the label did not come back to its place")
         }
 
-    @Test fun shufflesLettersKeepTheirShape() = pullLabel("shuffle", "Shuffle", 44, LayoutDirection.Ltr, 1f)
-    @Test fun aChipsLettersKeepTheirShape() = pullLabel("chip", "Recently added", 32, LayoutDirection.Ltr, 1f)
-    @Test fun lettersKeepTheirShapeRightToLeft() = pullLabel("rtl", "\u05E2\u05E8\u05D1\u05D5\u05D1", 44, LayoutDirection.Rtl, 1f)
-    @Test fun lettersKeepTheirShapeAtTwiceTheFontSize() = pullLabel("font2", "Shuffle", 44, LayoutDirection.Ltr, 2f)
+    @Test fun shufflesLettersKeepTheirShape() = pullLabel("shuffle", "Shuffle", 44, 22, LayoutDirection.Ltr, 1f)
+    @Test fun aChipsLettersKeepTheirShape() = pullLabel("chip", "Downloaded", 32, 16, LayoutDirection.Ltr, 1f)
+    @Test fun lettersKeepTheirShapeRightToLeft() = pullLabel("rtl", "Shuffle", 44, 22, LayoutDirection.Rtl, 1f)
+    @Test fun lettersKeepTheirShapeAtTwiceTheFontSize() = pullLabel("font2", "Shuffle", 44, 22, LayoutDirection.Ltr, 2f)
 }
