@@ -46,7 +46,7 @@ before 30.9 s (32.2, 29.4, 30.9, 29.8, 33.7), after 32.3 s (32.9, 32.3, 31.1, 31
 - GPU, all six pairs of loads: the page at rest and the page after the presses have no differing pixel. While the switch is held, 2 pixels differ, by one level.
   The old build against itself has none.
 - CPU backend, `GlassLensProgramTest`: the lens program and the full program give equal bytes in 168 cases. The extra pixel of backdrop leaves
-  a whole panel with equal bytes, light and dark. For the part of a panel that the lens's small layer holds there is **no CPU comparison**: that case, built by hand,
+  a whole light panel with equal bytes; the dark one is in the test but has not been run yet. For the part of a panel that the lens's small layer holds there is **no CPU comparison**: that case, built by hand,
   drew nothing with the old code either. It rests on the GPU pictures above.
 
 ![The held switch before and after](held-before-after.png)
