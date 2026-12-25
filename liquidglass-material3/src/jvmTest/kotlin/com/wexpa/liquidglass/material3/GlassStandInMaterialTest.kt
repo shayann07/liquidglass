@@ -153,25 +153,42 @@ class GlassStandInMaterialTest {
         }
     }
 
-    @Test fun aHeldSwitchKnobStaysWhite() {
-        for (dark in listOf(false, true)) for (checked in listOf(false, true)) {
-            lateinit var p: PixelMap
-            runDesktopComposeUiTest(300, 200, testTimeout = 4.minutes) {
-                mainClock.autoAdvance = false
-                setContent {
-                    CompositionLocalProvider(LocalDensity provides Density(2f)) {
-                        MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                            Scaffold(Modifier.size(150.dp, 100.dp)) { _ ->
-                                Box(Modifier.fillMaxSize(), Alignment.Center) { Switch(checked, {}, Modifier.testTag("switch")) }
-                            }
+    /** A switch at the centre of a 300 x 200 px [page], held. */
+    private fun heldSwitch(dark: Boolean, checked: Boolean, page: Color): PixelMap {
+        lateinit var p: PixelMap
+        runDesktopComposeUiTest(300, 200, testTimeout = 4.minutes) {
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(2f)) {
+                    MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                        Scaffold(Modifier.size(150.dp, 100.dp)) { _ ->
+                            Box(Modifier.fillMaxSize().background(page), Alignment.Center) { Switch(checked, {}, Modifier.testTag("switch")) }
                         }
                     }
                 }
-                mainClock.advanceTimeBy(500)
-                onNodeWithTag("switch").performTouchInput { down(center) }
-                mainClock.advanceTimeBy(600)
-                p = onRoot().captureToImage().toPixelMap()
             }
+            mainClock.advanceTimeBy(500)
+            onNodeWithTag("switch").performTouchInput { down(center) }
+            mainClock.advanceTimeBy(600)
+            p = onRoot().captureToImage().toPixelMap()
+        }
+        return p
+    }
+
+    /** The knob outgrows the track, so on a white page only its shadow shows where it ends. */
+    @Test fun aHeldSwitchKnobHasAnEdgeOnAWhitePage() {
+        for (checked in listOf(false, true)) {
+            val p = heldSwitch(dark = false, checked, Color.White)
+            val x = 150 + (if (checked) 22 else -22)
+            val below = (100 until 200).minOf { y -> p[x, y].red }
+            assertTrue(below < .97f, "checked=$checked: nothing between the knob and the page, darkest $below")
+            assertTrue(p[x, 198].red > .99f, "checked=$checked: the page itself is ${p[x, 198]}")
+        }
+    }
+
+    @Test fun aHeldSwitchKnobStaysWhite() {
+        for (dark in listOf(false, true)) for (checked in listOf(false, true)) {
+            val p = heldSwitch(dark, checked, if (dark) Color.Black else Color.White)
             // The knob lies 11 dp either side of the switch's centre; its middle is well inside it.
             val knob = p[150 + (if (checked) 22 else -22), 100]
             assertTrue(knob.luminance() > .9f, "dark=$dark checked=$checked: the held knob is $knob")
