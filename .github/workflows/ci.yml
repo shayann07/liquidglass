@@ -9,19 +9,19 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  # The check branch protection asks for: the build and every part of the library's test suite passed.
+  # The check branch protection asks for: the build, every part of the library's test suite and the desktop app's tests passed.
   build:
     runs-on: ubuntu-24.04
-    needs: [assemble, library-tests]
+    needs: [assemble, library-tests, desktop-tests]
     if: always()
     timeout-minutes: 5
     steps:
       - name: Every part passed
         env:
-          RESULTS: ${{ needs.assemble.result }} ${{ needs.library-tests.result }}
+          RESULTS: ${{ needs.assemble.result }} ${{ needs.library-tests.result }} ${{ needs.desktop-tests.result }}
         run: |
-          echo "assemble, library-tests: $RESULTS"
-          test "$RESULTS" = "success success"
+          echo "assemble, library-tests, desktop-tests: $RESULTS"
+          test "$RESULTS" = "success success success"
   assemble:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -37,11 +37,11 @@ jobs:
           # forked PRs remain read-only and cannot populate our build cache through this job.
           cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
       - name: Build library, Android sample and desktop; run the small test suites
-        # The library's renders (library-tests), the Material 3 renders (material3) and the desktop showcase
-        # (showcase) run in their own jobs, in parallel.
+        # The library's renders (library-tests), the desktop app's (desktop-tests), the Material 3 renders
+        # (material3) and the desktop showcase (showcase) run in their own jobs, in parallel.
         # checkKotlinAbi: the public API of liquidglass and liquidglass-material3 equals its committed dump
         # (api/); changing it needs `./gradlew updateKotlinAbi` and a changelog entry.
-        run: .github/scripts/gradle-retry.sh ./gradlew build checkKotlinAbi -x :liquidglass:jvmTest -x :liquidglass-material3:jvmTest -Patlas.skipShowcase=true --stacktrace
+        run: .github/scripts/gradle-retry.sh ./gradlew build checkKotlinAbi -x :liquidglass:jvmTest -x :liquidglass-material3:jvmTest -x :desktop:desktopTest --stacktrace
       - name: Upload test reports and rendered evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -112,6 +112,32 @@ jobs:
           path: |
             liquidglass-material3/build/reports/**
             liquidglass-material3/build/test-results/**/TEST-*.xml
+          if-no-files-found: ignore
+          retention-days: 14
+  desktop-tests:
+    runs-on: ubuntu-24.04
+    # Atlas's own scenes on the CPU rasteriser: 10 to 15 min for the two long tests on most runners, over 27 on
+    # the slowest seen (25 December).
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+      - name: Desktop app tests
+        run: .github/scripts/gradle-retry.sh ./gradlew :desktop:desktopTest -Patlas.skipShowcase=true --stacktrace
+      - name: Upload test reports and renders
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-reports
+          path: |
+            apps/desktop/build/reports/**
+            apps/desktop/build/test-results/**/TEST-*.xml
           if-no-files-found: ignore
           retention-days: 14
   showcase:
