@@ -43,7 +43,8 @@ blinking text caret, which follows the clock. Of 100 frames, the old build diffe
 
 `GlassEmptyInputTest` compiles every program of the library with each of its inputs empty, alone and all together, and fails if a shader source is added that it does
 not list. It also compiles the old expression and expects the error. This runs on the CPU, where the empty input is written into the source as a constant.
-With `-Pliquidglass.gpu=true` the same cases are drawn on the machine's GPU through a window off the screen. CI has no GPU and does not run that part.
+With `-Pliquidglass.gpu=true` the same cases are drawn on the machine's GPU through a window off the screen: on Direct3D all 41 draw, and the texts from
+before the change lose 13 of their draws, with the error of the report at the same line. CI has no GPU and does not run that part.
 
 ## Limits
 
