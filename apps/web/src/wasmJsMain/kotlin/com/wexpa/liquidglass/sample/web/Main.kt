@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.ComposeViewport
+import com.wexpa.liquidglass.sample.LocalPlanetPictures
 import com.wexpa.liquidglass.sample.LoupeScreen
 import com.wexpa.liquidglass.sample.MaterialShowcase
 import kotlinx.browser.document
@@ -41,6 +42,8 @@ fun main() {
         var material by remember { mutableStateOf(window.location.hash == "#material3") }
         /** Shows the Material 3 app ([m]) or Atlas Studio, and keeps the choice in the address. */
         fun show(m: Boolean) { material = m; window.location.hash = if (m) "material3" else "" }
+        val pictures = remember { fetchedPlanetPictures() }
+        CompositionLocalProvider(LocalPlanetPictures provides pictures) {
         if (material) MaterialShowcase(onSwitchScreen = { show(false) })
         else Box {
             LoupeScreen()
@@ -50,6 +53,7 @@ fun main() {
                     .background(Color(0x99000000), RoundedCornerShape(50)).clickable { show(true) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )
+        }
         }
     }
 }

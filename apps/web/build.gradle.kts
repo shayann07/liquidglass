@@ -28,6 +28,8 @@ kotlin {
                 implementation(libs.compose.ui)
             }
             kotlin.srcDir("../sample/src/main/kotlin/shared")
+            // The planet pictures, one copy for all three apps: `planets/` beside index.html.
+            resources.srcDir("../sample/src/main/assets")
         }
     }
 }

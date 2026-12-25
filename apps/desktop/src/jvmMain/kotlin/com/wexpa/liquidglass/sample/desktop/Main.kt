@@ -1,5 +1,6 @@
 package com.wexpa.liquidglass.sample.desktop
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
@@ -7,6 +8,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.wexpa.liquidglass.sample.LocalPlanetPictures
 import com.wexpa.liquidglass.sample.LoupeScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -104,8 +106,11 @@ fun main() = application {
                 }
             }
         }
-        LoupeScreen(initialScene = System.getProperty("atlas.scene")?.toIntOrNull() ?: 0,
-            onNavigationLayout = { motionProbe.navigation = it },
-            onSceneObserved = { motionProbe.scene = it })
+        val pictures = remember { resourcePlanetPictures() }
+        CompositionLocalProvider(LocalPlanetPictures provides pictures) {
+            LoupeScreen(initialScene = System.getProperty("atlas.scene")?.toIntOrNull() ?: 0,
+                onNavigationLayout = { motionProbe.navigation = it },
+                onSceneObserved = { motionProbe.scene = it })
+        }
     }
 }

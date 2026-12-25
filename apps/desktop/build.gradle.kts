@@ -25,6 +25,8 @@ kotlin {
                 implementation(libs.kotlinx.coroutines.swing)
             }
             kotlin.srcDirs("src/jvmMain/kotlin", "../sample/src/main/kotlin/shared")
+            // The planet pictures, one copy for all three apps.
+            resources.srcDir("../sample/src/main/assets")
         }
         val desktopTest by getting {
             dependencies {

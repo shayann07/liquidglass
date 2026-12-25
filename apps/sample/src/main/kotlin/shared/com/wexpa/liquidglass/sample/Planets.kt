@@ -3,8 +3,8 @@ package com.wexpa.liquidglass.sample
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.CompletableDeferred
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -29,7 +31,6 @@ data class Moon(val name: String, val diameterKm: Int)
  * our own renders, not photographs. [discScale] is the picture's half-width in planet radii: 1 for a
  * bare disc, more where rings reach past it.
  */
-@Immutable
 enum class Planet(
     val title: String,
     val place: String,
@@ -79,13 +80,67 @@ fun planetGround(dark: Boolean): Color = if (dark) Color(0xFF020309) else Color(
 /**
  * Loads a picture from `assets/planets` by [Planet.picture]. Each app supplies its own, because a shared
  * Kotlin source folder carries no resources: Android reads its assets, the desktop its class path and
- * the web page fetches the file.
+ * the web page fetches the file. [load] may throw; a page without its picture still works.
  */
 fun interface PlanetPictures {
     suspend fun load(name: String): ImageBitmap
+
+    /** The picture if it is already in memory, so a page that comes back draws it in its first frame. */
+    fun cached(name: String): ImageBitmap? = null
+}
+
+/**
+ * Keeps the last [limit] pictures of [source] and joins requests for the same one. A picture is 8 to 16 MB
+ * decoded, so the cache holds the page, its neighbours and the other theme's picture, not all sixteen.
+ * Call it from the main thread only; [source] moves the decoding elsewhere where the platform has threads.
+ */
+class CachedPlanetPictures(private val limit: Int = 5, private val source: PlanetPictures) : PlanetPictures {
+    private val kept = LinkedHashMap<String, ImageBitmap>()
+    private val loading = HashMap<String, CompletableDeferred<ImageBitmap?>>()
+
+    override fun cached(name: String): ImageBitmap? = kept.remove(name)?.also { kept[name] = it }
+
+    override suspend fun load(name: String): ImageBitmap {
+        while (true) {
+            cached(name)?.let { return it }
+            // Null means the caller that was loading it gave up or failed: try again as our own request.
+            val other = loading[name] ?: break
+            other.await()?.let { return it }
+        }
+        val mine = CompletableDeferred<ImageBitmap?>()
+        loading[name] = mine
+        var image: ImageBitmap? = null
+        try {
+            image = source.load(name)
+            kept[name] = image
+            while (kept.size > limit) kept.remove(kept.keys.first())
+            return image
+        } finally {
+            loading.remove(name)
+            mine.complete(image)
+        }
+    }
 }
 
 val LocalPlanetPictures = staticCompositionLocalOf<PlanetPictures> { error("Provide LocalPlanetPictures in the app's entry point") }
+
+/** The picture called [name], or null while it loads and when it cannot be loaded. Never another name's picture. */
+@Composable
+fun rememberPlanetPicture(name: String): ImageBitmap? {
+    val pictures = LocalPlanetPictures.current
+    val picture = remember(name, pictures) { mutableStateOf(pictures.cached(name)) }
+    LaunchedEffect(picture) {
+        if (picture.value == null) picture.value = try {
+            pictures.load(name)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            println("Planet picture $name did not load: $e")
+            null
+        }
+    }
+    return picture.value
+}
 
 /**
  * A planet over its ground: stars and glow in the dark theme, a plain pale ground in the light one.
@@ -94,34 +149,40 @@ val LocalPlanetPictures = staticCompositionLocalOf<PlanetPictures> { error("Prov
  */
 @Composable
 fun PlanetScene(planet: Planet, dark: Boolean, modifier: Modifier = Modifier, place: (Size) -> Pair<Offset, Float>) {
-    val pictures = LocalPlanetPictures.current
-    val picture by produceState<ImageBitmap?>(null, planet, dark, pictures) { value = pictures.load(planet.picture(dark)) }
-    val stars = remember(planet) { Random(planet.ordinal + 41).let { r -> List(150) { Star(r.nextFloat(), r.nextFloat(), r.nextFloat()) } } }
+    val picture = rememberPlanetPicture(planet.picture(dark))
+    val stars = remember(planet) { starField(planet.ordinal + 41) }
     Canvas(modifier) {
         drawRect(planetGround(dark))
         val (centre, radius) = place(size)
-        if (dark) { drawStars(stars); drawGlow(planet, centre, radius) }
-        picture?.let { image ->
-            val half = radius * planet.discScale
-            drawImage(image, dstOffset = IntOffset((centre.x - half).roundToInt(), (centre.y - half).roundToInt()),
-                dstSize = IntSize((half * 2).roundToInt(), (half * 2).roundToInt()), filterQuality = FilterQuality.High)
-        }
+        if (dark) drawStars(stars)
+        picture?.let { drawPlanet(planet, it, dark, centre, radius) }
     }
 }
 
-private class Star(val x: Float, val y: Float, val weight: Float)
+/** [image], a picture of [planet], with its glow in the dark theme. The glow never shows without its planet. */
+internal fun DrawScope.drawPlanet(planet: Planet, image: ImageBitmap, dark: Boolean, centre: Offset, radius: Float, alpha: Float = 1f) {
+    if (dark) drawGlow(planet, centre, radius, alpha)
+    val half = radius * planet.discScale
+    drawImage(image, dstOffset = IntOffset((centre.x - half).roundToInt(), (centre.y - half).roundToInt()),
+        dstSize = IntSize((half * 2).roundToInt(), (half * 2).roundToInt()), alpha = alpha, filterQuality = FilterQuality.High)
+}
 
-private fun DrawScope.drawStars(stars: List<Star>) = stars.forEach { s ->
+internal class Star(val x: Float, val y: Float, val weight: Float)
+
+internal fun starField(seed: Int): List<Star> =
+    Random(seed).let { r -> List(150) { Star(r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
+
+internal fun DrawScope.drawStars(stars: List<Star>) = stars.forEach { s ->
     drawCircle(Color.White, (.35f + s.weight * s.weight * .75f) * density, Offset(s.x * size.width, s.y * size.height),
         alpha = .12f + .5f * s.weight * s.weight * s.weight)
 }
 
 /** The lit side's atmosphere: up and to the left, as every picture is lit (Neptune's is mirrored). */
-private fun DrawScope.drawGlow(planet: Planet, centre: Offset, radius: Float) {
+private fun DrawScope.drawGlow(planet: Planet, centre: Offset, radius: Float, alpha: Float) {
     val side = if (planet == Planet.Neptune) 1f else -1f
     val c = centre + Offset(side * radius * .035f, -radius * .035f)
     val reach = radius * 1.13f
     drawCircle(Brush.radialGradient(
         .86f to planet.glow.copy(alpha = .55f), .90f to planet.glow.copy(alpha = .20f), 1f to Color.Transparent,
-        center = c, radius = reach), reach, c)
+        center = c, radius = reach), reach, c, alpha)
 }
