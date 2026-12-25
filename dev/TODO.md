@@ -53,6 +53,11 @@
 - [x] `GlassEffectContainer` keeping an old captured value, suspected from the code: not reproduced. `GlassPortalValuesTest` changes a value in
   each of the first five frames, for a container and a bar; every value arrives.
 
+## Adaptive resolution (#250, review of #253)
+
+- [ ] A press that lands in the one frame between a resolution step and its recomposition loses its glass response (the click itself
+      arrives): the step replaces the region and its entries, and the press lives in the entry. Keep the press beside the element.
+
 ## The first tap after a cold start (#71, 25 December, `p3/perf100`)
 
 - [x] The mid-tap compile (476-493 ms) is gone on the Pixel 7 over 35 widths and 44 heights; `GlassLayerGridTest`.
