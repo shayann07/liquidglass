@@ -19,10 +19,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** Darkens the page behind the card and the bar, so their white text reads on the brightest planet. */
@@ -34,11 +37,44 @@ private const val PictureFadeMillis = 200
 /** Where a page's texts and card are, in px from the page's start side and top; empty until they are laid out. */
 internal data class PageLayout(val name: Rect = Rect.Zero, val place: Rect = Rect.Zero, val card: Rect = Rect.Zero)
 
-/** A planet's centre and radius in px, from the page's start side. [start] and [end] are how far it reaches, with its glow or rings. */
+/**
+ * Saturn's rings in planet radii, measured from its picture: the half-axes of their outer edge and the angle they
+ * rise by towards the end side.
+ */
+private const val RingLength = 2.27f
+private const val RingDepth = .635f
+private const val RingRise = 20.5f * PI.toFloat() / 180f
+
+/**
+ * A planet's centre and radius in px, from the page's start side. [start] and [end] are how far it reaches with its
+ * glow or rings; [startAt] and [endAt] are the edges of the solid planet and rings on one line of the screen.
+ */
 internal class PlanetPlace(val centre: Offset, val radius: Float, planet: Planet) {
-    private val reach = radius * if (planet.discScale > 1f) planet.discScale else 1.17f
+    val rings = planet.discScale > 1f
+    private val reach = radius * if (rings) planet.discScale else 1.17f
     val start = centre.x - reach
     val end = centre.x + reach
+
+    /** The planet's first px on the line [y], or positive infinity where the line misses it. */
+    fun startAt(y: Float): Float = centre.x - across(centre.y - y)
+
+    /** The planet's last px on the line [y], or negative infinity where the line misses it. */
+    fun endAt(y: Float): Float = centre.x + across(y - centre.y)
+
+    /** From the centre to the end side's edge, [down] px below it. The shape is the same turned by half a circle. */
+    private fun across(down: Float): Float {
+        val y = down / radius
+        val disc = if (abs(y) < 1f) sqrt(1f - y * y) else Float.NEGATIVE_INFINITY
+        if (!rings) return disc * radius
+        val along = cos(RingRise); val up = sin(RingRise)
+        val a = 1f / (RingLength * RingLength); val b = 1f / (RingDepth * RingDepth)
+        val xx = along * along * a + up * up * b
+        val xy = along * up * (b - a)
+        val yy = up * up * a + along * along * b
+        val root = xy * y * (xy * y) - xx * (yy * y * y - 1f)
+        val ring = if (root >= 0f) (-xy * y + sqrt(root)) / xx else Float.NEGATIVE_INFINITY
+        return max(disc, ring) * radius
+    }
 }
 
 /**
@@ -48,7 +84,7 @@ internal class PlanetPlace(val centre: Offset, val radius: Float, planet: Planet
  */
 @Composable
 internal fun PlanetStage(pager: PagerState, dark: Boolean, zoom: () -> Float, reduceMotion: Boolean, beside: Boolean, bottomBar: Float,
-                         modifier: Modifier, layout: (Planet) -> PageLayout) {
+                         barWidth: Float, modifier: Modifier, layout: (Planet) -> PageLayout) {
     val current by remember(pager) { derivedStateOf { pager.currentPage } }
     val stars = remember { starField(41) }
     val shown = (current - 1..current + 1).filter { it in Planet.entries.indices }.map { page ->
@@ -59,7 +95,7 @@ internal fun PlanetStage(pager: PagerState, dark: Boolean, zoom: () -> Float, re
         if (dark) drawStars(stars)
         val position = pager.currentPage + pager.currentPageOffsetFraction
         val rtl = layoutDirection == LayoutDirection.Rtl
-        fun placeOf(planet: Planet) = planetPlace(planet, size, layout(planet), beside, bottomBar, zoom())
+        fun placeOf(planet: Planet) = planetPlace(planet, size, layout(planet), beside, bottomBar, barWidth, zoom())
         for ((page, arriving) in shown) {
             val (picture, alpha) = arriving
             val away = page - position
@@ -77,7 +113,7 @@ internal fun PlanetStage(pager: PagerState, dark: Boolean, zoom: () -> Float, re
             }
             val x = place.centre.x + shift
             val centre = Offset(if (rtl) size.width - x else x, place.centre.y)
-            // Every picture but Neptune's is lit from the left. Beside the text the lit side faces the card; right to left mirrors it all.
+            // Neptune is lit from the end side. Beside the text its night side would lie under the bar and leave the glass nothing to bend.
             val mirrored = rtl != (beside && planet == Planet.Neptune)
             scale(if (mirrored) -1f else 1f, 1f, centre) { drawPlanet(planet, picture, dark, centre, place.radius, opacity) }
         }
@@ -87,39 +123,42 @@ internal fun PlanetStage(pager: PagerState, dark: Boolean, zoom: () -> Float, re
 }
 
 /**
- * How far two neighbours move in one page: [leaving] has then left a screen [width] px wide, [arriving] starts just
- * outside it, and as both move alike the space between them never closes.
+ * How far two neighbours move in one page: [leaving] has then left a screen [width] px wide and [arriving] starts just
+ * outside it. As both move alike, the space between them stays as it is; it is kept small, or they would race the text.
  */
-internal fun planetTravel(leaving: PlanetPlace, arriving: PlanetPlace, width: Float): Float =
-    maxOf(leaving.end, width - arriving.start, leaving.end - arriving.start)
+internal fun planetTravel(leaving: PlanetPlace, arriving: PlanetPlace, width: Float): Float {
+    var apart = maxOf(leaving.end, width - arriving.start)
+    val top = min(leaving.centre.y - leaving.radius, arriving.centre.y - arriving.radius)
+    val bottom = max(leaving.centre.y + leaving.radius, arriving.centre.y + arriving.radius)
+    val space = max(leaving.radius, arriving.radius) * .07f
+    for (line in 0..TravelLines) {
+        val y = top + (bottom - top) * line / TravelLines
+        val both = leaving.endAt(y) - arriving.startAt(y) + space
+        if (both > apart) apart = both
+    }
+    return apart
+}
+
+private const val TravelLines = 64
 
 /**
- * Where [planet] stands on a page: huge, clear of the name, and running behind the card and the top of the tab bar,
- * because the glass there needs something to bend.
+ * Where [planet] stands on a page, huge and clear of the texts. On a phone it runs behind the card and the top of the
+ * tab bar; [beside] the text it leaves the card on the sky and runs behind the bar, which is [barWidth] px wide.
  */
-internal fun planetPlace(planet: Planet, size: Size, layout: PageLayout, beside: Boolean, bottomBar: Float, zoom: Float): PlanetPlace {
+internal fun planetPlace(planet: Planet, size: Size, layout: PageLayout, beside: Boolean, bottomBar: Float, barWidth: Float, zoom: Float): PlanetPlace {
     val (w, h) = size
     val rings = planet.discScale > 1f
-    val card = layout.card
+    if (beside) {
+        val radius = h * (if (rings) .36f else .587f)
+        val y = h * (if (rings) .6f else .627f)
+        // In a very wide window the planet stays over the bar instead of keeping its share of the width.
+        val down = h - bottomBar - y
+        val overBar = (w - barWidth) / 2f + barWidth * .15f + sqrt(max(0f, radius * radius - down * down))
+        val x = max(layout.card.right + h * .021f + radius, if (rings) w * .72f else min(w * .708f, overBar))
+        return PlanetPlace(Offset(x, y), radius * zoom, planet)
+    }
     // The lowest line a planet has to reach: a third into the tab bar.
     val bar = h - bottomBar * .67f
-    if (beside) {
-        if (rings) {
-            // The rings' near tip lies 2.12 radii towards the card and .87 below the centre: put it behind the card.
-            val tip = card.left + card.width * .3f
-            val radius = max(h * .36f, min((w - tip) / 4.3f, h * .42f)) * zoom
-            return PlanetPlace(Offset(tip + radius * 2.12f, max(card.center.y - radius * .72f, bar - radius)), radius, planet)
-        }
-        // The disc's edge passes behind the last two fifths of the card.
-        val edge = card.right - card.width * .4f
-        val radius = max(h * .62f, min((w * .97f - edge) / 2f, h * .8f)) * zoom
-        val x = edge + radius
-        fun below(text: Rect): Float {
-            val across = x - text.right - h * .02f
-            return if (across >= radius) 0f else text.bottom + sqrt(radius * radius - max(across, 0f) * across)
-        }
-        return PlanetPlace(Offset(x, maxOf(card.center.y, below(layout.name), below(layout.place))), radius, planet)
-    }
     val full = min(w * .9f, h * .417f)
     val top = max(h * .2f, layout.place.bottom + h * .025f)
     if (rings) {

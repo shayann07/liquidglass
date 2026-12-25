@@ -92,7 +92,7 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
         BackHandler(state.tab != PlanetsTab.Planets) { state.tab = PlanetsTab.Planets }
         Scaffold(bottomBar = {
             Box(Modifier.fillMaxWidth(), Alignment.Center) {
-                NavigationBar(Modifier.widthIn(max = 400.dp), accessory = { Icon(PlanetIcons.Search, "Search") },
+                NavigationBar(Modifier.widthIn(max = TabBarWidth), accessory = { Icon(PlanetIcons.Search, "Search") },
                     onAccessoryClick = { state.searching = true }) {
                     PlanetsTab.entries.forEach { tab ->
                         NavigationBarItem(selected = state.tab == tab, onClick = { state.tab = tab },

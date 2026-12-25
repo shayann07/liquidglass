@@ -77,6 +77,10 @@ import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 private val TextColumnWidth = 330.dp
+private val ShortTextColumnWidth = 280.dp
+
+/** The tab bar and its search button never grow wider than this. */
+internal val TabBarWidth = 400.dp
 
 /** One planet per page. The text and the card move with the swipe, the planet behind them more slowly. */
 @Composable
@@ -100,7 +104,7 @@ internal fun PlanetsPage(state: PlanetsState, pager: PagerState, dark: Boolean, 
         val start = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues().calculateStartPadding(direction) +
             if (beside && large) 64.dp else if (beside) 24.dp else 0.dp
         PlanetStage(pager, dark, { state.zoom }, reduceMotion, beside, with(density) { bottomBar.toPx() },
-            Modifier.fillMaxSize().testTag("planet-stage")) { layouts[it] ?: PageLayout() }
+            with(density) { TabBarWidth.toPx() }, Modifier.fillMaxSize().testTag("planet-stage")) { layouts[it] ?: PageLayout() }
         HorizontalPager(pager, Modifier.fillMaxSize().testTag("planets")
             .mousePaging(pager, ::turnTo)
             .onKeyEvent {
@@ -120,15 +124,15 @@ internal fun PlanetsPage(state: PlanetsState, pager: PagerState, dark: Boolean, 
             val card = Modifier.onGloballyPositioned { c -> page.boundsOf(c)?.let { measured { copy(card = it) } } }
             val openSheet = { state.sheetMoons = false; state.sheet = true }
             if (beside) BoxWithConstraints(Modifier.fillMaxSize().onPlaced { page.page = it }) {
-                // The name at the top and the card at the bottom, so that the planet can pass between them behind the card.
+                // One group in the middle of the height; it scrolls when a large font makes it taller than the window.
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-                        .padding(start = start, top = if (large) maxHeight * .16f else 16.dp, bottom = bottomBar + if (large) 24.dp else 8.dp)
-                        .widthIn(max = TextColumnWidth),
-                    verticalArrangement = Arrangement.SpaceBetween,
+                        .padding(start = start, top = if (large) bottomBar + 8.dp else 16.dp, bottom = bottomBar + 8.dp)
+                        .widthIn(max = if (large) TextColumnWidth else ShortTextColumnWidth),
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    PlanetName(planet, nameSize, Modifier.fillMaxWidth().padding(bottom = 16.dp), name, place)
+                    PlanetName(planet, nameSize, Modifier.fillMaxWidth().padding(bottom = if (large) 40.dp else 16.dp), name, place)
                     HighlightCard(planet, card, openSheet)
                 }
             } else Box(Modifier.fillMaxSize().onPlaced { page.page = it }) {
