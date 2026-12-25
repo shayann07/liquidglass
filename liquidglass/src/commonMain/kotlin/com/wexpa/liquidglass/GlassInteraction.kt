@@ -43,7 +43,7 @@ enum class GlassPullShape {
      * A free-standing button pulled off its place, as iOS 26's Phone search button is: the body
      * follows the finger by [GlassInteraction.pullFollow] (resisted by [GlassInteraction.pullLimit]),
      * stretching along the pull and thinning across it, and its content moves and stretches with
-     * it. Drawing only: layout, hit targets and pointer coordinates stay where they were. The
+     * it; on a wide control the content moves but keeps its proportions (authored). Drawing only: layout, hit targets and pointer coordinates stay where they were. The
      * backdrop is still read at the button's layout position. Measured on IMG_6756 (display
      * colours, 2026-10-15): the body rises up to 114 px, 297-303 px tall and 158-166 px wide.
      */
@@ -360,6 +360,8 @@ class GlassPressSource internal constructor() {
     internal var graded: Boolean = true
     /** The last press ended because another node (a scroll) took the gesture; cleared by the next press. */
     internal var cancelled by mutableStateOf(false)
+    /** Whether the glass is away from its resting shape or place: from the press until its release springs have ended. */
+    internal var moving by mutableStateOf(false)
     /** A caller's critically damped press-down stiffness for a Calm response; zero keeps [GlassMotion.CalmDown]. */
     internal var downStiffness: Float = 0f
     internal var pressCount by mutableIntStateOf(0)

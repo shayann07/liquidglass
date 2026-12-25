@@ -1,6 +1,6 @@
 # Development status and visual guide
 
-Updated **25 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
+Updated **26 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
@@ -13,7 +13,7 @@ settings, all from `liquidglass-material3`.
 - **Verified:** desktop GPU captures in both themes at phone, landscape, tablet and wide sizes and font scales 1.3 and 2.0; the release build on a
   Pixel 7 (Android 17) and a Huawei JKM-LX1 (Android 9), every screen in both themes.
 - **Not verified:** a browser, a tablet, TalkBack.
-- **Known:** right to left, the library draws glass away from its place. On the Pixel the first tab change after a start misses about a quarter
+- **Known:** on the Pixel the first tab change after a start misses about a quarter
   of its frames; later ones miss about 2 %.
 
 [Pictures, contrast and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/planets-2026-12-26/README.md).
@@ -27,6 +27,7 @@ was a rectangle, and merged pieces were missing. The surface is now light or dar
 - **Verified:** desktop tests of the same drawing, with text at 4.5:1 or better on every material and on the Material components in both
   schemes; the release sample on the Huawei in light and dark ([before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-stand-in-2026-12-25/README.md)).
 - **Not verified:** Android 10 to 12, which take the same path. Its colours are authored; iOS has no such surface.
+
 ## Increase Contrast (25 December)
 
 Glass under Increase Contrast now turns solid on the side its content is coloured for, in one tone, instead of black or white per pixel from
@@ -36,6 +37,28 @@ both themes, in desktop renders. Merged glass follows the setting too; lenses st
 
 - Seen on a Pixel 7 at contrast levels 0.5 and 1.0, light and dark: one tone per element, tints kept, the held lens clear.
 - **Open:** the ports do not have the change yet.
+
+## Right-to-left layouts (26 December)
+
+Glass elements on the page, Material 3 menus and tooltips, and the selector of a bar with fixed slots are drawn in their place in a
+right-to-left layout. Before, each was drawn away from it; 1.0.0 has the fault. Tests: `GlassRightToLeftPlacementTest` and
+`GlassRightToLeftOverlayTest`, rendered on the desktop test host.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/right-to-left-2026-12-26/README.md).
+
+- **Not verified:** a phone, and `LiquidGlassView`, in a right-to-left layout.
+
+## Pressed and pulled glass (25 December)
+
+A button pulled over a neighbour is drawn over it, was cut off at its edge; and light glass no longer carries a ring of the page from
+where it was laid out. Both seen fixed on a Pixel 7, light and dark.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/pressed-glass-on-top-2026-12-25/README.md).
+
+- The content of a wide button or chip keeps its proportions while the body stretches; it was drawn 1.5 to 1.6 times taller at its normal
+  width. This is authored, not measured: iOS was only recorded pulling a round button. Seen on a Pixel 7.
+- **Open:** inside a dialog, a sheet or a `GlassEffectContainer` a pulled button is still drawn in layout order.
+- **Open:** while a tab bar is held, a second dark rim shows round its search button.
+- **Open:** after a few holds in a row the resting search button's outline is wide and soft, with a broken line outside it. Builds from
+  before this change do the same. Adaptive resolution is the likely cause, not yet confirmed.
 
 ## Changing a theme setting (25 December, #250)
 

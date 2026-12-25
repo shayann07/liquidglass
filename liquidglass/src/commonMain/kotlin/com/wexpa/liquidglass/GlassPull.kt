@@ -353,6 +353,25 @@ internal fun glassFreeSizeBlend(
         free.translationX * (1f - mix), free.translationY * (1f - mix))
 }
 
+/** The transform a [GlassPullShape.Free] control's content is drawn with: the pull, then the press scales. */
+internal data class GlassContentPull(val pull: GlassPullDeformation, val pressX: Float, val pressY: Float)
+
+/**
+ * The body's press and pull as its content follows them. A round control's content takes the body's own transform. On
+ * a capsule at least twice as long as it is high the content keeps its proportions: it travels with the body, at the
+ * smaller of the body's two scales, so a label's letters are not drawn out and the label cannot outgrow the body. In
+ * between, [glassAreaPreservingRoundness] blends the two. Authored: iOS was only recorded pulling a round button.
+ */
+internal fun glassContentPull(pull: GlassPullDeformation, pressX: Float, pressY: Float, width: Float, height: Float): GlassContentPull {
+    val roundness = if (width > 0f && height > 0f) glassAreaPreservingRoundness(width, height) else 1f
+    if (roundness >= 1f) return GlassContentPull(pull, pressX, pressY)
+    val stretch = min(pull.along, pull.across)
+    val press = min(pressX, pressY)
+    return GlassContentPull(
+        pull.copy(along = stretch + (pull.along - stretch) * roundness, across = stretch + (pull.across - stretch) * roundness),
+        press + (pressX - press) * roundness, press + (pressY - press) * roundness)
+}
+
 /** Drag-only size response.
  The recorded small controls do not establish a large-card law.
  * Preserve controls up to 80dp; smoothly reach the authored surface response by 160dp:

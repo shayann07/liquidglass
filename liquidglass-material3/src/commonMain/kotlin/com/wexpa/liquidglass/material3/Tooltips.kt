@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.TooltipState
 import androidx.compose.runtime.*
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -128,7 +129,9 @@ fun TooltipBox(
         })
         Box(
             Modifier
-                .offset {
+                // The provider answers from the left in both layout directions.
+                .align(AbsoluteAlignment.TopLeft)
+                .absoluteOffset {
                     // Kept inside the window, as a popup is.
                     val at = positionProvider.calculatePosition(anchor.translate(-origin.x, -origin.y), window, direction, size)
                     IntOffset(at.x.coerceIn(0, maxOf(0, window.width - size.width)), at.y.coerceIn(0, maxOf(0, window.height - size.height)))

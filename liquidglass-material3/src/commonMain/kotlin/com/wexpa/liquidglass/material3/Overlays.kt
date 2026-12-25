@@ -33,10 +33,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.wexpa.liquidglass.CapsuleShape
@@ -291,6 +293,7 @@ fun DropdownMenu(
     Layout(Modifier.onGloballyPositioned { c -> c.parentLayoutCoordinates?.let { anchor = it.boundsInRoot() } }) { _, _ -> layout(0, 0) {} }
     if (!expanded) return
     val density = LocalDensity.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var window by remember { mutableStateOf(IntSize.Zero) }
     var menuSize by remember { mutableStateOf(IntSize.Zero) }
@@ -306,8 +309,12 @@ fun DropdownMenu(
                         // Below the anchor, starting at its start, as Material's; where that would
                         // leave the window, ending at its end, and above it, then kept inside.
                         val dx = offset.x.toPx(); val dy = offset.y.toPx()
-                        var x = anchor.left - origin.x + dx
-                        if (x + menuSize.width > window.width) x = anchor.right - origin.x - menuSize.width - dx
+                        val left = anchor.left - origin.x; val right = anchor.right - origin.x
+                        // Measured from the window's start, as `offset` is.
+                        val start = if (rtl) window.width - right else left
+                        val end = if (rtl) window.width - left else right
+                        var x = start + dx
+                        if (x + menuSize.width > window.width) x = end - menuSize.width - dx
                         var y = anchor.bottom - origin.y + dy
                         if (y + menuSize.height > window.height) y = anchor.top - origin.y - menuSize.height - dy
                         IntOffset(

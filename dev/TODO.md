@@ -2,6 +2,7 @@
 
 - [ ] Ports: regenerate the shaders and set `uContrastSolid` in every hand-written setter; until a port sets it, its increased contrast draws no solid.
 - [ ] Search row with a light bar style under a dark theme: its round button for the current tab turns dark. Decide whether it takes the bar's side.
+
 ## #247 remaining iPhone rows (25 December, `p4/rows247b`)
 
 - [x] Dark bar's bottom edge, throws at the end wall (#95), held lens's crown and width (#238), fringe of a new hold (#107): numbers in
@@ -11,10 +12,9 @@
 - [ ] Ports: regenerate the shader copies and mirror the motion (slow release, crown, hold fringe) in the web, React Native and .NET selectors.
 - [ ] iOS's resting pill blurs the page under it more than ours; iOS's light bars mirror text at the bottom edge too (IMG_7048 75 s), ours do not.
 - [ ] iOS's hold fringe also colours the lens's far cap; ours has the same amount of colour, but only along the top and bottom rims.
+
 ## Found by the planets app (26 December, `p4/planets`; library, not fixed there)
 
-- [ ] Right to left, every free glass is drawn shifted by the window's width less its own: the overlay's `Box` (`GlassOverlay`, GlassRegion.kt)
-      aligns to the start, then adds the absolute position. The heart leaves the screen; the tab bar's search icon stands away from its circle.
 - [ ] Glass in the overlay (sheet, search panel) shows the page without the scrim laid over it: white text on the dark sheet measures 3.4:1 over a
       bright planet, 1.9:1 on the search panel, at the defaults. The app dims its page instead.
 - [ ] `GlassMaterialDefaults.prominent` in the light appearance: white text 3.2:1 over a pale page with an accent that gives 7:1 when opaque.
@@ -42,6 +42,7 @@
 - [ ] Diagonal darkness of `outerContour`: at 50-80 degrees iOS's darkest pixel is 7-19 levels darker for the same total ink.
       Shared by every style that draws it.
 - [ ] #107 row 107.5 (lens over the search button) fails on depth, as before this branch.
+
 ## #247 tap rows (25 December, `p3/taps247`)
 
 - [ ] #94 item 23: iOS's icons and label stretch into the bubble's rim along its whole top and bottom run; ours stay clean

@@ -58,6 +58,34 @@ Without shaders the library draws a plain surface in the glass's place. Found on
 - `GlassGallery` is drawn under a dark theme, to match its white labels.
 - Sample: the Phone scene's theme follows its palette, not the system, so its light search button stays light on a dark phone.
 
+### Pressed glass stays on top (25 December)
+
+- Fixed: a button pulled over a neighbour composed after it went under that neighbour and was cut off flat. Pressed glass is now drawn
+  over the glass that follows it until its release has settled. What lies on it at rest stays on it, and dialogs, sheets and menus
+  opened later stay above it ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/pressed-glass-on-top-2026-12-25/README.md)).
+- Fixed: light glass drawn away from its place, by a press or a pull, carried a ring of the page it was laid out on, such as pink pixels round
+  a button pulled over a dark card. Its contour now darkens what is under it.
+  - Default look changed: the outer contour of light glass while it is pressed, pulled or springing back, over coloured pages. At rest
+    and on white it is unchanged, and so is dark glass. No public API change.
+- Both seen fixed on a Pixel 7, light and dark.
+- Fixed: the letters of a wide button or chip were drawn 1.5 to 1.6 times taller at their normal width in a long pull. The body still
+  stretches; its content now moves with it and keeps its proportions. Round buttons are unchanged, and the response blends from round to
+  2:1. **Authored**: iOS was only recorded pulling a round button. Seen on a Pixel 7,
+  light and dark: "Shuffle" pulled 640 px is 110 x 26 px, was 110 x 45, and 111 x 28 at rest.
+  - Default look changed: the content of wide interactive glass while it is pressed or pulled. No public API change.
+- Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order. While a tab bar is held, a
+  second dark rim still shows round its search button.
+
+### Right-to-left layouts put glass in its place (26 December)
+
+- Fixed, since 1.0.0: in a right-to-left layout every `glassEffect` element on the page that did not fill its width was drawn to the right
+  of its place, mostly off the screen, while touches still landed on its place. Bars with shared-width tabs, containers, dialogs and
+  sheets were right already.
+- Fixed, since 1.0.0: the same mistake in the Material 3 `DropdownMenu` and `TooltipBox`, and in the selector of a bar with fixed slots
+  (`GlassTabBarStyle.slotWidth`). A menu now starts at its anchor's right edge there, as Material's does, and its `offset` runs from it.
+  - Default look changed: glass elements, menus, tooltips and fixed-slot bars in right-to-left layouts only. No public API change.
+- Rendered on the desktop test host ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/right-to-left-2026-12-26/README.md)); not yet seen on a phone.
+
 ### The tab bar's tap, again against iOS (25 December, #247)
 
 - A tapped `Calm()` bubble draws the icon it reaches out to its rim, with blue and green fringes, as iOS's does; an earlier change had
@@ -98,6 +126,9 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 | Glass under Increase Contrast | black or white per pixel, from the page | one tone, the theme's side; tints kept | — |
 | Dark Calm bar's last ten pixels and round ends (#247) | page text straight through | text from further inside, upside down, soft | — |
 | Calm slow release, held lens's outline; dark hold's rim colours (#95, #238, #107) | big bounce; flat crown; grey rim | as measured | — |
+| Glass elements, menus, tooltips and fixed-slot selectors in right-to-left layouts | drawn away from their place | in their place | — |
+| Content of a wide button while pressed or pulled | stretched with the body | keeps its proportions | — |
+| Light glass's outer contour while pressed or pulled | the page at its resting place, less a share | what is under it, darkened by that share | — |
 | Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |
 | Every Calm tab-bar tap (#247) | — | moves, stretches and lands as measured | — |
 | Calm bars' round ends; dark Calm glow and held lens (#247) | — | ease as iOS's; new glow and rim | — |
@@ -1031,6 +1062,7 @@ first, down to 0.1.0.
 - The Material 3 showcase (Android sample, desktop, web demo) is a music library over a mesh
   wallpaper with detailed album covers, so there is something for the glass to bend.
   `MaterialShowcaseRenderTest` renders it on desktop.
+
 ### Added (18 October, Phase 6: the web component)
 
 - `ports/npm`: `<liquid-glass>`, a standard custom element for any page or framework (npm package

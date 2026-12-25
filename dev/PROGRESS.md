@@ -22,6 +22,7 @@
 - Why not animate over it or step less often: the settings also change for dark mode and accessibility, which an app cannot delay.
 - `review/atlas/theme-step-keeps-glass-2026-12-25/`. A baseline profile was measured again (first frame of a tap 20.9 against 19.3 ms) and left out.
 - Review of #256: the lens's rim light and hue were measured from the node's centre, which in the ports is the bar's; now from the lens's.
+
 ## 25-26 December 2026 - the demo apps open on planets (Claude, `p4/planets`)
 
 - The album showcase is replaced by the planets app on Android, desktop and web. The two planets of a swipe are drawn whole behind the pager and
@@ -46,6 +47,7 @@
   (Control Center tile, dock) names its dark surface.
 - `LiquidGlassDiagnostics.standIn` turns the shaders off in a test, which is the only way to run the tab bar's path without them on a desktop.
 - Evidence: `review/atlas/android-stand-in-2026-12-25`.
+
 ## 25 December 2026 - Increase Contrast takes one side per element (Claude, p4/contrast)
 
 - The shader picked black or white per pixel from the backdrop's luma, while the text on the glass was coloured for the theme. The host now
@@ -54,6 +56,24 @@
 - The container program had no contrast term at all and now has one. The port shaders and their setters are not regenerated here.
 - Pixel 7, contrast levels 0.5 and 1.0: good, except the sample's light Phone scene, which declared the system's dark theme and so got a black search
   button under a dark glyph. The scene's theme now follows its palette.
+
+## 26 December 2026 - right-to-left placement (Claude, p4/feel)
+
+- A position measured from the left was given to a start-aligned node, so in right-to-left layouts it counted twice. In the overlay since
+  18 October (1.0.0 has it); the same in `DropdownMenu`, `TooltipBox`, the fixed-slot tab bar selector and the sample's magnifier.
+- Tests: `GlassRightToLeftPlacementTest`, `GlassRightToLeftOverlayTest`, and one in `AtlasDesktopTest`.
+- Left: the sample's recreated iOS scenes and calibration fixtures place by start offsets, so they mirror whole in such a locale.
+- Not done: a phone check, and `LiquidGlassView` right to left.
+
+## 26 December 2026 - pressed and pulled glass (Claude, p4/feel)
+
+- A pressed button was drawn under its later neighbours: the overlay draws in composition order. `GlassRegion.liftedOrder()` now moves it,
+  with what rests on it, above them until its release has settled.
+- A pulled light button carried a ring of its laid-out page: the light outer contour writes the page it read there. Past 1 px of
+  displacement `LiquidGlass.kt` now passes the contour as a dark share instead. No shader and no public API changed.
+- A wide button's label keeps its proportions in a pull (`glassContentPull`): the smaller of the body's two scales, blended by
+  `glassAreaPreservingRoundness`. Authored. The .NET port's free button is round in use and is unchanged.
+- All three seen on a Pixel 7, before and after: `review/atlas/pressed-glass-on-top-2026-12-25/`.
 
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 
@@ -75,6 +95,7 @@
 - #71 again: a mid-tap pipeline compile when a glass layer is a multiple of 64 px a side. `offGrid` adds a pixel, Android only
   (`review/atlas/first-tap-layer-grid-2026-12-25`).
 - GPU time a frame on the Pixel 7 by build and stage: `review/atlas/card-list-gpu-2026-12-25`.
+
 ## 25 December 2026 - #247 light-appearance rows (Claude, p3/light247)
 
 - Cause of the paler, higher arms at the join (#239): our outline was drawn 1.5 px inside the glass, iOS's lies outside it. With iOS's
@@ -90,6 +111,7 @@
   remembers keep the captures they had, and the parts are non-restartable, so recomposition scopes are the same.
 - D8 fault: one register used as a float and a boolean. Reproduced on Android 9, 14 and 17, not only 14.
 - Evidence `review/atlas/tab-bar-verify-error-2026-12-24`; guard `GlassTabBarMethodSizeTest`.
+
 ## 25 December 2026 - #247 tap rows (Claude, p3/taps247)
 
 - Calm's trip law: one clock, trailing-end landing recoil, press-length height, four-tab width, earlier turn back to the pill.
@@ -112,10 +134,12 @@
   out (the ancestors' cached display lists hold it), and a software capture cannot draw hardware bitmaps.
 - Device: G-Tab C30, Android 14, eight tests in `apps/sample/src/androidTest` pass; evidence `review/atlas/android-xml-views-2026-12-22`.
 - Not done: an emulator job in CI, Android 12 and older, right-to-left, a Fragment host.
+
 ## #192 dark held lens over light pages (22 December, `p3/lens192`)
 
 Dark-type pass refitted on real type (`186 + 0.33`, was `114 + 0.65`): stroke cores 189-190 against iOS 185-190 (was 121-123).
 Three focused JVM classes pass (21 tests); flat-page scorer all PASS. Evidence `review/atlas/lens-dark-type-2026-12-22/`.
+
 ## 22 December 2026 - #66 Flutter frame timing (Claude, p3/flutter66)
 
 - G-Tab C30 (Unisoc T606, Mali-G57, Android 14), Impeller Vulkan, profile: glass on 14.4-16.5 fps, raster p50
@@ -137,6 +161,7 @@ Three focused JVM classes pass (21 tests); flat-page scorer all PASS. Evidence `
   40 -> 60 min, press flash 3 -> 6 min, fluid evidence 4 -> 8 min). No assertion changed. GPU cost not measured.
 - Failed or left: the vertical lean (not implemented, owner decision); the fast-drag position error is the replay's (finger derived from iOS's
   lens), not changed. Desktop GPU replay only; no device capture.
+
 ## 19 November 2026 - #196 interactive glass presses like the search button (Claude, p3/114)
 
 - `GlassInteraction.Fluid` (additive) is the default of `Glass.interactive()`; `glassSizeMix` and `glassFreeSizeBlend` make it fall with size
@@ -144,14 +169,17 @@ Three focused JVM classes pass (21 tests); flat-page scorer all PASS. Evidence `
   interactive `glassEffect` follows Reduce Motion. Search button: render `c196` equals baseline `m114` to the printed digit
   (`searchscore.py IMG_6756`). Ports: Skia/web/npm free button takes width/height/radius and has `cancel()`, .NET `FreeButton` likewise,
   `fixtures/free-button-sizes.json` (circle, pill, card, each with a cancel) matches Kotlin to 0.006 px / 2e-3. Not device-checked.
+
 ## 18 November 2026 - #102 item 91 toolbar grouping (Claude, Sonnet)
 
 - `p3/91`: new `GlassToolbarGroup` (one `Glass.Toolbar` capsule behind a row of actions); Material 3 `BottomAppBar` and the top bars'
   action capsules now use it, with their earlier heights and paddings, so the layout is identical by construction (not pixel-compared). Geometry is authored (44 dp, 4 dp). The alert
   dialog stays authored (no recording; a system alert may be an opaque card). Tests: `GlassToolbarGroupTest`.
+
 ## 18 November 2026 - #112 search mode (Claude, Sonnet builder, branch `p3/112`, not pushed)
 
 - `GlassSearch.kt`: `GlassSearchState`, `rememberGlassSearchState`, `GlassTabBar(..., searchState, searchField)` overload, `glassSearchRects` geometry. End state measured on frame 40.5 s of the iOS 27 sample reference (field 47.7 dp, close 47.1 dp, gap 9.2 dp; no collapsed circle in the end state); transition authored. Tests: `GlassTabBarSearchModeTest`. Open: sample wiring, IME inset, Android back, Material 3 wrapper, ports, a 60 fps scoring.
+
 ## 18 November 2026 - phase 2 on `p2/selector`: scoring tools (#101) (Claude)
 
 - Tools only: `--rim-exclude` three-row page-edge split, `measure_light_hold.py --geometry`, `tools/pixel/replay_script.sh`,
@@ -558,7 +586,6 @@ Android assembly succeeds; all43native phases/static inspected. The original run
 Exact369-case inventory and source hashes match. All queues terminal. Fullparity and the long-tap
 opacity error remain open; controlled NVIDIA comparison found about3ms additional median submission cost.
 
-
 **Latest handoff:** [NEXT-SESSION.md](NEXT-SESSION.md) contains the exact dirty-source state,
 saved failures and resume commands; [TODO.md](TODO.md) preserves the complete delivery checklist.
 The new JVM wide-input correction passes13 focused cases and removes the seam in all inspected
@@ -660,7 +687,6 @@ declared spatial gates, alongside older five-slot midpoint/recoil gates. These a
 spatial calibrations, not measured Apple rates. Read the live log's final entries for all failures
 and the current validation state. Exact3180cec all seven hosted checks passed; library/Atlas
 FROM-CACHE of verified0e5c1d6, build53s. That is the research baseline, not the new implementation.
-
 
 **Diagnostics:** forced redraw re-entered the Compose playback coroutine, causing duplicate input
 and a failed selection assertion. Static and motion diagnostics now use the plain Swing dispatcher
