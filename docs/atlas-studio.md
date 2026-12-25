@@ -1,6 +1,6 @@
 # Atlas Studio
 
-Atlas Studio is the shared sample in `:desktop`, the Android sample and the web demo, one tap from the planets app in both.
+Atlas Studio is the shared sample in `:desktop`, the Android sample and the web demo, opened from the settings menu of the planets app there.
 A planet fills the window and a clear glass magnifier is dragged across it: it shows the swirls, craters
 and rings larger and bends them towards its edge. The planets are our own renders, not photographs; their
 figures are NASA's.

@@ -190,7 +190,7 @@ is claimed here to lack anything.
 
 The planets app opens first on Android and [in your browser](https://liquidglass.shayxo.dev/demo/).
 **Atlas Studio** is where you handle the glass itself: drag a clear magnifier across a planet, a page of
-type or a drawing of the orbits. It is the desktop app (`./gradlew :desktop:run`) and one tap away in the others.
+type or a drawing of the orbits. It is the desktop app (`./gradlew :desktop:run`) and in the settings menu of the others.
 
 ## Help wanted
 
