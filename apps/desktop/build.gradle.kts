@@ -50,6 +50,7 @@ compose.desktop {
             jvmArgs += "-Datlas.capture=$it"
         }
         providers.gradleProperty("atlas.scene").orNull?.let { jvmArgs += "-Datlas.scene=$it" }
+        providers.gradleProperty("atlas.theme").orNull?.let { jvmArgs += "-Datlas.theme=$it" }
         providers.gradleProperty("atlas.windowSize").orNull?.let { jvmArgs += "-Datlas.windowSize=$it" }
         providers.gradleProperty("atlas.motionCapture").orNull?.let { jvmArgs += "-Datlas.motionCapture=$it" }
         providers.gradleProperty("atlas.motionReadback").orNull?.let { jvmArgs += "-Datlas.motionReadback=$it" }
@@ -90,4 +91,6 @@ tasks.withType<Test>().configureEach {
     }
     // The colour-transfer evidence renders (#201) draw only when asked for: -Patlas.colourTransfer=true.
     providers.gradleProperty("atlas.colourTransfer").orNull?.let { systemProperty("atlas.colourTransfer", it) }
+    // Which Atlas Studio renders AtlasStudioTest draws and measures, by name, and at what density.
+    for (name in listOf("atlas.shots", "atlas.shotDensity")) providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
 }

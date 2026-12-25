@@ -109,6 +109,8 @@ fun main() = application {
         val pictures = remember { resourcePlanetPictures() }
         CompositionLocalProvider(LocalPlanetPictures provides pictures) {
             LoupeScreen(initialScene = System.getProperty("atlas.scene")?.toIntOrNull() ?: 0,
+                // Motion capture measures the dark bar, whatever this machine's theme is.
+                startDark = System.getProperty("atlas.theme")?.let { it == "dark" } ?: if (System.getProperty("atlas.motionCapture") != null) true else null,
                 onNavigationLayout = { motionProbe.navigation = it },
                 onSceneObserved = { motionProbe.scene = it })
         }
