@@ -432,6 +432,14 @@ internal data class GlassPoseSpec(
      * continuous top (IMG_6756 35.5 s). Zero preserves every historical silhouette.
      */
     val heldSquircle: Float = 0f,
+    /** How hard a thrown lens is squashed when its leading edge meets the bar's end: the speed, in log-radius per second,
+     * its height loses there, on a lightly damped spring ([releaseSquashOmega], [releaseSquashZeta]) that swings it past the
+     * pill's height and back. The two edges keep their own springs. 0 (default) is off. Measured on the height of the dark pill
+     * after nine right-end throws of docs/2: 112-150 px 0.13 s after the lift, up to 176-187 at 0.3 s, 160 from 0.57 s on, where
+     * ours fell from 186 to 162 without a bounce. Calm's 8, 14 and .5 are fitted to those: 10.6 px rms, was 23.8. */
+    val releaseSquash: Float = 0f,
+    val releaseSquashOmega: Float = 14f,
+    val releaseSquashZeta: Float = .4f,
     /** How much longer a held lens's half-spine is than its pill's, in bar heights: with [heldSquircle]'s slightly bowed crown the
      * capsule alone stands a few pixels too narrow over the bar. 0 (default) keeps the pill's spine. See [Calm]. */
     val heldSpineGrow: Float = 0f,
@@ -469,8 +477,9 @@ internal data class GlassPoseSpec(
     val releaseStillFadeOmega: Float = 0f,
     /**
      * Opt-in, with [releaseFormationSpeed]: the rate at which a lens released while moving loses its formation once it slows
-     * (#111 item 124). Zero uses [formOmega]. iOS's thrown lens stays milky about 80 ms longer as it lands (docs/2 8.76 s:
-     * 46 against 28 at [formOmega]). Calm uses 12: 5.2 levels rms over docs/2 8.62-8.84 s, was 9.1 (9 gave 7.4). Authored.
+     * (#111 item 124). Zero uses [formOmega]. Calm used 12, read on one throw (docs/2 8.76 s) with a replay finger that ran
+     * behind iOS's lens. On the refitted finger (#95) iOS's pill is fully dark 0.25 s after the lift and ours was at 0.45 s.
+     * Calm uses 20 since 26 December: 2.1 levels rms over nine right-end throws of docs/2, was 4.1 (16 gives 2.6, 28 gives 2.5).
      */
     val releaseMovingFadeOmega: Float = 0f,
     /**
@@ -646,10 +655,11 @@ internal data class GlassPoseSpec(
             heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
             endTravelCapRatio = .40f, heldEndWallReach = .20f,
             releaseTrailingCap = 2.2f, releaseTrailingCarry = .4f, heldRimFringe = .4f,
+            releaseSquash = 8f, releaseSquashOmega = 14f, releaseSquashZeta = .5f,
             formFromMovement = 1f, formRiseOmega = 75f,
             pressFormation = 0f, holdThresholdSeconds = .110f, heldFormRiseOmega = 40f, heldGrowthOmega = 120f,
             tapAreaGain = .60f, tapAppearanceArea = .53f, tapAppearanceFallOmega = 33f, tapDistanceLaw = true,
-            releaseStillHoldSeconds = 0f, releaseStillFadeOmega = 36f, releaseMovingFadeOmega = 12f, tapLongTripRate = 1.2f, tapFarTripRate = 1.1f, tapClockSlotDp = 262f / 3f, tapEndWallReach = .068f, tapEndWallKnee = .015f, tapEndWallBulge = .20f, tapSpineFallOmega = 15f, tapRecoilGain = 1.9f, tapKeepsFormedLens = true, barPressDelaySeconds = .075f, barPressStiffness = 1700f, heldInkLift = 22f / 255f, selectionHaptics = true, hoverScale = 1.06f)
+            releaseStillHoldSeconds = 0f, releaseStillFadeOmega = 36f, releaseMovingFadeOmega = 20f, tapLongTripRate = 1.2f, tapFarTripRate = 1.1f, tapClockSlotDp = 262f / 3f, tapEndWallReach = .068f, tapEndWallKnee = .015f, tapEndWallBulge = .20f, tapSpineFallOmega = 15f, tapRecoilGain = 1.9f, tapKeepsFormedLens = true, barPressDelaySeconds = .075f, barPressStiffness = 1700f, heldInkLift = 22f / 255f, selectionHaptics = true, hoverScale = 1.06f)
     }
 }
 
@@ -837,6 +847,10 @@ internal class GlassPoseController(
     private val releaseTrail = GlassSpring()
     /** The landing's impact has taken the trailing edge's speed ([GlassPoseSpec.releaseTrailingCarry]). */
     private var releaseTrailImpact = false
+    /** [GlassPoseSpec.releaseSquash]'s spring, in log-radius, and what of it [pose] carries since the last step. */
+    private val releaseSquash = GlassSpring()
+    private var releaseSquashP = 0f
+    private var releaseSquashV = 0f
     /** How fast the lens was travelling when it was let go, in slots per second ([GlassPoseSpec.releaseTrailingCap]). */
     private var releaseLiftSlots = 0f
     private var releaseEdgeActive = false
@@ -1025,6 +1039,8 @@ internal class GlassPoseController(
         heldWallCx = 0f
         heldWallDx = 0f
         heldWallP = 0f
+        releaseSquash.snapTo(0f)
+        releaseSquashP = 0f; releaseSquashV = 0f
         tapRecoil.snapTo(0f)
         tapRecoilTake = 0f
         tapPressed = false
@@ -1854,9 +1870,11 @@ internal class GlassPoseController(
             (heldNow || maturingHold) && spec.heldGrowthOmega > 0f && equilibrium.p > pose.p && form.value < 0.98f -> spec.heldGrowthOmega
             else -> po
         }
+        takeReleaseSquash()
         if (!coupleArea) {
             stepState(dt, pose.p, velocity.p, equilibrium.p, pressureRate, pz).let { pose.p = it[0]; velocity.p = it[1] }
         }
+        giveReleaseSquash(dt)
         stepState(dt, pose.acc, velocity.acc, equilibrium.acc, spec.accommodationOmega, 1f).let { pose.acc = it[0]; velocity.acc = it[1] }
         val twoSlotFall = if (spec.tapDistanceLaw) {
             1f - 0.18f * smoothstep(0.95f, 1.50f, tripBodies) * (1f - smoothstep(2.05f, 2.75f, tripBodies))
@@ -2062,6 +2080,7 @@ internal class GlassPoseController(
                 val end = if (endpointDirection > 0f) bar.width else 0f
                 if (!releaseTrailImpact && endpointDirection * (releaseEdge.value - end) >= -RELEASE_IMPACT_REACH * bar.height) {
                     releaseTrailImpact = true
+                    releaseSquash.velocity -= spec.releaseSquash
                     releaseTrail.velocity *= spec.releaseTrailingCarry
                 }
                 if (spec.releaseTrailingInOmega > 0f && endpointDirection * releaseTrail.velocity > 0f) {
@@ -2221,7 +2240,7 @@ internal class GlassPoseController(
             val slowTapQuiet = maxOf(abs(velocity.cx), abs(radiusVelocity),
                 abs(velocity.dx + radiusVelocity)) < reference.width * .002f
             val recoilSettled = abs(tapRecoil.value) < .1f && abs(tapRecoil.velocity) < 1.5f
-            val canFinish = recoilSettled && if (coupleTapArea && tapClock < 1f && (!spec.tapDistanceLaw || tripBodies < 2.2f))
+            val canFinish = recoilSettled && releaseSquash.value == 0f && if (coupleTapArea && tapClock < 1f && (!spec.tapDistanceLaw || tripBodies < 2.2f))
                 visuallySettledArea && slowTapQuiet else settled || visuallySettledArea
             if (canFinish) {
                 if (coupleArea) {
@@ -2331,6 +2350,22 @@ internal class GlassPoseController(
         }
         tapRecoil.snapTo(0f)
         tapRecoilTake = 0f
+    }
+
+    /** Takes the squash out of the pose, so the pressure spring only sees its own state. A lens caught again keeps it. */
+    private fun takeReleaseSquash() {
+        if (mode == GlassPoseMode.Released) {
+            pose.p -= releaseSquashP; velocity.p -= releaseSquashV
+        } else releaseSquash.snapTo(0f)
+        releaseSquashP = 0f; releaseSquashV = 0f
+    }
+
+    private fun giveReleaseSquash(dt: Float) {
+        if (releaseSquash.value == 0f && releaseSquash.velocity == 0f) return
+        releaseSquash.step(dt, spec.releaseSquashOmega, spec.releaseSquashZeta)
+        if (abs(releaseSquash.value) < .001f && abs(releaseSquash.velocity) < .02f) releaseSquash.snapTo(0f)
+        releaseSquashP = releaseSquash.value; releaseSquashV = releaseSquash.velocity
+        pose.p += releaseSquashP; velocity.p += releaseSquashV
     }
 
     /**
