@@ -114,7 +114,7 @@ class GlassStandInMaterialTest {
             FilterChip(true, {}, { Probe("FilterChip selected") })
             FilterChip(false, {}, { Probe("FilterChip") })
             Snackbar { Probe("Snackbar") }
-            Card { Probe("Card"); Button({}, Modifier.padding(8.dp)) { Probe("Button on a card") } }
+            Card { Box(Modifier.padding(16.dp)) { Probe("Card") }; Button({}, Modifier.padding(8.dp)) { Probe("Button on a card") } }
             Card { OutlinedButton({}, Modifier.padding(8.dp)) { Probe("OutlinedButton on a card") } }
         }
     }

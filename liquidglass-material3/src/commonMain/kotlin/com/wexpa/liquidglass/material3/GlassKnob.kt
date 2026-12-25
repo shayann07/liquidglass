@@ -31,6 +31,7 @@ import androidx.compose.ui.util.lerp
 import com.wexpa.liquidglass.CapsuleShape
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.GlassStyle
+import com.wexpa.liquidglass.LiquidGlassSupport
 import com.wexpa.liquidglass.glassEffect
 
 /**
@@ -157,7 +158,7 @@ internal fun GlassKnob(held: Boolean, enabled: Boolean) {
         val look = if (lens) {
             Modifier.drawBehind {
                 if (!lensDrawn) drawOutline(CapsuleShape.createOutline(size, layoutDirection, this), Color.White)
-            }.glassEffect(HeldKnob, CapsuleShape)
+            }.then(if (LiquidGlassSupport.hasShaders) Modifier else Modifier.knobShadow()).glassEffect(HeldKnob, CapsuleShape)
         } else {
             Modifier.background(if (enabled) Color.White else KnobSpec.DisabledKnob, CapsuleShape)
         }
@@ -173,20 +174,23 @@ internal fun GlassKnob(held: Boolean, enabled: Boolean) {
     }
 }
 
+/** The slider thumb's shadow. The held switch knob has it too where it is a white pill: it outgrows the track, onto a page that may be white. */
+private fun Modifier.knobShadow(): Modifier = dropShadow(
+    CapsuleShape,
+    Shadow(
+        radius = KnobSpec.SliderThumbShadowRadius,
+        color = Color.Black,
+        offset = DpOffset(0.dp, KnobSpec.SliderThumbShadowOffset),
+        alpha = KnobSpec.SliderThumbShadowAlpha,
+    ),
+)
+
 /** The slider thumb: a 37 x 24 dp opaque white pill with a faint shadow. No lens and no press scale: none was measured. */
 @Composable
 internal fun SliderThumb(enabled: Boolean) {
     Box(
         Modifier.size(KnobSpec.SliderThumbWidth, KnobSpec.SliderThumbHeight).testTag(SliderThumbTestTag)
-            .dropShadow(
-                CapsuleShape,
-                Shadow(
-                    radius = KnobSpec.SliderThumbShadowRadius,
-                    color = Color.Black,
-                    offset = DpOffset(0.dp, KnobSpec.SliderThumbShadowOffset),
-                    alpha = KnobSpec.SliderThumbShadowAlpha,
-                ),
-            )
+            .knobShadow()
             .background(if (enabled) Color.White else KnobSpec.DisabledKnob, CapsuleShape),
     )
 }

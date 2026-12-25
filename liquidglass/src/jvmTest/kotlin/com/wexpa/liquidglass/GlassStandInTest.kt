@@ -88,7 +88,7 @@ class GlassStandInTest {
 
     @Test fun textReadsOnEveryMaterialInBothAppearances() {
         val glasses = mapOf("Regular" to Glass.Regular, "Clear" to Glass.Clear, "TabBar" to Glass.TabBar, "Toolbar" to Glass.Toolbar,
-            "Thick" to Glass(GlassStyle.Thick), "Chrome" to Glass(GlassStyle.Chrome), "Plain" to Glass(GlassStyle()),
+            "Thick" to Glass(GlassStyle.Thick), "Chrome" to Glass(GlassStyle.Chrome),
             "Menu" to Glass(GlassStyle.menu(false), GlassStyle.menu(true)), "Sheet" to Glass(GlassStyle.sheet(false), GlassStyle.sheet(true)))
         val failures = mutableListOf<String>()
         for ((name, glass) in glasses) for (dark in listOf(false, true)) for (page in pages) {
@@ -99,6 +99,14 @@ class GlassStandInTest {
             }
         }
         assertTrue(failures.isEmpty(), failures.joinToString("\n"))
+    }
+
+    /** `GlassStyle()` is one light material for both themes, with shaders as without, so what lies on it is dark ink. */
+    @Test fun aLightMaterialStaysLightInADarkTheme() {
+        for (dark in listOf(false, true)) for (page in pages) {
+            val c = worst(panel(Glass(GlassStyle()), dark, page), Color.Black)
+            assertTrue(c >= 4.5f, "dark=$dark over $page: $c")
+        }
     }
 
     @Test fun aTintedButtonCarriesTheTintFromEdgeToEdge() {

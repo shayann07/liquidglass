@@ -45,7 +45,8 @@ private const val OwnTintAlpha = .25f
 private val LightEdge = Color.Black.copy(alpha = .14f)
 private val LensFilm = Color.White.copy(alpha = .10f)
 private val SelectorOnDark = Color.White.copy(alpha = .16f)
-private val SelectorOnLight = Color.Black.copy(alpha = .08f)
+/** As dark as Material's primary colour allows: it is the weakest ink a selected label has, and still reads at 4.5:1. */
+private val SelectorOnLight = Color.Black.copy(alpha = .07f)
 
 private val Color.isGrey: Boolean get() = max(red, max(green, blue)) - min(red, min(green, blue)) <= .1f
 
