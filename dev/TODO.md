@@ -15,9 +15,6 @@
 
 - [ ] Right to left, every free glass is drawn shifted by the window's width less its own: the overlay's `Box` (`GlassOverlay`, GlassRegion.kt)
       aligns to the start, then adds the absolute position. The heart leaves the screen; the tab bar's search icon stands away from its circle.
-- [ ] Direct3D rejects a glass program, `error: division by zero` in `wideAt` (GlassShaderSource.kt): the tab bar's selector when it moves in the
-      light appearance, 2 failures a move. Its content was empty and Skia wrote `half4(0)`, so the branch divides by a constant 0. Buttons, chips
-      and cards do not fail, nor does the dark bar.
 - [ ] Glass in the overlay (sheet, search panel) shows the page without the scrim laid over it: white text on the dark sheet measures 3.4:1 over a
       bright planet, 1.9:1 on the search panel, at the defaults. The app dims its page instead.
 - [ ] `GlassMaterialDefaults.prominent` in the light appearance: white text 3.2:1 over a pale page with an accent that gives 7:1 when opaque.
@@ -426,8 +423,9 @@ description fix alone.
   (/#material3), 6->4 and 36->33 (Atlas Studio); docs/1 replay 0 of 1934 frames differ; GlassPathFieldAlphaTypeTest. Load time NOT
   re-measured (needs a quiet machine, interleaved x3). Remaining: the wide-input material variant (PR 2 experiment).
   review/atlas/web-demo-one-program-2026-11-15.
-  25 Dec (p4/web78c): the switch's first press froze 17.2 s, now 0.6 (cold, median of 6). Remaining: the segmented row's first press on `/#material3`
-  (one 45,471-character program, 6-7 s). review/atlas/web-switch-first-press-2026-12-25.
+  25 Dec (p4/web78c): the switch's first press froze 17.2 s, now 0.6 (cold, median of 6). review/atlas/web-switch-first-press-2026-12-25.
+  26 Dec (p4/webshader): the segmented row froze 3.4-5.5 s in one of its first presses, now 0.09 at most (six cold loads each).
+  review/atlas/web-segmented-first-press-2026-12-26. Remaining: frosted bars (their blurred copy still follows the clip) and glass without the tone strip.
 - [x] **#79 Material 3 polish (itsaqeeldev, 20 Oct).** Slider/RangeSlider tracks now run under the
   thumb's whole travel (they stopped half a thumb short: Material insets the track box by half a
   thumb and the glass track inset again); `GlassSliderTrackTest` failed before, passes after. Showcase:

@@ -1,3 +1,11 @@
+## 26 December: web press freezes and a shader that did not compile (`p4/webshader`, committed locally, not pushed)
+
+- Contains `p4/web78c` (the switch) and the tip of `p4/rows247` (a18e457b). Segmented row: `review/atlas/web-segmented-first-press-2026-12-26`;
+  "division by zero": `review/atlas/glass-empty-input-2026-12-26`.
+- `GlassShaderBundleTest` is red until `ports/` is regenerated: the two material sources changed. No other expectation changed.
+- `GlassEmptyInputTest` draws on a real GPU only with `-Pliquidglass.gpu=true`, on a desktop PC; run it after a change to a shader or its inputs.
+- Next: regenerate the ports, then merge.
+
 ## RESUME HERE (25 December, evening): PR #256, `p4/rows247`
 
 - In it: `LiquidGlassTheme` keeps its region and its glass and only swaps the settings (#250), the #247 rows for taps, the held lens and flicks,
@@ -25,8 +33,8 @@
 - Version, changelog, migration page and release text are 2.0.0; the changelog still says "(unreleased)": put the date in with the tag.
 - Open, needs the owner: the yes to tag; the Android 14 tablet for #249 and #250; #63, #64, #67, #74 (devices and accounts this machine
   does not have); #203 (Calm on the measured material).
-- Open, engineering: the unticked rows in TODO.md and #247; on the web the first press of the segmented row on `#material3` still
-  links one large program, 6-7 s (#78; the switch's own freeze is fixed on `p4/web78c`: 17.2 to 0.6 s).
+- Open, engineering: the unticked rows in TODO.md and #247; the web press freezes of #78 (switch and segmented row) are fixed on
+  `p4/webshader`.
 - Not checked: a release build on a phone with AGP 9.5.3; the web demo in Firefox and Safari.
 - CI: the library's tests run in four parts, the desktop app's in their own job; `build` is the required check that waits for them all.
 

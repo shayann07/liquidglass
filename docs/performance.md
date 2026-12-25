@@ -203,7 +203,8 @@ resolution still misses 90 Hz.
 Desktop and web split the material differently (#78, 25 December): glass without a selector's body (every panel, bar, button and loupe) draws with a program
 that leaves the body's code out, and a tab bar's or segmented row's selector with the full one. The resting program is not used there: a resting bar
 already carries a fuse and shares its program with resting panels, so it would be one more program to link. A clear lens (the knob of a held switch, a loupe) has a third, small one, linked in under a second, because it often first appears
-under a finger ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-switch-first-press-2026-12-25/README.md)). **Measured** on the web demo, cold first visits on an RTX 3050 laptop through Direct3D 11,
+under a finger ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-switch-first-press-2026-12-25/README.md)). A bar drawn again behind its own selector is recorded whole, so that
+its size, and with it the program, stays the same while the selector moves ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-segmented-first-press-2026-12-26/README.md)). **Measured** on the web demo, cold first visits on an RTX 3050 laptop through Direct3D 11,
 machine busy, five interleaved loads each: ready in 17.1 s instead of 27.9 (medians, Atlas Studio) and 16.3 instead of 22.1 (`#material3`)
 ([method and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-25/README.md)).
 The cost is a second program to compile, once per install (Android keeps compiled pipelines). **Measured** with app data cleared: the card

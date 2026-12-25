@@ -152,7 +152,7 @@ half3 backdropAt(float2 p) {
     // opaque by construction and any shortfall here is filtering error at its own boundary
     // rather than real transparency. Dividing it out reconstructs the colour; compositing it
     // toward the ground instead paints a halo of the ground colour around every panel.
-    return (c.a > half(0.004)) ? c.rgb / c.a : half3(uBase);
+    return (c.a > half(0.004)) ? c.rgb / max(c.a, half(0.004)) : half3(uBase);
 }
 
 float2 rotate(float2 v, float2 rot) {
@@ -293,7 +293,7 @@ half3 wideAt(float2 p) {
     float2 q = clamp(p, uBackdrop.xy, uBackdrop.zw);
     float2 c = float2(q.x * uWideScale, uWideStrip + q.y * uWideScale);
     half4 s = content.eval(c);
-    return (s.a > half(0.004)) ? s.rgb / s.a : half3(uBase);
+    return (s.a > half(0.004)) ? s.rgb / max(s.a, half(0.004)) : half3(uBase);
 }
 
 half3 toneMappedTint(half3 tint, float bgLuma, float adapt) {

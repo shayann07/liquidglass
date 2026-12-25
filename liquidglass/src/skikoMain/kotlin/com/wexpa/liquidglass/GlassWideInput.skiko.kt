@@ -1,9 +1,12 @@
 package com.wexpa.liquidglass
 
+import org.jetbrains.skia.ColorChannel
+import org.jetbrains.skia.IRect
 import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.RuntimeShaderBuilder
 import org.jetbrains.skia.SamplingMode
+import kotlin.math.ceil
 
 /**
  * Keep the portable shader contract intact. The desktop filter needs a separate, transformed
@@ -20,7 +23,7 @@ internal fun glassShaderWithWideInput(source: String): String {
             "Glass wide-input shader contract changed"
         }
     }
-    return source.replace(declaration, "$declaration\nuniform shader wideContent;")
+    return source.replace(declaration, "$declaration\nuniform shader wideContent;\nuniform shader wholeLayer;")
         .replace(packedSample, "half4 s = wideContent.eval(q);")
 }
 
@@ -31,6 +34,8 @@ internal fun glassShaderWithWideInput(source: String): String {
  * again into a small layer, as a card is behind the lens of a switch on it, that image ends within half a texel of the
  * layer's edge, and Skia then links the whole material a second time with a soft edge around the sample (#78: 10 s in the
  * first press). An identity transform with linear sampling asks for one more pixel of blur, as the strip's own transform does.
+ *
+ * [extent]: at least the longer side of the padded layer with its strip, in pixels; see [wholeLayerInput].
  */
 internal fun glassWideInputFilter(
     builder: RuntimeShaderBuilder,
@@ -38,13 +43,14 @@ internal fun glassWideInputFilter(
     scale: Float,
     input: ImageFilter?,
     blurred: Boolean = false,
+    extent: Float = 0f,
 ): ImageFilter {
     if (blurred) {
         return ImageFilter.makeMatrixTransform(Matrix33.IDENTITY, SamplingMode.LINEAR, input).closing { margined ->
-            glassWideInputFilter(builder, strip, scale, input, margined)
+            glassWideInputFilter(builder, strip, scale, input, margined, extent)
         }
     }
-    return glassWideInputFilter(builder, strip, scale, input, input)
+    return glassWideInputFilter(builder, strip, scale, input, input, extent)
 }
 
 private fun glassWideInputFilter(
@@ -53,15 +59,44 @@ private fun glassWideInputFilter(
     scale: Float,
     input: ImageFilter?,
     content: ImageFilter?,
+    extent: Float,
 ): ImageFilter {
     // Inverse mapping of the old lookup: sample(q * scale + (0, strip)). Declaring
     // both transforms here lets Skia map destination clips back to the storage rectangle.
     return ImageFilter.makeOffset(0f, -strip, input, null).closing { shifted ->
         ImageFilter.makeMatrixTransform(Matrix33.makeScale(1f / scale), SamplingMode.LINEAR, shifted).closing { wide ->
-            ImageFilter.makeRuntimeShader(builder, arrayOf("content", "wideContent"), arrayOf(content, wide))
+            wholeLayerInput(input, extent).closing { whole ->
+                ImageFilter.makeRuntimeShader(builder, arrayOf("content", "wideContent", "wholeLayer"), arrayOf(content, wide, whole))
+            }
         }
     }
 }
+
+/**
+ * An input the shader never samples, which makes Skia record a panel's whole layer however the panel is clipped.
+ *
+ * Skia records only what the clip needs. A tab bar or segmented row is drawn again into the backdrop of its own selector,
+ * so the recorded part changes width with every pixel the selector moves, and on the frame where it filled its texture
+ * exactly Skia linked the whole material again: 4-9 s under a finger on the web (#78). A whole layer keeps one size, and
+ * `offGrid` keeps that size off the texture's. A displacement asks for [extent] pixels on every side of what it draws,
+ * and with nothing to displace by it moves the layer by as much. The crop to the panel's own layer leaves nothing of that copy:
+ * it must return no picture, or Skia declares a texture for it and links a second program for frosted panels, which have none.
+ *
+ * A blurred panel ([blur] not null) samples the blur's image instead of the layer; its input here is empty as well, so both
+ * use one program. A panel over [WHOLE_LAYER_LIMIT] is recorded as before, only where it shows: whole, it could be larger
+ * than a GPU's largest texture and then not be drawn at all.
+ */
+private fun wholeLayerInput(blur: ImageFilter?, extent: Float): ImageFilter {
+    // Cropped to a pixel no panel reaches, so it asks for nothing. An offset as far away would ask for a layer that reaches there,
+    // which is too large to draw where the layer is saved without bounds.
+    val nothing = ImageFilter.makeOffset(0f, 0f, null, IRect.makeLTRB(-1_000_001, -1_000_001, -1_000_000, -1_000_000))
+    if (blur != null || extent <= 0f || extent > WHOLE_LAYER_LIMIT) return nothing
+    val side = ceil(extent).toInt()
+    return nothing.closing { ImageFilter.makeDisplacementMap(ColorChannel.R, ColorChannel.G, 2f * side, it, null, IRect.makeWH(side, side)) }
+}
+
+/** Authored: the texture side that WebGL 2 devices of today have at least, in pixels. */
+internal const val WHOLE_LAYER_LIMIT = 4096f
 
 /** `use` for Skia objects on every Skiko target: Wasm's Skia objects are not `AutoCloseable`. */
 internal inline fun <T : org.jetbrains.skia.impl.Managed, R> T.closing(block: (T) -> R): R =

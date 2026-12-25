@@ -119,6 +119,8 @@ tasks.withType<Test>().configureEach {
     // The #200 lab scene (GlassLabSceneRender), opt-in: -Pliquidglass.lab=<dir> [-Pliquidglass.labTag=<tag>].
     (project.findProperty("liquidglass.lab") as String?)?.let { systemProperty("liquidglass.lab", it) }
     (project.findProperty("liquidglass.labTag") as String?)?.let { systemProperty("liquidglass.labTag", it) }
+    // Every glass program on this machine's GPU (GlassEmptyInputTest), opt-in: -Pliquidglass.gpu=true.
+    (project.findProperty("liquidglass.gpu") as String?)?.let { systemProperty("liquidglass.gpu", it) }
     // The showcase render (com.wexpa.liquidglass.showcase) is opt-in the same way:
     // -Pliquidglass.showcase=<dir> renders every scene there as stills and frame sequences.
     (project.findProperty("liquidglass.showcase") as String?)?.let {
