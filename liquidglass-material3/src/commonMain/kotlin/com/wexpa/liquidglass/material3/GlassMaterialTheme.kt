@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.GlassLight
 import com.wexpa.liquidglass.GlassStyle
+import kotlin.math.sqrt
 
 /**
  * How a glass component is laid out. [Ios] (the default) uses iOS 26's shapes and placement: a floating
@@ -136,51 +137,81 @@ private fun Ios27Rim(style: GlassStyle, dark: Boolean): GlassStyle = style.copy(
 )
 
 /**
- * Coloured text on plain glass: a selected tab, a dialog's buttons, a glass button's label. The scheme's primary, darkened
- * in a light scheme and lightened in a dark one as far as [readableOnGlass] needs. A colour an app passes is drawn as it is.
+ * The text of an action on a glass panel (a dialog's, a snackbar's or a tooltip's button): the scheme's primary, moved in
+ * lightness as far as [actionOnPanel] allows. Tabs, segments, chips and glass buttons keep the primary colour as it is.
  */
-internal val accentOnGlass: Color @Composable get() = onGlass(MaterialTheme.colorScheme.primary)
+internal val actionOnGlass: Color
+    @Composable get() {
+        val scheme = MaterialTheme.colorScheme
+        val (primary, title, dark) = Triple(scheme.primary, scheme.onSurface, scheme.isDark)
+        return remember(primary, title, dark) { if (dark) primary else actionOnPanel(primary, title) }
+    }
 
-/** Quieter text on plain glass, such as a dialog's body: the scheme's onSurfaceVariant, as [accentOnGlass]. */
-internal val quietOnGlass: Color @Composable get() = onGlass(MaterialTheme.colorScheme.onSurfaceVariant)
+/** Quieter text on a glass panel, such as a dialog's body: the scheme's onSurfaceVariant, moved until [quietOnPanel]. */
+internal val quietOnGlass: Color
+    @Composable get() {
+        val color = MaterialTheme.colorScheme.onSurfaceVariant
+        val dark = MaterialTheme.colorScheme.isDark
+        return remember(color, dark) { quietOnPanel(color, dark) }
+    }
 
-/** The tabs that are not selected: the scheme's onSurface, as [accentOnGlass]. */
-internal val tabOnGlass: Color @Composable get() = onGlass(MaterialTheme.colorScheme.onSurface)
+// The limits below are authored. The grey levels of glass are what the measured material renders; none of it is changed.
 
-@Composable
-private fun onGlass(color: Color): Color {
-    val dark = MaterialTheme.colorScheme.isDark
-    return remember(color, dark) { readableOnGlass(color, dark) }
-}
+/** The light panel under a dialog's buttons over the showcase's pink cover, at its darkest (Pixel 7, 26 December 2026). */
+private val PinkPanel = Color(156, 156, 156)
 
-/** The least contrast of text on glass (WCAG AA for text of ordinary size). */
-private const val TextContrast = 4.5f
+/** Least contrast of an action's text there: WCAG's figure for large text and controls. */
+private const val ActionContrast = 3f
+
+/** An action keeps at least this share of the accent's chroma, and this distance from the title's colour (Oklab), or it is left alone. */
+private const val ActionChroma = .8f
+private const val ActionDistance = .15f
 
 /**
- * The darkest light glass the text is made for: the tab bar over dark art (108, 29, 92) reads 125, panels and buttons over a
- * black page 132.5 (measured tones). Over a black page the tab bar goes on to 106, where black text reads 3.9:1.
+ * [accent] darkened until it reads [ActionContrast] on light glass, or as it is when that would cost it its colour: a pale
+ * accent, or one close to [title], is worth more as a colour than as a ratio.
  */
-private val DarkestLightGlass = Color(124, 124, 124)
+internal fun actionOnPanel(accent: Color, title: Color): Color {
+    val most = (PinkPanel.luminance() + .05f) / ActionContrast - .05f
+    val now = accent.luminance()
+    if (now <= most) return accent
+    val share = most / now
+    // One share of all three linear channels keeps the hue and scales Oklab's lightness and chroma by its cube root.
+    if (share < ActionChroma * ActionChroma * ActionChroma) return accent
+    val moved = accent.toward(0f, share)
+    return if (oklabDistance(moved, title) < ActionDistance) accent else moved
+}
 
-/** The brightest dark glass the text is made for: a dialog over the same art reads 91. Over white no text reaches 4.5:1. */
-private val BrightestDarkGlass = Color(92, 92, 92)
+/** Least contrast of quiet text on a panel: WCAG AA for text of ordinary size. */
+private const val QuietContrast = 4.5f
 
-/** [color], or its hue darkened (light glass) or paled (dark glass) until it reads [TextContrast]. Authored, not measured on iOS. */
-internal fun readableOnGlass(color: Color, dark: Boolean): Color {
+/** A light panel over a black page (it reads 132.5) and a dark one over dark art (108, 29, 92; it reads 91), rounded away from the text. */
+private val DarkestLightPanel = Color(130, 130, 130)
+private val BrightestDarkPanel = Color(92, 92, 92)
+
+/** [color] darkened on light glass, or paled on dark glass, until it reads [QuietContrast] on the panels above. */
+internal fun quietOnPanel(color: Color, dark: Boolean): Color {
     val now = color.luminance()
-    val c = color.convert(ColorSpaces.LinearSrgb)
-    // Luminance is linear in these channels, so one share of the way to black or to white lands on the wanted value.
-    val (share, end) = if (dark) {
-        val least = (BrightestDarkGlass.luminance() + .05f) * TextContrast - .05f
-        if (now >= least) return color
-        (1f - least) / (1f - now) to 1f
-    } else {
-        val most = (DarkestLightGlass.luminance() + .05f) / TextContrast - .05f
-        if (now <= most) return color
-        most / now to 0f
+    if (dark) {
+        val least = (BrightestDarkPanel.luminance() + .05f) * QuietContrast - .05f
+        return if (now >= least) color else color.toward(1f, (1f - least) / (1f - now))
     }
+    val most = (DarkestLightPanel.luminance() + .05f) / QuietContrast - .05f
+    return if (now <= most) color else color.toward(0f, most / now)
+}
+
+/** What is left of the way from black (0) or white (1) to this colour, in linear light, where luminance is linear too. */
+private fun Color.toward(end: Float, share: Float): Color {
+    val c = convert(ColorSpaces.LinearSrgb)
     fun part(v: Float) = end + (v - end) * share
-    return Color(part(c.red), part(c.green), part(c.blue), color.alpha, ColorSpaces.LinearSrgb).convert(ColorSpaces.Srgb)
+    return Color(part(c.red), part(c.green), part(c.blue), alpha, ColorSpaces.LinearSrgb).convert(ColorSpaces.Srgb)
+}
+
+internal fun oklabDistance(a: Color, b: Color): Float {
+    val p = a.convert(ColorSpaces.Oklab)
+    val q = b.convert(ColorSpaces.Oklab)
+    val (dl, da, db) = Triple(p.red - q.red, p.green - q.green, p.blue - q.blue)
+    return sqrt(dl * dl + da * da + db * db)
 }
 
 /** True when the scheme is a dark one (its surface is dark). */

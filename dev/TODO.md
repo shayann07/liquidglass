@@ -1,9 +1,10 @@
 ## Four faults from the Pixel 7 walk (26 December, `p4/robust`)
 
-- [x] Remove animations live; search survives a rotation; dialog corner seam; text contrast on light Material 3 glass.
+- [x] Remove animations live; search survives a rotation; dialog corner seam; quiet text and actions on Material 3 panels;
+      landscape search above the keyboard in the sample.
 - [x] All four seen on the Pixel 7.
 - [ ] Regenerate the ports' shaders with the next batch.
-- [ ] Text over content its glass cannot carry (light tab bar over black, dark glass over white): needs ink that follows the backdrop.
+- [ ] Accents over dark or strong art (a selected tab 1.9:1) and any text on dark glass over white: needs ink that follows the backdrop.
 
 ## #247 light-appearance rows (25 December, `p3/light247`)
 

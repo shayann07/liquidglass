@@ -159,7 +159,10 @@ fun PhoneScene(
             GlassTabBar(
                 3, selected, onSelected, searchState,
                 searchField = { SearchField(query, { query = it }, palette) },
-                modifier = Modifier.offset(PhoneGeometry.barLeft, barTop)
+                // From the bottom edge: in a landscape window the keyboard leaves less than the scene's height, and a row placed
+                // from the top stayed behind the keys.
+                modifier = Modifier.align(Alignment.BottomStart)
+                    .offset(PhoneGeometry.barLeft, barTop + PhoneGeometry.barHeight - PhoneGeometry.height)
                     .width(PhoneGeometry.searchLeft + PhoneGeometry.barHeight - PhoneGeometry.barLeft).testTag("phone-bar"),
                 style = style,
                 gap = PhoneGeometry.searchLeft - PhoneGeometry.barLeft - PhoneGeometry.barWidth,

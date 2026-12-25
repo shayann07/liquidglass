@@ -77,22 +77,19 @@ response altogether.
 
 ## Coloured text on glass
 
-The Material 3 components draw a selected tab, a dialog's buttons and a glass button's label in your scheme's primary colour. In a
-light scheme that colour is chosen for an opaque light surface, and glass over dark art is much darker: Material's default purple
-read 1.9:1 on a selected tab there. The defaults are now darkened until they read 4.5:1 on light glass over dark art, and on panels and
-buttons over a black page. With Material's default colours that is close to black, so a selected tab stands out by its pill more
-than by its colour. In a dark scheme they are paled in the same way for dark art. A colour you pass yourself is drawn as it is.
+On iOS the accent stays vivid on glass, and here too: a selected tab or segment and a glass button's label are drawn in your scheme's
+primary colour, light and dark. Glass takes much of its tone from the page, so no fixed colour reads equally well on all of it. Worst
+cases with Material's default purple in a light scheme, measured on a Pixel 7: 1.9:1 for the selected tab over dark album art.
 
-Where a default cannot be enough, because the glass itself, measured on iOS, is the limit:
+- Text on a glass panel in the quieter `onSurfaceVariant`, such as a dialog's body, is darkened (paled in a dark scheme) until it reads
+  4.5:1 on panels over dark content.
+- An action on a panel (a dialog's, snackbar's or tooltip's button) is darkened a little in a light scheme, up to 3:1 over a strong pink. It keeps
+  its hue and at least 80 % of its strength; an accent that cannot do both, such as a bright green or blue, is left as it is.
+- With [Increase Contrast](#increase-contrast-a-partial-analogue) on, choose or keep an accent that reads 4.5:1 on a nearly white or black panel, as
+  Material's default ones do.
 
-| Glass | Over | Best possible text | Contrast |
-| :-- | :-- | :-- | --: |
-| Light tab bar, selected tab | a black page | black | 3.9:1 |
-| Dark panel or button | a white page | white | 2.0:1 |
-| Dark tab bar, selected tab | a white page | white | 3.3:1 |
-
-(Worked out from the measured tones over flat pages.) Match `dark` to what your screen shows behind the glass, or turn on
-[Increase Contrast](#increase-contrast-a-partial-analogue).
+For more contrast everywhere, pass a darker colour (`contentColor`, or `colors` of the component), and match `dark` to what your screen
+shows behind the glass: over a white page even white text reads only 2.0:1 on a dark panel.
 
 ## Keyboard focus
 

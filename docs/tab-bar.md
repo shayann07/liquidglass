@@ -373,6 +373,9 @@ has opened and gives it up when search closes. The keyboard is the system's. Kee
 any bottom bar (`Modifier.imePadding()`), and so is closing search on Android's system back (`BackHandler`). Reduce
 Motion swaps the two states with no travel.
 
+Place the bar from the bottom of the window, inside that padding. In a phone's landscape window the keyboard leaves about 140 dp, and a bar
+placed from the top of a taller layout stays behind the keys.
+
 Search that is open stays open when Android recreates the activity, as a rotation does. The text is your field's, so keep it in
 `rememberSaveable`, as above.
 

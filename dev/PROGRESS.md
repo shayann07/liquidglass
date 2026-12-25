@@ -5,9 +5,11 @@
 - `rememberGlassSearchState` is `rememberSaveable`; the state holds only open or closed.
 - Dialog seam: geometry, not light. `cornerWeight` hands the measured map over in 0.2 R, set for the legacy map; at the rim the two sides are
   0.85 R apart, so the page sheared 6 px per px. `restRunIn` takes one radius and weighs all four corners. Measured map only.
-- Text on glass: the inks were ours (scheme primary, onSurfaceVariant), the glass tone is measured. Inks darkened (light) or paled (dark), tones untouched.
+- Text on glass: the inks were ours (scheme primary, onSurfaceVariant), the glass tone is measured. A first pass darkened every accent to
+  4.5:1; on the Pixel the selected tab then looked like the others, so accents went back. Only panels' quiet text (4.5:1) and actions (3:1, hue kept) move.
 - Seen on a Pixel 7 with one script on the old and the new build. Ports not regenerated yet.
-- Noticed, not touched: with the sample's Phone scene in landscape the keyboard covers the search row, also when search is opened there.
+- Landscape search was behind the keyboard: the sample's scene placed the bar 151 dp below the top of a 234 dp box, and the keyboard leaves 137 dp.
+  It is now placed from the bottom. The library's bar needs only `imePadding()` from its host (`SearchAboveKeyboardTest`).
 
 ## 26 December 2026 - pressed and pulled glass (Claude, p4/feel)
 

@@ -10,11 +10,11 @@ research remains available; this page identifies which later changes supersede i
 - Android's Remove animations and the web's three accessibility settings are followed while the app is open.
 - Open search survives a rotation.
 - Dialogs, sheets, menus and cards no longer show a line where a straight edge meets a corner. [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/dialog-corner-seam-2026-12-26/README.md).
-- Coloured text on light Material 3 glass reads at least 4.5:1 by default, except on the tab bar over a nearly black page
+- Quiet text on Material 3 glass panels reads 4.5:1 over dark content, and a dialog's buttons 3:1 over strong art. The accent stays vivid on tabs and buttons
   ([figures](accessibility.md#coloured-text-on-glass)).
-- Seen on a Pixel 7, before and after: the selected tab over dark art went from 1.9:1 to 5.4:1, a dialog's Cancel from 2.6:1 to 7.5:1.
-- **Open:** the ports still carry the old corner blend. In a dark scheme a dialog over bright art stays below 4.5:1 (3.9:1 for its
-  buttons, about 2:1 for text over the brightest part), because the glass itself is too bright there.
+- In the sample's Phone scene the open search field sits above the keyboard in landscape too; it was behind it.
+- **Open:** the ports still carry the old corner blend. Accents stay below 4.5:1 over strong or dark art (a selected tab 1.9:1 over a dark
+  cover), and in a dark scheme so does all text over bright art (a dialog's body about 2:1 over the brightest part).
 
 ## Pressed and pulled glass (25 December)
 

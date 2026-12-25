@@ -31,10 +31,12 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
   ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/dialog-corner-seam-2026-12-26/README.md)). The corner's lens now fades out over one corner radius instead of a fifth of one. The length is authored.
   - Default look changed: glass on the measured map whose corners are not a full half circle, within one radius of each corner. Capsules,
     circles, the tab bars and the corner itself are unchanged.
-- Fixed: Material 3 components drew the scheme's primary colour, and a quieter grey, as text on light glass over dark content: 1.9:1 on a
-  selected tab, 2.4:1 to 3.9:1 on a dialog's buttons. They are now darkened until they read 4.5:1 there, and paled in a dark scheme
-  ([limits](docs/accessibility.md#coloured-text-on-glass)).
-  - Default look changed: coloured and quiet text on glass is much darker in a light scheme (Material's purple is nearly black) and a little paler in a dark one. Pass `contentColor` or `colors` for the old one.
+- Fixed: a dialog's quiet text and its buttons were hard to read on light glass over dark or strongly coloured content (2.4:1 for the buttons over
+  a pink cover). The quiet text now reads 4.5:1 on panels over dark content, light and dark; the buttons, and a snackbar's action, reach 3:1 over
+  that cover and keep the accent's hue ([details](docs/accessibility.md#coloured-text-on-glass)).
+  - Default look changed: `onSurfaceVariant` text on Material 3 glass panels is darker in a light scheme and paler in a dark one; Material's purple on
+    a light panel's action goes from #6750A4 to #56428A. Tabs, segments, chips and glass buttons are unchanged. Pass `contentColor` for the old one.
+- Sample: the Phone scene's search field was behind the keyboard in landscape. The bar was placed from the top of a scene taller than the room left.
 - No public API change. The JavaScript, .NET, Flutter, Unity and Qt ports get the corner with the next shader regeneration.
 
 ### Pressed glass stays on top (25 December)
@@ -78,7 +80,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
-| Text in the primary or a quiet colour on light Material 3 glass | the scheme's colour, 1.9:1 over dark art | darkened, 4.5:1 or more | pass `contentColor` or `colors` |
+| Quiet text and actions on Material 3 glass panels | the scheme's colours, 2.4:1 over pink art | 4.5:1 and 3:1, same hue | pass `contentColor` |
 | Glass with corners short of a half circle, beside each corner | lens ends in 0.2 radius, a visible line | fades over one radius | — |
 | Light glass's outer contour while pressed or pulled | the page at its resting place, less a share | what is under it, darkened by that share | — |
 | Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |

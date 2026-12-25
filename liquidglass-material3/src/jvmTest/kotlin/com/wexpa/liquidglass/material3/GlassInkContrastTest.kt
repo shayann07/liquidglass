@@ -2,10 +2,7 @@ package com.wexpa.liquidglass.material3
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -13,10 +10,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -28,7 +25,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.wexpa.liquidglass.GlassTabBarTestTag
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.test.Test
@@ -37,13 +34,15 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * The coloured text the components draw on glass by default, against the glass really drawn under it: at least 4.5:1.
+ * Text on a glass panel by default, against the glass really drawn under it. Plain text reads 4.5:1; an action's text is the
+ * scheme's accent first, and moves only as far as 3:1 over the showcase's pink cover (see [actionOnPanel]).
  * Each label is replaced by an empty box that notes its content colour, so the picture holds only glass in its place.
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassInkContrastTest {
-    /** The page that turns the light tab bar's glass into the 170, 123, 160 read on the Pixel 7 (1.86:1 for `primary`). */
+    /** Dark cover art, and the pink of the showcase's cover, whose dialog read 2.4 to 2.8:1 on the Pixel 7. */
     private val darkArt = Color(108, 29, 92)
+    private val pinkArt = Color(208, 56, 104)
 
     private fun contrast(a: Color, b: Color): Float {
         val x = a.luminance(); val y = b.luminance()
@@ -85,9 +84,9 @@ class GlassInkContrastTest {
         return out
     }
 
-    private fun check(name: String, ratios: Map<String, Float>) {
+    private fun check(name: String, ratios: Map<String, Float>, least: Float = 4.5f) {
         println("$name: " + ratios.entries.joinToString { "${it.key} ${"%.2f".format(it.value)}" })
-        for ((tag, r) in ratios) assertTrue(r >= 4.5f, "$name, $tag: $r")
+        for ((tag, r) in ratios) assertTrue(r >= least, "$name, $tag: $r")
     }
 
     @Composable private fun Dialog(seen: MutableMap<String, Color>) = AlertDialog(onDismissRequest = {},
@@ -95,71 +94,51 @@ class GlassInkContrastTest {
         dismissButton = { TextButton(onClick = {}) { Spot("dismiss", seen) } },
         title = { Spot("title", seen) }, text = { Spot("text", seen) })
 
-    private val dialogTags = listOf("title", "text", "dismiss", "confirm")
+    private val text = listOf("title", "text")
+    private val actions = listOf("dismiss", "confirm")
 
-    @Test fun aLightDialogsButtonsOverAnyPage() {
+    @Test fun aLightDialogsTextOverAnyPage() {
         for ((name, page) in listOf("black" to Color.Black, "dark art" to darkArt, "grey" to Color.Gray, "white" to Color.White)) {
-            check("light dialog over $name", onPage(page, false, dialogTags) { Dialog(it) })
+            check("light dialog over $name", onPage(page, false, text) { Dialog(it) })
         }
     }
 
-    @Test fun aDarkDialogsButtonsOverDarkPages() {
+    @Test fun aDarkDialogsTextOverDarkPages() {
         for ((name, page) in listOf("black" to Color.Black, "dark art" to darkArt)) {
-            check("dark dialog over $name", onPage(page, true, dialogTags) { Dialog(it) })
+            check("dark dialog over $name", onPage(page, true, text) { Dialog(it) })
         }
     }
 
-    @Test fun plainGlassButtonsOverADarkPage() = check("light buttons over black", onPage(Color.Black, false, listOf("elevated", "outlined")) { seen ->
-        Column(Modifier.padding(20.dp)) {
-            ElevatedButton(onClick = {}) { Spot("elevated", seen) }
-            OutlinedButton(onClick = {}) { Spot("outlined", seen) }
+    @Test fun aDialogsActionsReadOverArt() {
+        for ((name, page) in listOf("pink art" to pinkArt, "grey" to Color.Gray, "white" to Color.White)) {
+            check("light dialog over $name", onPage(page, false, actions) { Dialog(it) }, least = 3f)
         }
-    })
+        for ((name, page) in listOf("black" to Color.Black, "dark art" to darkArt)) {
+            check("dark dialog over $name", onPage(page, true, actions) { Dialog(it) }, least = 3f)
+        }
+    }
 
-    /** The selected tab: its label is drawn by the bar, so the glass is read across the selected third, between rim and rim. */
-    @Test fun theSelectedTabOverDarkArt() {
-        for ((name, page) in listOf("dark art" to darkArt, "grey" to Color.Gray, "white" to Color.White)) {
-            val inks = mutableSetOf<Color>()
-            runDesktopComposeUiTest(390, 200, testTimeout = 6.minutes) {
-                setContent {
-                    CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                        MaterialTheme(colorScheme = lightColorScheme()) {
-                            Scaffold(Modifier.size(390.dp, 200.dp)) { _ ->
-                                Box(Modifier.fillMaxSize().background(page)) {
-                                    NavigationBar(Modifier.align(Alignment.BottomCenter)) {
-                                        repeat(3) { i ->
-                                            NavigationBarItem(selected = i == 0, onClick = {}, icon = { inks += LocalContentColor.current },
-                                                label = { inks += LocalContentColor.current })
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                waitForIdle()
-                val picture = onRoot().captureToImage().toPixelMap()
-                val b = onNodeWithTag(GlassTabBarTestTag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-                val third = b.width / 3
-                val ratios = inks.associate { ink ->
-                    ink.toString() to picture.worst(ink, (b.left + third * .3f).toInt(), (b.top + b.height * .3f).toInt(),
-                        (b.left + third * .7f).toInt(), (b.top + b.height * .7f).toInt())
-                }
-                assertEquals(2, ratios.size, "one colour for the selected tab, one for the rest")
-                check("light tab bar over $name", ratios)
+    private fun chroma(c: Color) = c.convert(ColorSpaces.Oklab).let { hypot(it.green, it.blue) }
+
+    /** The hue of an action reads at a glance: far from the title's colour, and nearly as strong as the accent's. */
+    @Test fun aDialogsActionsKeepTheAccent() {
+        for (dark in listOf(false, true)) {
+            val scheme = if (dark) darkColorScheme() else lightColorScheme()
+            val seen = mutableMapOf<String, Color>()
+            onPage(pinkArt, dark, emptyList()) { Dialog(seen) }
+            for (tag in actions) {
+                val ink = seen.getValue(tag)
+                println("dark $dark, $tag: $ink, ${oklabDistance(ink, scheme.onSurface)} from the title, chroma ${chroma(ink) / chroma(scheme.primary)}")
+                assertTrue(oklabDistance(ink, scheme.onSurface) >= .15f, "dark $dark, $tag: $ink is too near the title's colour")
+                assertTrue(chroma(ink) >= .8f * chroma(scheme.primary) - 1e-3f, "dark $dark, $tag: $ink lost its colour")
             }
+            if (dark) assertEquals(scheme.primary, seen.getValue("confirm"))
         }
     }
 
-    /** Off glass a text button is Material's own. */
-    @Test fun aTextButtonOnThePageKeepsThePrimaryColour() {
-        val seen = mutableMapOf<String, Color>()
-        runDesktopComposeUiTest(390, 200, testTimeout = 4.minutes) {
-            setContent { MaterialTheme(colorScheme = lightColorScheme()) {
-                Scaffold { _ -> Box(Modifier.fillMaxWidth()) { TextButton(onClick = {}) { Spot("plain", seen) } } }
-            } }
-            waitForIdle()
-        }
-        assertEquals(lightColorScheme().primary, seen.getValue("plain"))
+    /** When 3:1 would cost an accent its colour, the colour wins. */
+    @Test fun anAccentThatCannotReachTheRatioIsLeftAlone() {
+        val title = lightColorScheme().onSurface
+        for (accent in listOf(Color(0xFF34C759), Color(0xFFFFCC00), Color(0xFF007AFF), Color(0xFF1D1B20))) assertEquals(accent, actionOnPanel(accent, title))
     }
 }

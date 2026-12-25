@@ -54,8 +54,8 @@ The glass `Scaffold` is the root: it records the screen once and every glass com
 `Modifier.glassEffect` below it refracts it. Without the glass `Scaffold`, wrap the screen in
 `LiquidGlassTheme { }`.
 
-Text in your primary colour, such as a selected tab or a dialog's buttons, is darkened in a light scheme, and paled in a dark one, until it
-reads on glass over dark content ([Coloured text on glass](accessibility.md#coloured-text-on-glass)). Pass `colors` or `contentColor` to choose it yourself.
+Selected tabs and glass buttons use your primary colour as it is. A dialog's quiet text and its buttons are adjusted a little to read on
+glass ([Coloured text on glass](accessibility.md#coloured-text-on-glass)); pass `contentColor` to choose them yourself.
 
 ## What each component becomes
 
