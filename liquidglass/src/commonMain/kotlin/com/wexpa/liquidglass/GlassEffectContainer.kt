@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -126,9 +128,21 @@ fun rememberGlassNamespace(): GlassNamespace = remember { GlassNamespace() }
 internal fun interface GlassMembership { fun member(shape: Shape, morph: GlassMorphHandle): Modifier }
 internal val LocalGlassMembership = staticCompositionLocalOf<GlassMembership?> { null }
 
-/** How [glassEffectID] (to the right in the chain) reaches the [glassEffect] it names. */
+/**
+ * How a [glassEffect] is reached by what is to its right in the chain and by what it contains: by [glassEffectID], which
+ * names it, and by a lens lying on it, which looks through it ([GlassWithinElement]).
+ */
 @Stable
-internal class GlassMorphHandle { var tracker: MorphTracker? by mutableStateOf(null) }
+internal class GlassMorphHandle {
+    var tracker: MorphTracker? by mutableStateOf(null)
+    /**
+     * This element as it is drawn, its glass and the content on it: what a lens inside it looks through. A lens draws
+     * nothing where it is laid out, so it is never in the recording of what it samples. Recorded only while [lenses] > 0.
+     */
+    val drawn = LiquidGlassState(Color.Transparent, 0f, 0f, 0f, 1f)
+    /** How many lenses look through this element now. */
+    var lenses by mutableIntStateOf(0)
+}
 internal val ModifierLocalGlassMorph = androidx.compose.ui.modifier.modifierLocalOf<GlassMorphHandle?> { null }
 
 @Stable
@@ -162,7 +176,8 @@ internal class MorphTracker(private val id: Any, private val namespace: GlassNam
  * Without a theme the content is composed in place over an empty backdrop, so it draws its fallback.
  */
 @Composable
-internal fun GlassPortal(modifier: Modifier, aboveLink: GlassAccessoryLink? = null, content: @Composable (LiquidGlassState) -> Unit) {
+internal fun GlassPortal(modifier: Modifier, aboveLink: GlassAccessoryLink? = null, belowLink: GlassAccessoryLink? = null,
+                         content: @Composable (LiquidGlassState) -> Unit) {
     val region = LocalGlassRegion.current
     if (region == null) {
         GlassWarnings.missingRoot()
@@ -175,11 +190,12 @@ internal fun GlassPortal(modifier: Modifier, aboveLink: GlassAccessoryLink? = nu
     entry.locals = currentCompositionLocalContext
     entry.content = content
     entry.aboveLink = aboveLink
+    entry.belowLink = belowLink
     DisposableEffect(region, entry) {
         region.layers += entry
         onDispose { region.layers -= entry }
     }
-    Layout(modifier.onGloballyPositioned { entry.place(region.root, it) }) { _, constraints ->
+    Layout(modifier.tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }) { _, constraints ->
         entry.constraints = constraints
         val s = entry.size
         layout(constraints.constrainWidth(s.width), constraints.constrainHeight(s.height)) {}
@@ -187,7 +203,8 @@ internal fun GlassPortal(modifier: Modifier, aboveLink: GlassAccessoryLink? = nu
 }
 
 @Stable
-internal class GlassPortalEntry {
+internal class GlassPortalEntry : GlassPlaced {
+    override var placed by mutableStateOf(false)
     var constraints by mutableStateOf(Constraints())
     var position by mutableStateOf(IntOffset.Zero)
     var size by mutableStateOf(IntSize.Zero)
@@ -196,6 +213,8 @@ internal class GlassPortalEntry {
     var content: @Composable (LiquidGlassState) -> Unit by mutableStateOf({})
     /** Draw just above the glass that publishes this link, instead of in composition order (#107). */
     var aboveLink: GlassAccessoryLink? by mutableStateOf(null)
+    /** Draw just below the glass that publishes this link: a tab bar under its own button, whichever was composed first. */
+    var belowLink: GlassAccessoryLink? by mutableStateOf(null)
     /** Fill the theme's root instead of taking the call site's place (dialogs, sheets, menus). */
     var fillRoot = false
 
@@ -224,7 +243,7 @@ internal fun PortalContent(region: GlassRegion, entry: GlassPortalEntry) {
             val h = placeables.maxOfOrNull { it.height } ?: 0
             if (entry.size != IntSize(w, h)) entry.size = IntSize(w, h)
             val p = entry.position
-            layout(overlay.maxWidth, overlay.maxHeight) { placeables.forEach { it.place(p.x, p.y) } }
+            layout(overlay.maxWidth, overlay.maxHeight) { if (entry.placed) placeables.forEach { it.place(p.x, p.y) } }
         }
       }
     }

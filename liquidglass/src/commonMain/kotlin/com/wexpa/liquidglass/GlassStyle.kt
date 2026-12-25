@@ -317,8 +317,8 @@ data class GlassStyle(
      * Extra [edgeShadow] where the outline faces sideways: the contour darkens by
      * `1 + capEdgeShadow * nx^2`, nx the outline normal's horizontal component, so a capsule's rounded
      * ends read darker than its straight runs. Zero, the default, leaves the contour uniform. Light
-     * `GlassTabBarStyle.Calm()`'s bar uses 2: iOS's light tab bar reads 246 along its top and bottom
-     * and 178-182 at its ends' outermost point (IMG_7048 36.5 s); 2 gives 177-186 there (18 October).
+     * `GlassTabBarStyle.Calm()`'s held lens uses 1.82. Its bar used 2 from 18 October to 25 December and now draws
+     * iOS's own line, which lies outside the outline ([outerContour]).
      */
     val capEdgeShadow: Float = 0f,
     /**

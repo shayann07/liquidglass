@@ -1,3 +1,31 @@
+## #247 light-appearance rows (25 December, `p3/light247`)
+
+- [x] #239 join's height, width 9.4 -> 6 dp. #104 bar ends, items 52 and 53. #103 item 97: within its gate, no change.
+- [ ] #239 join's outline: darkest pixel 24 / 6 / 16 levels off iOS's (left arm paler, throat darker, right arm paler; gate 5).
+- [ ] Released on the last tab, the light join opens under the lens for three frames (36, 37, 27 px) and parts again; iOS keeps it
+      open through the hold. The yield (`glassAccessoryYield`) closes it while the lens is there.
+- [ ] #104 top band: iOS smears the refracted page separator over ~12 rows inside the held light lens, ours draws 2. Needs a
+      wider source footprint at the crown (shader, shared with the dark lens); no constant closes it.
+- [ ] #104 item 51: iOS's rainbow beside the search button (ring chroma 3.1-5.3) against ours 0.8-1.2; and our crown line is faintly
+      yellow (R-B +13) where iOS is neutral. Both are the spectral rim ramp in the shader.
+- [ ] The held light lens's outline over the page, 10-40 degrees off the crown: iOS 218-240, ours 241-253. `outerContour` draws
+      nothing on the held lens, so the bar's fix does not carry over.
+- [ ] Diagonal darkness of `outerContour`: at 50-80 degrees iOS's darkest pixel is 7-19 levels darker for the same total ink.
+      Shared by every style that draws it.
+- [ ] #107 row 107.5 (lens over the search button) fails on depth, as before this branch.
+## #247 tap rows (25 December, `p3/taps247`)
+
+- [ ] #94 item 23: iOS's icons and label stretch into the bubble's rim along its whole top and bottom run; ours stay clean
+      (ink top row 484 against 468 px). The bubble's height was suspected and is not the cause. Suspected now, untested: once the tap is
+      clear its fold is confined to the caps, `foldAtCorners = 1f` in `glassSelectorMaterial` (GlassTabBar.kt).
+- [ ] The pressed bar glows about 13 levels brighter on iOS under a tap (54 against 41 at 67 ms, two tabs).
+- [ ] A four-tab bubble is 333-347 px wide against iOS's 304, and an older still gives 330 on a 230 px pill: the two disagree.
+- [x] A quick one-tab bubble was 320 px wide: its mid-trip stretch now follows the press (340 px; iOS 359). On one scale iOS's two-tab bubble
+      is wider still (374), so the authored rule in `GlassCalmSelectorTest` that a longer trip is wider agrees with iOS and stays.
+- [x] Taps looked at on a Pixel 7, one, two and four tabs, dark and light; not compared with iOS frame by frame there.
+- `tapDistanceLaw` constants no recording can pin (20 % either way moves no score by .3 px): the two-slot fall .18, late
+  compact .20, area rates 58 / 34, wall reach and knee, long travel drive .3, the recoil's finish.
+
 ## #247 components rows (24 December, `p3/comp247`)
 
 - [ ] Core, `GlassScrollEdgeProfile.kt` KDoc: it says the bottom edge, "a mirror of the top (authored)", was not measurable. It now
@@ -10,6 +38,40 @@
       (sigma 3.3 dp over a 35 dp band) cannot carry the stripes below into the tint reading.
 - [ ] `GlassStyle.controlCenterTile` content: text, inset and secondary glyph levels are documented, nothing draws them.
 - Kept: the light title pill's 6.9 against a gate of 6 (#97) is a conflict between two recordings; the lab model stays.
+
+## The tab bar on a Pixel 7 (#100, 25 December, `p3/perf100`)
+
+- [x] Measured again, 90 and 60 Hz, against 18 November: `review/atlas/pixel7-frame-budget-2026-12-25/`.
+- [ ] The first frame of nearly every gesture is late (GPU at an idle clock, 14 to 19 ms of work).
+- [ ] The material's GPU work is up by an estimated 20 to 36 % since 18 November.
+- [ ] #72 item 86: page text under the dark bar is still legible; not compared with an iPhone.
+
+## Search mode on a phone (#112, 25 December, `p3/perf100`)
+
+- [x] The hole in the open field and the second circle on opening.
+- [x] Found by Claude, on main too: after closing, the resting bar loses its glass (keyboard up) or its selection and the search icon
+  (keyboard away). Repro: `PhoneActivity --ez search true`, tap search, back, tap the X.
+- [x] `GlassEffectContainer` keeping an old captured value, suspected from the code: not reproduced. `GlassPortalValuesTest` changes a value in
+  each of the first five frames, for a container and a bar; every value arrives.
+
+## The first tap after a cold start (#71, 25 December, `p3/perf100`)
+
+- [x] The mid-tap compile (476-493 ms) is gone on the Pixel 7 over 35 widths and 44 heights; `GlassLayerGridTest`.
+- [ ] The first tap still has a 70-140 ms frame; other phones and densities not measured.
+
+## Glass that is not placed (25 December, `p3/perf100`)
+
+- [x] Found by Claude: a card list opened with Card 5 over Card 4. The overlay now follows placement; `GlassUnplacedTest`; seen on a Pixel 7.
+- [x] An `INVISIBLE` glass child of a `LiquidGlassView` still showed its glass and content: fixed with a holder per child, device test green (Pixel 7).
+
+## A glass list's GPU cost on the Pixel 7 (25 December, `p3/perf100`, part of #100)
+
+- Stage 1, merged: resting program on Android, card list 25.2 -> 15.1 ms (0.7: 13.6 -> 11.2). Warm-up (14afa7a9) builds one of the full program's two pipelines; the other still lands on the first tab bar screen after a card-only screen (516 ms frame, was 243; once per install; what distinguishes it is unknown, a clipped draw is not it). Open: sheets, dialogs and search not tried on the phone; desktop/web still one program; folding the press uniforms or the profile needs the full program warmed first (a first switch cost 603 + 443 ms of pipeline compiles in the experiment).
+
+- [x] Measured by build and by stage (`review/atlas/card-list-gpu-2026-12-25`): 16.6 ms a frame in September, 25.6 now; half of it is shader
+      branches a card never takes.
+- [ ] A smaller program for resting glass (constants for unused uniforms, or a split shader): owned by the shader split. Measure the second
+      program's compile time and the 1-level step when a press swaps programs.
 
 ## #249 release builds crash with a tab bar (24 December)
 
@@ -373,7 +435,7 @@ description fix alone.
 ### Help wanted (needs hardware this machine does not have; keep the issues current)
 
 - [ ] #62 LiquidGlass.Maui on Windows · #63 desktop and Avalonia on macOS · #64 the web component
-  in Safari · #65 more Android devices · #66 Flutter and React Native frame timing on a phone (22 Dec: Flutter timed on a budget tablet, not a phone) ·
+  in Safari · #65 more Android devices · #66 Flutter with the current shader (React Native timed on a Pixel 7, 25 Dec) (25 Dec: the 22 Dec Flutter build keeps 90 Hz on a Pixel 7) ·
   #67 Linux desktop on real GPUs · #74 the Unity package in Unity · #75 the Qt port on a GPU.
   When a contributor reports, add their evidence under review/, update docs/compatibility.md
   (Qt/Unity leave "preview" only after #74/#75) and close the issue.

@@ -111,6 +111,43 @@ class GlassPhoneMaterialReferenceTest {
         assertEquals(false, GlassTabBarStyle.CalmRecordedSpace(dark = false).touchLift)
     }
 
+    /**
+     * The light bar's outline lies outside its glass (#239, #104, 25 December). IMG_7049, the bar's outermost point at row 546: over
+     * white iOS reads 178-180 and 215-219 in the first and second pixel outside the edge and the bar's own 255 inside; over a page
+     * of 165 it reads 83 and 125, so it removes 82 and 40 levels whatever is behind it. Along the straight runs 242-246 and 247-250.
+     */
+    @Test fun lightCalmBarOutlineLiesOutsideTheGlass() {
+        val bar = GlassTabBarStyle.Calm(dark = false).bar
+        assertEquals(-0.3f, bar.outerContour)
+        assertEquals(0.13f, bar.outerContourFloor)
+        assertEquals(0f, bar.edgeShadow, "no second line inside the edge")
+        assertEquals(bar, GlassTabBarStyle.CalmClear(dark = false).bar)
+        // The light join to the search button (glassTabBarAccessoryFuse) is keyed on a bar without a highlight: of the
+        // library's presets only these two have one, and both draw this outline.
+        val others = listOf(GlassTabBarStyle.Dark, GlassTabBarStyle.Ios27, GlassTabBarStyle.Measured(dark = true),
+            GlassTabBarStyle.Measured(dark = false), GlassTabBarStyle.V3(dark = true), GlassTabBarStyle.V3(dark = false),
+            GlassTabBarStyle.CalmRecordedSpace(dark = true), GlassTabBarStyle.CalmRecordedSpace(dark = false),
+            GlassTabBarStyle.Calm(dark = true), GlassTabBarStyle.CalmClear(dark = true))
+        assertTrue(others.all { it.bar.specular > 0f })
+        assertEquals(0f, bar.specular)
+        val pad = 24
+        for ((page, ios) in listOf(255 to (179.0 to 217.0), 165 to (83.0 to 125.0))) {
+            val grey = (0xFF shl 24) or (page shl 16) or (page shl 8) or page
+            val pixels = GlassRender.render(
+                width = 834, height = 186, pad = pad, profile = 2f, tintAlpha = bar.tint.alpha, lift = bar.tintLift,
+                edgeShadow = bar.edgeShadow, outerContour = bar.outerContour, outerContourFloor = bar.outerContourFloor,
+                backdrop = { _, _ -> grey },
+            )
+            fun at(x: Int, y: Int) = (pixels[(y + pad) * (834 + 2 * pad) + x + pad] and 0xFF).toDouble()
+            for ((first, second) in listOf(-1 to -2, 834 to 835)) {
+                assertEquals(ios.first, at(first, 93), 8.0, "first pixel outside the end over $page")
+                assertEquals(ios.second, at(second, 93), 8.0, "second pixel outside the end over $page")
+            }
+            assertEquals(at(6, 93), at(1, 93), 2.0, "no line inside the end over $page")
+            if (page == 255) for (row in listOf(-1, 186)) assertEquals(244.0, at(417, row), 3.0, "the straight run's line")
+        }
+    }
+
     private fun restingBar(style: GlassTabBarStyle, page: Int): Double =
         restingBarRgb(style, Triple(page, page, page)).let { .299 * it.first + .587 * it.second + .114 * it.third }
 

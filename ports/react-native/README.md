@@ -86,6 +86,8 @@ by `npm test`.
   demo app ran on a Pixel 7 and the Android 17 emulator, inspected by eye.
 - **The backdrop is a snapshot.** Glass refracts the image you give it. A page that scrolls under the
   glass needs a new snapshot, or a backdrop drawn in the same Skia canvas.
+- **Speed.** On a 90 Hz Pixel 7 a native list with glass over one snapshot keeps the full rate. Glass that moves over one page image
+  blurs that image once; a new image is blurred again, so keep it no larger than what the glass can reach.
 - **No touch response yet.** The press and pull motion of the Compose library is in the painter's
   controllers (`createCalmInteraction` in `ports/skia`). It is not wired into these components.
 

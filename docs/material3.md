@@ -77,7 +77,7 @@ The glass `Scaffold` is the root: it records the screen once and every glass com
 | `FloatingActionButton`, `SmallFloatingActionButton`, `LargeFloatingActionButton`, `ExtendedFloatingActionButton` | prominent glass tinted with `containerColor` |
 | `Card` (both), `ElevatedCard`, `OutlinedCard` | frosted glass panels; a clickable card is interactive glass |
 | `AssistChip`, `FilterChip`, `InputChip`, `SuggestionChip` | glass capsules; a selected chip is prominent glass |
-| `Switch` | an iOS switch: a 63 x 28 dp track (iOS's on green and off grey: measured on the native switch in a dark scheme, on Safari's in a light one) and a 37 x 24 dp knob (measured) that turns into a clear glass lens 1.56 x 1.6 times larger while pressed |
+| `Switch` | an iOS switch: a 63 x 28 dp track (iOS's on green and off grey: measured on the native switch in a dark scheme, on Safari's in a light one) and a 37 x 24 dp knob (measured) that turns into a clear glass lens 1.56 x 1.6 times larger while pressed; on a glass card, dialog, sheet or menu the lens shows the track and the panel's glass |
 | `Slider` | iOS's continuous 6 dp track, filled in the primary colour, running under the thumb's whole travel, and a 37 x 24 dp opaque white thumb (both measured on iOS 27's native slider at rest) that does not change while dragged (Safari's slider; the native one was not recorded held) |
 | `SingleChoiceSegmentedButtonRow`, `SegmentedButton` | iOS's segmented control: a glass capsule with a lens selection |
 | `MultiChoiceSegmentedButtonRow`, `SegmentedButton(checked)` | a glass capsule; checked segments are prominent glass |
@@ -113,7 +113,7 @@ alerts, so text behind a panel does not smear along its edge. All of it carries 
 rim (`GlassMaterialDefaults.control`): a bright chamfered edge whose highlight wraps round the
 shape from straight above and below, a dark contour outside the outline at the unlit sides, and no
 colour fringes. Controls default to unblurred glass;
-on a panel they take the panel's frost, because glass on glass samples the page under the panel. The bars and the navigation bar take
+on a panel they take the panel's frost, because glass on glass samples the page under the panel (a `Glass.Lens`, as in a held `Switch`, looks through the panel instead). The bars and the navigation bar take
 `layout = GlassLayout.Material` to keep Material's own full-width layout, made of glass.
 
 ## Behaviour and limits

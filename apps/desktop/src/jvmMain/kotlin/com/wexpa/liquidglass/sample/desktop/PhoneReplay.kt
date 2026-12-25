@@ -180,6 +180,13 @@ private fun replay(args: Array<String>) {
         val ce = variant.substringAfter("+capedge=", "").substringBefore('+').toFloatOrNull()
         if (ce == null) base else base.copy(bar = base.bar.copy(capEdgeShadow = ce))
     }.let { base ->
+        // "+contour=<outerContour>,<floor>,<edgeShadow>,<capEdgeShadow>": the bar's outline (#239, #104); "+lcontour=" the held lens's.
+        fun knob(name: String) = variant.substringAfter("+$name=", "").substringBefore('+').split(',').mapNotNull { it.toFloatOrNull() }.takeIf { it.size >= 4 }
+        val bc = knob("contour"); val lc = knob("lcontour")
+        base.copy(
+            bar = if (bc == null) base.bar else base.bar.copy(outerContour = bc[0], outerContourFloor = bc[1], edgeShadow = bc[2], capEdgeShadow = bc[3]),
+            lens = if (lc == null) base.lens else base.lens.copy(outerContour = lc[0], outerContourFloor = lc[1], edgeShadow = lc[2], capEdgeShadow = lc[3]))
+    }.let { base ->
         // "+barrest": the bar on the measured resting-corner map (GlassRestMap.Measured).
         if ("+barrest" !in variant) base else base.copy(bar = base.bar.copy(restMap = com.wexpa.liquidglass.GlassRestMap.Measured))
     }.let { base ->

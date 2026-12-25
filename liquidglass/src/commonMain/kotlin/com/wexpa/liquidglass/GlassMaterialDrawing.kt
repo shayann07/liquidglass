@@ -93,6 +93,18 @@ class GlassAccessoryLink internal constructor() {
     internal var capture: androidx.compose.ui.graphics.layer.GraphicsLayer? by mutableStateOf(null)
     internal var captureOrigin: Offset by mutableStateOf(Offset.Zero)
     internal var captured: Boolean by mutableStateOf(false)
+
+    /**
+     * The bar that published [bar] has left, or let go of this link: takes back all it said, or the accessory would go
+     * on drawing itself against a bar that is not there. A bar that has taken the link over since keeps its own.
+     */
+    internal fun release(bar: LiquidGlassState) {
+        if (barState !== bar) return
+        barState = null
+        neck = null
+        neckBar = null
+        captured = false
+    }
 }
 
 /** A [GlassAccessoryLink] that survives recomposition. */

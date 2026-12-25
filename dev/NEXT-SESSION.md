@@ -1,13 +1,8 @@
-## RESUME HERE (22 December): #192, `p3/lens192` off `p3/night`, committed locally, not pushed
+## RESUME HERE (25 December): the last batch before v2, PR #253
 
-- `GlassBroadLiftLightTypeFilter` is `186 + 0.33 x source` (was `114 + 0.65`): black type under the dark held lens on a light
-  page reads 189-190 against iOS's 185-190 (desktop replica of `T192-dark`; scripts in `.local/temp/q192`).
-- Not done: device capture; the slope is only bounded; the white text page is not a committed replay option.
-
-## RESUME HERE (22 December): #112 search mode second pass, branch `p3/search112` (local, not pushed)
-
-- Done: library fixes, docked layout, 60 Hz measured sizes and spring, sample wiring, evidence `review/atlas/search-mode-2026-12-22/`.
-  Next: device check of the sample (`PhoneActivity --ez search true`); leftovers are listed in TODO under #112.
+- In it, and looked at on a Pixel 7: the tab bar crash (#249), adaptive resolution (#250), the resting program (#100), the first tap (#71),
+  search mode (#112), Calm taps and light Calm (#247), glass that is not placed, a held switch in glass, a hidden `LiquidGlassView` child.
+- Next: the Android 14 tablet for #249 and #250; the open rows in TODO.md. Do not tag without the owner's yes on the exact version.
 
 ## #78 cold first visit (22 December, branch `p3/web78`, committed locally)
 
@@ -16,12 +11,6 @@
 - Next: the same interleaved run on an idle machine (`tools/measure_web_demo.mjs`, `MEASURE_HEADED=1`); then decide
   whether to shorten the programs or fold the three material variants before 1.1.0. CDN/brotli stays the owner's call.
   Numbers: `review/atlas/web-cold-load-2026-12-22/README.md`.
-
-## RESUME HERE (24 December): #250 adaptive resolution on by default, `p3/adapt250`
-
-- Owner's decision: on by default. Rule and ladder: KDoc of `LocalGlassAdaptiveQuality`; tests: `GlassQualityGovernorTest`. Local commits only.
-- Pixel 7 measured on 25 December (`review/atlas/adaptive-default-2026-12-25`): no guard needed. Next: the weak-GPU tablet run in TODO.md.
-- Its Pixel run used a release build with the #249 split, which is merged here: without it any tab bar crashes.
 
 ## RESUME HERE (24 December): #249, `p3/pixel100`
 

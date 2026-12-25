@@ -93,10 +93,13 @@ class GlassPhoneTapTimingTest {
         // 305 / 432 / 540 / 661 / 686 / 715 px at 33 / 67 / 100 / 133 / 167 / 200 ms after the bar first reacts, on
         // a trip from 217 to 742 px, so 0.168 / 0.410 / 0.615 / 0.846 / 0.893 / 0.949 of the way. The bar reacts
         // one frame after the touch. Read by eye from frames at 0.6 scale, good to about 15 px (0.03); the
-        // tolerance adds the model's own largest miss (0.06 at 100 ms). The slot-rate law is 0.25 ahead at 33 ms.
+        // tolerance adds the model's own largest miss (0.06 at 100 ms). The 133 ms share was 0.846 by eye; both ends
+        // tracked edge by edge on two other recordings give 0.788 (50 ms press) and 0.734 (17 ms press) there; the
+        // first agrees with the eye within 0.05 at 67, 100, 167 and 200 ms (its trailing end could not be read at 33),
+        // so its 0.788 replaces 0.846 (#247, 24 December 2026). The slot-rate law is 0.25 ahead at 33 ms.
         val calm=trace(GlassPoseSpec.Calm,0,2)
         val from=calm.first()[1]; val to=calm.last()[1]
-        val recorded=listOf(.050f to .168f, .083f to .410f, .117f to .615f, .150f to .846f, .183f to .893f, .217f to .949f)
+        val recorded=listOf(.050f to .168f, .083f to .410f, .117f to .615f, .150f to .788f, .183f to .893f, .217f to .949f)
         for ((t,share) in recorded) {
             val got=(calm[(t*960f+.5f).toInt()][1]-from)/(to-from)
             assertEquals(share,got,.07f,"two-slot trip ${(t*1000).toInt()} ms after the touch")
@@ -182,7 +185,7 @@ class GlassPhoneTapTimingTest {
         // law, where the wall is still scored.
         assertTrue(off.maxOf { it[2] } <= on.maxOf { it[2] }+3f,"Calm's own trip barely meets the wall: ${off.maxOf { it[2] }}")
         assertTrue(offBack.minOf { it[1] } >= onBack.minOf { it[1] }-3f)
-        val slot=calm.copy(tapDistanceLaw=false); val slotFree=slot.copy(tapEndWallReach=-1f)
+        val slot=calm.copy(tapDistanceLaw=false,tapSpineFallOmega=12f) /* the slot law's own fall rate */; val slotFree=slot.copy(tapEndWallReach=-1f)
         val slotOn=edges(slot,0,2); val slotOff=edges(slotFree,0,2)
         assertTrue(slotOn.maxOf { it[2] } <= slotOn.last()[2]+allowed)
         assertTrue(slotOff.maxOf { it[2] } > slotOn.maxOf { it[2] }+2f,"without the wall the end overshoots further: ${slotOff.maxOf { it[2] }}")

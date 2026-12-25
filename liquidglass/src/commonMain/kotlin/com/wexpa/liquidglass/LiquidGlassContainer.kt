@@ -32,7 +32,8 @@ import androidx.compose.ui.unit.isSpecified
 
 /** One panel taking part in a container's merged field. */
 @Stable
-internal class GlassMember internal constructor() {
+internal class GlassMember internal constructor() : GlassPlaced {
+    override var placed: Boolean by mutableStateOf(false)
     internal var bounds: Rect by mutableStateOf(Rect.Zero)
     internal var radius: Float by mutableStateOf(0f)
     /** Set by [glassEffectID]: while it runs, the member is drawn at the morph's bounds. */
@@ -86,7 +87,7 @@ internal fun LiquidGlassContainer(
                 // Captured in composition: onGloballyPositioned runs outside any of them.
                 val density = LocalDensity.current
                 val direction = LocalLayoutDirection.current
-                onGloballyPositioned { coords ->
+                tracksPlacement(member).onGloballyPositioned { coords ->
                     val container = coordinates
                     val topLeft = if (container != null && container.isAttached && coords.isAttached) {
                         container.localPositionOf(coords, Offset.Zero)
@@ -108,7 +109,7 @@ internal fun LiquidGlassContainer(
             .drawWithContent {
                 val source = state.layer
                 val origin = coordinates?.takeIf { it.isAttached }?.positionInRoot() ?: Offset.Zero
-                val active = members.filter { !it.bounds.isEmpty }.map { m -> m.drawn(origin) to m.radius }
+                val active = members.filter { it.placed && !it.bounds.isEmpty }.map { m -> m.drawn(origin) to m.radius }
 
                 val delta = panelOffsetInSource(state.sourceCoordinates, coordinates)
 
@@ -218,7 +219,7 @@ internal fun LiquidGlassContainer(
                             wideLayer.renderEffect = createWideKernelEffect(wideKernelPx * wideScale)
                         }
                         glassLayer.record(
-                            size = IntSize(paddedSize.width, paddedSize.height + stripSize.height),
+                            size = IntSize(paddedSize.width, paddedSize.height + stripSize.height).offGrid(),
                         ) {
                             // See the note in Modifier.liquidGlass: the blur needs an
                             // opaque image or the fused body grows a halo.

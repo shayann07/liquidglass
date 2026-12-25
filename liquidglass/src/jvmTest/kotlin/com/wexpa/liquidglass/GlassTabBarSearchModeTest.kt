@@ -358,6 +358,91 @@ class GlassTabBarSearchModeTest {
         assertEquals(1f, glassSearchDocked(hasSoftKeyboard = false, imeHeight = 0, fullHeight = 0), "desktop")
     }
 
+    /**
+     * Opened by a tap, the field is one unbroken piece of glass, and nothing is drawn between it and the bar on the way.
+     * The ground is pure green, so ground seen inside the field is a hole in the glass.
+     */
+    @Test fun theFieldOpenedByATapHasNoHoleAndLeavesNoGhost() = runComposeUiTest(testTimeout = 8.minutes) {
+        val state = GlassSearchState()
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassSearchKeyboard provides 1f) {
+                LiquidGlassTheme(dark = true, background = Color(0xFF00FF00), renderScale = .25f) {
+                    Box(Modifier.size(400.dp, 160.dp).background(Color(0xFF00FF00)).testTag("scene")) {
+                        GlassTabBar(3, 1, {}, state, {}, Modifier.offset(14.dp, 49.dp).width(372.dp),
+                            style = GlassTabBarStyle.Calm().copy(height = 62.dp), motionEnabled = true) { _, _ -> }
+                    }
+                }
+            }
+        }
+        mainClock.autoAdvance = false
+        step(64)
+        /** Columns from [from] to [to] (in the row) whose middle shows glass, and how many there are. */
+        fun covered(from: Float, to: Float): Pair<Int, Int> {
+            val map = onNodeWithTag("scene").captureToImage().toPixelMap()
+            val columns = (14f + from).toInt()..(14f + to).toInt()
+            return columns.count { x -> val c = map[x, 80]; c.red + (1f - c.green) + c.blue > .12f } to columns.count()
+        }
+        onNodeWithContentDescription("Search").performTouchInput { down(center) }
+        repeat(6) { mainClock.advanceTimeBy(16, ignoreFrameDuration = true) }
+        onNodeWithContentDescription("Search").performTouchInput { up() }
+        var between = 0
+        var last = glassSearchRects(372f, 62f, 8f, 0f)
+        repeat(30) {
+            mainClock.advanceTimeBy(16, ignoreFrameDuration = true)
+            val r = glassSearchRects(372f, 62f, 8f, state.fraction)
+            // Either piece may be drawn where it was a frame ago.
+            val from = maxOf(r.barWidth, last.barWidth) + 6f
+            val to = minOf(r.fieldLeft, last.fieldLeft) - 6f
+            last = r
+            if (to - from > 8f) {
+                between++
+                assertEquals(0, covered(from, to).first, "glass between the bar and the field at ${state.fraction}")
+            }
+        }
+        assertTrue(between > 0, "no frame had the bar and the field apart")
+        step(300)
+        assertEquals(1f, state.fraction, 1e-3f)
+        val r = glassSearchRects(372f, 62f, 8f, 1f)
+        val (glass, all) = covered(r.fieldLeft + 6f, r.fieldRight - 6f)
+        assertEquals(all, glass, "columns of the open field that show glass")
+    }
+
+    /** Closed again, the row is drawn as it was before search opened: with the keyboard up, then with it away. */
+    @Test fun closingGivesTheRowBackAsItWas() = runComposeUiTest(testTimeout = 8.minutes) {
+        val state = GlassSearchState()
+        var keyboard by mutableStateOf(1f)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassSearchKeyboard provides keyboard) {
+                LiquidGlassTheme(dark = true, background = Color(0xFF202020), renderScale = .25f) {
+                    Box(Modifier.size(400.dp, 160.dp).background(Color(0xFF405060)).testTag("scene")) {
+                        GlassTabBar(3, 0, {}, state, {}, Modifier.offset(14.dp, 49.dp).width(372.dp),
+                            style = GlassTabBarStyle.Calm().copy(height = 62.dp), motionEnabled = true) { _, on ->
+                            Box(Modifier.size(18.dp).background(if (on) Color.Blue else Color.White))
+                        }
+                    }
+                }
+            }
+        }
+        mainClock.autoAdvance = false
+        step(600)
+        val before = onNodeWithTag("scene").captureToImage().toPixelMap()
+        for (up in listOf(1f, 0f)) {
+            keyboard = 1f
+            state.expand(); step(800)
+            keyboard = up; step(200)
+            state.collapse(); step(1200)
+            assertEquals(0f, state.fraction)
+            val after = onNodeWithTag("scene").captureToImage().toPixelMap()
+            var off = 0
+            for (y in 0 until before.height) for (x in 0 until before.width) {
+                val a = before[x, y]; val b = after[x, y]
+                if (abs(a.red - b.red) + abs(a.green - b.green) + abs(a.blue - b.blue) > .03f) off++
+            }
+            println("SEARCH_CLOSED keyboard $up differs in $off px")
+            assertEquals(0, off, "pixels that did not come back (keyboard $up)")
+        }
+    }
+
     @Test fun droppingTheKeyboardBringsTheCircleInAndItClosesSearch() = runComposeUiTest(testTimeout = 8.minutes) {
         val state = GlassSearchState()
         var keyboard by mutableStateOf(1f)

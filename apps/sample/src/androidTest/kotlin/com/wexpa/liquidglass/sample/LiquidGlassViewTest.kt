@@ -218,6 +218,23 @@ class LiquidGlassViewTest {
         assertTrue("the glass did not come back", meanDifference(with, capture(), area) < 3f)
     }
 
+    @Test fun aHiddenChildTakesItsGlassWithIt() {
+        val bar = view<View>(R.id.xml_bar)
+        val shown = capture()
+        onUi { bar.visibility = View.INVISIBLE }
+        settle()
+        val hidden = capture()
+        onUi { bar.glassBackground(null) }
+        settle()
+        val bare = capture()
+        val area = inside(bar)
+        assertTrue("the bar and the bare page look the same: ${meanDifference(shown, bare, area)}", meanDifference(shown, bare, area) > 4f)
+        assertTrue("a hidden child still shows its glass: ${meanDifference(hidden, bare, area)}", meanDifference(hidden, bare, area) < 1f)
+        onUi { bar.glassBackground(); bar.visibility = View.VISIBLE }
+        settle()
+        assertTrue("the glass did not come back", meanDifference(shown, capture(), area) < 3f)
+    }
+
     @Test fun glassBlursTheRowsBelowIt() {
         assumeTrue("needs the shader (Android 13)", Build.VERSION.SDK_INT >= 33)
         val bar = view<View>(R.id.xml_bar)

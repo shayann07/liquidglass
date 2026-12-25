@@ -355,11 +355,11 @@ internal data class GlassPoseSpec(
     /** Opt-in coupled-tap clock ratio for trips of two slots or more, blending from [tapShortTripRate]'s
      * rate at one slot and back to the historical clock by three (#70). One keeps the historical clock. Calm: 1.2,
      * authored, chosen against the two-tab taps' arrival in docs/1 and JGEY2190 (scores in
-     * review/atlas/two-tab-tap-2026-11-02). */
+     * review/atlas/two-tab-tap-2026-11-02). Not read under [tapDistanceLaw]. */
     val tapLongTripRate: Float = 1f,
-    /** Opt-in, with [tapLongTripRate]: the clock ratio three slots and more settle to (#70). One is the historical clock. */
+    /** Opt-in, with [tapLongTripRate]: the clock ratio three slots and more settle to (#70). One is the historical clock. Not read under [tapDistanceLaw]. */
     val tapFarTripRate: Float = 1f,
-    /** Opt-in: the tap clock's trip length is measured in slots of this many dp (the recorded phone bar's), not in the bar's own slots (#70). Zero uses the bar's slots. */
+    /** Opt-in: the tap clock's trip length is measured in slots of this many dp (the recorded phone bar's), not in the bar's own slots (#70). Zero uses the bar's slots. Not read under [tapDistanceLaw]. */
     val tapClockSlotDp: Float = 0f,
     /** End wall for a tap landing on the first or last tab (#70): the body's leading end is pushed back once it passes
      * this many bar heights past its resting end. At rest the leading end is the resting end, so the wall
@@ -379,6 +379,21 @@ internal data class GlassPoseSpec(
      * .20 (authored): .65 kept the lens top rim up but, with the #94 tap area (gain .60), collapsed the destination icon's
      * stretched ink at 167-183 ms (docs/1 top row +10/+11 px vs iOS); .20 keeps it (+3/0/-1/0) and the tap profile rms 2.7. */
     val tapEndWallBulge: Float = 0f,
+    /**
+     * The trailing end's landing recoil on a coupled tap (#247): as the trip closes, the trailing end runs on past its
+     * rest and comes back while the leading end stays at its own, so the pill lands narrow and widens from behind. The
+     * take is a spring ([tapRecoilOmega], [tapRecoilZeta]) driven by the centre's speed over the trip's last part
+     * ([tapRecoilFrom] onward), and adds no height. Observed on iOS: about 32 px past rest on a two-tab trip of the
+     * recorded three-tab bar and 16 px on a one-tab trip (6 % of the trip), deepest about 0.47 s after the touch and
+     * back by 0.8 s, the same to 1-2 px over ten docs/1 taps and twelve of a second recording. A four-slot trip of a five-tab
+     * bar goes 27 px past, no more than a two-slot one, so the drive stops growing at 1.9 pill widths of travel. The gain, the onset and
+     * the spring are authored: a fit to those curves, not an Apple law. Zero (the default) is off;
+     * [tapDistanceLaw] only.
+     */
+    val tapRecoilGain: Float = 0f,
+    val tapRecoilFrom: Float = .81f,
+    val tapRecoilOmega: Float = 7.4f,
+    val tapRecoilZeta: Float = .9f,
     /** End wall for a held lens: how far past the bar's resting end the lens's own end may stand, in bar heights.
      * Past that the excess comes out of the lens's width through a soft knee ([heldEndWallKnee]) and its capsule
      * area is kept, so a lens dragged past an end tab narrows and rises against the bar's end; the end facing the
@@ -393,8 +408,8 @@ internal data class GlassPoseSpec(
      * The fold's own strength still follows the transit appearance. Off in the default spec; on in Calm (evidence:
      * review/atlas/tap-plateau-2026-11-17). */
     val tapKeepsFormedLens: Boolean = false,
-    /** Opt-in distance-invariant tap physics (Phase 3): replaces the 3-tab piecewise tap clock with one continuous
-     * dimensionless distance law (`tripProgress` / `tripBodies`), surface-tension peel-off S-curve, spatial-progress
+    /** Opt-in distance-invariant tap physics (Phase 3): replaces the 3-tab piecewise tap clock with one clock for every
+     * trip length (iOS's one-, two- and four-slot taps follow one curve, #247), spatial-progress
      * clearing with monotonic mid-flight retarget, proud flying-bubble meniscus, and zero-yank hold takeover. Off on
      * historical comparison presets; on in [Calm]. */
     val tapDistanceLaw: Boolean = false,
@@ -605,7 +620,7 @@ internal data class GlassPoseSpec(
             endTravelCapRatio = .40f, heldEndWallReach = .20f, formFromMovement = 1f, formRiseOmega = 75f,
             pressFormation = 0f, holdThresholdSeconds = .110f, heldFormRiseOmega = 40f, heldGrowthOmega = 120f,
             tapAreaGain = .60f, tapAppearanceArea = .53f, tapAppearanceFallOmega = 33f, tapDistanceLaw = true,
-            releaseStillHoldSeconds = 0f, releaseStillFadeOmega = 36f, releaseMovingFadeOmega = 12f, tapLongTripRate = 1.2f, tapFarTripRate = 1.1f, tapClockSlotDp = 262f / 3f, tapEndWallReach = .068f, tapEndWallKnee = .015f, tapEndWallBulge = .20f, tapKeepsFormedLens = true, barPressDelaySeconds = .075f, barPressStiffness = 1700f, heldInkLift = 22f / 255f, selectionHaptics = true, hoverScale = 1.06f)
+            releaseStillHoldSeconds = 0f, releaseStillFadeOmega = 36f, releaseMovingFadeOmega = 12f, tapLongTripRate = 1.2f, tapFarTripRate = 1.1f, tapClockSlotDp = 262f / 3f, tapEndWallReach = .068f, tapEndWallKnee = .015f, tapEndWallBulge = .20f, tapSpineFallOmega = 15f, tapRecoilGain = 1.9f, tapKeepsFormedLens = true, barPressDelaySeconds = .075f, barPressStiffness = 1700f, heldInkLift = 22f / 255f, selectionHaptics = true, hoverScale = 1.06f)
     }
 }
 
@@ -737,6 +752,15 @@ internal class GlassPoseController(
     private var heldWallCx = 0f
     private var heldWallDx = 0f
     private var heldWallP = 0f
+    /** [GlassPoseSpec.tapRecoilGain]'s spring, in px; what of it the last step applied to the pose, given back before the
+     * next one so the tap's springs only see the free pose; and the direction of the trip it belongs to. */
+    private val tapRecoil = GlassSpring()
+    private var tapRecoilTake = 0f
+    private var tapRecoilSide = 1f
+    /** The running trip was started by a press, and how long that press lasted once it lifted: a quick tap's lens keeps
+     * its pill's height ([GlassPoseSpec.tapDistanceLaw]). */
+    private var tapPressed = false
+    private var tapPressSeconds = 0f
     /** Wall-compression cushion (0 away from the end walls, rising toward 1 when compressed against one), driving a
      * non-oval superellipse crown on wall-compressed holds while keeping free drags/holds as a pure capsule. */
     private val wallCushion = GlassSpring()
@@ -955,6 +979,9 @@ internal class GlassPoseController(
         heldWallCx = 0f
         heldWallDx = 0f
         heldWallP = 0f
+        tapRecoil.snapTo(0f)
+        tapRecoilTake = 0f
+        tapPressed = false
         wallCushion.snapTo(0f)
         wallCushionLast = 0f
         wallRebound = 0f
@@ -997,6 +1024,8 @@ internal class GlassPoseController(
     fun retarget(index: Int) {
         if (index != requestedIndex && mode != GlassPoseMode.Held && mode != GlassPoseMode.Released) {
             val targetIdx = index.coerceIn(0, max(bar.count - 1, 0))
+            absorbTapRecoil()
+            tapPressed = pointerDownActive
             tapStartX = pose.cx
             tapDistance = abs(bar.centreOf(targetIdx) - tapStartX)
             tapClearFloor = if (spec.tapDistanceLaw) transit.value.coerceIn(0f, 0.95f) else 0f
@@ -1132,6 +1161,7 @@ internal class GlassPoseController(
      * body recovers translation and shape together from wherever it actually is.
      */
     fun pointerUp(restIndex: Int) {
+        if (pointerDownActive) tapPressSeconds = now - pressStart
         quietSteps = 0
         interactionId++
         requestedIndex = restIndex
@@ -1167,6 +1197,7 @@ internal class GlassPoseController(
      */
     private fun acquireGrasp(x: Float, y: Float, onBody: Boolean) {
         accommodationValid = false
+        absorbTapRecoil()
         frame.update(reference, pose)
         frame.renderedToZ(x, y, scratchZ)
         frame.zToMaterial(scratchZ[0], scratchZ[1], scratch)
@@ -1303,6 +1334,9 @@ internal class GlassPoseController(
             }
             heldWallCx = 0f; heldWallDx = 0f; heldWallP = 0f
         }
+        if (tapRecoilTake > 0f && (mode == GlassPoseMode.TapTransit || mode == GlassPoseMode.PressPending)) {
+            pose.cx -= tapRecoilSide * .5f * tapRecoilTake; pose.dx += .5f * tapRecoilTake; tapRecoilTake = 0f
+        } else if (tapRecoilTake > 0f) absorbTapRecoil()
 
         // ---- formation
         val heldNow = motionEnabled && (
@@ -1349,27 +1383,16 @@ internal class GlassPoseController(
             (1f - abs(bar.centreOf(restIndex) - pose.cx) / tapDistance).coerceIn(0f, 1f)
         } else 1f
         val tripBodies = tapDistance / max(reference.width, 1f)
-        // Unified distance-invariant tap clock + surface-tension peel-off on Calm coupled trips;
-        // historical presets retain their piecewise slot clock.
-        val tapPeel: Float
+        // One tap clock on Calm's coupled trips, whatever their length and whether the finger is still down: iOS's
+        // one-, two- and four-slot taps and its remote holds follow one near-critical curve (fitted rate 16.9 rad/s,
+        // damping .96, rms .8 % of the trip; ours is 24 x .75 x 1.03 = 18.5, critical, #247). Historical presets keep
+        // their piecewise slot clock.
         val tapClock = if (coupleTapArea || maturingHold) {
             if (spec.tapDistanceLaw) {
                 @OptIn(LiquidGlassDiagnosticApi::class)
                 val diagLong = LiquidGlassDiagnostics.tapLongTripRate
-                val overOne = (tripBodies - 1.0f).coerceAtLeast(0f)
-                val dispBodies = abs(pose.cx - tapStartX) / max(reference.width, 1f)
-                val holdingDown = pointerDownActive && mode == GlassPoseMode.PressPending
-                val twoSlotBoost = (if (holdingDown) 0.21f else 0.29f) * smoothstep(0.0f, 0.85f, overOne)
-                val farEase = 1f / (1f + 0.15f * (tripBodies - 1.9f).coerceAtLeast(0f))
-                val holdOneBoost = if (maturingHold) 0.82f * (1f - smoothstep(0.0f, 0.55f, overOne)) else 0f
-                val baseRate = diagLong ?: ((spec.tapShortTripRate * 1.03f + twoSlotBoost + holdOneBoost) * farEase)
-                val peelK = if (holdingDown) 2.15f else 0.55f
-                val peelFloor = 1f / sqrt(1f + peelK * overOne)
-                val peelSpan = if (holdingDown) 1.15f else 0.32f
-                tapPeel = peelFloor + (1f - peelFloor) * smoothstep(0f, peelSpan, dispBodies)
-                baseRate.coerceIn(0.5f, 2f)
+                (diagLong ?: (spec.tapShortTripRate * 1.03f)).coerceIn(0.5f, 2f)
             } else {
-                tapPeel = 1f
                 val clockSlot = if (spec.tapClockSlotDp > 0f) spec.tapClockSlotDp * max(bar.density, 1e-3f) else slot
                 val phase = (tapDistance / clockSlot - 1f).coerceIn(0f, 1f)
                 val blend = phase * phase * (3f - 2f * phase)
@@ -1384,10 +1407,12 @@ internal class GlassPoseController(
                 shortRate + (longRate + (farRate - longRate) * back - shortRate) * blend
             }
         } else {
-            tapPeel = 1f
             1f
         }
         val tapShapeVx = vx / tapClock
+        // The radius a coupled tap's bubble gains at this point of its trip, and the share of it this press gets.
+        var tapRise = 0f
+        var pressRise = 1f
         val coupleReleaseArea = motionEnabled && releaseImpactActive && mode == GlassPoseMode.Released
         // This coordinate is exact for the horizontal, unstrained Calm capsule. Historical
         // rotated/tapered/strain models keep their existing centre/contact law.
@@ -1465,7 +1490,7 @@ internal class GlassPoseController(
             smoothstep(0.06f, 0.28f, tripProgress)
         } else 1f
         val svForm = if (spec.tapDistanceLaw && coupleTapArea && !heldNow) {
-            val fnvx = nvx * 1.22f
+            val fnvx = nvx * 1.32f
             val fspeed2 = fnvx * fnvx + nvy * nvy
             fspeed2 / (vRef * vRef + fspeed2)
         } else sv
@@ -1495,7 +1520,7 @@ internal class GlassPoseController(
         @OptIn(LiquidGlassDiagnosticApi::class)
         val keepFormed = LiquidGlassDiagnostics.tapKeepsFormedLens ?: spec.tapKeepsFormedLens
         if (!keepFormed || !motionEnabled || mode == GlassPoseMode.Held || mode == GlassPoseMode.Released ||
-            (transit.value <= 1e-4f && form.value <= 1e-3f)) {
+            (transit.value <= .04f && form.value <= .02f)) { // the fold it shapes has gone; only the pill still settles
             tapFormedLatch = false
         } else if (coupleTapArea && tapFormedArmed && formation >= .5f) {
             tapFormedLatch = true
@@ -1693,9 +1718,48 @@ internal class GlassPoseController(
             val still=eighth(1f-speedFraction)
             val oneSlot = 1f - smoothstep(0.95f, 1.50f, tripBodies)
             val shortCompact = (0.33f + 0.14f * oneSlot) + 0.20f * (1f - oneSlot) * smoothstep(0.64f, 0.86f, tripProgress)
-            val bodyGain = if (spec.tapDistanceLaw) shortCompact + (1f - shortCompact) * smoothstep(2.05f, 3.0f, tripBodies) else 1f
+            if (spec.tapDistanceLaw) {
+                // When the bubble stands up, as a share of its trip. Measured on IMG_7321 (22 December): a two-tab
+                // tap's is 175.5 px tall 62 % along and 190.5 px by 85 %, still 188.5 px at 96 %; a one-tab tap's is
+                // still its pill (169 px) 81 % along and 192 px at 95 %. So the rise is late, later on a short trip,
+                // and the bubble lands tall. A four-slot trip is already 172 px tall at its midpoint (IMG_6698, the
+                // reading GlassTapPhaseReferenceTest holds), so a long trip stands up earlier than those two alone
+                // suggest. Authored: the ramps through the three readings; ours reads 170 px there, 181 px against
+                // 175.5 at 62 % of the two-tab trip and 189 against 190.5 at 85 % (it stood up over the first
+                // 22-40 % of the trip, which put a band along its rims 100 ms before iOS shows one).
+                val longTrip = smoothstep(0.95f, 1.60f, tripBodies)
+                val riseStart = 0.72f - 0.50f * longTrip
+                val riseEnd = 0.84f - 0.36f * longTrip
+                val fallStart = 0.975f - 0.057f * longTrip
+                val fallEnd = 0.999f - 0.013f * longTrip
+                val riseEnv = smoothstep(0.20f, 0.60f, tripBodies) * smoothstep(riseStart, riseEnd, tripProgress) *
+                    smoothstep(fallEnd, fallStart, tripProgress)
+                // How tall a tap's bubble stands in flight, as a share of its bar's height. Measured on IMG_7321
+                // (22 December, the column through the bubble's centre): 190.5 and 191.5 px in a 189 px pressed bar
+                // 133 and 167 ms into a two-tab trip, 192 px in 188.5 px 200 ms into a one-tab trip, so 1.008-1.018.
+                // 1.074 stood the bubble 6-9 px proud at top and bottom, where iOS's is within 2.5 px of flush.
+                tapRise = max(0.5f * bar.height * GlassTapBubbleHeightShare - reference.r, 0f) * riseEnv
+                // How much of that rise a tap gets depends on how long the finger stayed (#247). On iOS a quick two-tab
+                // tap's lens keeps its pill's height: its top is at row 467-468 on docs/1's shortest taps (the page changes
+                // 17 ms after the bar brightens, the bar swells 7 px), 465 at 33 ms and 11 px, and 462-463 at 50 ms and
+                // 15 px; its ink then reaches the lens's rims and flares there. The lens is as long either way, so what the
+                // radius does not get goes to the spine. Authored ramp through those three (a lift is seen up to a frame
+                // early here, on the last frame's clock); a selection without a press was never recorded and rises in full.
+                if (tapPressed) {
+                    pressRise = smoothstep(0.010f, 0.045f, if (pointerDownActive) now - pressStart else tapPressSeconds)
+                }
+                ex += tapRise * (1f - pressRise)
+            }
+            // Four slots: iOS's lens is about 304 px wide at mid-trip on a 251 px pill (a 3.1-body trip) and widens no
+            // further, against 330 px on a 230 px pill 49 % into a 3.4-body one (IMG_6698). The gain ramps between those two
+            // lengths and lets go after the first part of the trip. Authored (#247).
+            val longGain = 0.9f - 0.8f * smoothstep(0.20f, 0.45f, tripProgress)
+            val bodyGain = if (spec.tapDistanceLaw) shortCompact + (longGain - shortCompact) * smoothstep(2.8f, 3.44f, tripBodies) else 1f
             val moveDrive = moving / (moving + still).coerceAtLeast(1e-8f)
-            val shortArc = if (spec.tapDistanceLaw) 0.62f * oneSlot * smoothstep(0.03f, 0.24f, tripProgress) * smoothstep(0.85f, 0.48f, tripProgress) else 0f
+            // A one-tab trip is too slow for the speed term, so this arc stretches it. A quick tap's bubble does not get the
+            // height (pressRise), and its trip is over before the spine gets the difference, so its arc is larger: on iOS it is
+            // 353-360 px wide 200 ms in, on a 285 px pill, and ours was 321 (#247). .62 is inherited, the .38 authored, fitted.
+            val shortArc = if (spec.tapDistanceLaw) (1f - 0.38f * pressRise) * oneSlot * smoothstep(0.03f, 0.24f, tripProgress) * smoothstep(0.85f, 0.48f, tripProgress) else 0f
             ex += spec.tapBodyElongation * effWidth * (1f + .3f * longTapDrive) * bodyGain * max(moveDrive, shortArc)
         } else if (!coupleReleaseArea && motionEnabled && speed2 > 1e-9f) {
             val horizontalSpeed2 = nvx * nvx
@@ -1744,14 +1808,13 @@ internal class GlassPoseController(
             stepState(dt, pose.p, velocity.p, equilibrium.p, pressureRate, pz).let { pose.p = it[0]; velocity.p = it[1] }
         }
         stepState(dt, pose.acc, velocity.acc, equilibrium.acc, spec.accommodationOmega, 1f).let { pose.acc = it[0]; velocity.acc = it[1] }
-        val shapePeel = 0.5f * (1f + tapPeel)
         val twoSlotFall = if (spec.tapDistanceLaw) {
             1f - 0.18f * smoothstep(0.95f, 1.50f, tripBodies) * (1f - smoothstep(2.05f, 2.75f, tripBodies))
         } else 1f
         val spo = when {
             coupleReleaseArea && spec.releaseRecoveryOmega > 0f -> spec.releaseRecoveryOmega
             coupleTapArea && equilibrium.dx < pose.dx -> spec.tapSpineFallOmega * tapClock * twoSlotFall
-            coupleTapArea -> spec.tapAreaSpineOmega * tapClock * shapePeel
+            coupleTapArea -> spec.tapAreaSpineOmega * tapClock
             mode == GlassPoseMode.Released -> spec.spineReleaseOmega
             tapMotion -> spec.tapSpineOmega
             heldDecel && equilibrium.dx < pose.dx -> max(spec.spineOmega, 48f)
@@ -1763,11 +1826,14 @@ internal class GlassPoseController(
             tapMotion -> spec.tapSpineZeta
             else -> spec.spineZeta
         }
-        stepState(dt, pose.dx, velocity.dx, equilibrium.dx, spo, spz).let { pose.dx = it[0]; velocity.dx = it[1] }
+        // The spring's last ring, under 2 % of the pill's width, is not worth a quarter second of frames.
+        val spineFinishing = coupleTapArea && spec.tapDistanceLaw && tripProgress > .98f &&
+            abs(pose.dx - equilibrium.dx) < .02f * reference.width
+        stepState(dt, pose.dx, velocity.dx, equilibrium.dx, if (spineFinishing) 3f * spo else spo, if (spineFinishing) 1f else spz).let { pose.dx = it[0]; velocity.dx = it[1] }
         stepState(dt, pose.dy, velocity.dy, equilibrium.dy, spo, spz).let { pose.dy = it[0]; velocity.dy = it[1] }
         if (tapWallEngaged) {
             // The shadow spine follows the same law as the real one, minus the wall's take.
-            val fo = if (equilibrium.dx < tapFreeDx) spec.tapSpineFallOmega * tapClock * twoSlotFall else spec.tapAreaSpineOmega * tapClock * shapePeel
+            val fo = if (equilibrium.dx < tapFreeDx) spec.tapSpineFallOmega * tapClock * twoSlotFall else spec.tapAreaSpineOmega * tapClock
             stepState(dt, tapFreeDx, tapFreeDxVelocity, equilibrium.dx, fo, spz).let { tapFreeDx = it[0]; tapFreeDxVelocity = it[1] }
         }
         clampShape()
@@ -1775,7 +1841,8 @@ internal class GlassPoseController(
             val maxSpine = reference.a + spec.spineLimitSlots * max(bar.slotWidth, 1f)
             if (tapFreeDx > maxSpine) { tapFreeDxVelocity *= maxSpine / tapFreeDx; tapFreeDx = maxSpine }
             if (spec.tapDistanceLaw && tapFreeDx < reference.a && tapFreeDx < pose.dx) {
-                pose.dx = tapFreeDx
+                // Eased, so a trip taken over in the middle of a recoil never steps.
+                pose.dx += (tapFreeDx - pose.dx) * (1f - exp(-60f * dt))
                 velocity.dx = min(velocity.dx, tapFreeDxVelocity)
             }
         } else {
@@ -1799,27 +1866,7 @@ internal class GlassPoseController(
             val excitation = q * q / (q * q + (1f - q) * (1f - q)).coerceAtLeast(1e-8f)
             val baseArea = restArea * (1f + spec.tapAreaGain * (1f + longTapDrive) * excitation)
             val areaTarget = if (coupleTapArea && spec.tapDistanceLaw) {
-                val sig = smoothstep(0.20f, 0.60f, tripBodies)
-                // When the bubble stands up, as a share of its trip. Measured on IMG_7321 (22 December): a two-tab
-                // tap's is 175.5 px tall 62 % along and 190.5 px by 85 %, still 188.5 px at 96 %; a one-tab tap's is
-                // still its pill (169 px) 81 % along and 192 px at 95 %. So the rise is late, later on a short trip,
-                // and the bubble lands tall. A four-slot trip is already 172 px tall at its midpoint (IMG_6698, the
-                // reading GlassTapPhaseReferenceTest holds), so a long trip stands up earlier than those two alone
-                // suggest. Authored: the ramps through the three readings; ours reads 170 px there, 181 px against
-                // 175.5 at 62 % of the two-tab trip and 189 against 190.5 at 85 % (it stood up over the first
-                // 22-40 % of the trip, which put a band along its rims 100 ms before iOS shows one).
-                val longTrip = smoothstep(0.95f, 1.60f, tripBodies)
-                val riseStart = 0.72f - 0.50f * longTrip
-                val riseEnd = 0.84f - 0.36f * longTrip
-                val fallStart = 0.975f - 0.057f * longTrip
-                val fallEnd = 0.999f - 0.013f * longTrip
-                val riseEnv = sig * smoothstep(riseStart, riseEnd, tripProgress) * smoothstep(fallEnd, fallStart, tripProgress)
-                // How tall a tap's bubble stands in flight, as a share of its bar's height. Measured on IMG_7321
-                // (22 December, the column through the bubble's centre): 190.5 and 191.5 px in a 189 px pressed bar
-                // 133 and 167 ms into a two-tab trip, 192 px in 188.5 px 200 ms into a one-tab trip, so 1.008-1.018.
-                // 1.074 stood the bubble 6-9 px proud at top and bottom, where iOS's is within 2.5 px of flush.
-                val rProud = max(0.5f * bar.height * GlassTapBubbleHeightShare, r0)
-                val rTarget = r0 + (rProud - r0) * riseEnv
+                val rTarget = r0 + tapRise * pressRise
                 kotlin.math.PI.toFloat() * rTarget * rTarget + 4f * reference.a * rTarget
             } else baseArea
             tapArea.target = if (coupleReleaseArea) restArea else areaTarget
@@ -1854,10 +1901,13 @@ internal class GlassPoseController(
                 val clearStart = 0.04f + 0.15f * smoothstep(0.95f, 1.60f, tripBodies)
                 val clearEnd = 0.28f + 0.22f * smoothstep(0.95f, 1.60f, tripBodies)
                 val clearRamp = smoothstep(clearStart, clearEnd, tripProgress)
-                val arrivalTail = smoothstep(0.990f, 0.920f, tripProgress)
+                // A two-tab bubble starts back to the pill from .82 of its trip, a one-tab one from .92; past that the
+                // stretch alone no longer holds it clear, or the pill would still be glass 0.1 s after iOS's is dark (docs/1).
+                val farTail = smoothstep(0.95f, 1.60f, tripBodies)
+                val arrivalTail = smoothstep(0.990f, 0.920f - 0.10f * farTail, tripProgress)
                 val floorCarry = tapClearFloor * smoothstep(0.96f, 0.72f, tripProgress)
                 val spatialDemand = 0.95f * sig * max(clearRamp, floorCarry) * arrivalTail
-                val demand = max(rawDemand * max(clearRamp, floorCarry), spatialDemand).coerceIn(0f, 0.95f)
+                val demand = max(rawDemand * (1f - farTail * (1f - arrivalTail)) * max(clearRamp, floorCarry), spatialDemand).coerceIn(0f, 0.95f)
                 transit.target = if (demand >= 0.94f && demand > transit.value) 0.965f else demand
                 val omega = if (spec.tapAppearanceFallOmega > 0f && demand < transit.value) {
                     spec.tapAppearanceFallOmega
@@ -2000,7 +2050,7 @@ internal class GlassPoseController(
                 pose.cx = targetX; pose.cy = targetY
                 velocity.cx = 0f; velocity.cy = 0f
             } else {
-                val co = spec.centreOmega * tapClock * tapPeel
+                val co = spec.centreOmega * tapClock
                 val cz = spec.centreZeta
                 stepState(dt, pose.cx, velocity.cx, targetX, co, cz).let { pose.cx = it[0]; velocity.cx = it[1] }
                 stepState(dt, pose.cy, velocity.cy, targetY, co, cz).let { pose.cy = it[0]; velocity.cy = it[1] }
@@ -2021,6 +2071,7 @@ internal class GlassPoseController(
             if (towardEndpoint) velocity.dx -= spec.releaseImpactGain * proximity *
                 (abs(driverBefore) - abs(driverAfter)).coerceAtLeast(0f)
         }
+        applyTapRecoil(dt, coupleTapArea)
         frame.update(reference, pose)
 
         // ---- contact
@@ -2111,7 +2162,8 @@ internal class GlassPoseController(
             val radiusVelocity = reference.r * exp(pose.p) * velocity.p
             val slowTapQuiet = maxOf(abs(velocity.cx), abs(radiusVelocity),
                 abs(velocity.dx + radiusVelocity)) < reference.width * .002f
-            val canFinish = if (coupleTapArea && tapClock < 1f && (!spec.tapDistanceLaw || tripBodies < 2.2f))
+            val recoilSettled = abs(tapRecoil.value) < .1f && abs(tapRecoil.velocity) < 1.5f
+            val canFinish = recoilSettled && if (coupleTapArea && tapClock < 1f && (!spec.tapDistanceLaw || tripBodies < 2.2f))
                 visuallySettledArea && slowTapQuiet else settled || visuallySettledArea
             if (canFinish) {
                 if (coupleArea) {
@@ -2145,8 +2197,8 @@ internal class GlassPoseController(
      * spine (or, one-sided, half from the spine and half from the centre), and the spine's outward growth is damped
      * in proportion. The transit appearance reads the spine without the wall ([tapFreeDx]). The take is per
      * 1/960 s step and scales with a shorter one, so a frame's remainder step does not count as a whole one.
-     * Fitted on two-slot trips only (the recordings' bars have three tabs): like the tap clock, the wall fades
-     * out by three slots.
+     * Fitted on two-slot trips only (the recordings' bars have three tabs). Without [GlassPoseSpec.tapDistanceLaw] the
+     * wall fades out by three slots, like the slot clock; under it the wall is the same for every trip.
      */
     private fun applyTapEndWall(targetX: Float, dt: Float) {
         @OptIn(LiquidGlassDiagnosticApi::class)
@@ -2180,6 +2232,47 @@ internal class GlassPoseController(
         // The tap's radius is derived from its area and its actual spine earlier in the step; derive it again from
         // the shortened spine, so the body a frame samples is the same however the frame was cut into steps.
         deriveTapRadius(coupleTapArea = true)
+    }
+
+    /**
+     * [GlassPoseSpec.tapRecoilGain]: step the trailing end's landing recoil and apply it to the pose (half of the take
+     * from the centre, half from the spine, so the leading end stays put). [driven] is false once a press starts to
+     * mature into a hold: the recoil then only relaxes.
+     */
+    private fun applyTapRecoil(dt: Float, driven: Boolean) {
+        if (!spec.tapDistanceLaw || !(spec.tapRecoilGain > 0f) || (mode != GlassPoseMode.TapTransit && mode != GlassPoseMode.PressPending)) return
+        if (driven) {
+            val target = bar.centreOf(restIndex)
+            tapRecoilSide = if (target >= tapStartX) 1f else -1f
+            val along = (1f - abs(target - pose.cx) / tapDistance).coerceIn(0f, 1f)
+            tapRecoil.target = spec.tapRecoilGain / spec.tapRecoilOmega * smoothstep(spec.tapRecoilFrom, 1f, along) *
+                max(tapRecoilSide * velocity.cx, 0f) * min(1f, 1.9f * reference.width / tapDistance)
+        } else tapRecoil.target = 0f
+        // iOS's trailing end is home 0.33 s after its deepest point; the spring's own tail would take twice that.
+        val finishing = tapRecoil.target < tapRecoil.value && tapRecoil.value < .04f * reference.width
+        tapRecoil.step(dt, if (finishing) 4f * spec.tapRecoilOmega else spec.tapRecoilOmega, if (finishing) 1f else spec.tapRecoilZeta)
+        tapRecoilTake = tapRecoil.value.coerceIn(0f, max(2f * (pose.dx - .002f), 0f))
+        pose.cx += tapRecoilSide * .5f * tapRecoilTake
+        pose.dx -= .5f * tapRecoilTake
+    }
+
+    /** Another motion takes over: what the recoil took stays in the pose, and its speed joins the pose's own. */
+    private fun absorbTapRecoil() {
+        if (tapRecoilTake > 0f) {
+            velocity.cx += tapRecoilSide * .5f * tapRecoil.velocity
+            velocity.dx -= .5f * tapRecoil.velocity
+            if (tapAreaActive) {
+                // The area carries on from the shortened body, or the next step would swell it back.
+                val r = reference.r * exp(pose.p)
+                val spine = sqrt(pose.dx * pose.dx + pose.dy * pose.dy)
+                tapArea.value = kotlin.math.PI.toFloat() * r * r + 4f * min(spine, reference.a) * r
+                tapWallEngaged = false
+                tapFreeDx = pose.dx
+                tapFreeDxVelocity = velocity.dx
+            }
+        }
+        tapRecoil.snapTo(0f)
+        tapRecoilTake = 0f
     }
 
     /**
@@ -2633,7 +2726,7 @@ internal class GlassPoseController(
     val isHeld: Boolean get() = mode == GlassPoseMode.Held
     val centreX: Float get() = pose.cx
     val centreY: Float get() = pose.cy
-    val centreVelocityX: Float get() = velocity.cx
+    val centreVelocityX: Float get() = velocity.cx + if (tapRecoilTake > 0f) tapRecoilSide * .5f * tapRecoil.velocity else 0f
     val centreVelocityY: Float get() = velocity.cy
 
     /**

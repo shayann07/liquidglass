@@ -59,6 +59,8 @@ class PhoneActivity : ComponentActivity() {
             }
         val initial = intent?.getIntExtra("select", 0) ?: 0
         val search = intent?.getBooleanExtra("search", false) ?: false
+        // "appstore": the App Store scene's five-tab bar instead of the Phone scene (#70 device check).
+        val appStore = intent?.getBooleanExtra("appstore", false) ?: false
         if (adaptive) {
             LiquidGlassDiagnostics.adaptiveDeadlineScale = intent?.getFloatExtra("adaptiveDeadlineScale", 1f)?.takeIf { it != 1f }
             LiquidGlassDiagnostics.adaptiveQualityListener = { Log.i("GlassAdaptive", "factor $it") }
@@ -72,7 +74,9 @@ class PhoneActivity : ComponentActivity() {
             Box(Modifier.fillMaxSize().background(flat ?: palette.page), contentAlignment = Alignment.BottomCenter) {
                 // The whole scene rides up with the keyboard: the search row sits at a fixed place inside it.
                 val ime = if (search) Modifier.imePadding() else Modifier
-                PhoneScene(selected, { selected = it }, Modifier.navigationBarsPadding().then(ime).testTag("phone-scene"),
+                if (appStore) AppStoreScene(selected, { selected = it }, Modifier.navigationBarsPadding(), light = light,
+                    style = AppStoreGeometry.style(GlassTabBarStyle.CalmClear(dark = !light)))
+                else PhoneScene(selected, { selected = it }, Modifier.navigationBarsPadding().then(ime).testTag("phone-scene"),
                     searchState = searchState, palette = palette,
                     style = PhoneGeometry.style(if (clear) GlassTabBarStyle.CalmClear(dark = !light) else GlassTabBarStyle.Calm(dark = !light)),
                     renderScale = renderScale, callsBadge = if (flat != null) 0 else 2, flatPage = flat)

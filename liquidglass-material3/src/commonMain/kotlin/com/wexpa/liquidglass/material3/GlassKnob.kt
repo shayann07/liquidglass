@@ -8,11 +8,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
@@ -136,8 +143,17 @@ internal fun GlassKnob(held: Boolean, enabled: Boolean) {
     val fraction by animateFloatAsState(if (held) 1f else 0f, if (held) KnobSpec.PressSpring else KnobSpec.ReleaseSpring, label = "knob")
     // The wrapper keeps the rest size in the switch's layout and lets the knob grow around its centre.
     Box(Modifier.size(KnobSpec.KnobWidth, KnobSpec.KnobHeight).wrapContentSize(Alignment.Center, unbounded = true)) {
-        val look = if (held && enabled) {
-            Modifier.glassEffect(Glass.Lens(KnobSpec.LensStrength), CapsuleShape)
+        val lens = held && enabled
+        // The theme's overlay draws a new lens one frame after it is composed. The white knob stays for that frame.
+        var lensDrawn by remember { mutableStateOf(false) }
+        LaunchedEffect(lens) {
+            if (lens) withFrameNanos {}
+            lensDrawn = lens
+        }
+        val look = if (lens) {
+            Modifier.drawBehind {
+                if (!lensDrawn) drawOutline(CapsuleShape.createOutline(size, layoutDirection, this), Color.White)
+            }.glassEffect(Glass.Lens(KnobSpec.LensStrength), CapsuleShape)
         } else {
             Modifier.background(if (enabled) Color.White else KnobSpec.DisabledKnob, CapsuleShape)
         }

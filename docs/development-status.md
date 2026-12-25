@@ -1,9 +1,88 @@
 # Development status and visual guide
 
-Updated **24 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); `main` is 1.1.0-SNAPSHOT and unreleased, and the entries below dated after 20 October describe `main`, not a published version.
+Updated **25 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); `main` is 1.1.0-SNAPSHOT and unreleased, and the entries below dated after 20 October describe `main`, not a published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
+
+## React Native on a phone (25 December, #66)
+
+- A native list with two glass surfaces over a snapshot scrolls at 88.5-89.9 frames a second on a 90 Hz Pixel 7, as without glass.
+- Glass over a page drawn in Skia ran at about 20 positions a second: the page was blurred again for each. It is now blurred once
+  and runs at 83-86, as without glass. One phone. [Method and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/react-native-frame-timing-2026-12-25/README.md).
+
+## Resting glass on Android (25 December, #100)
+
+Ordinary glass at rest is drawn on Android by a second shader program, generated from the same source with the uniforms that are
+zero at rest declared as constants. On a Pixel 7 a list of glass cards takes 15 ms of GPU time a frame, was 25. At rest the list and
+the tab bar are identical to the full program there; pressed buttons, menus and the Material showcase differ by one level on a few
+hundred pixels. Desktop and web keep the one program.
+
+- **Open:** 15 ms is still over the 11.1 ms a 90 Hz screen allows; adaptive resolution covers the rest.
+- **Open:** with the app's data cleared, the first tab bar screen opened after a screen that had only cards held one frame for about
+  510 ms, was 240.
+
+[Numbers, choice of program and limits](performance.md).
+
+## The tab bar on a Pixel 7 (25 December, #100)
+
+- Warm, 0 to 1.6 % of frames are late at 90 and 60 Hz, as on 18 November; the material needs an estimated 20 to 36 % more GPU work, which
+  the phone covers with a higher clock. The first frame of nearly every gesture is still late (19 to 34 ms).
+- [Method, tables and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/pixel7-frame-budget-2026-12-25/README.md).
+
+## A held switch inside glass (25 December)
+
+- A Material 3 `Switch` held in a glass card, dialog, sheet or menu shows its track and the panel's glass through its knob. It
+  showed the sharp page behind the panel.
+- Only `Glass.Lens` looks through the glass it lies on; other glass in glass still samples the page.
+- Seen on a Pixel 7 in the Material showcase, light. The cost while held is not measured.
+- The switch no longer loses its knob for one frame as it is pressed (desktop test, five settings).
+
+![A held switch in a card, a sheet and a menu, before and after](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/nested-glass-2026-12-25/held-switch-before-after.png)
+
+[Cause, checks and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/nested-glass-2026-12-25/README.md).
+
+## Search mode on a phone (25 December, #112)
+
+- The open field no longer has a hole, and no second circle shows as it opens. Seen on a Pixel 7, dark and light.
+- After search is closed the bar on the phone is drawn exactly as before it opened, with the keyboard up or away, dark and light.
+
+![The open field before and after, dark and light](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/search-mode-2026-12-25/field-before-after.png)
+
+[Cause, checks and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/search-mode-2026-12-25/README.md).
+
+## The first tap after a cold start, again (25 December, #71)
+
+The half-second frame that October's change removed had come back on every cold start. Android gives a layer a texture rounded up to
+64 px, and a glass layer whose size was an exact multiple set off another pipeline compile, in the middle of the tap. Such layers
+are now one pixel larger. Pixel 7, five cold starts: 520-545 ms before, 70-138 ms after. One phone and one density only.
+[Cause, traces and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/first-tap-layer-grid-2026-12-25/README.md).
+
+## Glass that is not placed (25 December)
+
+A list of glass cards opened with its last card drawn over the one above. Glass is drawn by the theme's overlay, which followed
+composition but not placement. It now follows both, for `glassEffect`, containers, their pieces and the tab bar. Verified by
+`GlassUnplacedTest` on the desktop and by a capture on a Pixel 7 (Android 17); not on other phones or the web.
+[Cause, checks and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/unplaced-glass-2026-12-25/README.md).
+
+![The end of the card list as it first opens, before and after](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/unplaced-glass-2026-12-25/first-open.png)
+
+## Light appearance: the bar's outline and its join (25 December, #239, #104, #103)
+
+- The light Calm bar's outline is iOS's: outside the glass, within 2 levels of iOS at the ends and along the runs, over white; over grey and blue pages it takes off the same amount, as on iOS.
+- The join to the search button is within 2 px of iOS's height, averaged over 12 held frames (was up to 10 px off). It forms after a touch and parts after a release in mid-bar without a jump.
+- **Open:** the join's line is 16-24 levels paler than iOS's at its arms' darkest pixel and 6 darker at the throat; released on the last tab the join shows under the lens for three frames before it parts, where iOS shows it through the hold; the refracted page line at the top of the held lens is one thin line where iOS smears it over 12 rows (band 4.4 levels over); iOS's darker lens outline where the lens hangs over the page, and its broader rainbow beside the search button, are not reproduced.
+- Scored on the desktop GPU replay; looked at on a Pixel 7 over white and grey pages ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-outline-2026-12-25/README.md)).
+
+## Calm taps (25 December, #247)
+
+- A tap's bubble follows iOS's trip at both ends: within 7 px rms in flight for one tab, 15 for two and 26 for four, and 3 px on landing (was up to 67 and 29).
+- Its trailing end recoils past its rest on landing, 13-31 px by trip length, as iOS's does.
+- A quick tap keeps the pill's height; a press of about 50 ms or more raises the bubble to the bar's height.
+- Trips of two tabs and more turn back into the dark pill sooner: within 58 ms of iOS on a five-tab bar (was 137).
+- **Not matched:** iOS's icons and label stretch into the bubble's rim in flight, ours do not; a four-tab bubble is 333-347 px wide against 304.
+- Scored on the desktop GPU replay against the owner's recordings. On a Pixel 7, trips of one, two and four tabs were looked at frame by
+  frame, dark and light: no step back, at most 1 px past the target. Not compared with iOS there ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tap-travel-2026-12-22/README.md)).
 
 ## Calm held lens and rim (24 December, #247)
 
@@ -34,6 +113,8 @@ research remains available; this page identifies which later changes supersede i
   the same one and `commonMain` is untouched.
 - **Verified:** eight device tests on a G-Tab C30 (Android 14, Mali-G57) and a Pixel 7 (Android 17), the shader path
   ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-xml-views-2026-12-22/README.md)).
+- 25 December: a child set to `INVISIBLE` now takes its glass with it (nine device tests, Pixel 7). Each child sits in a holder of its own,
+  so `child.parent` is that holder, not the `LiquidGlassView`.
 - **Not verified:** Android 12 and older (the stand-in), right-to-left, a Fragment host, process death.
   The device tests run by hand; CI has no emulator job.
 - **Known limits:** the glass sees only what is inside the view; children are hosted, so `getChildAt`
@@ -332,7 +413,8 @@ wide tone kernel (thirteen taps). On 20 October it ran on a Pixel 7 on Impeller'
 measured on 22 December on a budget tablet (Unisoc T606, Mali-G57, Vulkan): the example scrolled at 14-17
 frames a second with its two glass surfaces (raster p50 61-71 ms) and 58.5 without them
 ([measurement](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-frame-timing-2026-12-22/README.md)).
-No phone with the glass has been timed. [Guide](flutter.md),
+On 25 December the same build kept the 90 Hz of a Pixel 7 with the glass on (raster p50 2.9-3.1 ms, 2.2-2.5 without);
+the shader regenerated since then has not been timed. [Guide](flutter.md),
 [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-2026-10-19/README.md).
 
 ## React Native (19 October)

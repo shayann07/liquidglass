@@ -162,11 +162,30 @@ fun GlassTabBar(
     trailingAccessory: GlassTabBarAccessory? = null,
     item: @Composable (index: Int, selected: Boolean) -> Unit,
 ) {
-    GlassPortal(modifier) { state ->
-        GlassTabBar(state, itemCount, selectedIndex, onSelected, Modifier, style, motionEnabled, materialize,
-            trailingAccessory, item = item)
+    // Read by the portal as state. The portal's content is composed elsewhere, and when that happens for the first time
+    // in the same pass as an update of its lambda, Compose drops the update: search mode closing left the bar at the
+    // faint material of its first frame.
+    val values = rememberUpdatedState(remember(itemCount, selectedIndex, onSelected, style, motionEnabled, materialize, trailingAccessory, item) {
+        GlassTabBarValues(itemCount, selectedIndex, onSelected, style, motionEnabled, materialize, trailingAccessory, item)
+    })
+    GlassPortal(modifier, belowLink = trailingAccessory?.link) { state ->
+        val v = values.value
+        GlassTabBar(state, v.itemCount, v.selectedIndex, v.onSelected, Modifier, v.style, v.motionEnabled, v.materialize,
+            v.trailingAccessory, item = v.item)
     }
 }
+
+/** What a [GlassTabBar] call was given, for its portal to read. */
+private class GlassTabBarValues(
+    val itemCount: Int,
+    val selectedIndex: Int,
+    val onSelected: (Int) -> Unit,
+    val style: GlassTabBarStyle,
+    val motionEnabled: Boolean,
+    val materialize: Float,
+    val trailingAccessory: GlassTabBarAccessory?,
+    val item: @Composable (index: Int, selected: Boolean) -> Unit,
+)
 
 /** The bar itself, drawn from [state]'s recording. The public [GlassTabBar] supplies the root's. */
 @Composable
@@ -225,6 +244,10 @@ internal fun GlassTabBar(
         contrast = state.contrast,
     )
     trailingAccessory?.link?.barState = barState
+    androidx.compose.runtime.DisposableEffect(trailingAccessory?.link, barState) {
+        val link = trailingAccessory?.link
+        onDispose { link?.release(barState) }
+    }
 
     // #107: a held lens that reaches over a yielding accessory looks through the bar and the accessory's own glass.
     val reachesAccessory = trailingAccessory?.yieldsToLens == true && trailingAccessory.link != null
@@ -1449,7 +1472,10 @@ private fun glassTabBarAccessoryFuse(frame: GlassTabBarFrame, look: GlassTabBarL
                     val yield = glassAccessoryYield(poseHandle.formation, endEdge, barWidthPx, barHeightPx)
                     val pressMix = max(poseHandle.formation, touchAmount).coerceIn(0f, 1f)
                     if (style.bar.specular == 0f) {
-                        (trailingAccessory.fusion + (9.4.dp - trailingAccessory.fusion).coerceAtLeast(0.dp) * pressMix) * (1f - yield)
+                        // Light Calm (#239): at least this wide while pressed. Fitted on iOS's outline (IMG_7049 36.9-39.6 s, five
+                        // frames, two circles joined by this smin): 18.4-19.0 px. It was 9.4 dp, fitted against a line drawn inside
+                        // the glass; with the line outside, as on iOS, that read 71 px at the throat against iOS's 55.
+                        (trailingAccessory.fusion + (6.dp - trailingAccessory.fusion).coerceAtLeast(0.dp) * pressMix) * (1f - yield)
                     } else {
                         trailingAccessory.fusion * (1f - yield)
                     }
@@ -2745,16 +2771,17 @@ data class GlassTabBarStyle(
          * Light [Calm], measured on the owner's light recording (IMG_7048, display colours, 17 October;
          * Phone keypad page 36-60 s, App Store 64-100 s, WhatsApp 108-140 s). The bar passes 0.58 of
          * the page plus ~116 (seven page levels 171-245 under the bar, least squares), the dark Phone
-         * bar's slope: white at 0.41 plus 10/255. Over white it reads 255. Its rim is a darker line
-         * (246 top and bottom, 179-221 at the ends; ours 246 / 234: [GlassStyle.edgeShadow] .12 with
-         * the highlight off, which over white only clips) and it casts a faint shadow (253; ours 251-253
-         * at [GlassStyle.contactShadow] .2). The resting pill is clear glass 10/255 below the bar: iOS's
+         * bar's slope: white at 0.41 plus 10/255. Over white it reads 255. Its rim is iOS 27's
+         * light contour just outside the glass ([GlassStyle.outerContour] -0.30, floor 0.13, both measured; 25 December):
+         * over white the ends read 178-180 and 215-219 in the first two pixels, ours 179 and 217, the straight runs
+         * 246 above and 242 below, ours 245 and 243. The highlight is off: over white it only clips. It casts a faint
+         * shadow (253). The resting pill is clear glass 10/255 below the bar: iOS's
          * Phone pill reads 245 on the white keypad page (36-37 s, 58 s; 18 October, was 13/255 = 242 as a
          * compromise with WhatsApp's 236, which [CalmClear] now carries; the App Store's is invisible over
          * white, 255, and its scene sets that).
          * The held lens is clear glass over the bar; its edge is a soft grey band to ~243-246 where dark
-         * Calm's is a 65-level line; its outline tone is 217/255 (1 November, #128: top rim 227 against iOS 226; 243
-         * read 245). It adds no raw page and, since 1 November,
+         * Calm's is a 65-level line; its outline tone is 248/255 (the 226-227
+         * once read along its top is the page's separator refracted into the lens, not its outline). It adds no raw page and, since 1 November,
          * no inner band ([GlassStyle.innerShadow] 0): the 18 October .08 drew a dark line along the lower
          * rim (IMG_7049 row 648: 238, iOS 254; #104). It casts a shadow under itself, outside the lens only:
          * [GlassStyle.contactShadow] .35 at 9 dp blur, 11 dp down (1 November, IMG_7049 39.41-39.87 s held on
@@ -2769,16 +2796,19 @@ data class GlassTabBarStyle(
                 wideKernel = GlassMaterial.labWideKernel,
                 fineShare = 0.01f,
                 blurRadius = 15.dp,
-                edgeShadow = 0.12f, specular = 0f, bevelPeak = 0f, capFold = 1f,
+                edgeShadow = 0f, specular = 0f, bevelPeak = 0f, capFold = 1f,
                 // Its shadow is a faint band of its own shape straight below it (#128): iOS reads 253 from
                 // just under the rim to a sharp end ~20 px (7 dp) down, and 255 above and beside it, so the
                 // gap to the search button stays white (IMG_7049 48.9-49.5 s). The default soft shadow
                 // (0.2, 11-22 dp blur, 4 dp down) read 251 in that gap and 252-254 beside the bar's ends.
                 // Read from the frames, not fitted.
                 contactShadow = 0.06f, contactShadowBlur = 1.5.dp, contactShadowOffset = 6.5.dp,
-                // Its rounded ends' outline darker than its runs (GlassStyle.capEdgeShadow, 18 October): iOS
-                // 178-182 at the outermost point, ours 177-186 (was 236-241); left end 12 levels rms (45).
-                capEdgeShadow = 2f),
+                // Its outline is iOS 27's light contour, outside the glass (GlassStyle.outerContour, measured on the
+                // navigation buttons; #239, #104 items 51-53, 25 December). iOS's bar removes 75-82 and 36-40 levels in the
+                // first two pixels outside its ends, over white and over a coloured page alike, and 9-13 and 4-8 along its
+                // straight runs (IMG_7049 36.0 and 48.9 s). Until then a line 1.5 px inside the edge (edgeShadow 0.12,
+                // capEdgeShadow 2) stood in for it: too thin, and pale over the lifted held bar.
+                outerContour = -0.3f, outerContourFloor = 0.13f),
             barInteraction = recorded.barInteraction?.copy(releaseStiffness = 530f, releaseDamping = 0.6f),
             touchLift = true,
             itemsFollowBarPress = false,

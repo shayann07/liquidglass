@@ -1292,3 +1292,70 @@ half4 main(float2 coord) {
     return result * half(fuseKeep);
 }
 """
+
+/** Which compiled form of the material draws a panel. Chosen by [glassProgramFor]. */
+internal enum class GlassProgram {
+    /** [GLASS_SHADER_SOURCE] as written: every state. */
+    Full,
+
+    /** [GLASS_RESTING_SHADER_SOURCE]: the same text for glass whose [GLASS_RESTING_CONSTANTS] are all zero. */
+    Resting,
+}
+
+/** A uniform of the material that the resting program declares as the constant zero. */
+internal class GlassShaderConstant(
+    val name: String,
+    /** Its SkSL type, as declared in [GLASS_SHADER_SOURCE]. */
+    val type: String,
+    /** True when [GlassUniforms] holds exactly positive zero for it, so the constant and the uniform are the same value. */
+    val isZero: (GlassUniforms) -> Boolean,
+)
+
+private fun zero(v: Float): Boolean = v.toRawBits() == 0
+private fun zero(v: FloatArray): Boolean = v.all(::zero)
+
+/**
+ * The uniforms that gate whole blocks of the material and are zero for ordinary resting glass: the V3 and
+ * pose bodies, the held lens, the footprint mask, the endpoint output, the coverage diagnostic, the sampled
+ * shape, the fusion with a neighbour, and the two accessibility modes. Nothing a press moves is here
+ * (touch, press grade, press white, formation, lift, materialize stay uniforms), so a press never changes
+ * the program a surface draws with (#100, #71).
+ */
+internal val GLASS_RESTING_CONSTANTS: List<GlassShaderConstant> = listOf(
+    GlassShaderConstant("uBodyKind", "float") { zero(it.bodyKind) },
+    GlassShaderConstant("uBody", "float4") { zero(it.body) },
+    GlassShaderConstant("uBodyY", "float") { zero(it.bodyY) },
+    GlassShaderConstant("uHeldLens", "float") { zero(it.heldLens) },
+    GlassShaderConstant("uTintMaskX", "float4") { zero(it.tintMaskX) },
+    GlassShaderConstant("uTintMaskY", "float4") { zero(it.tintMaskY) },
+    GlassShaderConstant("uEndpointAlpha", "float") { zero(it.endpointAlpha) },
+    GlassShaderConstant("uDebugCoverage", "float") { zero(it.debugCoverage) },
+    GlassShaderConstant("uBandBottom", "float") { zero(it.bandBottom) },
+    GlassShaderConstant("uShapeKind", "float") { zero(it.shapeKind) },
+    GlassShaderConstant("uFuse", "float4") { zero(it.fuse) },
+    GlassShaderConstant("uFuseShape", "float2") { zero(it.fuseRadius) && zero(it.fuseWidth) },
+    GlassShaderConstant("uFrost", "float") { zero(it.frost) },
+    GlassShaderConstant("uContrast", "float") { zero(it.contrast) },
+)
+
+/** The names of [GLASS_RESTING_CONSTANTS]: the resting program declares no uniform of these names, so binding skips them. */
+internal val GLASS_RESTING_CONSTANT_NAMES: Set<String> = GLASS_RESTING_CONSTANTS.mapTo(HashSet()) { it.name }
+
+/** [source] with each of [constants] declared as the constant zero instead of a uniform. Fails if a declaration is not found once. */
+internal fun glassShaderWithConstants(source: String, constants: List<GlassShaderConstant>): String {
+    var out = source
+    for (c in constants) {
+        val declaration = Regex("""uniform\s+${c.type}\s+${c.name};""")
+        check(declaration.findAll(out).count() == 1) { "Glass shader contract changed: ${c.name}" }
+        val value = if (c.type == "float") "0.0" else "${c.type}(0.0)"
+        out = declaration.replace(out, "const ${c.type} ${c.name} = $value;")
+    }
+    return out
+}
+
+/**
+ * The resting program (#100): [GLASS_SHADER_SOURCE] with [GLASS_RESTING_CONSTANTS] as constants, so the compiler
+ * drops the body, held, mask, field and fusion code a resting panel never runs. Generated, never edited: the two
+ * programs cannot drift apart, and `GlassVariantIdentityTest` holds them to equal pixels.
+ */
+internal val GLASS_RESTING_SHADER_SOURCE: String by lazy { glassShaderWithConstants(GLASS_SHADER_SOURCE, GLASS_RESTING_CONSTANTS) }

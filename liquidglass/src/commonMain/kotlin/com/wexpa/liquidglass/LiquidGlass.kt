@@ -820,7 +820,10 @@ internal fun Modifier.liquidGlassCore(
                 val frostSigmaPx = if (style.backdropSigma.isSpecified && style.backdropSigma.value > 0f) style.backdropSigma.toPx() * rs else 0f
                 val frostRadiusPx = style.backdropBlur.toPx() * rs
                 val frostInRecording = backdropBlurInRecording && (frostSigmaPx > 0f || frostRadiusPx > 0f)
-                val effect = effects.panel(if (frostInRecording) uniforms.copy(backdropSigma = 0f, backdropBlur = 0f) else uniforms)
+                val effect = effects.panel(
+                    if (frostInRecording) uniforms.copy(backdropSigma = 0f, backdropBlur = 0f) else uniforms,
+                    canFuse = fuse != null || neckLink != null,
+                )
                 if (effect != null) {
                     val fullPadded = IntSize(
                         (size.width + pad * 2f).toInt().coerceAtLeast(1),
@@ -831,13 +834,13 @@ internal fun Modifier.liquidGlassCore(
                             // Semantic ink is rasterised at native layer resolution whatever the
                             // backdrop's performance scale is: a label must not soften because the
                             // page behind it is being filtered cheaply.
-                            contentLayer.record(size = fullPadded) {
+                            contentLayer.record(size = fullPadded.offGrid()) {
                                 translate(pad, pad) { this@drawWithContent.drawContent() }
                             }
                         } else {
                             // The content, alone and transparent, at the same padded size as the
                             // backdrop so the two passes share one coordinate frame.
-                            contentLayer.record(size = paddedSize) {
+                            contentLayer.record(size = paddedSize.offGrid()) {
                                 scale(rs, rs, pivot = Offset.Zero) {
                                     translate(pad, pad) { this@drawWithContent.drawContent() }
                                 }
@@ -1011,7 +1014,7 @@ internal fun Modifier.liquidGlassCore(
                         frostLayer.record(size = paddedSize) { backdropComposite() }
                         frostLayer.renderEffect = effects.frost(frostSigmaPx, frostRadiusPx)
                     }
-                    glassLayer.record(size = IntSize(paddedSize.width, paddedSize.height + stripSize.height)) {
+                    glassLayer.record(size = IntSize(paddedSize.width, paddedSize.height + stripSize.height).offGrid()) {
                       if (frostInRecording) drawLayer(frostLayer) else backdropComposite()
                       // The strip goes in LAST: the ground fill and the backdrop above are drawn
                       // over the whole layer, strip rows included, and would paint over it.
@@ -1050,7 +1053,7 @@ internal fun Modifier.liquidGlassCore(
                             val endpointSize = if (packedEndpoint) {
                                 IntSize(fullPadded.width, fullPadded.height * 2)
                             } else fullPadded
-                            endpointLayer.record(size = endpointSize) {
+                            endpointLayer.record(size = endpointSize.offGrid()) {
                                 if (!packedEndpoint) {
                                     scale(1f / rs, 1f / rs, pivot = Offset.Zero) { drawLayer(glassLayer) }
                                     drawLayer(contentLayer)
@@ -1075,7 +1078,22 @@ internal fun Modifier.liquidGlassCore(
                     }
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
-                            translate(-pad * rs, -pad * rs) { drawLayer(glassLayer) }
+                            translate(-pad * rs, -pad * rs) {
+                                // Once a process, the first resting panel also runs the full program on the four
+                                // pixels at the corner of its margin, where the material is transparent: nothing
+                                // is drawn, but the GPU pipeline is built now, in the frame that builds the resting
+                                // one, and not about a second into the first screen that needs it (#100, #71).
+                                // The endpoint layer is idle here: a resting panel never composites an endpoint.
+                                if (glassHasRestingProgram && !glassFullProgramWarmed &&
+                                    glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null) == GlassProgram.Resting
+                                ) {
+                                    glassFullProgramWarmed = true
+                                    endpointLayer.record(size = IntSize(2, 2)) { drawRect(state.background) }
+                                    endpointLayer.renderEffect = createGlassRenderEffect(uniforms, GlassProgram.Full)
+                                    drawLayer(endpointLayer)
+                                }
+                                drawLayer(glassLayer)
+                            }
                         }
                     }
                     // The content pass: the same field and the same bend, over the material.
@@ -1406,12 +1424,26 @@ internal class GlassPadFloor {
 }
 
 /**
+ * This size for a layer that carries a glass shader, one pixel larger where it would fill its texture exactly.
+ *
+ * Android gives a layer a texture rounded up to [grid] pixels a side, and Skia builds a different GPU pipeline for an
+ * image that fills its texture than for one that covers part of it. Glass changes size as it moves, so the first frame
+ * to land on a multiple of the grid compiled the whole glass shader again: a 500 ms frame in the middle of the first
+ * tap on a Pixel 7 (review/atlas/first-tap-layer-grid-2026-12-25). The extra pixel is margin past the pad.
+ */
+internal fun IntSize.offGrid(grid: Int = glassLayerGrid): IntSize {
+    if (grid <= 0) return this
+    return IntSize(if (width % grid == 0) width + 1 else width, if (height % grid == 0) height + 1 else height)
+}
+
+/**
  * The render effects of one panel, rebuilt only when their inputs change. [GlassUniforms]
  * compares every field, so a frame whose backdrop moved but whose panel did not reuses the
  * effect it already has.
  */
 internal class GlassEffectCache {
     private var panelUniforms: GlassUniforms? = null
+    private var panelProgram: GlassProgram = GlassProgram.Full
     private var panelEffect: androidx.compose.ui.graphics.RenderEffect? = null
     private var contentUniforms: GlassUniforms? = null
     private var contentEffect: androidx.compose.ui.graphics.RenderEffect? = null
@@ -1426,10 +1458,14 @@ internal class GlassEffectCache {
     private var rawLocalEffect: androidx.compose.ui.graphics.RenderEffect? = null
     private var shadowEffect: androidx.compose.ui.graphics.RenderEffect? = null
 
-    fun panel(uniforms: GlassUniforms): androidx.compose.ui.graphics.RenderEffect? {
-        if (uniforms != panelUniforms) {
-            panelEffect = createGlassRenderEffect(uniforms)
+    /** [canFuse]: this surface was given a fuse or an accessory link, so it may join a neighbour at any frame. */
+    fun panel(uniforms: GlassUniforms, canFuse: Boolean = true): androidx.compose.ui.graphics.RenderEffect? {
+        val program = glassProgramFor(uniforms, canFuse)
+        if (uniforms != panelUniforms || program != panelProgram) {
+            panelEffect = createGlassRenderEffect(uniforms, program)
             panelUniforms = uniforms
+            panelProgram = program
+            glassProgramProbe?.invoke(uniforms, program)
         }
         return panelEffect
     }
@@ -1533,6 +1569,9 @@ internal expect val supportsGlassEndpointInputs: Boolean
  * graph on desktop and the web blurs the backdrop as a separate input and keeps the chain.
  */
 internal expect val backdropBlurInRecording: Boolean
+
+/** The step, in pixels, the platform rounds a layer's texture up to; 0 where sizes need no care. See [offGrid]. */
+internal expect val glassLayerGrid: Int
 
 /**
  * Corner radii in px, in the order the shader expects: TL, TR, BR, BL.
@@ -1844,8 +1883,34 @@ internal data class GlassUniforms(
     override fun hashCode(): Int = width.hashCode() * 31 + height.hashCode() + radii.contentHashCode()
 }
 
+/**
+ * The program a panel is drawn with (#100). [GlassProgram.Resting] only for wide-kernel glass that cannot
+ * fuse ([canFuse] false) and whose [GLASS_RESTING_CONSTANTS] are all zero; every other state takes
+ * [GlassProgram.Full]. The answer does not depend on anything a press moves, and a surface that may fuse
+ * stays on the full program even while apart, so neither a press nor a join compiles a program in mid-gesture
+ * (#71). What still changes it: the system's Reduce Transparency or Increase Contrast turning on, and a
+ * style or shape swapped for one outside this set.
+ */
+internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean): GlassProgram =
+    if (!canFuse && uniforms.wideStrip >= 1f && uniforms.wideScale > 0f && GLASS_RESTING_CONSTANTS.all { it.isZero(uniforms) }) {
+        GlassProgram.Resting
+    } else {
+        GlassProgram.Full
+    }
+
+/** True where [createGlassRenderEffect] honours [GlassProgram.Resting], so the full program has to be warmed beside it. */
+internal expect val glassHasRestingProgram: Boolean
+
+/** Whether this process has already run the full program once from a resting panel's draw. */
+private var glassFullProgramWarmed = false
+
+/** Test hook: called with each panel's uniforms and chosen program when its effect is built. Null in production. */
+internal var glassProgramProbe: ((GlassUniforms, GlassProgram) -> Unit)? = null
+
+/** [program] is honoured where a second program is worth its compile (Android); elsewhere the full one draws. */
 internal expect fun createGlassRenderEffect(
     uniforms: GlassUniforms,
+    program: GlassProgram = GlassProgram.Full,
 ): androidx.compose.ui.graphics.RenderEffect?
 
 /**

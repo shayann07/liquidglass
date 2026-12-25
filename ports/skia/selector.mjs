@@ -40,6 +40,7 @@ const DEFAULT_SPEC = Object.freeze({
   releaseStillFadeOmega: 0,
   releaseMovingFadeOmega: 0, tapLongTripRate: 1, tapFarTripRate: 1, tapClockSlotDp: 0,
   tapEndWallReach: -1, tapEndWallKnee: .025, tapEndWallOneSided: false, tapEndWallBulge: 0,
+  tapRecoilGain: 0, tapRecoilFrom: .81, tapRecoilOmega: 7.4, tapRecoilZeta: .9,
   heldEndWallReach: -1, heldEndWallKnee: .02,
   tapKeepsFormedLens: false, tapDistanceLaw: false,
   heldSquircle: 0, squircleExponent: 3,
@@ -62,7 +63,7 @@ export const CALM_SELECTOR_SPEC = Object.freeze({
   releaseTrailingInOmega: 9, releaseTrailingInZeta: .3, releaseTrailingCarry: .1, releaseWallGive: .35,
   releaseTrailingStiffening: .5, releaseStillHoldSeconds: 0, releaseStillFadeOmega: 36, releaseMovingFadeOmega: 12,
   tapLongTripRate: 1.2, tapFarTripRate: 1.1, tapClockSlotDp: 262 / 3,
-  tapEndWallReach: .068, tapEndWallKnee: .015, tapEndWallBulge: .20,
+  tapEndWallReach: .068, tapEndWallKnee: .015, tapEndWallBulge: .20, tapSpineFallOmega: 15, tapRecoilGain: 1.9,
   heldEndWallReach: .20, heldEndWallKnee: .02,
   tapKeepsFormedLens: true, tapDistanceLaw: true,
   heldTravelStrain: .6, heldTravelStrainOmega: 10,
@@ -308,7 +309,8 @@ export class CalmSelectorController {
     this.strainDrive = new Spring(); this.heldTravelDirection = 0; this.reversalInterval = 1;
     this.tapAreaActive = false; this.tapStartX = 0; this.tapDistance = 0; this.tapClearFloor = 0; this.holdCatchUpDist = 0; this.releaseImpactActive = false;
     this.tapFreeDx = 0; this.tapFreeDxVelocity = 0; this.tapWallEngaged = false; this.tapFormedLatch = false; this.tapFormedArmed = false;
-    this.heldWallCx = 0; this.heldWallDx = 0; this.heldWallP = 0;
+    this.heldWallCx = 0; this.heldWallDx = 0; this.heldWallP = 0; this.tapRecoil = new Spring(); this.tapRecoilTake = 0; this.tapRecoilSide = 1;
+    this.tapPressed = false; this.tapPressSeconds = 0;
     this.wallCushion = new Spring(); this.wallCushionLast = 0; this.wallRebound = 0; this.wallCompression = 0;
     this.releaseEdge = new Spring(); this.releaseTrail = new Spring(); this.releaseEdgeActive = false; this.trailImpact = false;
     this.releasedAt = 0; this.releasedStill = false;
@@ -352,7 +354,7 @@ export class CalmSelectorController {
   get isHeld() { return this.mode === MODE.Held; }
   get centreX() { return this.pose.cx; }
   get centreY() { return this.pose.cy; }
-  get centreVelocityX() { return this.velocity.cx; }
+  get centreVelocityX() { return this.velocity.cx + (this.tapRecoilTake > 0 ? this.tapRecoilSide * .5 * this.tapRecoil.velocity : 0); }
   get isIdle() {
     return this.mode !== MODE.PressPending && !this.tapAreaActive && this.transitAppearance < 1e-4 &&
       this.heldTravel < 1e-4 && this.quietSteps >= QUIET_STEPS && !this.holdLookSettling && this.strainDrive.value === 0 &&
@@ -399,7 +401,7 @@ export class CalmSelectorController {
     this._stepDebt = 0;
     this.releaseEdgeActive = false; this.tapAreaActive = false; this.tapWallEngaged = false; this.tapFormedLatch = false; this.tapFormedArmed = false; this.tapDistance = 0; this.tapClearFloor = 0; this.holdCatchUpDist = 0; this.releaseImpactActive = false;
     this.holdFormedLatch = false; this.holdLookSpring.snapTo(0); this.holdRimSpring.snapTo(0);
-    this.heldWallCx = 0; this.heldWallDx = 0; this.heldWallP = 0;
+    this.heldWallCx = 0; this.heldWallDx = 0; this.heldWallP = 0; this.tapRecoil.snapTo(0); this.tapRecoilTake = 0; this.tapPressed = false;
     this.wallCushion.snapTo(0); this.wallCushionLast = 0; this.wallRebound = 0; this.wallCompression = 0;
     this.requestedIndex = index; this.restIndex = clamp(index, 0, Math.max(this.bar.count - 1, 0));
     resetPose(this.pose); resetPose(this.velocity);
@@ -416,6 +418,7 @@ export class CalmSelectorController {
   retarget(index) {
     const n = Math.max(this.bar.count - 1, 0);
     if (index !== this.requestedIndex && this.mode !== MODE.Held && this.mode !== MODE.Released) {
+      this.absorbTapRecoil(); this.tapPressed = this.pointerDownActive;
       this.tapStartX = this.pose.cx;
       this.tapDistance = Math.abs(centreOf(this.bar, clamp(index, 0, n)) - this.tapStartX);
       this.tapClearFloor = this.spec.tapDistanceLaw ? clamp(this.transit.value, 0, .95) : 0;
@@ -483,6 +486,7 @@ export class CalmSelectorController {
   }
 
   pointerUp(restIndex) {
+    if (this.pointerDownActive) this.tapPressSeconds = this.now - this.pressStart;
     this.quietSteps = 0; this.interactionId++; this.requestedIndex = restIndex;
     this.restIndex = clamp(restIndex, 0, Math.max(this.bar.count - 1, 0));
     this.releasedFromHold = this.mode === MODE.Held; this.releasedAt = this.now;
@@ -498,7 +502,7 @@ export class CalmSelectorController {
   cancel(restIndex) { this.pointerUp(restIndex); }
 
   acquireGrasp(x, y, onBody) {
-    this.accommodationValid = false;
+    this.accommodationValid = false; this.absorbTapRecoil();
     this.frame.update(this.reference, this.pose);
     const z = [0, 0], q = [0, 0];
     this.frame.renderedToZ(x, y, z); this.frame.zToMaterial(z[0], z[1], q);
@@ -601,6 +605,35 @@ export class CalmSelectorController {
     pose.p = Math.log(radius / r0);
     vel.p = (areaVelocity - 4 * radius * spineVelocity) / Math.max((2 * PI * radius + 4 * spine) * radius, 1e-5);
   }
+  // The trailing end's landing recoil (GlassPoseSpec.tapRecoilGain): it runs on past its rest while the leading end stays.
+  applyTapRecoil(dt, driven) {
+    const s = this.spec, pose = this.pose, target = centreOf(this.bar, this.restIndex);
+    if (!s.tapDistanceLaw || !(s.tapRecoilGain > 0) || (this.mode !== MODE.TapTransit && this.mode !== MODE.PressPending)) return;
+    if (driven) {
+      this.tapRecoilSide = target >= this.tapStartX ? 1 : -1;
+      const along = clamp(1 - Math.abs(target - pose.cx) / this.tapDistance, 0, 1);
+      this.tapRecoil.target = s.tapRecoilGain / s.tapRecoilOmega * smoothstep(s.tapRecoilFrom, 1, along) * Math.max(this.tapRecoilSide * this.velocity.cx, 0) *
+        Math.min(1, 1.9 * this.reference.width / this.tapDistance);
+    } else this.tapRecoil.target = 0;
+    const finishing = this.tapRecoil.target < this.tapRecoil.value && this.tapRecoil.value < .04 * this.reference.width; // see GlassPoseDynamics
+    this.tapRecoil.step(dt, finishing ? 4 * s.tapRecoilOmega : s.tapRecoilOmega, finishing ? 1 : s.tapRecoilZeta);
+    const take = clamp(this.tapRecoil.value, 0, Math.max(2 * (pose.dx - .002), 0));
+    this.tapRecoilTake = take; pose.cx += this.tapRecoilSide * .5 * take; pose.dx -= .5 * take;
+  }
+
+  // Another motion takes over: what the recoil took stays in the pose, and its speed joins the pose's own.
+  absorbTapRecoil() {
+    if (this.tapRecoilTake > 0) {
+      this.velocity.cx += this.tapRecoilSide * .5 * this.tapRecoil.velocity; this.velocity.dx -= .5 * this.tapRecoil.velocity;
+      if (this.tapAreaActive) { // the area carries on from the shortened body, or the next step would swell it back
+        const ref = this.reference, r = ref.r * Math.exp(this.pose.p), spine = Math.hypot(this.pose.dx, this.pose.dy);
+        this.tapArea.value = PI * r * r + 4 * Math.min(spine, ref.a) * r;
+        this.tapWallEngaged = false; this.tapFreeDx = this.pose.dx; this.tapFreeDxVelocity = this.velocity.dx;
+      }
+    }
+    this.tapRecoil.snapTo(0); this.tapRecoilTake = 0;
+  }
+
   applyTapEndWall(targetX, dt) {
     const s = this.spec, bar = this.bar, pose = this.pose, vel = this.velocity, ref = this.reference;
     if (!(s.tapEndWallReach >= 0) || bar.count < 2) return;
@@ -655,6 +688,9 @@ export class CalmSelectorController {
       if (this.mode === MODE.Held) { pose.cx -= this.heldWallCx; pose.dx -= this.heldWallDx; pose.p -= this.heldWallP; }
       this.heldWallCx = 0; this.heldWallDx = 0; this.heldWallP = 0;
     }
+    if (this.tapRecoilTake > 0 && (this.mode === MODE.TapTransit || this.mode === MODE.PressPending)) {
+      pose.cx -= this.tapRecoilSide * .5 * this.tapRecoilTake; pose.dx += .5 * this.tapRecoilTake; this.tapRecoilTake = 0;
+    } else if (this.tapRecoilTake > 0) this.absorbTapRecoil();
     const heldNow = this.motionEnabled && (this.mode === MODE.Held ||
       (this.mode === MODE.PressPending && this.pressEligible && this.now - this.pressStart >= s.holdThresholdSeconds));
     const slot = Math.max(bar.slotWidth, 1);
@@ -676,21 +712,11 @@ export class CalmSelectorController {
       (this.mode === MODE.TapTransit || (this.mode === MODE.PressPending && !maturingHold));
     const tripProgress = this.tapDistance > .25 ? clamp(1 - Math.abs(centreOf(bar, this.restIndex) - pose.cx) / this.tapDistance, 0, 1) : 1;
     const tripBodies = this.tapDistance / Math.max(ref.width, 1);
-    let tapClock = 1, tapPeel = 1;
+    let tapClock = 1, tapRise = 0, pressRise = 1;
     if (coupleTapArea || maturingHold) {
       if (s.tapDistanceLaw) {
-        const overOne = Math.max(tripBodies - 1, 0);
-        const dispBodies = Math.abs(pose.cx - this.tapStartX) / Math.max(ref.width, 1);
-        const holdingDown = this.pointerDownActive && this.mode === MODE.PressPending;
-        const twoSlotBoost = (holdingDown ? .21 : .29) * smoothstep(0, .85, overOne);
-        const farEase = 1 / (1 + .15 * Math.max(tripBodies - 1.9, 0));
-        const holdOneBoost = maturingHold ? .82 * (1 - smoothstep(0, .55, overOne)) : 0;
-        const baseRate = (s.tapShortTripRate * 1.03 + twoSlotBoost + holdOneBoost) * farEase;
-        const peelK = holdingDown ? 2.15 : .55;
-        const peelFloor = 1 / Math.sqrt(1 + peelK * overOne);
-        const peelSpan = holdingDown ? 1.15 : .32;
-        tapPeel = peelFloor + (1 - peelFloor) * smoothstep(0, peelSpan, dispBodies);
-        tapClock = clamp(baseRate, .5, 2);
+        // One clock for every trip length, pressed or lifted.
+        tapClock = clamp(s.tapShortTripRate * 1.03, .5, 2);
       } else {
         // The trip is measured in slots of tapClockSlotDp when set (the recorded phone bar's), else in the bar's own (#70).
         const clockSlot = s.tapClockSlotDp > 0 ? s.tapClockSlotDp * Math.max(bar.density, 1e-3) : slot;
@@ -748,7 +774,7 @@ export class CalmSelectorController {
         : (this.pointerDownActive && this.pressEligible ? s.pressFormation : 0));
     const formGate = s.tapDistanceLaw && coupleTapArea && !heldNow ? smoothstep(.06, .28, tripProgress) : 1;
     const svForm = s.tapDistanceLaw && coupleTapArea && !heldNow
-      ? (() => { const fvx = nvx * 1.22, fs2 = fvx * fvx + nvy * nvy; return fs2 / (vRef * vRef + fs2); })()
+      ? (() => { const fvx = nvx * 1.32, fs2 = fvx * fvx + nvy * nvy; return fs2 / (vRef * vRef + fs2); })()
       : sv;
     let formTarget;
     if (!this.motionEnabled) formTarget = 0;
@@ -769,7 +795,7 @@ export class CalmSelectorController {
     this.form.step(dt, formTarget > this.form.value ? riseOmega : fallOmega, s.formZeta);
     // A tap that formed the selector past half keeps the formed lens's family until it settles (#70).
     if (!s.tapKeepsFormedLens || !this.motionEnabled || this.mode === MODE.Held || this.mode === MODE.Released ||
-      (this.transit.value <= 1e-4 && this.form.value <= 1e-3)) this.tapFormedLatch = false;
+      (this.transit.value <= .04 && this.form.value <= .02)) this.tapFormedLatch = false;
     else if (coupleTapArea && this.tapFormedArmed && this.formation >= .5) this.tapFormedLatch = true;
     if (this.formation < .5) this.tapFormedArmed = true; // this trip's formation has been below half
     // #103: keep the formed hold's lens identity through release and let fill/lean decay on iOS's slower curve.
@@ -881,9 +907,23 @@ export class CalmSelectorController {
       const moving = eighth(fraction), still = eighth(1 - fraction);
       const oneSlot = 1 - smoothstep(.95, 1.50, tripBodies);
       const shortCompact = (.33 + .14 * oneSlot) + .20 * (1 - oneSlot) * smoothstep(.64, .86, tripProgress);
-      const bodyGain = s.tapDistanceLaw ? shortCompact + (1 - shortCompact) * smoothstep(2.05, 3.0, tripBodies) : 1;
+      if (s.tapDistanceLaw) {
+        // The bubble stands up late in its trip, later on a short one, to 1.013 of its bar's height (Kotlin:
+        // GlassTapBubbleHeightShare and the ramps beside its use).
+        const longTrip = smoothstep(.95, 1.60, tripBodies);
+        const riseEnv = smoothstep(.20, .60, tripBodies) * smoothstep(.72 - .50 * longTrip, .84 - .36 * longTrip, tripProgress) *
+          smoothstep(.999 - .013 * longTrip, .975 - .057 * longTrip, tripProgress);
+        tapRise = Math.max(.5 * bar.height * 1.013 - ref.r, 0) * riseEnv;
+        // A quick tap's lens keeps its pill's height; the longer the finger stays, the more of the rise it gets, and
+        // the lens is as long either way. A selection without a press rises in full.
+        if (this.tapPressed) pressRise = smoothstep(.010, .045, this.pointerDownActive ? this.now - this.pressStart : this.tapPressSeconds);
+        ex += tapRise * (1 - pressRise);
+      }
+      const longGain = .9 - .8 * smoothstep(.20, .45, tripProgress);
+      const bodyGain = s.tapDistanceLaw ? shortCompact + (longGain - shortCompact) * smoothstep(2.8, 3.44, tripBodies) : 1;
       const moveDrive = moving / Math.max(moving + still, 1e-8);
-      const shortArc = s.tapDistanceLaw ? .62 * oneSlot * smoothstep(.03, .24, tripProgress) * smoothstep(.85, .48, tripProgress) : 0;
+      // A one-tab trip's stretch: larger for a quick tap, which does not get the height (Kotlin: shortArc).
+      const shortArc = s.tapDistanceLaw ? (1 - .38 * pressRise) * oneSlot * smoothstep(.03, .24, tripProgress) * smoothstep(.85, .48, tripProgress) : 0;
       ex += s.tapBodyElongation * effWidth * (1 + .3 * longTapDrive) * bodyGain * Math.max(moveDrive, shortArc);
     } else if (!coupleReleaseArea && this.motionEnabled && speed2 > 1e-9) {
       const h2 = nvx * nvx, along = h2 / (vRef * vRef + h2);
@@ -911,12 +951,11 @@ export class CalmSelectorController {
     else pressureRate = s.pressureOmega;
     if (!coupleArea) [pose.p, vel.p] = this.stepState(dt, pose.p, vel.p, eq.p, pressureRate, s.pressureZeta);
     [pose.acc, vel.acc] = this.stepState(dt, pose.acc, vel.acc, eq.acc, s.accommodationOmega, 1);
-    const shapePeel = .5 * (1 + tapPeel);
     const twoSlotFall = s.tapDistanceLaw ? 1 - .18 * smoothstep(.95, 1.50, tripBodies) * (1 - smoothstep(2.05, 2.75, tripBodies)) : 1;
     let spo, spz;
     if (coupleReleaseArea && s.releaseRecoveryOmega > 0) spo = s.releaseRecoveryOmega;
     else if (coupleTapArea && eq.dx < pose.dx) spo = s.tapSpineFallOmega * tapClock * twoSlotFall;
-    else if (coupleTapArea) spo = s.tapAreaSpineOmega * tapClock * shapePeel;
+    else if (coupleTapArea) spo = s.tapAreaSpineOmega * tapClock;
     else if (this.mode === MODE.Released) spo = s.spineReleaseOmega;
     else if (tapMotion) spo = s.tapSpineOmega;
     else spo = heldDecel && eq.dx < pose.dx ? Math.max(s.spineOmega, 48) : s.spineOmega;
@@ -924,11 +963,13 @@ export class CalmSelectorController {
     else if (coupleTapArea) spz = s.tapAreaSpineZeta;
     else if (tapMotion) spz = s.tapSpineZeta;
     else spz = s.spineZeta;
-    [pose.dx, vel.dx] = this.stepState(dt, pose.dx, vel.dx, eq.dx, spo, spz);
+    // The spring's last ring, under 2 % of the pill's width, is not worth a quarter second of frames.
+    const spineFinishing = coupleTapArea && s.tapDistanceLaw && tripProgress > .98 && Math.abs(pose.dx - eq.dx) < .02 * ref.width;
+    [pose.dx, vel.dx] = this.stepState(dt, pose.dx, vel.dx, eq.dx, spineFinishing ? 3 * spo : spo, spineFinishing ? 1 : spz);
     [pose.dy, vel.dy] = this.stepState(dt, pose.dy, vel.dy, eq.dy, spo, spz);
     if (this.tapWallEngaged) {
       // The spine this tap would have had without the end wall; the transit appearance reads it (#70).
-      const fo = eq.dx < this.tapFreeDx ? s.tapSpineFallOmega * tapClock * twoSlotFall : s.tapAreaSpineOmega * tapClock * shapePeel;
+      const fo = eq.dx < this.tapFreeDx ? s.tapSpineFallOmega * tapClock * twoSlotFall : s.tapAreaSpineOmega * tapClock;
       [this.tapFreeDx, this.tapFreeDxVelocity] = this.stepState(dt, this.tapFreeDx, this.tapFreeDxVelocity, eq.dx, fo, spz);
     }
     this.clampShape();
@@ -936,7 +977,7 @@ export class CalmSelectorController {
       const maxSpine = ref.a + Math.max(s.elongationSlots, s.tapSpineLimitSlots) * Math.max(bar.slotWidth, 1);
       if (this.tapFreeDx > maxSpine) { this.tapFreeDxVelocity *= maxSpine / this.tapFreeDx; this.tapFreeDx = maxSpine; }
       if (s.tapDistanceLaw && this.tapFreeDx < ref.a && this.tapFreeDx < pose.dx) {
-        pose.dx = this.tapFreeDx;
+        pose.dx += (this.tapFreeDx - pose.dx) * (1 - Math.exp(-60 * dt)); // eased, so a trip taken over mid-recoil never steps
         vel.dx = Math.min(vel.dx, this.tapFreeDxVelocity);
       }
     } else { this.tapFreeDx = pose.dx; this.tapFreeDxVelocity = vel.dx; }
@@ -949,17 +990,7 @@ export class CalmSelectorController {
       const baseArea = restArea * (1 + s.tapAreaGain * (1 + longTapDrive) * excitation);
       let areaTarget = baseArea;
       if (coupleTapArea && s.tapDistanceLaw) {
-        const sig = smoothstep(.20, .60, tripBodies);
-        // The bubble stands up late in its trip, later on a short one, to 1.013 of its bar's height (Kotlin:
-        // GlassTapBubbleHeightShare and the ramps beside its use).
-        const longTrip = smoothstep(.95, 1.60, tripBodies);
-        const riseStart = .72 - .50 * longTrip;
-        const riseEnd = .84 - .36 * longTrip;
-        const fallStart = .975 - .057 * longTrip;
-        const fallEnd = .999 - .013 * longTrip;
-        const riseEnv = sig * smoothstep(riseStart, riseEnd, tripProgress) * smoothstep(fallEnd, fallStart, tripProgress);
-        const rProud = Math.max(.5 * bar.height * 1.013, r0);
-        const rTarget = r0 + (rProud - r0) * riseEnv;
+        const rTarget = r0 + tapRise * pressRise;
         areaTarget = PI * rTarget * rTarget + 4 * ref.a * rTarget;
       }
       this.tapArea.target = coupleReleaseArea ? restArea : areaTarget;
@@ -981,10 +1012,10 @@ export class CalmSelectorController {
       if (s.tapDistanceLaw) {
         if (this.transit.value < 1e-3) this.tapClearFloor = 0;
         const sig = smoothstep(.20, .60, tripBodies), clearStart = .04 + .15 * smoothstep(.95, 1.60, tripBodies), clearEnd = .28 + .22 * smoothstep(.95, 1.60, tripBodies), clearRamp = smoothstep(clearStart, clearEnd, tripProgress);
-        const arrivalTail = smoothstep(.990, .920, tripProgress);
+        const farTail = smoothstep(.95, 1.60, tripBodies), arrivalTail = smoothstep(.990, .920 - .10 * farTail, tripProgress);
         const floorCarry = this.tapClearFloor * smoothstep(.96, .72, tripProgress);
         const spatialDemand = .95 * sig * Math.max(clearRamp, floorCarry) * arrivalTail;
-        const demand = clamp(Math.max(rawDemand * Math.max(clearRamp, floorCarry), spatialDemand), 0, .95);
+        const demand = clamp(Math.max(rawDemand * (1 - farTail * (1 - arrivalTail)) * Math.max(clearRamp, floorCarry), spatialDemand), 0, .95);
         this.transit.target = demand >= .94 && demand > this.transit.value ? .965 : demand;
         const omega = s.tapAppearanceFallOmega > 0 && demand < this.transit.value ? s.tapAppearanceFallOmega : 55;
         this.transit.step(dt, omega, 1);
@@ -1076,7 +1107,7 @@ export class CalmSelectorController {
       const tx = centreOf(bar, this.restIndex), ty = bar.height / 2;
       if (!this.motionEnabled) { pose.cx = tx; pose.cy = ty; vel.cx = 0; vel.cy = 0; }
       else {
-        const co = s.centreOmega * tapClock * tapPeel;
+        const co = s.centreOmega * tapClock;
         [pose.cx, vel.cx] = this.stepState(dt, pose.cx, vel.cx, tx, co, s.centreZeta);
         [pose.cy, vel.cy] = this.stepState(dt, pose.cy, vel.cy, ty, co, s.centreZeta);
         if (coupleTapArea) this.applyTapEndWall(tx, dt);
@@ -1090,6 +1121,7 @@ export class CalmSelectorController {
       const proximity = Math.exp(-distance * distance);
       if (toward) vel.dx -= s.releaseImpactGain * proximity * Math.max(Math.abs(driverBefore) - Math.abs(driverAfter), 0);
     }
+    this.applyTapRecoil(dt, coupleTapArea);
     this.frame.update(ref, pose);
 
     // ---- contact
@@ -1125,7 +1157,8 @@ export class CalmSelectorController {
         Math.abs(spineLength - ref.a + radiusError) < .125 && Math.abs(radiusError) < .125;
       const radiusVelocity = ref.r * Math.exp(pose.p) * vel.p;
       const slowTapQuiet = Math.max(Math.abs(vel.cx), Math.abs(radiusVelocity), Math.abs(vel.dx + radiusVelocity)) < ref.width * .002;
-      const canFinish = coupleTapArea && tapClock < 1 && (!s.tapDistanceLaw || tripBodies < 2.2) ? visuallySettledArea && slowTapQuiet : settled || visuallySettledArea;
+      const recoilSettled = Math.abs(this.tapRecoil.value) < .1 && Math.abs(this.tapRecoil.velocity) < 1.5;
+      const canFinish = recoilSettled && (coupleTapArea && tapClock < 1 && (!s.tapDistanceLaw || tripBodies < 2.2) ? visuallySettledArea && slowTapQuiet : settled || visuallySettledArea);
       if (canFinish) {
         if (coupleArea) {
           const savedT = this.transit.value, savedTv = this.transit.velocity;

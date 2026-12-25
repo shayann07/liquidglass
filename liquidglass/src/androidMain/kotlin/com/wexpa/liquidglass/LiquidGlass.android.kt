@@ -27,6 +27,11 @@ actual object LiquidGlassSupport {
 // endpoint until a multi-input backend exists; never enable offscreen strip reads speculatively.
 internal actual val backdropBlurInRecording: Boolean = true
 
+// HWUI rounds layer textures up to 64 px a side (LAYER_SIZE in its SkiaGpuPipeline).
+internal actual val glassLayerGrid: Int = 64
+
+internal actual val glassHasRestingProgram: Boolean = true
+
 internal actual val supportsGlassEndpointInputs: Boolean = false
 
 /**
@@ -58,12 +63,39 @@ private val runtimeShader: RuntimeShader? by lazy {
     else runCatching { RuntimeShader(GLASS_SHADER_SOURCE) }.getOrNull()
 }
 
+/**
+ * The resting program (#100), compiled on first use. If it fails to compile the full program draws instead,
+ * and says so once: a silent fallback would let a benchmark measure the wrong program.
+ */
+private val restingRuntimeShader: RuntimeShader? by lazy {
+    if (!LiquidGlassSupport.hasShaders) null
+    else runCatching { RuntimeShader(GLASS_RESTING_SHADER_SOURCE) }
+        .onFailure { android.util.Log.w("LiquidGlass", "resting glass program failed to compile; using the full program", it) }
+        .getOrNull()
+}
+
+/**
+ * Sets a program's uniforms by name, leaving out the names that program declares as constants:
+ * `RuntimeShader.setFloatUniform` throws for a name the shader does not declare. Only built on API 33+.
+ */
+private class GlassProgramUniforms(private val shader: RuntimeShader, private val constants: Set<String>) {
+    fun setFloatUniform(name: String, a: Float) { if (name !in constants) shader.setFloatUniform(name, a) }
+    fun setFloatUniform(name: String, a: Float, b: Float) { if (name !in constants) shader.setFloatUniform(name, a, b) }
+    fun setFloatUniform(name: String, a: Float, b: Float, c: Float) { if (name !in constants) shader.setFloatUniform(name, a, b, c) }
+    fun setFloatUniform(name: String, a: Float, b: Float, c: Float, d: Float) { if (name !in constants) shader.setFloatUniform(name, a, b, c, d) }
+    fun setFloatUniform(name: String, values: FloatArray) { if (name !in constants) shader.setFloatUniform(name, values) }
+    fun setInputShader(name: String, child: Shader) = shader.setInputShader(name, child)
+}
+
 internal actual fun createGlassRenderEffect(
     uniforms: GlassUniforms,
+    program: GlassProgram,
 ): androidx.compose.ui.graphics.RenderEffect? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-    val shader = runtimeShader ?: return null
+    val resting = if (program == GlassProgram.Resting) restingRuntimeShader else null
+    val runtime = resting ?: runtimeShader ?: return null
     if (uniforms.width <= 0f || uniforms.height <= 0f) return null
+    val shader = GlassProgramUniforms(runtime, if (resting != null) GLASS_RESTING_CONSTANT_NAMES else emptySet())
 
     shader.setFloatUniform("uSize", uniforms.width, uniforms.height)
     shader.setFloatUniform(
@@ -193,7 +225,7 @@ internal actual fun createGlassRenderEffect(
     // The interior blur is NOT chained ahead of the shader: pre-blurring destroys exactly the
     // detail the rim is supposed to bend. backdropBlur is the opt-in that does pre-blur, for
     // chrome that would rather hide its backdrop than refract it.
-    val glass = RenderEffect.createRuntimeShaderEffect(shader, "content")
+    val glass = RenderEffect.createRuntimeShaderEffect(runtime, "content")
     val radius = platformBlurRadius(uniforms.backdropSigma, uniforms.backdropBlur)
     return if (radius > 0f) {
         RenderEffect.createChainEffect(

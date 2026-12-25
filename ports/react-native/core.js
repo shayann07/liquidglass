@@ -15,7 +15,13 @@ export function bindLiquidGlass({Skia, TileMode, FilterMode, MipmapMode, BlendMo
   const kit = createSkiaKit(Skia, {TileMode, FilterMode, MipmapMode, BlendMode, ClipOp});
 
   /** The production painter (ports/skia) drawing through React Native Skia. Device pixels. */
-  const createPainter = () => createGlassPainter(kit);
+  function createPainter() {
+    const painter = createGlassPainter(kit), setSource = painter.setSource;
+    painter.setSource = image => { setSource(image); sources.set(painter, kit.unwrap(image)); };
+    return painter;
+  }
+  /** The image each painter refracts now. Setting it again would drop the blur made from it. */
+  const sources = new WeakMap();
 
   /**
    * Record glass into an `SkPicture`, in device pixels. `draw(painter, canvas)` calls the painter's
@@ -24,7 +30,7 @@ export function bindLiquidGlass({Skia, TileMode, FilterMode, MipmapMode, BlendMo
   function recordGlass(painter, source, draw) {
     const recorder = Skia.PictureRecorder();
     const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, source.width(), source.height()));
-    painter.setSource(kit.wrap(source));
+    if (sources.get(painter) !== source) painter.setSource(kit.wrap(source));
     draw(painter, kit.canvas(canvas));
     return recorder.finishRecordingAsPicture();
   }

@@ -76,6 +76,31 @@ test('GlassSurface and GlassLens render inside a React Native Skia tree', async 
   assert.ok(block(420, 290, 10) < 1, `no glass far from both (${block(420, 290, 10).toFixed(1)})`);
 });
 
+test('glass that moves over an unchanged page blurs the page once', () => {
+  const page = pageImage(), other = pageImage(), painter = glass.createPainter(), {Surface} = Skia, make = Surface.Make;
+  const record = (p, source, y) => glass.recordGlass(p, source, (q, canvas) =>
+    q.drawSurface(canvas, {x: 40, y, width: 200, height: 80, radius: 24}, {dark: true, density: 2}));
+  const draw = picture => {
+    const surface = make.call(Surface, W, H);
+    surface.getCanvas().drawPicture(picture);
+    surface.flush();
+    return pixelsOf(surface.makeImageSnapshot());
+  };
+  let blurs = 0;
+  Surface.Make = (...size) => { blurs++; return make.apply(Surface, size); };
+  try {
+    const moved = [20, 90, 160].map(y => record(painter, page, y));
+    assert.equal(blurs, 1, 'the page was blurred again for a new position');
+    const fresh = glass.createPainter();
+    const reference = record(fresh, page, 160);
+    assert.equal(difference(draw(moved[2]), draw(reference)).max, 0, 'the reused blur draws the same glass');
+    fresh.dispose();
+    blurs = 0;
+    record(painter, other, 160);
+    assert.equal(blurs, 1, 'a new page needs a new blur');
+  } finally { Surface.Make = make; painter.dispose(); page.dispose(); other.dispose(); }
+});
+
 test('the adapter releases what it creates and rejects a shader it cannot compile', () => {
   const painter = glass.createPainter();
   painter.dispose();

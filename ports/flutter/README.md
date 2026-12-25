@@ -78,7 +78,8 @@ loads, glass draws the stand-in.
 The glass is expensive on weak GPUs. On a budget tablet (G-Tab C30, Unisoc T606, Mali-G57, Android 14,
 1920 x 1200, Impeller on Vulkan) the example, with a full-width glass card and bar over a scrolling list,
 ran at 14-17 frames a second (raster p50 61-71 ms). The same page without the glass ran at 58.5 (raster
-p50 10.5 ms). Test on your slowest target. See
+p50 10.5 ms). On a Pixel 7 the same build kept the display's 90 Hz with and without the glass (raster p50
+2.9-3.1 against 2.2-2.5 ms). Test on your slowest target. See
 [the measurement](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-frame-timing-2026-12-22/README.md).
 
 ## Platforms
