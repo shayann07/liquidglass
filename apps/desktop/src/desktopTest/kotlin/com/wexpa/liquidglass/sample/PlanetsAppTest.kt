@@ -53,9 +53,10 @@ class PlanetsAppTest {
     @AfterTest fun realGlass() = LiquidGlassDiagnostics.reset()
 
     private fun app(start: PlanetsState = PlanetsState(darkChoice = true), pictures: PlanetPictures = pictures(), size: DpSize = DpSize(390.dp, 844.dp),
+                    fontScale: Float = 1f,
                     block: ComposeUiTest.() -> Unit) = runComposeUiTest(testTimeout = 6.minutes) {
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(.5f), LocalPlanetPictures provides pictures) {
+            CompositionLocalProvider(LocalDensity provides Density(.5f, fontScale), LocalPlanetPictures provides pictures) {
                 Box(Modifier.size(size)) {
                     state = rememberSaveable(saver = PlanetsState.Saver) { start }
                     pager = rememberPagerState(Planet.Jupiter.ordinal) { Planet.entries.size }
@@ -106,6 +107,26 @@ class PlanetsAppTest {
         val sheet = onNodeWithTag("sheet").getBoundsInRoot()
         assertTrue(sheet.top >= 0.dp && sheet.bottom <= 390.dp, "The sheet is at $sheet")
         onNodeWithText("Save Jupiter").performScrollTo().assertIsDisplayed()
+    }
+
+    /** The text at twice its size is taller than a phone on its side: a Pixel 7, the width of our pictures, a Huawei JKM-LX1. */
+    @Test fun atTwiceTheFontSizeTheCardScrollsClearOfTheTabBar() {
+        for (size in listOf(DpSize(914.dp, 411.dp), DpSize(844.dp, 390.dp), DpSize(780.dp, 360.dp))) app(size = size, fontScale = 2f) {
+            for (planet in Planet.entries) {
+                runOnIdle { pager.requestScrollToPage(planet.ordinal) }
+                waitForIdle()
+                val bar = onNodeWithTag("tab-bar").getUnclippedBoundsInRoot()
+                fun card() = onNodeWithTag("card-${planet.name}").getUnclippedBoundsInRoot()
+                repeat(3) { onNodeWithTag("planets").performTouchInput { swipe(percentOffset(.1f, .7f), percentOffset(.1f, .1f)) } }
+                waitForIdle()
+                val end = card()
+                assertTrue(end.top >= 0.dp && end.bottom <= bar.top, "$planet at $size: the card ends at $end, the bar at $bar")
+                assertEquals(planet.ordinal, pager.currentPage)
+                onNodeWithTag("planets").performTouchInput { swipe(percentOffset(.1f, .2f), percentOffset(.1f, .95f)) }
+                waitForIdle()
+                assertTrue(card().bottom >= end.bottom, "$planet at $size does not scroll back")
+            }
+        }
     }
 
     // The heights a keyboard leaves of a phone on its side: 137 dp on a Pixel 7.

@@ -10,7 +10,7 @@
 - Phones found what captures did not: a sheet half raised in landscape, rows washed out above the bar, a tooltip on the status bar, a title
   half covered in search. The arrow keys did nothing before a click (focus asked for before the pager was composed); a test found that.
 - Tab change on a Pixel 7: the planet is not the cost, the glass is. Figures in `review/atlas/planets-2026-12-26`.
-- Behaviour tests use `LiquidGlassDiagnostics.standIn`: 18 tests in 8 s; with the real glass on the CPU some ran past six minutes.
+- Behaviour tests use `LiquidGlassDiagnostics.standIn`: 19 tests in 24 s; with the real glass on the CPU some ran past six minutes.
 - Library faults found, not fixed here: see TODO, "Found by the planets app".
 
 ## 25 December 2026 - the stand-in without shaders (Claude, p4/standin)

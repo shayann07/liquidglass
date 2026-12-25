@@ -26,8 +26,9 @@ import kotlin.time.Duration.Companion.minutes
  * The planets app (the screen the Android sample, the desktop app and the web demo run), rendered at a
  * phone's size for the README and the docs: 390 x 844 dp at density 3.
  *
- * The limit is the harness's, not a score: the CPU rasteriser pays for the whole material program on
- * every glass pixel.
+ * The limit is the harness's, not a score, and no check depends on it: the CPU rasteriser pays for the whole
+ * material program on every glass pixel. Measured on 26 Dec 2026, `light` took 566 s and `dark` 446 s on a
+ * developer's machine; hosted runners vary about 2x in speed, so 12 minutes was too close.
  */
 @OptIn(ExperimentalTestApi::class)
 class MaterialShowcaseRenderTest {
@@ -36,7 +37,7 @@ class MaterialShowcaseRenderTest {
     private fun shoot(
         name: String, dark: Boolean, scroll: Dp = 0.dp, planet: Planet = Planet.Jupiter,
         width: Int = 390, height: Int = 844, density: Float = 3f,
-    ) = runDesktopComposeUiTest((width * density).toInt(), (height * density).toInt(), testTimeout = 12.minutes) {
+    ) = runDesktopComposeUiTest((width * density).toInt(), (height * density).toInt(), testTimeout = 20.minutes) {
         val pictures = resourcePlanetPictures()
         // The first frame needs the picture in memory: a load that ends during the render draws the page twice.
         kotlinx.coroutines.runBlocking {

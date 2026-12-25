@@ -92,7 +92,13 @@ private fun stills(stage: CaptureStage) {
     }
     stage.app(844, 390, 2f, true) { save("landscape-dark") }
     stage.app(844, 390, 2f, false, Planet.Saturn, 1.3f) { save("landscape-light-saturn-font13") }
-    stage.app(844, 390, 2f, true, fontScale = 2f) { save("landscape-dark-font20") }
+    stage.app(844, 390, 2f, true, fontScale = 2f) {
+        save("landscape-dark-font20")
+        pointer(PointerEventType.Press, Offset(120f, 600f), true)
+        repeat(10) { i -> pointer(PointerEventType.Move, Offset(120f, 600f - 55f * (i + 1)), true); run(1) }
+        pointer(PointerEventType.Release, Offset(120f, 50f), false)
+        run(60); save("landscape-dark-font20-end")
+    }
     stage.app(360, 640, 2f, true, Planet.Earth) { save("small-dark-earth") }
     stage.app(390, 844, 2f, false, Planet.Mercury, 1.3f) { save("phone-light-mercury-font13") }
     stage.app(360, 740, 2f, true, Planet.Mercury, 2f) {
