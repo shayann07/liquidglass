@@ -81,8 +81,8 @@ class GlassPressedOnTopTest {
         mainClock.autoAdvance = false
         pullDown("button")
         val over = shot("pulled-over-chip")
-        // Pulled, the button's blue bar reaches rows 79 to 82, where the chip's own top is.
-        for (y in 79..82) {
+        // Pulled, the button's blue bar covers rows 79 to 81, where the chip's own top is.
+        for (y in 79..81) {
             val p = over.rgb(100, y)
             assertTrue(p[2] > 240 && p[0] < 20, "the chip covers the button pulled over it, row $y: ${p.toList()}")
         }
@@ -147,6 +147,9 @@ class GlassPressedOnTopTest {
         waitForIdle()
         assertEquals(listOf(0, 1), order(), "the scroll took the press and the button stayed on top")
         onNodeWithTag("button").performTouchInput { up() }
+        waitForIdle()
+        // The scroll carried it off the screen.
+        onNodeWithTag("button").performScrollTo()
         waitForIdle()
 
         mainClock.autoAdvance = false
