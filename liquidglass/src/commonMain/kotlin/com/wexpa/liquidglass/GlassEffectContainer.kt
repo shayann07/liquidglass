@@ -231,7 +231,7 @@ internal fun PortalContent(region: GlassRegion, entry: GlassPortalEntry) {
     val locals = entry.locals ?: return
     CompositionLocalProvider(locals) {
       // The overlay is not recorded, so glass composed here draws in place (see glassEffect).
-      CompositionLocalProvider(LocalInGlassOverlay provides true) {
+      CompositionLocalProvider(LocalGlassPortal provides entry) {
         // Laid out over the whole overlay and placed where the call site is, so that touches reach it.
         Layout(content = { entry.content(entry.state ?: region.state) }) { measurables, overlay ->
             if (entry.fillRoot) {
@@ -249,8 +249,8 @@ internal fun PortalContent(region: GlassRegion, entry: GlassPortalEntry) {
     }
 }
 
-/** Inside the theme's overlay: glass draws in place there, since nothing there is recorded. */
-internal val LocalInGlassOverlay = staticCompositionLocalOf { false }
+/** The portal this is composed in, null on the page. Inside one, glass draws in place, since nothing there is recorded. */
+internal val LocalGlassPortal = staticCompositionLocalOf<GlassPortalEntry?> { null }
 
 /**
  * Composes [content] above everything under the [LiquidGlassTheme], filling its root: the place for a

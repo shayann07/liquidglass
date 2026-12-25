@@ -177,6 +177,44 @@ class GlassLensInGlassTest {
 
     @Test fun theCardsGlassGoesOnAndOffInTheOverlay() = cardSwitched("overlay") { c -> GlassOverlay { c() } }
 
+    /** A lens that appears in a lower overlay stays below the one opened over it. */
+    @Test fun aLensStaysBelowALaterOverlay() = runComposeUiTest(testTimeout = 4.minutes) {
+        var held by mutableStateOf(false)
+        setContent { Page {
+            GlassOverlay { Card(glassCard, { green }, if (held) lens else null) }
+            GlassOverlay { Box(Modifier.offset(40.dp, 40.dp).size(120.dp, 80.dp).background(blue)) }
+        } }
+        waitForIdle()
+        val before = shot()
+        held = true
+        waitForIdle()
+        assertEquals(0, differs(shot("later-overlay"), before), "the lens shows over the overlay above its own")
+    }
+
+    /** The order itself, where a lens lies on a lens or on glass that came later. */
+    @Test fun lensesFollowWhatTheyLieOn() = runComposeUiTest(testTimeout = 4.minutes) {
+        lateinit var region: GlassRegion
+        lateinit var layers: List<androidx.compose.ui.graphics.layer.GraphicsLayer>
+        setContent {
+            val state = rememberLiquidGlassState()
+            region = GlassRegion(state)
+            layers = List(4) { androidx.compose.ui.graphics.rememberGraphicsLayer() }
+        }
+        waitForIdle()
+        fun glass(i: Int, on: GlassOverlayEntry? = null, portal: GlassPortalEntry? = null) =
+            GlassOverlayEntry(layers[i]).also { it.morph = GlassMorphHandle(); it.within = on?.morph; it.portal = portal }
+        fun order(vararg l: Any): List<Any> { region.layers.clear(); region.layers.addAll(l); return region.drawOrder() }
+        val card = glass(0); val outer = glass(1, card); val inner = glass(2, outer); val other = glass(3)
+        assertEquals(listOf<Any>(card, outer, inner, other), order(outer, inner, card, other), "the card came last")
+        assertEquals(listOf<Any>(card, outer, inner, other), order(inner, outer, card, other), "each came before what it lies on")
+        assertEquals(listOf<Any>(card, other, outer, inner), order(card, other, outer, inner), "nothing to move")
+        val low = GlassPortalEntry(); val high = GlassPortalEntry()
+        // The panel in the lower portal is drawn by the portal: it is in no list.
+        val panel = glass(0); val knob = glass(1, panel, low); val onKnob = glass(2, knob, low)
+        assertEquals(listOf<Any>(low, knob, onKnob, high), order(low, high, knob, onKnob), "a lens over a later portal")
+        assertEquals(listOf<Any>(low, knob, onKnob, high), order(low, high, onKnob, knob), "a lens on a lens in a portal")
+    }
+
     /** Not inside glass: nothing to look through. Rendered for the byte comparison of the record's README. */
     @Test fun aLensOutsideGlass() {
         val page = render("page-lens") { Card(Modifier, { green }, lens) }
