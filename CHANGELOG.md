@@ -1,10 +1,111 @@
 # Changelog
 
 This file records user-visible development changes. Published artifacts are identified separately;
-A version heading means that version is published; anything above the newest one is on `main` only.
+A dated version heading means that version is published. A heading marked unreleased is being prepared:
+its entries are in no published version.
 
 Flutter: `liquiglass` 1.0.0 is on pub.dev (<https://pub.dev/packages/liquiglass>), uploaded by hand on
 20 October; later tags publish it from the release workflow.
+
+## 2.0.0 (unreleased)
+
+What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-to-2.md).
+
+- Regular glass follows newly measured iOS 27 material: grey, colour, rim, outline and an overhead default light.
+- The Calm tab bar's taps, held lens, search-button join and light appearance are closer to the iOS recordings.
+- New: search mode, menu and sheet materials, `glassScrollEdge`, `GlassToolbarGroup` and a Control Center tile.
+- New: `LiquidGlassView`, for Android screens built from Views.
+- Interactive glass presses and pulls like iOS 27's search button. `GlassInteraction.Calm` keeps the older response.
+- Accessibility: platform motion, transparency and contrast settings, keyboard focus, large text and haptics.
+- Android: glass lowers its own resolution on a device that misses frames.
+- Fixed: the selector on Android 12 and older, the first-tap stall, and glass left on screen when unplaced.
+- The default look changed in many places. The table lists every entry that says so.
+- No public Compose API was removed since 1.0.0.
+
+### Default look changes since 1.0.0
+
+One row per "Default look changed" line below, newest first, as listed there. Ten further entries say "none".
+"Before" is what the entry compares with, which can be a state between 1.0.0 and 2.0.0. A dash: the entry names none.
+
+| What changed | Before | Now | Keep the old look |
+| :-- | :-- | :-- | :-- |
+| Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |
+| Every Calm tab-bar tap (#247) | — | moves, stretches and lands as measured | — |
+| Calm bars' round ends; dark Calm glow and held lens (#247) | — | ease as iOS's; new glow and rim | — |
+| `Slider`, `RangeSlider` size | thumb 24 x 16 dp, track 4 dp | thumb 37 x 24 dp, track 6 dp | — |
+| `Switch`, light scheme | on: primary; off: on-surface 0.16 | on (51, 200, 89), off (197, 197, 199) | pass `colors` |
+| Dark type under a held dark Calm lens on light pages (#192) | reads darker | reads light grey, as iOS | — |
+| A bar given a `searchState` | — | search mode as measured on 60 Hz takes | — |
+| Resolution on a device that misses frames (#250) | full `renderScale` | steps down; softer rim | `LocalGlassAdaptiveQuality provides false` |
+| `GlassTabBar` selector, Android 12 and older (#65) | capsule several times its size | the right size | — |
+| Calm taps, held lens at the ends, pressed lean, light neck | — | as measured on the recordings | — |
+| Held, dragged or thrown Calm lens; tapped selector's rim | — | ink drawn to the rim; earlier growth | — |
+| Rim highlight of every glass | leans to the upper left | top and bottom | `GlassLight(-0.35f, -0.94f)` |
+| Dark band outside the 2026 contour | 1.5 px; light rim 0.31 / 0.25 | 2.5 px, deeper; plus-darker light rim | — |
+| Release of a held lens (#103) | held 35 ms, dropped in one frame | falls over about 0.15 s | — |
+| Dark Calm held lens outline (#92) | 65/255 tone | 92/255, one pixel wider | — |
+| Held lens top edge and navy band (#108) | edge sagged up to 6 px | level, iOS's band width | — |
+| Rim rows and interiors of lab-material styles (#97) | — | detail kept through the rim band | — |
+| Long Calm taps; 90 Hz screens (#70) | — | plateau ends sooner; same path as 60 Hz | — |
+| Ports: release of a held lens | held, then dropped | as Compose's | — |
+| Ports: Calm taps | — | swell more, recover pigment fuller | — |
+| Pressed and held interactive glass (#114) | not graded | lit toward the light, +-0.038 | — |
+| Interactive glass press and pull (#196) | Calm response | like the search button; 160 dp+ anchored | `GlassInteraction.Calm` |
+| Interactive glass with Reduce Motion | full response | no scale, no pull, half glow | — |
+| `systemBackdrop()` (Control Center layer, #206) | 142 over black, 82 over white | 10 over black, 102 over white | — |
+| Regular glass away from Tint 50 (#208) | dark Tint 0 over grey 128: 93; light 198 | 134; 182 | — |
+| Outermost pixel of every glass shape (#202) | partly covered | fully covered | — |
+| Rim of Material 3 and `Ios27` bars, 0-3 px in (#202) | full-bevel ramp | steeper, up to 18 levels darker | — |
+| Resting merged glass, 4-12 px in (#202) | up to 10 levels darker than lone glass | the same as lone glass | — |
+| Dark Calm bar caps and round glass in its style (#109) | button rim 8.7 levels rms from iOS | 2.5 levels rms; caps 5-10 brighter than iOS | — |
+| Outer rim band on the measured map (#202) | constant 0.876 W | 1.41 to 0.91 W | — |
+| Lighting of wide pills, aspect over 1.5 (#214) | lit from the dome field | lit from the true shape | — |
+| Merged glass rim and legibility (#211) | parts missing | as lone glass, slightly changed | — |
+| Dark `DropdownMenu` and `ModalBottomSheet` (#102, #204) | black reads 32, 9.9 dp; sheet was the card panel | 59, 8.17 dp; measured sheet | sheet: `glass = GlassMaterialDefaults.panel` |
+| `Switch`, `Slider`, `RangeSlider` (#205; slider size changed again above) | switch 62 dp; slider track 6 dp | switch 63 dp; track 4 dp, thumb 24 x 16 dp | `colors` for colour |
+| `DropdownMenu` material (#204; dark superseded by #102) | card-like panel | blurrier, more opaque | `DropdownMenu(glass = GlassMaterialDefaults.panel)` |
+| Skia scene's held navigation lens (#193) | painter's default blend | the pose's superellipse blend | — |
+| Free-standing lens in Skia, .NET, React Native (#191) | bare magnifier | rim, tint and shadow | pass lighting false |
+| Dark `CalmClear()` over bright content (#203) | 30-45 levels too bright | the measured material | — |
+| `Calm()` bars under a sideways or diagonal pull | right drag 167 px tall, diagonal 169 | 169, 172; no sideways stretch | — |
+| Capsules on the measured map, at rest (#216) | lines hooked at the round end | content folds along straight edges | — |
+| Regular glass over coloured content (#201) | dark over pure red: 185, 32, 32 | 255, 17, 15 | — |
+| Dark Calm taps of two tabs or more (#70) | ink teardrops to about 178 ms | to about 212 ms | — |
+| Regular glass material (#200) | detail filtered along the axis; grey 128 dark: 109 | three-term material; 134 | — |
+| Calm taps on the first or last tab | about 10 px past the bar's end | stop at it | — |
+| Calm taps across two tabs | 39 ms late | within 6 ms of iOS | — |
+| Held lens beside a `yieldsToLens` accessory (#107) | left edge 585 px | 602 (iOS 605) | — |
+| Light Calm held lens, rows below it (#104) | 7.18 levels rms | 3.43 | — |
+| Light Calm held lens outline (#128) | 245 | 227 | — |
+| Calm thrown lens on landing (#111) | 9.1 levels rms | 5.2; milky about 80 ms longer | — |
+| Calm held lens caps while moving (#121) | 546 label px | 825 | — |
+| Light `Calm()` bar, top 45 px (#128) | 245 | 240-241 | — |
+| Light Calm shadow (#128) | halo; gap reads 251 | faint band; 255 | — |
+| Calm thrown lens label (#94, #111) | 457 label px | 724 | — |
+| Dark Calm bar rim at the caps (#109) | 8.4 levels rms | 3.1 | — |
+| Platform accessibility settings (#115) | not followed | followed by default | pass explicit values |
+| Calm tap selector formation (#120) | about .25 | about .74 | — |
+| Calm bar press swell (#106) | a tap swells the bar | starts after 75 ms | — |
+| Calm ink through a held lens (#105) | — | about 22 levels brighter | — |
+| Haptics on Calm taps and tab changes (#116) | none | selection tick | provide your own `LocalHapticFeedback` |
+| Calm still press and release (#106) | release 330 ms | about 75 ms; lens at 110 ms | — |
+| Comb streaks in Calm tap transits (#124, #108) | green and black streaks | gone | — |
+| Tab bar at font scale 1.5 and above (#145) | — | holding a tab magnifies it | — |
+| Keyboard-focused tab (#117) | — | 2 dp blue focus ring | — |
+| Calm tab under a mouse pointer (#117) | — | lifts 6% | — |
+| Calm held lens size (#93) | height ratio 1.20 | 1.183 | — |
+| Calm held lens in fast scrubbing (#119) | 102 px tall | at least about 139 px | — |
+| Free buttons and search accessory (#125) | body tilted 20 degrees on a diagonal pull | press flash, upright oval | — |
+| Calm held lens outline shape (#93; superseded: a capsule again) | capsule | squarer (superellipse blend) | — |
+| `inApp` and `toolbar` caps and round buttons (#97) | legacy map | measured map | — |
+| Dark Calm bar rim line (#96; superseded in part) | 70/66/55/44 | 98/88/65/45 | — |
+| `DropdownMenu` corners (#102) | 24 dp | 34 dp | — |
+| Calm held lens outline and glow (#92) | grey ring, glow 15 px deep | bright top and bottom, short glow | — |
+| Calm held lens rim band (#73, #77) | 0.3 | 1.1, with colour fringes | — |
+| `Slider`, `RangeSlider` in right-to-left layouts (#89) | fill from the left edge | fill from the thumb's side | — |
+| `Slider`, `RangeSlider` track ends (#79) | short of the thumb's travel | under the whole travel | — |
+
+### Changes
 
 - Fixed on Android: a child of `LiquidGlassView` set to `INVISIBLE` stayed on the screen with its glass (#140, 25 December). Compose drops the redraw a view asks of its parent when it hides; each child now sits in a holder of its own that passes it on, so `child.parent` is that holder. Checked by a device test on a Pixel 7 (Android 17).
 - Fixed: a held Material 3 `Switch` inside glass (a glass card, dialog, sheet or menu) showed the sharp page behind it through its knob, like a hole (25 December; seen fixed on a Pixel 7; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/nested-glass-2026-12-25/README.md)). A `Glass.Lens` inside a `glassEffect` element now looks through that element: its glass and the content on it. Lenses that lie on no glass, and switches at rest, are pixel-identical. Other glass in glass still samples the page. No public API change.
