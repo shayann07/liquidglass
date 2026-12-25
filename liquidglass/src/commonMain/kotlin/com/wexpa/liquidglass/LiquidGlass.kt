@@ -4,6 +4,7 @@ import kotlin.math.abs
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.SideEffect
@@ -534,6 +535,11 @@ internal fun Modifier.liquidGlassCore(
         else if (interaction?.pullShape == GlassPullShape.Free) GlassMotion.FreeRelease else GlassMotion.PullRelease,
         label = "glass_pull_y",
     )
+    if (pressSource != null) {
+        val moving = pressAmount != 0f || pullX != 0f || pullY != 0f
+        SideEffect { pressSource.moving = moving }
+        DisposableEffect(pressSource) { onDispose { pressSource.moving = false } }
+    }
     // [GlassPullShape.Free]: the direction the body was last pulled in, which its landing squashes
     // against ([glassFreeLanding]). Kept after the lift for the whole ring-down.
     var freeAnchor by remember { mutableStateOf(Float.NaN) }
@@ -789,7 +795,12 @@ internal fun Modifier.liquidGlassCore(
                         capEdgeShadow = style.capEdgeShadow,
                         topShade = topShade?.strength?.coerceIn(0f, 1f) ?: 0f,
                         topShadeReach = topShade?.reach?.toPx()?.coerceAtLeast(1f) ?: 1f,
-                        outerContour = style.outerContour,
+                        // The light contour writes the backdrop, minus its share, read where this pixel is laid out. Glass
+                        // drawn away from there would carry a ring of that place's page: it darkens what is under it instead,
+                        // by the same share.
+                        outerContour = if (style.outerContour < 0f &&
+                            glassOutlineShift(pullDeformation, pressScaleX, pressScaleY, pullTrans, size) > 1f
+                        ) -style.outerContour else style.outerContour,
                         outerContourFloor = style.outerContourFloor,
                         rimSoft = style.rimSoftness.toPx(),
                         tintAbsorb = style.tintAbsorption,
@@ -2246,6 +2257,21 @@ internal fun glassMaterialPullInverse(
     x = c * u - s * v
     y = s * u + c * v
     return Offset(pivot.x + x / pressX.coerceAtLeast(1e-3f), pivot.y + y / pressY.coerceAtLeast(1e-3f))
+}
+
+/**
+ * How far, in px, the press and the pull draw the outline of glass of this [size] from the place its backdrop is read at,
+ * along the worse axis. [followed] is the part of the pull's travel the backdrop reading already follows.
+ */
+internal fun glassOutlineShift(pull: GlassPullDeformation, pressX: Float, pressY: Float, followed: Offset, size: Size): Float {
+    val a = pull.angleDegrees * (kotlin.math.PI.toFloat() / 180f)
+    val c = kotlin.math.cos(a); val s = kotlin.math.sin(a)
+    val shear = (pull.along - pull.across) * c * s
+    val xx = (pull.along * c * c + pull.across * s * s) * pressX
+    val yy = (pull.along * s * s + pull.across * c * c) * pressY
+    val x = abs(xx - 1f) * size.width / 2f + abs(shear * pressY) * size.height / 2f + abs(pull.translationX - followed.x)
+    val y = abs(shear * pressX) * size.width / 2f + abs(yy - 1f) * size.height / 2f + abs(pull.translationY - followed.y)
+    return maxOf(x, y)
 }
 
 internal inline fun DrawScope.withGlassMaterialPull(

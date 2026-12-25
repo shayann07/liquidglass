@@ -22,6 +22,18 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - The default look changed in many places. The table lists every entry that says so.
 - No public Compose API was removed since 1.0.0.
 
+### Pressed glass stays on top (25 December)
+
+- Fixed: a button pulled over a neighbour composed after it went under that neighbour and was cut off flat. Pressed glass is now drawn
+  over the glass that follows it until its release has settled. What lies on it at rest stays on it, and dialogs, sheets and menus
+  opened later stay above it ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/pressed-glass-on-top-2026-12-25/README.md)).
+- Fixed: light glass drawn away from its place, by a press or a pull, carried a ring of the page it was laid out on: pink pixels round a
+  button pulled over a dark card, a second rim round a tab bar's search button while the bar is held. Its contour now darkens what is
+  under it.
+  - Default look changed: the outer contour of light glass while it is pressed, pulled or springing back, over coloured pages. At rest
+    and on white it is unchanged, and so is dark glass. No public API change.
+- Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order.
+
 ### The tab bar's tap, again against iOS (25 December, #247)
 
 - A tapped `Calm()` bubble draws the icon it reaches out to its rim, with blue and green fringes, as iOS's does; an earlier change had
@@ -50,6 +62,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
+| Light glass's outer contour while pressed or pulled | the page at its resting place, less a share | what is under it, darkened by that share | — |
 | Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |
 | Every Calm tab-bar tap (#247) | — | moves, stretches and lands as measured | — |
 | Calm bars' round ends; dark Calm glow and held lens (#247) | — | ease as iOS's; new glow and rim | — |

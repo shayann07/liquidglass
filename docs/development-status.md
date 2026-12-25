@@ -5,6 +5,16 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Pressed and pulled glass (25 December)
+
+A button pulled over a neighbour is drawn over it, was cut off at its edge; and light glass no longer carries a ring of the page from
+where it was laid out. Both were seen by the owner on a Pixel 7 and are fixed there.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/pressed-glass-on-top-2026-12-25/README.md).
+
+- **Open:** a wide button pulled down is squeezed sideways, its letters too. That follows the round search button's measured law, which
+  nothing measured extends to wide buttons.
+- **Open:** inside a dialog, a sheet or a `GlassEffectContainer` a pulled button is still drawn in layout order.
+
 ## Changing a theme setting (25 December, #250)
 
 A step of the adaptive resolution used to take all glass off the screen for a frame and move the page under the bars for about two more.

@@ -47,6 +47,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.unit.toSize
 import kotlin.math.roundToInt
 
 /**
@@ -292,8 +294,11 @@ internal class GlassRegion(state: LiquidGlassState) {
      */
     val layers = mutableStateListOf<Any>()
 
+    /** The glass under a finger or still springing back from one, the last pressed last ([liftedOrder]). */
+    val lifted = mutableStateListOf<GlassOverlayEntry>()
+
     /**
-     * [layers] in the order they draw: composition order, except that a portal with an [GlassPortalEntry.aboveLink]
+     * [layers] in the order they draw: composition order with pressed glass on top ([liftedOrder]), except that a portal with an [GlassPortalEntry.aboveLink]
      * draws right after the glass that publishes that link (#107: the tab bar over its own search button, so a held
      * lens leaning past the bar's end draws over the button), and one with a [GlassPortalEntry.belowLink] right before
      * it: the bar itself, which paints the button's outline too, also when it was composed after the button (search mode
@@ -319,7 +324,46 @@ internal class GlassRegion(state: LiquidGlassState) {
         return out
     }
 
+    /**
+     * Composition order, with each of [lifted] moved over the glass that follows it, or a button pulled off its place would
+     * go under its neighbours. It takes along what lies on it at rest, so the order of two pieces that overlap when nothing
+     * is pressed never changes and the move itself shows nowhere. It stays under a dialog, sheet or menu opened later.
+     */
+    private fun liftedOrder(): List<Any> {
+        if (lifted.isEmpty()) return layers
+        val out = ArrayList<Any>(layers)
+        for (entry in lifted) {
+            val at = out.indexOf(entry)
+            // Glass in a portal is ordered by the portal.
+            if (at < 0 || entry.portal != null) continue
+            val end = (at + 1 until out.size).firstOrNull { (out[it] as? GlassPortalEntry)?.fillRoot == true } ?: out.size
+            // A linked bar moves with its button ([linkedOrder]), so what lies on the bar comes along too.
+            val link = entry.link
+            val covered = out.filterTo(ArrayList<Any>()) {
+                it === entry || it is GlassPortalEntry && link != null && (it.aboveLink === link || it.belowLink === link)
+            }.mapTo(ArrayList(), ::restingBounds)
+            val group = arrayListOf<Any>(entry)
+            for (i in at + 1 until end) {
+                val bounds = restingBounds(out[i])
+                if (covered.any { it.overlaps(bounds) }) { group += out[i]; covered += bounds }
+            }
+            out.removeAll(group.toSet())
+            out.addAll(end - group.size, group)
+        }
+        return out
+    }
+
+    /** Where a layer is laid out. Unobserved: the overlay must not be composed again for every scrolled pixel. */
+    private fun restingBounds(layer: Any): Rect = Snapshot.withoutReadObservation {
+        when (layer) {
+            is GlassOverlayEntry -> layer.bounds
+            is GlassPortalEntry -> Rect(layer.position.toOffset(), layer.size.toSize())
+            else -> Rect.Zero
+        }
+    }
+
     private fun linkedOrder(): List<Any> {
+        val layers = liftedOrder()
         val linked = layers.filter { l ->
             l is GlassPortalEntry && layers.any { it is GlassOverlayEntry && it.link != null && (it.link === l.aboveLink || it.link === l.belowLink) }
         }
@@ -430,6 +474,11 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry) {
             flashAlpha.snapTo(128f / 255f)
             flashAlpha.animateTo(1f, animationSpec = tween(durationMillis = 50, easing = LinearEasing))
         }
+    }
+    val lifted = entry.press.isPressed || entry.press.moving
+    DisposableEffect(region, entry, lifted) {
+        if (lifted) region.lifted += entry
+        onDispose { region.lifted -= entry }
     }
     val currentFlashAlpha = if (isNewPress && flashes) (128f / 255f) else flashAlpha.value
 

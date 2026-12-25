@@ -360,6 +360,8 @@ class GlassPressSource internal constructor() {
     internal var graded: Boolean = true
     /** The last press ended because another node (a scroll) took the gesture; cleared by the next press. */
     internal var cancelled by mutableStateOf(false)
+    /** Whether the glass is away from its resting shape or place: from the press until its release springs have ended. */
+    internal var moving by mutableStateOf(false)
     /** A caller's critically damped press-down stiffness for a Calm response; zero keeps [GlassMotion.CalmDown]. */
     internal var downStiffness: Float = 0f
     internal var pressCount by mutableIntStateOf(0)
