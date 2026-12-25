@@ -406,10 +406,6 @@ internal data class GlassPoseSpec(
     val heldEndWallReach: Float = -1f,
     /** The held end wall's soft knee in bar heights: the excess is taken as `e^2 / (e + k)` (C1 at the limit). */
     val heldEndWallKnee: Float = .02f,
-    /** How far a held lens that slows down stands past its resting height, as log-radius per unit of the breath spring's
-     * overshoot ([GlassPoseDynamics]'s `heldBreath`): the lens squeezes with speed on a lightly damped spring and swings
-     * past its height when the finger slows. 0 (default) is off. See [Calm]. */
-    val heldBreathGain: Float = 0f,
     /** A coupled tap whose movement formed the selector past half (#70: Calm's two-slot taps reach about 0.76, one-slot
      * taps about 0.29) keeps the formed lens's family in its transit fold until it settles, instead of switching to the
      * measured map in the frame its formation falls below half. A trip qualifies on its own formation: one started by a
@@ -647,7 +643,7 @@ internal data class GlassPoseSpec(
             heldReferenceSpeed = 8f, heldShapeReferenceSpeed = 2f, heldShapeSpeedPower = 4f,
             heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
             endTravelCapRatio = .40f, heldEndWallReach = .20f,
-            heldBreathGain = .12f, releaseTrailingCap = 2.2f, releaseTrailingCarry = .4f, heldRimFringe = .4f,
+            releaseTrailingCap = 2.2f, releaseTrailingCarry = .4f, heldRimFringe = .4f,
             formFromMovement = 1f, formRiseOmega = 75f,
             pressFormation = 0f, holdThresholdSeconds = .110f, heldFormRiseOmega = 40f, heldGrowthOmega = 120f,
             tapAreaGain = .60f, tapAppearanceArea = .53f, tapAppearanceFallOmega = 33f, tapDistanceLaw = true,
@@ -794,11 +790,6 @@ internal class GlassPoseController(
     private var heldWallCx = 0f
     private var heldWallDx = 0f
     private var heldWallP = 0f
-    /** [GlassPoseSpec.heldBreathGain]'s spring: the speed squeeze (0..1) as a lightly damped spring follows it. Below 0 the
-     * lens stands taller than at rest. [heldBreathP] is what of it the last step added to the pose, given back before the
-     * next one so the pressure spring only sees its own pose. */
-    private val heldBreath = GlassSpring()
-    private var heldBreathP = 0f
     /** [GlassPoseSpec.tapRecoilGain]'s spring, in px; what of it the last step applied to the pose, given back before the
      * next one so the tap's springs only see the free pose; and the direction of the trip it belongs to. */
     private val tapRecoil = GlassSpring()
@@ -1032,8 +1023,6 @@ internal class GlassPoseController(
         heldWallCx = 0f
         heldWallDx = 0f
         heldWallP = 0f
-        heldBreath.snapTo(0f)
-        heldBreathP = 0f
         tapRecoil.snapTo(0f)
         tapRecoilTake = 0f
         tapPressed = false
@@ -1389,10 +1378,6 @@ internal class GlassPoseController(
                 pose.cx -= heldWallCx; pose.dx -= heldWallDx; pose.p -= heldWallP
             }
             heldWallCx = 0f; heldWallDx = 0f; heldWallP = 0f
-        }
-        if (heldBreathP != 0f) {
-            if (mode == GlassPoseMode.Held) pose.p -= heldBreathP
-            heldBreathP = 0f
         }
         if (tapRecoilTake > 0f && (mode == GlassPoseMode.TapTransit || mode == GlassPoseMode.PressPending)) {
             pose.cx -= tapRecoilSide * .5f * tapRecoilTake; pose.dx += .5f * tapRecoilTake; tapRecoilTake = 0f
@@ -2172,7 +2157,6 @@ internal class GlassPoseController(
             solverFailed = false
         }
 
-        applyHeldBreath(dt, speed)
         wallCompression = applyHeldEndWall()
         wallCushion.target = wallCompression
         wallCushion.step(dt, WALL_CUSHION_OMEGA, 1f)
@@ -2345,28 +2329,6 @@ internal class GlassPoseController(
         }
         tapRecoil.snapTo(0f)
         tapRecoilTake = 0f
-    }
-
-    /**
-     * [GlassPoseSpec.heldBreathGain]: the height a held lens swings past its rest when the finger slows. Only the
-     * overshoot is added here: the squeeze itself is the pressure spring's ([GlassPoseSpec.squeeze]). A lens pressed
-     * against the bar's end has its height from the wall, so the swing fades out with the compression.
-     */
-    private fun applyHeldBreath(dt: Float, speed: Float) {
-        if (spec.heldBreathGain <= 0f) return
-        if (mode != GlassPoseMode.Held || !motionEnabled) {
-            heldBreath.snapTo(0f)
-            return
-        }
-        val s = speed * sqrt(speed)
-        heldBreath.target = formation * s / (s + HELD_BREATH_SPEED * sqrt(HELD_BREATH_SPEED))
-        heldBreath.step(dt, HELD_BREATH_OMEGA, HELD_BREATH_ZETA)
-        if (heldBreath.target < .002f && abs(heldBreath.value) < .004f && abs(heldBreath.velocity) < .05f) {
-            heldBreath.snapTo(0f)
-        }
-        val swing = spec.heldBreathGain * max(-heldBreath.value, 0f)
-        heldBreathP = HELD_BREATH_MOST * (1f - exp(-swing / HELD_BREATH_MOST)) * (1f - wallCompression)
-        pose.p += heldBreathP
     }
 
     /**
@@ -2863,7 +2825,7 @@ internal class GlassPoseController(
     val isIdle: Boolean
         get() = mode != GlassPoseMode.PressPending && !tapAreaActive &&
             transitAppearance < .0001f && heldTravel < .0001f && quietSteps >= QUIET_STEPS && !holdingStill &&
-            !holdLookSettling && !holdFringeSettling && strainDrive.value == 0f && heldBreath.value == 0f && abs(form.target - form.value) < .001f &&
+            !holdLookSettling && !holdFringeSettling && strainDrive.value == 0f && abs(form.target - form.value) < .001f &&
             abs(wallCushion.target - wallCushion.value) < .001f && abs(wallCushion.velocity) < .01f &&
             (wallRebound == 0f || (mode == GlassPoseMode.Held && wallCompression > 0.25f))
 
@@ -3030,18 +2992,6 @@ internal class GlassPoseController(
         const val HOLD_FRINGE_START = .6f
         const val HOLD_FRINGE_KEEP = .17f
         const val HOLD_FRINGE_SETTLED = .38f
-        /** The held lens's breath (#238, 25 December). Measured on the lens's height in two recordings (LOLL8185 21.3-32.5 s,
-         * IMG_6756 41.8-53.0 s): it follows a squeeze v^1.5 / (v^1.5 + v0^1.5) of the lens's speed v on a spring of
-         * 11.1-11.7 rad/s, damping ratio .17-.29, within 1.9 px rms; v0 3.6 slots per second. The top of the damping range: no
-         * second swing shows in either recording.
-         * Not covered: iOS's lens also swings as it leaves the bar's end, from a squeeze the wall leaves in it (207-210 px at 1.8
-         * slots per second there, 216 at the same speed towards the wall). [GlassPoseSpec.heldBreathGain] is authored. */
-        const val HELD_BREATH_SPEED = 3.6f
-        const val HELD_BREATH_OMEGA = 11.4f
-        const val HELD_BREATH_ZETA = .29f
-        /** iOS's lens never stands more than 8 px past its 220 however fast the drag was (both recordings), 1.226 of its bar. A
-         * long fast drag already overshoots to 1.19 of the bar on the lens's own springs; this is what that leaves. */
-        const val HELD_BREATH_MOST = .03f
     }
 }
 

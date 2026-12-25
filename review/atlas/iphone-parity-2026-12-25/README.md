@@ -46,7 +46,7 @@ Both columns use fitted fingers, "before" an earlier fit than "after", so a few 
 worse, 16.82 and 28.66 s, by 8 and 3 px rms. A tenth throw, 23.29 s, is left out: there the fitted finger still has our lens 110 px ahead of iOS's
 before the throw begins. Peaks are read from the pose trace over the samples the recording gives, up to the next touch.
 
-## 3. The held lens's crown, width and swing (#238)
+## 3. The held lens's crown and width (#238)
 
 ![Before left, after right](held-lens-crown.png)
 
@@ -58,11 +58,17 @@ before the throw begins. Peaks are read from the pose trace over the samples the
 | Width standing over the bar | 206 | 196 | 202 |
 | Height | 219 | 219 | 219 |
 
-The swing is only partly done. iOS's lens rises 5-8 px past its height for about 0.15 s at 21.8, 23.7 and 27.9 s of LOLL8185 and 42.3 s of IMG_6756.
-Ours now swings after a hard stop, but at 21.8 and 42.3 s it stays at 219-221 px where iOS's reaches 225-228. There iOS's lens has just left
-the bar's end: it is 207-210 px tall at 1.8 slots a second, against 216 at the same speed on its way to the other end. So the squeeze that
-rebounds comes from the wall, which a spring on the speed alone does not have. A stronger spring was tried (gain .45): it did not
-reach those two moments either and overshot at 22.9 s (231 px, iOS 228). The spring's rate and damping are fitted, its strength is authored.
+The swing is not done and nothing of it ships. iOS's lens rises 5-8 px past its height for about 0.15 s at 21.8, 23.7 and 27.9 s of
+LOLL8185 and 42.3 s of IMG_6756. A lightly damped spring on the lens's speed was tried at two strengths and removed, because the height over
+the five windows of LOLL8185 got worse, not better:
+
+| Height against iOS, px rms | No swing | Strength .12 | Strength .45 |
+| :-- | --: | --: | --: |
+| LOLL8185, five windows | 3.11 | 3.28 | 3.35 |
+
+The crown and width changes were already in both tried renders, so part of the difference may be theirs. At 21.8 and 42.3 s the spring left
+ours at 219-221 px where iOS's reaches 225-228. There iOS's lens has just left the bar's end: it is 207-210 px tall at 1.8 slots a second,
+against 216 at the same speed on its way to the other end. That points to a squeeze the wall leaves in the lens, which was not tried.
 
 ## 4. The fringe of a new hold (#107)
 
