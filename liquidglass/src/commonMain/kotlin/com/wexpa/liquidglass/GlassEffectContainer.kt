@@ -144,6 +144,14 @@ internal class GlassMorphHandle {
     val drawn = LiquidGlassState(Color.Transparent, 0f, 0f, 0f, 1f)
     /** How many lenses look through this element now. */
     var lenses by mutableIntStateOf(0)
+    /**
+     * The page with this element's glass on it, in the page's coordinates, without the content on the glass: what a control
+     * lying on this glass bends at its rim ([LiquidGlassState.liesOn]). Recorded only while [glassOnIt] > 0, and only by
+     * glass drawn in the overlay; null until then.
+     */
+    var picture: androidx.compose.ui.graphics.layer.GraphicsLayer? by mutableStateOf(null)
+    /** How many glass elements lie on this one now, lenses apart. */
+    var glassOnIt by mutableIntStateOf(0)
 }
 internal val ModifierLocalGlassMorph = androidx.compose.ui.modifier.modifierLocalOf<GlassMorphHandle?> { null }
 
@@ -190,8 +198,12 @@ internal fun GlassPortal(modifier: Modifier, aboveLink: GlassAccessoryLink? = nu
     val entry = remember(region) { GlassPortalEntry().also { it.region = region } }
     entry.aboveLink = aboveLink
     entry.belowLink = belowLink
-    PublishPortal(region, entry, content)
-    Layout(modifier.tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }.relayoutBy(entry.site)) { _, constraints ->
+    // Composed in another portal, it may lie on glass there: a segmented control on a sheet.
+    val nested = LocalGlassPortal.current != null
+    val page = region.rememberStateFor(LocalGlassDefaults.current)
+    val state = if (nested) rememberStateOnGlass(page) else page
+    PublishPortal(region, entry, state, content)
+    Layout((if (nested) GlassLiesOn(state).then(modifier) else modifier).tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }.relayoutBy(entry.site)) { _, constraints ->
         entry.offer(constraints)
         val s = entry.size
         layout(constraints.constrainWidth(s.width), constraints.constrainHeight(s.height)) {}
@@ -200,8 +212,9 @@ internal fun GlassPortal(modifier: Modifier, aboveLink: GlassAccessoryLink? = nu
 
 /** Hands the overlay what [entry] shows, in the frame it is composed in, for as long as this call stays. */
 @Composable
-private fun PublishPortal(region: GlassRegion, entry: GlassPortalEntry, content: @Composable (LiquidGlassState) -> Unit) {
-    val changed = entry.show(region.rememberStateFor(LocalGlassDefaults.current), currentCompositionLocalContext, content)
+private fun PublishPortal(region: GlassRegion, entry: GlassPortalEntry, state: LiquidGlassState,
+                          content: @Composable (LiquidGlassState) -> Unit) {
+    val changed = entry.show(state, currentCompositionLocalContext, content)
     if (changed) SideEffect { entry.changed() }
     DisposableEffect(region, entry) {
         region.add(entry)
@@ -302,5 +315,5 @@ fun GlassOverlay(content: @Composable androidx.compose.foundation.layout.BoxScop
         return
     }
     val entry = remember(region) { GlassPortalEntry().also { it.region = region; it.fillRoot = true } }
-    PublishPortal(region, entry) { Box(Modifier.fillMaxSize(), content = content) }
+    PublishPortal(region, entry, region.rememberStateFor(LocalGlassDefaults.current)) { Box(Modifier.fillMaxSize(), content = content) }
 }

@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.roundToIntSize
 
 /**
  * Shared state linking a backdrop to the glass panels drawn over it.
@@ -114,13 +115,32 @@ internal class LiquidGlassState(
      * trade away its own signature.
      */
     val renderScale: Float,
+    /** The page's own state, for glass that may lie on other glass ([rememberStateOnGlass]); null for a state that is recorded into. */
+    private val page: LiquidGlassState? = null,
 ) {
-    internal var layer: GraphicsLayer? by mutableStateOf(null)
-    internal var sourceCoordinates: LayoutCoordinates? by mutableStateOf(null)
-    internal var sourceSize: Size by mutableStateOf(Size.Zero)
+    /** The glass this state's glass lies on ([GlassLiesOn]): its picture stands in for the page's while there is one. */
+    internal var liesOn: GlassMorphHandle? by mutableStateOf(null)
+
+    private var ownLayer: GraphicsLayer? by mutableStateOf(null)
+    private var ownCoordinates: LayoutCoordinates? by mutableStateOf(null)
+    private var ownSize: Size by mutableStateOf(Size.Zero)
+    private var ownAdaptive: GlassAdaptiveScale? by mutableStateOf(null)
+
+    internal var layer: GraphicsLayer?
+        get() = if (page == null) ownLayer else liesOn?.picture?.takeIf { !it.isReleased } ?: page.layer
+        set(value) { ownLayer = value }
+    /** A picture is recorded in the page's coordinates, so these are the page's either way. */
+    internal var sourceCoordinates: LayoutCoordinates?
+        get() = if (page == null) ownCoordinates else page.sourceCoordinates
+        set(value) { ownCoordinates = value }
+    internal var sourceSize: Size
+        get() = if (page == null) ownSize else page.sourceSize
+        set(value) { ownSize = value }
 
     /** What the theme adapts its render scale by; null for glass outside a theme, which never adapts. */
-    internal var adaptive: GlassAdaptiveScale? by mutableStateOf(null)
+    internal var adaptive: GlassAdaptiveScale?
+        get() = if (page == null) ownAdaptive else page.adaptive
+        set(value) { ownAdaptive = value }
 
     /**
      * [renderScale] times the adaptive factor, never below the renderer's floor. Read while drawing: a step only draws the
@@ -144,6 +164,16 @@ internal fun rememberLiquidGlassState(
     renderScale: Float = 1f,
 ): LiquidGlassState = remember(background, inversion, frost, contrast, renderScale) {
     LiquidGlassState(background, inversion, frost, contrast, renderScale)
+}
+
+/**
+ * [page]'s settings and recording, for glass composed in the overlay, which may lie on other glass there (a button on a
+ * sheet). It looks through that glass's picture instead of the bare page once [GlassLiesOn] has found it. The picture is
+ * read while drawing, so it is used on the first frame.
+ */
+@Composable
+internal fun rememberStateOnGlass(page: LiquidGlassState): LiquidGlassState = remember(page) {
+    LiquidGlassState(page.background, page.inversion, page.frost, page.contrast, page.renderScale, page)
 }
 
 /**
@@ -276,6 +306,8 @@ internal fun Modifier.liquidGlass(
     link: GlassAccessoryLink? = null,
     /** The size it is about to be laid out at, where the caller knows: an outline drawn from a path has it on the first frame. */
     initialSize: IntSize = IntSize.Zero,
+    /** Takes a picture of this glass on its page while other glass lies on it ([GlassMorphHandle.picture]). */
+    picture: GlassMorphHandle? = null,
 ): Modifier = liquidGlassCore(
     state = state,
     shape = shape,
@@ -294,6 +326,7 @@ internal fun Modifier.liquidGlass(
     clipThroughToBounds = through != null && link?.barState === through,
     neckLink = link,
     initialSize = initialSize,
+    picture = picture,
 )
 
 /**
@@ -365,7 +398,10 @@ internal fun Modifier.liquidGlassCore(
     pressTranslateTrailingShare: Float = 0f,
     /** Sign (+1 LTR, -1 RTL) of the trailing side for [pressTranslateTrailingShare]. */
     pressTranslateTrailingSign: Float = 1f,
+    /** Takes a picture of this glass on its page while other glass lies on it ([GlassMorphHandle.picture]). */
+    picture: GlassMorphHandle? = null,
 ): Modifier = composed {
+    val pictureLayers = if (picture != null) rememberGlassPicture(picture) else null
     val glassLayer = rememberGraphicsLayer()
     val endpointLayer = rememberGraphicsLayer()
     val contentLayer = rememberGraphicsLayer()
@@ -1059,6 +1095,22 @@ internal fun Modifier.liquidGlassCore(
                       }
                     }
                     glassLayer.renderEffect = effect
+                    // Glass lying on this glass looks through it: the material, evaluated once into a layer of its
+                    // own and drawn here and in the picture, on the page as this panel sees it.
+                    val pictured = pictureLayers?.takeIf { picture!!.glassOnIt > 0 }
+                    val material = pictured?.material?.also { m -> m.record(size = paddedSize) { drawLayer(glassLayer) } } ?: glassLayer
+                    if (pictured != null) {
+                        val panel = size
+                        pictured.page.record(size = state.sourceSize.roundToIntSize()) {
+                            drawLayer(source)
+                            translate(effectiveDelta.x, effectiveDelta.y) {
+                                if (style.dimmingLayer > 0f) drawRoundRect(Color.Black.copy(alpha = style.dimmingLayer), size = panel,
+                                    cornerRadius = CornerRadius(radii.getOrElse(0) { 0f }))
+                                scale(1f / rs, 1f / rs, pivot = Offset.Zero) { translate(-pad * rs, -pad * rs) { drawLayer(material) } }
+                            }
+                        }
+                        if (picture!!.picture !== pictured.page) picture.picture = pictured.page
+                    }
                     // The same shadow again, this time on the page, so the panel actually casts
                     // one. The copy inside the recording is what the rim bends; this is what a
                     // viewer sees around the panel. Drawn first, so the material lands on top of
@@ -1128,7 +1180,7 @@ internal fun Modifier.liquidGlassCore(
                                     endpointLayer.renderEffect = createGlassRenderEffect(uniforms, GlassProgram.Full)
                                     drawLayer(endpointLayer)
                                 }
-                                drawLayer(glassLayer)
+                                drawLayer(material)
                             }
                         }
                     }
@@ -1155,6 +1207,22 @@ internal fun Modifier.liquidGlassCore(
             if (contentFollows) withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                 this@drawWithContent.drawContent() } else drawContent()
         }
+}
+
+/** The layers [GlassMorphHandle.picture] is made of. Each is drawn from while its element is composed, never after. */
+private class GlassPictureLayers(val material: GraphicsLayer, val page: GraphicsLayer)
+
+@Composable
+private fun rememberGlassPicture(of: GlassMorphHandle): GlassPictureLayers {
+    val material = rememberGraphicsLayer()
+    val page = rememberGraphicsLayer()
+    val layers = remember(material, page) {
+        // Kept as pixels: it is drawn on the screen and into every control on it, and the shader runs once for all of them.
+        material.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+        GlassPictureLayers(material, page)
+    }
+    DisposableEffect(of, page) { onDispose { if (of.picture === page) of.picture = null } }
+    return layers
 }
 
 /**

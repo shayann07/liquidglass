@@ -128,7 +128,8 @@ fun LiquidGlassTheme(
  *
  * Limits of the current renderer: glass is drawn above content that is not glass, and it does not
  * take an ancestor's alpha. To take glass away, switch it to [Glass.Identity] rather than fading a parent.
- * Glass inside other glass samples the screen behind both, except a [Glass.Lens], which shows the glass it lies on.
+ * Glass inside other glass samples the screen behind both, except a [Glass.Lens], which shows the glass it lies on, and
+ * glass on a [GlassOverlay]'s glass (a control on a sheet or in a dialog), which samples that glass over the screen.
  *
  * @param glass what to draw; [LiquidGlassTheme]'s default when null.
  * @param shape the outline; a capsule by default, as in SwiftUI.
@@ -151,7 +152,8 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val inOverlay = region != null && portal != null
     val lens = style.profile == GlassProfile.Lens
     if (region != null && inOverlay && !lens) {
-        return@composed withMorph.glassInPlace(region.rememberStateFor(defaults), shape, style, resolved.light(defaults.dark),
+        val state = rememberStateOnGlass(region.rememberStateFor(defaults))
+        return@composed GlassLiesOn(state).then(withMorph).glassInPlace(state, shape, style, resolved.light(defaults.dark),
             if (resolved.isInteractive) responseInUse else null, link, morph)
     }
     if (region == null) {
@@ -205,7 +207,7 @@ private fun Modifier.glassInPlace(state: LiquidGlassState, shape: Shape, style: 
                 drawLayer(captureLayer)
             } else drawContent()
         }
-        .liquidGlass(state, shape, style, light, interaction = interaction, link = link)
+        .liquidGlass(state, shape, style, light, interaction = interaction, link = link, picture = morph)
 }
 
 /** Names [layer] as the recording of [morph]'s element before anything is in it, so a lens's first frame already has it. */

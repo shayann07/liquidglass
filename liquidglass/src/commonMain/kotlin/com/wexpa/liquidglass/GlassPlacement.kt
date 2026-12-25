@@ -91,3 +91,20 @@ internal data class GlassWithin(val entry: GlassOverlayEntry) : ModifierLocalCon
         entry.within = host
     }
 }
+
+/**
+ * Finds the [glassEffect] in the overlay that glass drawn from [state] lies on, for [state] to look through its picture
+ * instead of the page behind it, and has it take that picture meanwhile. Placed and called as [GlassWithin] is.
+ */
+internal data class GlassLiesOn(val state: LiquidGlassState) : ModifierLocalConsumer {
+    override fun onModifierLocalsUpdated(scope: ModifierLocalReadScope) {
+        val host = with(scope) { ModifierLocalGlassMorph.current }
+        Snapshot.withoutReadObservation {
+            val from = state.liesOn
+            if (from === host) return@withoutReadObservation
+            if (from != null) from.glassOnIt--
+            if (host != null) host.glassOnIt++
+            state.liesOn = host
+        }
+    }
+}
