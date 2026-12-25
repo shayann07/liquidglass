@@ -33,6 +33,7 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - Tinted glass keeps its tint, opaque, and lenses (a switch's knob, a magnifier, the tab bar's selector) stay lenses with a border.
 - `GlassEffectContainer` now follows Increase Contrast; it ignored it.
 - `GlassGallery` is drawn under a dark theme, to match its white labels.
+- Sample: the Phone scene's theme follows its palette, not the system, so its light search button stays light on a dark phone.
 
 ### The tab bar's tap, again against iOS (25 December, #247)
 

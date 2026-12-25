@@ -17,7 +17,23 @@ border. Merged glass, which ignored the setting, follows it too.
 
 ![The tab bar with its lens held, light and dark theme, before and after](held-bar.png)
 
-Left before, right after. Black text belongs to the light theme, white to the dark one; the two outlined shapes at the bottom of each sheet are lenses.
+Left before, right after, cropped to the part both show. Black text belongs to the light theme, white to the dark one; the two outlined shapes at the bottom of each sheet are lenses.
+
+## On a phone
+
+Pixel 7, release build of the sample, 26 December, system contrast off (left of each pair) and at 1.0 (right). At 0.5 every resting screen looks the same.
+
+![Material showcase, light and dark theme](phone-material.png)
+
+![Gallery: clear, regular, thick, squircle, star and merged glass, dark theme](phone-gallery.png)
+
+![Phone scene: the tab bar at rest and held, light then dark](phone-bar.png)
+
+Every element takes one tone, tints stay, merged glass follows, and the held lens stays clear with a border.
+
+The first run found a fault in the sample: on a phone in the dark system theme its light scene declared a dark theme, so the separate search
+button turned black under its dark glyph. The scene now declares the theme of its page. With the setting off its resting bar is the same as before
+that change, pixel for pixel.
 
 ## Contrast of the content, WCAG ratio, worst pixel
 
@@ -47,12 +63,16 @@ Over the white page, the black page and the stripes together, the solid of `Glas
 - Source: `p4/contrast`, from 9a5d0a34; "before" is that revision's library under the same test, "after" the branch.
 - Backend: Skia's software renderer on the desktop JVM. The "before" numbers and all pictures were made on Windows, the "after" numbers on Linux.
 - Test: `GlassIncreaseContrastTest`. The pictures come from its `writesTheEvidenceSheets`, with `-Pliquidglass.evidence=<dir>`, all at full strength.
-- Without the setting: OFFLINE_RESULT
+- Without the setting nothing moves: the checksums of seven renders (the sheets in both themes over the photo and the stripes, the held bar in both, a gallery of
+  the public materials) are equal before and after, on Linux and again on Windows.
 - The host's choice of solid: `GlassContrastSolidTest`, with 125 tint colours at two opacities.
 
 ## Limits
 
-- **Not seen on a phone.** The Android build compiles the same shader text; no GPU has drawn it here.
+- On the phone the frames were looked at, not measured for their worst pixel. One phone, one GPU. Plain and merged glass were seen in the dark theme
+  only, and there is no phone picture of the old code.
+- The content's own colour is not changed. The sample's selected blue label on the light bar is 3.2:1 on the phone with and without the setting. Under a held
+  lens, which brightens it, it goes from 3.0 to 2.9 on the light bar and from 3.5 to 4.6 on the dark one. An app that needs 4.5:1 there has to choose a darker accent.
 - Android's setting is read as on or off, so its levels 0.5 and 1.0 both give the full strength. The 0.5 column is an app passing `increaseContrast = 0.5f`.
 - The numbers (0.97 and 0.02 for the solids, 95 % cover, the tint rules) are authored. Apple's guidance names a predominantly black or white
   material with a contrasting border; no iOS recording was compared.

@@ -12,7 +12,8 @@ the page. Black or white content on plain glass keeps at least 4.5:1 at its wors
 both themes, in desktop renders. Merged glass follows the setting too; lenses stay lenses.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md), [Accessibility](accessibility.md).
 
-- **Open:** not yet seen on a phone since the fix.
+- Seen on a Pixel 7 at contrast levels 0.5 and 1.0, light and dark: one tone per element, tints kept, the held lens clear.
+- **Open:** the ports do not have the change yet.
 
 ## Changing a theme setting (25 December, #250)
 
