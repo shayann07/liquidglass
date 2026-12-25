@@ -15,7 +15,8 @@ import kotlin.math.roundToLong
  *  - It changes only the resting contribution. Since 2.0.0, on a capsule (corners at its half-height) it holds
  *    along the straight runs too (the Safari lab pill's horizontal stripes, 16 November stills, show the run's
  *    outer band displaced as the round end's is, with no change where the end begins); shapes with smaller
- *    corners, and [Legacy], keep the corner-only lens and the straight-run formula. The fully formed
+ *    corners, and [Legacy], keep the corner-only lens and the straight-run formula; on [Measured] the lens fades out
+ *    over one corner radius along the run (authored, since 2.0.0; 0.2 before and on [Legacy]). The fully formed
  *    sheet fold, the held-lens family, coverage, padding, normals, dispersion, blur and lighting are
  *    untouched, and the existing formation blend carries it toward the same full fold.
  *  - It was measured at one radius: 72 reference px on the iPhone 13's 3 px/pt screen, which the
@@ -181,5 +182,21 @@ ${GlassRestMapTable.sksl}
 
 float restSource(float u) {
     return (uRestMap > 0.5) ? restSourceMeasured(u) : restSourceLegacy(u);
+}
+
+// How much of the measured map a point beside a corner that is not a capsule's end takes: all of it in the arc, none of it
+// one radius along the straight run. The length is authored; no iOS panel has been measured there. At the rim the map shows
+// what lies 1.41 W = 0.85 R inside the edge and the run what lies under it, so over the 0.2 R of the legacy blend the page
+// sheared by 6 px per px and a dialog showed a line where its edge met its corner; over one radius the shear stays near 1.
+// All four corners are weighed (r is top left, top right, bottom right, bottom left, as uRadii), so two blends that meet on
+// a short run join smoothly, and a round corner above a square one does not step where the nearer corner changes.
+float restRunIn(float2 p, float2 halfSize, float4 r) {
+    float4 radius = min(r, float4(min(halfSize.x, halfSize.y)));
+    float2 fromStart = halfSize + p;
+    float2 fromEnd = halfSize - p;
+    float4 along = radius - float4(max(fromStart.x, fromStart.y), max(fromEnd.x, fromStart.y),
+        max(fromEnd.x, fromEnd.y), max(fromStart.x, fromEnd.y));
+    float4 rest = float4(1.0) - smoothstep(-max(radius, float4(1.0)), float4(0.0), along);
+    return 1.0 - rest.x * rest.y * rest.z * rest.w;
 }
 """

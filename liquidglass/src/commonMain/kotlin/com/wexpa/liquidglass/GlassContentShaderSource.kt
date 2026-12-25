@@ -312,7 +312,7 @@ half4 main(float2 coord) {
         float held = heldFamily * clamp(uHeldLens, 0.0, 1.0);
         float heldMap = (uHeldInk > 0.5) ? heldSourceContinuous(u) : heldSource(u);
         // The resting map's weight: corner arcs, plus a capsule's straight runs on the measured map (#216).
-        float restW = (uBodyKind < 0.5 && uShapeKind < 0.5) ? restCorner(corner, halfSize, uRadii) : corner;
+        float restW = (uBodyKind < 0.5 && uShapeKind < 0.5) ? restCorner(corner, p, halfSize, uRadii) : corner;
         float proudRun = (uBodyKind > 1.5) ? smoothstep(1.26, 1.36, length(float2(uPoseA.y, uPoseA.w))) : 1.0;
         float heldRunMap = (inkLens > 0.5) ? mix(u, heldMap, proudRun) : heldMap;
         // A tap's ink is taken from about the middle of an icon's top row, so its tails are as wide as the row (docs/1).

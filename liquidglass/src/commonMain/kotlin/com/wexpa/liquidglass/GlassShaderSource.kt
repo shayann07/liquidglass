@@ -676,7 +676,7 @@ half4 main(float2 coord) {
         }
         float uHeld = clamp(dMap / W, 0.0, 1.0);
         // The resting map's weight: corner arcs, plus a capsule's straight runs on the measured map (#216).
-        float restW = (uBodyKind < 0.5 && uShapeKind < 0.5) ? restCorner(corner, halfSize, uRadii) : corner;
+        float restW = (uBodyKind < 0.5 && uShapeKind < 0.5) ? restCorner(corner, p, halfSize, uRadii) : corner;
         // Weight cap-mirror handoff by nRefract.x^2 on pose capsules so top/bottom meniscus arcs never step at |z.x| == halfSp (#236).
         float capMirrorW = (uBodyKind > 1.5 && heldFamily > 0.5) ? (corner * nRefract.x * nRefract.x) : corner;
         float src = mix(measuredSource(u, uFormation * mix(1.0, corner, clamp(uFoldCorners, 0.0, 1.0)), restW), mix(uHeld, heldMirror(uHeld, heldSourceSmooth(uHeld), capMirrorW), held), heldFamily);
