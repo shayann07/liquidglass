@@ -10,9 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -29,11 +31,11 @@ class PlanetsAppTest {
     private val themes = mutableListOf<Boolean>()
     private val requested = mutableListOf<String>()
 
-    private fun app(start: PlanetsState = PlanetsState(darkChoice = true), pictures: PlanetPictures = pictures(),
+    private fun app(start: PlanetsState = PlanetsState(darkChoice = true), pictures: PlanetPictures = pictures(), size: DpSize = DpSize(390.dp, 844.dp),
                     block: ComposeUiTest.() -> Unit) = runComposeUiTest(testTimeout = 6.minutes) {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(.5f), LocalPlanetPictures provides pictures) {
-                Box(Modifier.size(390.dp, 844.dp)) {
+                Box(Modifier.size(size)) {
                     state = rememberSaveable(saver = PlanetsState.Saver) { start }
                     pager = rememberPagerState(Planet.Jupiter.ordinal) { Planet.entries.size }
                     PlanetsApp(state, pager, onSwitchScreen = {}, reduceMotion = true, onThemeShown = { themes += it })
@@ -77,6 +79,23 @@ class PlanetsAppTest {
     }
 
     /** Glass lies in the order it was composed: a sheet composed with its page would lie under that page's card. */
+    @Test fun onAPhoneOnItsSideTheWholeSheetIsOnScreen() = app(size = DpSize(844.dp, 390.dp)) {
+        onNodeWithTag("card-Jupiter").performClick()
+        waitForIdle()
+        val sheet = onNodeWithTag("sheet").getBoundsInRoot()
+        assertTrue(sheet.top >= 0.dp && sheet.bottom <= 390.dp, "The sheet is at $sheet")
+        onNodeWithText("Save Jupiter").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun theWheelAndTheArrowKeysTurnThePage() = app {
+        onNodeWithTag("planets").performMouseInput { moveTo(center); scroll(1f) }
+        waitForIdle()
+        assertEquals(Planet.Saturn.ordinal, pager.currentPage)
+        onNodeWithTag("planets").performKeyInput { pressKey(Key.DirectionLeft) }
+        waitForIdle()
+        assertEquals(Planet.Jupiter.ordinal, pager.currentPage)
+    }
+
     @Test fun aSheetOpenedFromAListComesAfterItsPage() = app(PlanetsState(PlanetsTab.Moons, darkChoice = true)) {
         mainClock.autoAdvance = false
         onNodeWithTag("moon-Io").performClick()
@@ -114,6 +133,7 @@ class PlanetsAppTest {
             gate.complete(Unit)
             mainClock.advanceTimeBy(500)
             assertEquals(listOf(true, false), themes)
+            mainClock.autoAdvance = true // the app's animations have to end before the test can
         }
     }
 

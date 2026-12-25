@@ -60,12 +60,15 @@ import com.wexpa.liquidglass.material3.SegmentedButton
 import com.wexpa.liquidglass.material3.SegmentedButtonDefaults
 import com.wexpa.liquidglass.material3.SingleChoiceSegmentedButtonRow
 import com.wexpa.liquidglass.material3.Slider
+import com.wexpa.liquidglass.material3.rememberModalBottomSheetState
 
 /** [planet]'s figures and moons. The planet stays in sight above the sheet, so the zoom slider shows what it does. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onAllMoons: () -> Unit) =
-    ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet")) {
+    ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet"),
+        // Half raised, a phone on its side would show the title and one row, with the buttons below the screen.
+        rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         val scroll = rememberScrollState()
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
         DisposableEffect(state) { onDispose { state.sheetBounds = Rect.Zero } }

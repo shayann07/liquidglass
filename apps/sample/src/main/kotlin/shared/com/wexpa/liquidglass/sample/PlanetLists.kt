@@ -150,7 +150,8 @@ private fun ListPage(title: String, state: PlanetsState, dark: Boolean, padding:
         GridCells.Adaptive(300.dp),
         Modifier.fillMaxSize().testTag("list").drawWithContent {
             drawContent()
-            drawBarVeil(dark, padding.calculateBottomPadding().toPx())
+            // Short: the last row stops above it, or a list too short to scroll would keep a row washed out.
+            drawBarVeil(dark, padding.calculateBottomPadding().toPx(), 16.dp.toPx())
         }.glassScrollEdge(planetGround(dark), height = safe.calculateTopPadding() + 24.dp, inverted = false,
             topIntensity = { if (grid.firstVisibleItemIndex > 0) 1f else (grid.firstVisibleItemScrollOffset / ramp).coerceAtMost(1f) },
             bottomIntensity = { 0f }),

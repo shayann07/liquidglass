@@ -39,11 +39,11 @@ private const val VeilAlpha = .65f
  * Fades what lies behind the tab bar towards the ground. The bar's glass is clear enough that its labels would sink into
  * a planet of their own hue, or into a pale row of a list.
  */
-internal fun DrawScope.drawBarVeil(dark: Boolean, bottomBar: Float) {
+internal fun DrawScope.drawBarVeil(dark: Boolean, bottomBar: Float, ramp: Float) {
     val ground = planetGround(dark)
     val bar = size.height - bottomBar
     drawRect(Brush.verticalGradient(0f to ground.copy(alpha = 0f), 1f to ground.copy(alpha = VeilAlpha),
-        startY = bar - size.height * .16f, endY = bar))
+        startY = bar - ramp, endY = bar))
 }
 
 internal const val PictureFadeMillis = 200
@@ -133,7 +133,7 @@ internal fun PlanetStage(pager: PagerState, dark: Boolean, zoom: () -> Float, re
         }
         if (dark) drawRect(Brush.verticalGradient(0f to Dusk.copy(alpha = 0f), 1f to Dusk.copy(alpha = DuskAlpha),
             startY = size.height * .66f, endY = size.height * .86f))
-        else drawBarVeil(dark, bottomBar)
+        else drawBarVeil(dark, bottomBar, size.height * .16f)
     }
 }
 
