@@ -9,7 +9,7 @@ const SNAP = new Set(['uProfile', 'uRestMap', 'uHeldInk']);
 /** Lengths that may be unset (-1): an unset end snaps at the midpoint (GlassMorph `d`). */
 const OPTIONAL_DP = new Set(['contactShadowBlur', 'contactShadowOffset']);
 /** Host terms, not shader uniforms. */
-const HOST = new Set(['rawShare', 'rawBlur', 'bodyBandScale', 'contactShadow', 'contactShadowInside', 'contactShadowBlur', 'contactShadowOffset']);
+const HOST = new Set(['inkFoldCorners', 'rawShare', 'rawBlur', 'bodyBandScale', 'contactShadow', 'contactShadowInside', 'contactShadowBlur', 'contactShadowOffset']);
 /** GlassMaterial.usesDetailCross: 0 < reach <= labDetailReach (1/3 dp as a float) * 1.001, a slack for Dp lerp rounding. */
 const DETAIL_REACH = Math.fround(1 / 3) * Math.fround(1.001);
 const clamp = (x, lo, hi) => Math.min(Math.max(x, lo), hi);
@@ -104,7 +104,7 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
         values = {...values, ...mirror, uProfile: style.lens.uProfile,
           uHeldLens: Math.max(values.uHeldLens, .95 * anyClear),
           uHeldEdgeTone: lightCalm && lightTapClear > 0 ? style.lens.uHeldEdgeTone : values.uHeldEdgeTone,
-          uHeldMagnification: values.uHeldMagnification * (1 - anyClear),
+          uHeldMagnification: values.uHeldMagnification * (1 - DATA.fold.tapZoomCut * anyClear),
           uEdgeShadow: lightCalm ? values.uEdgeShadow * (1 - .25 * lightTapClear) : values.uEdgeShadow,
           uFoldCorners: 1, uRimMirror: DATA.fold.rimMirror, uAberration: moving, uInkSplit: moving * DATA.fold.transitInkSplitShare};
       } else {
@@ -125,13 +125,18 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
         : anyClear > 0 ? {...values, uProfile: style.lens.uProfile,
           uHeldLens: Math.max(values.uHeldLens, .95 * anyClear),
           uHeldEdgeTone: lightCalm && lightTapClear > 0 ? style.lens.uHeldEdgeTone : values.uHeldEdgeTone,
-          uHeldMagnification: values.uHeldMagnification * (1 - anyClear),
+          uHeldMagnification: values.uHeldMagnification * (1 - DATA.fold.tapZoomCut * anyClear),
           uEdgeShadow: lightCalm ? values.uEdgeShadow * (1 - .25 * lightTapClear) : values.uEdgeShadow} : values;
       values = {...lens, ...mirror,
         uRimMirror: heldTravel > 0 ? (DATA.fold.heldRimMirror ?? DATA.fold.rimMirror) : DATA.fold.rimMirror,
         uAberration: motionSplit * rimScale, uInkSplit: motionSplit * rimScale * DATA.fold.inkSplitShare};
     }
   }
+  // The ink inside a clear tap bubble bends apart from the glass round it (Compose glassSelectorInkFold, #94): the content
+  // pass draws the icon and the label out to the bubble's rim. Anywhere else the ink follows the glass.
+  const inkOut = !formedHold && style.tapOptics > 0 && style.tapOpticsFold > 0 && style.touchLift
+    && transit > (style.bar.uSpecular === 0 ? .04 : .35);
+  values = {...values, inkFoldCorners: inkOut ? DATA.fold.transitFoldCorners : values.uFoldCorners};
   const uFormation = style.tapOpticsFold > 0 && heldTravel > 0
     ? clamp(heldTravel * style.tapOpticsFold, 0, 1) : fold;
   return {values, uFormation: clamp(uFormation, 0, 1)};

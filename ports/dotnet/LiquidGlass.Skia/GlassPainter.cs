@@ -364,6 +364,7 @@ public sealed class GlassPainter : IDisposable
         foreach (var key in v.Keys.ToList()) if (m.TryGetValue(key, out var value)) v[key] = value;
         Set(v, "uEndpointAlpha", 0);
         Set(v, "uInkSplit", calm.Values["uInkSplit"]); Set(v, "uHeldInk", calm.Values["uHeldInk"]);
+        Set(v, "uFoldCorners", calm.Values["inkFoldCorners"]);
         var origin = new SKPoint(node.Left - 2, node.Top - 2);
         // The ink's origin is the bar's: in the padded node frame that is (mx + pad, my + pad).
         using var content = ink.ToShader(SKShaderTileMode.Decal, SKShaderTileMode.Decal, Sampling, SKMatrix.CreateTranslation(mx + 2, my + 2));

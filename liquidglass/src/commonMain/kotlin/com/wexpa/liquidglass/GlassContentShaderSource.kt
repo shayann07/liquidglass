@@ -294,7 +294,13 @@ half4 main(float2 coord) {
         // dots and the label clean, where drawing them out all round pulled both into vertical bars that reached the
         // rim for a quarter of a second. Authored ramp over the rim normal's along-bar share.
         float inkEnds = inkLens * smoothstep(0.24, 0.56, abs(n.x)) * (1.0 - smoothstep(0.88, 0.97, abs(n.y)));
-        float W = max(uRefractBand * mix(1.0, (uBandBottom > 0.0) ? uBandBottom : 1.0, heldBottom), 0.001);
+        // A tap in transit (uFoldCorners between 0 and 1) draws its ink out to the rim all round (#94 item 23): on iOS the
+        // icon's top runs up into the bubble's top edge and the label down into its bottom one (docs/1 1.00-1.10 s).
+        float tapInk = step(1.5, uProfile) * (1.0 - step(2.5, uProfile)) * step(1.5, uBodyKind)
+            * step(0.0001, uRimMirror) * step(0.0001, uFoldCorners) * (1.0 - step(0.999, uFoldCorners));
+        inkLens = max(inkLens, tapInk);
+        inkEnds = max(inkEnds, tapInk);
+        float W = max(uRefractBand * mix(1.0, (uBandBottom > 0.0) ? uBandBottom : 1.0, heldBottom) * mix(1.0, 1.32, tapInk), 0.001);
         float u = clamp(depth / W, 0.0, 1.0);
         float uFull = clamp(depth / max(uRefractBand, 0.001), 0.0, 1.0);
         float corner = (uBodyKind > 1.5)
@@ -309,7 +315,8 @@ half4 main(float2 coord) {
         float restW = (uBodyKind < 0.5 && uShapeKind < 0.5) ? restCorner(corner, halfSize, uRadii) : corner;
         float proudRun = (uBodyKind > 1.5) ? smoothstep(1.26, 1.36, length(float2(uPoseA.y, uPoseA.w))) : 1.0;
         float heldRunMap = (inkLens > 0.5) ? mix(u, heldMap, proudRun) : heldMap;
-        float pullPlateau = mix(0.38, 0.24, clamp(uFormation, 0.0, 1.0));
+        // A tap's ink is taken from about the middle of an icon's top row, so its tails are as wide as the row (docs/1).
+        float pullPlateau = mix(mix(0.38, 0.24, clamp(uFormation, 0.0, 1.0)), 0.44, tapInk);
         float endInkMap = (u >= 0.47) ? u : pullPlateau + (0.47 - pullPlateau) * pow(u / 0.47, 4.4);
         float heldSrc = (inkLens > 0.5) ? mix(heldRunMap, endInkMap, inkEnds) : heldMirror(u, heldMap, corner);
         float src = mix(measuredSource(u, uFormation * mix(1.0, corner, clamp(uFoldCorners, 0.0, 1.0)), restW), mix(u, heldSrc, held), heldFamily);
@@ -341,6 +348,13 @@ half4 main(float2 coord) {
             pushB = mix(pushB, -n * max(shift - 0.85 * rimSplit * moveSym, -maxOutward), inkEnds);
             push = mix(push, -n * (shift + rimSplit * (1.0 - 0.65 * moveSym)), inkEnds);
             pushR = mix(pushR, -n * (shift + rimSplit * (2.0 - 0.55 * moveSym)), inkEnds);
+            // A tap's tails also fan out along the rim, blue one way and green the other: about 8 px at the rim (docs/1,
+            // read off 1.00-1.10 s; the share is authored).
+            float fan = 0.13 * W * tapInk * step(0.0001, max(uAberration, uInkSplit)) * held * mat * axisFade
+                * smoothstep(0.0, 1.0, 1.0 - u / 0.47);
+            float2 rimAcross = float2(n.y, -n.x) * fan;
+            pushB -= rimAcross;
+            push += rimAcross;
             haloZone = step(0.0001, max(uAberration, uInkSplit)) * held * mat * axisFade * heldBottom * inkEnds
                 * smoothstep(0.52, 0.85, u) * (1.0 - smoothstep(0.46, 0.72, uFull));
             inkSoft = max(

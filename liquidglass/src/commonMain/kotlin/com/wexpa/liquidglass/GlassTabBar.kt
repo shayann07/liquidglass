@@ -1940,6 +1940,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
                 // accommodates held growth and Calm's rounded moving taps.
                 fuse = selLensAccessoryFuse,
                 lensFormation = glassSelectorFormation(style, selLift, selTransit, selTravel),
+                inkFoldCorners = glassSelectorInkFold(style, selTransit, poseHandle?.holdFormed ?: false),
                 body = handle?.body?.movedInto(selNodeLeftPx.toFloat(), overflowTopPx.toFloat()),
                 poseBody = poseHandle?.render,
                 endpointComposite = lensCarriesInk,
@@ -3394,8 +3395,8 @@ internal fun glassSelectorMaterial(style: GlassTabBarStyle, formation: Float, tr
             material.copy(
                 profile = style.lens.profile,
                 heldLens = max(material.heldLens, 0.95f * anyClear),
+                heldMagnification = material.heldMagnification * (1f - GlassSelectorTapZoomCut * anyClear),
                 heldEdgeTone = if (lightCalm && lightTapClear > 0f) style.lens.heldEdgeTone else material.heldEdgeTone,
-                heldMagnification = material.heldMagnification * (1f - anyClear),
                 edgeShadow = if (lightCalm) material.edgeShadow * (1f - 0.25f * lightTapClear) else material.edgeShadow,
                 foldAtCorners = 1f,
                 rimMirror = rimMirror,
@@ -3427,8 +3428,8 @@ internal fun glassSelectorMaterial(style: GlassTabBarStyle, formation: Float, tr
         ) else if (anyClear > 0f) material.copy(
             profile = style.lens.profile,
             heldLens = max(material.heldLens, 0.95f * anyClear),
+            heldMagnification = material.heldMagnification * (1f - GlassSelectorTapZoomCut * anyClear),
             heldEdgeTone = if (lightCalm && lightTapClear > 0f) style.lens.heldEdgeTone else material.heldEdgeTone,
-            heldMagnification = material.heldMagnification * (1f - anyClear),
             edgeShadow = if (lightCalm) material.edgeShadow * (1f - 0.25f * lightTapClear) else material.edgeShadow,
         ) else material
         lens.copy(foldAtCorners = 1f, rimMirror = heldMirror, rimMirrorGain = rimGain,
@@ -3522,9 +3523,25 @@ internal const val GlassSelectorRimFringeMoving = 0.14f
  * narrow stretch above: the runs fold as iOS's do without losing the label. */
 internal const val GlassSelectorTransitFoldCorners = 0.2f
 
+/** How much of the held lens's ink zoom a clear tap bubble gives up. iOS's icon grows to 81/69 of its resting width in
+ * transit on docs/1 (nine taps) and 79/69 on video1; this share lands between the two. */
+internal const val GlassSelectorTapZoomCut = 0.85f
+
 private fun glassSmoothstep(e0: Float, e1: Float, x: Float): Float {
     val u = ((x - e0) / (e1 - e0)).coerceIn(0f, 1f)
     return u * u * (3f - 2f * u)
+}
+
+/**
+ * How the ink inside a clear tap bubble bends, apart from the glass round it: below 1 the content pass draws the icon and
+ * the label out to the bubble's rim (#94 item 23), while the glass keeps the held lens's own rim. NaN follows the glass.
+ */
+@OptIn(LiquidGlassDiagnosticApi::class)
+internal fun glassSelectorInkFold(style: GlassTabBarStyle, transitAppearance: Float, formedHold: Boolean): Float {
+    if (formedHold || style.tapOptics <= 0f || style.tapOpticsFold <= 0f || !style.touchLift) return Float.NaN
+    val clearFrom = if (style.bar.specular == 0f) 0.04f else 0.35f
+    if (transitAppearance <= clearFrom) return Float.NaN
+    return LiquidGlassDiagnostics.selectorFringe?.getOrNull(2) ?: GlassSelectorTransitFoldCorners
 }
 
 /** `lensFormation` for the selector: the transit fold while unheld, the held lens's travel

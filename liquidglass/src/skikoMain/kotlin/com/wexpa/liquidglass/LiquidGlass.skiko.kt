@@ -332,7 +332,7 @@ internal actual fun createGlassContentRenderEffect(
     builder.uniform("uTouchAmt", uniforms.touchAmount)
     builder.uniform("uProfile", uniforms.profile)
     builder.uniform("uFormation", uniforms.formation)
-    builder.uniform("uFoldCorners", uniforms.foldCorners)
+    builder.uniform("uFoldCorners", uniforms.contentFoldCorners)
     builder.uniform("uRimMirror", uniforms.rimMirror)
     builder.uniform("uRimMirrorGain", uniforms.rimMirrorGain)
     builder.uniform("uHeldLens", uniforms.heldLens)

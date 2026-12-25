@@ -167,7 +167,7 @@ public static class CalmSelectorMaterial
                 {
                     values["uProfile"] = (float[])style.Lens["uProfile"].Clone();
                     values["uHeldLens"] = [Math.Max(values["uHeldLens"][0], .95f * anyClear)];
-                    values["uHeldMagnification"] = [values["uHeldMagnification"][0] * (1f - anyClear)];
+                    values["uHeldMagnification"] = [values["uHeldMagnification"][0] * (1f - fold["tapZoomCut"] * anyClear)];
                     if (lightCalm)
                     {
                         if (lightTapClear > 0f) values["uHeldEdgeTone"] = (float[])style.Lens["uHeldEdgeTone"].Clone();
@@ -182,7 +182,7 @@ public static class CalmSelectorMaterial
                     {
                         values["uProfile"] = (float[])style.Lens["uProfile"].Clone();
                         values["uHeldLens"] = [Math.Max(values["uHeldLens"][0], .95f * anyClear)];
-                        values["uHeldMagnification"] = [values["uHeldMagnification"][0] * (1f - anyClear)];
+                        values["uHeldMagnification"] = [values["uHeldMagnification"][0] * (1f - fold["tapZoomCut"] * anyClear)];
                         if (lightCalm)
                         {
                             if (lightTapClear > 0f) values["uHeldEdgeTone"] = (float[])style.Lens["uHeldEdgeTone"].Clone();
@@ -200,6 +200,11 @@ public static class CalmSelectorMaterial
                 }
             }
         }
+        // The ink inside a clear tap bubble bends apart from the glass round it (Compose glassSelectorInkFold, #94): the
+        // content pass draws the icon and the label out to the bubble's rim. Anywhere else the ink follows the glass.
+        var inkOut = !h0.Formed && style.TapOptics > 0 && style.TapOpticsFold > 0 && style.TouchLift
+            && a > (style.Bar["uSpecular"][0] == 0f ? .04f : .35f);
+        values["inkFoldCorners"] = [inkOut ? fold["transitFoldCorners"] : values["uFoldCorners"][0]];
         var band = style.TapOpticsFold > 0 && h > 0 ? Math.Clamp(h * style.TapOpticsFold, 0, 1) : folded;
         return new(values, Math.Clamp(band, 0, 1), values["rawShare"][0], values["rawBlur"][0]);
     }

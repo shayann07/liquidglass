@@ -275,7 +275,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       const uniforms={};
       for(const u of effects.layout('content'))
         uniforms[u.name]=u.name in material?material[u.name]:(u.columns*u.rows===1?0:Array(u.columns*u.rows).fill(0));
-      uniforms.uEndpointAlpha=0;uniforms.uInkSplit=px.uInkSplit;uniforms.uHeldInk=px.uHeldInk;
+      uniforms.uEndpointAlpha=0;uniforms.uInkSplit=px.uInkSplit;uniforms.uHeldInk=px.uHeldInk;uniforms.uFoldCorners=values.inkFoldCorners;
       let shader,content;
       try {
         // The ink's origin is the bar's: in the padded node frame that is (mx + pad, my + pad).
