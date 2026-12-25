@@ -121,4 +121,6 @@ squashes, 97-128 px, follow five of the six throws let go within 0.36 s of the t
 rest gained only about 1 px rms in the motion model, so it was not built. The trailing edge is as in section 2 (4.7 px rms). The former fade rate, 12/s,
 was read on one throw with a replay finger that ran behind iOS's lens. "Before" is 7ef5fba5. A lens let go still was not changed: its fill
 runs 30-40 ms behind iOS's, and it does not dip 4-6 px as iOS's does. At the left end, read from the pill's top edge beside the icon
-(ten throws, 0.1-0.6 s), the height's error fell from 18.2 to 14.8 px rms. Not checked on a phone.
+(ten throws, 0.1-0.6 s), the height's error fell from 18.2 to 14.8 px rms. A lens let go while moving onto the middle tab
+has no end to meet and still narrows too slowly: 0.18 s after the lift at 6.791 s its left edge is 30 px further out than iOS's. Not checked
+on a phone.
