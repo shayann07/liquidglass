@@ -19,7 +19,8 @@ kotlin {
                 implementation(project(":liquidglass"))
                 // The Material 3 showcase shared with the web demo and the Android sample.
                 implementation(project(":liquidglass-material3"))
-                implementation(libs.compose.material.icons.core)
+                // Already supplied at run time by Compose; needed directly for the back gesture.
+                implementation(libs.navigationevent.compose)
                 implementation(compose.desktop.currentOs)
                 // Already supplied at runtime by Compose; needed directly for non-reentrant diagnostics.
                 implementation(libs.kotlinx.coroutines.swing)
@@ -49,6 +50,8 @@ compose.desktop {
         providers.gradleProperty("atlas.capture").orNull?.let {
             jvmArgs += "-Datlas.capture=$it"
         }
+        // -Patlas.app=planets opens the planets app instead of Atlas Studio.
+        providers.gradleProperty("atlas.app").orNull?.let { jvmArgs += "-Datlas.app=$it" }
         providers.gradleProperty("atlas.scene").orNull?.let { jvmArgs += "-Datlas.scene=$it" }
         providers.gradleProperty("atlas.theme").orNull?.let { jvmArgs += "-Datlas.theme=$it" }
         providers.gradleProperty("atlas.windowSize").orNull?.let { jvmArgs += "-Datlas.windowSize=$it" }
@@ -81,6 +84,15 @@ tasks.register<JavaExec>("phoneReplay") {
     jvmArgs("-Dskiko.gpu.priority=discrete")
     args(providers.gradleProperty("atlas.replay.script").orNull ?: "", providers.gradleProperty("atlas.replay.out").orNull ?: "",
         providers.gradleProperty("atlas.replay.variant").getOrElse("calm"))
+}
+// Off-screen GPU pictures of the planets app, for review and contrast measurement (see PlanetsCapture.kt).
+tasks.register<JavaExec>("planetsCapture") {
+    val main = kotlin.targets.getByName("desktop").compilations.getByName("main")
+    classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
+    mainClass.set("com.wexpa.liquidglass.sample.desktop.PlanetsCaptureKt")
+    jvmArgs("-Dskiko.gpu.priority=discrete")
+    args(providers.gradleProperty("atlas.planets.out").getOrElse(layout.buildDirectory.dir("reports/atlas/planets").get().asFile.path),
+        providers.gradleProperty("atlas.planets.set").getOrElse("stills"))
 }
 tasks.withType<Test>().configureEach {
     systemProperty("kotlinx.coroutines.test.default_timeout", "15m")

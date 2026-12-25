@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
@@ -128,6 +129,9 @@ internal class AtlasInk(val dark: Boolean) {
     val ground = planetGround(dark)
     val ink = if (dark) Color.White else Color(0xFF0C2A2E)
     val quiet = ink.copy(alpha = .86f)
+
+    /** The planet's accent; a touch darker in the light theme, where Uranus's own is 4.49:1 on the ground. */
+    fun accent(planet: Planet): Color = if (dark) planet.accentDark else lerp(planet.accentLight, ink, .06f)
 }
 
 /** One huge planet, cropped by the window, with room beside or above it for its name. */
@@ -168,12 +172,18 @@ private fun Sky(drift: AtlasDrift, ink: AtlasInk) {
 }
 
 /**
- * The bottom of the page fades to the ground, so that what is written on the card and the bar can be
- * read over any planet. The light theme needs it only under the Type scene's dark letters.
+ * The bottom of the page fades to the ground between [from] and [to], so that what is written on the card
+ * and the bar can be read over any planet.
  */
-internal fun DrawScope.drawFade(ink: AtlasInk, strength: Float) {
-    drawRect(Brush.verticalGradient(listOf(ink.ground.copy(alpha = 0f), ink.ground.copy(alpha = strength)),
-        startY = size.height * .66f, endY = size.height * .86f))
+internal fun DrawScope.drawFade(ink: AtlasInk, strength: Float, from: Float, to: Float) {
+    drawRect(Brush.verticalGradient(listOf(ink.ground.copy(alpha = 0f), ink.ground.copy(alpha = strength)), startY = from, endY = to))
+}
+
+/** Clears the Lines drawing from behind the page's text: up to [until] from the start, or from the top when [above]. */
+internal fun DrawScope.drawClearing(ink: AtlasInk, until: Float, above: Boolean) {
+    val colours = listOf(ink.ground.copy(alpha = .88f), ink.ground.copy(alpha = 0f))
+    val end = until + 72.dp.toPx()
+    drawRect(if (above) Brush.verticalGradient(colours, until, end) else Brush.horizontalGradient(colours, until, end))
 }
 
 /** "142,984" */
@@ -185,11 +195,11 @@ internal fun Planet.sentence(): String =
 
 /** The planets' names in letters as wide as the page allows, each with its line, passing slowly upwards. */
 @Composable
-internal fun TypeBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, width: Dp, margin: Dp) {
+internal fun TypeBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, width: Dp, margin: Dp, sentence: Dp) {
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val density = LocalDensity.current
     val large = width >= 720.dp
-    val stanzas = remember(measurer, density, width) {
+    val stanzas = remember(measurer, density, width, sentence) {
         with(density) {
             val column = (width - margin * 2).coerceAtLeast(1.dp)
             // Sized by the page, not by the reader's text size: these letters are the picture.
@@ -197,7 +207,7 @@ internal fun TypeBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, wi
             val line = TextStyle(fontSize = if (large) 28.sp else 19.sp, lineHeight = if (large) 38.sp else 27.sp)
             Planet.entries.map { planet ->
                 Stanza(measurer.measure(planet.title, name, softWrap = false, maxLines = 1),
-                    measurer.measure(planet.sentence(), line, constraints = Constraints(maxWidth = minOf(column, 620.dp).roundToPx())),
+                    measurer.measure(planet.sentence(), line, constraints = Constraints(maxWidth = sentence.roundToPx().coerceAtLeast(1))),
                     (if (large) 72.dp else 48.dp).toPx())
             }
         }
@@ -213,7 +223,7 @@ internal fun TypeBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, wi
         while (y < size.height) {
             val planet = Planet.entries[index.mod(count)]
             val stanza = stanzas[index.mod(count)]
-            drawText(stanza.name, if (planet == selected) planet.accent(ink.dark) else ink.ink, Offset(left - stanza.name.size.height * .03f, y))
+            drawText(stanza.name, if (planet == selected) ink.accent(planet) else ink.ink, Offset(left - stanza.name.size.height * .03f, y))
             drawText(stanza.line, ink.quiet, Offset(left, y + stanza.name.size.height))
             y += stanza.height
             index++
@@ -268,7 +278,7 @@ internal fun LinesBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, p
         }
         for (planet in Planet.entries) {
             val chosen = planet == selected
-            drawCircle(if (chosen) planet.accent(ink.dark) else ink.ink.copy(alpha = .55f), planet.distance * unit, sun,
+            drawCircle(if (chosen) ink.accent(planet) else ink.ink.copy(alpha = .55f), planet.distance * unit, sun,
                 style = Stroke(if (chosen) 2.5.dp.toPx() else 1.25.dp.toPx()))
         }
         drawCircle(ink.ink, 2.5.dp.toPx(), sun)
@@ -277,7 +287,7 @@ internal fun LinesBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, p
             val turn = drift.seconds / (60f * planet.yearInYears)
             val spot = at(-(planet.ordinal * .381966f + .06f + turn) * 2f * PI.toFloat(), planet.distance * unit)
             val outer = planet >= Planet.Jupiter
-            val colour = if (chosen) planet.accent(ink.dark) else ink.ink
+            val colour = if (chosen) ink.accent(planet) else ink.ink
             val r = (if (outer) 6.dp else 2.dp).toPx() * if (chosen) 1.3f else 1f
             drawCircle(ink.ground, r + 3.dp.toPx(), spot)
             drawCircle(colour, r, spot)

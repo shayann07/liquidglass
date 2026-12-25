@@ -1,0 +1,162 @@
+package com.wexpa.liquidglass.sample
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import kotlin.test.*
+import kotlin.time.Duration.Companion.minutes
+
+/** What the planets app does. Drawn at a quarter of a phone's density: these check behaviour, not pixels. */
+@OptIn(ExperimentalTestApi::class)
+class PlanetsAppTest {
+    private var state = PlanetsState(darkChoice = true)
+    private lateinit var pager: PagerState
+    private val themes = mutableListOf<Boolean>()
+    private val requested = mutableListOf<String>()
+
+    private fun app(start: PlanetsState = PlanetsState(darkChoice = true), pictures: PlanetPictures = pictures(),
+                    block: ComposeUiTest.() -> Unit) = runComposeUiTest(testTimeout = 6.minutes) {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(.5f), LocalPlanetPictures provides pictures) {
+                Box(Modifier.size(390.dp, 844.dp)) {
+                    state = rememberSaveable(saver = PlanetsState.Saver) { start }
+                    pager = rememberPagerState(Planet.Jupiter.ordinal) { Planet.entries.size }
+                    PlanetsApp(state, pager, onSwitchScreen = {}, reduceMotion = true, onThemeShown = { themes += it })
+                }
+            }
+        }
+        waitForIdle()
+        block()
+    }
+
+    private fun pictures(fail: Boolean = false) = PlanetPictures { name ->
+        requested += name
+        if (fail) error("offline") else ImageBitmap(4, 4)
+    }
+
+    @Test fun swipeTurnsThePageAndTheHeartSavesWhatIsShown() = app {
+        assertEquals(Planet.Jupiter.ordinal, pager.currentPage)
+        onNodeWithTag("planets").performTouchInput { swipeLeft() }
+        waitForIdle()
+        assertEquals(Planet.Saturn.ordinal, pager.settledPage)
+        onNodeWithTag("save").performClick()
+        waitForIdle()
+        assertEquals(listOf(Planet.Saturn), state.saved.toList())
+        onNodeWithTag("save").performClick()
+        waitForIdle()
+        assertTrue(state.saved.isEmpty())
+    }
+
+    @Test fun theCardOpensTheSheetWithFactsThenMoons() = app {
+        onNodeWithTag("card-Jupiter").performClick()
+        waitForIdle()
+        onNodeWithText("142,984 km").assertExists()
+        runOnIdle { state.sheetMoons = true }
+        onNodeWithText("Ganymede").assertExists()
+        onNodeWithText("Open in Moons").performClick()
+        waitForIdle()
+        assertEquals(PlanetsTab.Moons, state.tab)
+        assertFalse(state.sheet)
+        onNodeWithTag("moon-Io").assertExists()
+        onNodeWithTag("moon-Titan").assertDoesNotExist()
+    }
+
+    @Test fun searchFindsAMoonAndOpensItsPlanet() = app(PlanetsState(darkChoice = true).apply { searching = true }) {
+        onNode(hasSetTextAction()).performTextInput("titan")
+        waitForIdle()
+        onNodeWithTag("found-Titania").assertExists()
+        onNodeWithTag("found-Titan").performClick()
+        waitForIdle()
+        assertEquals(Planet.Saturn.ordinal, pager.currentPage)
+        assertFalse(state.searching)
+        assertTrue(state.sheet && state.sheetMoons)
+    }
+
+    @Test fun aThemeChangeWaitsForItsPicture() {
+        val gate = CompletableDeferred<Unit>()
+        val slow = CachedPlanetPictures { name -> if (name == "jupiter-light") gate.await(); ImageBitmap(4, 4) }
+        app(pictures = slow) {
+            assertEquals(listOf(true), themes)
+            mainClock.autoAdvance = false
+            state.darkChoice = false
+            mainClock.advanceTimeBy(500)
+            assertEquals(listOf(true), themes, "the light theme showed before its planet was loaded")
+            gate.complete(Unit)
+            mainClock.advanceTimeBy(500)
+            assertEquals(listOf(true, false), themes)
+        }
+    }
+
+    @Test fun aFailedPictureLeavesTheAppUsable() = app(pictures = pictures(fail = true)) {
+        onNodeWithTag("card-Jupiter").performClick()
+        waitForIdle()
+        onNodeWithText("142,984 km").assertExists()
+        state.sheet = false
+        state.darkChoice = false
+        waitUntil(10_000) { themes.last() == false }
+    }
+
+    @Test fun everythingTheUserSetSurvivesARotation() {
+        val before = PlanetsState(PlanetsTab.Moons, sheet = true, darkChoice = false).apply {
+            sheetMoons = true; searching = true; query = "io"; moonsOf = Planet.Jupiter; zoom = 1.1f
+            saved += listOf(Planet.Mars, Planet.Earth)
+        }
+        val stored = with(PlanetsState.Saver) { androidx.compose.runtime.saveable.SaverScope { true }.save(before) }
+        val after = assertNotNull(PlanetsState.Saver.restore(assertNotNull(stored)))
+        assertEquals(PlanetsTab.Moons, after.tab)
+        assertTrue(after.sheet && after.sheetMoons && after.searching)
+        assertEquals("io", after.query)
+        assertEquals(Planet.Jupiter, after.moonsOf)
+        assertEquals(false, after.darkChoice)
+        assertEquals(1.1f, after.zoom)
+        assertEquals(listOf(Planet.Mars, Planet.Earth), after.saved.toList())
+        val untouched = with(PlanetsState.Saver) { androidx.compose.runtime.saveable.SaverScope { true }.save(PlanetsState()) }
+        assertNull(assertNotNull(PlanetsState.Saver.restore(untouched!!)).darkChoice)
+    }
+
+    @Test fun thePictureCacheKeepsTheLastFiveAndLoadsEachOnce() = runBlocking {
+        var loads = 0
+        val gate = CompletableDeferred<Unit>()
+        val cache = CachedPlanetPictures(limit = 5) { loads++; gate.await(); ImageBitmap(1, 1) }
+        val first = async { cache.load("a") }
+        val second = async { cache.load("a") }
+        yield()
+        gate.complete(Unit)
+        assertSame(first.await(), second.await())
+        assertEquals(1, loads)
+        listOf("b", "c", "d", "e", "s-small").forEach { cache.load(it) }
+        assertNotNull(cache.cached("a"))
+        cache.load("f")
+        assertNull(cache.cached("b"), "the one used longest ago leaves")
+        assertNotNull(cache.cached("a"))
+        assertNotNull(cache.cached("s-small"))
+        Unit
+    }
+
+    @Test fun theAccentReadsOnTheGroundInBothThemes() {
+        for (planet in Planet.entries) for (dark in listOf(true, false)) {
+            val c = planetColors(planet, dark)
+            assertTrue(contrast(c.primary, c.background) >= 4.5f, "$planet dark=$dark ${contrast(c.primary, c.background)}")
+        }
+    }
+
+    private fun contrast(a: Color, b: Color): Float {
+        val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (hi + .05f) / (lo + .05f)
+    }
+}

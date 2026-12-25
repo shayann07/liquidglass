@@ -1,0 +1,217 @@
+package com.wexpa.liquidglass.sample
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.glassScrollEdge
+import com.wexpa.liquidglass.material3.AlertDialog
+import com.wexpa.liquidglass.material3.Button
+import com.wexpa.liquidglass.material3.DropdownMenu
+import com.wexpa.liquidglass.material3.DropdownMenuItem
+import com.wexpa.liquidglass.material3.FilterChip
+import com.wexpa.liquidglass.material3.IconButton
+import com.wexpa.liquidglass.material3.PlainTooltip
+import com.wexpa.liquidglass.material3.Switch
+import com.wexpa.liquidglass.material3.TextButton
+import com.wexpa.liquidglass.material3.TooltipBox
+
+/** Every moon, or one planet's. A row opens its planet with the moons on the sheet. */
+@Composable
+internal fun MoonsScreen(state: PlanetsState, dark: Boolean, padding: PaddingValues, startScroll: Dp, onSwitchScreen: () -> Unit,
+                         onOpen: (Planet) -> Unit) {
+    val rows = Planet.entries.filter { state.moonsOf == null || state.moonsOf == it }.flatMap { p -> p.moons.map { p to it } }
+    ListPage("Moons", state, dark, padding, startScroll, onSwitchScreen) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+                (listOf(null) + Planet.entries.filter { it.moons.isNotEmpty() }).forEach { planet ->
+                    FilterChip(state.moonsOf == planet, { state.moonsOf = planet }, { Text(planet?.title ?: "All") },
+                        Modifier.heightIn(min = 48.dp).testTag("chip-${planet?.name ?: "All"}"))
+                }
+            }
+        }
+        items(rows, key = { (_, moon) -> moon.name }) { (planet, moon) ->
+            ListRow({ MoonDisc(moon, dark) }, moon.name, "Moon of ${planet.title}", Modifier.testTag("moon-${moon.name}"), { onOpen(planet) }) {
+                Text(kilometres(moon.diameterKm), fontSize = 14.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** The planets the user kept, or how to keep one. */
+@Composable
+internal fun SavedScreen(state: PlanetsState, dark: Boolean, padding: PaddingValues, onSwitchScreen: () -> Unit, onOpen: (Planet) -> Unit) =
+    ListPage("Saved", state, dark, padding, 0.dp, onSwitchScreen) {
+        if (state.saved.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(Modifier.fillMaxWidth().padding(top = 96.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+                Icon(PlanetIcons.Unsaved, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
+                Text("Nothing saved yet", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text("Tap the heart on a planet and it is kept here.", Modifier.widthIn(max = 280.dp).padding(bottom = 16.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.5.sp, textAlign = TextAlign.Center)
+                Button({ state.tab = PlanetsTab.Planets }, Modifier.heightIn(min = 48.dp)) { Text("Browse planets") }
+            }
+        }
+        items(state.saved, key = { it.name }) { planet ->
+            ListRow({ PlanetDisc(planet, dark) }, planet.title, planet.place, Modifier.testTag("saved-${planet.name}"), { onOpen(planet) }) {
+                IconButton({ state.toggleSaved(planet) }, Modifier.size(48.dp), glass = Glass.Identity) {
+                    Icon(PlanetIcons.Saved, "Remove ${planet.title} from saved", tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+    }
+
+/** A list under a large title and the settings button, over the app's ground. It scrolls under the bar's glass. */
+@Composable
+private fun ListPage(title: String, state: PlanetsState, dark: Boolean, padding: PaddingValues, startScroll: Dp,
+                     onSwitchScreen: () -> Unit, content: LazyGridScope.() -> Unit) {
+    val stars = remember { starField(41) }
+    val density = LocalDensity.current
+    val grid = rememberLazyGridState(initialFirstVisibleItemScrollOffset = with(density) { startScroll.roundToPx() })
+    val safe = WindowInsets.safeDrawing.asPaddingValues()
+    val direction = LocalLayoutDirection.current
+    val ramp = with(density) { 24.dp.toPx() }
+    if (dark) Canvas(Modifier.fillMaxSize()) { drawStars(stars) }
+    LazyVerticalGrid(
+        GridCells.Adaptive(300.dp),
+        Modifier.fillMaxSize().testTag("list").glassScrollEdge(planetGround(dark), height = safe.calculateTopPadding() + 24.dp, inverted = false,
+            topIntensity = { if (grid.firstVisibleItemIndex > 0) 1f else (grid.firstVisibleItemScrollOffset / ramp).coerceAtMost(1f) },
+            bottomIntensity = { 0f }),
+        grid,
+        contentPadding = PaddingValues(start = safe.calculateStartPadding(direction) + 16.dp, end = safe.calculateEndPadding(direction) + 16.dp,
+            top = safe.calculateTopPadding() + 24.dp, bottom = padding.calculateBottomPadding() + 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(32.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f).semantics { heading() }, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold)
+                SettingsMenu(state, dark, onSwitchScreen)
+            }
+        }
+        content()
+    }
+}
+
+/** A picture, two lines and what stands at the end: the row of every list in the app. */
+@Composable
+internal fun ListRow(picture: @Composable () -> Unit, title: String, subtitle: String, modifier: Modifier = Modifier,
+                     onClick: (() -> Unit)? = null, trailing: @Composable RowScope.() -> Unit = {}) =
+    Row(modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+        .heightIn(min = 72.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+        Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        picture()
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, fontSize = 14.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        trailing()
+    }
+
+@Composable
+internal fun PlanetDisc(planet: Planet, dark: Boolean, tint: Color? = null) = Box(Modifier.size(48.dp)) {
+    rememberPlanetPicture(planet.smallPicture(dark))?.let { picture ->
+        Image(picture, null, Modifier.fillMaxSize(), colorFilter = tint?.let { ColorFilter.tint(it, BlendMode.Modulate) })
+    }
+}
+
+/** Mercury's cratered disc in [moon]'s colour: the moons have no pictures of their own. */
+@Composable
+internal fun MoonDisc(moon: Moon, dark: Boolean) = PlanetDisc(Planet.Mercury, dark, when (moon.name) {
+    "Io" -> Color(0xFFFFE27A)
+    "Titan" -> Color(0xFFFFC35C)
+    "Phobos", "Deimos", "Callisto" -> Color(0xFFD2BDAB)
+    "Triton", "Oberon", "Titania" -> Color(0xFFF6DCD4)
+    "Europa", "Enceladus" -> Color(0xFFF4FAFF)
+    else -> Color.White
+})
+
+/** The settings button and its menu: the theme, the saved planets and the way to Atlas Studio. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    var clearing by rememberSaveable { mutableStateOf(false) }
+    Box {
+        TooltipBox(TooltipDefaults.rememberPlainTooltipPositionProvider(), { PlainTooltip { Text("Settings") } }, rememberTooltipState()) {
+            IconButton({ open = true }, Modifier.size(48.dp).testTag("settings")) { Icon(PlanetIcons.Settings, "Settings") }
+        }
+        DropdownMenu(open, { open = false }) {
+            MenuSwitch("Dark theme", dark) { state.darkChoice = it }
+            MenuSwitch("Match the system", state.darkChoice == null) { state.darkChoice = if (it) null else dark }
+            DropdownMenuItem({ Text("Clear saved planets") }, { open = false; clearing = true }, enabled = state.saved.isNotEmpty())
+            DropdownMenuItem({ Text("Atlas Studio") }, { open = false; onSwitchScreen() })
+        }
+    }
+    if (clearing) AlertDialog(
+        onDismissRequest = { clearing = false },
+        confirmButton = { TextButton({ state.saved.clear(); clearing = false }) { Text("Clear") } },
+        dismissButton = { TextButton({ clearing = false }) { Text("Cancel") } },
+        title = { Text("Clear saved planets?") },
+        text = { Text("The planets stay in the app. Only your saved list is emptied.") },
+    )
+}
+
+/** A menu row that is one switch to a finger and to a screen reader; the press shows on the switch's glass knob. */
+@Composable
+private fun MenuSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    Row(Modifier.fillMaxWidth().toggleable(checked, touch, null, role = Role.Switch, onValueChange = onChange)
+        .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+        Switch(checked, null, interactionSource = touch)
+    }
+}

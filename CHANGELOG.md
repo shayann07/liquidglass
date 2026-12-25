@@ -28,6 +28,12 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
   Type and a Lines scene, dark and light themes, and layouts for small windows, phones and large text ([guide](docs/atlas-studio.md)).
   The tab bar keeps its style, size and place. The library itself is unchanged.
 
+### The demo apps open on planets (25 December)
+
+- The Material 3 showcase is a new app: one planet per page under glass, with moons, saved planets, search and settings. It replaces the
+  album screen on Android, the desktop and the web, uses `liquidglass-material3` at its defaults and follows the system's theme.
+- It is the first screen of the Android sample and of the web demo. Atlas Studio is at `#atlas` there; `#material3` still opens this app.
+
 ### The tab bar's tap, again against iOS (25 December, #247)
 
 - A tapped `Calm()` bubble draws the icon it reaches out to its rim, with blue and green fringes, as iOS's does; an earlier change had

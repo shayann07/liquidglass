@@ -95,8 +95,8 @@ private fun StepButton(by: Int, enabled: Boolean, ink: AtlasInk, onStep: (Int) -
  * rocky ones, then the four giants), otherwise as a row of dots, larger for larger planets, to tap or slide along.
  */
 @Composable
-internal fun PlanetChooser(selected: Planet, named: Boolean, ink: AtlasInk, onChoose: (Planet) -> Unit, onStep: (Int) -> Unit) {
-    val accent = selected.accent(ink.dark)
+internal fun PlanetChooser(selected: Planet, named: Boolean, dots: Dp, ink: AtlasInk, onChoose: (Planet) -> Unit, onStep: (Int) -> Unit) {
+    val accent = ink.accent(selected)
     if (named) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Words(selected.place, 20, ink.quiet, Modifier.weight(1f))
@@ -119,10 +119,10 @@ internal fun PlanetChooser(selected: Planet, named: Boolean, ink: AtlasInk, onCh
     }
     Words(selected.place, 16, ink.quiet)
     // The button's glyph, not its touch area, lines up with the text above.
-    Row(Modifier.offset(x = (-14).dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.offset(x = (-14).dp).wrapContentWidth(Alignment.Start, unbounded = true), verticalAlignment = Alignment.CenterVertically) {
         StepButton(-1, selected.ordinal > 0, ink, onStep)
         val choose by rememberUpdatedState(onChoose)
-        Canvas(Modifier.size(width = 168.dp, height = 48.dp).testTag("planet-index")
+        Canvas(Modifier.size(width = dots, height = 48.dp).testTag("planet-index")
             .semantics {
                 contentDescription = "Planet"
                 stateDescription = "${selected.title}, ${selected.ordinal + 1} of ${Planet.entries.size}"
@@ -157,17 +157,22 @@ internal fun PlanetChooser(selected: Planet, named: Boolean, ink: AtlasInk, onCh
     }
 }
 
-/** The magnifier's zoom, the drift and the theme, on one piece of glass. */
+/** The magnifier's zoom, the drift, the theme and, where there is another screen, the way to it, on one piece of glass. */
 @Composable
 internal fun ControlRail(magnification: Float, moving: Boolean, motionAllowed: Boolean, ink: AtlasInk, modifier: Modifier = Modifier,
-                         onZoom: (Int) -> Unit, onMotion: (Boolean) -> Unit, onDark: (Boolean) -> Unit) {
+                         onZoom: (Int) -> Unit, onMotion: (Boolean) -> Unit, onDark: (Boolean) -> Unit, onSwitchScreen: (() -> Unit)?) {
+    val density = LocalDensity.current
     Column(modifier.glassEffect(Glass.Toolbar, CapsuleShape).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         RailButton("zoom-in", ink, { onZoom(1) }, Modifier.semantics { contentDescription = "Increase magnification" }) { plus(it, upright = true) }
-        Words("${(magnification * 10).roundToInt() / 10f}×", 14, ink.ink, Modifier.testTag("zoom-value").padding(horizontal = 6.dp)
-            .semantics { contentDescription = "Magnification ${(magnification * 100).roundToInt()} percent" }, FontWeight.SemiBold, maxLines = 1)
+        // Like the bar's labels it stops growing early: wider, the rail would lie over the planet's name on a phone.
+        CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.3f))) {
+            Words("${(magnification * 10).roundToInt() / 10f}×", 14, ink.ink, Modifier.padding(horizontal = 6.dp).testTag("zoom-value")
+                .semantics { contentDescription = "Magnification ${(magnification * 100).roundToInt()} percent" }, FontWeight.SemiBold, maxLines = 1)
+        }
         RailButton("zoom-out", ink, { onZoom(-1) }, Modifier.semantics { contentDescription = "Decrease magnification" }) { plus(it, upright = false) }
         RailSwitch("motion", "Motion", moving, motionAllowed, if (moving) "On" else "Reduced", ink, onMotion) { if (moving) pause(it) else play(it) }
         RailSwitch("theme", "Dark theme", ink.dark, true, if (ink.dark) "On" else "Off", ink, onDark) { if (ink.dark) sun(it) else crescent(it) }
+        if (onSwitchScreen != null) RailButton("switch-screen", ink, onSwitchScreen, Modifier.semantics { contentDescription = "Open the planets app" }) { leave(it) }
     }
 }
 
@@ -201,6 +206,17 @@ private fun DrawScope.play(colour: Color) {
     drawPath(Path().apply {
         moveTo(size.width * .30f, size.height * .18f); lineTo(size.width * .82f, center.y); lineTo(size.width * .30f, size.height * .82f); close()
     }, colour)
+}
+
+/** A page with an arrow leaving it. */
+private fun DrawScope.leave(colour: Color) {
+    val w = 2.dp.toPx()
+    val (a, b, far) = Triple(size.width * .16f, size.width * .80f, size.width * .88f)
+    val page = Path().apply { moveTo(size.width * .46f, size.height - b); lineTo(a, size.height - b); lineTo(a, size.height - a); lineTo(b, size.height - a); lineTo(b, size.height * .54f) }
+    drawPath(page, colour, style = Stroke(w, cap = StrokeCap.Round))
+    drawLine(colour, Offset(size.width * .48f, size.height * .52f), Offset(far, size.height - far), w, StrokeCap.Round)
+    drawLine(colour, Offset(size.width * .62f, size.height - far), Offset(far, size.height - far), w, StrokeCap.Round)
+    drawLine(colour, Offset(far, size.height * .38f), Offset(far, size.height - far), w, StrokeCap.Round)
 }
 
 private fun DrawScope.sun(colour: Color) {

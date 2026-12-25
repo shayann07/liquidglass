@@ -29,6 +29,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -40,6 +41,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.wexpa.liquidglass.*
 import kotlinx.coroutines.launch
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 private val Scenes = listOf("Planets", "Type", "Lines")
@@ -93,16 +95,31 @@ internal class AtlasLayout(val width: Dp, val height: Dp, val scale: Float, val 
         AtlasShape.Tall -> (width - 24.dp - 16.dp - 56.dp - 8.dp).coerceAtLeast(120.dp)
     }
     val cardWidth = if (shape == AtlasShape.Tall) minOf(width - 32.dp, 420.dp) else minOf(textWidth, 330.dp)
+    /** An estimate, for composing the picture round texts that are measured later. */
+    private fun lines(letters: Int, size: Int, room: Dp) = ceil(letters * .5f * size * scale / room.value)
     /** The height of the name, the place and the chooser. */
-    private val header = if (shape == AtlasShape.Wide) 260.dp else (44 * 1.12f * minOf(scale, 1.2f) + 16 * 1.35f * scale + 48).dp
+    private val header = if (shape == AtlasShape.Wide) 260.dp
+        else (44 * 1.12f * minOf(scale, 1.2f) + 16 * 1.35f * scale * lines(20, 16, textWidth) + 48).dp
+    /** The dots of the small chooser: 24 dp for each planet where the control rail leaves them. */
+    val dots = if (textWidth >= 264.dp) 192.dp else 184.dp
     private val cardLines = barTop - top - 16.dp - header - 12.dp - 32.dp - (18 * 1.35f * scale).dp
     /** On a short window the card first drops the sentence about itself, then goes. */
     val cardFits = shape != AtlasShape.Side || cardLines >= (15 * 1.35f * scale + 2).dp
-    val cardExplains = shape != AtlasShape.Side || cardLines >= (15 * 1.35f * scale * 3 + 4).dp
-    /** An estimate for composing the picture; the card itself is measured. */
-    private val cardTop = barTop - 16.dp - (32 + 18 * 1.35f * scale + 15 * 1.35f * 2 * scale + 4).dp
+    val cardExplains = when (shape) {
+        AtlasShape.Wide -> true
+        AtlasShape.Side -> cardLines >= (15 * 1.35f * scale * 3 + 4).dp
+        AtlasShape.Tall -> scale <= 1.5f
+    }
+    private val cardTop = (cardWidth - 48.dp).let { room ->
+        val body = lines(28, 15, room) + if (cardExplains) lines(34, 15, room) else 0f
+        barTop - 16.dp - (36 + 1.35f * scale * (18 * lines(18, 18, room) + 15 * body)).dp
+    }
+    /** Where the page fades to its ground, behind the card on a tall window and behind the bar on the others. */
+    val fade = if (shape == AtlasShape.Tall) minOf(height * .66f, cardTop - 40.dp) to minOf(height * .86f, cardTop + 40.dp) else height * .66f to height * .86f
+    /** Where the page's own text ends: from the start on a wide window, from the top on a tall one. */
+    val textEnd = if (shape == AtlasShape.Tall) top + 16.dp + header else textStart + textWidth
 
-    val lens: Dp = minOf(if (shape == AtlasShape.Wide) 232.dp else 200.dp, minOf(width, height) * .42f)
+    val lens: Dp = minOf(if (shape == AtlasShape.Wide) 224.dp else 200.dp, minOf(width, height) * .42f)
 
     /** The planet's centre and radius in dp. */
     fun planet(planet: Planet): Pair<DpOffset, Dp> {
@@ -113,7 +130,7 @@ internal class AtlasLayout(val width: Dp, val height: Dp, val scale: Float, val 
             AtlasShape.Tall -> (width * .36f).let { DpOffset(width * .56f, (top + 16.dp + header + cardTop) / 2) to it }
         }
         return when (shape) {
-            AtlasShape.Wide -> (height * .52f).let { DpOffset(maxOf(width * .72f, beside + 24.dp + it), height * .525f) to it }
+            AtlasShape.Wide -> (height * .55f).let { DpOffset(maxOf(width * .71f, beside + 24.dp + it), height * .57f) to it }
             AtlasShape.Side -> (height * .72f).let { DpOffset(maxOf(width * .70f, beside + 8.dp + it), height * .60f) to it }
             AtlasShape.Tall -> (width * .76f).coerceAtMost(height * .5f).let { DpOffset(width * .58f, top + header + 24.dp + it) to it }
         }
@@ -124,7 +141,7 @@ internal class AtlasLayout(val width: Dp, val height: Dp, val scale: Float, val 
         else -> OrbitPlan(.68f, if (shape == AtlasShape.Wide) .46f else .42f, width * .46f / 30.1f)
     }
 
-    /** The magnifier's own place in a scene, clear of the bar, the card and the text. */
+    /** The magnifier's own place in a scene, clear of the bar, the card, the text and the control rail. */
     fun lensHome(scene: Int, planet: Planet): DpOffset {
         val at = when (scene) {
             0 -> planet(planet).let { (centre, r) -> DpOffset(centre.x + r * planet.sight.x, centre.y + r * planet.sight.y) }
@@ -150,22 +167,24 @@ private val OffsetSaver = listSaver<MutableState<Offset?>, Float>({ s -> s.value
  * The theme follows the system until it is toggled; [startDark] fixes it for captures. The scenes drift
  * slowly. [animateBackdrop] = false stops that (tests, screenshots), as does Reduce Motion, and it rests while
  * the window is hidden. Optional diagnostics report untransformed navigation bounds in root pixels and actual
- * scene-selection callbacks; they do not control the library's input, material or animation.
+ * scene-selection callbacks; they do not control the library's input, material or animation. [onSwitchScreen]
+ * adds a button that leaves for the app's other screen, where there is no system back.
  */
 @Composable
 fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
-                loupeStyle: GlassStyle = GlassStyle.clearLens(1.4f), initialScene: Int = 0,
+                loupeStyle: GlassStyle = GlassStyle.clearLens(1.4f).copy(specular = .55f, bevel = 2.dp, contactShadow = .35f), initialScene: Int = 0,
                 onNavigationLayout: ((Rect) -> Unit)? = null,
                 onSceneObserved: ((Int) -> Unit)? = null,
                 animateBackdrop: Boolean = true,
                 startDark: Boolean? = null,
                 initialPlanet: Planet = Planet.Jupiter,
-                onDarkChange: ((Boolean) -> Unit)? = null) {
+                onDarkChange: ((Boolean) -> Unit)? = null,
+                onSwitchScreen: (() -> Unit)? = null) {
     val scope = rememberCoroutineScope()
     var scene by rememberSaveable { mutableIntStateOf(initialScene.coerceIn(0, 2)) }
     var motion by rememberSaveable { mutableStateOf(true) }
     var chosenDark by rememberSaveable { mutableStateOf(startDark) }
-    var magnification by rememberSaveable { mutableFloatStateOf(1.4f) }
+    var magnification by rememberSaveable { mutableFloatStateOf(1.8f) }
     var lensVisible by rememberSaveable { mutableStateOf(true) }
     // In shares of the window, so that it survives rotation and resizing; null is the magnifier's own place.
     var lensAt by rememberSaveable(saver = OffsetSaver) { mutableStateOf<Offset?>(null) }
@@ -177,7 +196,7 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
     val dark = chosenDark ?: isSystemInDarkTheme()
     val ink = remember(dark) { AtlasInk(dark) }
     val planet = carousel.selected
-    val accent = planet.accent(dark)
+    val accent = ink.accent(planet)
     LaunchedEffect(dark) { onDarkChange?.invoke(dark) }
 
     if (moving && animateBackdrop) {
@@ -238,14 +257,15 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
                     drift.typeAt = carousel.selected.ordinal.toFloat()
                 }
                 AtlasBackdrop(scene, carousel, drift, ink, layout, Modifier.pageDrag(scene, carousel, drift, viewport) { release(it) })
-                AtlasGlass(scene, carousel, drift, ink, layout, moving, choose, step)
+                // Under the other glass: a lens shows the page and not the glass it lies on, so over the card it would
+                // cut a hole in it. It stays composed while it is away, because glass is drawn in the order it arrives.
+                Magnifier(loupeStyle, magnification, lensVisible, layout, viewport, ink, at = { lensAt }, home = layout.lensHome(scene, planet),
+                    onMove = { lensAt = it }, onZoom = zoom)
+                AtlasGlass(scene, carousel, ink, layout, moving, choose, step)
                 ControlRail(magnification, moving, !reduceMotion, ink,
                     Modifier.align(if (layout.shape == AtlasShape.Wide) Alignment.CenterEnd else Alignment.TopEnd)
                         .safeDrawingPadding().padding(if (layout.shape == AtlasShape.Wide) 24.dp else 16.dp),
-                    onZoom = zoom, onMotion = { motion = it }, onDark = { chosenDark = it })
-
-                if (lensVisible) Magnifier(loupeStyle, magnification, layout, viewport, ink, at = { lensAt }, home = layout.lensHome(scene, planet),
-                    onMove = { lensAt = it }, onZoom = zoom)
+                    onZoom = zoom, onMotion = { motion = it }, onDark = { chosenDark = it }, onSwitchScreen = onSwitchScreen)
 
                 // The bar's size and place are measured by the motion capture and the replay: keep them.
                 val barStyle = GlassTabBarStyle.Calm(dark).copy(height = BarHeight)
@@ -317,16 +337,23 @@ private fun AtlasBackdrop(scene: Int, carousel: PlanetCarousel, drift: AtlasDrif
                 val unit = size.width / layout.width.value
                 Offset(centre.x.value * unit, centre.y.value * unit) to radius.value * unit
             }
-            1 -> TypeBackdrop(planet, drift, ink, layout.width, layout.textMargin)
+            1 -> TypeBackdrop(planet, drift, ink, layout.width, layout.textMargin,
+                // Clear of the control rail on a phone.
+                sentence = if (layout.shape == AtlasShape.Tall) layout.textWidth + 8.dp else minOf(layout.width - layout.textMargin * 2, 620.dp))
             else -> LinesBackdrop(planet, drift, ink, layout.orbits)
         }
-        Canvas(Modifier.fillMaxSize()) { if (ink.dark || scene == 1) drawFade(ink, if (ink.dark) .74f else .80f) }
+        Canvas(Modifier.fillMaxSize()) {
+            if (scene == 2) drawClearing(ink, layout.textEnd.toPx(), above = layout.shape == AtlasShape.Tall)
+            // The light ground is close to the light planets, so it needs less of it, but dark letters need as much.
+            val strength = if (scene == 1) .80f else if (ink.dark) .74f else .35f
+            drawFade(ink, strength, layout.fade.first.toPx(), layout.fade.second.toPx())
+        }
     }
 }
 
 /** The name, the chooser and the card. The Type scene is made of names already, so there only the card stays. */
 @Composable
-private fun BoxScope.AtlasGlass(scene: Int, carousel: PlanetCarousel, drift: AtlasDrift, ink: AtlasInk, layout: AtlasLayout, moving: Boolean,
+private fun BoxScope.AtlasGlass(scene: Int, carousel: PlanetCarousel, ink: AtlasInk, layout: AtlasLayout, moving: Boolean,
                                 choose: (Planet) -> Unit, step: (Int) -> Unit) {
     val planet = carousel.selected
     val text = when (scene) {
@@ -338,7 +365,7 @@ private fun BoxScope.AtlasGlass(scene: Int, carousel: PlanetCarousel, drift: Atl
     val wide = layout.shape == AtlasShape.Wide
     val header: @Composable ColumnScope.() -> Unit = {
         PlanetName(planet, if (wide) 92 else 44, ink)
-        PlanetChooser(planet, wide, ink, choose, step)
+        PlanetChooser(planet, wide, layout.dots, ink, choose, step)
     }
     val card: @Composable (Modifier) -> Unit = { place ->
         if (layout.cardFits) DraggableCard(place, layout, moving) { AtlasCard(text, ink, scale, Modifier.width(layout.cardWidth)) }
@@ -396,7 +423,7 @@ private fun DraggableCard(modifier: Modifier, layout: AtlasLayout, moving: Boole
 }
 
 @Composable
-private fun BoxScope.Magnifier(style: GlassStyle, magnification: Float, layout: AtlasLayout, viewport: IntSize, ink: AtlasInk,
+private fun BoxScope.Magnifier(style: GlassStyle, magnification: Float, visible: Boolean, layout: AtlasLayout, viewport: IntSize, ink: AtlasInk,
                                at: () -> Offset?, home: DpOffset, onMove: (Offset) -> Unit, onZoom: (Int) -> Unit) {
     val density = LocalDensity.current
     val radius = with(density) { layout.lens.toPx() / 2f }
@@ -409,9 +436,9 @@ private fun BoxScope.Magnifier(style: GlassStyle, magnification: Float, layout: 
     }
     val moveBy by rememberUpdatedState(::move)
     val zoomBy by rememberUpdatedState(onZoom)
-    Box(Modifier.align(Alignment.TopStart)
-        .offset { centre().let { IntOffset((it.x - radius).roundToInt(), (it.y - radius).roundToInt()) } }
-        .size(layout.lens).testTag("atlas-lens")
+    // Not placed while it is away, which takes its glass off the screen. What is composed after the glass may come
+    // and go; a modifier before it that did would make the glass a new one, on top of the others.
+    val use = if (!visible) Modifier else Modifier.testTag("atlas-lens")
         .semantics { contentDescription = "Magnifier, ${(magnification * 100).roundToInt()} percent" }
         .onKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -425,8 +452,7 @@ private fun BoxScope.Magnifier(style: GlassStyle, magnification: Float, layout: 
             }
             true
         }
-        .glassEffect(Glass(style.copy(heldMagnification = 1f - 1f / magnification)), CircleShape)
-        .keyboardRing(ink.ink).focusable()
+    val touch = if (!visible) Modifier else Modifier.keyboardRing(ink.ink).focusable()
         .pointerInput(viewport, radius) { detectDragGestures { change, amount -> change.consume(); moveBy(amount) } }
         .pointerInput(Unit) {
             awaitPointerEventScope {
@@ -436,5 +462,9 @@ private fun BoxScope.Magnifier(style: GlassStyle, magnification: Float, layout: 
                     if (turn != 0f) { zoomBy(if (turn < 0f) 1 else -1); event.changes.forEach { it.consume() } }
                 }
             }
-        })
+        }
+    Box(Modifier.align(Alignment.TopStart).layout { measurable, constraints ->
+        val lens = measurable.measure(constraints)
+        layout(lens.width, lens.height) { if (visible) centre().let { lens.place((it.x - radius).roundToInt(), (it.y - radius).roundToInt()) } }
+    }.size(layout.lens).then(use).glassEffect(Glass(style.copy(heldMagnification = 1f - 1f / magnification)), CircleShape).then(touch))
 }

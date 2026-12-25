@@ -1,0 +1,141 @@
+package com.wexpa.liquidglass.sample
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wexpa.liquidglass.GlassOverlay
+import com.wexpa.liquidglass.material3.Button
+import com.wexpa.liquidglass.material3.ModalBottomSheet
+import com.wexpa.liquidglass.material3.OutlinedButton
+import com.wexpa.liquidglass.material3.SearchBar
+import com.wexpa.liquidglass.material3.SegmentedButton
+import com.wexpa.liquidglass.material3.SegmentedButtonDefaults
+import com.wexpa.liquidglass.material3.SingleChoiceSegmentedButtonRow
+import com.wexpa.liquidglass.material3.Slider
+
+/** [planet]'s figures and moons. The planet stays in sight above the sheet, so the zoom slider shows what it does. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onAllMoons: () -> Unit) =
+    ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet")) {
+        val scroll = rememberScrollState()
+        // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
+        Column(Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(planet.title, Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
+            SingleChoiceSegmentedButtonRow {
+                listOf("Facts", "Moons").forEachIndexed { i, label ->
+                    SegmentedButton(state.sheetMoons == (i == 1), { state.sheetMoons = i == 1 }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
+                }
+            }
+            if (state.sheetMoons) Column {
+                if (planet.moons.isEmpty()) Text("${planet.title} has no moons.", Modifier.padding(vertical = 16.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                planet.moons.forEach { moon -> ListRow({ MoonDisc(moon, dark) }, moon.name, kilometres(moon.diameterKm) + " across") }
+            } else Column {
+                Figure("Diameter", kilometres(planet.diameterKm))
+                Figure("Year", planet.year)
+                Figure("Day", planet.day)
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
+                    Text("Zoom", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Slider(state.zoom, { state.zoom = it }, Modifier.weight(1f).semantics { contentDescription = "Zoom" }.testTag("zoom"),
+                        valueRange = PlanetsState.ZoomRange)
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ state.toggleSaved(planet) }, Modifier.heightIn(min = 48.dp)) {
+                    Text(if (planet in state.saved) "Remove from saved" else "Save ${planet.title}")
+                }
+                if (state.sheetMoons && planet.moons.isNotEmpty())
+                    OutlinedButton(onAllMoons, Modifier.heightIn(min = 48.dp)) { Text("Open in Moons") }
+            }
+        }
+    }
+
+@Composable
+private fun Figure(label: String, value: String) =
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    }
+
+/** Search over the planets and their moons: a glass field at the top, where the keyboard cannot cover it. */
+@Composable
+internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, Moon?) -> Unit) = GlassOverlay {
+    BackHandler { state.closeSearch() }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focus) {
+        // The overlay places the field a frame after this effect; before that there is nothing to focus.
+        withFrameNanos { }
+        runCatching { focus.requestFocus() }
+    }
+    val found = searchPlanets(state.query)
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .2f))
+        .clickable(remember { MutableInteractionSource() }, null, onClick = state::closeSearch))
+    BoxWithConstraints(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).widthIn(max = 560.dp)) {
+        val room = maxHeight
+        SearchBar(
+            state.query, { state.query = it }, { found.firstOrNull()?.let { (planet, moon) -> onFound(planet, moon) } },
+            active = true, onActiveChange = {}, modifier = Modifier.focusRequester(focus).testTag("search"),
+            placeholder = { Text("Planets and moons") }, leadingIcon = { Icon(PlanetIcons.Search, null) },
+            trailingIcon = {
+                Box(Modifier.size(48.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) {
+                    if (state.query.isEmpty()) state.closeSearch() else state.query = ""
+                }, Alignment.Center) { Icon(PlanetIcons.Close, if (state.query.isEmpty()) "Close search" else "Clear search") }
+            },
+        ) {
+            if (found.isEmpty()) Text("No planet or moon is called \"${state.query.trim()}\".", Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LazyColumn(Modifier.heightIn(max = (room - 104.dp).coerceAtLeast(72.dp))) {
+                items(found, key = { (planet, moon) -> moon?.name ?: planet.name }) { (planet, moon) ->
+                    ListRow({ if (moon == null) PlanetDisc(planet, dark) else MoonDisc(moon, dark) }, moon?.name ?: planet.title,
+                        if (moon == null) planet.place else "Moon of ${planet.title}",
+                        Modifier.padding(horizontal = 8.dp).testTag("found-${moon?.name ?: planet.name}"), { onFound(planet, moon) })
+                }
+            }
+        }
+    }
+}

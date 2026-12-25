@@ -9,13 +9,18 @@
         android:theme="@style/Theme.LiquidGlassSample">
 
         <activity
-            android:name=".LoupeActivity"
-            android:exported="true">
+            android:name=".MaterialShowcaseActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Planets"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".LoupeActivity"
+            android:exported="true" />
 
         <activity
             android:name=".MainActivity"
@@ -27,9 +32,6 @@
             android:exported="true" />
         <activity
             android:name=".MaterialConversionActivity"
-            android:exported="true" />
-        <activity
-            android:name=".MaterialShowcaseActivity"
             android:exported="true" />
         <activity
             android:name=".ImprovementsActivity"
