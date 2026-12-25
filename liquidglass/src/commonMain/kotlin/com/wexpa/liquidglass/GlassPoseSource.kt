@@ -17,7 +17,7 @@ package com.wexpa.liquidglass
  * uPoseAInv (i00, i01, i10, i11)      its inverse
  * uPoseC    (cx, cy, bx, by)          reference centre, and b = k / R
  * uPoseD    (spine, radius, scaleX, band)
- * uPoseE    (squircle, exponent, 0, 0)  the superellipse blend (#93); 0 is the capsule
+ * uPoseE    (squircle, exponent, wall, 0)  the superellipse blend (#93), 0 the capsule; the end wall's press
  * ```
  *
  * `scaleX` is candidate A's horizontal accommodation and is exactly 1 for candidate B, whose

@@ -125,7 +125,7 @@ uniform float4  uPoseA;        // the 2x2 pose matrix A, row major
 uniform float4  uPoseAInv;     // its inverse
 uniform float4  uPoseC;        // (cx, cy) reference centre, (bx, by) = k / R
 uniform float4  uPoseD;        // (spine, radius, scaleX, band)
-uniform float4  uPoseE;        // (squircle, exponent, 0, 0): the superellipse blend (#93)
+uniform float4  uPoseE;        // (squircle, exponent, wall, 0): the superellipse blend (#93), the end wall's press (#238)
 uniform float   uEndpointAlpha;// 1 emits the opaque endpoint B1 instead of B1 premultiplied by coverage
 uniform float   uEdgeFold;     // straight-run fold strength a in f(u) = u + a (1-u)^3; 0 keeps the shallow rest offset
 
@@ -682,8 +682,10 @@ half4 main(float2 coord) {
         float capMirrorW = (uBodyKind > 1.5 && heldFamily > 0.5) ? (corner * nRefract.x * nRefract.x) : corner;
         float src = mix(measuredSource(u, uFormation * mix(1.0, corner, clamp(uFoldCorners, 0.0, 1.0)), restW), mix(uHeld, heldMirror(uHeld, heldSourceSmooth(uHeld), capMirrorW), held), heldFamily);
         // GlassStyle.capFold (uFoldCorners above 1): the rounded ends of a resting bar lens what lies
-        // beyond them, as the held lens does, while its straight runs keep the rest offset.
-        float capLens = clamp(uFoldCorners - 1.0, 0.0, 1.0) * corner * (1.0 - heldFamily) * (1.0 - fuseMute);
+        // beyond them, as the held lens does, while its straight runs keep the rest offset. The measured rest map
+        // (uRestMap 1) already shows the ends as iOS does, all the way round, so it keeps its own map there.
+        float capLens = clamp(uFoldCorners - 1.0, 0.0, 1.0) * corner * (1.0 - heldFamily) * (1.0 - fuseMute)
+            * (1.0 - step(0.5, uRestMap));
         src = mix(src, heldSource(u), capLens);
         float dShift = mix(depth, dMap, heldFamily);
         float shift = (dShift < W) ? (src * W - dShift) : 0.0;
@@ -855,10 +857,14 @@ half4 main(float2 coord) {
     // both off in one tint step (12.8 dark, 14.4 light levels rms over 6 px stripes at Tint 97 to 98). Without the
     // wide kernel the copy is always drawn at full weight.
     float detailWeight = (uWideStrip >= 1.0) ? smoothstep(0.02, 0.10, max(uFineShare, abs(uDetailLift))) : 1.0;
+    // On the measured rest map a soft copy stays soft up to the outline: iOS's bar shows the text it mirrors along its
+    // bottom edge at about half the contrast of the text inside (#247), where a scatter that narrows to nothing at the
+    // rim drew it crisp.
+    bool softRim = uRestMap >= 0.5 && uSoftDetail >= 0.5;
     half3 soft = sharp;
     float contrast = 0.0;
     if (detailWeight > 0.0) {
-        half3 detailCopy = (uDetailCross >= 0.5) ? detailAt(base + push, uBlur * mat) : blurredAt(base + push, uBlur * mat * e, rot);
+        half3 detailCopy = (uDetailCross >= 0.5) ? detailAt(base + push, uBlur * mat) : blurredAt(base + push, uBlur * mat * (softRim ? 1.0 : e), rot);
         soft = (detailWeight < 1.0) ? mix(sharp, detailCopy, half(detailWeight)) : detailCopy;
         // Local contrast, free: the rim sample and the interior sample already bracket the backdrop's high
         // frequencies, so their luma difference stands in for text scrolling underneath. Apple raises tint and
@@ -868,7 +874,7 @@ half4 main(float2 coord) {
     }
     float rimSharp = (1.0 - e) * (1.0 - e);
     half3 bg;
-    if (uWideKernel * mat >= 2.0) {
+    if (uWideKernel * mat >= 2.0 || softRim) {
         // Within about 5-8 pt of the outline iOS shows content from further inside (the rim band,
         // #202; the 16 November lab stills): a boundary crossing a bar leaves no step at its true
         // row there, which is what FINDINGS 22 saw and once read as a detail filter along the bar.
@@ -1203,7 +1209,7 @@ half4 main(float2 coord) {
         }
         // Top and bottom over the bar (#92, ~83 luma on dark glass, easing to ~55 under end-wall squeeze on #238);
         // on light glass (lineWide == 0), tighten n.y^4 so 248/255 stays on the crowns without washing out 45-deg caps (#107.5).
-        float wallSq = (uBodyKind > 1.5) ? clamp(uPoseE.x / 0.85, 0.0, 1.0) : 0.0;
+        float wallSq = (uBodyKind > 1.5) ? clamp(uPoseE.z, 0.0, 1.0) : 0.0;
         float crown = (lineWide > 0.5) ? (n.y * n.y) : (n.y * n.y * n.y * n.y);
         float lineDir = crown;
         if (capOuter > 0.0) {
@@ -1246,7 +1252,7 @@ half4 main(float2 coord) {
         }
         // Wall-compressed dark Calm crowns (#238) mute to neutral silver (wallSq -> 1), while free dark drags/taps
         // and light Calm lenses retain iOS's vivid spectral sheen (#73, #236).
-        float wallSqRim = (uBodyKind > 1.5) ? clamp(uPoseE.x / 0.85, 0.0, 1.0) : 0.0;
+        float wallSqRim = (uBodyKind > 1.5) ? clamp(uPoseE.z, 0.0, 1.0) : 0.0;
         float calmRim = step(0.001, uHeldEdgeTone);
         float darkRim = calmRim * (1.0 - step(0.5, uHeldEdgeTone));
         // On the dark lens the hue also falls with depth, green or yellow at the outline and red 3-4 px in: about 0.065 of a

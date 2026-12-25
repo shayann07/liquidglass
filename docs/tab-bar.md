@@ -64,7 +64,8 @@ Since 13 October, dark Calm's moving selector also shows the lens optics (`tapOp
 pigment keeps its measured fade, a thrown lens stays formed until it settles, and wall landings
 stay flat against the end. Since 14 October a fast landing presses into the bar's end and the
 pill narrows briefly from behind before widening back, as in iOS: after the lift its trailing edge
-travels on for about 0.3 s and passes its rest by about 40 px, scored on every wall landing of the
+travels on for about 0.3 s and passes its rest by about 40 px (since 25 December a slow release, 4 slots per second or less,
+passes it by about 10), scored on every wall landing of the
 reference recording, and a still-formed lens presses past the bar's end. The moving lens draws the
 content under its caps out toward the rim (`GlassStyle.rimMirrorGain`). A tapped selector mirrors a narrow band
 (rim mirror 0.3), which keeps its label; a held lens that travels mirrors its whole band (1.0), so it
@@ -121,6 +122,11 @@ Six notes from a check on a phone, each compared with the iOS recordings and cha
 - **Text under the bar's ends.** iOS's rounded ends lens what lies beyond them: an icon's edge outside
   the bar shows ~30 px inside its cap. Calm's bar now does the same at its ends only
   (`GlassStyle.capFold`), leaving the straight runs alone, where a fold garbled text.
+- **A held lens's outline and colours.** Since 25 December its crown is slightly bowed instead of flat, and a dark hold starts
+  with warm and cool fringes that fade to fainter ones within 0.4 s.
+- **Text at the dark bar's bottom edge.** Since 25 December the dark bar rests on the measured map (`GlassRestMap.Measured`): its last
+  ten pixels, and its ends, show the page from up to 79 px further in, upside down and soft, as iOS's does. The picture below is
+  from before that; [the comparison](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-parity-2026-12-25/README.md) shows both.
 
 ![The bar's left end over an avatar, before and with its cap lens, dark and light](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/reference-replay-2026-10-13/bar-ends.png)
 

@@ -1925,7 +1925,8 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
     val selStyle = glassSelectorMaterial(style, selLift, selTransit, selTravel,
         heldLensTravel = selHeldTravel, formedTap = poseHandle?.tapFormed ?: false,
         formedHold = poseHandle?.holdFormed ?: false, holdReleasing = poseHandle?.holdReleasing ?: false,
-        holdLook = poseHandle?.holdLook ?: selLift, holdRim = poseHandle?.holdRim ?: selLift)
+        holdLook = poseHandle?.holdLook ?: selLift, holdRim = poseHandle?.holdRim ?: selLift,
+        holdFringe = poseHandle?.holdFringe ?: 0f)
     val selBarScale = 1f + (style.heldScale - 1f) * selLift
     // The held lens's ink zoom (GlassStyle.heldMagnification), as the content pass applies it: about the lens's
     // own centre. Calm takes it per item instead, each tab about its own centre, so the ink a lens crosses
@@ -2175,7 +2176,8 @@ private fun BoxScope.GlassTabBarCapsuleSelector(frame: GlassTabBarFrame, look: G
     val selectorStyle = glassTabBarSelectorStyle(frame, glassSelectorMaterial(style, lift, transitAppearance, max(poseHandle?.heldTravel ?: 0f, fringeSpeed),
         heldLensTravel = poseHandle?.heldTravel ?: 0f, formedTap = poseHandle?.tapFormed ?: false,
         formedHold = poseHandle?.holdFormed ?: false, holdReleasing = poseHandle?.holdReleasing ?: false,
-        holdLook = poseHandle?.holdLook ?: lift, holdRim = poseHandle?.holdRim ?: lift))
+        holdLook = poseHandle?.holdLook ?: lift, holdRim = poseHandle?.holdRim ?: lift,
+        holdFringe = poseHandle?.holdFringe ?: 0f))
 
     // The selector. Positioned explicitly with unbounded constraints: it is taller than
     // the bar while held, and both `size` (coerced to the parent) and `requiredSize`
@@ -2753,7 +2755,10 @@ data class GlassTabBarStyle(
                 // interior of 37, top and bottom alike; the recorded-space halving read 70, 66, 55, 44. Specular 0.25
                 // (was 0.125 after the halving) read 98, 88, 65, 45; with the one-pixel outline ramp (#202, 18 November) its
                 // first row read 106, so it is 0.226: 100, 84, 63, 45. The bar's line inside a held lens is iOS's too.
-                bar = recorded.bar.copy(tintLift = 32f / 255f, softDetail = 1f, capFold = 1f, specular = 0.226f),
+                // It rests on the measured map (#247, 25 December): within ~10 px of its bottom edge, and round its ends,
+                // iOS shows the page text ~79 px further in, upside down and soft (docs/2 0.5 s, IMG_7049 5.0 s).
+                bar = recorded.bar.copy(tintLift = 32f / 255f, softDetail = 1f, capFold = 1f, specular = 0.226f,
+                    restMap = GlassRestMap.Measured),
                 // Pass 16 (all five recordings, catalogued from the touches the bar shows): iOS's held
                 // bar 45-47 (ours 42-43 at 10/255), its held lens on a black page only ~2 above its
                 // bar (ours +12: 55 against 48-49), its resting pill 10 on black pages and 15 on
@@ -3396,7 +3401,9 @@ internal fun glassSelectorMaterial(style: GlassTabBarStyle, formation: Float, tr
                                    /** [GlassPoseController.holdLook]: the fill's formation, letting a released hold drain slower (#103). */
                                    holdLook: Float = formation,
                                    /** [GlassPoseController.holdRim]: the rim's faster release decay (64/s measured on iOS, #103). */
-                                   holdRim: Float = formation): GlassStyle {
+                                   holdRim: Float = formation,
+                                   /** [GlassPoseController.holdFringe]: a still dark hold's own rim split (#107). */
+                                   holdFringe: Float = 0f): GlassStyle {
     val pigment = glassTransitStyle(lerpGlassStyle(style.pill, style.lens, max(formation, holdLook)), transitAppearance, style.tapTintFade)
     if (style.tapOptics <= 0f) return pigment
     // Optics follow the transit appearance; tint keeps its own measured fade and recovery, so
@@ -3450,6 +3457,9 @@ internal fun glassSelectorMaterial(style: GlassTabBarStyle, formation: Float, tr
     else if (style.tapOpticsFold > 0f && (formation >= 0.5f || heldTravel > 0f || formedHold || anyClear > 0f)) {
         val motionDrive = if (formedHold) heldTravel.coerceIn(0f, 1f) else max(heldTravel, anyClear).coerceIn(0f, 1f)
         val split = still + (heldMoving - still) * motionDrive
+        // The glass's rim only: iOS's ink stays clean inside a held lens. Dark glass; light holds were not measured for it.
+        val rimSplit = if (style.bar.specular == 0f) split
+            else still + (heldMoving - still) * max(motionDrive, holdFringe.coerceIn(0f, 1f))
         // The held lens's own band only while it travels; a still held lens or clear tap keeps the tap's.
         val heldMirror = if (heldLensTravel > 0f) fringe?.getOrNull(8) ?: GlassSelectorHeldRimMirror else rimMirror
         // #103: a lens formed by a hold keeps its identity (profile, restMap) and outline tone (linear in heldAmt)
@@ -3468,7 +3478,7 @@ internal fun glassSelectorMaterial(style: GlassTabBarStyle, formation: Float, tr
             edgeShadow = if (lightCalm) material.edgeShadow * (1f - 0.25f * lightTapClear) else material.edgeShadow,
         ) else material
         lens.copy(foldAtCorners = 1f, rimMirror = heldMirror, rimMirrorGain = rimGain,
-            dispersion = split * rimScale, inkDispersion = split * rimScale * GlassSelectorInkSplitShare)
+            dispersion = rimSplit * rimScale, inkDispersion = split * rimScale * GlassSelectorInkSplitShare)
     }
     else material
 }

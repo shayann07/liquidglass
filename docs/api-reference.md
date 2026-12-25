@@ -558,7 +558,7 @@ own radius at bind time, so it means the same blur on Android and the desktop; `
 the legacy radius and is used when `backdropSigma` is unspecified.
 
 **`restMap`** is `GlassRestMap.Legacy` (the constructor's default) or `Measured` (the default of
-`GlassStyle.inApp` and `toolbar` since 26 October): which source map the resting
+`GlassStyle.inApp` and `toolbar` since 26 October, and of the dark `Calm()` tab bar since 25 December): which source map the resting
 corner lens of the measured profile uses. `Measured` is the resting-corner table fitted on the
 Photos toolbar's 72 px ends in the closeout; it changes only the resting-corner term and is a scale
 extrapolation at any other radius. Ignored by the legacy profile and by the held family. See
@@ -1105,7 +1105,7 @@ The `GlassScene` host this section used to open with was removed on 18 October; 
 | `GlassTabBarStyle.tapTransitFold` | Appended option, default NaN (follows `tapOpticsFold`). The fold of a tapped selector while it travels; 0 shows the held lens's own optics, as a throw does. `Calm()` uses 0. |
 | `GlassTabBarAccessory.lensFusion` | Appended parameter, default 0 dp. With `yieldsToLens`, a formed lens at the accessory's end joins it through a neck of this strength. |
 | `GlassInteraction.pullReleaseDampingX` | Appended parameter, default NaN (the shared `FreeRelease` spring). A free button's release damping along x; `Pullable` uses 0.3. |
-| `GlassStyle.capFold` | Appended parameter, default 0. With the measured profile, the outline's corner arcs lens what lies beyond them at rest, as the held lens's map does; straight runs keep their rest offset. `Calm()`'s bar uses 1. |
+| `GlassStyle.capFold` | Appended parameter, default 0. With the measured profile, the outline's corner arcs lens what lies beyond them at rest, as the held lens's map does; straight runs keep their rest offset. `Calm()`'s bar uses 1. With `GlassRestMap.Measured` (the dark `Calm()` bar) the arcs keep that map and this shapes only the outline and the rim's light. |
 | `GlassStyle.capEdgeShadow` | Appended parameter, default 0. The edge contour times `1 + capEdgeShadow * nx^2` (nx the outline normal's horizontal component): a capsule's rounded ends darker than its runs. Light `Calm()`'s bar uses 2. |
 | `GlassStyle.bodyBandScale` | Appended parameter, default 1. Scale on a selector body's refraction band (0.6 of its radius). `Calm()`'s lens uses 1.1 (0.3 before 26 October). |
 | `GlassStyle.contactShadowInside`, `contactShadowBlur`, `contactShadowOffset` | Appended parameters, defaults 1, unspecified, unspecified. The share of the contact shadow drawn into the refracted backdrop, and the shadow's blur and downward offset (unspecified: sized from the panel). Light `Calm()`'s lens uses 0.5, 6 dp, 5 dp. |

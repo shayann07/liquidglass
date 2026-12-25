@@ -513,7 +513,8 @@ data class GlassStyle(
      * their shallow rest offset. Zero, the default, leaves the arcs on the rest map. iOS 26's tab bar
      * bends the page under its rounded ends, an icon's edge outside the bar showing ~30 px inside its cap
      * (the owner's Contacts recording, IMG_7049, 18 October); a fold along the straight runs garbles
-     * text, so `Calm()` uses this instead of [edgeFold].
+     * text, so `Calm()` uses this instead of [edgeFold]. With [GlassRestMap.Measured] the arcs keep that map, which
+     * already shows them as iOS does (#247), and this shapes only the outline and the rim's light there.
      */
     val capFold: Float = 0f,
     /**

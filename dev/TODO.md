@@ -2,6 +2,15 @@
 
 - [ ] Ports: regenerate the shaders and set `uContrastSolid` in every hand-written setter; until a port sets it, its increased contrast draws no solid.
 - [ ] Search row with a light bar style under a dark theme: its round button for the current tab turns dark. Decide whether it takes the bar's side.
+## #247 remaining iPhone rows (25 December, `p4/rows247b`)
+
+- [x] Dark bar's bottom edge, throws at the end wall (#95), held lens's crown and width (#238), fringe of a new hold (#107): numbers in
+      `review/atlas/iphone-parity-2026-12-25`.
+- [ ] #238: iOS's lens rises 5-8 px for about 0.15 s after it leaves the bar's end (LOLL8185 21.8 s, IMG_6756 42.3 s); ours stays flat there. A
+      spring on the speed alone was tried and removed (no gain); try one driven by the wall's stored compression, score with `ours_ht.py`.
+- [ ] Ports: regenerate the shader copies and mirror the motion (slow release, crown, hold fringe) in the web, React Native and .NET selectors.
+- [ ] iOS's resting pill blurs the page under it more than ours; iOS's light bars mirror text at the bottom edge too (IMG_7048 75 s), ours do not.
+- [ ] iOS's hold fringe also colours the lens's far cap; ours has the same amount of colour, but only along the top and bottom rims.
 
 ## #247 light-appearance rows (25 December, `p3/light247`)
 
