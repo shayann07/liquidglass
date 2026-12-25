@@ -1719,7 +1719,9 @@ float4 glassMain(float2 coord) {
         float wallSqRim = (uBodyKind > 1.5) ? clamp(uPoseE.x / 0.85, 0.0, 1.0) : 0.0;
         float calmRim = step(0.001, uHeldEdgeTone);
         float darkRim = calmRim * (1.0 - step(0.5, uHeldEdgeTone));
-        float hue = frac(0.17 + 0.25 * p.x / max(halfSize.x, 1.0));
+        // On the dark lens the hue also falls with depth, green or yellow at the outline and red 3-4 px in: about 0.065 of a
+        // turn a px (IMG_6756 35.45-35.9 s, top and bottom at three places, four frames). It was one yellow all through (#238).
+        float hue = frac(0.17 + 0.25 * p.x / max(halfSize.x, 1.0) - 0.065 * darkRim * clamp(depth - 1.5, 0.0, 3.0));
         float3 spectrum = float3(clamp(abs(hue * 6.0 - 3.0) - 1.0, 0.0, 1.0),
                                clamp(2.0 - abs(hue * 6.0 - 2.0), 0.0, 1.0),
                                clamp(2.0 - abs(hue * 6.0 - 4.0), 0.0, 1.0));
@@ -1729,7 +1731,9 @@ float4 glassMain(float2 coord) {
         float rimGain = lerp(1.6, lerp(1.15, darkGain, darkRim), calmRim);
         float amount = clamp(uAberration * rimGain, 0.0, rimCap) * rimBand * n.y * n.y * heldAmt * mat * rimClear * capGlint;
         float3 mean = ((float3)(dot(col, ((float3)(1.0 / 3.0)))));
-        col = lerp(col, mean + (spectrum - ((float3)(0.5))) * float(0.9), float(amount));
+        // Red has one channel lit where yellow has two: on the dark lens the ramp keeps yellow's brightness at every hue.
+        float3 spectrumMid = lerp(((float3)(0.5)), ((float3)(dot(spectrum, ((float3)(1.0 / 3.0))) - 1.0 / 6.0)), float(darkRim));
+        col = lerp(col, mean + (spectrum - spectrumMid) * float(0.9), float(amount));
     }
 
     // Illumination from within, under the fingertip. A sixth of a stop at the peak: measured

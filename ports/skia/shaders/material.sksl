@@ -1704,7 +1704,9 @@ half4 main(float2 coord) {
         float wallSqRim = (uBodyKind > 1.5) ? clamp(uPoseE.x / 0.85, 0.0, 1.0) : 0.0;
         float calmRim = step(0.001, uHeldEdgeTone);
         float darkRim = calmRim * (1.0 - step(0.5, uHeldEdgeTone));
-        float hue = fract(0.17 + 0.25 * p.x / max(halfSize.x, 1.0));
+        // On the dark lens the hue also falls with depth, green or yellow at the outline and red 3-4 px in: about 0.065 of a
+        // turn a px (IMG_6756 35.45-35.9 s, top and bottom at three places, four frames). It was one yellow all through (#238).
+        float hue = fract(0.17 + 0.25 * p.x / max(halfSize.x, 1.0) - 0.065 * darkRim * clamp(depth - 1.5, 0.0, 3.0));
         half3 spectrum = half3(clamp(abs(hue * 6.0 - 3.0) - 1.0, 0.0, 1.0),
                                clamp(2.0 - abs(hue * 6.0 - 2.0), 0.0, 1.0),
                                clamp(2.0 - abs(hue * 6.0 - 4.0), 0.0, 1.0));
@@ -1714,7 +1716,9 @@ half4 main(float2 coord) {
         float rimGain = mix(1.6, mix(1.15, darkGain, darkRim), calmRim);
         float amount = clamp(uAberration * rimGain, 0.0, rimCap) * rimBand * n.y * n.y * heldAmt * mat * rimClear * capGlint;
         half3 mean = half3(dot(col, half3(1.0 / 3.0)));
-        col = mix(col, mean + (spectrum - half3(0.5)) * half(0.9), half(amount));
+        // Red has one channel lit where yellow has two: on the dark lens the ramp keeps yellow's brightness at every hue.
+        half3 spectrumMid = mix(half3(0.5), half3(dot(spectrum, half3(1.0 / 3.0)) - 1.0 / 6.0), half(darkRim));
+        col = mix(col, mean + (spectrum - spectrumMid) * half(0.9), half(amount));
     }
 
     // Illumination from within, under the fingertip. A sixth of a stop at the peak: measured
