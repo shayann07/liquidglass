@@ -142,7 +142,8 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val withMorph = modifierLocalProvider(ModifierLocalGlassMorph) { morph }
     LocalGlassMembership.current?.let { return@composed withMorph.then(it.member(shape, morph)) }
     val region = LocalGlassRegion.current
-    val inOverlay = region != null && LocalInGlassOverlay.current
+    val portal = LocalGlassPortal.current
+    val inOverlay = region != null && portal != null
     val lens = style.profile == GlassProfile.Lens
     if (region != null && inOverlay && !lens) {
         return@composed withMorph.glassInPlace(region.rememberStateFor(defaults), shape, style, resolved.light(defaults.dark),
@@ -163,6 +164,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     entry.style = style
     entry.interaction = if (resolved.isInteractive) responseInUse else null
     entry.morph = morph
+    entry.portal = portal
     entry.light = resolved.light(defaults.dark)
     entry.state = region.rememberStateFor(defaults)
     entry.link = link
@@ -275,15 +277,24 @@ internal class GlassRegion(val state: LiquidGlassState) {
      * lens leaning past the bar's end draws over the button), and one with a [GlassPortalEntry.belowLink] right before
      * it: the bar itself, which paints the button's outline too, also when it was composed after the button (search mode
      * closing). Everything else, a dialog opened later included, keeps its place over both. A lens never draws below the
-     * glass it lies on, which may have entered composition later (glass switched on under a lens that was there).
+     * glass it lies on, which may have entered composition later (glass switched on under a lens that was there), nor above
+     * a portal opened over the one it is in.
      */
     fun drawOrder(): List<Any> {
-        val out = linkedOrder().toMutableList()
-        for (lens in out.filter { it is GlassOverlayEntry && it.within != null }.asReversed()) {
-            val host = out.indexOfFirst { it is GlassOverlayEntry && it.morph === (lens as GlassOverlayEntry).within }
-            val at = out.indexOf(lens)
-            if (host > at) { out.removeAt(at); out.add(host, lens) }
+        val order = linkedOrder()
+        if (order.none { it is GlassOverlayEntry && it.within != null }) return order
+        // What a lens has to follow at once, null where it is already in its place. Glass in a portal is drawn by the
+        // portal, so a lens on it follows the portal; a lens goes with the lens it lies on when that one is moved.
+        fun anchor(l: Any): Any? {
+            if (l !is GlassOverlayEntry || l.within == null) return null
+            val host = order.firstOrNull { it is GlassOverlayEntry && it.morph === l.within }
+                ?: return l.portal?.takeIf { it in order }
+            return host.takeIf { order.indexOf(it) > order.indexOf(l) || anchor(it) != null }
         }
+        val anchored = order.groupBy(::anchor)
+        val out = ArrayList<Any>(order.size)
+        fun draw(l: Any) { out += l; anchored[l]?.forEach(::draw) }
+        anchored[null]?.forEach(::draw)
         return out
     }
 
@@ -347,6 +358,8 @@ internal class GlassOverlayEntry(
     /** The element left composition: its layers may already be released. */
     var disposed = false
     var morph: GlassMorphHandle? = null
+    /** The portal the element is composed in, null on the page. */
+    var portal: GlassPortalEntry? = null
     /** The glass this lens lies on and looks through ([GlassWithin]); null for a lens on none, and for any other glass. */
     var within: GlassMorphHandle? by mutableStateOf(null)
     private var root: LayoutCoordinates? = null

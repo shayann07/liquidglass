@@ -35,8 +35,15 @@ import androidx.compose.ui.platform.testTag
  * "search": the search button opens the library's search mode (#112), with the field kept above the keyboard and the
  * system's back closing it. Off by default, so comparisons render the scene as before.
  */
+@OptIn(LiquidGlassDiagnosticApi::class)
 class PhoneActivity : ComponentActivity() {
-    @OptIn(LiquidGlassDiagnosticApi::class)
+    /** "adaptiveDeadlineScale", applied only while this screen is in front: the setting is the whole process's. */
+    private var deadlineScale: Float? = null
+
+    override fun onResume() { super.onResume(); LiquidGlassDiagnostics.adaptiveDeadlineScale = deadlineScale }
+
+    override fun onPause() { LiquidGlassDiagnostics.adaptiveDeadlineScale = null; super.onPause() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -62,7 +69,7 @@ class PhoneActivity : ComponentActivity() {
         // "appstore": the App Store scene's five-tab bar instead of the Phone scene (#70 device check).
         val appStore = intent?.getBooleanExtra("appstore", false) ?: false
         if (adaptive) {
-            LiquidGlassDiagnostics.adaptiveDeadlineScale = intent?.getFloatExtra("adaptiveDeadlineScale", 1f)?.takeIf { it != 1f }
+            deadlineScale = intent?.getFloatExtra("adaptiveDeadlineScale", 1f)?.takeIf { it != 1f }
             LiquidGlassDiagnostics.adaptiveQualityListener = { Log.i("GlassAdaptive", "factor $it") }
         }
         setContent {
