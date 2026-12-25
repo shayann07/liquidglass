@@ -113,6 +113,7 @@ internal actual fun createGlassRenderEffect(
         uniforms.fuse.getOrElse(3) { 0f },
     )
     shader.setFloatUniform("uFuseShape", uniforms.fuseRadius, uniforms.fuseWidth)
+    shader.setFloatUniform("uLayer", uniforms.layerScale, uniforms.fuseAnchored)
     shader.setFloatUniform("uRefractBand", uniforms.refractBand)
     shader.setFloatUniform("uBandBottom", uniforms.bandBottom)
     shader.setFloatUniform("uAberration", uniforms.aberration)
@@ -358,6 +359,7 @@ internal actual fun createGlassEndpointRenderEffect(
         uniforms.fuse.getOrElse(3) { 0f },
     )
     shader.setFloatUniform("uFuseShape", uniforms.fuseRadius, uniforms.fuseWidth)
+    shader.setFloatUniform("uLayer", uniforms.layerScale, uniforms.fuseAnchored)
     shader.setFloatUniform("uCornerPower", uniforms.cornerPower)
     shader.setFloatUniform("uShapeKind", uniforms.shapeKind)
     shader.setFloatUniform("uFieldRange", uniforms.fieldRange)

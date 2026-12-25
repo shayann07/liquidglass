@@ -2,8 +2,10 @@ package com.wexpa.liquidglass
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -38,8 +40,12 @@ import kotlin.time.TimeSource
  * higher resolution does not keep trying it.
  *
  * **Every step waits** until no frame has been drawn for 300 ms, or for twice as long as the last frame took if that
- * is longer, and until no finger is down on glass: a step rebuilds the glass layers once, and a rebuild in the middle
- * of a gesture would cancel it.
+ * is longer, and until no finger is down on glass, so a step never
+ * lands under one.
+ *
+ * **At rest it is always sharp.** Once nothing has been drawn for that long, the glass is drawn once more at the
+ * theme's own `renderScale` and stays so; the lowered scale returns within the first few frames of the next
+ * movement. A device on which that one frame takes longer than 250 ms does not repeat it, and climbs the ladder instead.
  *
  * The theme cannot tell why a frame was late: an app whose own work misses deadlines lowers the glass too.
  *
@@ -67,8 +73,24 @@ internal class GlassQualityGovernor(
     private var rung = 0
     private var targetRung = 0
 
-    /** The factor in force: [target] once the glass has been still for long enough ([apply]). */
-    val factor: Float get() = ladder[rung]
+    /** The factor in force: [target] once the glass has been still for long enough ([apply]), the top while [sharp]. */
+    val factor: Float get() = if (sharp) ladder[0] else ladder[rung]
+
+    /** The glass is at rest and drawn at full scale, whatever the rung ([sharpen]). */
+    var sharp = false
+        private set
+    private var sharpSince = Long.MIN_VALUE
+    /** Frames still expected from the sharp redraw itself; they are not movement, or a still screen would cycle. */
+    private var sharpRedraws = 0
+    /** Frames drawn while [sharp] without a rest between them. */
+    private var sharpFrames = 0
+    private var sharpIsTooSlow = false
+
+    /** There is something to wait for: a step to apply, a rest to draw sharply or a rung to climb back. */
+    val busy: Boolean get() = rung > 0 || targetRung != rung
+
+    /** What [busy] waits for lands at the next still moment, not after seconds. */
+    val waitsForRest: Boolean get() = targetRung != rung || (rung > 0 && !sharp && !sharpIsTooSlow)
 
     /** The factor the frames call for; it takes effect at the next still moment ([apply]). */
     val target: Float get() = ladder[targetRung]
@@ -89,6 +111,8 @@ internal class GlassQualityGovernor(
     private val drawn = ArrayDeque<Drawn>()
     /** Frames still to leave out of [drawn], because the last step's rebuild drew them. */
     private var rebuildFrames = 0
+    /** Frames still to leave out altogether after [sharp] ended. */
+    private var settlingFrames = 0
 
     private var lastMiss = Long.MIN_VALUE
     private var lastStep = Long.MIN_VALUE
@@ -105,6 +129,8 @@ internal class GlassQualityGovernor(
         if (firstFrame == Long.MIN_VALUE) firstFrame = now
         lastFrame = now
         lastDuration = duration
+        if (sharp) return blur(previous, now, duration)
+        if (settlingFrames > 0) { settlingFrames--; return false }
         if (targetRung < rung && missed) {
             // A miss while a step back up waits cancels it: the scale it would leave is still needed.
             targetRung = rung
@@ -129,6 +155,33 @@ internal class GlassQualityGovernor(
         forget()
         return true
     }
+
+    /**
+     * Draws the resting glass once at full scale; returns true when [factor] changed. The rung stays: movement returns to
+     * it ([onFrame]), so a device that needs the lowered scale has it for all but the first frames of a gesture.
+     */
+    fun sharpen(now: Long): Boolean {
+        if (sharp || rung == 0 || targetRung != rung || sharpIsTooSlow || now - lastFrame < stillNanos()) return false
+        sharp = true
+        sharpSince = now
+        sharpRedraws = RebuildFrames
+        sharpFrames = 0
+        return true
+    }
+
+    /** A frame while [sharp]: one alone keeps it (the sharp frame, a clock's tick), more in a row are movement. */
+    private fun blur(previous: Long, now: Long, duration: Long): Boolean {
+        if (duration > SharpNanos) sharpIsTooSlow = true
+        if (sharpRedraws > 0 && now - duration - sharpSince < RestNanos) { sharpRedraws--; return false }
+        if (now - duration - previous > RestNanos) sharpFrames = 0
+        if (++sharpFrames < MovingFrames) return false
+        sharp = false
+        // Frames already on their way were drawn at full scale: they say nothing about the rung.
+        settlingFrames = RebuildFrames
+        return rung > 0
+    }
+
+    private fun stillNanos(): Long = maxOf(idleNanos, 2 * lastDuration)
 
     private fun noteDrawn(previous: Long, now: Long, missed: Boolean, duration: Long) {
         if (rebuildFrames > 0) { rebuildFrames--; return }
@@ -157,10 +210,10 @@ internal class GlassQualityGovernor(
         return true
     }
 
-    /** Puts [target] in force if the glass is still; returns true when [factor] changed. */
+    /** Puts [target] in force if the glass is still; returns true when the rung changed. */
     fun apply(now: Long): Boolean {
         // A slow device is still drawing between two frames that finish 700 ms apart.
-        if (targetRung == rung || now - lastFrame < maxOf(idleNanos, 2 * lastDuration)) return false
+        if (targetRung == rung || now - lastFrame < stillNanos()) return false
         steppedUp = targetRung < rung
         rung = targetRung
         lastStep = now
@@ -185,6 +238,10 @@ internal class GlassQualityGovernor(
         const val WarmUpNanos = 1_000_000_000L
         /** Frames a step's own rebuild draws (counted on a Pixel 7, #118). */
         const val RebuildFrames = 4
+        /** Frames in a row, at rest, that mean the glass is moving again. Authored. */
+        const val MovingFrames = 2
+        /** A sharp frame slower than this is not worth its wait: a touch would have to sit it out. Authored. */
+        const val SharpNanos = 250_000_000L
         /** 3 s doubles at most to 48 s. */
         const val MaxDoublings = 4
     }
@@ -192,9 +249,8 @@ internal class GlassQualityGovernor(
 
 /**
  * The presses on glass that are down, anywhere in the app. A finger that rests on glass draws no frame, so a waiting
- * step would land under it and its rebuild would end the press: [rememberGlassAdaptiveFactor] waits for the lift
- * instead, however long the hold. Whoever counts a press down also counts it up when its element leaves the screen
- * (the pointer handlers in a `finally`, [rememberGlassPressSource] when it is disposed), so none is left behind.
+ * step would land under it: [rememberGlassAdaptiveScale] waits for the lift instead, however long the hold. Whoever
+ * counts a press down also counts it up when its element leaves the screen (the pointer handlers in a `finally`, [rememberGlassPressSource] when it is disposed), so none is left behind.
  */
 internal object GlassHeldPresses {
     /** Presses down now; never below zero, whatever order the calls arrive in. */
@@ -221,29 +277,43 @@ internal fun glassClockNanos(): Long = glassClockOrigin.elapsedNow().inWholeNano
 @Composable
 internal expect fun GlassFrameMisses(enabled: Boolean, onFrame: (missed: Boolean, duration: Long, age: Long) -> Unit)
 
-/** The factor [LiquidGlassTheme] multiplies its render scale by: 1 unless [enabled] and frames are being missed. */
+/** The factor a theme's glass draws its render scale by ([LiquidGlassState.drawScale]): 1 unless frames are being missed. */
+@Stable
+internal class GlassAdaptiveScale {
+    var factor by mutableFloatStateOf(1f)
+}
+
+/** The scale [LiquidGlassTheme] adapts, kept at 1 while not [enabled]. A change only draws the glass again. */
 @OptIn(LiquidGlassDiagnosticApi::class)
 @Composable
-internal fun rememberGlassAdaptiveFactor(enabled: Boolean): Float {
+internal fun rememberGlassAdaptiveScale(enabled: Boolean): GlassAdaptiveScale {
     // A new enabled period starts from full scale: history from before adaptation was turned off says nothing now.
+    val scale = remember(enabled) { GlassAdaptiveScale() }
     val governor = remember(enabled) { GlassQualityGovernor() }
-    var factor by remember(enabled) { mutableFloatStateOf(1f) }
-    var pending by remember(enabled) { mutableFloatStateOf(1f) }
-    GlassFrameMisses(enabled) { missed, duration, age ->
-        if (governor.onFrame(glassClockNanos() - age, missed, duration)) pending = governor.target
+    var busy by remember(enabled) { mutableStateOf(false) }
+    fun publish() {
+        if (scale.factor == governor.factor) return
+        scale.factor = governor.factor
+        LiquidGlassDiagnostics.adaptiveQualityListener?.invoke(governor.factor)
     }
-    LaunchedEffect(enabled, factor, pending) {
-        // Polls while a step is pending or the scale is lowered: a delay requests no frame, so an idle screen stays idle.
-        while (enabled && (pending != factor || factor < 1f)) {
-            delay(if (pending != factor) 100 else 500)
-            val now = glassClockNanos()
-            if (governor.recover(now)) pending = governor.target
-            // A step under a resting finger would end its press; the step lands after the lift.
-            if (!GlassHeldPresses.any && governor.apply(now)) {
-                factor = governor.factor
-                LiquidGlassDiagnostics.adaptiveQualityListener?.invoke(factor)
-            }
+    GlassFrameMisses(enabled) { missed, duration, age ->
+        if (governor.onFrame(glassClockNanos() - age, missed, duration)) {
+            publish()
+            busy = governor.busy
         }
     }
-    return if (enabled) factor else 1f
+    LaunchedEffect(governor, busy) {
+        // Polls while a step is pending or the scale is lowered: a delay requests no frame, so an idle screen stays idle.
+        while (enabled && governor.busy) {
+            delay(if (governor.waitsForRest) 100 else 500)
+            val now = glassClockNanos()
+            governor.recover(now)
+            if (!GlassHeldPresses.any) governor.apply(now)
+            // After the step, so that a rest draws the glass once for both.
+            governor.sharpen(now)
+            publish()
+        }
+        busy = false
+    }
+    return scale
 }

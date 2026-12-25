@@ -94,6 +94,7 @@ uniform float   uEdgeShadow;   // dark separating contour at the outermost pixel
 uniform float2  uTopShade;     // strength, reach px: a shade along the top (GlassTopShade, #128)
 uniform float   uCapEdgeShadow; // the contour times 1 + this x nx^2: darker where it faces sideways (GlassStyle.capEdgeShadow)
 uniform float2  uOuterContour;  // x: the dark contour outside the outline at the unlit sides, y: its share at the lit poles (GlassStyle.outerContour)
+uniform float2  uLayer;        // x: layer pixels per screen pixel, 0 reads as 1; y: 1 when the body uFuse names draws itself, so only the neck to it is ours
 uniform float   uRimSoft;      // px the compressed rim image is smeared along the normal
 uniform float   uTintAbsorb;   // 0 tint as a blend, 1 tint as an absorbing medium
 uniform float   uFresnel;      // Schlick rim reflectance gain
@@ -400,6 +401,33 @@ float outerContourAlpha(float2 n, float band) {
     return clamp(band * abs(uOuterContour.x) * mix(uOuterContour.y, 1.0, side), 0.0, 1.0);
 }
 
+// The contour's profile in one layer pixel, [d] layer pixels outside the outline. At full scale: 1 up to the first pixel
+// outside, falling linearly to 0 at 2.5 px. Below it the same line, 2.5 SCREEN px wide, averaged over the part of the layer
+// pixel that lies outside: at a lowered render scale the contour keeps its darkness instead of growing with the pixels.
+float outerContourArea(float t) {
+    float u = clamp(t - 0.5, 0.0, 2.0);
+    return min(t, 0.5) + u - 0.25 * u * u;
+}
+float outerContourBand(float d) {
+    if (uLayer.x <= 0.0 || uLayer.x >= 1.0) return clamp((2.5 - d) / 2.0, 0.0, 1.0);
+    float a = max(d - 0.5, 0.0);
+    float b = d + 0.5;
+    if (b - a < 0.001) return 0.0;
+    return clamp((outerContourArea(b / uLayer.x) - outerContourArea(a / uLayer.x)) * uLayer.x / (b - a), 0.0, 1.0);
+}
+
+// What this body draws of its joined outline when the neighbour draws itself (uLayer.y): its own body and the neck, never
+// a second copy of the neighbour. The neck is where the join bulges past the neighbour's own outline, other - d; it ends
+// where the bulge does, over the same ramp the joined rim is muted by.
+float fusedOwnKeep(float2 p, float2 halfSize, float d) {
+    if (uLayer.y < 0.5 || uFuseShape.y <= 0.0 || uShapeKind > 0.5) return 1.0;
+    float own = (uBodyKind > 1.5) ? poseQuery(p, uPoseA, uPoseAInv, uPoseC, uPoseD).x
+        : ((uBodyKind > 0.5) ? bodyQuery(p, uBody, uBodyY).x : sdRoundRect(p, halfSize, uRadii) + capEase(p, halfSize));
+    float other = sdRoundRect(p - uFuse.xy, uFuse.zw, float4(uFuseShape.x));
+    float k = uFuseShape.y;
+    return max(clamp(0.5 - own, 0.0, 1.0), smoothstep(0.015 * k + 0.01, 0.10 * k + 0.02, other - d));
+}
+
 half4 main(float2 coord) {
     // The panel is inset inside the padded backdrop.
     float2 local = coord - float2(uPad);
@@ -415,7 +443,7 @@ half4 main(float2 coord) {
     // falling linearly to 0 at 2.5 px, so the first three pixel centres outside weigh 1 : 0.5 : 0 and the outermost
     // wholly covered pixel is untouched. iOS 27 measured 1 : 0.5 : 0 in both appearances, at the sides and the poles
     // (Safari lab pill, unlit side and top pole, m202c; fitted by m202d, worst row error 1.1 levels).
-    float outerBand = (uOuterContour.x != 0.0) ? clamp((2.5 - d) / 2.0, 0.0, 1.0) : 0.0;
+    float outerBand = (uOuterContour.x != 0.0) ? outerContourBand(d) : 0.0;
     // Two bodies joined through a neck (a tab bar and its search button, uFuseShape.y != 0): once the smoothing
     // spans the gap (k > gap), both sides evaluate the same smin silhouette, mute their own contour, bevel, specular,
     // inner line and cap fold across the entire joined throat (including the centreline y = 0 so no 51-grey cap rim
@@ -457,6 +485,8 @@ half4 main(float2 coord) {
             }
         }
     }
+    // The endpoint's material stays opaque: its aperture pass leaves the neighbour out instead.
+    if (uEndpointAlpha < 0.5) fuseKeep *= fusedOwnKeep(p, halfSize, d);
     if (fuseKeep <= 0.0) return half4(0.0);
     // The outline's gradient over one pixel, taken once for the two places that read it: the contour drawn wholly
     // outside the shape, and the edge of light fused chrome (#239). Direct3D's compiler inlines sdShape at every

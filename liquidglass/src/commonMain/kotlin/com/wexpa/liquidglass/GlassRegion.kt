@@ -10,11 +10,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -92,22 +90,18 @@ fun LiquidGlassTheme(
 ) {
     val parent = LocalGlassRegion.current
     // The outermost theme adapts (#118); a nested one takes the same factor onto its own renderScale.
-    val factor = if (parent == null) rememberGlassAdaptiveFactor(LocalGlassAdaptiveQuality.current) else parent.adaptiveFactor
-    // The renderer's floor is 0.25: an adapted scale below it would rebuild the glass for nothing.
-    val scale = if (factor < 1f) (renderScale * factor).coerceIn(0.25f, 1f) else renderScale
-    val defaults = GlassDefaults(dark, glass, containerSpacing, reduceTransparency, increaseContrast, scale)
+    val adaptive = if (parent == null) rememberGlassAdaptiveScale(LocalGlassAdaptiveQuality.current) else null
+    val defaults = GlassDefaults(dark, glass, containerSpacing, reduceTransparency, increaseContrast, renderScale)
     if (parent != null) {
         CompositionLocalProvider(LocalGlassDefaults provides defaults, content = content)
         return
     }
-    val state = rememberLiquidGlassState(background, 0f, reduceTransparency, increaseContrast, scale)
-    // The region outlives a changed setting (an adaptive step, dark mode, contrast): replacing it took every glass element
+    val state = rememberLiquidGlassState(background, 0f, reduceTransparency, increaseContrast, renderScale)
+    state.adaptive = adaptive
+    // The region outlives a changed setting (the render scale, dark mode, contrast): replacing it took every glass element
     // off the screen for a frame and laid the bars out from nothing again.
     val region = remember { GlassRegion(state) }
     region.adopt(state)
-    // Live, not a constructor value: a root already at the renderer's floor keeps its state (and region) through
-    // a step, and its nested themes must still follow the factor.
-    SideEffect { region.adaptiveFactor = factor }
     CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults) {
         Box(Modifier.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
             Box(Modifier.liquidGlassSource(state) { region.views.values }, propagateMinConstraints = true) { content() }
@@ -247,9 +241,6 @@ internal class GlassRegion(state: LiquidGlassState) {
     /** The settings of one view, and the root state it was made from. */
     internal data class ViewKey(val root: LiquidGlassState, val frost: Float, val contrast: Float, val renderScale: Float)
 
-    /** The share of its render scale [LocalGlassAdaptiveQuality] holds this theme at; 1 when nothing is missed or it is off. */
-    var adaptiveFactor by mutableFloatStateOf(1f)
-
     var root: LayoutCoordinates? = null
     /** Only settings with live consumers are mirrored into the shared recording. */
     val views = HashMap<ViewKey, LiquidGlassState>()
@@ -269,6 +260,7 @@ internal class GlassRegion(state: LiquidGlassState) {
         val view = views.getOrPut(key) {
             LiquidGlassState(state.background, 0f, d.reduceTransparency, d.increaseContrast, d.renderScale).also {
                 it.layer = state.layer; it.sourceCoordinates = state.sourceCoordinates; it.sourceSize = state.sourceSize
+                it.adaptive = state.adaptive
             }
         }
         consumers[key] = (consumers[key] ?: 0) + 1

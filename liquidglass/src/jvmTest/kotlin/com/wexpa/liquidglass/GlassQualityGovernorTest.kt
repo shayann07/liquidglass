@@ -228,6 +228,88 @@ class GlassQualityGovernorTest {
         }
     }
 
+    // ---- Sharp at rest ---------------------------------------------------------------------------------
+
+    /** Polls a rest as the theme does, the sharp redraw included, which takes [redrawMs]; returns when it ended. */
+    private fun GlassQualityGovernor.restSharply(start: Long, restMs: Long, redraws: Int = 1, redrawMs: Long = 14): Long {
+        var t = start
+        while (t < start + restMs * ms) {
+            t += 100 * ms
+            recover(t); apply(t)
+            if (sharpen(t)) t = draw(t, redraws, redrawMs, missed = true)
+        }
+        return t
+    }
+
+    /** A Pixel 7 after a few holds: down the ladder while it moves, at full scale whenever it rests. */
+    @Test fun aRestingGlassIsSharpAfterAnyNumberOfHolds() {
+        val g = GlassQualityGovernor()
+        var t = 0L
+        val moving = ArrayList<Float>()
+        repeat(8) {
+            // Late while the scale is high; on time from 0.5625 down.
+            repeat(60) { t += 14 * ms; g.onFrame(t, g.factor > 0.6f, 14 * ms) }
+            moving += g.factor
+            t = g.restSharply(t, 900)
+            assertEquals(1f, g.factor, "rest $it")
+        }
+        assertEquals(1f, moving.first())
+        assertEquals(0.5625f, moving.last(), 1e-6f, "$moving")
+    }
+
+    /** The sharp redraw, and a lone frame now and then (a clock), are not movement: a still screen must not cycle. */
+    @Test fun aStillScreenStaysSharp() {
+        for (redraws in 1..4) {
+            val g = GlassQualityGovernor()
+            var t = g.feed(0, 20, 2)
+            assertEquals(0.75f, g.factor)
+            assertTrue(g.sharpen(t))
+            t = g.draw(t, redraws, 14, missed = true)
+            repeat(20) {
+                t += 1_000 * ms
+                assertFalse(g.onFrame(t, true, 14 * ms), "$redraws redraws, tick $it")
+                assertFalse(g.sharpen(t + 400 * ms))
+                assertEquals(1f, g.factor)
+            }
+        }
+    }
+
+    @Test fun movementReturnsToTheRungWithinTwoFrames() {
+        for (frameMs in listOf(11L, 100L)) {
+            val g = GlassQualityGovernor()
+            var t = g.feed(0, 20, 2)
+            assertTrue(g.sharpen(t + 1_000 * ms))
+            t = g.draw(t + 1_000 * ms, 1, frameMs, missed = true) + 2_000 * ms
+            assertFalse(g.onFrame(t + frameMs * ms, true, frameMs * ms))
+            assertTrue(g.onFrame(t + 2 * frameMs * ms, true, frameMs * ms), "$frameMs ms a frame")
+            assertEquals(0.75f, g.factor)
+            // The full-scale frames of that start are no evidence against the rung.
+            assertEquals(0.75f, g.target)
+        }
+    }
+
+    /** A tablet that needs 700 ms for a full-scale frame shows one, then keeps to the ladder. */
+    @Test fun aDeviceTooSlowForTheSharpFrameDrawsItOnce() {
+        val g = GlassQualityGovernor()
+        var t = g.feed(0, 20, 2)
+        assertTrue(g.sharpen(t))
+        t = g.draw(t, 1, 700, missed = true) + 2_000 * ms
+        t = g.draw(t, 6, 200, missed = false)
+        assertEquals(0.75f, g.factor)
+        assertFalse(g.sharpen(t + 5_000 * ms))
+        assertTrue(g.recover(t + 5_000 * ms)); assertTrue(g.apply(t + 5_000 * ms))
+        assertEquals(1f, g.factor)
+    }
+
+    @Test fun nothingIsSharpenedAtFullScaleOrWhileDrawing() {
+        val g = GlassQualityGovernor()
+        assertFalse(g.sharpen(5_000 * ms))
+        val t = g.feed(10_000 * ms, 20, 2)
+        g.onFrame(t, false)
+        assertFalse(g.sharpen(t + 299 * ms))
+        assertTrue(g.sharpen(t + 300 * ms))
+    }
+
     @Test fun theLadderEndsAtTheRenderersFloor() {
         assertEquals(1f, GlassQualityLadder.first())
         assertEquals(0.25f, GlassQualityLadder.last())

@@ -119,6 +119,18 @@ internal class LiquidGlassState(
     internal var sourceCoordinates: LayoutCoordinates? by mutableStateOf(null)
     internal var sourceSize: Size by mutableStateOf(Size.Zero)
 
+    /** What the theme adapts its render scale by; null for glass outside a theme, which never adapts. */
+    internal var adaptive: GlassAdaptiveScale? by mutableStateOf(null)
+
+    /**
+     * [renderScale] times the adaptive factor, never below the renderer's floor. Read while drawing: a step only draws the
+     * glass again, where a new state would compose everything that holds one.
+     */
+    internal val drawScale: Float get() {
+        val factor = adaptive?.factor ?: 1f
+        return if (factor < 1f) (renderScale * factor).coerceIn(0.25f, 1f) else renderScale
+    }
+
     /** True once a backdrop has been recorded and panels can sample it. */
     val isReady: Boolean get() = layer != null && sourceSize != Size.Zero
 }
@@ -386,7 +398,7 @@ internal fun Modifier.liquidGlassCore(
     var layoutSize by remember { mutableStateOf(IntSize.Zero) }
     val density = LocalDensity.current
     // A body's pad, held at its largest (see GlassPadFloor), per render scale and density.
-    val padFloor = remember(state.renderScale, density) { GlassPadFloor() }
+    val padFloors = remember(density) { HashMap<Float, GlassPadFloor>() }
     val (press, pressModifier) = rememberGlassPress(
         enabled = interaction != null,
         source = pressSource,
@@ -402,14 +414,6 @@ internal fun Modifier.liquidGlassCore(
     // one function, so the shader's uPad addresses the field where it was drawn (a field built
     // with ceil(padPx) while the layer used ceil(pad * rs) / rs put the two on different origins:
     // 23 versus 24 full-resolution pixels for a 22.5 px pad at half scale).
-    val padForField = style.recordPad(
-        radii = shape.glassRadii(measured, direction, density),
-        size = measured,
-        fuse = fuse,
-        density = density,
-        renderScale = state.renderScale,
-        bandOverride = body?.let { glassBodyBand(it) },
-    )
     // Measured once per shape and size, never per frame. Null for every shape that has a closed
     // form, which is all of them until someone reaches for a path.
     val hasShaders = LiquidGlassSupport.hasShaders
@@ -418,7 +422,14 @@ internal fun Modifier.liquidGlassCore(
             shape = shape,
             enabled = hasShaders,
             size = measured,
-            pad = padForField,
+            pad = style.recordPad(
+                radii = shape.glassRadii(measured, direction, density),
+                size = measured,
+                fuse = fuse,
+                density = density,
+                renderScale = state.drawScale,
+                bandOverride = body?.let { glassBodyBand(it) },
+            ),
             band = with(density) { if (style.refractionBand.isSpecified) style.refractionBand.toPx() else 0f },
             density = density,
             layoutDirection = direction,
@@ -648,14 +659,15 @@ internal fun Modifier.liquidGlassCore(
                     ?: style.bandPx(radii, size, this)
                 // Coordinate contract: the recorded layer, the shader's pad uniform, the sampled
                 // field and the draw-back translate all use this one pad (see recordPad).
-                val rs = state.renderScale.coerceIn(0.25f, 1f)
+                val renderScale = state.drawScale
+                val rs = renderScale.coerceIn(0.25f, 1f)
                 // A diagnostic pad override is taken as given, never raised by the held floor.
                 // Only the body's own pad is held: a fuse's neck margin grows with the gap to the
                 // neighbour, and holding it would keep a fused-size layer after the fuse lets go.
-                val fusedPad = style.recordPad(radii, size, fuse, this, state.renderScale, bandPx)
+                val fusedPad = style.recordPad(radii, size, fuse, this, renderScale, bandPx)
                 val pad = if ((poseBody != null || body != null) && LiquidGlassDiagnostics.recordPadOverridePx == null) {
-                    val bodyPad = if (fuse == null || fuse.smoothing <= 0.dp) fusedPad else style.recordPad(radii, size, null, this, state.renderScale, bandPx)
-                    padFloor.hold(bodyPad, fusedPad)
+                    val bodyPad = if (fuse == null || fuse.smoothing <= 0.dp) fusedPad else style.recordPad(radii, size, null, this, renderScale, bandPx)
+                    padFloors.getOrPut(renderScale) { GlassPadFloor() }.hold(bodyPad, fusedPad)
                 } else {
                     fusedPad
                 }
@@ -747,6 +759,7 @@ internal fun Modifier.liquidGlassCore(
                         fuse = fusePx?.copyOf(4) ?: EMPTY_FUSE,
                         fuseRadius = fusePx?.get(4) ?: 0f,
                         fuseWidth = fusePx?.get(5) ?: 0f,
+                        fuseAnchored = if (fuse != null && fuse.anchored) 1f else 0f,
                         fineShare = style.fineShare,
                         // The pressed interior lifts as a whole ([GlassInteraction.pressLift]).
                         tintLift = style.tintLift + press.amount * (interaction?.pressLift ?: 0f),
@@ -1675,6 +1688,7 @@ internal fun GlassUniforms.scaledBy(s: Float): GlassUniforms =
             poseD = floatArrayOf(poseD[0] * s, poseD[1] * s, poseD[2], poseD[3] * s),
             fuseRadius = fuseRadius * s,
             fuseWidth = fuseWidth * s,
+            layerScale = layerScale * s,
             backdropSigma = backdropSigma * s,
             bevel = bevel * s,
             backdrop = FloatArray(backdrop.size) { backdrop[it] * s },
@@ -1786,6 +1800,10 @@ internal data class GlassUniforms(
     /** That rect's corner radius and the fusion width, px. Width 0 means no fusion. */
     val fuseRadius: Float = 0f,
     val fuseWidth: Float = 0f,
+    /** 1 when the fused neighbour draws itself ([GlassFuse.anchored]): this panel then draws only its own body and the neck. */
+    val fuseAnchored: Float = 0f,
+    /** Layer pixels per screen pixel, for the lines the shader measures in screen pixels; set by [scaledBy]. */
+    val layerScale: Float = 1f,
     /** Layer row where the quarter-scale blurred copy starts; 0 when there is none. */
     val wideStrip: Float = 0f,
     /** Scale of that copy relative to the layer. */
@@ -1899,7 +1917,7 @@ internal data class GlassUniforms(
             inkSplit == other.inkSplit && heldInk == other.heldInk &&
             wideKernel == other.wideKernel && fineShare == other.fineShare &&
             fuse.contentEquals(other.fuse) && fuseRadius == other.fuseRadius &&
-            fuseWidth == other.fuseWidth &&
+            fuseWidth == other.fuseWidth && fuseAnchored == other.fuseAnchored && layerScale == other.layerScale &&
             wideStrip == other.wideStrip && wideScale == other.wideScale &&
             tintLift == other.tintLift && liftAdapt == other.liftAdapt &&
             backdropSigma == other.backdropSigma
@@ -2187,7 +2205,7 @@ object LiquidGlassDiagnostics {
      */
     var adaptiveDeadlineScale: Float? = null
 
-    /** Called with the new factor whenever [LocalGlassAdaptiveQuality] steps the render scale (#118); null in production. */
+    /** Called with the factor in force whenever [LocalGlassAdaptiveQuality] changes it (#118), at rest and back included; null in production. */
     var adaptiveQualityListener: ((Float) -> Unit)? = null
 
     /** Back to the production defaults: no pad override, no coverage-only rendering, no split override. */
