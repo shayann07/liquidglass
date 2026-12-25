@@ -232,11 +232,12 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
                 val layout = remember(maxWidth, maxHeight, density.fontScale, insets.calculateTopPadding(), insets.calculateBottomPadding()) {
                     AtlasLayout(maxWidth, maxHeight, density.fontScale, insets)
                 }
-                AtlasBackdrop(scene, carousel, drift, ink, layout, Modifier.pageDrag(scene, carousel, drift, viewport) { projected ->
-                    // A swipe is a choice like any other, so the Type page follows it.
+                val release by rememberUpdatedState { projected: Float ->
                     carousel.release(projected, scope, moving)
-                    if (scene == 0) drift.typeAt = carousel.selected.ordinal.toFloat()
-                })
+                    // A swipe is a choice like any other, so the Type page follows it.
+                    drift.typeAt = carousel.selected.ordinal.toFloat()
+                }
+                AtlasBackdrop(scene, carousel, drift, ink, layout, Modifier.pageDrag(scene, carousel, drift, viewport) { release(it) })
                 AtlasGlass(scene, carousel, drift, ink, layout, moving, choose, step)
                 ControlRail(magnification, moving, !reduceMotion, ink,
                     Modifier.align(if (layout.shape == AtlasShape.Wide) Alignment.CenterEnd else Alignment.TopEnd)
