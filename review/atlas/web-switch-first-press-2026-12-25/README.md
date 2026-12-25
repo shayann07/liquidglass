@@ -36,7 +36,7 @@ Linking ahead while the page is idle was not done: it would block the page for t
 | Third press (held 2 s) and a tap, frozen | 19-40 | 29-39 |
 | Programs linked before `ready` | 51 | 51 |
 
-SWITCHNOTE
+The 0.6 s left is the lens's own program. The figures are one after the other in the order of the loads.
 
 **Atlas Studio** has a loupe that is a clear lens, so it links the small program while loading: 0.4-0.9 s more. `ready`, five interleaved loads each:
 before 30.9 s (32.2, 29.4, 30.9, 29.8, 33.7), after 32.3 s (32.9, 32.3, 31.1, 31.0, 39.6). None of six presses there linked a large program in either build.
@@ -45,7 +45,9 @@ before 30.9 s (32.2, 29.4, 30.9, 29.8, 33.7), after 32.3 s (32.9, 32.3, 31.1, 31
 
 - GPU, all six pairs of loads: the page at rest and the page after the presses have no differing pixel. While the switch is held, 2 pixels differ, by one level.
   The old build against itself has none.
-- CPU backend, `GlassLensProgramTest`: the lens program and the full program give equal bytes in 168 cases. MARGINNOTE
+- CPU backend, `GlassLensProgramTest`: the lens program and the full program give equal bytes in 168 cases. The extra pixel of backdrop leaves
+  a whole panel with equal bytes, light and dark. For the part of a panel that the lens's small layer holds there is **no CPU comparison**: that case, built by hand,
+  drew nothing with the old code either. It rests on the GPU pictures above.
 
 ![The held switch before and after](held-before-after.png)
 
