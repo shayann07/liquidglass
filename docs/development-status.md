@@ -12,6 +12,16 @@ settings, all from `liquidglass-material3`. Checked on desktop GPU captures only
 font scales 1.3 and 2.0; not yet on a phone or in a browser. Known: right to left, the library draws glass away from its place.
 [Pictures, contrast and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/planets-2026-12-26/README.md).
 
+## Glass on Android 12 and older (25 December, #65)
+
+A device without shaders draws a plain surface where the glass would be. A walk through the sample on a Huawei JKM-LX1 (Android 9) found
+it unreadable in places: light glass faded to dark grey, the selected label lay under its selector, a held switch knob was black, a star
+was a rectangle, and merged pieces were missing. The surface is now light or dark as the theme is and has the glass's own shape.
+
+- **Verified:** desktop tests of the same drawing, with text at 4.5:1 or better on every material and on the Material components in both
+  schemes; the release sample on the Huawei in light and dark ([before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-stand-in-2026-12-25/README.md)).
+- **Not verified:** Android 10 to 12, which take the same path. Its colours are authored; iOS has no such surface.
+
 ## Changing a theme setting (25 December, #250)
 
 A step of the adaptive resolution used to take all glass off the screen for a frame and move the page under the bars for about two more.

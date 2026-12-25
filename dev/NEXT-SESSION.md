@@ -3,6 +3,12 @@
 - Done: every screen on desktop captures, both themes. Next: the release APK on a phone (system bars, back, keyboard, rotation) and the web
   build in a browser. Look: `review/atlas/planets-2026-12-26/README.md`; pictures: `:desktop:planetsCapture`.
 
+## 25 December: glass without shaders (`p4/standin`, committed locally, not pushed)
+
+- Android 12 and older, and glass without a theme: a light or dark surface in the glass's own shape. Rules in `GlassFallback.kt`, tests in
+  `GlassStandInTest` and `GlassStandInMaterialTest`, pictures in `review/atlas/android-stand-in-2026-12-25`.
+- Next: merge with the other 25 December branches (`GlassRegion.kt` changes in three places), then run the full suite. Not run on Android 10 to 12.
+
 ## RESUME HERE (25 December): 2.0.0 prepared on `release/2.0.0-prep`
 
 - Version, changelog, migration page and release text are 2.0.0; the changelog still says "(unreleased)": put the date in with the tag.

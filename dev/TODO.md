@@ -103,7 +103,7 @@
 ## #140 Views interop (22 December)
 
 - [x] `LiquidGlassView` + `View.glassBackground`, sample `XmlInteropActivity`, eight device tests, docs, evidence.
-- [ ] Run the device tests on Android 12 or older (the stand-in) and in a right-to-left layout.
+- [ ] Run the `LiquidGlassView` device tests on Android 12 or older (the stand-in) and in a right-to-left layout.
 - [ ] An emulator job in CI for `:sample:connectedDebugAndroidTest`.
 
 ## #192 dark held lens over light pages (22 December, `p3/lens192`)

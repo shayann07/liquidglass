@@ -28,6 +28,23 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
   album screen on Android, the desktop and the web, uses `liquidglass-material3` at its defaults and follows the system's theme.
 - It is the first screen of the Android sample and of the web demo. Atlas Studio is at `#atlas` there; `#material3` still opens this app.
 
+### Glass on Android 12 and older (25 December, #65)
+
+Without shaders the library draws a plain surface in the glass's place. Found on a Huawei with Android 9
+([before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-stand-in-2026-12-25/README.md)):
+
+- Fixed: light glass faded to dark grey, because every style stood on a near-black surface. It is now one light or dark surface, as the
+  material and the theme are, and text made for that appearance reads at 4.5:1 or better anywhere on it.
+- Fixed: a selected tab's or segment's label was washed out by the selector painted over it. The selector now lies under the labels.
+- Fixed: a held `Switch` knob turned black; it stays white. `Glass.Lens` is a clear film instead of a dark disc.
+- Fixed: every shape is drawn as itself. A path was drawn as its box, and unequal corners as four of the first one.
+- Fixed: the pieces of a `GlassEffectContainer` were not drawn at all, `GlassStyle.coverSheet()` hid the sheet, and a tinted button faded
+  toward black at its bottom.
+- Reduce Transparency, Increase Contrast and a tab bar's `materialize` now act on this surface too.
+- `GlassStyle.fallbackSurface` is `Color.Unspecified` by default and then derived; it was `Color(0xF2141416)`. A colour an app sets is
+  painted as before. Nothing changes where shaders run, except glass without a `LiquidGlassTheme`, which draws the same surface.
+  - Default look changed: glass on Android 12 and older, and glass without a theme.
+
 ### The tab bar's tap, again against iOS (25 December, #247)
 
 - A tapped `Calm()` bubble draws the icon it reaches out to its rim, with blue and green fringes, as iOS's does; an earlier change had
@@ -64,6 +81,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 | Dark type under a held dark Calm lens on light pages (#192) | reads darker | reads light grey, as iOS | — |
 | A bar given a `searchState` | — | search mode as measured on 60 Hz takes | — |
 | Resolution on a device that misses frames (#250) | full `renderScale` | steps down; softer rim | `LocalGlassAdaptiveQuality provides false` |
+| All glass on Android 12 and older, or without a theme (#65) | fades to near-black | a light or dark surface | set `GlassStyle.fallbackSurface` to `Color(0xF2141416)` |
 | `GlassTabBar` selector, Android 12 and older (#65) | capsule several times its size | the right size | — |
 | Calm taps, held lens at the ends, pressed lean, light neck | — | as measured on the recordings | — |
 | Held, dragged or thrown Calm lens; tapped selector's rim | — | ink drawn to the rim; earlier growth | — |

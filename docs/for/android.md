@@ -29,7 +29,7 @@ Or keep your Material 3 code and change the imports, `androidx.compose.material3
 `com.wexpa.liquidglass.material3.*`; `./gradlew liquidGlassAdopt` does it for you.
 
 - **Android 13 and newer:** the full shader (AGSL), checked on a Pixel 7.
-- **Below Android 13:** a tinted fallback with rim lighting, no refraction.
+- **Below Android 13:** a plain light or dark surface with the tint and an edge, no refraction.
 - **Desktop and web:** the same shader on Skia. [Try it in your browser](../demo.md).
 
 ## Screens built from Views (XML)
