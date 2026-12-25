@@ -60,7 +60,9 @@ import com.wexpa.liquidglass.material3.Slider
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onAllMoons: () -> Unit) =
-    ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet")) {
+    ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet"),
+        // Dark glass over a bright planet is mid grey; a deeper scrim than the default keeps white text on it readable.
+        scrimColor = Color.Black.copy(alpha = if (dark) .5f else .2f)) {
         val scroll = rememberScrollState()
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
         Column(Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 24.dp),
@@ -80,14 +82,14 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
                 Figure("Year", planet.year)
                 Figure("Day", planet.day)
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
-                    Text("Zoom", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Zoom")
                     Slider(state.zoom, { state.zoom = it }, Modifier.weight(1f).semantics { contentDescription = "Zoom" }.testTag("zoom"),
                         valueRange = PlanetsState.ZoomRange)
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ state.toggleSaved(planet) }, Modifier.heightIn(min = 48.dp)) {
-                    Text(if (planet in state.saved) "Remove from saved" else "Save ${planet.title}")
+                Button({ state.toggleSaved(planet) }, Modifier.heightIn(min = 48.dp), glass = filledGlass(dark)) {
+                    Text(if (planet in state.saved) "Unsave ${planet.title}" else "Save ${planet.title}")
                 }
                 if (state.sheetMoons && planet.moons.isNotEmpty())
                     OutlinedButton(onAllMoons, Modifier.heightIn(min = 48.dp)) { Text("Open in Moons") }
@@ -95,10 +97,12 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
         }
     }
 
+/** One figure; with a large font the value moves under its label. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Figure(label: String, value: String) =
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FlowRow(Modifier.fillMaxWidth().heightIn(min = 44.dp), Arrangement.SpaceBetween, Arrangement.Center, Alignment.CenterVertically) {
+        Text(label, Modifier.padding(end = 16.dp))
         Text(value, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
     }
 
@@ -113,9 +117,9 @@ internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, 
         runCatching { focus.requestFocus() }
     }
     val found = searchPlanets(state.query)
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .2f))
+    Box(Modifier.fillMaxSize().background(planetGround(dark).copy(alpha = .6f))
         .clickable(remember { MutableInteractionSource() }, null, onClick = state::closeSearch))
-    BoxWithConstraints(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).widthIn(max = 560.dp)) {
+    BoxWithConstraints(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime)).widthIn(max = 560.dp).testTag("search-panel")) {
         val room = maxHeight
         SearchBar(
             state.query, { state.query = it }, { found.firstOrNull()?.let { (planet, moon) -> onFound(planet, moon) } },

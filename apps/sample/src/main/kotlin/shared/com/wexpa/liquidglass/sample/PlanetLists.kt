@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -65,6 +66,7 @@ import com.wexpa.liquidglass.material3.Button
 import com.wexpa.liquidglass.material3.DropdownMenu
 import com.wexpa.liquidglass.material3.DropdownMenuItem
 import com.wexpa.liquidglass.material3.FilterChip
+import com.wexpa.liquidglass.material3.GlassMaterialDefaults
 import com.wexpa.liquidglass.material3.IconButton
 import com.wexpa.liquidglass.material3.PlainTooltip
 import com.wexpa.liquidglass.material3.Switch
@@ -78,10 +80,12 @@ internal fun MoonsScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
     val rows = Planet.entries.filter { state.moonsOf == null || state.moonsOf == it }.flatMap { p -> p.moons.map { p to it } }
     ListPage("Moons", state, dark, padding, startScroll, onSwitchScreen) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.toEdges(ListMargin).horizontalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+                Arrangement.spacedBy(8.dp)) {
                 (listOf(null) + Planet.entries.filter { it.moons.isNotEmpty() }).forEach { planet ->
                     FilterChip(state.moonsOf == planet, { state.moonsOf = planet }, { Text(planet?.title ?: "All") },
-                        Modifier.heightIn(min = 48.dp).testTag("chip-${planet?.name ?: "All"}"))
+                        Modifier.heightIn(min = 48.dp).testTag("chip-${planet?.name ?: "All"}"),
+                        glass = if (state.moonsOf == planet) filledGlass(dark) else GlassMaterialDefaults.regular)
                 }
             }
         }
@@ -103,7 +107,7 @@ internal fun SavedScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
                 Text("Nothing saved yet", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text("Tap the heart on a planet and it is kept here.", Modifier.widthIn(max = 280.dp).padding(bottom = 16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.5.sp, textAlign = TextAlign.Center)
-                Button({ state.tab = PlanetsTab.Planets }, Modifier.heightIn(min = 48.dp)) { Text("Browse planets") }
+                Button({ state.tab = PlanetsTab.Planets }, Modifier.heightIn(min = 48.dp), glass = filledGlass(dark)) { Text("Browse planets") }
             }
         }
         items(state.saved, key = { it.name }) { planet ->
@@ -114,6 +118,21 @@ internal fun SavedScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
             }
         }
     }
+
+private val ListMargin = 16.dp
+
+/** Widens a scrolling row by the list's [margin] on both sides, so it runs to the screen's edges instead of being cut short of them. */
+private fun Modifier.toEdges(margin: Dp) = layout { measurable, constraints ->
+    val extra = margin.roundToPx()
+    val width = constraints.maxWidth + extra * 2
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+}
+
+/** The glass of a filled button. White on the library's own strength measures 3.2:1 over the pale ground, so the accent is stronger there. */
+@Composable
+internal fun filledGlass(dark: Boolean): Glass =
+    if (dark) GlassMaterialDefaults.prominent() else GlassMaterialDefaults.regular.tint(MaterialTheme.colorScheme.primary.copy(alpha = .85f))
 
 /** A list under a large title and the settings button, over the app's ground. It scrolls under the bar's glass. */
 @Composable
@@ -132,7 +151,7 @@ private fun ListPage(title: String, state: PlanetsState, dark: Boolean, padding:
             topIntensity = { if (grid.firstVisibleItemIndex > 0) 1f else (grid.firstVisibleItemScrollOffset / ramp).coerceAtMost(1f) },
             bottomIntensity = { 0f }),
         grid,
-        contentPadding = PaddingValues(start = safe.calculateStartPadding(direction) + 16.dp, end = safe.calculateEndPadding(direction) + 16.dp,
+        contentPadding = PaddingValues(start = safe.calculateStartPadding(direction) + ListMargin, end = safe.calculateEndPadding(direction) + ListMargin,
             top = safe.calculateTopPadding() + 24.dp, bottom = padding.calculateBottomPadding() + 24.dp),
         horizontalArrangement = Arrangement.spacedBy(32.dp),
     ) {

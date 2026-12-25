@@ -48,9 +48,9 @@ enum class Planet(
     Mercury("Mercury", "First from the Sun", "Caloris Basin", "A crater 1,550 km across",
         4_879, "88 days", "176 days", Color(0xFFE6D3BF), Color(0xFF6B5542), Color(0xFFBFB6AC)),
     Venus("Venus", "Second from the Sun", "The hottest planet", "About 465 °C, day and night",
-        12_104, "225 days", "117 days", Color(0xFFFFD27A), Color(0xFF855300), Color(0xFFF5D08A)),
+        12_104, "225 days", "117 days", Color(0xFFFFD27A), Color(0xFF744800), Color(0xFFF5D08A)),
     Earth("Earth", "Third from the Sun", "The blue one", "Water covers 71% of it",
-        12_756, "365 days", "24 hours", Color(0xFF9BD4FF), Color(0xFF005E9C), Color(0xFF6FB8F2),
+        12_756, "365 days", "24 hours", Color(0xFF9BD4FF), Color(0xFF005288), Color(0xFF6FB8F2),
         listOf(Moon("Moon", 3_475))),
     Mars("Mars", "Fourth from the Sun", "Olympus Mons", "A volcano about 22 km high",
         6_792, "687 days", "24.7 hours", Color(0xFFFFB08A), Color(0xFF9A3B12), Color(0xFFE8945F),
@@ -62,10 +62,10 @@ enum class Planet(
         120_536, "29.4 years", "10.7 hours", Color(0xFFF7DDA6), Color(0xFF7A5710), Color(0xFFEBCF97),
         listOf(Moon("Titan", 5_150), Moon("Rhea", 1_527), Moon("Iapetus", 1_469), Moon("Enceladus", 504)), discScale = 2.36f),
     Uranus("Uranus", "Seventh from the Sun", "Rolls on its side", "Its axis leans 98 degrees",
-        51_118, "84 years", "17.2 hours", Color(0xFF9BEFEA), Color(0xFF00707A), Color(0xFFA9EDE8),
+        51_118, "84 years", "17.2 hours", Color(0xFF9BEFEA), Color(0xFF005A63), Color(0xFFA9EDE8),
         listOf(Moon("Titania", 1_578), Moon("Oberon", 1_523))),
     Neptune("Neptune", "Eighth from the Sun", "Great Dark Spot", "Seen by Voyager 2 in 1989",
-        49_528, "165 years", "16.1 hours", Color(0xFF8FD0FF), Color(0xFF0B4FB3), Color(0xFF6DB6F5),
+        49_528, "165 years", "16.1 hours", Color(0xFF8FD0FF), Color(0xFF0A46A0), Color(0xFF6DB6F5),
         listOf(Moon("Triton", 2_707)));
 
     fun accent(dark: Boolean): Color = if (dark) accentDark else accentLight
@@ -187,8 +187,8 @@ internal fun DrawScope.drawStars(stars: List<Star>) = stars.forEach { s ->
 /** The lit side's atmosphere: up and to the left, as every picture is lit (Neptune's is mirrored). */
 private fun DrawScope.drawGlow(planet: Planet, centre: Offset, radius: Float, alpha: Float) {
     val side = if (planet == Planet.Neptune) 1f else -1f
-    val c = centre + Offset(side * radius * .035f, -radius * .035f)
-    val reach = radius * 1.13f
+    val c = centre + Offset(side * radius * .06f, -radius * .06f)
+    val reach = radius * 1.095f
     drawCircle(Brush.radialGradient(
         .86f to planet.glow.copy(alpha = .55f), .90f to planet.glow.copy(alpha = .20f), 1f to Color.Transparent,
         center = c, radius = reach), reach, c, alpha)

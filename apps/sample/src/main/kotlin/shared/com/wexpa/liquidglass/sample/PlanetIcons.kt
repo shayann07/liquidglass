@@ -20,11 +20,11 @@ internal object PlanetIcons {
     val Saved = icon("Saved", Heart, filled = true)
     val Search = icon("Search", "M4 10.5 A6.5 6.5 0 1 1 17 10.5 A6.5 6.5 0 1 1 4 10.5 Z M15.3 15.3 L20.5 20.5")
     val Close = icon("Close", "M6 6 L18 18 M18 6 L6 18")
-    val Forward = icon("Forward", "M9.5 5.5 L16 12 L9.5 18.5")
+    val Forward = icon("Forward", "M9.5 5.5 L16 12 L9.5 18.5", mirrored = true)
     val Settings = icon("Settings", "M4 8 H11 M17 8 H20 M11 8 A3 3 0 1 1 17 8 A3 3 0 1 1 11 8 Z M4 16 H7 M13 16 H20 M7 16 A3 3 0 1 1 13 16 A3 3 0 1 1 7 16 Z")
 
-    private fun icon(name: String, path: String, filled: Boolean = false): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(
+    private fun icon(name: String, path: String, filled: Boolean = false, mirrored: Boolean = false): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = mirrored).addPath(
             addPathNodes(path), fill = if (filled) SolidColor(Color.Black) else null, stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.6f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
         ).build()
