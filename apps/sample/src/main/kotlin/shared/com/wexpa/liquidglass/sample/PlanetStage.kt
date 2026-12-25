@@ -72,14 +72,16 @@ internal fun PlanetStage(pager: PagerState, dark: Boolean, zoom: () -> Float, re
 /** What the page's text leaves free, in px: a planet starts below [top] and, beside the text, right of [left]. */
 internal class StageRoom(val top: Float, val left: Float, val beside: Boolean)
 
-/** [ground] over the edge where this page, moved by [step] px, meets the next one. It grows with the first 12% of a swipe. */
+/**
+ * [ground] over the edge where this page, moved by [step] px, meets the next one. It reaches as far in as the narrower
+ * page is wide, and further: a sliver of a page that has nearly left is all fade, never a strip with a hard side.
+ */
 private fun DrawScope.drawSeam(ground: Color, step: Float) {
-    val t = (min(abs(step), size.width - abs(step)) / (size.width * .12f)).coerceIn(0f, 1f)
-    val clear = ground.copy(alpha = 0f)
-    val shade = ground.copy(alpha = t * t * (3 - 2 * t))
+    val narrower = min(abs(step), size.width - abs(step))
+    val reach = min(narrower * 1.4f, size.width * .42f)
     val edge = if (step > 0) step else step + size.width
-    val end = edge + (if (step > 0) 1 else -1) * size.width * .42f
-    drawRect(Brush.horizontalGradient(0f to shade, .12f to shade, 1f to clear, startX = edge, endX = end))
+    drawRect(Brush.horizontalGradient(0f to ground, .12f to ground, 1f to ground.copy(alpha = 0f),
+        startX = edge, endX = edge + if (step > 0) reach else -reach))
 }
 
 /** A planet's centre and radius: huge and cropped by the screen, lit side towards the text. */

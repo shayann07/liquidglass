@@ -45,16 +45,17 @@ import javax.swing.SwingUtilities
  * takes a fraction of a second here and minutes on the CPU raster of the UI tests. Each picture comes with the
  * bounds of its texts (`<name>.csv`), so contrast can be read at the text itself.
  *
- * `:desktop:planetsCapture -Patlas.planets.out=<dir> -Patlas.planets.set=stills|contrast|motion`
+ * `:desktop:planetsCapture -Patlas.planets.out=<dir> -Patlas.planets.set=stills,contrast,motion` (any of them)
  */
 fun main(args: Array<String>) {
     val out = File(args[0]).apply { mkdirs() }
     try {
         val stage = CaptureStage(out)
-        when (args.getOrElse(1) { "stills" }) {
+        for (set in args.getOrElse(1) { "stills" }.split(',')) when (set) {
             "contrast" -> contrast(stage)
             "motion" -> motion(stage)
-            else -> stills(stage)
+            "stills" -> stills(stage)
+            else -> error("Unknown set $set")
         }
         kotlin.system.exitProcess(0)
     } catch (e: Throwable) {
