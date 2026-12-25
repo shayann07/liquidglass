@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
+import com.wexpa.liquidglass.LiquidGlassDiagnostics
 import com.wexpa.liquidglass.LiquidGlassTheme
 import kotlin.test.*
 import kotlin.time.Duration.Companion.minutes
@@ -36,13 +38,19 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 
-/** What the planets app does. Drawn at a quarter of a phone's density: these check behaviour, not pixels. */
-@OptIn(ExperimentalTestApi::class)
+/**
+ * What the planets app does. These check behaviour and layout, not pixels, so the glass is drawn by its stand-in and at
+ * a low density: the CPU needs seconds for every frame of the real one.
+ */
+@OptIn(ExperimentalTestApi::class, LiquidGlassDiagnosticApi::class)
 class PlanetsAppTest {
     private var state = PlanetsState(darkChoice = true)
     private lateinit var pager: PagerState
     private val themes = mutableListOf<Boolean>()
     private val requested = mutableListOf<String>()
+
+    @BeforeTest fun cheapGlass() { LiquidGlassDiagnostics.standIn = true }
+    @AfterTest fun realGlass() = LiquidGlassDiagnostics.reset()
 
     private fun app(start: PlanetsState = PlanetsState(darkChoice = true), pictures: PlanetPictures = pictures(), size: DpSize = DpSize(390.dp, 844.dp),
                     block: ComposeUiTest.() -> Unit) = runComposeUiTest(testTimeout = 6.minutes) {
@@ -207,10 +215,10 @@ class PlanetsAppTest {
             }
         }
         waitForIdle()
-        mainClock.autoAdvance = false
         wanted = false
-        mainClock.advanceTimeBy(2_000)
-        assertEquals(listOf(true, false), themes)
+        waitForIdle()
+        assertEquals(listOf(true), themes)
+        waitUntil(timeoutMillis = 10_000) { themes.last() == false } // the wait is in real time, which the test's clock does not move
     }
 
     @Test fun aFailedPictureLeavesTheAppUsable() = app(pictures = pictures(fail = true)) {

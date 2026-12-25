@@ -11,6 +11,11 @@
 - [ ] Glass lies in the order it was composed: a sheet composed in the same frame as a pager's page lies under that page's cards.
 - [ ] After a theme change the glass keeps the old appearance for one frame; glass new to a screen appears one frame late.
 - [ ] At a font scale of 2 the tab bar cuts "Planets"; the segmented control is 40 dp high, below 48.
+- [ ] Glass inside a sheet: the segmented control's rim bends the sharp page, not the sheet's frosted picture, so a hard blue or brown streak runs
+      along it over Neptune and Jupiter in the light appearance.
+- [ ] Pixel 7, tab change over a page: 61 ms median, 89 at the 90th percentile, 34 of 134 frames missed at the first change after a start;
+      18 / 35 ms and about 2 % at later ones; 9 / 11 ms with the stand-in instead of glass. The page behind is not the cost (18 / 32 without it).
+      Likely full render scale before the adaptive quality lowers it; not proven.
 
 ## #247 light-appearance rows (25 December, `p3/light247`)
 

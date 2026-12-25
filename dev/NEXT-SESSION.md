@@ -1,7 +1,7 @@
 ## Planets demo apps (26 December, `p4/planets`, committed locally, not pushed)
 
-- Done: every screen on desktop captures, both themes. Next: the release APK on a phone (system bars, back, keyboard, rotation) and the web
-  build in a browser. Look: `review/atlas/planets-2026-12-26/README.md`; pictures: `:desktop:planetsCapture`.
+- Done: every screen on desktop captures, on a Pixel 7 (rotation, back, keyboard, app killed) and on a Huawei with Android 9, both themes.
+  Next: the web build in a browser. Look: `review/atlas/planets-2026-12-26/README.md`; pictures: `:desktop:planetsCapture`.
 
 ## 25 December: glass without shaders (`p4/standin`, committed locally, not pushed)
 

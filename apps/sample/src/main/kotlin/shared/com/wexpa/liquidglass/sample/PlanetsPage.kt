@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -95,7 +96,6 @@ internal fun PlanetsPage(state: PlanetsState, pager: PagerState, dark: Boolean, 
         val target = page.coerceIn(0, Planet.entries.lastIndex)
         scope.launch { if (still) pager.scrollToPage(target) else pager.animateScrollToPage(target) }
     }
-    LaunchedEffect(state.sheet, state.searching) { if (!state.sheet && !state.searching) runCatching { focus.requestFocus() } }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val beside = maxWidth > maxHeight && maxWidth >= 560.dp
@@ -145,6 +145,13 @@ internal fun PlanetsPage(state: PlanetsState, pager: PagerState, dark: Boolean, 
                     HighlightCard(planet, card, openSheet)
                 }
             }
+        }
+        // In here, because the pager is composed during layout: beside the box this ran before there was anything to focus,
+        // and the arrow keys did nothing until the first click.
+        LaunchedEffect(state.sheet, state.searching) {
+            if (state.sheet || state.searching) return@LaunchedEffect
+            withFrameNanos { }
+            runCatching { focus.requestFocus() }
         }
         val current = Planet.entries[pager.currentPage]
         if (!state.searching) SaveButton(current, current in state.saved, Modifier.align(Alignment.TopEnd)
