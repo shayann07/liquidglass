@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -39,8 +40,8 @@ class AtlasDesktopTest {
             CompositionLocalProvider(LocalDensity provides Density(.75f)) {
                 // Reduced motion: switching is checked without rendering every transition frame on the
                 // CPU test raster (an animated tap costs minutes there); motion is covered by the replay.
-                // 640 x 420 keeps the top bar, navigation and magnifier; the wide-only card is covered by the replay.
-                Box(Modifier.size(640.dp, 420.dp)) { LoupeScreen(reduceMotion = true, animateBackdrop = false) }
+                // 640 x 420 is the small landscape layout: control rail, navigation, magnifier, name and chooser.
+                Box(Modifier.size(640.dp, 420.dp)) { Atlas { LoupeScreen(reduceMotion = true, animateBackdrop = false, startDark = true) } }
             }
         }
         waitForIdle()
@@ -56,19 +57,20 @@ class AtlasDesktopTest {
             capture("scene-$scene")
         }
         onNodeWithTag("zoom-in").performClick()
-        onNodeWithTag("atlas-lens").assertContentDescriptionEquals("Magnifier, 150 percent")
+        onNodeWithTag("atlas-lens").assertContentDescriptionEquals("Magnifier, 190 percent")
         onNodeWithTag("lens-toggle").performClick()
         onNodeWithTag("atlas-lens").assertDoesNotExist()
         onNodeWithTag("lens-toggle").performClick()
         onNodeWithTag("atlas-lens").assertExists()
         onNodeWithTag("motion").performClick()
-        onNodeWithText("Motion reduced").assertExists()
+        // The system's Reduce Motion wins over the app's own switch.
+        onNodeWithTag("motion").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Reduced"))
         capture("recovered")
     }
     @Test fun theMagnifierFollowsTheFingerRightToLeft() = runComposeUiTest(testTimeout = 20.minutes) {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(.75f), LocalLayoutDirection provides LayoutDirection.Rtl) {
-                Box(Modifier.size(640.dp, 420.dp)) { LoupeScreen(initialScene = 2, reduceMotion = true, animateBackdrop = false) }
+                Box(Modifier.size(640.dp, 420.dp)) { Atlas { LoupeScreen(initialScene = 2, reduceMotion = true, animateBackdrop = false, startDark = true) } }
             }
         }
         waitForIdle()
@@ -86,7 +88,7 @@ class AtlasDesktopTest {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(.75f)) {
                 // Small and without elastic motion: every frame is shaded on the CPU test raster.
-                Box(Modifier.size(640.dp, 420.dp)) { LoupeScreen(initialScene = 2, reduceMotion = true, animateBackdrop = false) }
+                Box(Modifier.size(640.dp, 420.dp)) { Atlas { LoupeScreen(initialScene = 2, reduceMotion = true, animateBackdrop = false, startDark = true) } }
             }
         }
         waitForIdle()

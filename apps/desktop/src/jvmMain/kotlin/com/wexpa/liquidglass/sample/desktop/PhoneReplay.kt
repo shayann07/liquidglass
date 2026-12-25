@@ -20,6 +20,7 @@ import com.wexpa.liquidglass.sample.ClockGeometry
 import com.wexpa.liquidglass.sample.ClockScene
 import com.wexpa.liquidglass.sample.WhatsAppGeometry
 import com.wexpa.liquidglass.sample.WhatsAppScene
+import com.wexpa.liquidglass.sample.LocalPlanetPictures
 import com.wexpa.liquidglass.sample.LoupeScreen
 import com.wexpa.liquidglass.sample.PhoneGeometry
 import com.wexpa.liquidglass.sample.PhonePalette
@@ -233,7 +234,10 @@ private fun replay(args: Array<String>) {
     val frame = JFrame("LiquidGlass reference replay")
     SwingUtilities.invokeAndWait {
         scene = ImageComposeScene(sceneWidth, sceneHeight, Density(if (atlas) 1.5f else 3f), Dispatchers.Unconfined) {
-            if (atlas) LoupeScreen(initialScene = initial)
+            // Dark whatever this machine's theme is, so that replays of different days compare.
+            if (atlas) CompositionLocalProvider(LocalPlanetPictures provides remember { resourcePlanetPictures() }) {
+                LoupeScreen(initialScene = initial, startDark = "light" !in variant)
+            }
             else {
                 var selected by remember { mutableIntStateOf(initial) }
                 // "+passive": the search button without press and pull, as rendered before 15 October.

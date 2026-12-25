@@ -1,14 +1,11 @@
 package com.wexpa.liquidglass.sample.desktop
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
@@ -17,7 +14,6 @@ import androidx.compose.ui.window.rememberWindowState
 import com.wexpa.liquidglass.sample.LocalPlanetPictures
 import com.wexpa.liquidglass.sample.LoupeScreen
 import com.wexpa.liquidglass.sample.MaterialShowcase
-import com.wexpa.liquidglass.sample.PlanetsLink
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -117,15 +113,15 @@ fun main() = application {
         val pictures = remember { resourcePlanetPictures() }
         CompositionLocalProvider(LocalPlanetPictures provides pictures) {
             var planets by remember { mutableStateOf(System.getProperty("atlas.app") == "planets") }
+            // The button is left out of captures: they are compared with earlier ones, which had none.
+            val capturing = System.getProperty("atlas.capture") != null || System.getProperty("atlas.motionCapture") != null
             if (planets) MaterialShowcase(onSwitchScreen = { planets = false })
-            else Box {
-                LoupeScreen(initialScene = System.getProperty("atlas.scene")?.toIntOrNull() ?: 0,
-                    onNavigationLayout = { motionProbe.navigation = it },
-                    onSceneObserved = { motionProbe.scene = it })
-                // Left out of captures: they are compared with earlier ones, which had no link.
-                val capturing = System.getProperty("atlas.capture") != null || System.getProperty("atlas.motionCapture") != null
-                if (!capturing) PlanetsLink(Modifier.align(Alignment.BottomEnd)) { planets = true }
-            }
+            else LoupeScreen(initialScene = System.getProperty("atlas.scene")?.toIntOrNull() ?: 0,
+                // Motion capture measures the dark bar, whatever this machine's theme is.
+                startDark = System.getProperty("atlas.theme")?.let { it == "dark" } ?: if (System.getProperty("atlas.motionCapture") != null) true else null,
+                onNavigationLayout = { motionProbe.navigation = it },
+                onSceneObserved = { motionProbe.scene = it },
+                onSwitchScreen = if (capturing) null else ({ planets = true }))
         }
     }
 }

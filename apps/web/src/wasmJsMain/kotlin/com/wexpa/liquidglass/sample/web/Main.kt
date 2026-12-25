@@ -1,15 +1,11 @@
 package com.wexpa.liquidglass.sample.web
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeViewport
 import com.wexpa.liquidglass.sample.LocalPlanetPictures
 import com.wexpa.liquidglass.sample.LoupeScreen
 import com.wexpa.liquidglass.sample.MaterialShowcase
-import com.wexpa.liquidglass.sample.PlanetsLink
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.events.Event
@@ -41,10 +37,7 @@ fun main() {
             onDispose { window.removeEventListener("hashchange", follow) }
         }
         CompositionLocalProvider(LocalPlanetPictures provides pictures) {
-            if (atlas) Box {
-                LoupeScreen()
-                PlanetsLink(Modifier.align(Alignment.BottomEnd)) { window.location.hash = "material3" }
-            } else MaterialShowcase(onSwitchScreen = { window.location.hash = "atlas" },
+            if (atlas) LoupeScreen(onSwitchScreen = { window.location.hash = "material3" }) else MaterialShowcase(onSwitchScreen = { window.location.hash = "atlas" },
                 reduceMotion = remember { window.matchMedia("(prefers-reduced-motion: reduce)").matches },
                 onThemeShown = { dark -> document.documentElement?.setAttribute("data-theme", if (dark) "dark" else "light") })
         }

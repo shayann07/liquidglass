@@ -1,16 +1,18 @@
 # Atlas Studio
 
-Atlas is the shared standalone sample in `:desktop` and the Android loupe activity. One full-window
-scene keeps moving under every piece of glass, so refraction is always visible over live pixels:
-small labels, thin lines and saturated colour. It is not Vitals and its illustrative sky is not an
-astronomical catalogue.
+Atlas Studio is the shared sample in `:desktop`, the Android sample's opening screen and the web demo.
+A planet fills the window and a clear glass magnifier is dragged across it: it shows the swirls, craters
+and rings larger and bends them towards its edge. The planets are our own renders, not photographs; their
+figures are NASA's.
 
-![Atlas Studio, Sky scene](assets/atlas-sky.jpg)
+![Atlas Studio, Jupiter in the dark theme](assets/atlas-planets.jpg)
 
-![Atlas Studio, Type scene](assets/atlas-type.jpg)
+![Atlas Studio, Neptune in the light theme](assets/atlas-planets-light.jpg)
 
-*Deterministic GPU replay (`:desktop:phoneReplay` with `atlas.replay.variant=atlas`, 1200 × 750 dp
-at 1.5×), 14 October 2026. Not a performance measurement.*
+![Atlas Studio, the Type scene](assets/atlas-type.jpg)
+
+*Our own renders by `:desktop:atlasStills`, 1200 × 750 dp at 1.5×, 26 December 2026, drift stopped. They show the
+layout and the material, not performance or a phone.*
 
 ## Run and inspect
 
@@ -19,14 +21,27 @@ at 1.5×), 14 October 2026. Not a performance measurement.*
 ./gradlew :web:wasmJsBrowserDevelopmentRun   # the same app in the browser (Compose for Web)
 ```
 
-The Calm navigation bar (`GlassTabBarStyle.Calm()`) is the only scene switcher: Sky (a drifting
-night sky with a moon), Type (a page that scrolls by) and Lines (sliding coloured stripes). It
-fuses with the round button beside it while held (`GlassTabBarAccessory`); that button shows or
-hides the magnifier. Drag the magnifier or the page itself; change magnification from the top bar.
-On wide windows a card shows the generic scene modifier: hold and pull it to see subtle surface
-strain while its words and position stay put. Motion reduced stops the drift and disables
-elasticity, including navigation fling. The magnifier is dragged without press glow or press
-scale, which would haze and resample the view it exists to show.
+The Calm navigation bar (`GlassTabBarStyle.Calm()`) is the only scene switcher:
+
+- **Planets.** Choose any of the eight by name, or by the row of dots in a small window. Swipe the page, use
+  the previous and next buttons, or press the left and right arrow keys.
+- **Type.** The planets' names in letters as wide as the page, passing slowly upwards. Drag to scroll.
+- **Lines.** The eight orbits as circles, their distances to one scale, over a ruled protractor. The card carries
+  the scale bar: ten of Earth's distances from the Sun. The distances follow from each planet's year by
+  Kepler's third law. Planet sizes are not to scale and where each planet starts is not a date.
+
+The round button beside the bar puts the magnifier away and brings it back over the planet's best-known
+feature. The magnifier slides under the card and the controls. The control rail holds its zoom (1 to 2.5,
+1.8 at the start, also the scroll wheel over the magnifier and the plus and minus keys), the motion switch and
+the theme switch. The theme follows the system until you switch it. On the desktop and the web the rail's last
+button opens the planets app. The card can be dragged; its glass stretches as it catches up with the pointer.
+
+In the dark theme the card and the rail use the library's glass at Tint Amount 100, iOS's Tinted setting. At the
+default, white text on them reads at about 2:1 over a bright planet.
+
+The scenes drift slowly. Reduce Motion or the motion switch stops the drift, disables elasticity and turns a
+planet's arrival into a short fade. The drift also rests while the window is minimised or the app is in the
+background. With the keyboard, Tab reaches every control and the arrow keys move the magnifier while it has focus.
 
 The lens has one source image. Labels are part of the recorded backdrop and are magnified with their
 surroundings; no duplicate foreground text is drawn inside it. Its position is clamped in canvas-local
@@ -35,10 +50,18 @@ coordinates when dragged or resized. Sidebars never enter that coordinate system
 ## Reproducible desktop evidence
 
 ```sh
-./gradlew :desktop:run -Patlas.capture=/absolute/path/atlas.png -Patlas.scene=0
+./gradlew :desktop:run -Patlas.capture=/absolute/path/planets.png -Patlas.scene=0
 ./gradlew :desktop:run -Patlas.capture=/absolute/path/type.png -Patlas.scene=1
-./gradlew :desktop:run -Patlas.capture=/absolute/path/grid.png -Patlas.scene=2
+./gradlew :desktop:run -Patlas.capture=/absolute/path/lines.png -Patlas.scene=2
+./gradlew :desktop:run -Patlas.capture=/absolute/path/light.png -Patlas.theme=light
 ./gradlew :desktop:desktopTest
+```
+
+Every planet, scene, theme and window size at once, off screen, with the contrast of each text in `texts.csv`
+and any control under 48 dp in `targets.csv`:
+
+```sh
+./gradlew :desktop:atlasStills -Patlas.stills.out=/absolute/path/stills -Patlas.stills.pick='wide-.*'
 ```
 
 The application reads its own native Skia buffer and exits after capture. It never photographs the

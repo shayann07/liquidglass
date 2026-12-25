@@ -53,6 +53,7 @@ compose.desktop {
         // -Patlas.app=planets opens the planets app instead of Atlas Studio.
         providers.gradleProperty("atlas.app").orNull?.let { jvmArgs += "-Datlas.app=$it" }
         providers.gradleProperty("atlas.scene").orNull?.let { jvmArgs += "-Datlas.scene=$it" }
+        providers.gradleProperty("atlas.theme").orNull?.let { jvmArgs += "-Datlas.theme=$it" }
         providers.gradleProperty("atlas.windowSize").orNull?.let { jvmArgs += "-Datlas.windowSize=$it" }
         providers.gradleProperty("atlas.motionCapture").orNull?.let { jvmArgs += "-Datlas.motionCapture=$it" }
         providers.gradleProperty("atlas.motionReadback").orNull?.let { jvmArgs += "-Datlas.motionReadback=$it" }
@@ -83,6 +84,15 @@ tasks.register<JavaExec>("phoneReplay") {
     jvmArgs("-Dskiko.gpu.priority=discrete")
     args(providers.gradleProperty("atlas.replay.script").orNull ?: "", providers.gradleProperty("atlas.replay.out").orNull ?: "",
         providers.gradleProperty("atlas.replay.variant").getOrElse("calm"))
+}
+// Off-screen GPU pictures of Atlas Studio with the contrast of every text (see AtlasStills.kt).
+tasks.register<JavaExec>("atlasStills") {
+    val main = kotlin.targets.getByName("desktop").compilations.getByName("main")
+    classpath = files(main.output.allOutputs, main.runtimeDependencyFiles)
+    mainClass.set("com.wexpa.liquidglass.sample.desktop.AtlasStillsKt")
+    jvmArgs("-Dskiko.gpu.priority=discrete")
+    args(providers.gradleProperty("atlas.stills.out").getOrElse(layout.buildDirectory.dir("reports/atlas/stills").get().asFile.path),
+        providers.gradleProperty("atlas.stills.pick").getOrElse(".*"))
 }
 // Off-screen GPU pictures of the planets app, for review and contrast measurement (see PlanetsCapture.kt).
 tasks.register<JavaExec>("planetsCapture") {
