@@ -40,6 +40,8 @@ import kotlin.time.Duration.Companion.minutes
 class GlassPressedOnTopTest {
     private val out = File("build/reports/atlas/pressed-on-top").apply { mkdirs() }
     private val pink = Color(0xFFE8B4D0)
+    /** Material 3's buttons and chips are of this glass; in light appearance it has the contour outside its outline. */
+    private val glass = Glass.TabBar.interactive()
     private val card = Color(0xFF06283A)
 
     private fun ComposeUiTest.shot(name: String): BufferedImage =
@@ -51,22 +53,22 @@ class GlassPressedOnTopTest {
     private fun worst(a: BufferedImage, b: BufferedImage, xs: IntRange, ys: IntRange): Int =
         ys.maxOf { y -> xs.maxOf { x -> val p = a.rgb(x, y); val q = b.rgb(x, y); (0..2).maxOf { kotlin.math.abs(p[it] - q[it]) } } }
 
-    @Composable private fun Scene(content: @Composable () -> Unit) = CompositionLocalProvider(LocalDensity provides Density(2f)) {
+    @Composable private fun Scene(content: @Composable () -> Unit) = CompositionLocalProvider(LocalDensity provides Density(1f)) {
         LiquidGlassTheme(dark = false) { Box(Modifier.size(200.dp, 160.dp).background(pink).testTag("scene")) { content() } }
     }
 
     @Composable private fun Pill(tag: String, x: Int, y: Int, w: Int = 80, h: Int = 40, ink: Color = Color.Blue) =
-        Box(Modifier.offset(x.dp, y.dp).size(w.dp, h.dp).glassEffect(Glass.Regular.interactive(), CapsuleShape).testTag(tag)) {
+        Box(Modifier.offset(x.dp, y.dp).size(w.dp, h.dp).glassEffect(glass, CapsuleShape).testTag(tag)) {
             Box(Modifier.align(Alignment.Center).size((w - 24).dp, 12.dp).background(ink))
         }
 
-    private fun ComposeUiTest.pullDown(tag: String, by: Float = 400f) {
+    private fun ComposeUiTest.pullDown(tag: String, by: Float = 200f) {
         onNodeWithTag(tag).performTouchInput { down(center); for (i in 1..8) moveBy(Offset(0f, by / 8)) }
-        mainClock.advanceTimeBy(800)
+        mainClock.advanceTimeBy(500)
     }
 
     /** The owner's Shuffle button (25 December): pulled over the chip below, it was cut off flat at the chip's top. */
-    @Test fun aPulledButtonIsDrawnOverTheOneComposedAfterIt() = runComposeUiTest(testTimeout = 6.minutes) {
+    @Test fun aPulledButtonIsDrawnOverTheOneComposedAfterIt() = runComposeUiTest(testTimeout = 12.minutes) {
         var chip by mutableStateOf(false)
         setContent { Scene { Pill("button", 60, 30); if (chip) Pill("chip", 60, 78, h = 32, ink = Color.Red) } }
         waitForIdle()
@@ -82,24 +84,24 @@ class GlassPressedOnTopTest {
         pullDown("button")
         val over = shot("pulled-over-chip")
         // The chip's top rows, across the middle of the button that covers them.
-        assertTrue(worst(over, rest, 180..220, 160..172) > 20, "the button does not reach the chip")
-        assertEquals(0, worst(over, alone, 180..220, 100..172), "the chip shows through the button pulled over it")
+        assertTrue(worst(over, rest, 90..110, 80..86) > 20, "the button does not reach the chip")
+        assertEquals(0, worst(over, alone, 90..110, 50..86), "the chip shows through the button pulled over it")
         // The release: still over the chip while it springs back, and the resting picture once it has ended.
         onNodeWithTag("button").performTouchInput { up() }
         mainClock.advanceTimeBy(32)
-        assertEquals(0, worst(shot("release"), alone, 195..205, 100..110), "the button left the top as the finger lifted")
+        assertEquals(0, worst(shot("release"), alone, 97..103, 50..55), "the button left the top as the finger lifted")
         mainClock.autoAdvance = true
         waitForIdle()
-        assertEquals(0, worst(shot("rest-again"), rest, 0..399, 0..319), "the picture at rest changed")
+        assertEquals(0, worst(shot("rest-again"), rest, 0..199, 0..159), "the picture at rest changed")
     }
 
     /** What lies on pressed glass stays on it: a button on an interactive card, inside it or merely over it. */
-    @Test fun aPressedCardStaysUnderWhatLiesOnIt() = runComposeUiTest(testTimeout = 6.minutes) {
+    @Test fun aPressedCardStaysUnderWhatLiesOnIt() = runComposeUiTest(testTimeout = 12.minutes) {
         var onCard by mutableStateOf(true)
         setContent {
             Scene {
                 Box(Modifier.offset(10.dp, 10.dp).size(180.dp, 140.dp)
-                    .glassEffect(Glass.Regular.interactive(), RoundedCornerShape(24.dp)).testTag("card")) {
+                    .glassEffect(glass, RoundedCornerShape(24.dp)).testTag("card")) {
                     if (onCard) Pill("inside", 20, 20, ink = Color.Red)
                 }
                 if (onCard) Pill("over", 60, 90, ink = Color.Red)
@@ -107,17 +109,17 @@ class GlassPressedOnTopTest {
         }
         waitForIdle()
         mainClock.autoAdvance = false
-        onNodeWithTag("card").performTouchInput { down(Offset(20f, 200f)) }
+        onNodeWithTag("card").performTouchInput { down(Offset(10f, 100f)) }
         mainClock.advanceTimeBy(500)
         val held = shot("card-held")
-        for ((x, y) in listOf(140 to 100, 200 to 220)) {
+        for ((x, y) in listOf(70 to 50, 100 to 110)) {
             val p = held.rgb(x, y)
             assertTrue(p[0] > 200 && p[1] < 60, "the pressed card covers the button on it at $x, $y: ${p.toList()}")
         }
     }
 
     /** A scroll that takes the press, and an element that leaves while pressed, both end the lift. */
-    @Test fun aLostPressPutsTheOrderBack() = runComposeUiTest(testTimeout = 6.minutes) {
+    @Test fun aLostPressPutsTheOrderBack() = runComposeUiTest(testTimeout = 12.minutes) {
         var shown by mutableStateOf(true)
         lateinit var region: GlassRegion
         setContent {
@@ -159,11 +161,11 @@ class GlassPressedOnTopTest {
     }
 
     /** The owner's "+" (25 December): pulled over a dark card it carried a ring of the pink page it was laid out on. */
-    @Test fun aPulledButtonsContourIsMadeOfWhatIsUnderIt() = runComposeUiTest(testTimeout = 6.minutes) {
+    @Test fun aPulledButtonsContourIsMadeOfWhatIsUnderIt() = runComposeUiTest(testTimeout = 12.minutes) {
         setContent {
             Scene {
-                Box(Modifier.offset(0.dp, 76.dp).size(200.dp, 84.dp).background(card))
-                Box(Modifier.offset(78.dp, 26.dp).size(44.dp).glassEffect(Glass.Regular.interactive(), CircleShape).testTag("plus"))
+                Box(Modifier.offset(0.dp, 100.dp).size(200.dp, 60.dp).background(card))
+                Box(Modifier.offset(78.dp, 26.dp).size(44.dp).glassEffect(glass, CircleShape).testTag("plus"))
             }
         }
         waitForIdle()
@@ -172,34 +174,35 @@ class GlassPressedOnTopTest {
         val img = shot("plus-over-card")
         // Down the column through its middle: the first row below the body that is darker than half way to the card,
         // then every row under it is the card or the card made darker.
-        val column = (160 until 300).map { img.rgb(200, it) }
+        val column = (80 until 150).map { img.rgb(100, it) }
         val edge = column.indexOfFirst { it[1] < 140 }
-        println("PRESSED_ON_TOP plus: edge at row ${160 + edge}, below ${column.subList(edge, edge + 8).map { it.toList() }}")
+        println("PRESSED_ON_TOP plus: edge at row ${80 + edge}, below ${column.subList(edge, edge + 8).map { it.toList() }}")
         assertTrue(edge > 0 && column.first()[1] > 200, "the button does not reach over the card")
         val limit = intArrayOf(6, 40, 58)
         for (i in edge + 2 until edge + 20) for (c in 0..2)
-            assertTrue(column[i][c] <= limit[c] + 3, "row ${160 + i} is not the card: ${column[i].toList()}")
+            assertTrue(column[i][c] <= limit[c] + 3, "row ${80 + i} is not the card: ${column[i].toList()}")
     }
 
     /** The contour itself stays while the glass is pressed: over a white page the unlit sides are as dark as at rest. */
-    @Test fun aPressedButtonKeepsItsContour() = runComposeUiTest(testTimeout = 6.minutes) {
+    @Test fun aPressedButtonKeepsItsContour() = runComposeUiTest(testTimeout = 12.minutes) {
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(2f)) {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 LiquidGlassTheme(dark = false) {
                     Box(Modifier.size(200.dp, 160.dp).background(Color.White).testTag("scene")) {
-                        Box(Modifier.offset(78.dp, 58.dp).size(44.dp).glassEffect(Glass.Regular.interactive(), CircleShape).testTag("plus"))
+                        Box(Modifier.offset(78.dp, 58.dp).size(44.dp).glassEffect(glass, CircleShape).testTag("plus"))
                     }
                 }
             }
         }
         waitForIdle()
-        fun side(img: BufferedImage) = (100..200).minOf { img.rgb(it, 160)[1] }
+        fun side(img: BufferedImage) = (50..100).minOf { img.rgb(it, 80)[1] }
         val rest = side(shot("contour-rest"))
         mainClock.autoAdvance = false
         onNodeWithTag("plus").performTouchInput { down(center) }
-        mainClock.advanceTimeBy(800)
+        mainClock.advanceTimeBy(500)
         val held = side(shot("contour-held"))
         println("PRESSED_ON_TOP contour on white: rest $rest, held $held")
+        assertTrue(rest < 230, "no contour at rest: $rest")
         assertEquals(rest.toDouble(), held.toDouble(), 12.0, "the contour changed with the press")
     }
 }

@@ -11,8 +11,8 @@ A button pulled over a neighbour is drawn over it, was cut off at its edge; and 
 where it was laid out. Both were seen by the owner on a Pixel 7 and are fixed there.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/pressed-glass-on-top-2026-12-25/README.md).
 
-- **Open:** a wide button pulled down is squeezed sideways, its letters too. That follows the round search button's measured law, which
-  nothing measured extends to wide buttons.
+- **Open:** a wide button pulled far down draws its letters 1.5 to 1.6 times taller at their normal width. That follows the round search
+  button's measured law, which nothing measured extends to wide buttons.
 - **Open:** inside a dialog, a sheet or a `GlassEffectContainer` a pulled button is still drawn in layout order.
 
 ## Changing a theme setting (25 December, #250)
