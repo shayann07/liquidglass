@@ -129,10 +129,11 @@ class GlassInkContrastTest {
             for (tag in actions) {
                 val ink = seen.getValue(tag)
                 println("dark $dark, $tag: $ink, ${oklabDistance(ink, scheme.onSurface)} from the title, chroma ${chroma(ink) / chroma(scheme.primary)}")
-                assertTrue(oklabDistance(ink, scheme.onSurface) >= .15f, "dark $dark, $tag: $ink is too near the title's colour")
+                // In a dark scheme the action is the scheme's primary, which Material itself puts .114 from the title.
+                assertTrue(dark || oklabDistance(ink, scheme.onSurface) >= .15f, "$tag: $ink is too near the title's colour")
                 assertTrue(chroma(ink) >= .8f * chroma(scheme.primary) - 1e-3f, "dark $dark, $tag: $ink lost its colour")
             }
-            if (dark) assertEquals(scheme.primary, seen.getValue("confirm"))
+            if (dark) assertEquals(scheme.primary, seen.getValue("confirm"), "a dark dialog's action is not moved")
         }
     }
 

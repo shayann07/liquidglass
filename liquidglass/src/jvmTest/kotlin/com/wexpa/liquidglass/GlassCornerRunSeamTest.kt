@@ -22,8 +22,8 @@ class GlassCornerRunSeamTest {
 
     private fun field(
         kind: GlassSourceField.Kind = GlassSourceField.Kind.PANEL, w: Int = width, h: Int = height,
-        radii: FloatArray = FloatArray(4) { radius }, restMap: Float = 1f,
-    ) = GlassSourceField.render(kind, w, h, pad, radii, GlassMaterial.BEVEL_RATIO * radii.max(), restMap = restMap)
+        radii: FloatArray = FloatArray(4) { radius }, restMap: Float = 1f, lens: Float = radii.max(),
+    ) = GlassSourceField.render(kind, w, h, pad, radii, GlassMaterial.BEVEL_RATIO * lens, restMap = restMap)
 
     /** Depths under the edge, in px: the rim band, where the corner looks deepest into the glass, and the rest of the lens. */
     private val depths = intArrayOf(2, 3, 5, 8, 12, 20, 30, 45)
@@ -77,9 +77,18 @@ class GlassCornerRunSeamTest {
     /** A sheet against the bottom of the window: round above, square below. */
     @Test fun roundAndSquareCornersOnOneSideDoNotStepWhereTheyMeet() {
         val f = field(w = 700, h = 260, radii = floatArrayOf(radius, radius, 0f, 0f))
-        val side = stepDownRight(f, radius, 4f)
+        // The last rows belong to the square corner, where the nearest edge turns from the side to the bottom from one px to the next.
+        val own = depths.max() + 1
+        val side = stepDownRight(f, radius, own.toFloat())
         println("round above, square below: worst step ${"%.2f".format(side)} px/px")
         assertTrue(side <= gate, "$side px per px")
+        // They are as in a shape that is square all round: the round corners above add nothing there.
+        val square = field(w = 700, h = 260, radii = FloatArray(4), lens = radius)
+        println("square corner alone: worst step ${"%.2f".format(stepDownRight(square, 260f - own, 4f))} px/px")
+        for (d in depths) for (y in pad + 260 - own until pad + 260) {
+            val i = f.index(pad + f.width - 1 - d, y)
+            assertTrue(abs(f.sx[i] - square.sx[i]) <= .1f && abs(f.sy[i] - square.sy[i]) <= .1f, "$d px in, ${pad + 260 - y} px up")
+        }
     }
 
     /** What the change must leave alone: the corner's own arc, a capsule, and every shape on the legacy map. */

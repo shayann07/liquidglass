@@ -29,8 +29,11 @@ import kotlin.time.Duration.Companion.minutes
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassSelectionColourTest {
-    /** The least Oklab distance at which two small labels are told apart at a glance (authored). */
-    private val clear = .15f
+    /**
+     * The least Oklab distance between a selected label and the others (authored). Material's own dark scheme has .114 between its
+     * primary and onSurface, its light one .30; the darkened accents of 26 December, alike on the phone, had .04 in light and .07 in dark.
+     */
+    private val clear = .1f
 
     private fun distance(a: Color, b: Color): Float {
         val p = a.convert(ColorSpaces.Oklab)
@@ -76,7 +79,8 @@ class GlassSelectionColourTest {
                 println("dark $dark, $name: $inks")
                 assertEquals(2, inks.size, "dark $dark, $name: one colour for the selected and one for the others, not $inks")
                 val apart = distance(inks.first(), inks.last())
-                assertTrue(apart >= clear, "dark $dark, $name: only $apart between the selected colour and the others', $inks")
+                // A rail's other items are Material's own onSurfaceVariant, which is nearer (.08 in its dark scheme) and not ours to move.
+                if (!name.startsWith("rail")) assertTrue(apart >= clear, "dark $dark, $name: only $apart between the selected colour and the others', $inks")
                 assertTrue(scheme.primary in inks, "dark $dark, $name: the selected one is not the accent, $inks")
             }
             assertEquals(6, seen.size)
