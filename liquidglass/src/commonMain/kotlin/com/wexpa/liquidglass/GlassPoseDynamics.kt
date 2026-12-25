@@ -619,6 +619,8 @@ internal data class GlassPoseSpec(
          * 1.8 px by 24 / 48 / 60 / 72 px from the middle, where a capsule stays flat for 60: a flat run (within a pixel of the
          * crown) of 137 px, ours 163. A blend of .4 toward n = 2.7 gives 0 / 0.2 / 1.0 / 1.1 and 143. The ends move about a pixel. iOS's
          * lens is 350 px wide in those holds, ours was 343: [heldSpineGrow] adds the difference.
+         * Those are the outline's own figures; rendered at LOLL8185 24.4 s the flat run is 148 px (was 163) and the width 347
+         * (was 339), iOS's 137 and 349.
          *
          * End wall for a held lens (24 November): [heldEndWallReach] .20, [heldEndWallKnee] .02, and the finger may
          * carry the lens's centre .40 bar heights past an end tab ([endTravelCapRatio], was .08). Measured on
