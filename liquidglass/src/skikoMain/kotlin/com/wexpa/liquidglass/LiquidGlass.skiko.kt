@@ -190,6 +190,7 @@ internal fun glassShaderBuilder(
     builder.uniform("uMaterialize", uniforms.materialize)
     builder.uniform("uFrost", uniforms.frost)
     builder.uniform("uContrast", uniforms.contrast)
+    builder.uniform("uContrastSolid", uniforms.contrastSolid[0], uniforms.contrastSolid[1], uniforms.contrastSolid[2], uniforms.contrastSolid[3])
     builder.uniform("uMirror", uniforms.mirror)
     builder.uniform("uFresnel", uniforms.fresnel)
     builder.uniform("uHiChroma", uniforms.highlightChroma)
@@ -527,6 +528,8 @@ internal actual fun createGlassContainerRenderEffect(
     builder.uniform("uChromaGain", uniforms.chroma[0], uniforms.chroma[1], uniforms.chroma[2])
     builder.uniform("uChromaSlope", uniforms.chroma[3], uniforms.chroma[4], uniforms.chroma[5])
     builder.uniform("uChromaWeight", uniforms.chroma[6])
+    builder.uniform("uContrast", uniforms.contrast)
+    builder.uniform("uContrastSolid", uniforms.contrastSolid[0], uniforms.contrastSolid[1], uniforms.contrastSolid[2], uniforms.contrastSolid[3])
 
     // See the Android actual: only backdropBlur pre-blurs; the interior blur lives in the
     // shader so the rim keeps its detail.

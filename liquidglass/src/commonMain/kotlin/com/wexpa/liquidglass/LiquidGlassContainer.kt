@@ -75,6 +75,7 @@ internal fun LiquidGlassContainer(
     // The wide tone kernel's strip; see Modifier.liquidGlass.
     val wideLayer = rememberGraphicsLayer()
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val themeDark = LocalGlassDefaults.current.dark
 
     val scope = remember(members) {
         object : LiquidGlassContainerScope {
@@ -179,6 +180,8 @@ internal fun LiquidGlassContainer(
                             tintLift = style.tintLift,
                             liftAdapt = style.liftAdaptivity,
                             chroma = GlassMaterial.chromaOf(style.detailLift.coerceIn(-1f, 1f), style.chromaGain),
+                            contrast = state.contrast,
+                            contrastSolid = glassContrastSolid(style, state.contrast, themeDark),
                             backdropSigma = if (style.backdropSigma.isSpecified) style.backdropSigma.toPx() else 0f,
                             refractDepth = style.refractionDepth.toPx(),
                             aberration = style.dispersion,
@@ -305,6 +308,9 @@ internal class GlassContainerUniforms(
     val backdropSigma: Float = 0f,
     /** The measured colour transfer: gain (R, G, B), slope (R, G, B), weight, from [GlassMaterial.chromaOf]. */
     val chroma: FloatArray = FloatArray(7),
+    /** Increase Contrast, 0 to 1, and its solid ([glassContrastSolid]). */
+    val contrast: Float = 0f,
+    val contrastSolid: FloatArray = FloatArray(4),
 )
 
 internal expect fun createGlassContainerRenderEffect(

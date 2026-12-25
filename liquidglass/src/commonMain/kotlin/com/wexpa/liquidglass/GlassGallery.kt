@@ -53,7 +53,8 @@ import kotlin.math.sin
 @Composable
 fun GlassGallery(modifier: Modifier = Modifier) {
     // Everything, backdrop and glass, scrolls together; the glass follows its place on every frame.
-    LiquidGlassTheme(dark = false, background = Color(0xFF1B2A6B)) {
+    // Dark for the white labels: under Increase Contrast the glass takes the theme's side.
+    LiquidGlassTheme(dark = LiquidGlassSupport.hasShaders, background = Color(0xFF1B2A6B)) {
         Box(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             GalleryBackdrop(Modifier.matchParentSize())
 
@@ -97,10 +98,10 @@ fun GlassGallery(modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(4.dp))
                 Label("Reduce Transparency · Increase Contrast", size = 13)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LiquidGlassTheme(dark = false, reduceTransparency = 1f) {
+                    LiquidGlassTheme(dark = LiquidGlassSupport.hasShaders, reduceTransparency = 1f) {
                         GlassPanel("Frosted", Glass(GlassStyle.Regular), RoundedCornerShape(24.dp), 84.dp, Modifier.weight(1f))
                     }
-                    LiquidGlassTheme(dark = false, increaseContrast = 1f) {
+                    LiquidGlassTheme(dark = LiquidGlassSupport.hasShaders, increaseContrast = 1f) {
                         GlassPanel("Contrast", Glass(GlassStyle.Regular), RoundedCornerShape(24.dp), 84.dp, Modifier.weight(1f))
                     }
                 }

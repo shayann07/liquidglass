@@ -1612,6 +1612,7 @@ private fun BoxScope.GlassTabBarPlate(frame: GlassTabBarFrame, look: GlassTabBar
                     endpointComposite = false,
                     materialDrawing = barDrawing,
                     topShade = glassBarTopShade(style),
+                    contrastSide = glassBarContrastSide(style.bar),
                     touchGlow = look.tapGlow,
                     // Not the press's own point: a quick tap ends before the bar's delayed press begins.
                     touchGlowAt = frame.gesture.barDownState.value,
@@ -1960,6 +1961,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
                 packedEndpoint = supportsGlassEndpointInputs && spec?.response == GlassResponse.Calm,
                 tintWithinThrough = if (spec?.response == GlassResponse.Calm) barDrawing else null,
                 shadowRing = glassLensShadowRing(style),
+                contrastSide = glassBarContrastSide(style.bar),
                 // The page-driven lift belongs to a lens a hold formed (#72): a tap's transit, which forms the
                 // selector part way, keeps the tone it had before the lift.
                 broadContentLift = if (style.lens.rawShare > 0.001f && style.lens.rawBlur >= 40.dp) {
@@ -2176,6 +2178,7 @@ private fun BoxScope.GlassTabBarCapsuleSelector(frame: GlassTabBarFrame, look: G
                     pressSource = press,
                     refractContent = lensCarriesInk,
                     through = barState,
+                    contrastSide = glassBarContrastSide(style.bar),
                 ),
         ) {
             if (lensCarriesInk) {
