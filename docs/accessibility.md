@@ -65,8 +65,7 @@ and never from the page behind it:
 
 So `dark` has to match the text on the glass. White labels under `dark = false` end up white on white.
 That includes a button you place beside a tab bar: it follows the theme, not the bar's style, so a light bar and button on a dark phone
-need `LiquidGlassTheme(dark = false)` around them. Without a `LiquidGlassTheme`, Android's
-setting is not read; glass whose `increaseContrast` you set yourself there counts as dark, so put a theme round it if its text is dark.
+need `LiquidGlassTheme(dark = false)` around them. Without a `LiquidGlassTheme`, glass does not react to the setting.
 
 Black or white content on plain glass keeps at least 4.5:1 at 0.5 and at 1, over light, dark, striped and
 photographic pages (desktop renders, worst pixel; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md)).
