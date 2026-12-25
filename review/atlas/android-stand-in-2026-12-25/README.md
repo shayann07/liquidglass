@@ -11,10 +11,11 @@ pairs the same screen before (left) and after (right).
 | ![Menu, dialog and sheet, dark](overlays-dark.webp) | The same in the dark theme |
 | ![Gallery](gallery.webp) | The star's shape; the merged pieces, which were missing; Reduce Transparency and Increase Contrast |
 | ![Atlas](atlas.webp) | The loupe, which hid the chart |
+| ![Start and converted cards](cards.webp) | White text on `GlassStyle.Regular` in a dark theme |
 
 - **Device:** Huawei JKM-LX1, Android 9 (API 28), 1080 x 2340, font scale 0.85.
 - **Builds:** the sample's release build. Before: the sample already installed on the phone, built earlier the same
-  day; its library and app sources match `9a5d0a34`, going by the build time and the later commits. After: `46a8ec8f`, taken on
+  day; its library and app sources match `9a5d0a34`, going by the build time and the later commits. After: `cf1044f6`, taken on
   26 December.
 - **Method:** `adb exec-out screencap` after the same scripted taps. The status bar is cut off and the pictures are
   scaled to 420 px wide.
