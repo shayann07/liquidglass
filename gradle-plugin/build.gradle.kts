@@ -64,7 +64,11 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
-tasks.test { useJUnitPlatform() }
+tasks.test {
+    useJUnitPlatform()
+    // The probe builds fetch Kotlin: print why one failed, so gradle-retry.sh sees a failed download and tries again.
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+}
 
 // BuildVersion.VALUE: the version the plugin adds, written at build time.
 val generateVersion by tasks.registering {

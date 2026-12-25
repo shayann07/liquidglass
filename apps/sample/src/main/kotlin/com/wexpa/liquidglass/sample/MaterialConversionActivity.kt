@@ -50,7 +50,7 @@ import com.wexpa.liquidglass.GlassStyle
 class MaterialConversionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val adaptive = intent.adaptiveQuality()
+        val adaptive = adaptiveQuality()
         val renderScale = intent?.getFloatExtra("renderScale", 1f) ?: 1f
         setContent { CompositionLocalProvider(LocalGlassAdaptiveQuality provides adaptive) { MaterialConversion(renderScale) } }
     }

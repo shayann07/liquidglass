@@ -19,7 +19,7 @@ import com.wexpa.liquidglass.LocalGlassAdaptiveQuality
 class GalleryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val adaptive = intent.adaptiveQuality()
+        val adaptive = adaptiveQuality()
         setContent { CompositionLocalProvider(LocalGlassAdaptiveQuality provides adaptive) { GlassGallery() } }
     }
 }

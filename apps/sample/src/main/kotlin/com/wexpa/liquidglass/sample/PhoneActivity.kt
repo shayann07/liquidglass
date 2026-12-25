@@ -1,7 +1,6 @@
 package com.wexpa.liquidglass.sample
 
 import android.os.Bundle
-import android.util.Log
 import androidx.compose.runtime.CompositionLocalProvider
 import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import com.wexpa.liquidglass.LiquidGlassDiagnostics
@@ -70,7 +69,7 @@ class PhoneActivity : ComponentActivity() {
         val appStore = intent?.getBooleanExtra("appstore", false) ?: false
         if (adaptive) {
             deadlineScale = intent?.getFloatExtra("adaptiveDeadlineScale", 1f)?.takeIf { it != 1f }
-            LiquidGlassDiagnostics.adaptiveQualityListener = { Log.i("GlassAdaptive", "factor $it") }
+            logAdaptiveQuality()
         }
         setContent {
             var selected by remember { mutableIntStateOf(initial) }
