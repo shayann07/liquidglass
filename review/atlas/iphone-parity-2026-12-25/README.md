@@ -55,8 +55,12 @@ before the throw begins. Peaks are read from the pose trace over the samples the
 | Lens held still, LOLL8185 24.4 s | iOS | Before | After |
 | :-- | --: | --: | --: |
 | Flat run of the crown (within a pixel of its top) | 137 | 163 | 148 |
-| Width standing over the bar | 206 | 196 | 202 |
+| Full width | 349 | 339 | 347 |
+| Width of the part standing over the bar | 206 | 204 | 202-203 |
 | Height | 219 | 219 | 219 |
+
+The full width is closer; the part over the bar is a pixel or two narrower than before, further from iOS's, because the bowed crown falls away
+earlier.
 
 The swing is not done and nothing of it ships. iOS's lens rises 5-8 px past its height for about 0.15 s at 21.8, 23.7 and 27.9 s of
 LOLL8185 and 42.3 s of IMG_6756. A lightly damped spring on the lens's speed was tried at two strengths and removed, because the height over

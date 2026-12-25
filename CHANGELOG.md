@@ -40,7 +40,7 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
   bars and the older presets are unchanged. Compose only: the ports' copies are not regenerated yet.
 - A `Calm()` lens let go slowly near the bar's end settles with hardly a bounce, as iOS's does (its trailing edge ran 55 px past, iOS 10);
   a hard throw lands about 40 px past it from any distance, and at iOS's pace. Compose only.
-- A held `Calm()` lens has a slightly bowed top and bottom, where they were straight for longer than iOS's, and is 7 px wider, at iOS's 350.
+- A held `Calm()` lens has a slightly bowed top and bottom, where they were straight for longer than iOS's, and is 8 px wider: 347, iOS's 349.
   Compose only.
 - A held dark lens shows warm and cool fringes along its rim as the hold starts, and keeps fainter ones while it is still. They showed only
   while it moved. Compose only.
