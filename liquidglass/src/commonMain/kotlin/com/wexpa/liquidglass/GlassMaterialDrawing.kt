@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -92,6 +93,18 @@ class GlassAccessoryLink internal constructor() {
     internal var capture: androidx.compose.ui.graphics.layer.GraphicsLayer? by mutableStateOf(null)
     internal var captureOrigin: Offset by mutableStateOf(Offset.Zero)
     internal var captured: Boolean by mutableStateOf(false)
+
+    /**
+     * The bar that published [bar] has left, or let go of this link: takes back all it said, or the accessory would go
+     * on drawing itself against a bar that is not there. A bar that has taken the link over since keeps its own.
+     */
+    internal fun release(bar: LiquidGlassState) {
+        if (barState !== bar) return
+        barState = null
+        neck = null
+        neckBar = null
+        captured = false
+    }
 }
 
 /** A [GlassAccessoryLink] that survives recomposition. */
@@ -160,17 +173,62 @@ internal fun GlassMaterialDrawing.contentPoint(x: Float, y: Float): Offset {
     return Offset(centre.x + px + pull.translationX, centre.y + py + pull.translationY)
 }
 
+/**
+ * How far inside a circular-ended capsule the resting bar's outline runs at [x], [y] from its centre: the Kotlin twin
+ * of the material shader's `capEase` (GlassShaderSource.kt holds the measurement). Zero for anything but a long capsule.
+ */
+internal fun glassCapEase(x: Float, y: Float, halfWidth: Float, halfHeight: Float, radius: Float): Float {
+    if (halfHeight <= 0f || halfWidth <= 2f * halfHeight || radius < .95f * halfHeight) return 0f
+    val u = ((abs(x) - halfWidth) / halfHeight + .88f) / .40f
+    if (abs(u) >= 1f) return 0f
+    val v = 1f - u * u
+    val t = (abs(y) / halfHeight / .6f).coerceIn(0f, 1f)
+    return .0183f * halfHeight * v * v * t * t * (3f - 2f * t)
+}
+
+/** The eased capsule as a path, one point per pixel through its ends; null for any outline but a circular-ended capsule. */
+internal fun glassEasedCapsule(outline: Outline, size: Size): Path? {
+    val round = (outline as? Outline.Rounded)?.roundRect ?: return null
+    val hw = size.width / 2f; val hh = size.height / 2f
+    if (hw <= 2f * hh) return null
+    if (abs(round.left) > .5f || abs(round.top) > .5f || abs(round.right - size.width) > .5f || abs(round.bottom - size.height) > .5f) return null
+    // Both components of every corner: an elliptical end is not this capsule and keeps its own outline.
+    val circular = listOf(round.topLeftCornerRadius, round.topRightCornerRadius, round.bottomLeftCornerRadius, round.bottomRightCornerRadius)
+        .all { it.x in .95f * hh..1.05f * hh && it.y in .95f * hh..1.05f * hh }
+    if (!circular) return null
+    // Half the outline's height at a distance in from the bar's end.
+    fun halfAt(inset: Float): Float {
+        val dx = (hh - inset).coerceAtLeast(0f)
+        val y = kotlin.math.sqrt((hh * hh - dx * dx).coerceAtLeast(0f))
+        return (y - glassCapEase(hw - inset, y, hw, hh, hh) * hh / y.coerceAtLeast(1f)).coerceAtLeast(0f)
+    }
+    val steps = ceil(1.3f * hh).toInt().coerceAtLeast(8)
+    val insets = (0..steps).map { val t = it.toFloat() / steps; 1.3f * hh * t * t }
+    return Path().apply {
+        moveTo(0f, hh)
+        insets.forEach { lineTo(it, hh - halfAt(it)) }
+        insets.asReversed().forEach { lineTo(size.width - it, hh - halfAt(it)) }
+        insets.forEach { lineTo(size.width - it, hh + halfAt(it)) }
+        insets.asReversed().forEach { lineTo(it, hh + halfAt(it)) }
+        close()
+    }
+}
+
 /** Independent native-resolution alpha input. A transparent border makes out-of-bounds
- * samples empty; no read from offscreen storage in another shader's dynamic input. */
+ * samples empty; no read from offscreen storage in another shader's dynamic input.
+ * [easedCaps] is the shader's own gate for `capEase` ([GlassStyle.capFold] above 0): the mask follows the drawn outline. */
 @Composable
 internal fun rememberGlassFootprint(shape: Shape, size: Size, density: Density,
-                                   direction: LayoutDirection, enabled: Boolean): ImageBitmap? =
-    remember(shape, size, density, direction, enabled) {
+                                   direction: LayoutDirection, enabled: Boolean, easedCaps: Boolean): ImageBitmap? =
+    remember(shape, size, density, direction, enabled, easedCaps) {
         if (!enabled || size.width <= 0f || size.height <= 0f) return@remember null
         ImageBitmap(ceil(size.width).toInt()+2,ceil(size.height).toInt()+2).also { bitmap ->
             val canvas=Canvas(bitmap)
             canvas.translate(1f,1f)
-            canvas.drawOutline(shape.createOutline(size,direction,density),Paint().apply { color=Color.White })
+            val outline=shape.createOutline(size,direction,density)
+            val paint=Paint().apply { color=Color.White }
+            val eased=if (easedCaps) glassEasedCapsule(outline,size) else null
+            if (eased!=null) canvas.drawPath(eased,paint) else canvas.drawOutline(outline,paint)
         }
     }
 
@@ -180,6 +238,7 @@ private class GlassFusedFootprintCache {
     var lastSize: Size = Size.Zero
     var lastFuse: FloatArray? = null
     var lastDark: Boolean = true
+    var lastEased: Boolean = false
     var origin: Offset = Offset(1f, 1f)
 }
 
@@ -197,6 +256,8 @@ internal fun rememberFusedGlassFootprint(
     density: Density,
     direction: LayoutDirection,
     darkAccessory: Boolean = true,
+    /** As in [rememberGlassFootprint]. */
+    easedCaps: Boolean,
 ): Pair<ImageBitmap?, Offset> {
     val cache = remember { GlassFusedFootprintCache() }
     if (base == null || fuseMat == null || size.width <= 0f || size.height <= 0f) {
@@ -215,7 +276,8 @@ internal fun rememberFusedGlassFootprint(
         return base to Offset(1f, 1f)
     }
     val prev = cache.lastFuse
-    val same = cache.bitmap != null && cache.lastSize == size && cache.lastDark == darkAccessory && prev != null &&
+    val same = cache.bitmap != null && cache.lastSize == size && cache.lastDark == darkAccessory &&
+        cache.lastEased == easedCaps && prev != null &&
         (0..5).all { abs(prev[it] - fuseMat[it]) <= 0.25f }
     if (same) return cache.bitmap to cache.origin
 
@@ -237,7 +299,7 @@ internal fun rememberFusedGlassFootprint(
         return min(max(qx, qy), 0f) + hypot(max(qx, 0f), max(qy, 0f)) - br
     }
     fun sdUnion(x: Float, y: Float): Float {
-        val d1 = sdRR(x, y, hw, hh, r1)
+        val d1 = sdRR(x, y, hw, hh, r1) + if (easedCaps) glassCapEase(x, y, hw, hh, r1) else 0f
         val d2 = sdRR(x - ax, y - ay, aw, ah, ar)
         val h = (0.5f + 0.5f * (d2 - d1) / k).coerceIn(0f, 1f)
         return d2 * (1f - h) + d1 * h - k * h * (1f - h)
@@ -339,6 +401,7 @@ internal fun rememberFusedGlassFootprint(
     cache.lastSize = size
     cache.lastFuse = fuseMat.copyOf()
     cache.lastDark = darkAccessory
+    cache.lastEased = easedCaps
     cache.origin = Offset(originX, originY)
     return bitmap to cache.origin
 }

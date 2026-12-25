@@ -1,6 +1,7 @@
 package com.wexpa.liquidglass.sample
 
 import com.wexpa.liquidglass.LiquidGlassTheme
+import com.wexpa.liquidglass.LocalGlassAdaptiveQuality
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.GlassEffectContainer
 import com.wexpa.liquidglass.glassEffect
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -104,8 +106,11 @@ class CalibrationActivity : ComponentActivity() {
         LiquidGlassDiagnostics.recordPadOverridePx = if (intent.hasExtra("padOverride")) intent.getFloatExtra("padOverride", 0f) else null
         LiquidGlassDiagnostics.coverageOnly = intent.getBooleanExtra("coverage", false)
         setContent {
-            if (fixture0 == "path") PathFixture(renderScale0, padPx0, target0)
-            else Calibration(tint0, dark0, target0, wide0, wideDp0, animate0, unit0, offsetY0, restMap0)
+            // A fixture renders at the resolution it was asked for whatever the frame rate (#250).
+            CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
+                if (fixture0 == "path") PathFixture(renderScale0, padPx0, target0)
+                else Calibration(tint0, dark0, target0, wide0, wideDp0, animate0, unit0, offsetY0, restMap0)
+            }
         }
     }
 }

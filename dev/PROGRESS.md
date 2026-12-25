@@ -1,3 +1,40 @@
+## 25 December 2026 - glass left behind by its layout, and a glass list's GPU cost (Claude)
+
+- The overlay drew glass whose element was composed but no longer placed. `GlassPlacement.kt` tracks it; entries, portals and container
+  members start unplaced. Why not drop the entry instead: re-adding would change the drawing order, which is composition order.
+- Search field hole: the leaving bar left its neck on the link. `GlassAccessoryLink.release`; `GlassSearch` unlinks with the tap.
+- #66: the 22 December Flutter build timed on the Pixel 7: 89.5 fps with glass, 89.1-89.8 without.
+- #100 measured again on the Pixel 7, with item 81 and the #247 captures: `review/atlas/pixel7-frame-budget-2026-12-25/`.
+- Bar broken after search closed: `GlassPortal(belowLink)` keeps the bar under its button; the bar's portal reads `GlassTabBarValues` as state, because an update in the pass that first composes the portal was lost.
+- #71 again: a mid-tap pipeline compile when a glass layer is a multiple of 64 px a side. `offGrid` adds a pixel, Android only
+  (`review/atlas/first-tap-layer-grid-2026-12-25`).
+- GPU time a frame on the Pixel 7 by build and stage: `review/atlas/card-list-gpu-2026-12-25`.
+## 25 December 2026 - #247 light-appearance rows (Claude, p3/light247)
+
+- Cause of the paler, higher arms at the join (#239): our outline was drawn 1.5 px inside the glass, iOS's lies outside it. With iOS's
+  measured contour the arms fell into place and showed the join itself was too wide, because its 9.4 dp had been fitted to the
+  misplaced line; a two-circle fit of iOS's outline gives 18.4-19.0 px, so 6 dp.
+- Tried and dropped: `outerContour` on the held lens (it draws nothing there, and removing the inner line leaves the lens bare).
+- Desktop replay only; evidence `review/atlas/light-outline-2026-12-25`.
+
+## 24 December 2026 - #249 release builds crashed where a tab bar was shown (Claude)
+
+- `GlassTabBar`'s body (one lambda, 9478 code units, 276 registers) split into small functions over five holder classes; code moved, not
+  rewritten; `ItemCell` and everything below `ItemRow` untouched. Each function unpacks its holder into locals, so the lambdas Compose
+  remembers keep the captures they had, and the parts are non-restartable, so recomposition scopes are the same.
+- D8 fault: one register used as a float and a boolean. Reproduced on Android 9, 14 and 17, not only 14.
+- Evidence `review/atlas/tab-bar-verify-error-2026-12-24`; guard `GlassTabBarMethodSizeTest`.
+## 25 December 2026 - #247 tap rows (Claude, p3/taps247)
+
+- Calm's trip law: one clock, trailing-end landing recoil, press-length height, four-tab width, earlier turn back to the pill.
+  Scores and provenance in `review/atlas/tap-travel-2026-12-22`. Skia and .NET selectors mirrored, fixtures regenerated.
+- Tap, pose, Calm, landing, throw and replay test classes: 110 of 110 pass on `7071a0fe`; docs/1 and the five-tab script rendered and looked at.
+- One-tab taps in flight 12.3 -> 6.8 px rms: the mid-trip stretch grows as the press gets shorter. iOS's own spread is 1-4 px, one tap of
+  six 10. Tried first: the larger stretch for every press, dropped because at 40 ms a one-tab bubble got wider than a two-tab one.
+- Tried and dropped: the slower two-slot spine fall .30 (left a ring at .2 px past 1.1 s and no recording saw it; .18 kept).
+- Found while testing: a trip taken over mid-recoil stepped the body by 5-7 px (the area was not carried over); fixed.
+- docs/1's first tap looks several frames late in the replay script (by eye, not measured): do not gate on that tap alone.
+
 ## 22 December 2026 - #140 Liquid Glass for screens built from Views (Claude)
 
 - `LiquidGlassView` (final, a `FrameLayout`) + `View.glassBackground(glass, cornerRadiusDp)` in `androidMain` only; XML attributes in

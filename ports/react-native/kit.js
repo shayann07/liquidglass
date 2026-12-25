@@ -64,6 +64,8 @@ export function createSkiaKit(Skia, {TileMode, FilterMode, MipmapMode, BlendMode
   const color = (r, g, b, a) => Skia.Color([r, g, b, a]);
 
   return {
+    /** Offscreen surfaces are raster (see makeSurface): what is drawn in one can be used on any canvas. */
+    portableSurfaces: true,
     RuntimeEffect: {
       Make(source, onError) {
         let effect = null, message = 'React Native Skia could not compile the shader';

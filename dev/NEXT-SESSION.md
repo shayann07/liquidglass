@@ -1,12 +1,21 @@
-## RESUME HERE (22 December): #192, `p3/lens192` off `p3/night`, committed locally, not pushed
+## RESUME HERE (25 December): the last batch before v2, PR #253
 
-- `GlassBroadLiftLightTypeFilter` is `186 + 0.33 x source` (was `114 + 0.65`): black type under the dark held lens on a light
-  page reads 189-190 against iOS's 185-190 (desktop replica of `T192-dark`; scripts in `.local/temp/q192`).
-- Not done: device capture; the slope is only bounded; the white text page is not a committed replay option.
-## RESUME HERE (22 December): #112 search mode second pass, branch `p3/search112` (local, not pushed)
+- In it, and looked at on a Pixel 7: the tab bar crash (#249), adaptive resolution (#250), the resting program (#100), the first tap (#71),
+  search mode (#112), Calm taps and light Calm (#247), glass that is not placed, a held switch in glass, a hidden `LiquidGlassView` child.
+- Next: the Android 14 tablet for #249 and #250; the open rows in TODO.md. Do not tag without the owner's yes on the exact version.
 
-- Done: library fixes, docked layout, 60 Hz measured sizes and spring, sample wiring, evidence `review/atlas/search-mode-2026-12-22/`.
-  Next: device check of the sample (`PhoneActivity --ez search true`); leftovers are listed in TODO under #112.
+## #78 cold first visit (22 December, branch `p3/web78`, committed locally)
+
+- The candidate's glass programs are ~52k characters against ~42k on `main`, and link 1.1-1.9x slower on Direct3D 11
+  (ready 36-66 s against 31-45 s on an RTX 3050 laptop, machine busy). All loads rendered. Only the loader text changed.
+- Next: the same interleaved run on an idle machine (`tools/measure_web_demo.mjs`, `MEASURE_HEADED=1`); then decide
+  whether to shorten the programs or fold the three material variants before 1.1.0. CDN/brotli stays the owner's call.
+  Numbers: `review/atlas/web-cold-load-2026-12-22/README.md`.
+
+## RESUME HERE (24 December): #249, `p3/pixel100`
+
+- The tab bar's body is split (release builds crashed with `VerifyError`). It runs on Android 9 and 17. Next: launch the release build on the Android 14 tablet, then
+  re-measure #100 with the split in place; same-unit baseline on the Pixel 7 is 26.2 / 26.6 / 26.6 ms median first frame, 108 of 108 late (the 18 November build).
 
 ## RESUME HERE (22 December): 1.1.0 candidate, Calm selector pass
 
@@ -30,6 +39,7 @@
 - Open owner questions: (1) a named large-press `GlassInteraction` for quick-action buttons (1.69 / 1.60, +119)? (2) a named light constant for the tile
   (it needs `GlassLight(0f, -1f)`)? (3) the contour is too shallow in the shader's 1.5 px band: a deeper or wider band is a shader change.
   (4) the layer under the tiles against `systemBackdrop()` is unverified (the lab-grey to layer map is not pinned).
+
 ## RESUME HERE (18 November, late): phase 2 on `p2/selector`
 
 - Commit 1: scoring tools (#101). Open: render and score the IMG_7048 hold script, replay it on the Pixel.
@@ -47,10 +57,12 @@
 - Next: owner review and merge of #231 on green CI. Still open in #202: the stills gate and the cap scores; #109 items
   114 and 116 (cap fall, inner lift) are not yet measured; no new rim captures are published (`review/atlas/rim-2026-11-18`
   is numbers only).
+
 ## RESUME HERE (18 November): #102 item 91 toolbar group, local branch p3/91
 
 - `GlassToolbarGroup` added with its test; Material 3 bars built on it; docs and API dumps updated. Next: lead opens the follow-up
   issue (draft in .local/sxs/drafts/issue-102-91.md) and decides whether an alert should stay glass.
+
 ## RESUME HERE (18 November): #112 search mode, branch `p3/112` (local)
 
 - Compose search mode is in `GlassSearch.kt` with tests; docs updated. Next: wire it into the sample's Phone scene, a replay variant and scorer, ABI dump, owner review of the end state (no circle) and of the authored motion.

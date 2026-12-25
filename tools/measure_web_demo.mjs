@@ -17,6 +17,11 @@
 // Chrome is used (`channel: 'chrome'`); MEASURE_CHANNEL=bundled uses Playwright's own Chromium instead
 // (a machine without Chrome, such as a cloud container: software GL, so shader timings differ).
 //   node tools/measure_web_demo.mjs https://liquidglass.shayxo.dev/demo/#material3 3 fast4g
+// A cold visible visit (#78): MEASURE_HEADED=1 opens a window; MEASURE_SHOTS=<dir> waits for `ready` (or
+// `failed`) on the page clock instead of polling screenshots, which would compete with the shader compile for
+// the GPU, then saves one screenshot there. Every run also prints the GPU backend, the page's visibility,
+// main-thread long tasks, the time spent linking WebGL programs and the GPU process's CPU time. Playwright's
+// browser profile goes in the OS temp directory (set TEMP to move it).
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -61,7 +66,7 @@ if (!/^https?:/.test(target)) {
 
 for (let run = 1; run <= Number(runsArg); run++) {
     // A new browser per run: within one browser the GPU process keeps compiled shaders across contexts.
-    const browser = await chromium.launch({ channel, headless: true })
+    const browser = await chromium.launch({ channel, headless: !process.env.MEASURE_HEADED })
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
     const page = await context.newPage()
     const cdp = await context.newCDPSession(page)
@@ -74,13 +79,38 @@ for (let run = 1; run <= Number(runsArg); run++) {
     cdp.on('Network.loadingFinished', e => { const r = requests.get(e.requestId); if (r) { r.end = e.timestamp; r.transferred = e.encodedDataLength } })
     cdp.on('Network.loadingFailed', e => { const r = requests.get(e.requestId); if (r) { r.failed = e.errorText } })
     const errors = []
-    page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`) })
+    page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' || /LiquidGlass/.test(m.text())) errors.push(`${m.type()}: ${m.text()}`) })
     page.on('pageerror', e => errors.push(`pageerror: ${e.message}`))
 
     // Page-clock marks: the main thread can be busy for seconds compiling shaders, so polling from here
     // (and screenshots) can lag the moment itself.
     await page.addInitScript(() => {
-        const marks = window.__lgLoad = { gaps: [] }
+        const marks = window.__lgLoad = { gaps: [], long: [], links: [], visibility: document.visibilityState }
+        document.addEventListener('visibilitychange', () => { marks.visibility += ',' + document.visibilityState })
+        new PerformanceObserver(list => {
+            for (const e of list.getEntries()) if (marks.ready === undefined || e.startTime < marks.ready) marks.long.push(Math.round(e.duration))
+        }).observe({ type: 'longtask', buffered: true })
+        const sources = new WeakMap(), sizes = new WeakMap()
+        // Skia waits for each link on the main thread: linkProgram plus the first LINK_STATUS query.
+        for (const Ctx of [WebGLRenderingContext, WebGL2RenderingContext]) {
+            const pending = new WeakMap()
+            const shaderSource = Ctx.prototype.shaderSource, attach = Ctx.prototype.attachShader
+            Ctx.prototype.shaderSource = function (s, t) { sources.set(s, t.length); return shaderSource.call(this, s, t) }
+            Ctx.prototype.attachShader = function (p, s) { sizes.set(p, Math.max(sizes.get(p) ?? 0, sources.get(s) ?? 0)); return attach.call(this, p, s) }
+            const link = Ctx.prototype.linkProgram
+            Ctx.prototype.linkProgram = function (p) {
+                const t0 = performance.now(), r = link.call(this, p), entry = { ms: performance.now() - t0, chars: sizes.get(p) ?? 0, at: Math.round(t0) }
+                marks.links.push(entry); pending.set(p, entry)
+                return r
+            }
+            const status = Ctx.prototype.getProgramParameter
+            Ctx.prototype.getProgramParameter = function (p, name) {
+                const t0 = performance.now(), r = status.call(this, p, name)
+                const entry = name === this.LINK_STATUS && pending.get(p)
+                if (entry) { entry.ms += performance.now() - t0; pending.delete(p) }
+                return r
+            }
+        }
         new MutationObserver(() => {
             const loader = document.getElementById('loader'); if (!loader) return
             if (marks.started === undefined && /Preparing/.test(document.getElementById('loader-title')?.textContent ?? '')) marks.started = performance.now()
@@ -102,7 +132,20 @@ for (let run = 1; run <= Number(runsArg); run++) {
     const t0 = Date.now()
     await page.goto(url, { waitUntil: 'commit' })
     let loader = null, firstFrame = null, screenshotFailures = 0
-    while (Date.now() - t0 < timeout) {
+    if (process.env.MEASURE_SHOTS) {
+        const state = await page.waitForFunction(() => {
+            const s = document.getElementById('loader')?.dataset.state
+            return s === 'ready' || s === 'failed' ? s : null
+        }, null, { timeout, polling: 250 }).then(h => h.jsonValue()).catch(() => 'timeout')
+        if (state === 'ready') firstFrame = Date.now() - t0
+        if (state === 'failed') errors.push('loader reported failure')
+        // Past the loader's .25 s fade, so the picture is the app.
+        await page.waitForTimeout(1000)
+        fs.mkdirSync(process.env.MEASURE_SHOTS, { recursive: true })
+        await page.screenshot({ path: path.join(process.env.MEASURE_SHOTS, `run-${run}.png`), timeout: 30_000 })
+            .catch(e => errors.push(`screenshot failed: ${e.message.split('\n')[0]}`))
+    }
+    while (!process.env.MEASURE_SHOTS && Date.now() - t0 < timeout) {
         const state = await page.evaluate(() => {
             const loader = document.getElementById('loader')
             return {
@@ -151,6 +194,20 @@ for (let run = 1; run <= Number(runsArg); run++) {
     if (marks) console.log(`    page clock: first paint=${ms(marks.fcp)} ms  started=${ms(marks.started)} ms  context=${ms(marks.context)} ms  ready=${ms(marks.ready)} ms  frames before ready=${gaps.length}  longest gaps=${[...gaps].sort((a, b) => b - a).slice(0, 5).join(', ')} ms`)
     for (const f of files) console.log(`    ${f.file.padEnd(28)} ${String(f.kB).padStart(6)} kB  start ${String(f.at).padStart(6)} ms ${String(f.ms).padStart(6)} ms  ${f.enc}`)
     if (screenshotFailures) errors.push(`${screenshotFailures} screenshot(s) timed out while the page was busy`)
+    if (marks) {
+        const sum = a => a.reduce((x, y) => x + y, 0)
+        console.log(`    visibility=${marks.visibility}  long tasks before ready=${marks.long.length}  total=${sum(marks.long)} ms  longest=${[...marks.long].sort((a, b) => b - a).slice(0, 4).join(', ')} ms  programs linked=${marks.links.length}  link time=${Math.round(sum(marks.links.map(l => l.ms)))} ms`)
+        console.log(`    slowest links (ms/fragment chars): ${[...marks.links].sort((a, b) => b.ms - a.ms).slice(0, 6).map(l => `${Math.round(l.ms)}/${l.chars}`).join('  ')}`)
+    }
+    const backend = await page.evaluate(() => {
+        const gl = document.createElement('canvas').getContext('webgl2')
+        const info = gl?.getExtension('WEBGL_debug_renderer_info')
+        return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown'
+    }).catch(() => 'unknown')
+    const system = await browser.newBrowserCDPSession()
+    const processes = await system.send('SystemInfo.getProcessInfo').then(r => r.processInfo).catch(() => [])
+    const gpu = processes.find(p => p.type === 'GPU')
+    console.log(`    backend=${backend}  GPU process pid=${gpu?.id ?? '-'} cpu=${gpu ? gpu.cpuTime.toFixed(1) : '-'} s  started at epoch ${Math.round(t0 / 1000)}`)
     for (const e of errors) console.log(`    ${e.slice(0, 300)}`)
     await browser.close()
 }

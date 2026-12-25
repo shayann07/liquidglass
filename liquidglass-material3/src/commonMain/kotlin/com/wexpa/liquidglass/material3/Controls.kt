@@ -39,7 +39,7 @@ import androidx.compose.material3.Slider as M3Slider
 
 /**
  * Material 3's `Switch`, iOS style: a 63 x 28 dp capsule track in [colors]' track colours (fading over
- * 420 ms; in a dark scheme the measured iOS ones by default, see [defaultSwitchColors]) and a 37 x 24 dp white knob that becomes a clear glass lens, 1.56 x 1.6 times larger, while
+ * 420 ms; the measured iOS ones by default, see [defaultSwitchColors]) and a 37 x 24 dp white knob that becomes a clear glass lens, 1.56 x 1.6 times larger, while
  * pressed. Sizes, travel and timing are measured on iOS 27's switch; the lens strength, the disabled look
  * and [thumbContent] are authored. The same parameters as Material's.
  */
@@ -80,8 +80,8 @@ fun Switch(
 
 /**
  * The switch's default track colours. In a dark scheme they are the iOS 27 ones, measured on the native
- * Bluetooth switch (dark appearance): on (47, 210, 88), off (90, 90, 94). No light-appearance switch is
- * recorded, so a light scheme keeps the theme's primary and a faint on-surface.
+ * Bluetooth switch (dark appearance): on (47, 210, 88), off (90, 90, 94). In a light scheme they are those of
+ * Safari's switch on iOS 27: on (51, 200, 89), off (197, 197, 199); no native light switch is recorded.
  */
 @Composable
 private fun defaultSwitchColors(): SwitchColors {
@@ -89,14 +89,27 @@ private fun defaultSwitchColors(): SwitchColors {
     return if (scheme.isDark) {
         SwitchDefaults.colors(checkedTrackColor = KnobSpec.OnTrackDark, uncheckedTrackColor = KnobSpec.OffTrackDark)
     } else {
-        SwitchDefaults.colors(checkedTrackColor = scheme.primary, uncheckedTrackColor = scheme.onSurface.copy(alpha = .16f))
+        SwitchDefaults.colors(checkedTrackColor = KnobSpec.OnTrackLight, uncheckedTrackColor = KnobSpec.OffTrackLight)
     }
 }
 
 /**
- * Material 3's `Slider`, iOS style: a thin 4 dp track running under the thumb's whole travel and a
- * 24 x 16 dp opaque white thumb that does not change while held (measured on Safari's slider; no native
- * thumb-slider recording exists, so the native size is authored). The same parameters as Material's.
+ * The sliders' default track colours: the scheme's primary, and iOS 27's unfilled grey, white (in a dark scheme) or
+ * black (in a light one) at 0.10. iOS's own fill reads (1, 145, 253) dark and (0, 136, 255) light, the system's
+ * default tint; an app's tint is its primary.
+ */
+@Composable
+private fun defaultSliderColors(): SliderColors {
+    val scheme = MaterialTheme.colorScheme
+    val unfilled = if (scheme.isDark) Color.White else Color.Black
+    return SliderDefaults.colors(activeTrackColor = scheme.primary, inactiveTrackColor = unfilled.copy(alpha = KnobSpec.SliderUnfilledAlpha))
+}
+
+/**
+ * Material 3's `Slider`, iOS style: a 6 dp track running under the thumb's whole travel, filled in the
+ * scheme's primary (as iOS fills it in the app's tint), and a 37 x 24 dp opaque white thumb, both measured on
+ * iOS 27's native slider at rest. The thumb does not change while held (measured on Safari's slider; the
+ * native one was not recorded held). The same parameters as Material's.
  */
 @Composable
 fun Slider(
@@ -107,10 +120,7 @@ fun Slider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
-    colors: SliderColors = SliderDefaults.colors(
-        activeTrackColor = MaterialTheme.colorScheme.primary,
-        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .16f),
-    ),
+    colors: SliderColors = defaultSliderColors(),
     interactionSource: MutableInteractionSource? = null,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
@@ -138,10 +148,7 @@ fun RangeSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
-    colors: SliderColors = SliderDefaults.colors(
-        activeTrackColor = MaterialTheme.colorScheme.primary,
-        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .16f),
-    ),
+    colors: SliderColors = defaultSliderColors(),
 ) {
     val start = remember { MutableInteractionSource() }
     val end = remember { MutableInteractionSource() }
@@ -179,7 +186,7 @@ private fun GlassRangeTrack(state: RangeSliderState, colors: SliderColors, enabl
 
 /**
  * iOS's slider track: one thin capsule, filled from the start to the thumb's centre, with no gap
- * around the thumb (Material's track breaks there). 4 dp tall (measured on Safari's web slider, about 3.6 dp if the native one is 1/1.12 of it).
+ * around the thumb (Material's track breaks there). 6 dp tall (measured on the native slider).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

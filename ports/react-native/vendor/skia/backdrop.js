@@ -31,7 +31,9 @@ export function createBackdropSampler(kit) {
       }
       // getCanvas() returns fresh JS wrappers around the same native canvas. Comparing only
       // wrapper identity would silently rebuild this blur on every animation frame.
-      const sameCanvas=cache&&(cache.canvas===canvas||cache.canvas.isAliasOf?.(canvas));
+      // A kit whose offscreen surfaces are plain memory (React Native's) may use the blur on any canvas:
+      // recording a picture brings a new canvas every time.
+      const sameCanvas=cache&&(kit.portableSurfaces||cache.canvas===canvas||cache.canvas.isAliasOf?.(canvas));
       if(!cache||cache.source!==image||!sameCanvas||cache.sigma!==sigma) {
         reset();
         const width=Math.ceil(image.width()/4),height=Math.ceil(image.height()/4);

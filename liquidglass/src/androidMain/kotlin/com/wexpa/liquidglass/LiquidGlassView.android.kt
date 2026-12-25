@@ -10,6 +10,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -80,6 +81,16 @@ class LiquidGlassView @JvmOverloads constructor(
     private val darkState = mutableStateOf<Boolean?>(null)
     private val xmlSpecs = WeakHashMap<ViewGroup.LayoutParams, GlassViewSpec>()
     private var layoutSignature = 0
+
+    // A view that is not visible draws nothing, and neither does its glass. No callback says that one was hidden, so it
+    // is read before each frame of the window; [GlassViewSlot] makes sure that hiding one brings a frame.
+    private val hidden = mutableStateOf(emptySet<View>())
+    private var observed: ViewTreeObserver? = null
+    private val readHidden = ViewTreeObserver.OnPreDrawListener {
+        val now = hosted.filterTo(HashSet()) { it.visibility != View.VISIBLE }
+        if (now != hidden.value) hidden.value = now
+        true
+    }
     private val host = ComposeView(context)
 
     // False while the superclass constructor runs (it applies android:background before this class's
@@ -136,7 +147,7 @@ class LiquidGlassView @JvmOverloads constructor(
     @Composable
     @Suppress("UNUSED_PARAMETER")
     private fun BoxScope.Hosted(child: View, layoutTick: Int) {
-        val spec = glassSpecState(child).value
+        val spec = glassSpecState(child).value.takeIf { child !in hidden.value }
         val params = child.layoutParams as? LayoutParams
         val density = LocalDensity.current.density
         params?.resolveLayoutDirection(layoutDirection)
@@ -167,10 +178,23 @@ class LiquidGlassView @JvmOverloads constructor(
         AndroidView(
             factory = {
                 detach(child)
-                child
+                GlassViewSlot(child)
             },
             modifier = modifier,
         )
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        observed = viewTreeObserver.also { it.addOnPreDrawListener(readHidden) }
+    }
+
+    override fun onDetachedFromWindow() {
+        // The observer of an attached view belongs to its window; the one it was added to may be merged away by now.
+        observed?.takeIf { it.isAlive }?.removeOnPreDrawListener(readHidden)
+        viewTreeObserver.removeOnPreDrawListener(readHidden)
+        observed = null
+        super.onDetachedFromWindow()
     }
 
     private fun pageColor(page: Drawable?, dark: Boolean): Color {
@@ -311,6 +335,40 @@ class LiquidGlassView @JvmOverloads constructor(
     }
 
     override fun getAccessibilityClassName(): CharSequence = FrameLayout::class.java.name
+}
+
+/**
+ * Holds one child between its Compose holder and the child itself, at the child's size. When a child becomes
+ * `INVISIBLE`, Android asks its parent to draw again; Compose drops that request when the parent is its own holder, so
+ * the hidden child, and its glass, would stay on the screen. From here the request reaches the holder as any other.
+ */
+private class GlassViewSlot(private val child: View) : ViewGroup(child.context) {
+    init {
+        clipChildren = false
+        clipToPadding = false
+        val params = child.layoutParams
+        addView(child, params ?: LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+    }
+
+    // The holder sizes its view by these: they stay the child's own, with whatever is changed on them later.
+    override fun getLayoutParams(): LayoutParams? = if (child.parent === this) child.layoutParams else super.getLayoutParams()
+
+    override fun checkLayoutParams(p: LayoutParams?): Boolean = p != null
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (child.parent !== this || child.visibility == GONE) {
+            setMeasuredDimension(0, 0)
+            return
+        }
+        child.measure(widthMeasureSpec, heightMeasureSpec)
+        setMeasuredDimension(child.measuredWidth, child.measuredHeight)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        if (child.parent === this && child.visibility != GONE) child.layout(0, 0, r - l, b - t)
+    }
+
+    override fun shouldDelayChildPressedState(): Boolean = false
 }
 
 private class GlassViewSpec(val glass: Glass, val cornerRadiusDp: Float)

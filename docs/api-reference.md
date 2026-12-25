@@ -61,19 +61,20 @@ Children using the same settings share one view.
 | `background` | The **opaque colour behind the app** wherever it draws nothing. Not decoration: the recording is transparent wherever nothing was painted, and the shader needs this to reconstruct what a viewer sees there. A wrong value shows as a halo around every panel. |
 | `glass` | What `glassEffect` draws when it is given no `Glass`. |
 | `containerSpacing` | `GlassEffectContainer`'s default merge distance. |
-| `renderScale` | 0.25 to 1. The fraction of full resolution the glass renders at. See [Performance](performance.md#rendering-at-reduced-resolution). With `LocalGlassAdaptiveQuality` on, the theme lowers it while frames are missed. |
+| `renderScale` | 0.25 to 1. The fraction of full resolution the glass renders at. See [Performance](performance.md#rendering-at-reduced-resolution). On Android the theme lowers it by itself while frames are missed; see `LocalGlassAdaptiveQuality`. |
 | `reduceTransparency` | 0 to 1. Reduce Transparency: raises the material's opacity. Android has no system setting; drive it from your own. See [Accessibility](accessibility.md). |
 | `increaseContrast` | 0 to 1. Increase Contrast: the material goes predominantly black or white with a contrasting border. |
 
 ### `LocalGlassAdaptiveQuality`
 
 ```kotlin
-val LocalGlassAdaptiveQuality: ProvidableCompositionLocal<Boolean> // false by default
+val LocalGlassAdaptiveQuality: ProvidableCompositionLocal<Boolean> // true by default
 ```
 
-Provide `true` above `LiquidGlassTheme` to let it lower its `renderScale` while frames are being missed: ×0.75 a step,
-down to half, and back up after 3 s without a missed frame. A step waits until the glass is still, so it never cancels a
-gesture. Android only for now; elsewhere the theme keeps its `renderScale`. See
+While frames are being missed, `LiquidGlassTheme` lowers its `renderScale` by itself: about ×0.75 a step, down to 0.25 of
+full resolution, and back up after 3 s without a missed frame (longer, up to 48 s, once a step up has had to be taken back).
+A step waits until nothing is being drawn and no finger is down on glass. Provide `false` above the outermost theme to turn it
+off: a nested theme follows its parent's. Android 13 and later; elsewhere the theme keeps its `renderScale`. See
 [Performance](performance.md#letting-the-theme-lower-it-by-itself).
 
 ### `Modifier.glassEffect`
@@ -604,6 +605,13 @@ clipped to the track's pill (measured fill 250 / 251 / 252 over layers 10 / 56 /
 tile with its press: `GlassInteraction.QuickAction` (below, the round quick-action buttons of the lock screen and Control Center). Evidence:
 [`review/atlas/control-center-tile-2026-11-18`](https://github.com/shayann07/liquidglass/blob/main/review/atlas/control-center-tile-2026-11-18/README.md).
 
+What goes on a tile (#113, measured on the media tile of the same take, 114 frames over greys and colours). The text is not
+glass: labels and the main glyph are opaque white, 255 over every layer. An inset (the artwork's placeholder, the round
+AirPlay button) is white at 0.10, within 1.4 levels over 60 grey readings. A secondary glyph (previous, next) is not a
+fixed opacity: over a tile interior T it reads `12.7 + 1.70 T` (fitted, rms 0.9 levels, T 60 to 129) and is full white from
+about T 140. In plain white that is an alpha of 0.28 at T 60, 0.36 at 77, 0.50 at 96 and 0.58 at 107. The library draws no
+tile content, so these are values for yours. The lock screen's glass clock digits have no equivalent here.
+
 `GlassStyle.chromaGain` is the public knob behind the tile's colour: unset (`Float.NaN`, the default) leaves the colour transfer
 to `detailLift`, exactly as before; set to g it makes the finished glass keep g times the backdrop's chroma about its own luma
 (g = 1 returns the backdrop's saturation, 0 greys it), clamped to 0..4. Flat per channel, no slope.
@@ -639,8 +647,8 @@ at that opacity, so it shows over light content and vanishes over black. It is o
 on every core preset. `GlassMaterialDefaults` in `liquidglass-material3` turns it on with the
 measured values, with the light straight overhead (`GlassLight(0f, -1f)`, measured at 0.0
 degrees) and no dispersion. Lone elements and `GlassEffectContainer`'s merged shapes both draw
-it. The tab bar's measured `Calm` styles leave it off, because they carry their own measured cap
-contour (`capEdgeShadow`).
+it. The tab bar's light `Calm` bar uses the same measured values (-0.30 and 0.13); dark `Calm` leaves it
+off, as its rim is lit.
 
 `highlightChroma` decides how the rim highlight is composited. At 0 it is added to the colour, which desaturates: adding white to a saturated backdrop pulls it toward grey, so a lit rim over deep blue reads as a milky smear. At 1 it is applied in Oklab instead, raising lightness and chroma together, so the rim brightens and keeps the hue of what is behind it. Measured on a device, the lit top edge of a panel over a blue ground moves from 0.38 saturation to 0.45. It is 0 on `DarkChrome`, which was measured with the additive highlight and keeps it until there is a capture that says otherwise.
 
@@ -944,7 +952,7 @@ iOS 27's scroll edge effect on the scrolling container (#207): progressive blur 
 (both appearances) and, with `inverted` (the dark appearance), a blend toward grey 124 at 0.41, measured on Safari's
 top edge. The intensity (0 to 1) is read in the draw phase, so scrolling never recomposes; at zero it draws as if
 absent. The blur needs a render effect (Android 12+, desktop, web). The fade-in (24 dp of scroll) and the bottom edge
-(a mirror of the top) are authored. `ground` is used by `GlassScrollEdgeStyle.Hard` only. The Material 3 overload
+(a mirror of the top) are authored; iOS 27 draws no bottom effect under a floating search field (measured in Settings). `ground` is used by `GlassScrollEdgeStyle.Hard` only. The Material 3 overload
 follows `scrollBehavior.state.overlappedFraction`, which is experimental in Material 3. Guide:
 [the scroll edge effect and the collapsing bar](guides/collapsing-bar.md).
 

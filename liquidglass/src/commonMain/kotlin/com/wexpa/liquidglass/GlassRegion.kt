@@ -67,8 +67,9 @@ import kotlin.math.roundToInt
  * @param background the colour behind the app wherever it draws nothing.
  * @param glass what [glassEffect] draws when it is given no [Glass].
  * @param containerSpacing [GlassEffectContainer]'s default merge distance.
- * @param renderScale the fraction of full resolution glass renders at, 0.25 to 1. 1 by default. With
- *   [LocalGlassAdaptiveQuality] on, the theme lowers it while frames are being missed.
+ * @param renderScale the fraction of full resolution glass renders at, 0.25 to 1. 1 by default. This is the most the
+ *   theme uses: on Android it lowers it by itself, down to 0.25, while frames are being missed, and raises it again
+ *   afterwards. [LocalGlassAdaptiveQuality] says when, and turns that off.
  * @param reduceTransparency Reduce Transparency, 0 to 1: raises the material's opacity. On the web it
  *   follows `prefers-reduced-transparency` by default; Android and the desktop have no such setting, so
  *   drive it from an in-app control there (see the accessibility guide).
@@ -122,6 +123,7 @@ fun LiquidGlassTheme(
  *
  * Limits of the current renderer: glass is drawn above content that is not glass, and it does not
  * take an ancestor's alpha. To take glass away, switch it to [Glass.Identity] rather than fading a parent.
+ * Glass inside other glass samples the screen behind both, except a [Glass.Lens], which shows the glass it lies on.
  *
  * @param glass what to draw; [LiquidGlassTheme]'s default when null.
  * @param shape the outline; a capsule by default, as in SwiftUI.
@@ -140,10 +142,12 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val withMorph = modifierLocalProvider(ModifierLocalGlassMorph) { morph }
     LocalGlassMembership.current?.let { return@composed withMorph.then(it.member(shape, morph)) }
     val region = LocalGlassRegion.current
-    if (region != null && LocalInGlassOverlay.current) {
-        // In the overlay (a dialog, a sheet, a tab bar's portal) nothing is recorded: draw in place.
-        return@composed withMorph.liquidGlass(region.rememberStateFor(defaults), shape, style, resolved.light(defaults.dark),
-            interaction = if (resolved.isInteractive) responseInUse else null, link = link)
+    val portal = LocalGlassPortal.current
+    val inOverlay = region != null && portal != null
+    val lens = style.profile == GlassProfile.Lens
+    if (region != null && inOverlay && !lens) {
+        return@composed withMorph.glassInPlace(region.rememberStateFor(defaults), shape, style, resolved.light(defaults.dark),
+            if (resolved.isInteractive) responseInUse else null, link, morph)
     }
     if (region == null) {
         GlassWarnings.missingRoot()
@@ -160,19 +164,53 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     entry.style = style
     entry.interaction = if (resolved.isInteractive) responseInUse else null
     entry.morph = morph
+    entry.portal = portal
     entry.light = resolved.light(defaults.dark)
     entry.state = region.rememberStateFor(defaults)
     entry.link = link
-    DisposableEffect(region, entry) {
+    // In the overlay only a lens lying on other glass is drawn from the registry, over that glass; the rest in place.
+    val inPlace = inOverlay && entry.within == null
+    DisposableEffect(region, entry, inPlace) {
         entry.disposed = false
-        region.layers += entry
+        // Read again: a lens finds its glass between the composition above and this effect.
+        if (!inOverlay || entry.within != null) region.layers += entry
         onDispose { entry.disposed = true; region.layers -= entry }
     }
-    var modifier = withMorph.onGloballyPositioned { entry.place(region.root, it) }
-    if (resolved.isInteractive) modifier = modifier.pointerInput(entry) { observePress(entry.press) }
+    var modifier = (if (lens) GlassWithin(entry).then(withMorph) else withMorph)
+        .tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }
+    if (resolved.isInteractive && !inPlace) modifier = modifier.pointerInput(entry) { observePress(entry.press) }
     // The content is drawn over the glass by the overlay, so nothing is drawn here: what is recorded
     // as the backdrop holds neither this glass nor what sits on it.
-    modifier.drawWithContent { entry.foreground.record { this@drawWithContent.drawContent() } }
+    modifier = modifier.drawWithContent {
+        if (inOverlay && entry.within == null) drawContent() else entry.foreground.record { this@drawWithContent.drawContent() }
+    }
+    if (inPlace) modifier.glassInPlace(entry.state ?: region.state, shape, style, entry.light, entry.interaction, link, morph) else modifier
+}
+
+/**
+ * Glass drawn where it is laid out: in the theme's overlay (a dialog, a sheet, a tab bar's portal) nothing is recorded as
+ * the backdrop. While a lens looks through it ([GlassMorphHandle.lenses]) it is drawn from a recording of itself.
+ */
+@Composable
+private fun Modifier.glassInPlace(state: LiquidGlassState, shape: Shape, style: GlassStyle, light: GlassLight,
+                                  interaction: GlassInteraction?, link: GlassAccessoryLink?, morph: GlassMorphHandle): Modifier {
+    val captureLayer = rememberGraphicsLayer()
+    PublishDrawn(morph, captureLayer)
+    return onGloballyPositioned { morph.drawn.sourceCoordinates = it }
+        .drawWithContent {
+            if (morph.lenses > 0 && !captureLayer.isReleased) {
+                captureLayer.record { this@drawWithContent.drawContent() }
+                drawLayer(captureLayer)
+            } else drawContent()
+        }
+        .liquidGlass(state, shape, style, light, interaction = interaction, link = link)
+}
+
+/** Names [layer] as the recording of [morph]'s element before anything is in it, so a lens's first frame already has it. */
+@Composable
+private fun PublishDrawn(morph: GlassMorphHandle?, layer: GraphicsLayer) = DisposableEffect(morph, layer) {
+    morph?.drawn?.layer = layer
+    onDispose { if (morph != null && morph.drawn.layer === layer) morph.drawn.layer = null }
 }
 
 // ---- Internals ------------------------------------------------------------------------------------
@@ -185,7 +223,7 @@ internal val LocalGlassDefaults = staticCompositionLocalOf {
 /** One recording of the screen and the glass drawn over it. */
 @Stable
 internal class GlassRegion(val state: LiquidGlassState) {
-    /** The share of its render scale [LocalGlassAdaptiveQuality] holds this theme at; 1 when it is off. */
+    /** The share of its render scale [LocalGlassAdaptiveQuality] holds this theme at; 1 when nothing is missed or it is off. */
     var adaptiveFactor by mutableFloatStateOf(1f)
 
     var root: LayoutCoordinates? = null
@@ -236,19 +274,42 @@ internal class GlassRegion(val state: LiquidGlassState) {
     /**
      * [layers] in the order they draw: composition order, except that a portal with an [GlassPortalEntry.aboveLink]
      * draws right after the glass that publishes that link (#107: the tab bar over its own search button, so a held
-     * lens leaning past the bar's end draws over the button). Everything else, a dialog opened later included, keeps
-     * its place over both.
+     * lens leaning past the bar's end draws over the button), and one with a [GlassPortalEntry.belowLink] right before
+     * it: the bar itself, which paints the button's outline too, also when it was composed after the button (search mode
+     * closing). Everything else, a dialog opened later included, keeps its place over both. A lens never draws below the
+     * glass it lies on, which may have entered composition later (glass switched on under a lens that was there), nor above
+     * a portal opened over the one it is in.
      */
     fun drawOrder(): List<Any> {
-        val raised = layers.filter { l ->
-            l is GlassPortalEntry && l.aboveLink != null && layers.any { it is GlassOverlayEntry && it.link === l.aboveLink }
+        val order = linkedOrder()
+        if (order.none { it is GlassOverlayEntry && it.within != null }) return order
+        // What a lens has to follow at once, null where it is already in its place. Glass in a portal is drawn by the
+        // portal, so a lens on it follows the portal; a lens goes with the lens it lies on when that one is moved.
+        fun anchor(l: Any): Any? {
+            if (l !is GlassOverlayEntry || l.within == null) return null
+            val host = order.firstOrNull { it is GlassOverlayEntry && it.morph === l.within }
+                ?: return l.portal?.takeIf { it in order }
+            return host.takeIf { order.indexOf(it) > order.indexOf(l) || anchor(it) != null }
         }
-        if (raised.isEmpty()) return layers.toList()
+        val anchored = order.groupBy(::anchor)
+        val out = ArrayList<Any>(order.size)
+        fun draw(l: Any) { out += l; anchored[l]?.forEach(::draw) }
+        anchored[null]?.forEach(::draw)
+        return out
+    }
+
+    private fun linkedOrder(): List<Any> {
+        val linked = layers.filter { l ->
+            l is GlassPortalEntry && layers.any { it is GlassOverlayEntry && it.link != null && (it.link === l.aboveLink || it.link === l.belowLink) }
+        }
+        if (linked.isEmpty()) return layers.toList()
         val out = ArrayList<Any>(layers.size)
         for (l in layers) {
-            if (l in raised) continue
+            if (l in linked) continue
+            val link = (l as? GlassOverlayEntry)?.link
+            if (link != null) for (p in linked) if ((p as GlassPortalEntry).belowLink === link) out += p
             out += l
-            if (l is GlassOverlayEntry && l.link != null) for (r in raised) if ((r as GlassPortalEntry).aboveLink === l.link) out += r
+            if (link != null) for (p in linked) if ((p as GlassPortalEntry).aboveLink === link) out += p
         }
         return out
     }
@@ -282,7 +343,8 @@ internal class GlassViewLease(private val region: GlassRegion, defaults: GlassDe
 internal class GlassOverlayEntry(
     /** The element's content, recorded where it is laid out and drawn by the overlay over the glass. */
     val foreground: GraphicsLayer,
-) {
+) : GlassPlaced {
+    override var placed by mutableStateOf(false)
     var bounds by mutableStateOf(Rect.Zero)
     /** The part of [bounds] its ancestors leave visible (a scrolled list clips it). */
     var visible by mutableStateOf(Rect.Zero)
@@ -296,6 +358,10 @@ internal class GlassOverlayEntry(
     /** The element left composition: its layers may already be released. */
     var disposed = false
     var morph: GlassMorphHandle? = null
+    /** The portal the element is composed in, null on the page. */
+    var portal: GlassPortalEntry? = null
+    /** The glass this lens lies on and looks through ([GlassWithin]); null for a lens on none, and for any other glass. */
+    var within: GlassMorphHandle? by mutableStateOf(null)
     private var root: LayoutCoordinates? = null
 
     /** Where to draw: a morph's animated bounds while one runs, the laid-out bounds otherwise. */
@@ -330,6 +396,7 @@ private fun GlassOverlay(region: GlassRegion, modifier: Modifier) {
 @Composable
 private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry) {
     val captureLayer = rememberGraphicsLayer()
+    PublishDrawn(entry.morph, captureLayer)
     val flashAlpha = remember { Animatable(1f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     // The press flash is the small free control's; a surface of 160 dp and more has none (authored).
@@ -355,26 +422,29 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry) {
                 val placeable = measurable.measure(Constraints.fixed(w, h))
                 layout(w, h) { placeable.place(b.left.roundToInt(), b.top.roundToInt()) }
             }
-            // #107: an accessory whose bar's lens reaches over it keeps its own rendering in a layer the lens reads.
+            .onGloballyPositioned { entry.morph?.drawn?.sourceCoordinates = it }
+            // #107: an accessory whose bar's lens reaches over it keeps its own rendering in a layer the lens reads. So does
+            // glass a lens lies on ([GlassMorphHandle.lenses]).
             .drawWithContent {
                 val link = entry.link
-                val keep = link != null && link.captured && !entry.disposed
-                if (keep && !captureLayer.isReleased) {
+                val lens = (entry.morph?.lenses ?: 0) > 0
+                val linked = link != null && link.captured
+                val keep = (linked || lens) && !entry.disposed && entry.placed && !captureLayer.isReleased
+                if (keep) {
                     captureLayer.record { this@drawWithContent.drawContent() }
+                }
+                if (keep && link != null && linked) {
                     if (link.capture !== captureLayer) link.capture = captureLayer
                     val b = entry.drawn
                     val origin = Offset(b.left.roundToInt().toFloat(), b.top.roundToInt().toFloat())
                     if (link.captureOrigin != origin) link.captureOrigin = origin
-                    drawLayer(captureLayer)
-                } else {
-                    if (link != null && link.capture === captureLayer) link.capture = null
-                    drawContent()
-                }
+                } else if (link != null && link.capture === captureLayer) link.capture = null
+                if (keep) drawLayer(captureLayer) else drawContent()
             }
             .drawWithContent {
                 val b = entry.drawn
                 val v = if (b == entry.bounds) entry.visible else b
-                if (entry.disposed || b.width <= 0f || v.isEmpty) return@drawWithContent
+                if (entry.disposed || !entry.placed || b.width <= 0f || v.isEmpty) return@drawWithContent
                 // Clip only where an ancestor cuts the element (a scrolled list): the glass's own
                 // shadow reaches past its bounds and must not be cut elsewhere.
                 if (v.left > b.left + .5f || v.top > b.top + .5f || v.right < b.right - .5f || v.bottom < b.bottom - .5f) {
@@ -382,7 +452,7 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry) {
                 } else drawContent()
             }
             .liquidGlass(entry.state ?: region.state, entry.shape, entry.style, entry.light, interaction = entry.interaction,
-                pressSource = entry.press, link = entry.link, through = entry.link?.barState)
+                pressSource = entry.press, link = entry.link, through = entry.link?.barState ?: entry.within?.drawn)
             // A released layer is recycled for other content: drawing it could draw anything, even
             // the recording this overlay sits over, so a departed element's layer is never drawn.
             .drawWithContent {

@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -371,6 +372,7 @@ class GlassPressSource internal constructor() {
         if (!isPressed) {
             pressCount++
             cancelled = false
+            GlassHeldPresses.down()
         }
         this.localPosition = localPosition
         this.pullOffset = pullOffset
@@ -382,6 +384,7 @@ class GlassPressSource internal constructor() {
      * lifted rather than sliding back to the middle of the panel.
      */
     fun release() {
+        if (isPressed) GlassHeldPresses.up()
         isPressed = false
         dragging = false
     }
@@ -394,7 +397,12 @@ class GlassPressSource internal constructor() {
 }
 
 @Composable
-fun rememberGlassPressSource(): GlassPressSource = remember { GlassPressSource() }
+fun rememberGlassPressSource(): GlassPressSource {
+    val source = remember { GlassPressSource() }
+    // A gesture owner that leaves the screen under the finger never calls release: lift its press here.
+    DisposableEffect(source) { onDispose { source.release() } }
+    return source
+}
 
 /**
  * Tracks a press for [Modifier.liquidGlass], returning the point and amount the shader wants.
@@ -490,6 +498,7 @@ internal fun rememberGlassPress(
             down = true
             pulling = true
             pressCount++
+            GlassHeldPresses.down()
             try {
                 while (true) {
                     val change = awaitPointerEvent().changes.firstOrNull { it.id == first.id } ?: break
@@ -508,6 +517,7 @@ internal fun rememberGlassPress(
             } finally {
                 down = false
                 pulling = false
+                GlassHeldPresses.up()
             }
         }
     }

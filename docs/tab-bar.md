@@ -139,9 +139,11 @@ What the Calm selector does since the 1.1.0 selector pass, each scored against t
 ([evidence and numbers](https://github.com/shayann07/liquidglass/blob/main/review/atlas/selector-2026-12-22/README.md)):
 
 - **A tap.** The selector leaves as the dark pill, turns into a clear bubble about half-way along its trip and is the
-  pill again on landing. In flight the bubble is its bar's height (1.013 of it, measured 1.008-1.018) and stands up
-  late in the trip, later on a one-tab trip. The band inside its rim is black with single edge lines; the red and green
-  rim copies belong to a lens a hold has grown.
+  pill again on landing. Every trip runs on one clock, whatever its length, as iOS's do. A quick tap's bubble keeps the
+  pill's height; holding the finger down for about 50 ms or more raises it to its bar's height (1.013 of it, measured
+  1.008-1.018). As it lands its trailing end runs on 13-31 px past its rest and comes back, while the leading end stays
+  (since 25 December, [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tap-travel-2026-12-22/README.md)). The band inside its rim is black with single edge lines; the red and
+  green rim copies belong to a lens a hold has grown.
 - **A hold that follows a tap** takes the travelling selector over without a jump and grows it to the held lens.
 - **At the bar's ends.** A held lens dragged past an end tab goes on with the finger until its end is 0.20 bar heights
   past the bar's, then narrows and rises against that wall. A tap that lands on an end tab stays inside the bar on bars
@@ -206,12 +208,12 @@ Phone keypad page, App Store cards, WhatsApp, Threads):
 | :-- | --: | --: |
 | Bar over the page (least squares over seven page levels, 171-245) | 0.58 of the page + 116 | 0.59 + 115 |
 | Bar over white | 255 | 255 |
-| Bar rim, top / bottom / ends' outermost point | 246 / 242-247 / 178-182 | 246 / 246 / 177-186 |
+| Bar rim, top / bottom / ends' outermost point | 246 / 242 / 178-180 | 245 / 243 / 179 |
 | Shadow under the bar | 253 | 251-253 |
 | Resting pill over white: Phone / WhatsApp / App Store | 245 / 236 / 255 | 245 / 236 / 255 (`Calm`, `CalmClear`, App Store scene) |
 
 The bar has the dark Phone bar's slope (white at 0.41 plus 10/255), clearer than the light toolbar the
-Photos screenshots measured (0.42 plus 140). Its rim is a darker line and it casts a faint shadow. The
+Photos screenshots measured (0.42 plus 140). Its rim is a dark line just outside the glass and it casts a faint shadow. The
 resting pill is clear glass below the bar, by an amount that differs per app: Phone 245 over white
 (`Calm`, 10/255), WhatsApp 236 (`CalmClear`, 19/255), the App Store's invisible over white (its scene
 sets 0; over its cards it reads the card's own level). The held lens is clear glass over the bar with a
@@ -225,14 +227,15 @@ none above the lens, 242 for ~15 px below it, as iOS's. The bar lifts for any to
 *Our renders only: desktop GPU replay at 3x, a 1.2 s hold on Keypad; top without the lens's shadow, bottom
 with it (branch `claude/residuals`).*
 
-The bar's rounded ends darken toward their outermost point as iOS's do (`GlassStyle.capEdgeShadow` 2,
-18 October; they read 234-241 before): ~214 at 45 degrees, 177-186 at the end against iOS's 178-182.
+The bar's outline is iOS 27's light contour (`GlassStyle.outerContour` -0.30 with a 0.13 floor, 25 December): it lies
+outside the glass and takes a fixed amount off whatever is behind it, 76 levels at the ends and 10 along the straight
+runs. While the bar is pressed it joins the search button through a neck 58 px tall at its narrowest (iOS 56).
 
-![Light Calm's bar ends before and with capEdgeShadow](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/reference-replay-2026-10-13/light-bar-ends.png)
+![Light Calm's join, bar end and held lens, before and after](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/light-outline-2026-12-25/light-outline.png)
 
-*Our renders only: desktop GPU replay at 3x, the light Keypad scene at rest, branch `claude/fix-rest`; top
-`capEdgeShadow` 0, bottom 2. The search button shares the bar's material, so its sides darken too; that
-is not scored separately.*
+*Our renders only: desktop GPU replay at 3x, branch `p3/light247`; top before, bottom after. From the left: the join to the
+search button while held, the bar's left end over an avatar, over grey 128 and over blue, and the held lens.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-outline-2026-12-25/README.md).*
 
 Light iOS also shades the bar's top: it reads 240-241 across the top ~45 px and eases to the body's 245 by ~55 px down.
 Light `Calm()`'s bar does the same (a top shade of 0.056 over 28 dp, internal to the preset, 1 November; 0.85 levels rms

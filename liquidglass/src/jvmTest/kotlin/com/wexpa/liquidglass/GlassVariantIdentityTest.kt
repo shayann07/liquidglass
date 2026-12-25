@@ -1,0 +1,121 @@
+package com.wexpa.liquidglass
+
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.FilterTileMode
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Paint
+import org.jetbrains.skia.RuntimeEffect
+import org.jetbrains.skia.SamplingMode
+import org.jetbrains.skia.Surface
+import kotlin.math.ceil
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The resting program (#100) against the full one: the uniforms the production modifier builds for a
+ * style, bound to both by the production binding, must give equal pixels, byte for byte. The suite's
+ * optics tests score within tolerances, so only this one says the two programs are the same material.
+ *
+ * Both are compiled as Android compiles them (one `content` holding the sharp copy and the wide strip),
+ * on this machine's CPU backend. A phone's GPU rounds in its own precision; that is checked on a device.
+ */
+class GlassVariantIdentityTest {
+    private val full: RuntimeEffect by lazy { RuntimeEffect.makeForShader(GLASS_SHADER_SOURCE) }
+    private val resting: RuntimeEffect by lazy { RuntimeEffect.makeForShader(GLASS_RESTING_SHADER_SOURCE) }
+
+    @Test
+    fun theRestingProgramDrawsTheFullProgramsPixels() {
+        val surfaces = buildList {
+            add("Regular" to GlassStyle.Regular)
+            for (dark in listOf(false, true)) {
+                val appearance = if (dark) "dark" else "light"
+                for (tint in listOf(0f, 50f, 90f, 100f)) {
+                    add("inApp $appearance tint $tint" to GlassStyle.inApp(dark, tint))
+                    add("toolbar $appearance tint $tint" to GlassStyle.toolbar(dark, tint))
+                }
+                add("menu $appearance" to GlassStyle.menu(dark))
+                add("sheet $appearance" to GlassStyle.sheet(dark))
+            }
+        }
+        val captured = ArrayList<Pair<String, GlassUniforms>>()
+        var name = ""
+        glassProgramProbe = { uniforms, program ->
+            assertEquals(GlassProgram.Resting, program, "$name at rest must take the resting program")
+            captured += name to uniforms
+        }
+        try {
+            GlassLabScene(surfaces.first().second, width = 420, height = 260, pillX = 80, pillY = 90, pillW = 260, pillH = 84).use { scene ->
+                for ((label, style) in surfaces) {
+                    name = label
+                    scene.style = style
+                    scene.render(IntArray(scene.width * scene.height) { i -> if ((i % scene.width) / 30 % 2 == 0) 0xFF203050.toInt() else 0xFFE8D8C0.toInt() })
+                    // A style whose uniforms equal the last one's reuses that effect, so nothing is built: it draws with the same set.
+                    if (captured.lastOrNull()?.first != label) captured += label to captured.last().second
+                }
+            }
+        } finally {
+            glassProgramProbe = null
+        }
+        // Styles that share one material (the toolbar is in-app glass) give equal uniforms: each distinct set is drawn once.
+        val distinct = LinkedHashMap<GlassUniforms, String>()
+        for ((label, uniforms) in captured) distinct[uniforms] = distinct[uniforms]?.let { "$it = $label" } ?: label
+        assertEquals(surfaces.size, captured.size, "every surface has a uniform set")
+        assertTrue(distinct.size >= 10, "light and dark at four tints must differ: ${distinct.values}")
+
+        for ((atRest, label) in distinct) {
+            val pressed = atRest.copy(
+                touchX = atRest.width * 0.3f, touchY = atRest.height * 0.6f, touchAmount = 0.7f,
+                pressGrade = 0.04f, tintLift = atRest.tintLift + 0.03f,
+            )
+            // Everything else a press, a quick action, an appearing panel or a backdrop flip can move.
+            val moving = pressed.copy(formation = 1f, pressWhite = 0.3f, materialize = 0.5f, flip = 1f)
+            for ((state, uniforms) in listOf("rest" to atRest, "pressed" to pressed, "moving" to moving)) for (scale in listOf(1f, 0.5f)) {
+                val case = "$label, $state, scale $scale"
+                assertEquals(GlassProgram.Resting, glassProgramFor(uniforms, canFuse = false), case)
+                val a = render(full, uniforms, scale, emptySet())
+                val b = render(resting, uniforms, scale, GLASS_RESTING_CONSTANT_NAMES)
+                assertTrue(a.any { it ushr 24 == 0xFF } && a.any { it ushr 24 == 0 }, "$case: the panel and its surround must both be drawn")
+                assertContentEquals(a, b, "$case: the resting program must draw the full program's pixels")
+            }
+        }
+        println("GlassVariantIdentityTest: ${distinct.size} distinct uniform sets x 3 states x 2 scales, equal bytes")
+    }
+
+    /** [uniforms] at [scale] over a fixed, busy backdrop with its quarter-scale strip, as premultiplied ARGB. */
+    private fun render(effect: RuntimeEffect, uniforms: GlassUniforms, scale: Float, constants: Set<String>): IntArray {
+        val scaled = uniforms.scaledBy(scale)
+        val w = ceil(scaled.width + scaled.pad * 2f).toInt()
+        val h = ceil(scaled.height + scaled.pad * 2f).toInt()
+        val stripH = ceil(h * scaled.wideScale).toInt()
+        val u = scaled.copy(wideStrip = h.toFloat(), backdrop = floatArrayOf(0f, 0f, w.toFloat(), h.toFloat()))
+        val bytes = ByteArray(w * (h + stripH) * 4)
+        for (y in 0 until h + stripH) for (x in 0 until w) {
+            val i = (y * w + x) * 4
+            // Stripes, a diagonal ramp and blocks: detail at every scale the material samples.
+            bytes[i] = (if ((x / 3 + y / 7) % 2 == 0) 230 else 25).toByte()
+            bytes[i + 1] = ((x * 5 + y * 3) and 0xFF).toByte()
+            bytes[i + 2] = (if ((x / 16 + y / 16) % 2 == 0) 200 else 60).toByte()
+            bytes[i + 3] = 0xFF.toByte()
+        }
+        val content = Image.makeRaster(ImageInfo(w, h + stripH, ColorType.BGRA_8888, ColorAlphaType.PREMUL), bytes, w * 4)
+            .makeShader(FilterTileMode.CLAMP, FilterTileMode.CLAMP, SamplingMode.LINEAR)
+        val builder = glassShaderBuilder(effect, u, wideInput = false, constants = constants)
+        builder.child("content", content)
+        val surface = Surface.makeRasterN32Premul(w, h)
+        surface.canvas.clear(0)
+        surface.canvas.drawPaint(Paint().apply { shader = builder.makeShader() })
+        val out = Bitmap()
+        out.allocPixels(ImageInfo(w, h, ColorType.BGRA_8888, ColorAlphaType.PREMUL))
+        check(surface.readPixels(out, 0, 0)) { "readPixels failed" }
+        val raw = out.readPixels()!!
+        return IntArray(w * h) { i ->
+            (raw[i * 4 + 3].toInt() and 0xFF shl 24) or (raw[i * 4 + 2].toInt() and 0xFF shl 16) or
+                (raw[i * 4 + 1].toInt() and 0xFF shl 8) or (raw[i * 4].toInt() and 0xFF)
+        }
+    }
+}

@@ -50,7 +50,9 @@ class GlassTapPhaseReferenceTest {
         // ~4px horizontal and 3px vertical uncertainty admitted after normalization.
         assertEquals(227.5f / 235f, widthRatio, .02f, "arrival width compression is excessive")
         assertEquals(174f / 164f, heightRatio, .02f, "arrival lost the paired vertical recoil")
-        assertTrue(minimumWidth / extent.width >= 227.5f / 235f - .02f,
+        // Was 227.5 / 235 - .02 = .948, from one still with no time on it. Tracked through the landing (#247, 24 December
+        // 2026) iOS's four-slot lens narrows to 224 px on a 251 px pill, .89, and its two-tab one to .88 and .90.
+        assertTrue(minimumWidth / extent.width >= 224f / 251f - .02f,
             "recoil exceeds the selected conservative width bound")
     }
 

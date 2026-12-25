@@ -145,7 +145,7 @@ class GlassMaterialComponentsTest {
     }
 
     // The window is the phone: 390 x 844 dp. The default test window (1024 x 768 px) would squeeze it.
-    private fun shoot(name: String, dark: Boolean) = runDesktopComposeUiTest(780, 1688, testTimeout = 4.minutes) {
+    private fun shoot(name: String, dark: Boolean) = runDesktopComposeUiTest(780, 1688, testTimeout = 10.minutes) { // 314-328 s on a loaded laptop (25 Dec)
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(2f)) {
                 Box(Modifier.size(390.dp, 844.dp).testTag("app")) { Showcase(dark) }
@@ -178,7 +178,7 @@ class GlassMaterialComponentsTest {
         assertEquals(2, tab, "a tap on the third tab did not select it")
     }
 
-    @Test fun togglesToggleAndALongPressShowsATooltip() = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {
+    @Test fun togglesToggleAndALongPressShowsATooltip() = runDesktopComposeUiTest(390, 700, testTimeout = 10.minutes) { // 354 s on a loaded laptop (25 Dec)
         var liked by mutableStateOf(false)
         var clicks by mutableIntStateOf(0)
         lateinit var tip: androidx.compose.material3.TooltipState

@@ -183,17 +183,34 @@ panel's corner below full resolution; `GlassContactShadowScaleTest`).
 *Desktop JVM test render (`GlassContactShadowScaleTest`): a clear 320 x 180 dp panel over a white
 page, contrast stretched 5x so the 35-level shadow shows. Branch `claude/parity-2` after c8c894d.*
 
-Measured on a Pixel 7, Android 17, scrolling the sample's Material screen — a list of glass
-cards over a backdrop that does not scroll, which is the expensive arrangement:
+Measured on a Pixel 7, Android 17, at 90 Hz, scrolling the sample's Material screen: a list of glass
+cards over a backdrop that does not scroll, which is the expensive arrangement
+([25 December: method, builds and stages](https://github.com/shayann07/liquidglass/blob/main/review/atlas/card-list-gpu-2026-12-25/README.md)):
 
-| | Full resolution | `renderScale = 0.7` |
+| GPU time a frame | Full resolution | `renderScale = 0.7` |
 | :--- | ---: | ---: |
-| Janky frames | 8.9% | 4.3% |
-| 50th percentile | 26 ms | 16 ms |
-| 90th percentile | 73 ms | 18 ms |
-| 95th percentile | 85 ms | 27 ms |
+| 11 September build (64cf8ca9) | 16.6 ms | |
+| 22 December build (e1222adc) | 25.6 ms | |
+| 25 December builds | 25.6 ms | 13.9 ms |
+| 25 December, with the resting program | 15.1 ms | 11.2 ms |
 
-That is roughly twice the frame budget back. What it costs is the thing this material is best
+A frame at 90 Hz has 11.1 ms. The rise since September is the shader: branches a card never takes (held lenses, fused
+neighbours, custom shapes) still cost it time. On Android, glass that cannot fuse with a neighbour and uses none of them now draws with a second program, generated from the same shader with
+those branches' switches as constants. **Measured** against the build without it in the same session (25.2 and 25.0 ms): 15.1 and 15.0 ms at full
+resolution, and 11.2 against 13.6 ms at 0.7, where the 11.1 ms refresh now holds the figure. At rest the card list and the tab bars are
+pixel-identical to that build; the Material showcase differs on 714 pixels, each by one level. A press does not change program. A frame at full
+resolution still misses 90 Hz. Desktop and web keep the single program.
+The cost is a second program to compile, once per install (Android keeps compiled pipelines). **Measured** with app data cleared: the card
+list's first frame takes 1018 and 1052 ms (1078 and 1072 before); opening a screen with a tab bar after it then holds one frame for 516 and
+507 ms (243 and 239 before), because one of the full program's two pipelines is still built there.
+([method and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/card-list-gpu-2026-12-25/README.md#the-resting-program))
+
+This table used to print frame times of 26 ms (full) and 16 ms (0.7) from 11 September, and the
+[adaptive section](#letting-the-theme-lower-it-by-itself) prints 121 ms for the same screen. **They are not the same measurement.**
+Both are `gfxinfo` medians, which count the time a frame spends waiting behind the ones before it once the GPU is late, and the
+September gesture was not recorded: with December's script that September build reads 57-61 ms. Compare GPU time a frame instead.
+
+So 0.7 gives nearly half the GPU time back. What it costs is the thing this material is best
 at. Measured across a panel's rim on the same device, the steepest luminance step the rim
 carries falls by about half: 61 to 26, 38 to 20, 77 to 53 on successive rows. The panel's own
 outline is unaffected, because that is geometry rather than refracted detail, but the compressed
@@ -208,7 +225,7 @@ read frame time p50 17-18 ms, p90 26 ms, GPU p50 9 ms and p90 15 ms (13 before),
 runs after a warm-up run).
 The scrolling Material screen above is the expensive arrangement; there, resolution matters.
 
-So the default is 1, and it should stay 1 unless a screen is actually missing frames. If it is,
+So `renderScale` defaults to 1, and it should stay 1 unless a screen is actually missing frames ([the theme lowers it by itself there](#letting-the-theme-lower-it-by-itself)). If it is,
 0.7 is the value to try first: it halves the pixel count, and on a busy screen the rim detail it
 gives up is competing with everything else for attention anyway. Below about 0.5 the rim stops
 reading as a lens at all.
@@ -275,21 +292,54 @@ exists today is `renderScale`.
 
 ## Letting the theme lower it by itself
 
-`renderScale` is fixed unless you ask otherwise. Provide `LocalGlassAdaptiveQuality` above the theme and it adapts:
+On Android 13 and later the theme lowers its own `renderScale` while frames are being missed. This is on by default
+on `main` since 24 December; 1.0.0 does not have it. `renderScale` is the most it uses. To keep that value whatever the frame rate, turn it off above the outermost theme (a nested one follows its parent's, so a provider between the two changes nothing):
 
 ```kotlin
-CompositionLocalProvider(LocalGlassAdaptiveQuality provides true) {
+CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
     LiquidGlassTheme { App() }
 }
 ```
 
-On Android the theme reads each rendered frame's deadline from the window's frame metrics. When more than a quarter of
-the frames in a second miss it, the glass renders at 0.75 of its `renderScale`, then 0.75 of that, down to half of it.
-After 3 s without a missed frame it steps back up the same way. Each step rebuilds the glass layers once (4 frames on a
-Pixel 7), and a step waits until nothing has been drawn for 300 ms: a rebuild under a finger would cancel the gesture.
-Nothing is sampled while the screen is idle. A single slow frame never steps: a Pixel 7 tap misses one deadline, its
-first frame, while the GPU clock rises from idle, and the governor ignores it. The desktop and web do not adapt yet.
-[Device check](https://github.com/shayann07/liquidglass/blob/main/review/atlas/adaptive-quality-2026-11-02/README.md).
+| | Rule (authored, not fitted to a device) |
+| :-- | :-- |
+| Resolution | `renderScale` × 0.75, 0.5625, 0.42, 0.32, 0.25, never below 0.25 of full resolution |
+| One step down | More than a quarter of the recent frames missed their deadline, judged on 20 frames within a second or on one second of drawing with at least three late frames, whichever fills first |
+| One step up | 3 s without a missed frame, a screen at rest included. The wait doubles each time a step up has to be taken back, to 48 s at most |
+| When a step lands | Once nothing has been drawn for 300 ms, or for twice the last frame's duration if that is longer, and once no finger is down on glass, however long it rests there |
+
+The second way of judging is for slow devices, down to about one frame every five seconds (it needs three late ones within ten):
+one that draws a frame every 750 ms never has 20 frames in a second, and
+the first version of this rule (2 November) needed them, so it did nothing below about 20 frames a second. A single slow frame never
+steps: the first frame of a tap, while the GPU clock rises, is not counted there. Each step rebuilds the glass layers
+once (4 frames on a Pixel 7), which is why it waits for the glass to be still: a rebuild under a finger would cancel the
+gesture. Nothing is sampled while the screen is idle.
+
+What the lower steps look like: the outline, position and colour stay, and the compressed image at the rim gets softer.
+Below about 0.5 the rim stops reading as a lens; the steps under 0.5625 have not been captured on a device. That is the trade: a
+device that gets there was missing its frames at every step above.
+
+The theme cannot tell why a frame was late. An app whose own work misses deadlines lowers its glass too; if you see that,
+fix the slow work or turn the adaptation off. The desktop and web do not adapt: they have no frame deadline to read, so
+their rendering stays deterministic. [Pixel 7 check of the mechanism, 2 November](https://github.com/shayann07/liquidglass/blob/main/review/atlas/adaptive-quality-2026-11-02/README.md),
+with the earlier rule.
+
+It is on by default by the project owner's decision, after a budget tablet was measured at 700-750 ms a frame
+([Weak GPUs](limitations.md#weak-gpus)). What the steps bring on such a device has not been measured yet.
+
+On a Pixel 7 they were ([25 December, method and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/adaptive-default-2026-12-25/README.md)):
+
+| 20 s of scrolling a list of glass cards (`gfxinfo` latency, not cost) | Late frames | 50th percentile | 90th |
+| :-- | --: | --: | --: |
+| Adaptation off | 79-80 % | 121 ms | 150 ms |
+| On (the default) | 14-16 % | 32 ms | 73-81 ms |
+
+It went to 0.5625 in two steps within about eight seconds, always between swipes, and was back at full resolution 5.5 s after the
+last one. On the tab bar (36 taps, 4 drags and a hold, twice) it never stepped: 1.1-1.5 % of frames were late, with it on or off.
+
+![The Material list at full resolution and at 0.5625 of it](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/adaptive-default-2026-12-25/full-and-0.5625.png)
+
+*Device captures (`adb exec-out screencap`): Pixel 7, Android 17, release build, fixed `renderScale` 1 and 0.5625, at rest.*
 
 ## Render scale on a Pixel 7 (26 October)
 

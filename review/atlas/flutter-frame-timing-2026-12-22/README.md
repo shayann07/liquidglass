@@ -62,10 +62,41 @@ Per run, from `python -I raw/summarise.py` over [`raw/`](raw/):
 In the glass-on runs 286-306 frame numbers are missing from the sequence, against one with glass off.
 We read these as vsyncs for which no frame was produced; the steady 68 ms step (four vsyncs) agrees.
 
+## A phone: Pixel 7, 25 December 2026
+
+With the two glass surfaces the same example scrolls at the display's full rate on a Pixel 7: **89.5-89.6 frames a second on a
+90 Hz display**, against 89.1-89.8 without them.
+
+![The example on the Pixel 7 with the glass on: a white card at the top, a dark bar refracting row 6 at the bottom](pixel7-glass.png)
+
+*Our capture: the glass-on build after its last swipe, `adb shell screencap`, status bar cropped, half size.*
+
+- Pixel 7, Android 17 / API 37, 1080 x 2400 portrait. Impeller on Vulkan, `supported=true`, no load error. The display reported
+  90 Hz before and halfway through every run; battery 24.3 C, thermal status 0.
+- **The same two APKs as on the tablet** (22 December, `a62a5e0f`), so the Flutter shader of that revision. The shader has been
+  regenerated twice since (bedea9a5, cd613231); **the current one was not timed**.
+- Same method: 8 s wait, 16 swipes of 350 ms (540,1700 to 540,900 and back), three runs each, alternating. Every run's log was checked
+  for the build it came from (`GLASSINFO glass=true` or `false`).
+
+| | Glass on | Glass off |
+| :-- | :-- | :-- |
+| Frames per second while scrolling | 89.5 - 89.6 | 89.1 - 89.8 |
+| Frames logged per run | 628 - 633 | 625 - 630 |
+| Build (UI thread) p50 / p99, ms | 0.8-0.9 / 2.3-2.6 | 0.7-0.9 / 2.3-2.7 |
+| Raster p50, ms | 2.9 - 3.1 | 2.2 - 2.5 |
+| Raster p90 / p99, ms | 4.2-4.6 / 7.5-9.5 | 3.2-3.4 / 4.6-5.7 |
+| Raster over 11.1 ms (one 90 Hz frame), frames per run | 2 - 3 | 1 - 3 |
+| Longest raster, ms | 28.3 - 42.5 | 27.8 - 37.3 |
+
+Raw frames: `raw/pixel7-glass-*.frames.txt`. `summarise.py` reads them too; its last column is for the tablet's 59 Hz.
+
 ## Limits
 
-- One device, a tablet, not a phone. No phone figure with glass was taken, and the result
-  should not be carried over to one.
+These are the limits of the tablet runs, except where the phone is named.
+
+
+- One tablet and one phone. Neither result should be carried over to another device.
+- The phone was cool and charging, and each run lasts under half a minute: no sustained load.
 - `raster` is the raster thread's time per frame, including any time it waits for the GPU. It is not a GPU
   timer, and nothing here says which part of the shader or of the backdrop filter costs the time.
 - Only the example's scene: two surfaces (a full-width card and bar) over a scrolling list.

@@ -25,6 +25,18 @@ a tinted surface with the same rim lighting. It does not provide shader refracti
 Supply a `fallbackSurface` whenever the glass carries labels, or they will be unreadable there.
 Check `LiquidGlassSupport.hasShaders` if you want to change the design rather than the colour.
 
+## Weak GPUs
+
+A screen full of glass is too slow on a budget tablet. Measured on 22 December on a G-Tab C30 (Unisoc T606, Mali-G57,
+Android 14, 1920 x 1200), release build of the 1.1.0 candidate at full resolution, scrolling: 750 ms a frame (median) on the
+sample's gallery and 700 ms on its Material list, every frame late
+([#250](https://github.com/shayann07/liquidglass/issues/250)).
+
+On such a device the theme lowers the glass's resolution by itself, down to a quarter
+([how](performance.md#letting-the-theme-lower-it-by-itself)). Expect softer rims there. Whether that brings these two
+screens to a usable rate has not been measured on a device: resolution only cuts the per-pixel work, not the layers, blurs and
+recordings each piece needs. Use fewer pieces of glass on a screen that must run on such hardware.
+
 ## There is no system backdrop — every element pays for its own
 
 Apple's material is composited by the OS. Android has no equivalent, so `LiquidGlassTheme`

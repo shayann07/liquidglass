@@ -1,6 +1,7 @@
 package com.wexpa.liquidglass.sample
 
 import com.wexpa.liquidglass.LiquidGlassTheme
+import com.wexpa.liquidglass.LocalGlassAdaptiveQuality
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.glassEffect
 import android.os.Bundle
@@ -27,6 +28,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -39,7 +41,7 @@ import com.wexpa.liquidglass.GlassStyle
 /**
  * Proof that stock Material 3 components convert, with no bespoke glass component involved.
  *
- *     adb shell am start -n com.wexpa.liquidglass.sample/.MaterialConversionActivity
+ *     adb shell am start -n com.wexpa.liquidglass.sample/.MaterialConversionActivity [--ez adaptive false] [--ef renderScale 0.5]
  *
  * Every glass element here is an ordinary Material composable with two changes: its container
  * colour set to transparent, and `Modifier.glassEffect(Glass(GlassStyle.Regular), shape)` added. No state is threaded
@@ -48,13 +50,15 @@ import com.wexpa.liquidglass.GlassStyle
 class MaterialConversionActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialConversion() }
+        val adaptive = adaptiveQuality()
+        val renderScale = intent?.getFloatExtra("renderScale", 1f) ?: 1f
+        setContent { CompositionLocalProvider(LocalGlassAdaptiveQuality provides adaptive) { MaterialConversion(renderScale) } }
     }
 }
 
 @Composable
-private fun MaterialConversion() {
-    LiquidGlassTheme(dark = true, background = Color(0xFF101427)) {
+private fun MaterialConversion(renderScale: Float) {
+    LiquidGlassTheme(dark = true, background = Color(0xFF101427), renderScale = renderScale) {
     Box(Modifier.fillMaxSize()) {
         // The backdrop: the one thing that has to be marked.
         Backdrop(Modifier.fillMaxSize())

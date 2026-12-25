@@ -59,7 +59,7 @@ To keep a look exactly as it is, pin the liquidglass version.
 | Web (Compose) | browsers with WebAssembly GC | Skia (Skiko), the same code as desktop. |
 | Web component | evergreen browsers | Live refraction in Chromium; frosted glass in Firefox and Safari; the canvas engine everywhere CanvasKit runs. |
 | React Native | React Native 0.78, React 19, React Native Skia 2 | Android and React Native Web. |
-| Flutter | Flutter 3.35, Dart 3.9 | Live glass on Impeller (Android); a frosted stand-in elsewhere. Heavy on a budget GPU: [14-17 fps in the example on a Mali-G57 tablet](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-frame-timing-2026-12-22/README.md). |
+| Flutter | Flutter 3.35, Dart 3.9 | Live glass on Impeller (Android); a frosted stand-in elsewhere. Heavy on a budget GPU: [14-17 fps in the example on a Mali-G57 tablet, a full 90 on a Pixel 7](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-frame-timing-2026-12-22/README.md). |
 | .NET | .NET 8 (`LiquidGlass`, Avalonia); .NET 10 (WinForms, WPF, MAUI) | SkiaSharp 4. MAUI on Android and Windows. |
 | Qt (preview) | Qt 6 | `ShaderEffect` through Qt's RHI. |
 | Unity (preview) | Unity 2022.3 | Built-in pipeline and URP. |

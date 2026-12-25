@@ -289,6 +289,9 @@ fun GlassTabBar(
         val rects = glassSearchRects(maxWidth.value, style.height.value, gap.value, p, docked)
         val h = style.height
         val rowWidth = maxWidth.value
+        // The bar draws its neighbour's outline under it, to join with it. Once either moves that is a second circle
+        // beside the button, so the bar lets go with the tap, before the first frame that moves, and takes hold again at rest.
+        val joined = p == 0f && !expanded
         Box {
             if (rects.barMaterial > 0.001f) {
                 Box(Modifier.width(rects.barWidth.dp).height(h)) {
@@ -296,7 +299,8 @@ fun GlassTabBar(
                     CompositionLocalProvider(LocalGlassTabBarCollapsed provides if (p > 0.001f) back else null) {
                     GlassTabBar(itemCount, selectedIndex, onSelected, Modifier.fillMaxHeight(), style, motionEnabled,
                         materialize = rects.barMaterial,
-                        trailingAccessory = GlassTabBarAccessory(h, gap = gap, yieldsToLens = true, link = link),
+                        trailingAccessory = if (joined) GlassTabBarAccessory(h, gap = gap,
+                            yieldsToLens = true, link = link) else null,
                     ) { index, isSelected ->
                         // Every tab but the selected one leaves as the bar narrows to a circle, and the selected one
                         // travels from its slot to the middle of that circle.

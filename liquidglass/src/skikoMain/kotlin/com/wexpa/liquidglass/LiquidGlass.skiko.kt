@@ -33,6 +33,10 @@ actual object LiquidGlassSupport {
 
 internal actual val backdropBlurInRecording: Boolean = false
 
+internal actual val glassLayerGrid: Int = 0
+
+internal actual val glassHasRestingProgram: Boolean = false
+
 internal actual val supportsGlassEndpointInputs: Boolean = true
 
 /**
@@ -61,15 +65,63 @@ private val wideRuntimeEffect: RuntimeEffect by lazy {
     RuntimeEffect.makeForShader(glassShaderWithWideInput(GLASS_SHADER_SOURCE))
 }
 
+/**
+ * Sets a program's uniforms by name, leaving out the names that program declares as constants
+ * ([GLASS_RESTING_CONSTANT_NAMES] for the resting program): Skia rejects a name the effect does not declare.
+ */
+private class GlassProgramUniforms(private val builder: RuntimeShaderBuilder, private val constants: Set<String>) {
+    fun uniform(name: String, a: Float) { if (name !in constants) builder.uniform(name, a) }
+    fun uniform(name: String, a: Float, b: Float) { if (name !in constants) builder.uniform(name, a, b) }
+    fun uniform(name: String, a: Float, b: Float, c: Float) { if (name !in constants) builder.uniform(name, a, b, c) }
+    fun uniform(name: String, a: Float, b: Float, c: Float, d: Float) { if (name !in constants) builder.uniform(name, a, b, c, d) }
+    fun child(name: String, shader: org.jetbrains.skia.Shader) = builder.child(name, shader)
+}
+
+/**
+ * The full program draws every panel here whatever [program] says: the web links each distinct program for
+ * seconds (#78), so a second material program is not added to a page for it. Android honours it.
+ */
 internal actual fun createGlassRenderEffect(
     uniforms: GlassUniforms,
+    program: GlassProgram,
 ): androidx.compose.ui.graphics.RenderEffect? {
     val useWideInput = uniforms.wideStrip >= 1f && uniforms.wideScale > 0f
     val effect = (if (useWideInput) wideRuntimeEffect else runtimeEffect) ?: return null
     if (uniforms.width <= 0f || uniforms.height <= 0f) return null
+    val builder = glassShaderBuilder(effect, uniforms, useWideInput)
 
-    val builder = RuntimeShaderBuilder(effect)
-    if (useWideInput) builder.child("wideContent", placeholderFieldShader)
+    // See the Android actual: only backdropBlur pre-blurs; the interior blur lives in the
+    // shader so the rim keeps its detail. Skia's blur takes a sigma directly, so a named sigma
+    // is passed as is and a legacy radius is passed as the radius it always was.
+    val sigma = if (uniforms.backdropSigma > 0f) uniforms.backdropSigma else uniforms.backdropBlur
+    val prepared = if (sigma > 0f) {
+        ImageFilter.makeBlur(sigma, sigma, FilterTileMode.CLAMP)
+    } else {
+        null
+    }
+    if (useWideInput) {
+        return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared).asComposeRenderEffect()
+    }
+    return ImageFilter.makeRuntimeShader(
+        runtimeShaderBuilder = builder,
+        shaderName = "content",
+        input = prepared,
+    ).asComposeRenderEffect()
+}
+
+/**
+ * [effect] with every uniform of the material set from [uniforms], except the names in [constants], which that
+ * program declares as constants. `content` is left for the caller to bind.
+ */
+internal fun glassShaderBuilder(
+    effect: RuntimeEffect,
+    uniforms: GlassUniforms,
+    wideInput: Boolean,
+    constants: Set<String> = emptySet(),
+): RuntimeShaderBuilder {
+    val shader = RuntimeShaderBuilder(effect)
+    val builder = GlassProgramUniforms(shader, constants)
+    if (wideInput) builder.child("wideContent", placeholderFieldShader)
     builder.uniform("uSize", uniforms.width, uniforms.height)
     builder.uniform(
         "uRadii",
@@ -193,24 +245,7 @@ internal actual fun createGlassRenderEffect(
     builder.uniform("uWideKernel", uniforms.wideKernel)
     builder.uniform("uLift", uniforms.tintLift)
     builder.uniform("uLiftAdapt", uniforms.liftAdapt)
-
-    // See the Android actual: only backdropBlur pre-blurs; the interior blur lives in the
-    // shader so the rim keeps its detail. Skia's blur takes a sigma directly, so a named sigma
-    // is passed as is and a legacy radius is passed as the radius it always was.
-    val sigma = if (uniforms.backdropSigma > 0f) uniforms.backdropSigma else uniforms.backdropBlur
-    val prepared = if (sigma > 0f) {
-        ImageFilter.makeBlur(sigma, sigma, FilterTileMode.CLAMP)
-    } else {
-        null
-    }
-    if (useWideInput) {
-        return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared).asComposeRenderEffect()
-    }
-    return ImageFilter.makeRuntimeShader(
-        runtimeShaderBuilder = builder,
-        shaderName = "content",
-        input = prepared,
-    ).asComposeRenderEffect()
+    return shader
 }
 
 internal actual fun platformBlurRadiusForSigma(sigma: Float): Float = sigma

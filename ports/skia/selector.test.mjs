@@ -207,10 +207,11 @@ test('tap end wall bulge (#70 row 70.2): .20 swells the wall-compressed body; ze
     for (let f = 1; f < 100; f++) { const time = .1 + f / 240; c.advanceFrameTo(time); frames.push({engaged: c.tapWallEngaged, p: c.pose.p, dx: c.pose.dx}); }
     return frames;
   });
-  // Scored on the travel law the bulge was fitted with (tapDistanceLaw off), where a far tap presses 18 px into
+  // Scored on the travel law the bulge was fitted with (tapDistanceLaw off, spine fall 12), where a far tap presses 18 px into
   // the wall. Under Calm's trip-length law the body arrives slowly and the wall takes 2.3 px at most (asserted
   // below), so the bulge has almost nothing to swell there.
-  const calm = tap({tapDistanceLaw: false}), flat = tap({tapDistanceLaw: false, tapEndWallBulge: 0});
+  const slotLaw = {tapDistanceLaw: false, tapSpineFallOmega: 12};
+  const calm = tap(slotLaw), flat = tap({...slotLaw, tapEndWallBulge: 0});
   const engaged = calm.map((f, i) => i).filter(i => calm[i].engaged);
   assert.ok(engaged.length > 20, 'the wall engages on a far tap to the last tab');
   assert.ok(Math.max(...engaged.map(i => calm[i].p - flat[i].p)) > .01, 'the compressed body is fuller with the bulge');

@@ -101,6 +101,16 @@ tasks.withType<Test>().configureEach {
         maxParallelForks = it.coerceIn(1, Runtime.getRuntime().availableProcessors())
         maxHeapSize = "2g"
     }
+    // CI: -Pliquidglass.shard=<part>/<of> runs one part of the test classes, picked by a hash of their names, so every
+    // class, also a new one, is in exactly one part.
+    providers.gradleProperty("liquidglass.shard").orNull?.let { shard ->
+        val (part, of) = shard.split('/').map { it.toInt() }
+        require(part in 1..of) { "liquidglass.shard is <part>/<of>, was $shard" }
+        exclude { file ->
+            !file.isDirectory && file.name.endsWith(".class") &&
+                (file.name.removeSuffix(".class").substringBefore('$').hashCode() and Int.MAX_VALUE) % of != part - 1
+        }
+    }
     // #200 evidence render (GlassMaterialEvidenceRender), opt-in: -Pliquidglass.evidence=<dir>.
     (project.findProperty("liquidglass.evidence") as String?)?.let { systemProperty("liquidglass.evidence", it) }
     (project.findProperty("liquidglass.calibration") as String?)?.let { systemProperty("liquidglass.calibration", it) }

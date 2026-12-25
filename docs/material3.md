@@ -12,7 +12,7 @@ shapes and motion in its own colour scheme.
   <img src="assets/material3-light.png" width="300" alt="A Material 3 music app in glass, light scheme: top bar, segmented control, buttons, chips, a frosted mini player with a switch and a slider, and the tab bar with a search button, over album art">
   <img src="assets/material3-dark.png" width="300" alt="The same app in the dark scheme">
 </p>
-<p align="center"><sub>Rendered by the library (desktop Skia, 390 × 844 dp at density 3, scaled down), scrolled so the album art passes under the glass, from Material's default light and dark schemes; only the imports differ from a Material 3 app. The same screen runs on Android and in the browser. <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/material3-polish-2026-10-20/README.md">Evidence and limits</a>; <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/showcase-2026-10-19/README.md">earlier renders and Pixel 7 captures</a>.</sub></p>
+<p align="center"><sub>Rendered by the library (desktop Skia, 390 × 844 dp at density 3, scaled down), scrolled so the album art passes under the glass, from Material's default light and dark schemes; only the imports differ from a Material 3 app. These renders predate the native slider sizes and light switch colours of 22 December (<a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/native-controls-2026-12-22/README.md">current look</a>). The same screen runs on Android and in the browser. <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/material3-polish-2026-10-20/README.md">Evidence and limits</a>; <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/showcase-2026-10-19/README.md">earlier renders and Pixel 7 captures</a>.</sub></p>
 
 [Try it in your browser](demo.md#material-3). The change is the imports:
 
@@ -60,7 +60,7 @@ The glass `Scaffold` is the root: it records the screen once and every glass com
   <img src="assets/material3-catalogue-controls.png" width="300" alt="Glass buttons, icon buttons, floating action buttons, chips, switches, a slider and cards over diagonal colour bands, dark scheme">
   <img src="assets/material3-catalogue-navigation.png" width="300" alt="Glass top app bars, a tab row, multi-choice segmented buttons, an open search bar, a snackbar and a bottom app bar, light scheme">
 </p>
-<p align="center"><sub>Every component over diagonal colour bands, so each glass edge crosses a boundary and shows its refraction. Rendered by the library (desktop Skia, 390 × 844 dp at density 2) by <code>GlassMaterialCatalogueTest</code>. <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/glass-quality-2026-10-18/README.md">All renders</a>.</sub></p>
+<p align="center"><sub>Every component over diagonal colour bands, so each glass edge crosses a boundary and shows its refraction. Rendered by the library (desktop Skia, 390 × 844 dp at density 2) by <code>GlassMaterialCatalogueTest</code>, before the native slider sizes of 22 December (<a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/native-controls-2026-12-22/README.md">current look</a>). <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/glass-quality-2026-10-18/README.md">All renders</a>.</sub></p>
 
 | Material 3 | Glass version (iOS 26 look, your colours) |
 | :-- | :-- |
@@ -77,8 +77,8 @@ The glass `Scaffold` is the root: it records the screen once and every glass com
 | `FloatingActionButton`, `SmallFloatingActionButton`, `LargeFloatingActionButton`, `ExtendedFloatingActionButton` | prominent glass tinted with `containerColor` |
 | `Card` (both), `ElevatedCard`, `OutlinedCard` | frosted glass panels; a clickable card is interactive glass |
 | `AssistChip`, `FilterChip`, `InputChip`, `SuggestionChip` | glass capsules; a selected chip is prominent glass |
-| `Switch` | an iOS switch: a 63 x 28 dp track (in a dark scheme the measured iOS on green and off grey, otherwise the theme colours) and a 37 x 24 dp knob (measured) that turns into a clear glass lens 1.56 x 1.6 times larger while pressed |
-| `Slider` | iOS's thin continuous 4 dp track in the primary colour, running under the thumb's whole travel, and a 24 x 16 dp opaque white thumb that does not change while dragged (measured on Safari's slider) |
+| `Switch` | an iOS switch: a 63 x 28 dp track (iOS's on green and off grey: measured on the native switch in a dark scheme, on Safari's in a light one) and a 37 x 24 dp knob (measured) that turns into a clear glass lens 1.56 x 1.6 times larger while pressed; on a glass card, dialog, sheet or menu the lens shows the track and the panel's glass |
+| `Slider` | iOS's continuous 6 dp track, filled in the primary colour, running under the thumb's whole travel, and a 37 x 24 dp opaque white thumb (both measured on iOS 27's native slider at rest) that does not change while dragged (Safari's slider; the native one was not recorded held) |
 | `SingleChoiceSegmentedButtonRow`, `SegmentedButton` | iOS's segmented control: a glass capsule with a lens selection |
 | `MultiChoiceSegmentedButtonRow`, `SegmentedButton(checked)` | a glass capsule; checked segments are prominent glass |
 | `PrimaryTabRow`, `SecondaryTabRow`, `TabRow`, `Tab` | the same segmented control |
@@ -113,7 +113,7 @@ alerts, so text behind a panel does not smear along its edge. All of it carries 
 rim (`GlassMaterialDefaults.control`): a bright chamfered edge whose highlight wraps round the
 shape from straight above and below, a dark contour outside the outline at the unlit sides, and no
 colour fringes. Controls default to unblurred glass;
-on a panel they take the panel's frost, because glass on glass samples the page under the panel. The bars and the navigation bar take
+on a panel they take the panel's frost, because glass on glass samples the page under the panel (a `Glass.Lens`, as in a held `Switch`, looks through the panel instead). The bars and the navigation bar take
 `layout = GlassLayout.Material` to keep Material's own full-width layout, made of glass.
 
 ## Behaviour and limits
@@ -136,5 +136,7 @@ on a panel they take the panel's frost, because glass on glass samples the page 
 Evidence: [review/atlas/material3-2026-10-18](https://github.com/shayann07/liquidglass/blob/main/review/atlas/material3-2026-10-18/README.md).
 
 Evidence for the measured controls and menu, with captions, sources and limits: the Switch and Slider
-([`review/atlas/switch-slider-2026-11-18`](https://github.com/shayann07/liquidglass/blob/main/review/atlas/switch-slider-2026-11-18/README.md)) and the menu panel
+([`review/atlas/switch-slider-2026-11-18`](https://github.com/shayann07/liquidglass/blob/main/review/atlas/switch-slider-2026-11-18/README.md), and the
+native slider and light colours in
+[`review/atlas/native-controls-2026-12-22`](https://github.com/shayann07/liquidglass/blob/main/review/atlas/native-controls-2026-12-22/README.md)) and the menu panel
 ([`review/atlas/menu-panel-2026-11-18`](https://github.com/shayann07/liquidglass/blob/main/review/atlas/menu-panel-2026-11-18/README.md)).
