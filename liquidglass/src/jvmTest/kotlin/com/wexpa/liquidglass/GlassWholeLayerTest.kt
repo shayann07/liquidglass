@@ -67,6 +67,39 @@ class GlassWholeLayerTest {
         assertEquals(emptyList(), cut, "${cut.size} of ${clips.size} clips cut the recorded layer")
     }
 
+    /**
+     * The request returns no picture anywhere on the page, wherever the panel is: with one, Skia declares a texture for it and links
+     * a second program beside the frosted panels'. The filter covers the whole canvas, so a stray copy of the layer shows up in it.
+     */
+    @Test
+    fun theRequestDrawsNothingItself() {
+        val source = """
+            uniform shader content;
+            uniform shader wideContent;
+            uniform shader wholeLayer;
+            half4 main(float2 p) { return half4(wholeLayer.eval(p).a, wideContent.eval(p).a * content.eval(p).a, 1.0, 1.0); }
+        """.trimIndent()
+        for ((x, y) in listOf(0 to 0, 300 to 0, 0 to 300, 300 to 300)) RuntimeEffect.makeForShader(source).use { effect ->
+            glassWideInputFilter(RuntimeShaderBuilder(effect), h.toFloat(), 0.25f, null, extent = 128f).use { filter ->
+                Surface.makeRasterN32Premul(500, 500).use { surface ->
+                    val canvas = surface.canvas
+                    canvas.clear(0)
+                    canvas.translate(x.toFloat(), y.toFloat())
+                    Paint().use { it.imageFilter = filter; canvas.saveLayer(0f, 0f, w.toFloat(), (h + strip).toFloat(), it) }
+                    Paint().use { it.color = -1; canvas.drawRect(Rect.makeWH(w.toFloat(), (h + strip).toFloat()), it) }
+                    canvas.restore()
+                    Bitmap().use { bitmap ->
+                        bitmap.allocPixels(ImageInfo.makeN32Premul(500, 500))
+                        check(surface.readPixels(bitmap, 0, 0))
+                        assertEquals(0xFF, bitmap.getColor(x + w / 2, y + h / 2) and 0xFF, "nothing was drawn at $x,$y")
+                        val stray = (0 until 500).sumOf { py -> (0 until 500).count { px -> bitmap.getColor(px, py) ushr 16 and 0xFF != 0 } }
+                        assertEquals(0, stray, "pixels of a stray copy with the panel at $x,$y")
+                    }
+                }
+            }
+        }
+    }
+
     /** The check has to see a cut layer: without the request Skia records what the clip needs. */
     @Test
     fun withoutTheRequestAClipCutsTheLayer() {

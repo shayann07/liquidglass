@@ -6,6 +6,7 @@ import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.RuntimeShaderBuilder
 import org.jetbrains.skia.SamplingMode
+import kotlin.math.ceil
 
 /**
  * Keep the portable shader contract intact. The desktop filter needs a separate, transformed
@@ -77,7 +78,9 @@ private fun glassWideInputFilter(
  * Skia records only what the clip needs. A tab bar or segmented row is drawn again into the backdrop of its own selector,
  * so the recorded part changes width with every pixel the selector moves, and on the frame where it filled its texture
  * exactly Skia linked the whole material again: 4-9 s under a finger on the web (#78). A whole layer keeps one size, and
- * `offGrid` keeps that size off the texture's. A displacement asks for [extent] pixels on every side of what it draws.
+ * `offGrid` keeps that size off the texture's. A displacement asks for [extent] pixels on every side of what it draws,
+ * and with nothing to displace by it moves the layer by as much. The crop to the panel's own layer leaves nothing of that copy:
+ * it must return no picture, or Skia declares a texture for it and links a second program for frosted panels, which have none.
  *
  * A blurred panel ([blur] not null) samples the blur's image instead of the layer; its input here is empty as well, so both
  * use one program. A panel over [WHOLE_LAYER_LIMIT] is recorded as before, only where it shows: whole, it could be larger
@@ -88,7 +91,8 @@ private fun wholeLayerInput(blur: ImageFilter?, extent: Float): ImageFilter {
     // which is too large to draw where the layer is saved without bounds.
     val nothing = ImageFilter.makeOffset(0f, 0f, null, IRect.makeLTRB(-1_000_001, -1_000_001, -1_000_000, -1_000_000))
     if (blur != null || extent <= 0f || extent > WHOLE_LAYER_LIMIT) return nothing
-    return nothing.closing { ImageFilter.makeDisplacementMap(ColorChannel.R, ColorChannel.G, 2f * extent, it, null, null) }
+    val side = ceil(extent).toInt()
+    return nothing.closing { ImageFilter.makeDisplacementMap(ColorChannel.R, ColorChannel.G, 2f * side, it, null, IRect.makeWH(side, side)) }
 }
 
 /** Authored: the texture side that WebGL 2 devices of today have at least, in pixels. */
