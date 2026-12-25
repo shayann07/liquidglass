@@ -16,6 +16,9 @@
 // Playwright comes from ports/web (npm ci there), else from a global `playwright` install. The installed
 // Chrome is used (`channel: 'chrome'`); MEASURE_CHANNEL=bundled uses Playwright's own Chromium instead
 // (a machine without Chrome, such as a cloud container: software GL, so shader timings differ).
+// MEASURE_EXECUTABLE=<path> launches that Chromium instead, and MEASURE_ARGS="--flag --flag" adds launch flags
+// (Playwright's headless shell draws on the real GPU with "--use-gl=angle --use-angle=d3d11 --enable-gpu";
+// "--force_high_performance_gpu" picks the discrete one). A headless run needs MEASURE_SHOTS for a page-clock `ready`.
 //   node tools/measure_web_demo.mjs https://liquidglass.shayxo.dev/demo/#material3 3 fast4g
 // A cold visible visit (#78): MEASURE_HEADED=1 opens a window; MEASURE_SHOTS=<dir> waits for `ready` (or
 // `failed`) on the page clock instead of polling screenshots, which would compete with the shader compile for
@@ -32,7 +35,9 @@ import zlib from 'node:zlib'
 const require = createRequire(path.join(path.dirname(fileURLToPath(import.meta.url)), '../ports/web/package.json'))
 let chromium
 try { ({ chromium } = require('@playwright/test')) } catch { ({ chromium } = createRequire(import.meta.url)('playwright')) }
-const channel = process.env.MEASURE_CHANNEL === 'bundled' ? undefined : (process.env.MEASURE_CHANNEL ?? 'chrome')
+const executablePath = process.env.MEASURE_EXECUTABLE || undefined
+const args = process.env.MEASURE_ARGS?.split(' ').filter(Boolean)
+const channel = executablePath || process.env.MEASURE_CHANNEL === 'bundled' ? undefined : (process.env.MEASURE_CHANNEL ?? 'chrome')
 
 const [target, runsArg = '3', throttle = 'none'] = process.argv.slice(2)
 let url = target
@@ -66,7 +71,7 @@ if (!/^https?:/.test(target)) {
 
 for (let run = 1; run <= Number(runsArg); run++) {
     // A new browser per run: within one browser the GPU process keeps compiled shaders across contexts.
-    const browser = await chromium.launch({ channel, headless: !process.env.MEASURE_HEADED })
+    const browser = await chromium.launch({ channel, executablePath, args, headless: !process.env.MEASURE_HEADED })
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
     const page = await context.newPage()
     const cdp = await context.newCDPSession(page)

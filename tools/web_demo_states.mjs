@@ -6,7 +6,7 @@
 // loader's state and text and how many .wasm requests each made (none, for a browser that cannot run it).
 //   node tools/web_demo_states.mjs apps/web/build/dist/wasmJs/productionExecutable /tmp/states
 // Playwright comes from ports/web (npm ci there), else from a global `playwright` install. It uses Playwright's own
-// Chromium; MEASURE_CHANNEL=chrome uses the installed Chrome instead.
+// Chromium; MEASURE_CHANNEL=chrome uses the installed Chrome instead, MEASURE_EXECUTABLE=<path> that Chromium.
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import http from 'node:http'
@@ -30,7 +30,7 @@ await new Promise(r => server.listen(0, '127.0.0.1', r))
 const url = `http://127.0.0.1:${server.address().port}/#material3`
 
 async function scenario(name, setup, after, goto = {}) {
-    const browser = await chromium.launch({ channel: process.env.MEASURE_CHANNEL || undefined })
+    const browser = await chromium.launch({ channel: process.env.MEASURE_CHANNEL || undefined, executablePath: process.env.MEASURE_EXECUTABLE || undefined })
     const page = await browser.newPage({ viewport: { width: 960, height: 600 } })
     const wasm = []
     page.on('request', r => { if (r.url().endsWith('.wasm')) wasm.push(r.url().split('/').pop()) })
