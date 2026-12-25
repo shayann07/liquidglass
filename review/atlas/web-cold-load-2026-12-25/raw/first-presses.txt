@@ -626,3 +626,9 @@ tap5 | 28230 | uBodyKind,uHeldLens,uEndpointAlpha,uBandBottom draws 89 300x196
 tap5 | 9339 | uBodyKind draws 89 300x196
 tap5 | 45015 | uWideStrip draws 89 62x62
 tap5 | 44444 | uHeldLens draws 42 200x200
+#### repeats on #material3, taps only (ms; ms/characters of each large link)
+before: switch 20440 (12495/54189 6684/54324)  songs 7302 (5888/54955)  play 1461  loved 1497
+before: switch 13997 (7093/54189 5621/54324)  songs 7548 (5985/54955)  play 1437  loved 1446
+after:  switch 7805 (3717/44309 2880/44444)  songs 1429  play 1431
+after:  switch 13288 (7337/44309 4615/44444)  songs 5946 (4369/45075)  play 1447
+after:  switch 9932 (4529/44309 4119/44444)  songs 1554  play 1506

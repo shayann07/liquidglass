@@ -75,8 +75,8 @@ private val GLASS_BODY_CONSTANT_NAMES: Set<String> = GLASS_BODY_CONSTANTS.mapTo(
 internal val GLASS_BODILESS_SHADER_SOURCE: String by lazy { glassShaderWithConstants(GLASS_SHADER_SOURCE, GLASS_BODY_CONSTANTS) }
 
 /**
- * Whether [uniforms] draw with the bodiless program. A surface has a body for as long as it is a selector, so
- * nothing a press, a fuse, a held lens, a custom shape or an accessibility mode moves changes the answer: a
+ * Whether [uniforms] draw with the bodiless program. A selector composites to the endpoint from its first frame
+ * and no other surface ever has a body or an endpoint, so nothing a press, a fuse, a held lens, a custom shape or an accessibility mode moves changes the answer: a
  * second link in the middle of a gesture would freeze a web page for seconds.
  */
 internal fun glassIsBodiless(uniforms: GlassUniforms): Boolean = GLASS_BODY_CONSTANTS.all { it.isZero(uniforms) }

@@ -37,19 +37,22 @@ Saving per pair: Atlas Studio 55, 7, 26, 47, 17 %; `#material3` 51, 27, 37, 26, 
 
 **First presses.** Both builds link up to three more material programs after the page is ready, the new one the smaller versions of the same three:
 
-| First press | before (two runs) | after (two runs) |
+| First press | before | after |
 | :-- | --: | --: |
-| Material 3 `Switch` (two programs) | 25.3, 14.0 s | 8.1, 9.2 s |
-| One later press on `#material3` (one program; which press varies) | 8.2, 8.6 s | 4.6, 7.1 s |
-| Any press tried on Atlas Studio | no freeze | no freeze |
+| Material 3 `Switch` (two programs) | 25.3, 14.0, 20.4, 14.0 s | 8.1, 9.2, 7.8, 13.3, 9.9 s |
+| One later press on `#material3` (one program; the segmented row, the navigation bar or search) | 8.2, 8.6, 7.3, 7.5 s | 4.6, 7.1, 5.9 s, none in two runs |
+| Any of six presses on Atlas Studio | no freeze (two runs) | no freeze (one run) |
 
-Each figure includes about 1.4 s of scripted press. **The freeze on the switch is older than this change and is still there.**
+Each figure includes about 1.4 s of scripted press. **The freeze on the switch is older than this change and is still there.** No press
+linked the full program: a selector composites to the endpoint from its first frame, and no other surface ever has a body or an endpoint.
 
 ## Pixels
 
 - CPU backend: `GlassBodilessProgramTest` draws both programs through the production filters and requires equal bytes in 200 cases.
 - GPU, opening screen: `#material3` has no differing pixel in four before/after pairs. Atlas Studio moves by itself; the one pair caught on the same frame has none either.
-- GPU, 0.7 s after each of nine presses on `#material3`: at most 177 pixels differ, by one level, except once while a bar was still settling (1,000 pixels, up to 22 levels).
+- GPU, 0.7 s after a press on `#material3`: 18-177 pixels differ between the builds, by one level. Two runs of the **old** build differ from each other
+  by as much (10-194 pixels, one level). Two pictures of the Play button came out further off (1,000 pixels, up to 22 levels; 321, up to 2); two more
+  runs of the same press gave 18 and 41 pixels at one level, so those are taken to be mid-settling, not the program.
 
 ![Atlas Studio after the change](after-atlas.jpg)
 
