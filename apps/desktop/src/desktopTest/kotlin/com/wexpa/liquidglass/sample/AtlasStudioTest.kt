@@ -1,6 +1,7 @@
 package com.wexpa.liquidglass.sample
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -166,6 +167,20 @@ class AtlasStudioTest {
         }
     }
 
+    @Test fun nothingOfThePictureLiesOnThePlanetsNames() {
+        for (width in 720..2560 step 40) for (height in 600..1440 step 40) {
+            val layout = AtlasLayout(width.dp, height.dp, 1f, PaddingValues())
+            if (layout.shape != AtlasShape.Wide) continue
+            for (planet in Planet.entries) {
+                val (centre, radius) = layout.planet(planet)
+                val reach = if (planet == Planet.Saturn) 2.1f else 1f
+                assertTrue(centre.x - radius * reach >= layout.textEnd - .5.dp, "${planet.title} at $width x $height")
+            }
+        }
+        // A tall tablet has no room beside the names, so there they stand above the planet.
+        assertEquals(AtlasShape.Tall, AtlasLayout(800.dp, 1280.dp, 1f, PaddingValues()).shape)
+    }
+
     @Test fun distancesFollowFromTheYears() {
         // Kepler's third law against the published mean distances, in Earth's distances.
         val published = listOf(.387f, .723f, 1f, 1.524f, 5.20f, 9.57f, 19.17f, 30.18f)
@@ -191,18 +206,22 @@ class AtlasStudioTest {
         }
     }
 
-    @Test fun theCardStaysReadableWithTheMagnifierUnderIt() = atlas(390, 700, 1f, content = {
-        LoupeScreen(reduceMotion = true, animateBackdrop = false, startDark = true)
+    @Test fun theCardStaysReadableOverABrightPlanetAndTheMagnifier() = atlas(390, 700, 1f, content = {
+        LoupeScreen(reduceMotion = true, animateBackdrop = false, startDark = true, initialPlanet = Planet.Uranus)
     }) {
         // Away and back first: glass that came back on top of the card would cut a hole in it.
         onNodeWithTag("lens-toggle").performClick(); settle()
         onNodeWithTag("lens-toggle").performClick(); settle()
-        val card = onNodeWithTag("glass-note").fetchSemanticsNode().boundsInRoot
-        onNodeWithTag("atlas-lens").performTouchInput { down(topCenter + Offset(0f, 20f)); moveBy(Offset(0f, 30f)); moveBy(Offset(0f, card.center.y - 60f - top)); up() }
+        val from = onNodeWithTag("glass-note").fetchSemanticsNode().boundsInRoot
+        val by = Offset(0f, lens().center.y - from.center.y)
+        onNodeWithTag("glass-note").performTouchInput { down(center); moveBy(by / 2f); moveBy(by / 2f); up() }
         settle()
-        assertTrue(lens().overlaps(card), "the magnifier is over the card")
+        val card = onNodeWithTag("glass-note").fetchSemanticsNode().boundsInRoot
+        assertTrue(from.top - card.top > 60f && lens().contains(card.center), "the card is over the magnifier: $card, ${lens()}")
+        val image = onNodeWithTag("app").captureToImage()
+        ImageIO.write(image.toAwtImage(), "png", File(out, "card-over-lens.png"))
         val texts = measureTexts(onAllNodes(hasAnyAncestor(hasTestTag("glass-note")) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
-            useUnmergedTree = true).fetchSemanticsNodes(), onNodeWithTag("app").captureToImage().toPixelMap())
+            useUnmergedTree = true).fetchSemanticsNodes(), image.toPixelMap())
         assertEquals(3, texts.size)
         for (text in texts) assertTrue(text.contrast >= 4.5f, "'${text.text}' has contrast ${text.contrast}")
     }

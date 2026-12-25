@@ -129,6 +129,8 @@ internal class AtlasInk(val dark: Boolean) {
     val ground = planetGround(dark)
     val ink = if (dark) Color.White else Color(0xFF0C2A2E)
     val quiet = ink.copy(alpha = .86f)
+    /** Quieter than [ink] on glass, whose ground is never as plain as the page's. */
+    val onGlass = ink.copy(alpha = .94f)
 
     /** The planet's accent; a touch darker in the light theme, where Uranus's own is 4.49:1 on the ground. */
     fun accent(planet: Planet): Color = if (dark) planet.accentDark else lerp(planet.accentLight, ink, .06f)
@@ -195,15 +197,14 @@ internal fun Planet.sentence(): String =
 
 /** The planets' names in letters as wide as the page allows, each with its line, passing slowly upwards. */
 @Composable
-internal fun TypeBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, width: Dp, margin: Dp, sentence: Dp) {
+internal fun TypeBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, width: Dp, margin: Dp, letters: Dp, top: Float, sentence: Dp) {
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val density = LocalDensity.current
     val large = width >= 720.dp
-    val stanzas = remember(measurer, density, width, sentence) {
+    val stanzas = remember(measurer, density, width, letters, sentence) {
         with(density) {
-            val column = (width - margin * 2).coerceAtLeast(1.dp)
             // Sized by the page, not by the reader's text size: these letters are the picture.
-            val name = TextStyle(fontSize = (column * .245f).toSp(), fontWeight = FontWeight.SemiBold, letterSpacing = (-.03f).em)
+            val name = TextStyle(fontSize = letters.toSp(), fontWeight = FontWeight.SemiBold, letterSpacing = (-.03f).em)
             val line = TextStyle(fontSize = if (large) 28.sp else 19.sp, lineHeight = if (large) 38.sp else 27.sp)
             Planet.entries.map { planet ->
                 Stanza(measurer.measure(planet.title, name, softWrap = false, maxLines = 1),
@@ -218,7 +219,7 @@ internal fun TypeBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, wi
         val count = stanzas.size
         val first = floor(drift.typeAt).toInt()
         var index = first
-        var y = size.height * .14f - (drift.typeAt - first) * stanzas[first.mod(count)].height
+        var y = size.height * top - (drift.typeAt - first) * stanzas[first.mod(count)].height
         while (y > 0f) { index--; y -= stanzas[index.mod(count)].height }
         while (y < size.height) {
             val planet = Planet.entries[index.mod(count)]
@@ -294,7 +295,10 @@ internal fun LinesBackdrop(selected: Planet, drift: AtlasDrift, ink: AtlasInk, p
             // The inner planets' names would lie on top of one another; the chosen one is always named.
             if (outer || chosen) {
                 val name = names[planet.ordinal]
-                val corner = spot + Offset(r + 8.dp.toPx(), -name.size.height / 2f)
+                val gap = r + 8.dp.toPx()
+                // On the other side of its planet where the page would cut it off.
+                val fits = spot.x + gap + name.size.width < size.width - 8.dp.toPx()
+                val corner = spot + Offset(if (fits) gap else -gap - name.size.width, -name.size.height / 2f)
                 drawRect(ink.ground, corner - Offset(3.dp.toPx(), 0f), Size(name.size.width + 6.dp.toPx(), name.size.height.toFloat()))
                 drawText(name, colour, corner)
             }

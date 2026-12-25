@@ -80,7 +80,7 @@ internal enum class AtlasShape { Wide, Side, Tall }
 @Immutable
 internal class AtlasLayout(val width: Dp, val height: Dp, val scale: Float, val inset: PaddingValues) {
     val shape = when {
-        width >= 720.dp && height >= 600.dp && scale <= 1.5f -> AtlasShape.Wide
+        width >= 720.dp && height >= 600.dp && width >= height && scale <= 1.5f -> AtlasShape.Wide
         width > height * 1.15f -> AtlasShape.Side
         else -> AtlasShape.Tall
     }
@@ -119,13 +119,18 @@ internal class AtlasLayout(val width: Dp, val height: Dp, val scale: Float, val 
     /** Where the page's own text ends: from the start on a wide window, from the top on a tall one. */
     val textEnd = if (shape == AtlasShape.Tall) top + 16.dp + header else textStart + textWidth
 
+    /** The Type page's letters: as wide as the page, but on a short window low enough to leave the card their sentence. */
+    val letters = ((width - textMargin * 2).coerceAtLeast(1.dp) * .245f).let { if (shape == AtlasShape.Side) minOf(it, height * .30f) else it }
+    val lettersTop = if (shape == AtlasShape.Side) .05f else .14f
+
     val lens: Dp = minOf(if (shape == AtlasShape.Wide) 224.dp else 200.dp, minOf(width, height) * .42f)
 
     /** The planet's centre and radius in dp. */
     fun planet(planet: Planet): Pair<DpOffset, Dp> {
         val beside = textStart + textWidth
         if (planet == Planet.Saturn) return when (shape) {
-            AtlasShape.Wide -> minOf(height * .32f, width * .26f).let { DpOffset(maxOf(width * .76f, beside + it * 1.25f), height * .45f) to it }
+            // Its rings reach 2.1 radii to each side, and stay clear of the planets' names.
+            AtlasShape.Wide -> minOf(height * .32f, width * .20f).let { DpOffset(maxOf(width * .76f, beside + it * 2.1f), height * .45f) to it }
             AtlasShape.Side -> (height * .36f).let { DpOffset(maxOf(width * .72f, beside + it * 1.1f), height * .42f) to it }
             AtlasShape.Tall -> (width * .36f).let { DpOffset(width * .56f, (top + 16.dp + header + cardTop) / 2) to it }
         }
@@ -137,7 +142,7 @@ internal class AtlasLayout(val width: Dp, val height: Dp, val scale: Float, val 
     }
 
     val orbits = when (shape) {
-        AtlasShape.Tall -> OrbitPlan(.5f, .46f, width * .80f / 30.1f)
+        AtlasShape.Tall -> OrbitPlan(.5f, (textEnd + cardTop) / 2 / height, width * .80f / 30.1f)
         else -> OrbitPlan(.68f, if (shape == AtlasShape.Wide) .46f else .42f, width * .46f / 30.1f)
     }
 
@@ -337,7 +342,7 @@ private fun AtlasBackdrop(scene: Int, carousel: PlanetCarousel, drift: AtlasDrif
                 val unit = size.width / layout.width.value
                 Offset(centre.x.value * unit, centre.y.value * unit) to radius.value * unit
             }
-            1 -> TypeBackdrop(planet, drift, ink, layout.width, layout.textMargin,
+            1 -> TypeBackdrop(planet, drift, ink, layout.width, layout.textMargin, layout.letters, layout.lettersTop,
                 // Clear of the control rail on a phone.
                 sentence = if (layout.shape == AtlasShape.Tall) layout.textWidth + 8.dp else minOf(layout.width - layout.textMargin * 2, 620.dp))
             else -> LinesBackdrop(planet, drift, ink, layout.orbits)
