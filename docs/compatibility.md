@@ -12,10 +12,10 @@ for which stacks, and what is deliberately outside it.
 One version number covers every artifact, on every registry: Maven Central, npm, NuGet and pub.dev.
 From 1.0.0 it follows [Semantic Versioning](https://semver.org):
 
-- **Patch** (1.0.x): fixes. No API change, and no change to how a default looks beyond fixing a defect.
-- **Minor** (1.x.0): additions, and refinements of the default material or motion (see
+- **Patch** (x.y.Z): fixes. No API change, and no change to how a default looks beyond fixing a defect.
+- **Minor** (x.Y.0): additions, and refinements of the default material or motion (see
   [Visual changes](#visual-changes)). Existing code keeps compiling and linking.
-- **Major** (2.0.0): removals and incompatible changes, each deprecated in at least one earlier minor
+- **Major** (X.0.0): removals and incompatible changes, each deprecated in at least one earlier minor
   release first, with the replacement named in the deprecation message.
 
 ## What is stable
@@ -65,7 +65,7 @@ To keep a look exactly as it is, pin the liquidglass version.
 | Unity (preview) | Unity 2022.3 | Built-in pipeline and URP. |
 | iOS | not a target | iOS 26 draws Liquid Glass natively. |
 
-Compose Multiplatform 1.12 and Kotlin 2.4 are the versions 1.0 is built and tested with.
+Compose Multiplatform 1.12 and Kotlin 2.4 are the versions 2.0 is built and tested with.
 
 ## Known differences from iOS
 

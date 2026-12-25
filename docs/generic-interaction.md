@@ -10,7 +10,7 @@ dragged. It falls with size (authored: no recording shows other glass pulled): c
 80 to 160 dp blend smoothly toward the anchored surface response, and surfaces of 160 dp and more press 2 dp a side,
 do not leave their place and stretch at most 2 dp, as `Calm` does. A scroll that takes the gesture returns the press
 and the pull critically damped, with no ring. Interactive glass follows the system's Reduce Motion
-(`ReducedMotion`). Pass `GlassInteraction.Calm` for the restrained response `interactive()` used before 1.1.0.
+(`ReducedMotion`). Pass `GlassInteraction.Calm` for the restrained response `interactive()` used before 2.0.0.
 `Pullable` preserves the older, more expressive response for comparisons.
 It is opt-in: `Default` retains its Legacy press behavior, and `ReducedMotion` disables elasticity.
 

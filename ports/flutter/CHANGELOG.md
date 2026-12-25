@@ -4,7 +4,7 @@ The Flutter package follows the liquidglass repository's version: every release 
 publishes `liquiglass` at the same number. The full history is in the repository's
 [CHANGELOG](https://github.com/shayann07/liquidglass/blob/main/CHANGELOG.md).
 
-## 1.1.0-dev
+## 2.0.0
 
 - Shorter package description (pub.dev allows 180 characters; 1.0.0 lost 10 pub points for it).
 

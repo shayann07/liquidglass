@@ -150,7 +150,7 @@
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.1.4, )",
-          "LiquidGlass": "[1.1.0-SNAPSHOT, )"
+          "LiquidGlass": "[2.0.0, )"
         }
       }
     }

@@ -293,7 +293,7 @@ exists today is `renderScale`.
 ## Letting the theme lower it by itself
 
 On Android 13 and later the theme lowers its own `renderScale` while frames are being missed. This is on by default
-on `main` since 24 December; 1.0.0 does not have it. `renderScale` is the most it uses. To keep that value whatever the frame rate, turn it off above the outermost theme (a nested one follows its parent's, so a provider between the two changes nothing):
+from 2.0.0; 1.0.0 does not have it. `renderScale` is the most it uses. To keep that value whatever the frame rate, turn it off above the outermost theme (a nested one follows its parent's, so a provider between the two changes nothing):
 
 ```kotlin
 CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
