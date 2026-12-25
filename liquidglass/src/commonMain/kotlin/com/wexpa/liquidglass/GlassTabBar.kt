@@ -31,10 +31,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -56,6 +56,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -1917,8 +1918,8 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
     val selLensAccessoryFuse = glassLensAccessoryFuse(frame, accessoryFuse, selLift, selNodeLeftPx, selNodeTopPx)
     Box(
         modifier = Modifier
-            .align(Alignment.TopStart)
-            .offset { IntOffset(selNodeLeftPx, selNodeTopPx) }
+            .align(AbsoluteAlignment.TopLeft)
+            .absoluteOffset { IntOffset(selNodeLeftPx, selNodeTopPx) }
             // `size` alone is COERCED to the parent's constraints, and the parent is
             // the bar - so the node was silently measured at the bar's height while
             // the body's uniforms were computed for the taller frame it asked for.
@@ -1927,7 +1928,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
             // drawn half a bar too high with its own item's ordinary ink left showing
             // underneath. Measure unbounded first, exactly as the non-pose selector
             // below already does, then take the size that was asked for.
-            .wrapContentSize(Alignment.TopStart, unbounded = true)
+            .wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
             .size(width = envelopeDp, height = nodeHeightDp)
             .then(if (lensThrough != null && lensThroughLayer != null && accessoryLink != null) {
                 Modifier.drawBehind {
@@ -2155,9 +2156,9 @@ private fun BoxScope.GlassTabBarCapsuleSelector(frame: GlassTabBarFrame, look: G
     // (centred within it) would place it wrongly.
     Box(
         modifier = Modifier
-            .align(Alignment.TopStart)
-            .offset { IntOffset(look.selectorLeft().roundToInt(), look.selectorTop().roundToInt()) }
-            .wrapContentSize(Alignment.TopStart, unbounded = true),
+            .align(AbsoluteAlignment.TopLeft)
+            .absoluteOffset { IntOffset(look.selectorLeft().roundToInt(), look.selectorTop().roundToInt()) }
+            .wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true),
     ) {
         Box(
             modifier = Modifier

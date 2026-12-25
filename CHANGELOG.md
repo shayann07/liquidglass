@@ -40,6 +40,16 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order. While a tab bar is held, a
   second dark rim still shows round its search button.
 
+### Right-to-left layouts put glass in its place (26 December)
+
+- Fixed, since 1.0.0: in a right-to-left layout every `glassEffect` element on the page that did not fill its width was drawn to the right
+  of its place, mostly off the screen, while touches still landed on its place. Bars with shared-width tabs, containers, dialogs and
+  sheets were right already.
+- Fixed, since 1.0.0: the same mistake in the Material 3 `DropdownMenu` and `TooltipBox`, and in the selector of a bar with fixed slots
+  (`GlassTabBarStyle.slotWidth`). A menu now starts at its anchor's right edge there, as Material's does, and its `offset` runs from it.
+  - Default look changed: glass elements, menus, tooltips and fixed-slot bars in right-to-left layouts only. No public API change.
+- Rendered on the desktop test host ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/right-to-left-2026-12-26/README.md)); not yet seen on a phone.
+
 ### The tab bar's tap, again against iOS (25 December, #247)
 
 - A tapped `Calm()` bubble draws the icon it reaches out to its rim, with blue and green fringes, as iOS's does; an earlier change had
@@ -68,6 +78,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
+| Glass elements, menus, tooltips and fixed-slot selectors in right-to-left layouts | drawn away from their place | in their place | — |
 | Content of a wide button while pressed or pulled | stretched with the body | keeps its proportions | — |
 | Light glass's outer contour while pressed or pulled | the page at its resting place, less a share | what is under it, darkened by that share | — |
 | Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |

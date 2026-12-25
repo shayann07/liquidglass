@@ -7,9 +7,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import java.io.File
 import javax.imageio.ImageIO
@@ -63,6 +65,22 @@ class AtlasDesktopTest {
         onNodeWithText("Motion reduced").assertExists()
         capture("recovered")
     }
+    @Test fun theMagnifierFollowsTheFingerRightToLeft() = runComposeUiTest(testTimeout = 20.minutes) {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(.75f), LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Box(Modifier.size(640.dp, 420.dp)) { LoupeScreen(initialScene = 2, reduceMotion = true, animateBackdrop = false) }
+            }
+        }
+        waitForIdle()
+        val lens = onNodeWithTag("atlas-lens")
+        val before = lens.fetchSemanticsNode().boundsInRoot
+        lens.performTouchInput { down(center); moveBy(Offset(-90f, 0f)); up() }
+        waitForIdle()
+        val moved = lens.fetchSemanticsNode().boundsInRoot.center.x - before.center.x
+        println("RTL_PLACE magnifier moved $moved")
+        assertTrue(moved < -40f, "dragged left, the magnifier moved by $moved")
+    }
+
     @Test fun actualAtlasExtremeDragsRemainAnchoredAndRecover() = runComposeUiTest(testTimeout = 20.minutes) {
         val report = File("build/reports/atlas").apply { mkdirs() }
         setContent {

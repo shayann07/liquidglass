@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
@@ -448,7 +449,8 @@ internal class GlassOverlayEntry(
 
 @Composable
 private fun GlassOverlay(region: GlassRegion, modifier: Modifier) {
-    Box(modifier) {
+    // Every element places itself by its own bounds, from the left in both layout directions.
+    Box(modifier, contentAlignment = AbsoluteAlignment.TopLeft) {
         for (layer in region.drawOrder()) key(layer) {
             when (layer) {
                 is GlassOverlayEntry -> OverlayGlass(region, layer)

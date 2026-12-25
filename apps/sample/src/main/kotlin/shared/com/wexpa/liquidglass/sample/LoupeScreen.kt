@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -142,7 +143,7 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
         }
 
         if (lensVisible && diameter > 0f) {
-            Box(Modifier.offset { IntOffset((centre.x - diameter / 2).roundToInt(), (centre.y - diameter / 2).roundToInt()) }
+            Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { IntOffset((centre.x - diameter / 2).roundToInt(), (centre.y - diameter / 2).roundToInt()) }
                 .size(with(density) { diameter.toDp() }).testTag("atlas-lens")
                 .semantics { contentDescription = "Magnifier, ${(magnification * 100).roundToInt()} percent" }
                 .glassEffect(Glass(loupeStyle.copy(heldMagnification = 1f - 1f / magnification))

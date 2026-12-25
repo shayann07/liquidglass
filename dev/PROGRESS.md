@@ -1,3 +1,11 @@
+## 26 December 2026 - right-to-left placement (Claude, p4/feel)
+
+- A position measured from the left was given to a start-aligned node, so in right-to-left layouts it counted twice. In the overlay since
+  18 October (1.0.0 has it); the same in `DropdownMenu`, `TooltipBox`, the fixed-slot tab bar selector and the sample's magnifier.
+- Tests: `GlassRightToLeftPlacementTest`, `GlassRightToLeftOverlayTest`, and one in `AtlasDesktopTest`.
+- Left: the sample's recreated iOS scenes and calibration fixtures place by start offsets, so they mirror whole in such a locale.
+- Not done: a phone check, and `LiquidGlassView` right to left.
+
 ## 26 December 2026 - pressed and pulled glass (Claude, p4/feel)
 
 - A pressed button was drawn under its later neighbours: the overlay draws in composition order. `GlassRegion.liftedOrder()` now moves it,
