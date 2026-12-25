@@ -3,8 +3,6 @@
 - Android 12 and older, and glass without a theme: a light or dark surface in the glass's own shape. Rules in `GlassFallback.kt`, tests in
   `GlassStandInTest` and `GlassStandInMaterialTest`, pictures in `review/atlas/android-stand-in-2026-12-25`.
 - Known: `Glass(GlassStyle.Regular)` is a light material in both themes, so white text on it is unreadable here. Two sample screens do that.
-- Open: the Android 9 phone left adb before the final build was installed. Install it, look at the held knob's shadow in light and dark,
-  retake the "after" pictures and drop the "not yet photographed" line in that README.
 - Next: merge with the other 25 December branches (`GlassRegion.kt` changes in three places), then run the full suite. Not run on Android 10 to 12.
 
 ## RESUME HERE (25 December): 2.0.0 prepared on `release/2.0.0-prep`
