@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -67,7 +68,7 @@ import com.wexpa.liquidglass.material3.Slider
 import com.wexpa.liquidglass.material3.rememberModalBottomSheetState
 
 /** [planet]'s figures and moons. The planet stays in sight above the sheet, so the zoom slider shows what it does. */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onAllMoons: () -> Unit) =
     ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet"),
