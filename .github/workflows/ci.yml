@@ -9,20 +9,22 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  # The check branch protection asks for: the build and every part of the library's test suite passed.
   build:
     runs-on: ubuntu-24.04
-    # Fresh renderer verification took29m14s in run37674667084, before the new
-    # original-density foreground case. Hosted runner speed varies about 2x: run 38512519316
-    # took 36 min where unchanged classes (e.g. GlassTabBarV3GestureTest, 350 s against 183 s
-    # in run 38461707949) ran about 1.9x slower. Leave execution/upload headroom; test
-    # timeouts and optical tolerances are unchanged.
-    # The JVM render suite alone takes about 42 min on a hosted runner (1 Nov), so 55 cancelled builds
-    # whose tests had passed.
-    # #213 ran 79 min on a slow runner (41 on main) and was cancelled at 90 after every library test had
-    # passed; 120 keeps the 2x runner spread inside the limit.
-    # 1.1.0 (594 tests, a material about a quarter dearer on the CPU rasteriser) passed in 116 min on
-    # 22 December, four minutes inside 120: 180 now.
-    timeout-minutes: 180
+    needs: [assemble, library-tests]
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        env:
+          RESULTS: ${{ needs.assemble.result }} ${{ needs.library-tests.result }}
+        run: |
+          echo "assemble, library-tests: $RESULTS"
+          test "$RESULTS" = "success success"
+  assemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -34,17 +36,51 @@ jobs:
           # Save the local task cache for trusted PR updates too. GitHub scopes it to this PR;
           # forked PRs remain read-only and cannot populate our build cache through this job.
           cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
-      - name: Build library, Android sample and desktop; run production renderer tests
-        # The Material 3 renders and the desktop showcase run in their own jobs (material3,
-        # showcase), in parallel.
+      - name: Build library, Android sample and desktop; run the small test suites
+        # The library's renders (library-tests), the Material 3 renders (material3) and the desktop showcase
+        # (showcase) run in their own jobs, in parallel.
         # checkKotlinAbi: the public API of liquidglass and liquidglass-material3 equals its committed dump
         # (api/); changing it needs `./gradlew updateKotlinAbi` and a changelog entry.
-        run: .github/scripts/gradle-retry.sh ./gradlew build checkKotlinAbi -x :liquidglass-material3:jvmTest -Patlas.skipShowcase=true --stacktrace
+        run: .github/scripts/gradle-retry.sh ./gradlew build checkKotlinAbi -x :liquidglass:jvmTest -x :liquidglass-material3:jvmTest -Patlas.skipShowcase=true --stacktrace
       - name: Upload test reports and rendered evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: verification-reports
+          path: |
+            **/build/reports/tests/**
+            **/build/reports/atlas/**
+            **/build/test-results/**/TEST-*.xml
+          if-no-files-found: ignore
+          retention-days: 14
+  library-tests:
+    runs-on: ubuntu-24.04
+    # The library's render suite (682 tests, all on the CPU rasteriser) took 163 min on one hosted runner on
+    # 25 December, and the job around it ran into its 180 min limit with every test passed. In four parts, by
+    # that run's times: 32, 33, 58 and 40 min. Hosted runners vary about 2x in speed.
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          # Save the local task cache for trusted PR updates too. GitHub scopes it to this PR;
+          # forked PRs remain read-only and cannot populate our build cache through this job.
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+      - name: Production renderer tests, part ${{ matrix.part }} of 4
+        run: .github/scripts/gradle-retry.sh ./gradlew :liquidglass:jvmTest -Pliquidglass.shard=${{ matrix.part }}/4 --stacktrace
+      - name: Upload test reports and rendered evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: library-reports-${{ matrix.part }}
           path: |
             **/build/reports/tests/**
             **/build/reports/atlas/**
