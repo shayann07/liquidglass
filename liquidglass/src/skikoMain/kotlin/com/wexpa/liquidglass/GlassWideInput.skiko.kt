@@ -1,6 +1,7 @@
 package com.wexpa.liquidglass
 
 import org.jetbrains.skia.ColorChannel
+import org.jetbrains.skia.IRect
 import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.RuntimeShaderBuilder
@@ -76,16 +77,16 @@ private fun glassWideInputFilter(
  * Skia records only what the clip needs. A tab bar or segmented row is drawn again into the backdrop of its own selector,
  * so the recorded part changes width with every pixel the selector moves, and on the frame where it filled its texture
  * exactly Skia linked the whole material again: 4-9 s under a finger on the web (#78). A whole layer keeps one size, and
- * `offGrid` keeps that size off the texture's. A displacement asks for [extent] pixels on every side of what it draws, and
- * with nothing to displace by it only moves its input, by as much, which is out of reach: it draws nothing itself.
+ * `offGrid` keeps that size off the texture's. A displacement asks for [extent] pixels on every side of what it draws.
  *
  * A blurred panel ([blur] not null) samples the blur's image instead of the layer; its input here is empty as well, so both
  * use one program. A panel over [WHOLE_LAYER_LIMIT] is recorded as before, only where it shows: whole, it could be larger
  * than a GPU's largest texture and then not be drawn at all.
  */
 private fun wholeLayerInput(blur: ImageFilter?, extent: Float): ImageFilter {
-    val far = 4f * extent + 65536f
-    val nothing = ImageFilter.makeOffset(far, far, null, null)
+    // Cropped to a pixel no panel reaches, so it asks for nothing. An offset as far away would ask for a layer that reaches there,
+    // which is too large to draw where the layer is saved without bounds.
+    val nothing = ImageFilter.makeOffset(0f, 0f, null, IRect.makeLTRB(-1_000_001, -1_000_001, -1_000_000, -1_000_000))
     if (blur != null || extent <= 0f || extent > WHOLE_LAYER_LIMIT) return nothing
     return nothing.closing { ImageFilter.makeDisplacementMap(ColorChannel.R, ColorChannel.G, 2f * extent, it, null, null) }
 }
