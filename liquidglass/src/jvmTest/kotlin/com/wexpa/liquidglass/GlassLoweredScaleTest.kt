@@ -25,10 +25,8 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
@@ -74,15 +72,15 @@ class GlassLoweredScaleTest {
         }
     }
 
-    private fun render(scale: Float, name: String, icon: Boolean = false, bar: Boolean = true, hold: Boolean = false): BufferedImage {
+    private fun render(scale: Float, name: String, icon: Boolean = false, bar: Boolean = true, hold: Int? = null): BufferedImage {
         lateinit var image: BufferedImage
         runComposeUiTest(testTimeout = 20.minutes) {
             setContent { Scene(scale, icon, bar) }
             waitForIdle()
-            if (hold) {
+            if (hold != null) {
                 onNodeWithTag(GlassTabBarSemantics.TAG, useUnmergedTree = true).performTouchInput {
-                    // The first tab, two thirds of the bar away from the button.
-                    down(Offset(width / 6f, height / 2f)); advanceEventTime(800); moveTo(Offset(width / 6f, height / 2f))
+                    val tab = Offset(width * (2 * hold + 1) / 6f, height / 2f)
+                    down(tab); advanceEventTime(800); moveTo(tab)
                 }
                 waitForIdle()
             }
@@ -91,6 +89,9 @@ class GlassLoweredScaleTest {
         image.crop().save(name)
         return image
     }
+
+    /** The button without the bar: rendered once for both tests that need it, at some 60 s each. */
+    private fun alone(scale: Float) = Alone.getOrPut(scale) { render(scale, "alone-$scale", bar = false) }
 
     /** Darkening of the page (green, the channel the contour moves most) [r] px outside the button's outline, over [from]..[to] degrees. */
     private fun BufferedImage.darkening(r: Int, from: Int, to: Int): Double = (from..to step 2).map { a ->
@@ -105,21 +106,24 @@ class GlassLoweredScaleTest {
 
     @Test fun aLoweredScaleKeepsTheRimsWidth() {
         val scales = listOf(1f, .75f, .5625f, .42f, .32f, .25f)
-        val images = scales.map { render(it, "alone-$it", bar = false) }
+        val images = scales.map { alone(it) }
         images.forEachIndexed { i, image -> image.report("alone ${scales[i]}") }
         val full = (0..12).sumOf { images[0].darkening(it, -40, 40) }
         for (i in 1 until scales.size) {
             val sum = (0..12).sumOf { images[i].darkening(it, -40, 40) }
             println("LOWERED sum ${scales[i]} %.1f full %.1f".format(sum, full))
+            assertTrue(sum in full * .85..full * 1.15, "The dark line round the glass at scale ${scales[i]}: $sum, at full scale $full")
         }
     }
 
     @Test fun aLoweredScaleDrawsNoSecondLine() {
         for (scale in listOf(1f, .75f, .5625f, .42f, .32f, .25f)) {
-            val alone = render(scale, "alone-b-$scale", bar = false)
+            val alone = alone(scale)
             val beside = render(scale, "beside-$scale")
-            alone.report("alone $scale"); beside.report("beside $scale")
-            println("LOWERED worst beside-alone $scale ${worst(alone, beside)}")
+            beside.report("beside $scale")
+            val worst = worst(alone, beside)
+            println("LOWERED worst beside-alone $scale $worst")
+            assertTrue(worst.first <= 2, "The bar draws over the button beside it at scale $scale: $worst")
         }
     }
 
@@ -134,11 +138,18 @@ class GlassLoweredScaleTest {
         return worst
     }
 
-    @Test fun aHeldLensElsewhereLeavesTheButtonAlone() {
+    /** The held lens is drawn above the button. On the first tab it is two thirds of the bar away from it, on the last beside it. */
+    @Test fun aHeldLensLeavesTheButtonAlone() {
         for (scale in listOf(1f, .42f)) {
             val rest = render(scale, "icon-rest-$scale", icon = true)
-            val held = render(scale, "icon-held-$scale", icon = true, hold = true)
-            println("LOWERED worst held-rest $scale ${worst(rest, held)}")
+            for (tab in listOf(0, 2)) {
+                val held = render(scale, "icon-held$tab-$scale", icon = true, hold = tab)
+                val worst = worst(rest, held)
+                println("LOWERED worst held$tab-rest $scale $worst")
+                assertTrue(worst.first <= 8, "Holding tab $tab changes the button at scale $scale: $worst")
+            }
         }
     }
+
+    private companion object { val Alone = HashMap<Float, BufferedImage>() }
 }

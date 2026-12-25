@@ -3,6 +3,8 @@ package com.wexpa.liquidglass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -89,6 +91,7 @@ class GlassSameFrameTest {
                 val frames = List(5) { frame() }
                 val last = settle()
                 println("SAME_FRAME theme $host " + frames.mapIndexed { i, f -> "$i:${differ(f, last)} ${spots.map { (x, y) -> f.rgb(x, y) }}" } + " last ${spots.map { (x, y) -> last.rgb(x, y) }}")
+                frames.forEachIndexed { i, f -> assertTrue(differ(f, last) <= 1, "Theme change, $host: frame $i still differs by ${differ(f, last)}") }
             }
         }
     }
@@ -105,6 +108,36 @@ class GlassSameFrameTest {
                 val frames = List(5) { frame() }
                 val last = settle()
                 println("SAME_FRAME new $host start=$first " + frames.mapIndexed { i, f -> "$i:${differ(f, last)} ${spots.map { (x, y) -> f.rgb(x, y) }}" } + " last ${spots.map { (x, y) -> last.rgb(x, y) }}")
+                frames.forEachIndexed { i, f -> assertTrue(differ(f, last) <= 1, "New glass, $host, start=$first: frame $i differs by ${differ(f, last)}") }
+            }
+        }
+    }
+
+    /** A page swapped for another, as a tab change does: one glass element leaves and a card, a bar and a merged group come. */
+    @Test fun aNewPagesGlassComesWithIt() {
+        for (host in Host.entries) {
+            var page by mutableIntStateOf(0)
+            film({
+                LiquidGlassTheme(dark = false) {
+                    Box(Modifier.fillMaxSize().background(Color(0xFF80A0C0))) {
+                        if (page == 0) Chip() else Hosted(host) {
+                            Box(Modifier.offset(20.dp, 10.dp).size(120.dp, 50.dp).glassEffect(Glass.Regular)) { Box(Modifier.offset(40.dp, 10.dp).size(20.dp).background(Color.Red)) }
+                            GlassTabBar(3, 1, {}, Modifier.offset(20.dp, 80.dp).width(200.dp), style = GlassTabBarStyle.Calm(false)) { _, _ -> }
+                            GlassEffectContainer(Modifier.offset(160.dp, 10.dp)) {
+                                Row { Box(Modifier.size(40.dp).glassEffect(Glass.Regular)); Box(Modifier.size(40.dp).glassEffect(Glass.Regular)) }
+                            }
+                        }
+                    }
+                }
+            }) {
+                settle(); page = 1
+                val frames = List(5) { frame() }
+                val last = settle()
+                val worst = frames.map { differ(it, last) }
+                println("SAME_FRAME page $host $worst")
+                frames[0].also { ImageIO.write(it, "png", File(out, "page-$host-0.png")) }
+                println("PNG page-$host-0 ${java.util.Base64.getEncoder().encodeToString(File(out, "page-$host-0.png").readBytes())}")
+                worst.forEachIndexed { i, w -> assertTrue(w <= 2, "New page, $host: frame $i differs by $w") }
             }
         }
     }
@@ -127,5 +160,7 @@ class GlassSameFrameTest {
         val themes = List(4) { mainClock.advanceTimeByFrame(); shot() }
         println("SAME_FRAME clock new ${news.map { f -> spots.map { (x, y) -> f.rgb(x, y) } }}")
         println("SAME_FRAME clock theme ${themes.map { f -> spots.map { (x, y) -> f.rgb(x, y) } }}")
+        assertEquals(List(4) { 0 }, news.map { differ(it, news.last()) }, "New glass")
+        assertEquals(List(4) { 0 }, themes.map { differ(it, themes.last()) }, "Theme change")
     }
 }
