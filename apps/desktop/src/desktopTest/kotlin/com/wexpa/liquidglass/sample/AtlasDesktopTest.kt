@@ -35,7 +35,7 @@ class AtlasDesktopTest {
     @Test fun actualAtlasSceneSwitchingAndControlsRecover() = runComposeUiTest(testTimeout = 40.minutes) {
         val report = File("build/reports/atlas").apply { mkdirs() }
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(.75f)) {
+            CompositionLocalProvider(LocalDensity provides Density(.5f)) {
                 // Reduced motion: switching is checked without rendering every transition frame on the
                 // CPU test raster (an animated tap costs minutes there); motion is covered by the replay.
                 // 640 x 420 is the small landscape layout: control rail, navigation, magnifier, name and chooser.
@@ -68,7 +68,7 @@ class AtlasDesktopTest {
     @Test fun actualAtlasExtremeDragsRemainAnchoredAndRecover() = runComposeUiTest(testTimeout = 20.minutes) {
         val report = File("build/reports/atlas").apply { mkdirs() }
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(.75f)) {
+            CompositionLocalProvider(LocalDensity provides Density(.5f)) {
                 // Small and without elastic motion: every frame is shaded on the CPU test raster.
                 Box(Modifier.size(640.dp, 420.dp)) { Atlas { LoupeScreen(initialScene = 2, reduceMotion = true, animateBackdrop = false, startDark = true) } }
             }
