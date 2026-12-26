@@ -220,7 +220,7 @@ test('tap end wall bulge (#70 row 70.2): .20 swells the wall-compressed body; ze
   assert.ok(Math.max(...own.map((f, i) => Math.abs(f.p - ownFlat[i].p))) < .005, "Calm's own tap barely meets the wall");
 });
 
-test('held shape gate: Calm gates strain and squeeze by speed, a slow drag barely reshapes the lens, travel is untouched', () => {
+test('held shape gate: it gates strain and squeeze by speed, a slow drag barely reshapes the lens, travel is untouched', () => {
   assert.equal(CALM_SELECTOR_SPEC.heldShapeReferenceSpeed, 2);
   assert.equal(CALM_SELECTOR_SPEC.heldShapeSpeedPower, 4);
   const drag = spec => selectorRun(spec, c => {
@@ -229,14 +229,21 @@ test('held shape gate: Calm gates strain and squeeze by speed, a slow drag barel
     for (let f = 1; f <= 144; f++) { const time = f / 120; if (time > .3) { x += 1; c.pointerMove(x, 93, time); } c.advanceFrameTo(time); }
     return {u: c.pose.u, p: c.pose.p, travel: c.travel.value, drive: c.strainDrive.value};
   });
-  const ungated = drag({heldShapeReferenceSpeed: 0}), gated = drag({});
+  // Calm's own lens has no travel strain to gate and answers the gate alone.
+  assert.equal(CALM_SELECTOR_SPEC.heldTravelStrain, 0);
+  assert.equal(CALM_SELECTOR_SPEC.heldShapeGateOnly, true);
+  assert.equal(drag({}).drive, 0);
+  assert.ok(Math.abs(drag({}).u) < 1e-6 && drag({}).travel > 1e-3, 'a drag never strains it');
+  // The gate under the strain and squeeze it was first fitted with (24 November).
+  const strained = {heldTravelStrain: .6, heldShapeGateOnly: false, squeeze: .47, heldHeightOmega: 0};
+  const ungated = drag({...strained, heldShapeReferenceSpeed: 0}), gated = drag(strained);
   assert.ok(ungated.travel > 1e-3 && ungated.drive > 1e-3, 'the ungated slow drag strains the lens');
   assert.ok(gated.drive < ungated.drive / 10, 'the gate leaves a slow drag almost unstrained');
   assert.ok(gated.p > ungated.p, 'and almost unsqueezed');
   assert.equal(gated.travel, ungated.travel, 'travel keeps the ungated speed term');
-  const open = drag({heldShapeReferenceSpeed: 1e-3});
+  const open = drag({...strained, heldShapeReferenceSpeed: 1e-3});
   assert.ok(Math.abs(open.drive - ungated.drive) < 1e-6 && Math.abs(open.p - ungated.p) < 1e-6, 'a gate far below the drag speed is no gate');
-  assert.ok(drag({heldShapeReferenceSpeed: 2, heldShapeSpeedPower: 2}).drive > gated.drive, 'a lower exponent opens the gate sooner');
+  assert.ok(drag({...strained, heldShapeReferenceSpeed: 2, heldShapeSpeedPower: 2}).drive > gated.drive, 'a lower exponent opens the gate sooner');
 });
 
 // ---- material: the Compose Calm selector's own uniforms (GlassSelectorPortMaterialTest)

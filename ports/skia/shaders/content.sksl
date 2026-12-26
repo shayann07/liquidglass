@@ -43,7 +43,7 @@ uniform float4  uPoseE;        // (squircle, exponent, wall, 0): the superellips
 uniform float   uEndpointAlpha;// 1 emits the ink premultiplied and unmasked, for endpoint composition
 uniform float   uEdgeFold;     // straight-run fold strength, shared with the panel pass
 uniform float   uInkSplit;     // per-channel split for semantic ink; 0 means one sharp sample
-uniform float   uHeldInk;      // 1 uses the continuous held ink map instead of the seamed one
+uniform float   uHeldInk;      // 1 uses the continuous held ink map instead of the seamed one; up to 2, how far the lens is the dark one
 
 
 // The Ln norm. At n = 2 this is `length`, so the rounded rect below is bit-identical to a
@@ -706,6 +706,8 @@ half4 main(float2 coord) {
     float2 pushR = push * (1.0 - split);
     float2 pushB = push * (1.0 + split);
     float haloZone = 0.0;
+    // The share of its blue the ink of a dark held lens keeps at two of its corners (below).
+    float inkBlue = 1.0;
     if (uProfile >= 0.5 && uProfile < 2.5) {
         // The same inward fold the backdrop goes through; see the panel shader.
         // A held lens whose band its style widened (GlassStyle.bodyBandScale > 1, Calm's GlassCalmLensBand) keeps a
@@ -797,6 +799,12 @@ half4 main(float2 coord) {
                 0.25 * uRefractBand * haloZone
             );
             sharpCore = mix(1.0, smoothstep(0.12, 0.32, u) * (1.0 - 0.55 * clamp(uFormation, 0.0, 1.0)), inkEnds * (1.0 - smoothstep(0.45, 0.60, u)));
+            // At the upper right and lower left of iOS's dark lens the ink is green along the rim: its blue is short there by
+            // about .45 over the outer 8 px and whole again 16 px in (LOLL8185 25.4-27.0 s, green against blue summed along
+            // the rim: .57 / .68 / .58 / .78 / .96 of the ink's own ratio at 3 / 5 / 8 / 12 / 16 px, both corners), while the
+            // upper left and lower right keep it. The same two corners as the panel's colour split.
+            inkBlue = 1.0 - 0.45 * clamp(uHeldInk - 1.0, 0.0, 1.0) * held * mat * inkEnds * (1.0 - tapInk) * step(n.x * n.y, 0.0)
+                * smoothstep(0.0, 0.25, abs(n.y)) * smoothstep(0.01, 0.13, abs(n.x)) * (1.0 - smoothstep(0.11 * W, 0.22 * W, depth));
             // iOS's lens keeps its dark outline over the ink it draws out (LOLL8185 26.445 s: the tails end about
             // 3 px inside the rim); ours ran the ink to the last pixel. Authored ramp.
             inkRim = mix(1.0, smoothstep(1.0, 4.2, depth) * mix(0.72, 1.0, smoothstep(0.03, 0.24, u)), held * mat * inkEnds);
@@ -839,7 +847,7 @@ half4 main(float2 coord) {
         half rgbProbe = max(max(r.r, gg.g), max(bSoft.b, bSharp.b));
         half darkInk = clamp(half(1.0) - rgbProbe / max(aProbe, half(1e-4)), half(0.0), half(1.0));
         half bCore = mix(half(sharpCore), half(0.85), darkInk);
-        half4 b = mix(bSoft, max(bSoft, bSharp), bCore);
+        half4 b = mix(bSoft, max(bSoft, bSharp), bCore) * half(inkBlue);
         half a = max(max(r.a, gg.a), b.a);
         half3 bgLift = half3(a - r.a, a - gg.a, a - b.a) * (half(0.95) * darkInk);
         col = half4(min(half3(r.r, gg.g, b.b) + bgLift, half3(a)), a);
