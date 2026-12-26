@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.CapsuleShape
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.glassEffect
+import com.wexpa.liquidglass.LocalGlassAdaptiveForeground
 import androidx.compose.material3.AssistChip as M3AssistChip
 import androidx.compose.material3.FilterChip as M3FilterChip
 import androidx.compose.material3.InputChip as M3InputChip
@@ -252,6 +253,12 @@ private fun CloseGlyph() {
 
 // ---- Navigation rail -------------------------------------------------------------------------------
 
+/** Material's rail spaces its children 4 dp apart, so the header gets a column of its own instead of [InkInPlace]'s extra element. */
+private fun railHeader(header: @Composable ColumnScope.() -> Unit): @Composable ColumnScope.() -> Unit = {
+    if (!LocalGlassAdaptiveForeground.current) header()
+    else InkOnGlass { Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), content = header) }
+}
+
 /** Material 3's `NavigationRail` on a floating glass panel (iPadOS's sidebar material). */
 @Composable
 fun NavigationRail(
@@ -262,7 +269,7 @@ fun NavigationRail(
     windowInsets: WindowInsets = NavigationRailDefaults.windowInsets,
     content: @Composable ColumnScope.() -> Unit,
 ) = M3NavigationRail(modifier = modifier.glassEffect(glass, androidx.compose.foundation.shape.RoundedCornerShape(28.dp)),
-    containerColor = Color.Transparent, contentColor = contentColor, header = header?.let { { InkInPlace { it() } } }, windowInsets = windowInsets,
+    containerColor = Color.Transparent, contentColor = contentColor, header = header?.let(::railHeader), windowInsets = windowInsets,
     content = content)
 
 /** Material 3's `NavigationRailItem` in a glass rail: the selection is tinted glass. */
