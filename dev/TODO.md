@@ -21,12 +21,12 @@
 
 ## Found by the planets app (26 December, `p4/planets`; library, not fixed there)
 
-- [ ] Glass in the overlay (sheet, search panel) shows the page without the scrim laid over it: white text on the dark sheet measures 3.4:1 over a
-      bright planet, 1.9:1 on the search panel, at the defaults. The app dims its page instead.
-- [ ] `GlassMaterialDefaults.prominent` in the light appearance: white text 3.2:1 over a pale page with an accent that gives 7:1 when opaque.
-- [ ] Glass lies in the order it was composed: a sheet composed in the same frame as a pager's page lies under that page's cards.
+- [x] Glass in the overlay (sheet, search panel) showed the page without the scrim laid over it (`GlassOverWhatIsUnderItTest`).
+- [x] `GlassMaterialDefaults.prominent` in the light appearance: white text 3.2:1 over a pale page (`GlassInkContrastTest`). The strength is
+      authored: no iPhone recording at hand shows a light tinted button.
+- [x] A sheet composed in the same frame as a pager's page lay under that page's cards.
 - [ ] After a theme change the glass keeps the old appearance for one frame; glass new to a screen appears one frame late.
-- [ ] At a font scale of 2 the tab bar cuts "Planets"; the segmented control is 40 dp high, below 48.
+- [x] At a font scale of 2 the tab bar cut "Planets"; the segmented control is 40 dp high, below 48 (`GlassTabRoomTest`).
 - [ ] Glass inside a sheet: the segmented control's rim bends the sharp page, not the sheet's frosted picture, so a hard blue or brown streak runs
       along it over Neptune and Jupiter in the light appearance.
 - [ ] Pixel 7, tab change over a page: 61 ms median, 89 at the 90th percentile, 34 of 134 frames missed at the first change after a start;
@@ -107,7 +107,8 @@
 - [x] Wide, soft, broken outline on the resting search button after several holds (`GlassLoweredScaleTest`).
 - [x] Look at both on the Pixel 7: eight holds in a row, then the resting button; and a hold frame by frame (26 December).
 - [x] A control on a glass sheet bent the sharp page at its rim (`GlassInFrostedGlassTest`).
-- [ ] Glass on glass on the page itself, a menu opened over a sheet, and the scrim under a sheet: the glass on top still samples the bare page.
+- [x] A menu opened over a sheet, the scrim under a sheet, a sheet over glass on the page, and a control on a card of the page (26 December).
+- [ ] Two separate pieces of glass on the page that overlap: the upper one still samples the bare page.
 - [ ] The rim highlight and the edge light are still a fixed number of layer pixels wide while the scale is lowered and the glass moves.
 
 ## The first tap after a cold start (#71, 25 December, `p3/perf100`)
