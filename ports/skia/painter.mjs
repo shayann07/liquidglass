@@ -3,7 +3,7 @@ import {compileGlassEffects, clearMaterialUniforms} from './renderer.mjs';
 import {contrastSolid, inAppMaterialUniforms, clearLensUniforms, CLEAR_LENS} from './material.mjs';
 import {createBackdropSampler} from './backdrop.mjs';
 import {glassShaderSources} from './shaders.mjs';
-import {calmSelectorMaterial, calmBarMaterial, calmMaterialUniforms} from './selector-material.mjs';
+import {calmSelectorMaterial, calmBarMaterial, calmMaterialUniforms, calmPillBlur} from './selector-material.mjs';
 
 /**
  * Compile once, then draw surfaces and lenses over one caller-owned Skia Image.
@@ -198,6 +198,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       const pad=fusing?Math.ceil(Math.max(2,Math.abs(fuse[0])+fuse[2]-nodeW/2,Math.abs(fuse[1])+fuse[3]-nodeH/2)+fuse[5]/4+2):2;
       const originX=x-mx-pad,originY=y-my-pad;
       const {values,uFormation}=calmSelectorMaterial({dark,formation,transit,heldTravel,formedTap,formedHold,holdReleasing,flickLanding,holdLook,holdRim,holdFringe});
+      values.uBlur=calmPillBlur(values.uBlur,pose,height,density);
       const uniforms=clearMaterialUniforms(effects,{width:nodeW,height:nodeH,pad,magnification:1});
       // Pose c is bar-local; the node is centred on the bar, as the shader expects.
       const [cx,cy,bx,by]=pose.c;
@@ -267,6 +268,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       const mx=height*.6,my=height*.4,nodeW=width+2*mx,nodeH=height+2*my,pad=2;
       const originX=x-mx-pad,originY=y-my-pad;
       const {values,uFormation}=calmSelectorMaterial({dark,formation,transit,heldTravel,formedTap,formedHold,holdReleasing,flickLanding,holdLook,holdRim,holdFringe});
+      values.uBlur=calmPillBlur(values.uBlur,pose,height,density);
       const px=calmMaterialUniforms(values,density);
       const material=clearMaterialUniforms(effects,{width:nodeW,height:nodeH,pad,magnification:1});
       const [cx,cy,bx,by]=pose.c;

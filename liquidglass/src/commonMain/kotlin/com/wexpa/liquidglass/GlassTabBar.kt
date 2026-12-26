@@ -1950,6 +1950,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
         formedHold = poseHandle?.holdFormed ?: false, holdReleasing = poseHandle?.holdReleasing ?: false,
         holdLook = poseHandle?.holdLook ?: selLift, holdRim = poseHandle?.holdRim ?: selLift,
         holdFringe = poseHandle?.holdFringe ?: 0f)
+        .let { it.copy(blurRadius = glassPillBlur(it.blurRadius, poseHandle?.pillRoom ?: 1f)) }
     val selBarScale = 1f + (style.heldScale - 1f) * selLift
     // The held lens's ink zoom (GlassStyle.heldMagnification), as the content pass applies it: about the lens's
     // own centre. Calm takes it per item instead, each tab about its own centre, so the ink a lens crosses
@@ -3554,6 +3555,15 @@ internal val GlassAccessoryLensLeanLight = 3.6.dp
 /** The resting Calm pill's blur of the bar under it (#247), both appearances. Fitted: a Gaussian of about 8.5 px at 3 px/dp
  * leaves the bar's text the share of its contrast that iOS's does; the shader's seven samples for it lie within 10 px. */
 internal val GlassCalmPillBlur = 5.dp
+
+/** The held lens's own detail reach ([GlassTabBarStyle.lens]), under which [glassPillBlur] does not go. */
+private val GlassLensBlur = 0.5.dp
+
+/** A pill's [blur] with [room] ([GlassPoseController.pillRoom]) of the bar left round it. The blur is of the bar behind a pill lying
+ * inside it: on a body standing nearer the bar's edge, or past it, its samples fell over that edge and drew copies of it as stripes
+ * across the landing lens (docs/2 6.95 s). The resting pill keeps all of it. */
+internal fun glassPillBlur(blur: Dp, room: Float): Dp =
+    if (blur <= GlassLensBlur) blur else GlassLensBlur + (blur - GlassLensBlur) * room
 
 /** How much longer that lens grows at its accessory end (#107): fitted with the lens drawn over the search button so
  * the right dark outline crosses row 546 at x 958 and rows 500/590 near x 948-950 (IMG_6756 35.45-35.55 s, 3x scene

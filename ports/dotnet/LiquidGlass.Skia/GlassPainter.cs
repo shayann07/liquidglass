@@ -335,6 +335,7 @@ public sealed class GlassPainter : IDisposable
             ? MathF.Ceiling(Math.Max(2, Math.Max(Math.Abs(fuse![0]) + fuse[2] - node.Width / 2, Math.Abs(fuse[1]) + fuse[3] - node.Height / 2)) + fuse[5] / 4 + 2)
             : 2;
         var calm = CalmSelectorMaterial.Selector(options.Dark, formation, transit, heldTravel, formedTap, hold);
+        calm = CalmSelectorMaterial.LimitPillBlur(calm, pose, bar.Height, options.Density);
         var v = ClearUniforms(material, node.Width, node.Height, pad, 1);
         Apply(v, calm, options);
         Set(v, "uFormation", calm.Formation);
@@ -394,6 +395,7 @@ public sealed class GlassPainter : IDisposable
         float mx = bar.Height * .6f, my = bar.Height * .4f;
         var node = SKRect.Create(bar.Left - mx, bar.Top - my, bar.Width + 2 * mx, bar.Height + 2 * my);
         var calm = CalmSelectorMaterial.Selector(options.Dark, formation, transit, heldTravel, formedTap, hold);
+        calm = CalmSelectorMaterial.LimitPillBlur(calm, pose, bar.Height, options.Density);
         var m = ClearUniforms(material, node.Width, node.Height, 2, 1);
         Apply(m, calm, options);
         Set(m, "uFormation", calm.Formation);

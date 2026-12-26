@@ -2891,6 +2891,11 @@ internal class GlassPoseController(
     fun extents(out: GlassPoseExtents): GlassPoseExtents =
         glassPoseExtents(frame, CONTOUR_SAMPLES, contour, out)
 
+    /** The bar standing over and under a body [height] px tall, as a share of what stands round the resting pill: 1 at rest, 0 once
+     * the body reaches the bar's edge. The pill's blur follows it ([glassPillBlur]). */
+    fun pillRoom(height: Float): Float =
+        ((bar.height - height) / (bar.height - 2f * bar.baseHalfHeight).coerceAtLeast(1e-3f)).coerceIn(0f, 1f)
+
     val isHeld: Boolean get() = mode == GlassPoseMode.Held
     val centreX: Float get() = pose.cx
     val centreY: Float get() = pose.cy
