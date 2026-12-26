@@ -36,12 +36,14 @@ class GlassInFrostedGlassTest {
 
     private enum class Control { None, Bar, Button, Container }
 
-    @Composable private fun Page(dark: Boolean, sheet: Boolean = true, control: Control) = LiquidGlassTheme(dark = dark) {
+    @Composable private fun Page(dark: Boolean, sheet: Boolean = true, onPage: Boolean = false, control: Control) = LiquidGlassTheme(dark = dark) {
         Canvas(Modifier.fillMaxSize()) {
             for (i in 0 until (size.width / 16).toInt() + 1) drawRect(Color(0xFF0A32C8), Offset(i * 16f, 0f), Size(8f, size.height))
             for (i in 0 until (size.width / 16).toInt() + 1) drawRect(Color(0xFFBEEBFF), Offset(i * 16f + 8f, 0f), Size(8f, size.height))
         }
-        if (sheet) GlassOverlay {
+        // The same on the page itself: a card.
+        val place: @Composable (@Composable () -> Unit) -> Unit = { if (onPage) it() else GlassOverlay { it() } }
+        if (sheet) place {
             Box(Modifier.offset(10.dp, 10.dp).size(300.dp, 140.dp).glassEffect(Glass(GlassStyle.sheet(dark)), RoundedCornerShape(30.dp))) {
                 val at = Modifier.offset(30.dp, 50.dp)
                 when (control) {
@@ -84,16 +86,16 @@ class GlassInFrostedGlassTest {
 
     @Test fun aControlInAGlassSheetBendsTheSheetAndNotThePageBehindIt() {
         val faults = ArrayList<String>()
-        for (dark in listOf(false, true)) {
+        for (onPage in listOf(false, true)) for (dark in listOf(false, true)) {
             // The control covers rows 60 to 99.
             val rows = (60..66) + (93..99)
-            val sheet = settled { Page(dark, control = Control.None) }.save("sheet-$dark")
+            val sheet = settled { Page(dark, onPage = onPage, control = Control.None) }.save("sheet-$onPage-$dark")
             val own = rows.maxOf { sheet.stripes(it) }
             for (control in Control.entries - Control.None) {
-                val image = settled { Page(dark, control = control) }.save("$control-$dark")
+                val image = settled { Page(dark, onPage = onPage, control = control) }.save("$control-$onPage-$dark")
                 val worst = rows.maxOf { image.stripes(it) }
-                println("NESTED $control dark=$dark stripes %.1f, on the bare sheet %.1f".format(worst, own))
-                if (worst > own + 4) faults += "$control, dark=$dark: %.1f against %.1f".format(worst, own)
+                println("NESTED $control onPage=$onPage dark=$dark stripes %.1f, on the bare sheet %.1f".format(worst, own))
+                if (worst > own + 4) faults += "$control, onPage=$onPage, dark=$dark: %.1f against %.1f".format(worst, own)
             }
         }
         assertTrue(faults.isEmpty(), "The page's stripes show in the rim of a control on a frosted sheet: $faults")
@@ -101,17 +103,17 @@ class GlassInFrostedGlassTest {
 
     /** The sheet and its control arrive together: the control lies on the sheet from the first frame, and nothing moves after it. */
     @Test fun theSheetIsBehindItsControlOnTheFirstFrame() {
-        for (control in Control.entries - Control.None) {
+        for (onPage in listOf(false, true)) for (control in Control.entries - Control.None) {
             var sheet by mutableStateOf(false)
-            scene({ Page(false, sheet, control) }) { frame ->
+            scene({ Page(false, sheet, onPage, control) }) { frame ->
                 repeat(5) { frame() }
                 sheet = true
                 val frames = List(4) { frame() }
                 lateinit var last: BufferedImage
                 repeat(40) { last = frame() }
                 val worst = frames.map { f -> (60..99).maxOf { y -> (40..280).maxOf { x -> kotlin.math.abs(f.luma(x, y) - last.luma(x, y)) } } }
-                println("NESTED first frames $control $worst")
-                assertTrue(worst.all { it <= 2 }, "$control: the first frames differ from the settled one by $worst")
+                println("NESTED first frames $control onPage=$onPage $worst")
+                assertTrue(worst.all { it <= 2 }, "$control, onPage=$onPage: the first frames differ from the settled one by $worst")
             }
         }
     }
