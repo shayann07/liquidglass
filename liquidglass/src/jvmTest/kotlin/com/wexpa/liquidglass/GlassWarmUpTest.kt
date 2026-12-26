@@ -58,10 +58,10 @@ class GlassWarmUpTest {
     @Test
     fun aPanelScrolledOutOfItsContainerKeepsItForLater() = runDesktopComposeUiTest(240, 160, testTimeout = 2.minutes) {
         glassFullProgramWarmUps = 8
-        var y by mutableStateOf(90)
+        var y by mutableStateOf(50)
         setContent { Page(dark = false, scale = 1f) { Box(Modifier.size(240.dp, 80.dp).clipToBounds()) { Panel(40, y) } } }
         waitForIdle(); onRoot().captureToImage()
-        assertEquals(8, glassFullProgramWarmUps, "a panel below its container's edge")
+        assertEquals(8, glassFullProgramWarmUps, "a panel with its middle below its container's edge")
         y = 10
         waitForIdle(); onRoot().captureToImage()
         assertTrue(glassFullProgramWarmUps in 0..7, "a panel in its container runs it, $glassFullProgramWarmUps draws are left")
