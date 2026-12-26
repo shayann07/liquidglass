@@ -167,6 +167,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val entry = remember(region, foreground) { GlassOverlayEntry(foreground).also { it.region = region } }
     entry.morph = morph
     entry.portal = portal
+    if (lens) state.lens = entry
     val changed = entry.show(shape, style, resolved.light(defaults.dark), if (resolved.isInteractive) responseInUse else null,
         state, defaults, link)
     if (changed) SideEffect { entry.changed() }
@@ -178,7 +179,9 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
         if (!inOverlay || entry.within != null) region.add(entry)
         onDispose { entry.disposed = true; region.remove(entry) }
     }
-    var modifier = (if (lens) GlassWithin(entry) else GlassLiesOn(state)).then(if (inOverlay) GlassInside else Modifier).then(withMorph)
+    // A lens that comes and goes on a sheet must not change the lines the sheet is laid out by: that places the lens before the
+    // sheet is, and it would miss its first frame. The glass under it has told the overlay already.
+    var modifier = (if (lens) GlassWithin(entry) else GlassLiesOn(state)).then(withMorph)
         .tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }
     if (resolved.isInteractive && !inPlace) modifier = modifier.pointerInput(entry) { observePress(entry.press) }
     // The content is drawn over the glass by the overlay, so nothing is drawn here: what is recorded

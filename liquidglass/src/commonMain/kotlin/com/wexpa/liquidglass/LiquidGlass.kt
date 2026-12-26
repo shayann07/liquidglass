@@ -122,13 +122,16 @@ internal class LiquidGlassState(
     /** The glass this state's glass lies on ([GlassLiesOn]): its picture stands in for the page's while there is one. */
     internal var liesOn: GlassMorphHandle? by mutableStateOf(null)
 
+    /** The lens this state is for, if any. One that lies on no glass is not told to [GlassStack], so it must not see [GlassPortalEntry.ground], which may hold it. */
+    internal var lens: GlassOverlayEntry? = null
+
     private var ownLayer: GraphicsLayer? by mutableStateOf(null)
     private var ownCoordinates: LayoutCoordinates? by mutableStateOf(null)
     private var ownSize: Size by mutableStateOf(Size.Zero)
     private var ownAdaptive: GlassAdaptiveScale? by mutableStateOf(null)
 
     internal var layer: GraphicsLayer?
-        get() = if (page == null) ownLayer else liesOn?.picture?.takeIf { !it.isReleased } ?: portal?.backdrop ?: page.layer
+        get() = if (page == null) ownLayer else liesOn?.picture?.takeIf { !it.isReleased } ?: portal?.backdrop?.takeIf { lens?.let { it.within != null } ?: true } ?: page.layer
         set(value) { ownLayer = value }
     /** A picture and a portal's ground are recorded in the page's coordinates, so these are the page's either way. */
     internal var sourceCoordinates: LayoutCoordinates?
