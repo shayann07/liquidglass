@@ -58,9 +58,9 @@
       `outerContour`'s diagonals: at 50-80 degrees the darkest pixel is within 1-5 levels of iOS's (was up to 16). `review/atlas/light-rows-2026-12-26`, `p5/light`.
 - [ ] #239 join's outline: darkest pixel off by 17 (left arm, was 24), 0 (throat, was 6) and 6 (right arm, was 16), gate 5. The left arm's total
       darkness agrees (150 against 155 levels px), so iOS's line is narrower there; the bar's own cap at that angle agrees, so it is not the contour.
-- [ ] #104 top band: the page line inside the held light lens covers 12 rows on e600645f (was 2, iOS 12), 141 levels px in all (was 49, iOS 161), darkest 232
+- [ ] #104 top band: the page line inside the held light lens covers 12 rows on 11fb03d7 (was 2, iOS 12), 141 levels px in all (was 49, iOS 161), darkest 232
       (was 235, iOS 227), median of six frames.
-- [ ] #107 row 107.5: the outline's place passes (4 / 2 / 3 px, gate 6). Depth, ours minus iOS: +13.9 / -15.1 / +7.8 on e600645f (gates 7 / 10 / 10; was +16.9 / +9.9 / +22.2).
+- [ ] #107 row 107.5: the outline's place passes (4 / 2 / 3 px, gate 6). Depth, ours minus iOS: +13.9 / -15.1 / +7.8 on 11fb03d7 (gates 7 / 10 / 10; was +16.9 / +9.9 / +22.2).
       With the older lean of 4.9 dp the depth passed (-15.5 / -12.1 / +9.5) and the place did not (8 / 6 / 7 px): no lean passes both.
 - [ ] The light lens shares the dark lens's motion since the join: arriving on the last tab it is 343 px long where iOS's is 361 (IMG_7049 37.5 s; 381 before the
       join).

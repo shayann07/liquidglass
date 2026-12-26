@@ -182,4 +182,4 @@ gives .58 at the upper right, within the limits of .50 to .75, and .87-.91 at th
 
 *Top before, bottom after. From the left: the top edge held (frame 2330) and with the finger 360 px up (frame 2520), then the left end, held and pulled;
 six times the size, levels times 1.6. The pull of the 18 November take, whose finger is known. Our width is twice the left end's. The held lens keeps
-its size and height meanwhile; its middle moves 3 px to the left (iOS 2-3).*
+its size and its rows meanwhile, where iOS's creeps up 2-3 px; its middle moves 3 px to the left with the bar's end.*
