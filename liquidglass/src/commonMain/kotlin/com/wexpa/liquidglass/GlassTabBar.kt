@@ -1811,9 +1811,9 @@ private fun glassAccessoryLean(
     val rtl = frame.layout.rtl
     val geometry = frame.layout.geometry
     // #107: on the tab beside an accessory that yields to the lens, the formed lens leans toward it,
-    // past the bar's end and over the accessory's edge (dark IMG_6756: 5.7 dp; light IMG_7048 107.5: 5.5 dp -> x 940),
+    // past the bar's end and over the accessory's edge (dark IMG_6756, light IMG_7048),
     // gated to settled holds so fast drags/wall impacts (JGEY2190 12.28 / 12.45 s) never double-count lean/reach.
-    val leanDp = if (style.bar.specular == 0f) 4.9.dp else GlassAccessoryLensLean
+    val leanDp = if (style.bar.specular == 0f) GlassAccessoryLensLeanLight else GlassAccessoryLensLean
     val leanPx = if (trailingAccessory?.yieldsToLens == true) with(density) { leanDp.toPx() } else 0f
     poseHandle.barShift = if (leanPx <= 0f) pressShift else {
         val endCentre = geometry.centreOf(if (rtl) 0 else itemCount - 1)
@@ -3512,6 +3512,10 @@ internal const val GlassCalmBarPressTranslateAccessory = 0.030f
  * spans x 605-920 against ours 585-905, the same width 17 px further out, over the search button's edge
  * (IMG_6756 35.45-35.55 s, 3x scene px). Measured. */
 internal val GlassAccessoryLensLean = 5.7.dp
+
+/** The same for light `Calm()`: iOS's lens on Keypad stands about x 764-765 (IMG_7048 38.6 and 38.7 s) and 774 (IMG_7049 37.6 s,
+ * finger further right), ours 4-5 px further out with the 4.9 dp it had before its outline moved outside the glass (#107). Fitted. */
+internal val GlassAccessoryLensLeanLight = 3.6.dp
 
 /** How much longer that lens grows at its accessory end (#107): fitted with the lens drawn over the search button so
  * the right dark outline crosses row 546 at x 958 and rows 500/590 near x 948-950 (IMG_6756 35.45-35.55 s, 3x scene
