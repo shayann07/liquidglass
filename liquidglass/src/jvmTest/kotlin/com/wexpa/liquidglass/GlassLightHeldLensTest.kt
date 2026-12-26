@@ -28,10 +28,12 @@ import kotlin.time.Duration.Companion.minutes
 @OptIn(ExperimentalTestApi::class)
 class GlassLightHeldLensTest {
     @Test fun aHeldLightLensIsDrawnAsOnIos() = runComposeUiTest(testTimeout = 6.minutes) {
+        // The held lens alone is looked at: the frames before and after it are recorded, not drawn.
+        val drawn = DrawnFrames()
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(3f)) {
                 val state = rememberLiquidGlassState(Color.White, renderScale = 1f)
-                Box(Modifier.size(350.dp, 140.dp).testTag("white-page")) {
+                Box(Modifier.size(350.dp, 140.dp).testTag("white-page").then(drawn.modifier)) {
                     Box(Modifier.fillMaxSize().liquidGlassSource(state).background(Color.White))
                     GlassTabBar(
                         state, 3, 0, {},
@@ -44,8 +46,10 @@ class GlassLightHeldLensTest {
         val node = onNodeWithTag(GlassTabBarSemantics.TAG, useUnmergedTree = true)
         node.performTouchInput { down(Offset(139f, 93f)); advanceEventTime(500); moveTo(Offset(139f, 93f)) }
         waitForIdle()
+        drawn.on = true
         val held = onNodeWithTag("white-page").captureToImage().toAwtImage()
         ImageIO.write(held, "png", File("build/held-colour").apply { mkdirs() }.resolve("light-lens.png"))
+        drawn.on = false
         node.performTouchInput { up() }; waitForIdle()
 
         fun mean(row: Int, shift: Int) = (220..280).map { held.getRGB(it, row) ushr shift and 255 }.average()
