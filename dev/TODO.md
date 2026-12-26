@@ -159,8 +159,14 @@
 - [x] A step no longer lands under a press held motionless: it waits for the lift (`GlassHeldPresses`, 25 December). Unit tests of the count only; not seen on a device.
 - [x] Where the frame time goes on the tablet (26 December): the resting bar and search button, redrawn with every frame of a lens drag. Joined program: -21 % at full resolution, no proven change at a quarter.
 - [ ] The first start after an install was about a second slower on the tablet with the lens's clip (5.5 s, was 4.4). Without the clip the Galaxy S24+ is back at the old figure; measure the tablet and the Pixel 7.
-- [ ] Draw the held lens only where it is without a second pipeline. A clip did it for the GPU (Galaxy S24+: median clock 366 MHz in taps instead of 578; Pixel 7: 1 to 2 ms off the first frame) but
-      cost 0.55 s in the first start and 0.2 s in the first tap; a clip 4 px inside the layer cost 1.02 s in the first tap. Next idea, not tried: leave early in the shader outside the body.
+- [ ] **Best next step for speed on Adreno: draw the held lens only where it is, without a second pipeline.** Its node is as wide as the widest lens; clipping its three passes to the body, with a smaller
+      backdrop, works but was taken out before 2.0.0. The code is commit 709a4f02 on the local branch `p5/phone-steps` (not pushed; it is lost with that branch).
+      Gain: Galaxy S24+ median clock 366 MHz in taps and 500 in drags and holds, 578 / 629 / 720 without; late frames after the first 1.7 % instead of 5.4 % in taps, 3.6 instead of 7.6 in holds. Pixel 7
+      1 to 2 ms off the first frame, clock 202 instead of 251 to 302.
+      Price: a clipped effect is another GPU pipeline of the same program. Galaxy, once per install: slowest frame of the start 2.24-2.36 s instead of 1.69-1.75, of the first tap 0.40-0.44 instead of 0.19-0.20.
+      Failed: (1) warming the full program in the start as well: the second pipeline still lands in the first tap; (2) a clip that always stays 4 px inside the layer, warmed in the same shape: start 1.52-1.55, but
+      1.02 s in the first tap. Error to correct first: `GlassPoseRender.reach` does not hold a body taller than wide (a negative spine), so it can cut the lens (`theReachHoldsEveryCoveredPixel`).
+      Not tried: leaving early in the shader outside the body.
 - [ ] The rule that lowers the resolution: the candidate 04cfd7ad stayed at 83-86 ms a frame in lens drags on the tablet, though a fixed quarter takes 43. Log the step it settles on.
 - [ ] #250's other items: 1.0.0 on the same device, the Gallery and Material list again, a cheaper tier.
 - [ ] The search button is drawn again on nearly every frame of a drag because its neck moves by about 0.3 px a frame. Rounding the neck would save that; it changes the picture.
