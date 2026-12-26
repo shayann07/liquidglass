@@ -137,9 +137,9 @@ and in the dark its crescents, far end and ink take iOS's shape and colours. The
 
 - **Verified:** desktop GPU and software replays of three iOS recordings and one take with a known finger, and a script model of the motion over sixteen throws and a scrub.
 - **Not verified:** a phone. The ports have the shaders, and the Skia, npm, React Native and .NET selectors the motion.
-- **Open:** as it lands on a middle tab the lens stands up to 9 px outside the bar for about 0.3 s, with stripes there (before 5 px, iOS none).
-  `GlassHeldInkCornerTest` fails: it measures beside the corner. Read at the right place the upper right is .58, as on iOS, and the lower left
-  .87-.91 against the test's limit of .75.
+- Since then (`p7/landing`, software replays): the lens lands inside the bar on a middle tab, without stripes (it stood 9 px outside for 0.3 s), and its ink is as
+  green at the lower left as at the upper right (.68 and .62 of its blue left over 3-8 px).
+- **Open:** let go at 8 tabs a second over a middle tab it still passes the bar's edge by about 1 px for 0.4 s.
 - **Not decided by the recordings:** how the lens answers a finger below the bar, and how wide a four-tab tap's bubble is (one iOS
   recording gives 304 px, an older still 330).
 
@@ -224,9 +224,9 @@ composition but not placement. It now follows both, for `glassEffect`, container
   outside the glass, and past the bar's edge it shows iOS's faint grey, rainbow and smeared page lines. The bar at rest mirrors page text along its lower edge.
 - The resting pill blurs page text to 0.34 of its contrast (was 0.81, iOS 0.21), with a faint double image; its frame time on a phone is not measured.
 - **Open:** the join's left arm is 17 levels paler than iOS's at its darkest pixel (right arm 6, throat 0); the lens over the search button is 14 levels
-  too light on the upper of three rows and 15 too dark on the middle one; as it arrives there it is 343 px long where iOS's is 361; when the finger
-  lifts the join closes about two frames early; on the last tab the lens ends between 5 px beyond and 9 px short of iOS's, by the hold; after a release iOS's lens stays
-  formed about 50 ms longer.
+  too light on the upper of three rows; when the finger lifts the opening over the button closes early in the replay, about a frame of it unexplained by the
+  inferred finger; on the last tab the lens ends between 5 px beyond and 9 px short of iOS's, by the hold; the pill's grey comes back about 50 ms before iOS's.
+- Arriving on the last tab the lens is 359 px long, iOS's 361 (it was 343).
 - Scored on the desktop GPU replay; looked at on a Pixel 7 over white and grey pages ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-outline-2026-12-25/README.md)).
 
 ## Calm taps (25 December, #247)
