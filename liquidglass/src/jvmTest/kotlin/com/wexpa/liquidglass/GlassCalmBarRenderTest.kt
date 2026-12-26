@@ -180,18 +180,19 @@ class GlassCalmBarRenderTest {
             buildList { for (y in ys) for (x in xs) add(image.getRGB(x, y) ushr shift and 255) }.sorted().let { it[it.size / 2] }
         }
         val node = onNodeWithTag(GlassTabBarSemantics.TAG, useUnmergedTree = true)
+        // One hold for every page: pressing anew for each took most of the test's time.
+        node.performTouchInput { down(Offset(139f, 93f)); advanceEventTime(500); moveTo(Offset(139f, 93f)) }
+        waitForIdle()
         val read = listOf("blue" to Color(60, 181, 246), "swirl" to Color(40, 110, 190), "grey" to Color(120, 120, 120),
             "skin" to Color(190, 160, 135)).associate { (name, colour) ->
             page = colour; waitForIdle()
-            node.performTouchInput { down(Offset(139f, 93f)); advanceEventTime(500); moveTo(Offset(139f, 93f)) }
-            waitForIdle()
             val held = onNodeWithTag("bright-page").captureToImage().toAwtImage()
             ImageIO.write(held, "png", File(out, "$name.png"))
-            node.performTouchInput { up() }; waitForIdle()
             val lens = median(held, 200..310, 185..245); val bar = median(held, 520..600, 185..245)
             println("HELD-COLOUR $name bar=$bar lens=$lens")
             name to (bar to lens)
         }
+        node.performTouchInput { up() }
         val (bar, lens) = read.getValue("blue")
         assertTrue(lens[0] <= 90, "red under the held lens on a blue page: $lens (iOS 31, bar $bar)")
         assertTrue(lens[1] >= bar[1] && lens[2] >= 250, "the held lens brightens a blue page: $lens, bar $bar")
