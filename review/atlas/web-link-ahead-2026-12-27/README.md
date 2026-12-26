@@ -47,6 +47,12 @@ Build `4e66b7d0` against `d7c66464`, five cold pairs and ten warm pairs per rout
 The computer was not quiet: a game engine build ran through all of it, and during the cold pairs some short tests of this repository as well. Whether that explains the misses is not known.
 The rule is not changed a second time.
 
+Point 3 as written would fail about half the time for two identical builds: of ten visits each, the slowest of all twenty is as likely to be one as the other.
+It stands as written all the same.
+
+**A second measurement, declared on 27 December before it ran:** the same two builds, commands, number of visits and rule, once, on the same computer when the engine build has ended and nothing of this
+repository runs beside it. It does not replace the first; both are published, whatever it shows.
+
 **The picture is the same.** `#material3` is identical to the pixel in all five cold pairs. `#atlas` moves by itself: its pairs differ by at most 47 levels, two visits of
 the same build by up to 55.
 
