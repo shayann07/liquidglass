@@ -518,6 +518,10 @@ half4 main(float2 coord) {
         // plus-darkens the backdrop instead, so this pixel is the backdrop minus a fixed amount, opaque.
         float2 on = outline1 / max(length(outline1), 1e-5);
         float s = outerContourAlpha(on, outerBand);
+        // Across a join's throat the smooth minimum falls more slowly than a true distance, so the line is wider there, and it is
+        // paler for it: iOS's darkest pixel is 238 with 63 levels over the line's rows, where the full strength gave 228 and 110
+        // (#239; IMG_7049, 12 held frames 36.9-39.9 s). FITTED: the root of the slope gives 238 and 62; the arms keep theirs.
+        if (lightFused > 0.5) s *= sqrt(clamp(0.5 * length(outline1), 0.0, 1.0));
         if (uOuterContour.x < 0.0) return half4(max(backdropAt(coord) - half3(half(s)), half3(0.0)), 1.0) * half(fuseKeep);
         return half4(0.0, 0.0, 0.0, half(s * fuseKeep));
     }
