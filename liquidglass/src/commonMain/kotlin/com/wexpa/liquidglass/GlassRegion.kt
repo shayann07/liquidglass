@@ -126,8 +126,9 @@ fun LiquidGlassTheme(
  *
  * Limits of the current renderer: glass is drawn above content that is not glass, and it does not
  * take an ancestor's alpha. To take glass away, switch it to [Glass.Identity] rather than fading a parent.
- * Glass inside other glass samples the screen behind both, except a [Glass.Lens], which shows the glass it lies on, and
- * glass on a [GlassOverlay]'s glass (a control on a sheet or in a dialog), which samples that glass over the screen.
+ * Glass inside other glass samples the glass it lies on over the screen; a [Glass.Lens] shows that glass's content too.
+ * Glass in a [GlassOverlay] samples everything under the overlay. Elsewhere glass does not see other glass it merely
+ * covers, such as a card scrolled under a tab bar.
  *
  * @param glass what to draw; [LiquidGlassTheme]'s default when null.
  * @param shape the outline; a capsule by default, as in SwiftUI.
@@ -149,12 +150,12 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val portal = LocalGlassPortal.current
     val inOverlay = region != null && portal != null
     val lens = style.profile == GlassProfile.Lens
-    if (region != null && inOverlay && !lens) {
-        val state = rememberStateOnGlass(region.rememberStateFor(defaults))
-        return@composed GlassLiesOn(state).then(withMorph).glassInPlace(state, shape, style, resolved.light(defaults.dark),
+    val state = region?.let { rememberStateOnGlass(it.rememberStateFor(defaults), portal) }
+    if (region != null && state != null && inOverlay && !lens) {
+        return@composed GlassLiesOn(state).then(GlassInside).then(withMorph).glassInPlace(state, shape, style, resolved.light(defaults.dark),
             if (resolved.isInteractive) responseInUse else null, link, morph)
     }
-    if (region == null) {
+    if (region == null || state == null) {
         GlassWarnings.missingRoot()
         val standIn = GlassStandInSettings(defaults.dark, defaults.reduceTransparency, defaults.increaseContrast)
         return@composed drawWithContent {
@@ -167,7 +168,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     entry.morph = morph
     entry.portal = portal
     val changed = entry.show(shape, style, resolved.light(defaults.dark), if (resolved.isInteractive) responseInUse else null,
-        region.rememberStateFor(defaults), defaults, link)
+        state, defaults, link)
     if (changed) SideEffect { entry.changed() }
     // In the overlay only a lens lying on other glass is drawn from the registry, over that glass; the rest in place.
     val inPlace = inOverlay && entry.within == null
@@ -177,7 +178,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
         if (!inOverlay || entry.within != null) region.add(entry)
         onDispose { entry.disposed = true; region.remove(entry) }
     }
-    var modifier = (if (lens) GlassWithin(entry).then(withMorph) else withMorph)
+    var modifier = (if (lens) GlassWithin(entry) else GlassLiesOn(state)).then(if (inOverlay) GlassInside else Modifier).then(withMorph)
         .tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }
     if (resolved.isInteractive && !inPlace) modifier = modifier.pointerInput(entry) { observePress(entry.press) }
     // The content is drawn over the glass by the overlay, so nothing is drawn here: what is recorded
@@ -185,7 +186,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     modifier = modifier.drawWithContent {
         if (inOverlay && entry.within == null) drawContent() else entry.foreground.record { this@drawWithContent.drawContent() }
     }
-    if (inPlace) modifier.glassInPlace(entry.state ?: region.state, shape, style, entry.light, entry.interaction, link, morph) else modifier
+    if (inPlace) modifier.glassInPlace(state, shape, style, entry.light, entry.interaction, link, morph) else modifier
 }
 
 /**
@@ -282,8 +283,8 @@ internal class GlassRegion(state: LiquidGlassState) {
     }
     /**
      * The glass elements ([GlassOverlayEntry]) and portals ([GlassPortalEntry]) in the order they
-     * entered composition, which the overlay draws them in: a later sibling draws over an earlier one,
-     * as in an ordinary layout, and a dialog opened later draws over everything before it.
+     * entered composition, which the overlay draws them in ([stackedOrder]): a later sibling draws over an earlier one,
+     * as in an ordinary layout, and a dialog opened later draws over the ones before it.
      */
     val layers = mutableStateListOf<Any>()
 
@@ -297,7 +298,7 @@ internal class GlassRegion(state: LiquidGlassState) {
     val lifted = mutableStateListOf<GlassOverlayEntry>()
 
     /**
-     * [layers] in the order they draw: composition order with pressed glass on top ([liftedOrder]), except that a portal with an [GlassPortalEntry.aboveLink]
+     * [layers] in the order they draw: [stackedOrder] with pressed glass on top ([liftedOrder]), except that a portal with an [GlassPortalEntry.aboveLink]
      * draws right after the glass that publishes that link (#107: the tab bar over its own search button, so a held
      * lens leaning past the bar's end draws over the button), and one with a [GlassPortalEntry.belowLink] right before
      * it: the bar itself, which paints the button's outline too, also when it was composed after the button (search mode
@@ -324,13 +325,40 @@ internal class GlassRegion(state: LiquidGlassState) {
     }
 
     /**
-     * Composition order, with each of [lifted] moved over the glass that follows it, or a button pulled off its place would
+     * Composition order, with what is on the page under every dialog, sheet and menu, and what is in one of those right
+     * after it. Composition order alone is not enough: a pager or a lazy list composes its items while it is laid out,
+     * after a sheet that was composed in the same frame, and gains items while a sheet is open.
+     */
+    private fun stackedOrder(): List<Any> {
+        fun over(l: Any): GlassPortalEntry? = when (l) {
+            is GlassPortalEntry -> if (l.fillRoot) l else l.parent?.root
+            is GlassOverlayEntry -> l.portal?.root
+            else -> null
+        }
+        if (layers.none { over(it) != null }) return layers
+        val groups = layers.groupBy(::over)
+        val out = ArrayList<Any>(layers.size)
+        fun draw(portal: GlassPortalEntry?) {
+            val group = groups[portal].orEmpty()
+            if (portal != null) out += portal
+            group.filterTo(out) { it !== portal }
+            for (inner in layers) if (inner is GlassPortalEntry && inner.fillRoot && inner !== portal && inner.parent?.root === portal) draw(inner)
+        }
+        draw(null)
+        // In a portal that is on its way out: it leaves with it.
+        if (out.size < layers.size) layers.filterTo(out) { it !in out }
+        return out
+    }
+
+    /**
+     * [stackedOrder], with each of [lifted] moved over the glass that follows it, or a button pulled off its place would
      * go under its neighbours. It takes along what lies on it at rest, so the order of two pieces that overlap when nothing
      * is pressed never changes and the move itself shows nowhere. It stays under a dialog, sheet or menu opened later.
      */
     private fun liftedOrder(): List<Any> {
-        if (lifted.isEmpty()) return layers
-        val out = ArrayList<Any>(layers)
+        val stacked = stackedOrder()
+        if (lifted.isEmpty()) return stacked
+        val out = ArrayList<Any>(stacked)
         for (entry in lifted) {
             val at = out.indexOf(entry)
             // Glass in a portal is ordered by the portal.
@@ -482,6 +510,8 @@ internal abstract class GlassLayer : GlassPlaced {
         protected set
     /** The overlay's layout of it. */
     val layout = GlassRelayout()
+    /** What the overlay draws for it, for a portal over it to look through ([GlassPortalEntry.under]); used while there is one. */
+    var own: GraphicsLayer? = null
     /** Goes up with everything the overlay composes this from. */
     var version = 0
         private set
@@ -516,7 +546,14 @@ private fun GlassOverlay(region: GlassRegion, modifier: Modifier) {
                 for (layer in waiting) placeables[layer] = compose(region, layer).map { it.measure(room) }
                 order = region.drawOrder()
             }
-            for (layer in order) placeables[layer]?.forEach { it.place(0, 0) }
+            val top = order.indexOfLast { it is GlassPortalEntry && it.fillRoot }
+            val drawn = ArrayList<GraphicsLayer>()
+            order.forEachIndexed { i, layer ->
+                if (layer is GlassPortalEntry && layer.fillRoot) layer.liesOver(drawn.toList())
+                val placeable = placeables[layer]?.singleOrNull() ?: return@forEachIndexed
+                val own = (layer as GlassLayer).own.takeIf { i < top }
+                if (own != null) { placeable.placeWithLayer(0, 0, own); drawn += own } else placeable.place(0, 0)
+            }
         }
     }
 }
@@ -532,6 +569,7 @@ private fun SubcomposeMeasureScope.compose(region: GlassRegion, layer: Any): Lis
 }
 
 private fun composableOf(region: GlassRegion, layer: GlassLayer, version: Int): @Composable () -> Unit = {
+    layer.own = rememberGraphicsLayer()
     when (layer) {
         is GlassOverlayEntry -> CompositionLocalProvider(LocalGlassDefaults provides (layer.defaults ?: LocalGlassDefaults.current)) {
             OverlayGlass(region, layer, version)
@@ -609,7 +647,7 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry, version:
             }
             .liquidGlass(entry.state ?: region.state, entry.shape, entry.style, entry.light, interaction = entry.interaction,
                 pressSource = entry.press, link = entry.link, through = entry.link?.barState ?: entry.within?.drawn,
-                initialSize = initialSize)
+                initialSize = initialSize, picture = entry.morph)
             // A released layer is recycled for other content: drawing it could draw anything, even
             // the recording this overlay sits over, so a departed element's layer is never drawn.
             .drawWithContent {

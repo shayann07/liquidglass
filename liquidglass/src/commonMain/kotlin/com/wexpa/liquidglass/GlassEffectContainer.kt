@@ -146,8 +146,7 @@ internal class GlassMorphHandle {
     var lenses by mutableIntStateOf(0)
     /**
      * The page with this element's glass on it, in the page's coordinates, without the content on the glass: what a control
-     * lying on this glass bends at its rim ([LiquidGlassState.liesOn]). Recorded only while [glassOnIt] > 0, and only by
-     * glass drawn in the overlay; null until then.
+     * lying on this glass bends at its rim ([LiquidGlassState.liesOn]). Recorded only while [glassOnIt] > 0; null until then.
      */
     var picture: androidx.compose.ui.graphics.layer.GraphicsLayer? by mutableStateOf(null)
     /** How many glass elements lie on this one now, lenses apart. */
@@ -198,12 +197,12 @@ internal fun GlassPortal(modifier: Modifier, aboveLink: GlassAccessoryLink? = nu
     val entry = remember(region) { GlassPortalEntry().also { it.region = region } }
     entry.aboveLink = aboveLink
     entry.belowLink = belowLink
-    // Composed in another portal, it may lie on glass there: a segmented control on a sheet.
-    val nested = LocalGlassPortal.current != null
-    val page = region.rememberStateFor(LocalGlassDefaults.current)
-    val state = if (nested) rememberStateOnGlass(page) else page
+    val parent = LocalGlassPortal.current
+    entry.parent = parent
+    // It may lie on other glass: a segmented control on a sheet or a card.
+    val state = rememberStateOnGlass(region.rememberStateFor(LocalGlassDefaults.current), parent)
     PublishPortal(region, entry, state, content)
-    Layout((if (nested) GlassLiesOn(state).then(modifier) else modifier).tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }.relayoutBy(entry.site)) { _, constraints ->
+    Layout(GlassLiesOn(state).then(if (parent != null) GlassInside else Modifier).then(modifier).tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }.relayoutBy(entry.site)) { _, constraints ->
         entry.offer(constraints)
         val s = entry.size
         layout(constraints.constrainWidth(s.width), constraints.constrainHeight(s.height)) {}
@@ -238,6 +237,22 @@ internal class GlassPortalEntry : GlassLayer() {
     var belowLink: GlassAccessoryLink? by mutableStateOf(null)
     /** Fill the theme's root instead of taking the call site's place (dialogs, sheets, menus). */
     var fillRoot = false
+    /** The portal this one is composed in, null on the page. */
+    var parent: GlassPortalEntry? = null
+    /** The dialog, sheet or menu this is or is in, null on the page. */
+    val root: GlassPortalEntry? get() = if (fillRoot) this else parent?.root
+
+    /** What the overlay draws under this one over the page: glass on the page, bars, a sheet this menu was opened on. */
+    var under: List<GraphicsLayer> by mutableStateOf(emptyList())
+        private set
+    /** The page with [under] and the [GlassStack]'s own scrim on it: what this portal's glass looks through. Null while there is nothing on the page. */
+    var ground: GraphicsLayer? by mutableStateOf(null)
+    /** What glass in this portal looks through instead of the bare page. */
+    val backdrop: GraphicsLayer? get() = root?.ground?.takeIf { !it.isReleased }
+
+    fun liesOver(layers: List<GraphicsLayer>) {
+        if (Snapshot.withoutReadObservation { under } != layers) under = layers
+    }
 
     /** Takes what the call site composes now; true when any of it is new. */
     fun show(state: LiquidGlassState, locals: CompositionLocalContext, content: @Composable (LiquidGlassState) -> Unit): Boolean {
@@ -303,9 +318,9 @@ internal val LocalGlassPortal = staticCompositionLocalOf<GlassPortalEntry?> { nu
 
 /**
  * Composes [content] above everything under the [LiquidGlassTheme], filling its root: the place for a
- * dialog, a sheet or a menu. Glass in it refracts the screen behind, in the same window, and stacks
- * as it is composed (a scrim, then a glass panel, then its text). Without a theme the content is
- * composed in place.
+ * dialog, a sheet or a menu. Glass in it refracts everything behind it, in the same window: the screen, the glass on
+ * it, an overlay opened before this one, and what [content] lays out before its first glass. So put a scrim beside the
+ * glass and before it; glass inside the scrim's own layout does not see the scrim. Without a theme the content is composed in place.
  */
 @Composable
 fun GlassOverlay(content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
@@ -315,5 +330,6 @@ fun GlassOverlay(content: @Composable androidx.compose.foundation.layout.BoxScop
         return
     }
     val entry = remember(region) { GlassPortalEntry().also { it.region = region; it.fillRoot = true } }
-    PublishPortal(region, entry, region.rememberStateFor(LocalGlassDefaults.current)) { Box(Modifier.fillMaxSize(), content = content) }
+    entry.parent = LocalGlassPortal.current
+    PublishPortal(region, entry, region.rememberStateFor(LocalGlassDefaults.current)) { GlassStack(entry, it, content) }
 }

@@ -116,6 +116,8 @@ internal class LiquidGlassState(
     val renderScale: Float,
     /** The page's own state, for glass that may lie on other glass ([rememberStateOnGlass]); null for a state that is recorded into. */
     private val page: LiquidGlassState? = null,
+    /** The portal this state's glass is in, null on the page. */
+    private val portal: GlassPortalEntry? = null,
 ) {
     /** The glass this state's glass lies on ([GlassLiesOn]): its picture stands in for the page's while there is one. */
     internal var liesOn: GlassMorphHandle? by mutableStateOf(null)
@@ -126,9 +128,9 @@ internal class LiquidGlassState(
     private var ownAdaptive: GlassAdaptiveScale? by mutableStateOf(null)
 
     internal var layer: GraphicsLayer?
-        get() = if (page == null) ownLayer else liesOn?.picture?.takeIf { !it.isReleased } ?: page.layer
+        get() = if (page == null) ownLayer else liesOn?.picture?.takeIf { !it.isReleased } ?: portal?.backdrop ?: page.layer
         set(value) { ownLayer = value }
-    /** A picture is recorded in the page's coordinates, so these are the page's either way. */
+    /** A picture and a portal's ground are recorded in the page's coordinates, so these are the page's either way. */
     internal var sourceCoordinates: LayoutCoordinates?
         get() = if (page == null) ownCoordinates else page.sourceCoordinates
         set(value) { ownCoordinates = value }
@@ -166,13 +168,13 @@ internal fun rememberLiquidGlassState(
 }
 
 /**
- * [page]'s settings and recording, for glass composed in the overlay, which may lie on other glass there (a button on a
- * sheet). It looks through that glass's picture instead of the bare page once [GlassLiesOn] has found it. The picture is
- * read while drawing, so it is used on the first frame.
+ * [page]'s settings and recording, for glass that may lie on other glass (a button on a card or a sheet) or in [portal].
+ * It looks through that glass's picture once [GlassLiesOn] has found it, else through what lies under the portal
+ * ([GlassPortalEntry.ground]), else at the bare page. All are read while drawing, so they are used on the first frame.
  */
 @Composable
-internal fun rememberStateOnGlass(page: LiquidGlassState): LiquidGlassState = remember(page) {
-    LiquidGlassState(page.background, page.inversion, page.frost, page.contrast, page.renderScale, page)
+internal fun rememberStateOnGlass(page: LiquidGlassState, portal: GlassPortalEntry?): LiquidGlassState = remember(page, portal) {
+    LiquidGlassState(page.background, page.inversion, page.frost, page.contrast, page.renderScale, page, portal)
 }
 
 /**
