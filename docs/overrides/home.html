@@ -1,4 +1,5 @@
-{#- The front page: our own web component over the planet, then the film, then docs/README.md. -#}
+{#- The front page: our own web component and tab bar motion over the planets, then the film from a phone.
+    docs/README.md is the documentation index on GitHub; the site has its navigation instead. -#}
 {% extends "main.html" %}
 
 {% block styles %}
@@ -6,13 +7,21 @@
 <link rel="stylesheet" href="{{ 'assets/home.css' | url }}">
 {% endblock %}
 
-{% block tabs %}
-{{ super() }}
+{% macro planet(id, name, line, note) %}
+<article class="lg-world" data-world="{{ id }}">
+  <img class="lg-night" src="{{ ('assets/planets/' ~ id ~ '-dark.webp') | url }}" alt="" loading="lazy" draggable="false">
+  <img class="lg-day" src="{{ ('assets/planets/' ~ id ~ '-light.webp') | url }}" alt="" loading="lazy" draggable="false">
+  <div class="lg-title"><h3>{{ name }}</h3><p>{{ line }}<br>{{ note }}</p></div>
+</article>
+{% endmacro %}
+
+{% block container %}
+<div class="lg-home">
 <section class="lg-hero" id="lg-hero">
   <img class="lg-planet" src="{{ 'assets/jupiter.webp' | url }}" width="1400" height="1400" alt="">
   <div class="lg-words">
     <h1>Liquid Glass for Compose</h1>
-    <p>Glass that bends what is behind it, on Android, desktop and the web. Apache-2.0.</p>
+    <p>Glass that bends what is behind it, on Android, desktop and the web.</p>
     <div class="lg-actions">
       <a class="lg-start" href="{{ 'getting-started/' | url }}">Get started</a>
       <a class="lg-plain" href="{{ config.repo_url }}">Source on GitHub</a>
@@ -21,24 +30,89 @@
   <liquid-glass class="lg-lens" scheme="dark" variant="clear" interactive tabindex="0" role="img"
     aria-label="A piece of glass. Drag it, or move it with the arrow keys."><span>Drag me</span></liquid-glass>
 </section>
+
+<section class="lg-space" id="lg-space" aria-label="Glass controls you can try">
+  <div class="lg-worlds">
+    {{ planet("earth", "Earth", "The blue one.", "Water covers 71% of it.") }}
+    {{ planet("mars", "Mars", "Olympus Mons is", "about 22 km high.") }}
+    {{ planet("jupiter", "Jupiter", "Its red spot is a storm", "wider than Earth.") }}
+    {{ planet("saturn", "Saturn", "Rings of ice,", "often 10 m thin.") }}
+    {{ planet("neptune", "Neptune", "Seen up close once,", "by Voyager 2 in 1989.") }}
+  </div>
+  <liquid-glass class="lg-panel" shape="rect" radius="26" scheme="dark">
+    <label class="lg-row"><span>Daylight</span>
+      <span class="lg-switch"><input type="checkbox" role="switch" id="lg-day"><i></i><b></b></span></label>
+    <label class="lg-row"><span>Closer</span>
+      <span class="lg-slider"><input type="range" id="lg-near" min="0" max="100" value="30"><i></i><b></b></span></label>
+  </liquid-glass>
+  <div class="lg-bar" id="lg-planets" role="radiogroup" aria-label="Planet" data-selected="2">
+    <liquid-glass scheme="dark"></liquid-glass>
+    {% for id, name in [("earth", "Earth"), ("mars", "Mars"), ("jupiter", "Jupiter"), ("saturn", "Saturn"), ("neptune", "Neptune")] %}
+    <button type="button" role="radio"><img src="{{ ('assets/planets/' ~ id ~ '-icon.webp') | url }}" alt="" width="48" height="48" draggable="false">{{ name }}</button>
+    {% endfor %}
+  </div>
+  <p class="lg-hint">Hold the bar and drag</p>
+</section>
+
 <section class="lg-film">
   <img src="{{ 'assets/pixel-planets.webp' | url }}" width="540" height="1136" loading="lazy"
     alt="The sample app on a Pixel 7: a finger drags the glass lens along the tab bar, swipes from Jupiter to Saturn and opens a glass sheet">
   <div>
-    <h2>Filmed on a Pixel 7</h2>
-    <p>No mock-up. This is the sample app from the repository, drawing its glass live on the phone. The tab bar's
-      lens lifts under the finger, bends the icons it passes and settles on the tab where you let go.</p>
-    <pre class="lg-code"><code>LiquidGlassTheme {
-    Icon(
-        Icons.Default.Edit, "Edit",
-        Modifier.size(44.dp).glassEffect(
-            Glass.Regular.interactive(), CircleShape,
-        ),
-    )
-}</code></pre>
-    <p><a href="{{ 'demo/' | url }}">Try it in your browser</a></p>
+    <h2>On a real phone, it moves like this</h2>
+    <p>Filmed on a Pixel 7. The lens lifts under your finger, bends the icons it passes, stretches when you
+      throw it and lands on the tab you meant.</p>
+    <p>On that phone the bar draws in about 10 ms of GPU time a frame, at 90 frames a second.
+      Your app keeps its own screens: glass is a modifier.</p>
+    <a href="{{ 'demo/' | url }}">Run the sample app in your browser</a>
   </div>
 </section>
+
+<section class="lg-write">
+  <h2>One modifier, or just an import</h2>
+  <div class="lg-bar lg-tabs" id="lg-code" role="radiogroup" aria-label="Code sample" data-selected="0">
+    <liquid-glass scheme="dark"></liquid-glass>
+    <button type="button" role="radio">Compose</button>
+    <button type="button" role="radio">Material 3</button>
+    <button type="button" role="radio">HTML</button>
+  </div>
+  <div class="lg-samples">
+    <div><p>Glass is one modifier. The names follow SwiftUI's.</p>
+<pre><code>Icon(
+    Icons.Default.Edit, "Edit",
+    Modifier.size(44.dp).glassEffect(
+        Glass.Regular.interactive(), CircleShape,
+    ),
+)</code></pre></div>
+    <div hidden><p>Change the imports. Your screens keep their code.</p>
+<pre><code>import com.wexpa.liquidglass.material3.Scaffold
+import com.wexpa.liquidglass.material3.NavigationBar
+import com.wexpa.liquidglass.material3.NavigationBarItem</code></pre></div>
+    <div hidden><p>A web component. This page is made with it.</p>
+<pre><code>&lt;liquid-glass interactive&gt;
+  &lt;button&gt;Share&lt;/button&gt;
+&lt;/liquid-glass&gt;</code></pre></div>
+  </div>
+</section>
+
+<section class="lg-where">
+  <h2>Where it runs</h2>
+  <p class="lg-names">
+    <a href="{{ 'for/android/' | url }}">Android</a>, <a href="{{ 'getting-started/' | url }}">desktop</a>
+    and <a href="{{ 'demo/' | url }}">the web</a> from one Kotlin source. Ports for
+    <a href="{{ 'for/web/' | url }}">plain HTML</a>, <a href="{{ 'for/react-native/' | url }}">React Native</a>,
+    <a href="{{ 'for/flutter/' | url }}">Flutter</a> and <a href="{{ 'for/dotnet/' | url }}">.NET</a>.
+    Previews for <a href="{{ 'qt/' | url }}">Qt</a> and <a href="{{ 'unity/' | url }}">Unity</a>.
+  </p>
+  <p class="lg-more">Refraction needs Android 13; older versions draw a plain surface.
+    Read <a href="{{ 'limitations/' | url }}">what it cannot do</a>, <a href="{{ 'tab-bar/' | url }}">the tab bar</a>,
+    <a href="{{ 'material3/' | url }}">Material 3</a>, <a href="{{ 'performance/' | url }}">performance</a> or
+    <a href="{{ 'how-it-works/' | url }}">how it works</a>.</p>
+  <div class="lg-actions">
+    <a class="lg-start" href="{{ 'getting-started/' | url }}">Get started</a>
+    <a class="lg-plain" href="{{ config.repo_url }}">Source on GitHub</a>
+  </div>
+</section>
+</div>
 {% endblock %}
 
 {% block scripts %}

@@ -1,4 +1,4 @@
-"""mkdocs hook: serves the web component from ports/npm at /glass/, for the glass on the home page."""
+"""mkdocs hook: serves the web component (ports/npm) and the tab bar's motion (ports/skia) at /glass/, for the home page."""
 
 import shutil
 from pathlib import Path
@@ -17,3 +17,4 @@ def on_post_build(config, **_):
         shutil.copyfile(source / name, target / name)
     for module in (source / "vendor" / "skia").glob("*.mjs"):
         shutil.copyfile(module, target / "vendor" / "skia" / module.name)
+    shutil.copyfile(source.parent / "skia" / "selector.mjs", target / "selector.mjs")
