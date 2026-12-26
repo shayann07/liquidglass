@@ -152,6 +152,26 @@ internal class GlassMorphHandle {
     var picture: androidx.compose.ui.graphics.layer.GraphicsLayer? by mutableStateOf(null)
     /** How many glass elements lie on this one now, lenses apart. */
     var glassOnIt by mutableIntStateOf(0)
+
+    /** What the ink on this glass is judged by ([GlassForeground]); null on glass that is none, such as a lens in a container. */
+    var ground: GlassInkGround? by mutableStateOf(null)
+        private set
+    /** The registered element that is drawn by the overlay; null for glass drawn in place. */
+    var entry: GlassOverlayEntry? = null
+    var portal: GlassPortalEntry? = null
+    /** The colours of the content on it, one decision for all of it; made when the first [GlassForeground] asks. */
+    val ink: GlassInk by lazy(LazyThreadSafetyMode.NONE) { GlassInk() }
+
+    /** Unobserved: the element composes for its own reasons. */
+    fun madeOf(next: GlassInkGround?) = Snapshot.withoutReadObservation { if (ground != next) ground = next }
+
+    /** Where it is drawn, in the page's coordinates; null before it is laid out. */
+    fun boundsOnPage(region: GlassRegion): Rect? {
+        entry?.let { return if (it.laidOut && it.placed && !it.disposed) it.drawn else null }
+        val root = region.root?.takeIf { it.isAttached } ?: return null
+        val own = drawn.sourceCoordinates?.takeIf { it.isAttached } ?: return null
+        return root.localBoundingBoxOf(own, clipBounds = false)
+    }
 }
 internal val ModifierLocalGlassMorph = androidx.compose.ui.modifier.modifierLocalOf<GlassMorphHandle?> { null }
 

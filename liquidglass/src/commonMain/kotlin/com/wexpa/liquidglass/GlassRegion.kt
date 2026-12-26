@@ -112,6 +112,7 @@ fun LiquidGlassTheme(
             Box(Modifier.liquidGlassSource(state) { region.views.values }, propagateMinConstraints = true) { content() }
             GlassOverlay(region, Modifier.matchParentSize())
         }
+        GlassPageProbes(region)
     }
 }
 
@@ -155,7 +156,10 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val state = region?.let { rememberStateOnGlass(it.rememberStateFor(defaults), portal) }
     // One element may turn from a lens into other glass and keeps its state.
     if (!lens) state?.lens = null
+    morph.portal = portal
+    morph.madeOf(state?.let { GlassInkGround(style, it, defaults.dark) })
     if (region != null && state != null && inOverlay && !lens) {
+        morph.entry = null
         return@composed GlassLiesOn(state).then(GlassInside).then(withMorph).glassInPlace(state, shape, style, resolved.light(defaults.dark),
             if (resolved.isInteractive) responseInUse else null, link, morph)
     }
@@ -170,6 +174,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val foreground = rememberGraphicsLayer()
     val entry = remember(region, foreground) { GlassOverlayEntry(foreground).also { it.region = region } }
     entry.morph = morph
+    morph.entry = entry
     entry.portal = portal
     if (lens) state.lens = entry
     val changed = entry.show(shape, style, resolved.light(defaults.dark), if (resolved.isInteractive) responseInUse else null,
@@ -294,6 +299,9 @@ internal class GlassRegion(state: LiquidGlassState) {
      * as in an ordinary layout, and a dialog opened later draws over the ones before it.
      */
     val layers = mutableStateListOf<Any>()
+
+    /** The readers of the page and of what lies under open portals, while the ink on some glass asks for them ([GlassForeground]). */
+    val probes = mutableStateListOf<GlassPageProbe>()
 
     /** The overlay's own layout: it composes the layers while it is placed, after the page. */
     val overlay = GlassRelayout()

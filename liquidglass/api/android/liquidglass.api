@@ -56,6 +56,11 @@ public final class com/wexpa/liquidglass/GlassEffectContainerKt {
 	public static final fun rememberGlassNamespace (Landroidx/compose/runtime/Composer;I)Lcom/wexpa/liquidglass/GlassNamespace;
 }
 
+public final class com/wexpa/liquidglass/GlassForegroundKt {
+	public static final fun GlassForeground (Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalGlassAdaptiveForeground ()Landroidx/compose/runtime/ProvidableCompositionLocal;
+}
+
 public final class com/wexpa/liquidglass/GlassFuse {
 	public static final field $stable I
 	public synthetic fun <init> (Landroidx/compose/ui/unit/DpRect;FFZILkotlin/jvm/internal/DefaultConstructorMarker;)V
