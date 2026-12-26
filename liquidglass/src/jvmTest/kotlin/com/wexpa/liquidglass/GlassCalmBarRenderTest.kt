@@ -161,7 +161,8 @@ class GlassCalmBarRenderTest {
         var page by mutableStateOf(Color(60, 181, 246))
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(3f)) {
-                val state = rememberLiquidGlassState(Color.Black, renderScale = 1f)
+                // Flat pages: a quarter scale reads the same colours in a fraction of the time.
+                val state = rememberLiquidGlassState(Color.Black, renderScale = 0.25f)
                 Box(Modifier.size(350.dp, 140.dp).testTag("bright-page")) {
                     Box(Modifier.fillMaxSize().liquidGlassSource(state).background(Color.Black)) {
                         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(101.dp).background(page))
