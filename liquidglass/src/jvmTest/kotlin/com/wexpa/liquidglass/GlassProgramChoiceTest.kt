@@ -25,6 +25,7 @@ class GlassProgramChoiceTest {
 
     /** One state per constant of the resting program that makes it non-zero, by uniform name. */
     private val excluded: Map<String, List<(GlassUniforms) -> GlassUniforms>> = mapOf(
+        "uProfile" to listOf({ it.copy(profile = 0f) }, { it.copy(profile = 2f) }, { it.copy(profile = 3f) }),
         "uBodyKind" to listOf({ it.copy(bodyKind = 1f) }, { it.copy(bodyKind = 2f) }),
         "uBody" to listOf({ it.copy(body = floatArrayOf(-20f, 20f, 30f, 30f)) }),
         "uBodyY" to listOf({ it.copy(bodyY = 1f) }),

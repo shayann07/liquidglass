@@ -1378,7 +1378,7 @@ internal enum class GlassProgram {
     /** [GLASS_SHADER_SOURCE] as written: every state. */
     Full,
 
-    /** [GLASS_RESTING_SHADER_SOURCE]: the same text for glass whose [GLASS_RESTING_CONSTANTS] are all zero. */
+    /** [GLASS_RESTING_SHADER_SOURCE]: the same text for glass whose uniforms all equal its [GLASS_RESTING_CONSTANTS]. */
     Resting,
 
     /** [GLASS_LENS_SHADER_SOURCE]: the same text for a clear lens ([GLASS_LENS_CONSTANTS]). Desktop and web only (#78). */
@@ -1399,13 +1399,15 @@ private fun zero(v: Float): Boolean = v.toRawBits() == 0
 private fun zero(v: FloatArray): Boolean = v.all(::zero)
 
 /**
- * The uniforms that gate whole blocks of the material and are zero for ordinary resting glass: the V3 and
+ * The uniforms that gate whole blocks of the material and never change for ordinary resting glass: the measured fold profile
+ * (1; worth 5 % of the frames of a card list on a Pixel 7, #250), and, all zero, the V3 and
  * pose bodies, the held lens, the footprint mask, the endpoint output, the coverage diagnostic, the sampled
  * shape, the fusion with a neighbour, and the two accessibility modes. Nothing a press moves is here
  * (touch, press grade, press white, formation, lift, materialize stay uniforms), so a press never changes
  * the program a surface draws with (#100, #71).
  */
 internal val GLASS_RESTING_CONSTANTS: List<GlassShaderConstant> = listOf(
+    GlassShaderConstant("uProfile", "float", GlassProfile.Lens.uniform) { it.profile == GlassProfile.Lens.uniform },
     GlassShaderConstant("uBodyKind", "float") { zero(it.bodyKind) },
     GlassShaderConstant("uBody", "float4") { zero(it.body) },
     GlassShaderConstant("uBodyY", "float") { zero(it.bodyY) },

@@ -2085,7 +2085,7 @@ internal data class GlassUniforms(
 
 /**
  * The program a panel is drawn with (#100). [GlassProgram.Resting] only for wide-kernel glass that cannot
- * fuse ([canFuse] false) and whose [GLASS_RESTING_CONSTANTS] are all zero; every other state takes
+ * fuse ([canFuse] false) and whose uniforms all equal the [GLASS_RESTING_CONSTANTS]; every other state takes
  * [GlassProgram.Full]. The answer does not depend on anything a press moves, and a surface that may fuse
  * stays on the full program even while apart, so neither a press nor a join compiles a program in mid-gesture
  * (#71). What still changes it: the system's Reduce Transparency or Increase Contrast turning on, and a
