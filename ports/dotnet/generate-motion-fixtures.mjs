@@ -5,9 +5,10 @@ import {createCalmInteraction} from '../web/interaction.mjs';
 
 const cases=[];
 for (const [width,height,radius] of [[56,56,28],[278,62,31],[320,180,20]]) {
-  for (const pullShape of ['adaptive','area-preserving']) {
+  // The last is Compose's Calm tab bar.
+  for (const [pullShape,pullFollow] of [['adaptive'],['area-preserving'],['area-preserving',.06]]) {
     const options={width,height,radius,x:20,y:20,viewportWidth:width+40,viewportHeight:height+40,
-      pullShape,...(pullShape==='area-preserving'?{pressScale:1.05,pressGrowth:0}:{})};
+      pullShape,...(pullShape==='area-preserving'?{pressScale:1.05,pressGrowth:0}:{}),...(pullFollow?{pullFollow}:{})};
     const actions=[['press',0,0,0],['sample',.04],['sample',.12],['press',.13,50,-30],
       ['sample',.2],['press',.23,-1e6,1e6],['sample',.5],['release',.5],['sample',.6],
       ['press',.6,30,80],['sample',.8],['sample',.7],['release',.9],['sample',1.1],['sample',4],

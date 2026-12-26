@@ -9,7 +9,12 @@ public sealed record CalmGeometry(double Width, double Height, double Radius,
     double X = 0, double Y = 0, double? ViewportWidth = null, double? ViewportHeight = null);
 
 public sealed record CalmOptions(double PressScale = 1.03, double PressGrowth = 2,
-    GlassPullShape PullShape = GlassPullShape.Adaptive, bool ReducedMotion = false);
+    GlassPullShape PullShape = GlassPullShape.Adaptive, bool ReducedMotion = false)
+{
+    /// <summary>How soon a pull is answered (Compose's GlassInteraction.pullFollow). Compose's Calm tab bar uses .06 with
+    /// <see cref="GlassPullShape.AreaPreserving"/>; the adaptive shape's gains are fitted together at .2.</summary>
+    public double PullFollow { get; init; } = .2;
+}
 
 /// <summary>Row-major 2x2 material transform around the original bounds centre, followed by a
 /// logical-pixel offset. Keep labels, layout and hit targets outside this drawing transform.</summary>
@@ -37,7 +42,8 @@ public sealed class CalmInteraction
         this.options = options ?? new();
         if (!double.IsFinite(this.options.PressScale) || this.options.PressScale is < 1 or > 2 ||
             !double.IsFinite(this.options.PressGrowth) || this.options.PressGrowth < 0 ||
-            !Enum.IsDefined(this.options.PullShape))
+            !Enum.IsDefined(this.options.PullShape) || !double.IsFinite(this.options.PullFollow) || this.options.PullFollow <= 0 ||
+            (this.options.PullShape == GlassPullShape.Adaptive && this.options.PullFollow != .2))
             throw new ArgumentOutOfRangeException(nameof(options));
         reduced = this.options.ReducedMotion;
     }
@@ -65,7 +71,7 @@ public sealed class CalmInteraction
             if (rscale > 0)
             {
                 var length = Hypot(rx / rscale, dy / rscale);
-                compliance = limit * Math.Tanh(rscale * .2 / limit * length) / .2 / (rscale * length);
+                compliance = limit * Math.Tanh(rscale * options.PullFollow / limit * length) / options.PullFollow / (rscale * length);
             }
             targetX = dx * compliance; targetY = dy * compliance;
         }
@@ -172,7 +178,7 @@ public sealed class CalmInteraction
                 if (spine > 0)
                 {
                     var px = ax / spine; var py = vertical.Value / spine;
-                    var pull = Math.Clamp(spine * .2 / (Math.Min(w * sx, h * sy) * .5), 0, 1);
+                    var pull = Math.Clamp(spine * options.PullFollow / (Math.Min(w * sx, h * sy) * .5), 0, 1);
                     var strain = .047 * pull;
                     var u = strain * (px * px - py * py); var v = 2 * strain * px * py * roundness;
                     var magnitude = Hypot(u, v);

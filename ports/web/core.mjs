@@ -32,13 +32,13 @@ export function calmFeedback(width, height, dx, dy, pressed = true, radius = Mat
 
 /** Internal shared geometry for the timestamped controller. Inputs are validated by callers. */
 export function calmPullTarget(width, height, dx, dy,
-  pressX = calmPressScale(width), pressY = calmPressScale(height)) {
+  pressX = calmPressScale(width), pressY = calmPressScale(height), pullFollow = .2) {
   const limit = Math.min(width * pressX, height * pressY) * .5;
   // Normalize before taking a length: even an enormous finite over-pull must not create NaN.
   const scale = Math.max(Math.abs(dx), Math.abs(dy));
   if (!scale) return {x: 0, y: 0};
   const length = Math.hypot(dx / scale, dy / scale);
-  const resisted = limit * Math.tanh(scale * .2 / limit * length) / .2;
+  const resisted = limit * Math.tanh(scale * pullFollow / limit * length) / pullFollow;
   return {x: dx / scale / length * resisted, y: dy / scale / length * resisted};
 }
 
@@ -51,7 +51,7 @@ export function calmPressScale(side, scale = 1.03, growth = 2) {
 export function calmDeformation(width, height, dx, dy, pressAmount, radius,
   pressX = 1 + (calmPressScale(width) - 1) * pressAmount,
   pressY = 1 + (calmPressScale(height) - 1) * pressAmount,
-  pullShape = 'adaptive', targetLimit = Math.min(width*pressX,height*pressY)*.5) {
+  pullShape = 'adaptive', targetLimit = Math.min(width*pressX,height*pressY)*.5, pullFollow = .2) {
   const travel = Math.hypot(dx, dy);
   if (!travel) return { pressX, pressY, along: 1, across: 1, angle: 0 };
   const c = dx / travel, s = dy / travel, r = Math.min(radius, width / 2, height / 2);
@@ -62,7 +62,7 @@ export function calmDeformation(width, height, dx, dy, pressAmount, radius,
     const ax=dx*roundness, pull=Math.hypot(ax,dy);
     if (!pull) return { pressX, pressY, along: 1, across: 1, angle: 0 };
     const pc=ax/pull, ps=dy/pull;
-    const amount = Math.max(0,Math.min(1,pull*.2/targetLimit));
+    const amount = Math.max(0,Math.min(1,pull*pullFollow/targetLimit));
     // Same authored .047 log-strain as Compose; input compliance/timing remain independent.
     const strain=.047*amount;
     const u=strain*(pc*pc-ps*ps), v=2*strain*pc*ps*roundness, magnitude=Math.hypot(u,v);

@@ -57,6 +57,27 @@ test('navigation stretch matches paired Phone dimensions without adding area or 
   assert.throws(()=>createCalmInteraction({...options,pullShape:'unknown'}),/Pull shape/);
 });
 
+test("the tab bar's pull follow (.06) draws a held bar up slowly", () => {
+  // GlassTabBar.kt: at .06 a 360 px pull on the 834 x 186 px pressed bar raises its top and bottom edges by 3.3 and 1.2 px
+  // and takes 9 px off its width.
+  const bar={width:278,height:62,pressScale:1.05,pressGrowth:0,pullShape:'area-preserving'};
+  const pulled=follow=>{
+    const motion=createCalmInteraction({...bar,...follow});motion.press(0,0,-120);
+    const {matrix:[a,,,d],offset:[,oy]}=motion.sample(3),grow=(d-1.05)*186/2;
+    return [grow-3*oy,-3*oy-grow,(1.05-a)*834];
+  };
+  const [top,bottom,width]=pulled({pullFollow:.06});
+  near(top,3.3,.1);near(bottom,1.2,.1);near(width,9,.5);
+  // GlassPull.kt's law for the same pull: the share of the limit reached, then .047 of log strain and .056 of the height.
+  for(const [options,follow] of [[{pullFollow:.06},.06],[{},.2]]) {
+    const share=Math.tanh(360*follow/(1.05*186/2)),grow=1.05*186*(Math.exp(.047*share)-1)/2,rise=.056*186*share;
+    const seen=pulled(options);
+    near(seen[0],rise+grow,1e-6);near(seen[1],rise-grow,1e-6);near(seen[2],1.05*834*(1-Math.exp(-.047*share)),1e-6);
+  }
+  for(const bad of [0,-1,NaN])assert.throws(()=>createCalmInteraction({...bar,pullFollow:bad}),/Pull follow/);
+  assert.throws(()=>createCalmInteraction({width:278,height:62,pullFollow:.06}),/Pull follow/);
+});
+
 test('navigation press matches ordinary hold and stays gradual at viewport edges', () => {
   const motion=createCalmInteraction({width:278,height:62,pressScale:1.05,pressGrowth:0});
   motion.press(0);

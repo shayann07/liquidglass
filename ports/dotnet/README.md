@@ -340,7 +340,8 @@ clears deformation immediately and cancels gesture ownership; release the host's
 Both viewport dimensions are optional together. When supplied and the original bounds fit,
 the controller constrains the complete rounded outline to that viewport. Partly offscreen
 surfaces keep their authored shape; the host still owns clipping. Options allow per-edge press
-growth and `GlassPullShape.AreaPreserving` for whole-bar feedback. Defaults remain adaptive
+growth and `GlassPullShape.AreaPreserving` for whole-bar feedback, with `PullFollow = .06` for
+Compose's Calm tab bar (default `.2`, the only value the adaptive shape takes). Defaults remain adaptive
 with3% maximum press growth and2logical pixels per edge. None of these parameters is a recovered
 Apple implementation.
 
