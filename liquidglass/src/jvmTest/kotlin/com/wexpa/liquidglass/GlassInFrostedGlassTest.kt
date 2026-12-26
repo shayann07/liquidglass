@@ -78,8 +78,9 @@ class GlassInFrostedGlassTest {
 
     private fun BufferedImage.luma(x: Int, y: Int) = getRGB(x, y).let { .2126 * (it shr 16 and 255) + .7152 * (it shr 8 and 255) + .0722 * (it and 255) }
 
-    /** How far the stripes still show along row [y]: the widest step between points half a stripe period apart, on the straight part of the control. */
-    private fun BufferedImage.stripes(y: Int): Double = (80..230).maxOf { kotlin.math.abs(luma(it, y) - luma(it + 8, y)) }
+    /** How far the stripes still show along row [y]: the widest step between points half a stripe period apart, on the straight part of the
+     *  control, right of where a bar's selector ends (160): that edge is a step of its own. Three periods and more. */
+    private fun BufferedImage.stripes(y: Int): Double = (176..230).maxOf { kotlin.math.abs(luma(it, y) - luma(it + 8, y)) }
 
     @Test fun aControlInAGlassSheetBendsTheSheetAndNotThePageBehindIt() {
         val faults = ArrayList<String>()

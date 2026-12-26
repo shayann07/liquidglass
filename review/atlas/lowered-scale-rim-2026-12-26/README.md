@@ -10,6 +10,8 @@ and bottom, a cut or soft icon. "After": none of these in any frame of the four 
 - The dark outline was 2.5 pixels of the glass's own layer. When adaptive resolution (#250) lowers that layer's scale, the line grows. On the
   desktop its sum went from 67 at full resolution to 77, 105, 141, 189 and 234 at 0.75, 0.5625, 0.42, 0.32 and 0.25. It
   is now 2.5 screen pixels at any scale.
+- The line does look fainter at a lowered scale, because the bright rim beside it runs into it when the layer is stretched. The sums are now
+  48, 37, 22, 9 and -18. The full-resolution picture shrunk to those scales and stretched back gives 42-45, 31-35, 17-22, 3-7 and -15 to -9.
 - The bar, and the held lens above it, painted their copy of the button's outline over the button. Each glass now leaves the other's part to
   it, except where the two join.
 
