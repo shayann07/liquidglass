@@ -729,20 +729,20 @@ half4 main(float2 coord) {
         float capLens = clamp(uFoldCorners - 1.0, 0.0, 1.0) * corner * (1.0 - heldFamily) * (1.0 - fuseMute)
             * (1.0 - step(0.5, uRestMap));
         src = mix(src, heldSource(u), capLens);
-        // Along the top and bottom arcs of a formed dark tab-bar lens the source depth levels off 3 % of the band (2.2 px)
+        // All the way round a formed dark tab-bar lens the source depth levels off 3 % of the band (2.2 px)
         // inside the rim instead of running on outside the outline. Measured twice on iOS: over page text the twelve rows
         // under the crown all show the page row 2 px inside the rim (JGEY2190 24.33 s), and over black the image of the
         // bar's edge leaves its level run, curls up and meets the rim where the outline crosses that edge, closing the
         // dark crescent (LOLL8185 24.38 s). The softness was fitted to that line in a model of this map: 1.1 px rms over
-        // 234 columns. Without it the crescent ran on and ended in a straight cut. The hand-over to the sides (30 to 60
-        // per cent of the normal's vertical share) is authored.
+        // 234 columns. Without it the crescent ran on and ended in a straight cut. On the sides it closes the crescent on
+        // the rim while the lens reaches the bar's end, as iOS's does (LOLL8185 22.61 s); levelled along the top and
+        // bottom alone, a second dark patch opened there.
         // The outline's tone over the formation tells the appearances apart, since both grow from 0 together: .36 on the
         // dark lens at every formation, .97 and more on the light one, which keeps the plain map.
         float darkLens = heldLensBody * held * step(0.0001, uBandBottom) * step(0.001, uHeldEdgeTone)
             * (1.0 - smoothstep(0.55, 0.85, uHeldEdgeTone / max(held, 0.0001)));
         if (darkLens > 0.0) {
-            float levelled = darkLens * smoothstep(0.3, 0.6, abs(nRefract.y));
-            src = mix(src, heldLevel(src), levelled);
+            src = mix(src, heldLevel(src), darkLens);
             // Red and blue each show a second, fainter image through the same map read a little deeper or shallower: red
             // deeper at the upper right and lower left of the lens and blue at the other two. Where the map runs
             // inward it shows past the bar's own end (IMG_6756 35.50 s, rays into the far cap 75 / 60 / 45 degrees above and
@@ -753,8 +753,8 @@ half4 main(float2 coord) {
             float2 uSplit = clamp(float2(depth + swirl, depth - swirl) / W, 0.0, 1.0);
             float deeper = mix(uSplit.x, heldMirror(uSplit.x, heldSourceSmooth(uSplit.x), capMirrorW), held);
             float shallower = mix(uSplit.y, heldMirror(uSplit.y, heldSourceSmooth(uSplit.y), capMirrorW), held);
-            deeper = mix(deeper, heldLevel(deeper), levelled) * W;
-            shallower = mix(shallower, heldLevel(shallower), levelled) * W;
+            deeper = mix(deeper, heldLevel(deeper), darkLens) * W;
+            shallower = mix(shallower, heldLevel(shallower), darkLens) * W;
             capSplit = -turn * darkLens * mat * axisFade * (1.0 - smoothstep(0.85 * W, W, depth + swirl))
                 * smoothstep(0.12 * W, 0.24 * W, depth);
             capSplitDeep = -nRefract * (deeper - depth);

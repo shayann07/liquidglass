@@ -71,12 +71,10 @@ content under its caps out toward the rim (`GlassStyle.rimMirrorGain`). A tapped
 (rim mirror 0.3), which keeps its label; a held lens that travels mirrors its whole band (1.0), so it
 sweeps the icons it passes round its caps as iOS's does (#121, 1 November; LOLL8185 21.4 s by eye;
 [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-cap-mirror-2026-11-01/README.md)).
-A still held lens is unchanged. Since pass 12 a held
-lens dragged quickly widens and flattens at constant area (`GlassPoseSpec.heldTravelStrain`),
-reaching about 0.75 of the bar's height at iOS's initial reversals; under sustained fast scrubbing
-(rapid reversals within 250–280 ms), accumulated strain decays and the target is suppressed so the
-lens relaxes toward its travelling capsule shape (~370 × 186 px full height) without collapsing to half
-height; a quick flick releases before the strain has built, so a throw starts from the unstrained lens. Its outline is a thin grey line
+A still held lens is unchanged. A held lens keeps
+its shape while it travels, as iOS's does: about 350 px wide on a 285 px pill and the bar's height or a little more at any
+speed of the finger (3 px per dp; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-lens-2026-12-26/README.md)). Earlier
+versions flattened it at speed. After a stroke its height dips and rises once before it rests. Its outline is a thin grey line
 (`GlassStyle.heldEdgeTone`) rather than a white ring, and a tapped selector's fold also bends what
 lies under its straight top and bottom. Since pass 13 a held lens sits where the bar's press puts
 its tab, as iOS's does, and its inward glow shows only over darker ground (`GlassStyle.heldGlowFloor`). See the
