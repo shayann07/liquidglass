@@ -2,7 +2,7 @@
 
 - Evidence: `review/atlas/overlay-sees-under-2026-12-26`, `review/atlas/tab-bar-gpu-2026-12-26`. Open rows are in TODO.md.
 - `GlassShaderTest` / `GlassShaderBundleTest` are red until `ports/` is regenerated: the material source changed. Pixels did not.
-- Next: the first start after an install on a Pixel 7 with the third program (not measured), then regenerate the ports and run the full suite.
+- Next: the first start after an install on the tablet and a Pixel 7 (measured on the Galaxy S24+ only), then regenerate the ports and run the full suite.
 
 ## 26 December: web press freezes and a shader that did not compile (`p4/webshader`, committed locally, not pushed)
 

@@ -85,9 +85,9 @@
 ## The tab bar on a Pixel 7 (#100, 25 December, `p3/perf100`)
 
 - [x] Measured again, 90 and 60 Hz, against 18 November: `review/atlas/pixel7-frame-budget-2026-12-25/`.
-- [ ] The first frame of a tap is still late more often than not (17.3 ms, 14 of 24); drags and holds mostly start on time since 26 December
+- [ ] The first frame of a tap is still late more often than not (18.0-18.6 ms, 17 of 24); drags and holds mostly start on time since 26 December
       (`review/atlas/tab-bar-gpu-2026-12-26`).
-- [x] The material's GPU work was up by an estimated 20 to 36 % since 18 November; 26 December took 44 to 49 % off.
+- [x] The material's GPU work was up by an estimated 20 to 36 % since 18 November; 26 December took 18 to 31 % off.
 - [ ] #72 item 86: page text under the dark bar is still legible; not compared with an iPhone.
 
 ## Search mode on a phone (#112, 25 December, `p3/perf100`)
@@ -158,7 +158,9 @@
 - [x] Pixel 7 (25 December): the tab bar never steps; a list of glass cards steps to 0.5625 and late frames fall from 80 % to 15 % (`review/atlas/adaptive-default-2026-12-25`).
 - [x] A step no longer lands under a press held motionless: it waits for the lift (`GlassHeldPresses`, 25 December). Unit tests of the count only; not seen on a device.
 - [x] Where the frame time goes on the tablet (26 December): the resting bar and search button, redrawn with every frame of a lens drag. Joined program: -21 % at full resolution, no proven change at a quarter.
-- [ ] The first start after an install got about a second slower on the tablet (5.5 s, was 4.4). Find out how much of it is the joined program; not measured on the Pixel 7.
+- [ ] The first start after an install was about a second slower on the tablet with the lens's clip (5.5 s, was 4.4). Without the clip the Galaxy S24+ is back at the old figure; measure the tablet and the Pixel 7.
+- [ ] Draw the held lens only where it is without a second pipeline. A clip did it for the GPU (Galaxy S24+: median clock 366 MHz in taps instead of 578; Pixel 7: 1 to 2 ms off the first frame) but
+      cost 0.55 s in the first start and 0.2 s in the first tap; a clip 4 px inside the layer cost 1.02 s in the first tap. Next idea, not tried: leave early in the shader outside the body.
 - [ ] The rule that lowers the resolution: the candidate 04cfd7ad stayed at 83-86 ms a frame in lens drags on the tablet, though a fixed quarter takes 43. Log the step it settles on.
 - [ ] #250's other items: 1.0.0 on the same device, the Gallery and Material list again, a cheaper tier.
 - [ ] The search button is drawn again on nearly every frame of a drag because its neck moves by about 0.3 px a frame. Rounding the neck would save that; it changes the picture.

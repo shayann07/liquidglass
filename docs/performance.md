@@ -241,15 +241,16 @@ reading as a lens at all.
 
 Most of a lens drag's cost on a weak GPU was not the lens but the resting glass around it: the bar carries the lens's light and the button its
 neck, so both are drawn again on every frame, and both used the full program. On Android they now have a program of their own, with the parts they never use compiled
-away. Pixel 7, 90 Hz, clean builds, median:
+away. Pixel 7, 90 Hz, medians, two rounds after the change:
 
 | | First frame, before | now | GPU clock, before | now |
 | :-- | --: | --: | --: | --: |
-| Tap | 21.3 ms | 17.3 | 351 MHz | 202 |
-| Drag across the bar | 18.6 | 14.0 | 400 | 202 |
-| Still hold | 19.9 | 14.4 | 351 | 202 |
+| Tap | 21.3 ms | 18.0-18.6 | 351 MHz | 251 |
+| Drag across the bar | 18.6 | 15.5-16.0 | 400 | 302 |
+| Still hold | 19.9 | 15.3-15.8 | 351 | 302 |
 
 On the tablet the joined program takes 21 % off a lens drag at full resolution (208 to 164 ms); at a quarter no change is proven. The GPU time of the later frames stays near 9 to 10 ms because the phone lowers its clock to fit; the clock is where the saving shows.
+A Galaxy S24+ shows no clear gain: its GPU was not the limit before either.
 [Method, single steps and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md).
 
 ## Two phones, six measured panels
