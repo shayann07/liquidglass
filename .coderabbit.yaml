@@ -47,7 +47,8 @@ reviews:
         The optics are measured, not styled. Every number is measured, inherited or authored, and the
         three must not be mixed in comments or KDoc. Flag any change to a measured constant that does not
         say what it was scored against. New optics are on by default from 1.1.0 (AGENTS.md rule 8), and
-        every change to the default look must be listed under "Default look changed" in CHANGELOG.md
+        every change to the default look must be listed under "Default look changed" in
+        dev/changelog-2.0-details.md
         with what it was scored against. Shader source (SkSL/AGSL strings)
         is exported to ports/skia/shaders and regenerated into every port: flag shader changes that do
         not regenerate the ports' files.

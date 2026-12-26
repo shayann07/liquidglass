@@ -17,7 +17,7 @@ constructor are kept for code compiled against 1.0.0.
 
 A 2.0 app does not look the same as a 1.0 app. There is no single switch back. To keep the 1.0 look
 exactly, stay on `1.0.0`. The full list is in the
-[changelog](https://github.com/shayann07/liquidglass/blob/main/CHANGELOG.md).
+[detailed notes](https://github.com/shayann07/liquidglass/blob/main/dev/changelog-2.0-details.md).
 
 | What | 2.0 | To keep the earlier behaviour |
 | :-- | :-- | :-- |
