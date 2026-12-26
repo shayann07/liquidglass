@@ -940,4 +940,3 @@ One row per "Default look changed" line below, newest first, as listed there. Te
   graphics context is reported on the page. The docs load each embedded demo lazily, as it approaches the
   viewport (#78).
   [Measurements](../review/atlas/web-demo-load-2026-10-20/README.md).
-

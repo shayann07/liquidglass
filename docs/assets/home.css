@@ -187,6 +187,7 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
   .lg-film { grid-template-columns: minmax(0, 1fr); padding-block: 4rem; }
   .lg-film > video { margin-inline: auto; width: min(19rem, 88%); }
   .lg-stacks { padding-block: 5rem 3rem; }
+  .lg-venus { width: 160vw; right: -70vw; top: 44%; transform: translateY(calc((.5 - var(--w)) * 34rem)) scale(calc(.75 + var(--w) * .5)); }
   .lg-show, .lg-show[data-kind=window] { flex-direction: column; align-items: center; min-height: 0; }
   .lg-shots { width: min(14.5rem, 70vw); }
   .lg-show[data-kind=none] .lg-shots { display: none; }
@@ -198,7 +199,7 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
   .lg-code > div { padding: 1.3rem 1.1rem; }
   .lg-code code { font-size: .66rem; }
   .lg-end { height: 34rem; padding-top: 5rem; }
-  .lg-mercury { top: 19rem; width: 46rem; }
+  .lg-mercury { top: 16rem; width: 46rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lg-home *, .lg-home *::before { transition: none !important; animation: none !important; }
