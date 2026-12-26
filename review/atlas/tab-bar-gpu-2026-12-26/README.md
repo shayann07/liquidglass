@@ -93,13 +93,14 @@ The sheet did not get slower, although its glass now also shows the scrim, the c
 *Budget tablet, `adb exec-out screencap`, our app only. Left 04cfd7ad, right 5310a747: the scrim and the page's card and bar show through.*
 
 **The first start after an install got slower.** With the app's data cleared, the three slowest frames of the planets app's start on the tablet are 5.5 / 2.4 / 2.1 s, were 4.4 / 1.4 / 1.2 (two
-starts each, within 0.05 s). The joined program is one more to compile there; whether it is the whole cause was not isolated. The first tap after that takes 0.90-0.92 s, was 0.97-1.02. Later
+starts each, within 0.05 s). The joined program is one more to compile there; whether it is the whole cause was not isolated.
+The Phone sample alone starts the same way in 4.6-4.9 s, was 3.4-3.8 (three starts each). The first tap after that takes 0.90-0.92 s, was 0.97-1.02. Later
 starts on the tablet and the same start on the Pixel 7 were not measured.
 
 ## The pictures
 
 - Desktop CPU renders (`GlassVariantIdentityTest`): the joined and the resting program against the full one, and each skipped step against the shader without the skip:
-  every byte equal.
+  every byte equal. That includes the uniforms a bar beside its search button builds itself while it is pressed, held, dragged and released, light and dark.
 - Tablet, a finger held still, full resolution: joined against full program, 504 of 2,232,000 pixels differ, by one level at most. With and without the clip of the lens:
   0 pixels, at full and at quarter resolution.
 - Pixel 7, fixed full resolution, screenshots at rest and held, 2,473,200 pixels, status bar left out. No pixel differs by more than one level: joined against full program 1051 at rest and
