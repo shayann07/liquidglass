@@ -720,6 +720,21 @@ half4 main(float2 coord) {
         float capLens = clamp(uFoldCorners - 1.0, 0.0, 1.0) * corner * (1.0 - heldFamily) * (1.0 - fuseMute)
             * (1.0 - step(0.5, uRestMap));
         src = mix(src, heldSource(u), capLens);
+        // Along the top and bottom arcs of a formed dark tab-bar lens the source depth levels off 3 % of the band (2.2 px)
+        // inside the rim instead of running on outside the outline. Measured twice on iOS: over page text the twelve rows
+        // under the crown all show the page row 2 px inside the rim (JGEY2190 24.33 s), and over black the image of the
+        // bar's edge leaves its level run, curls up and meets the rim where the outline crosses that edge, closing the
+        // dark crescent (LOLL8185 24.38 s). The softness was fitted to that line in a model of this map: 1.1 px rms over
+        // 234 columns. Without it the crescent ran on and ended in a straight cut. The hand-over to the sides (30 to 60
+        // per cent of the normal's vertical share) is authored.
+        // The outline's tone over the formation tells the appearances apart, since both grow from 0 together: .36 on the
+        // dark lens at every formation, .97 and more on the light one, which keeps the plain map.
+        float darkLens = heldLensBody * held * step(0.0001, uBandBottom) * step(0.001, uHeldEdgeTone)
+            * (1.0 - smoothstep(0.55, 0.85, uHeldEdgeTone / max(held, 0.0001)));
+        if (darkLens > 0.0) {
+            float level = 0.03 + 0.1 * log(1.0 + exp((src - 0.03) / 0.1));
+            src = mix(src, level, darkLens * smoothstep(0.3, 0.6, abs(nRefract.y)));
+        }
         float dShift = mix(depth, dMap, heldFamily);
         float shift = (dShift < W) ? (src * W - dShift) : 0.0;
         // The Control Center tile's rim band (the style with outer contour 1, GlassStyle.controlCenterTile): iOS 27
