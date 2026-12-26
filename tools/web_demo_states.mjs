@@ -70,7 +70,7 @@ await scenario('slow-compile', async p => {
     await holdAtlas(p)
     // What Main.kt does when the Wasm has started, done by hand so the notice can be seen without a slow GPU.
     await p.addInitScript(() => addEventListener('DOMContentLoaded', () => { document.getElementById('loader').dataset.stage = 'started' }))
-}, waitNotice('Still compiling'), { waitUntil: 'commit' })
+}, waitNotice('Your graphics card is still compiling'), { waitUntil: 'commit' })
 await scenario('context-lost', null, async p => {
     // Lose the app's WebGL context once Skia has made it.
     await p.waitForFunction(() => [...document.querySelectorAll('*')].some(e => e.shadowRoot?.querySelector('canvas')), null, { timeout: 120_000 })

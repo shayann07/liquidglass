@@ -1,3 +1,11 @@
+## 27 December 2026 - the web demo links its glass ahead (Claude, p8/web78, #78)
+
+- The build is opened once and its five large programs per page are recorded into a file; a hidden context links them side by side while the loader shows, and the app waits for it, 45 s at most.
+- Kept out: linking the first presses' programs behind the running app. Leaving the page then took 9 to 27 s.
+- A browser that has shown the page in this build starts at once: the wait cost a repeat visit about 90 ms.
+- A missing, late, garbled or outdated file, a lost context or a link that never ends all fall back to the old way; 22 loader states checked.
+- The rule was changed once, after the trial, and is missed as it stands now; both are in the evidence page.
+
 ## 26 December 2026 - the equal-pixels test of a held bar (Claude, p6/heldtest)
 
 - It never finished because every frame of its scene was drawn on the CPU (792 s for the light bar) for uniforms that exist once a frame is recorded.

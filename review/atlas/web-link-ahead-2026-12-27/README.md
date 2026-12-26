@@ -53,6 +53,17 @@ It stands as written all the same.
 **A second measurement, declared on 27 December before it ran:** the same two builds, commands, number of visits and rule, once, on the same computer when the engine build has ended and nothing of this
 repository runs beside it. It does not replace the first; both are published, whatever it shows.
 
+![The loader over Jupiter: "Your graphics card is compiling the glass: 3 of 5 parts ready"](loader.webp)
+
+*The loader during the wait, dark theme, 960 x 600, Chromium.*
+
+**What can go wrong was tried:** no file, a missing, garbled, late or outdated one, texts that no longer match, a link that fails or never ends, a lost context, a browser without the
+extension, another browser, and a second visit. In all of them the demo opens, the old way where linking ahead is no help (15 states, `tools/web_demo_states.mjs`, build `4e66b7d0`); the seven
+older loader states pass too.
+
+**Limits.** Chromium on a computer only. Firefox links on the main thread either way; Safari and phones keep the old path and were not measured. The first press on some controls still
+freezes as before. Whoever leaves the page while the glass is compiling waits for the running links, as before (14.5 s and 14.9 s in one pair).
+
 **The picture is the same.** `#material3` is identical to the pixel in all five cold pairs. `#atlas` moves by itself: its pairs differ by at most 47 levels, two visits of
 the same build by up to 55.
 
