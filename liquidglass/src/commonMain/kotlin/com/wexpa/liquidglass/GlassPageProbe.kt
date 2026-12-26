@@ -1,6 +1,7 @@
 package com.wexpa.liquidglass
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -50,16 +51,29 @@ private const val ProbeRetryMillis = 20L
 internal const val ProbeStillMillis = 1000L
 internal const val ProbeStillSamples = 4
 
-/** When to read the page, on a platform that tells of every draw. Times in milliseconds from any origin; pure. */
-internal class GlassProbePace {
+/**
+ * When to read the page, on a platform that tells of every draw. Times in milliseconds from any origin; pure.
+ *
+ * A copy has to wait until the thread that renders is free, and holds up the main thread meanwhile. So while something moves it is
+ * taken once a frame has been handed over, and only if the next one has not begun: a device that cannot keep up is not given
+ * more to do, and is read as it comes to rest.
+ */
+internal class GlassProbePace(private val whileDrawing: Boolean = true) {
     private var readAt = Never
     private var drawnAt = Never
+    private var frame = 0L
 
-    /** Something is about to be drawn at [now]. True to read the page as the last frame left it. */
-    fun onDraw(now: Long): Boolean {
+    private fun due(now: Long) = readAt == Never || now - readAt >= ProbeEveryMillis
+
+    /** Something is about to be drawn at [now]. Returns its number for [onHandedOver] when the page should be read after it, else null. */
+    fun onDraw(now: Long): Long? {
         drawnAt = now
-        return readAt == Never || now - readAt >= ProbeEveryMillis
+        frame++
+        return if (whileDrawing && due(now)) frame else null
     }
+
+    /** The render thread is done with [number]. True to read the page now. */
+    fun onHandedOver(number: Long, now: Long): Boolean = number == frame && due(now)
 
     fun onRead(now: Long) { readAt = now }
 
@@ -73,26 +87,49 @@ internal class GlassProbePace {
     private companion object { const val Never = Long.MIN_VALUE }
 }
 
+/** Reads a small layer into an array. One for each probe, used by one copy at a time and closed with the probe. */
+internal interface GlassPageCopier {
+    /** False where a copy holds up the main thread for too long to be made between two frames. */
+    val whileDrawing: Boolean get() = true
+    /** Called on the main thread, which it holds only while [layer] is handed over; the pixels are taken on [work]. */
+    suspend fun copy(layer: GraphicsLayer, size: IntSize, into: IntArray, work: CoroutineDispatcher)
+    fun close() {}
+}
+
+/** [GraphicsLayer.toImageBitmap]: on the main thread throughout, but for the pixels. */
+internal open class GlassBitmapCopier : GlassPageCopier {
+    override suspend fun copy(layer: GraphicsLayer, size: IntSize, into: IntArray, work: CoroutineDispatcher) {
+        val image = layer.toImageBitmap()
+        withContext(work) { image.toPixelMap(buffer = into) }
+    }
+}
+
+/** The best way this platform has. */
+internal expect fun glassPageCopier(): GlassPageCopier
+
 /** How the platform tells of draws, the time and the thread for the pixels; replaced in tests. */
 internal interface GlassDrawSignal {
     /** Milliseconds from any origin. */
     fun now(): Long
-    /** Calls [onDraw] just before each frame is drawn while this stays in the composition; false where nothing can tell. */
-    @Composable fun watch(onDraw: () -> Unit): Boolean
+    /**
+     * Calls [onDraw] just before each frame is drawn while this stays in the composition, and what it returns once the
+     * render thread is done with that frame. False where nothing can tell.
+     */
+    @Composable fun watch(onDraw: () -> (() -> Unit)?): Boolean
     /** Where the pixels are copied and judged. */
     val work: CoroutineDispatcher get() = Dispatchers.Default
 }
 
 private object PlatformDrawSignal : GlassDrawSignal {
     override fun now(): Long = glassClockNanos() / 1_000_000L
-    @Composable override fun watch(onDraw: () -> Unit): Boolean = glassTellsOfDraws(onDraw)
+    @Composable override fun watch(onDraw: () -> (() -> Unit)?): Boolean = glassTellsOfDraws(onDraw)
 }
 
 internal val LocalGlassDrawSignal = staticCompositionLocalOf<GlassDrawSignal> { PlatformDrawSignal }
 
 /** [GlassDrawSignal.watch] on this platform. */
 @Composable
-internal expect fun glassTellsOfDraws(onDraw: () -> Unit): Boolean
+internal expect fun glassTellsOfDraws(onDraw: () -> (() -> Unit)?): Boolean
 
 /** The reader of one recording: the page, or what lies under [portal], an open dialog, sheet or menu. */
 internal class GlassPageProbe(val portal: GlassPortalEntry?) {
@@ -131,12 +168,16 @@ private fun RunProbe(region: GlassRegion, probe: GlassPageProbe) {
     val reader = remember(probe, layer, density, direction, signal) {
         GlassPageReader(region, probe, layer, density, direction, signal, scope) { reduceMotion.value }
     }
-    val pace = remember(reader) { GlassProbePace() }
+    DisposableEffect(reader) { onDispose { reader.close() } }
+    val pace = remember(reader) { GlassProbePace(reader.whileDrawing) }
     val draws = remember(reader) { Channel<Unit>(Channel.CONFLATED) }
     val told = signal.watch {
-        val now = signal.now()
-        if (pace.onDraw(now) && reader.read()) pace.onRead(now)
+        val number = pace.onDraw(signal.now())
         draws.trySend(Unit)
+        if (number == null) null else { ->
+            val now = signal.now()
+            if (pace.onHandedOver(number, now) && reader.read()) pace.onRead(now)
+        }
     }
     LaunchedEffect(reader, told) {
         if (!told) return@LaunchedEffect reader.poll()
@@ -164,18 +205,22 @@ private class GlassPageReader(
 ) {
     var busy = false
         private set
+    private val copier = glassPageCopier()
+    val whileDrawing: Boolean get() = copier.whileDrawing
+    private var closed = false
     private var last: IntArray? = null
     private var spare: IntArray? = null
     /** Whether the last sample had the same pixels as the one before. */
     private var same = false
 
+    fun close() { closed = true; if (!busy) copier.close() }
+
     /** Starts a copy; false when there is nothing to copy yet or one is still on its way. */
     fun read(): Boolean {
         val page = source() ?: return false
         if (busy) return false
-        busy = true
-        // Undispatched: the copy is taken now, before the frame about to be drawn takes the render thread.
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { try { copy(page) } finally { busy = false } }
+        // Undispatched: the copy is taken now, while the render thread is free.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { copy(page) }
         return true
     }
 
@@ -190,9 +235,17 @@ private class GlassPageReader(
     }
 
     private fun source(): GraphicsLayer? =
-        (probe.portal?.backdrop ?: region.state.layer)?.takeIf { !it.isReleased && !layer.isReleased && region.state.sourceSize.minDimension >= 1f }
+        (probe.portal?.backdrop ?: region.state.layer)?.takeIf { !closed && !it.isReleased && !layer.isReleased && region.state.sourceSize.minDimension >= 1f }
 
     private suspend fun copy(page: GraphicsLayer) {
+        busy = true
+        try { read(page) } finally {
+            busy = false
+            if (closed) copier.close()
+        }
+    }
+
+    private suspend fun read(page: GraphicsLayer) {
         val at = signal.now()
         val full = region.state.sourceSize
         val small = IntSize(ceil(full.width / ProbeStep).toInt(), ceil(full.height / ProbeStep).toInt())
@@ -204,10 +257,9 @@ private class GlassPageReader(
         }
         probe.reads++
         val levels = try {
-            val image = layer.toImageBitmap()
+            val buffer = spare?.takeIf { it.size == small.width * small.height } ?: IntArray(small.width * small.height)
+            copier.copy(layer, small, buffer, signal.work)
             withContext(signal.work) {
-                val buffer = spare?.takeIf { it.size == small.width * small.height } ?: IntArray(small.width * small.height)
-                image.toPixelMap(buffer = buffer)
                 same = last?.contentEquals(buffer) == true
                 spare = last
                 last = buffer

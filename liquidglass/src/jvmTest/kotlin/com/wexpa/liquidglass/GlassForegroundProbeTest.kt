@@ -35,10 +35,10 @@ class GlassForegroundProbeTest {
 
     /** The test's clock, and draws that are told of only when the test says so; [tells] false is a platform that cannot. */
     private class Signal(val test: ComposeUiTest, val tells: Boolean) : GlassDrawSignal {
-        var onDraw: () -> Unit = {}
+        var onDraw: () -> (() -> Unit)? = { null }
         override fun now(): Long = test.mainClock.currentTime
         override val work: CoroutineDispatcher get() = Dispatchers.Unconfined
-        @Composable override fun watch(onDraw: () -> Unit): Boolean { this.onDraw = onDraw; return tells }
+        @Composable override fun watch(onDraw: () -> (() -> Unit)?): Boolean { this.onDraw = onDraw; return tells }
     }
 
     private class Scene(val test: ComposeUiTest, val signal: Signal) {
@@ -52,8 +52,11 @@ class GlassForegroundProbeTest {
 
         fun pass(millis: Long, drawing: Boolean = false) {
             val end = test.mainClock.currentTime + millis
-            while (test.mainClock.currentTime < end) { if (drawing) test.runOnIdle { signal.onDraw() }; test.mainClock.advanceTimeByFrame() }
+            while (test.mainClock.currentTime < end) { if (drawing) draw(); test.mainClock.advanceTimeByFrame() }
         }
+
+        /** One frame that is handed over at once. */
+        fun draw() = test.runOnIdle { signal.onDraw()?.invoke() }
     }
 
     private fun scene(tells: Boolean, block: Scene.() -> Unit) = runComposeUiTest {
@@ -102,9 +105,20 @@ class GlassForegroundProbeTest {
     @Test fun aSingleDrawIsFollowedByARead() = scene(tells = true) {
         pass(1000)
         page = Color.White
-        signal.onDraw()
+        draw()
         pass(ProbeEveryMillis + ProbeSettleMillis + 1000)
         assertTrue(shown.getValue(0).red < .2f, "white text over a page that turned white: ${shown[0]}")
+    }
+
+    /** Every frame begins before the last one is handed over: a device that cannot keep up is not given more to do. */
+    @Test fun aBusyRenderThreadIsLeftAlone() = scene(tells = true) {
+        pass(1000)
+        val before = reads
+        var last: (() -> Unit)? = null
+        repeat(60) { test.runOnIdle { val next = signal.onDraw(); last?.invoke(); last = next }; test.mainClock.advanceTimeByFrame() }
+        assertEquals(before, reads, "read while the render thread was busy")
+        test.runOnIdle { last?.invoke() }
+        assertEquals(before + 1, reads, "not read after the last frame was handed over")
     }
 
     @Test fun withoutASignalTheTimerSlowsDown() = scene(tells = false) {
@@ -172,7 +186,7 @@ class GlassForegroundProbeTest {
             val stop = now + length
             var last = 0L
             while (now < stop + 2000) {
-                if (now < stop && (now - 1000) % frame == 0L) { last = now; if (pace.onDraw(now)) { pace.onRead(now); reads += now } }
+                if (now < stop && (now - 1000) % frame == 0L) { last = now; pace.onDraw(now)?.let { if (pace.onHandedOver(it, now)) { pace.onRead(now); reads += now } } }
                 if (pace.settlesIn(now) == 0L) { pace.onRead(now); reads += now }
                 now++
             }
