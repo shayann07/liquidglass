@@ -463,6 +463,7 @@ description fix alone.
   review/atlas/pathfield-off-composition-2026-10-24.
 - [x] **#89 Material 3 slider RTL (24 Oct).** Tracks draw from the start edge, mirrored right to left;
   two RTL tests red before, green after; material3 22/22; review/atlas/material3-slider-rtl-2026-10-24.
+- [ ] **#78, 27 Dec (p8/web78):** glass linked ahead in Chromium on a computer (`review/atlas/web-link-ahead-2026-12-27`). Left: the first presses still freeze as before; Safari, Firefox and phones unmeasured.
 - [ ] **#78 Web demo first load: loader and on-page failures landed (itsaqeeldev, PR #85, 20 Oct); load time still open.** Measured in headless Chrome
   (tools/measure_web_demo.mjs, cold caches): 4.46 MB gzip (skiko.wasm 3.28 MB), then ~2 s per opening frame
   compiling shaders on a first visit; black page 7.6 s unthrottled, 30 s on slow 4G. Loader from first paint

@@ -1,0 +1,34 @@
+material3 1 before ready 19852  link 17997 (22)  freeze 13749 at 5813  task 13725 at 5838  started 703  load 72
+material3 1 after  ready 19795  link 224 (24)  freeze 717 at 18132  task 586 at 18263  started 493  glass linked at 18124  load 36
+material3 2 before ready 16880  link 15566 (22)  freeze 11816 at 4637  task 11798 at 4657  started 243  load 73
+material3 2 after  ready 14148  link 209 (22)  freeze 667 at 12356  task 565 at 13031  started 320  glass linked at 12353  load 22
+material3 3 before ready 20716  link 19406 (22)  freeze 13583 at 6844  task 13590 at 6852  started 263  load 94
+material3 3 after  ready 11009  link 155 (22)  freeze 450 at 10270  task 435 at 10288  started 355  glass linked at 9893  load 45
+material3 4 before ready 18842  link 17681 (22)  freeze 12999 at 5569  task 12994 at 5583  started 204  load 61
+material3 4 after  ready 15263  link 213 (22)  freeze 683 at 13464  task 557 at 14153  started 372  glass linked at 13458  load 29
+material3 5 before ready 32036  link 30537 (22)  freeze 24449 at 7260  task 24440 at 7276  started 327  load 83
+material3 5 after  ready 16343  link 172 (22)  freeze 533 at 14850  task 487 at 15399  started 460  glass linked at 14834  load 73
+material3 median before: ready 19852  link 17997  freeze 13583
+material3 median after: ready 15263  link 209  freeze 667
+material3 pair 1: ready -57 ms, freeze 94.8 % shorter: meets the rule
+material3 pair 2: ready -2732 ms, freeze 94.4 % shorter: meets the rule
+material3 pair 3: ready -9707 ms, freeze 96.7 % shorter: meets the rule
+material3 pair 4: ready -3579 ms, freeze 94.7 % shorter: meets the rule
+material3 pair 5: ready -15693 ms, freeze 97.8 % shorter: meets the rule
+atlas 1 before ready 17030  link 15369 (28)  freeze 16283 at 373  task 16247 at 423  started 266  load 71
+atlas 1 after  ready 18176  link 216 (28)  freeze 983 at 16836  task 885 at 16949  started 453  glass linked at 16836  load 72
+atlas 2 before ready 38768  link 36884 (28)  freeze 37782 at 305  task 37743 at 346  started 207  load 52
+atlas 2 after  ready 24356  link 377 (28)  freeze 1317 at 22416  task 1185 at 22556  started 730  glass linked at 22409  load 70
+atlas 3 before ready 40909  link 38386 (28)  freeze 39582 at 703  task 39533 at 763  started 284  load 46
+atlas 3 after  ready 22140  link 335 (28)  freeze 1433 at 19963  task 1334 at 20065  started 572  glass linked at 19948  load 98
+atlas 4 before ready 25601  link 23198 (28)  freeze 24482 at 728  task 24255 at 963  started 737  load 100
+atlas 4 after  ready 19767  link 282 (28)  freeze 1383 at 17894  task 1254 at 18026  started 523  glass linked at 17896  load 76
+atlas 5 before ready 36457  link 34564 (28)  freeze 35449 at 449  task 35419 at 487  started 293  load 82
+atlas 5 after  ready 24627  link 292 (28)  freeze 1417 at 22703  task 1303 at 22833  started 452  glass linked at 22699  load 96
+atlas median before: ready 36457  link 34564  freeze 35449
+atlas median after: ready 22140  link 292  freeze 1383
+atlas pair 1: ready 1146 ms, freeze 94.0 % shorter: MISSES THE RULE
+atlas pair 2: ready -14412 ms, freeze 96.5 % shorter: meets the rule
+atlas pair 3: ready -18769 ms, freeze 96.4 % shorter: meets the rule
+atlas pair 4: ready -5834 ms, freeze 94.4 % shorter: meets the rule
+atlas pair 5: ready -11830 ms, freeze 96.0 % shorter: meets the rule
