@@ -600,10 +600,10 @@ internal data class GlassPoseSpec(
          * is dragged along the bar, however fast. Its outline fitted on 22 clean frames of a scrub at up to 5 px/ms
          * (docs/2 19.4-21.9 s): 364 x 189 px while it runs, 350 x 204 at each turn, 350 x 220 at rest. Ours was
          * 390-430 x 146-168 there. The 458 x 145 px that strain (.6, 10/s) was fitted to, at 19.0 s, is a lens whose
-         * middle stands 10-14 px below the bar's. In the other drags of docs/2 read for it, iOS's lens is 383-466 px wide
-         * where it stands low and 344-368 where it is level, at the same speeds. The likely cause is a finger that had
-         * left the bar downwards; the replay's script has one height throughout, so the strain is off. How iOS's lens answers a finger below
-         * the bar cannot be fitted from the recordings: they do not show the finger. Squeeze .11, elongation .056
+         * middle stands 6-12 px below the bar's (18.89-19.10 s; the bar itself does not move), and it is as flat at the turn, at under
+         * 1 px/ms: six later turns as slow have it level and 201-206 px tall. So speed is not what flattens it, and the strain is off.
+         * What lowers it cannot be read from the recordings (they do not show the finger), nor how a lens
+         * should answer a finger below the bar. Squeeze .11, elongation .056
          * slots and the 46/s spine are authored against those frames (width 58 -> 8, height 44 -> 7 px rms).
          *
          * Height (26 December): 2 slots/s already take 10-13 px off iOS's lens, and it comes back past its height: 207 -> 225 ->

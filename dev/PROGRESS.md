@@ -1,6 +1,6 @@
 ## 26 December 2026 - the held lens against the iPhone (Claude, p5/dark)
 
-- The travelling lens's flattening was fitted to one frame (docs/2 19.0 s) whose lens stands 10-14 px below the bar's middle. Over 22 clean
+- The travelling lens's flattening was fitted to one frame (docs/2 19.0 s) whose lens stands 6-12 px below the bar's middle, turning or not. Over 22 clean
   frames of the same scrub iOS's lens keeps its shape; the travel strain is off. That one mistake also made the throws too long.
 - The rise after leaving the end (#238) is not stored in the wall: iOS's height dips and rises after any stroke, also mid-bar.
 - The crescents ended in cuts because the lens's source depth ran on outside its outline; it now levels off 2 px inside. Levelled along the

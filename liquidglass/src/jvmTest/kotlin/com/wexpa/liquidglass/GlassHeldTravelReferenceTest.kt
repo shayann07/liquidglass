@@ -126,8 +126,14 @@ class GlassHeldTravelReferenceTest {
      * iOS's lens during video2's scrub, `time, width, height` in px at 3 px/dp on its pressed bar: its outline fitted
      * on the frames where the fit is clean. It runs at up to 5 px/ms there and turns around ten times.
      *
-     * Until 26 December the reference was one frame, 458 x 145 px at 19.0 s. The lens stands 10-14 px below the bar's
-     * middle in it, so the finger had most likely left the bar downwards; the script has the finger at one height.
+     * All 22 lenses stand with their middle at row 544-546, the bar's own (545.5). Width 356.5 +- 7.2 px (346-368), height
+     * 198.2 +- 7.0 (188-210): mean and standard deviation.
+     *
+     * Until 26 December the reference was one frame, 458 x 145 px at 19.0 s. That lens is not level with the bar: from 18.89 to
+     * 19.10 s its crown is at row 481-489 (then 468-473) and its foot at 622-634, the middle at 551-557, while the bar stays at 448-643.
+     * Nor is speed what flattens it: at the turn there (18.90-18.95 s, at most 1 px/ms) it is 131-146 px tall, at six
+     * later turns as slow it is level and 201-206. Our lens is kept level by decision, and the script has one finger height, so that
+     * frame and these 22 cannot both be met. What lowers iOS's lens is not in the recording; a finger below the bar is a guess.
      */
     private val video2Scrub = listOf(
         Triple(19.437, 352f, 205f), Triple(19.487, 364f, 193f), Triple(19.537, 363f, 194f),
@@ -195,8 +201,8 @@ class GlassHeldTravelReferenceTest {
         }
         val (width, height) = errors(GlassPoseSpec.Calm)
         println("VIDEO2_SCRUB rms width=$width height=$height")
-        // 9.4 / 6.9 px in the port's probe; the strained lens of October was 43 / 43 px off.
-        assertTrue(width <= 12f, "travelling lens width, px rms against iOS: $width")
+        // A lens of iOS's mean size throughout would score its spread, 7.2 / 7.0 px: 1.5 and 1.3 times that. October's scored 43 / 43.
+        assertTrue(width <= 10.8f, "travelling lens width, px rms against iOS: $width")
         assertTrue(height <= 9f, "travelling lens height, px rms against iOS: $height")
     }
 
@@ -250,17 +256,18 @@ class GlassHeldTravelReferenceTest {
             if (abs(t - 19.0) < 1e-3) { at19W = e.width; at19H = e.height }
             if (abs(t - 20.0) < 1e-3) { at20W = e.width; at20H = e.height }
         }
-        // The first reversal is like the others (see video2Scrub for the 458 x 145 px frame it used to be held to).
-        assertTrue(at19H >= 185f, "travelling lens height at 19.0s: $at19H")
-        assertTrue(at19W <= 380f, "travelling lens width at 19.0s: $at19W")
+        // iOS's 22 level lenses, mean -+ 3 standard deviations: at least 198.2 - 21 px high, at most 356.5 + 21.6 px wide.
+        // The first reversal is held to them too (see video2Scrub for the 458 x 145 px frame it used to be held to).
+        assertTrue(at19H >= 177f, "travelling lens height at 19.0s: $at19H")
+        assertTrue(at19W <= 378f, "travelling lens width at 19.0s: $at19W")
 
         // Issue #119 / audit item 139: during docs/2 fast scrub (18.7-22.0s), main collapsed
         // down to 102.2 px height and ballooned to 588.6 px width (trace 590x103 at 20.0s).
         // iOS stays about 370x186 px.
-        assertTrue(at20H >= 180f, "height at 20.0s should recover towards full height, was $at20H")
-        assertTrue(at20W <= 380f, "width at 20.0s should not balloon to 590px, was $at20W")
-        assertTrue(minH >= 180f, "minimum scrub height should remain bounded, was $minH at $minHTime")
-        assertTrue(maxW <= 385f, "maximum scrub width should remain bounded, was $maxW")
+        assertTrue(at20H >= 177f, "height at 20.0s should recover towards full height, was $at20H")
+        assertTrue(at20W <= 378f, "width at 20.0s should not balloon to 590px, was $at20W")
+        assertTrue(minH >= 177f, "minimum scrub height should remain bounded, was $minH at $minHTime")
+        assertTrue(maxW <= 378f, "maximum scrub width should remain bounded, was $maxW")
     }
 
     @Test fun rapidScrubJitterAndReversalsNeverGoNegativeOrExceedStrainLimit() {
