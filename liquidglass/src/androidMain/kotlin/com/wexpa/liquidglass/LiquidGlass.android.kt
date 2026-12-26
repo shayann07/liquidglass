@@ -342,6 +342,7 @@ internal actual fun createGlassEndpointRenderEffect(
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
     val shader = endpointRuntimeShader ?: return null
     if (uniforms.width <= 0f || uniforms.height <= 0f) return null
+    shader.setFloatUniform("uContour", uniforms.outerContour, uniforms.outerContourFloor, uniforms.lightX, uniforms.lightY)
 
     shader.setFloatUniform("uSize", uniforms.width, uniforms.height)
     shader.setFloatUniform("uPad", uniforms.pad)

@@ -28,6 +28,22 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
   Type and a Lines scene, dark and light themes, and layouts for small windows, phones and large text ([guide](docs/atlas-studio.md)).
   The tab bar keeps its style, size and place. The library itself is unchanged.
 
+### Light `Calm()` tab bar, closer to iOS (26 December)
+
+Scored on desktop software replays against two iOS 27 recordings; not looked at on a phone ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-rows-2026-12-26/README.md)).
+
+- The held lens has a thin dark line outside the glass, all the way round except at its top and bottom, instead of a line inside its ends.
+- Past the bar's edge the held lens shows a faint grey with a rainbow in it and smears the page's lines, as iOS's does. Its rim is neutral;
+  it was faintly yellow.
+- The join to the search button stays open under a held lens and closes after the finger lifts. It used to open for three frames only then.
+- On the last tab the lens stands 1.3 dp nearer to the bar.
+- At rest the bar mirrors the page's text along its lower edge.
+- The resting pill, light and dark, blurs the bar under it, as iOS's does: seven samples a pixel instead of five.
+- Every glass with a light or dark outer contour: the line is a little thinner and darker, with the same total darkness. The Control Center
+  tile's is unchanged.
+  - Default look changed: light `Calm()` and `CalmClear(dark = false)`, the resting pill of dark `Calm()` too, and slightly the outer contour of every style that has one. No way to
+    keep the old look.
+
 ### The demo apps open on planets (25 December)
 
 - The Material 3 showcase is a new app: one planet per page under glass, with moons, saved planets, search and settings. It replaces the

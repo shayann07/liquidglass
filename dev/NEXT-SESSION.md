@@ -7,6 +7,13 @@
   landing and the height spring; the bar's `pullFollow` .06. `GlassShaderBundleTest` and the port fixture tests are red until then.
 - Not checked: a phone.
 
+## 26 December: light appearance rows (`p5/light`, committed locally, not pushed)
+
+- Rows, figures and what is open: `dev/TODO.md`, "#247 light-appearance rows"; pictures `review/atlas/light-rows-2026-12-26`.
+- Red until `ports/` is regenerated: `GlassShaderBundleTest`, `GlassSelectorPortMaterialTest`. The endpoint shader has a new uniform, `uContour`; every
+  hand-written setter has to set it (zeros draw no contour).
+- Next: look at the held lens on a phone, light, first and last tab; merge; regenerate the ports.
+
 ## 26 December: web press freezes and a shader that did not compile (`p4/webshader`, committed locally, not pushed)
 
 - Contains `p4/web78c` (the switch) and the tip of `p4/rows247` (a18e457b). Segmented row: `review/atlas/web-segmented-first-press-2026-12-26`;

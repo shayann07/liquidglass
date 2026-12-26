@@ -307,6 +307,13 @@ half3 toneMappedTint(half3 tint, float bgLuma, float adapt) {
     return clamp(shifted * half(value), half3(0.0), half3(1.0));
 }
 
+// The contour's profile, [d] px outside the outline; see GlassShaderSource.
+float outerContourLine(float d) {
+    // The Control Center toggle (strength 1) keeps the straight fall: its own contour was measured apart (#206).
+    if (uOuterContour.x >= 0.995) return clamp((2.5 - d) / 2.0, 0.0, 1.0);
+    return max(min(0.67 + 0.66 * d, max(2.3 - 1.2 * d, 1.35 - 0.6 * d)), 0.0);
+}
+
 // See GlassShaderSource: the outer contour's strength for an outline normal [n] at [band] (black opacity when
 // uOuterContour.x > 0, plus-darker amount when < 0).
 float outerContourAlpha(float2 n, float band) {
@@ -329,7 +336,7 @@ half4 main(float2 coord) {
     // into the outermost pixel, dimming the rim there and tying it to the backdrop.
     float coverage = clamp(0.5 - d, 0.0, 1.0);
     // The contour outside the merged outline (GlassStyle.outerContour), as in GlassShaderSource.
-    float outerBand = (uOuterContour.x != 0.0) ? clamp((2.5 - d) / 2.0, 0.0, 1.0) : 0.0;
+    float outerBand = (uOuterContour.x != 0.0) ? outerContourLine(d) : 0.0;
     if (coverage <= 0.0) {
         if (outerBand <= 0.0) return half4(0.0);
         float2 og = float2(fieldAt(local + float2(1.0, 0.0)) - fieldAt(local - float2(1.0, 0.0)),

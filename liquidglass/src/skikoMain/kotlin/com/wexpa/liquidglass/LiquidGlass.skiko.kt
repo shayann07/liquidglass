@@ -402,6 +402,7 @@ internal actual fun createGlassEndpointRenderEffect(
     if (uniforms.width <= 0f || uniforms.height <= 0f) return null
 
     val builder = RuntimeShaderBuilder(effect)
+    builder.uniform("uContour", uniforms.outerContour, uniforms.outerContourFloor, uniforms.lightX, uniforms.lightY)
     builder.uniform("uSize", uniforms.width, uniforms.height)
     builder.uniform("uPad", uniforms.pad)
     builder.uniform("uInkStrip", uniforms.inkStrip)

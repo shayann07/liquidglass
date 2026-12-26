@@ -226,7 +226,7 @@ Photos screenshots measured (0.42 plus 140). Its rim is a dark line just outside
 resting pill is clear glass below the bar, by an amount that differs per app: Phone 245 over white
 (`Calm`, 10/255), WhatsApp 236 (`CalmClear`, 19/255), the App Store's invisible over white (its scene
 sets 0; over its cards it reads the card's own level). The held lens is clear glass over the bar with a
-light outline (243/255), where dark Calm's is a 65-level line, and it casts a tight shadow offset down
+thin line outside it, 222-249 over a white page near its top (iOS 218-240) and 173-200 at its ends (iOS 178-200), where dark Calm's is a 65-level line, and it casts a tight shadow offset down
 (`contactShadowBlur` 6 dp, `contactShadowOffset` 5 dp, `contactShadow` 0.45, half of it inside the lens):
 none above the lens, 242 for ~15 px below it, as iOS's. The bar lifts for any touch, and the tap optics and motion are dark Calm's.
 `CalmRecordedSpace(dark = false)` keeps the light preset this replaced.
@@ -245,6 +245,14 @@ runs. While the bar is pressed it joins the search button through a neck 58 px t
 *Our renders only: desktop GPU replay at 3x, branch `p3/light247`; top before, bottom after. From the left: the join to the
 search button while held, the bar's left end over an avatar, over grey 128 and over blue, and the held lens.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-outline-2026-12-25/README.md).*
+
+Since 26 December the held lens has that kind of outline too, and past the bar's edge it shows what iOS's does: a faint grey, a rainbow
+round its ends and the page's lines smeared over eight rows (iOS twelve). The bar at rest mirrors the page's text along its lower edge.
+
+![Light Calm's held lens and join, before and after](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/light-rows-2026-12-26/light-rows.png)
+
+*Our renders only: desktop software replay at 3x, branch `p5/light`; top before, bottom after. From the left: held on the last tab, held on the
+middle tab, and the last tab after a longer hold. [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-rows-2026-12-26/README.md).*
 
 Light iOS also shades the bar's top: it reads 240-241 across the top ~45 px and eases to the body's 245 by ~55 px down.
 Light `Calm()`'s bar does the same (a top shade of 0.056 over 28 dp, internal to the preset, 1 November; 0.85 levels rms
@@ -354,7 +362,8 @@ a `fusion` under twice the `gap` keeps them apart at rest. Reduced motion disabl
 
 With `GlassTabBarAccessory(..., yieldsToLens = true)` a formed selector pressing into the
 accessory's end takes the neck's place, so the bar and the button part as the lens arrives rather
-than when the finger lifts, as on iOS. It is off by default; the Phone comparison scene and Atlas
+than when the finger lifts, as on iOS. Light `Calm()` keeps the join open under the lens until after the
+lift, because iOS does (IMG_7048). It is off by default; the Phone comparison scene and Atlas
 Studio use it. The held lens on the tab beside such an accessory also leans toward it (5.7 dp) and
 grows into it (10.7 dp at that end), as iOS 27's does, instead of stopping short of the bar's end
 (#107, measured on IMG_6756 35.5 s). The accessory stays drawn above the lens: iOS shows the button

@@ -311,7 +311,7 @@ one warning. The default style follows the theme's `dark`.
 `trailingAccessory` describes a separate glass control beside the bar's trailing end (iOS 26
 Phone's search button). The bar fuses with it through a liquid neck while held; you lay it out
 and draw it. `yieldsToLens` lets a formed pose selector pressing into that end take the neck's
-place. See [the search button](tab-bar.md#a-neighbouring-control-the-search-button).
+place (light `Calm()` keeps the neck open under it). See [the search button](tab-bar.md#a-neighbouring-control-the-search-button).
 
 A tab bar whose selection indicator is a piece of glass you can pick up: a flat inset at rest, a
 lens while held that stands proud of the bar and looks *through* it, dragged 1:1 and committed on
@@ -638,7 +638,8 @@ brightening term.
 
 `outerContour` is iOS 27's version of that line, and it is a different mechanism: it lies
 entirely **outside** the outline (the outermost wholly covered pixel is untouched), a 2.5 px band
-that weighs the first three pixel centres outside 1 : 0.5 : 0 (since 2.0.0; it was 1.5 px), and it
+that weighs the first three pixel centres outside 1 : 0.5 : 0 (since 2.0.0; it was 1.5 px) and is
+darkest 0.8 px out, which keeps the line thin round a curve, and it
 is strongest where the rim is unlit and closed within 20 degrees of the lit poles. Measured on iOS
 27's 44 pt buttons over white, it removes 0.61 of the backdrop at the sides in a dark appearance,
 with no pole share. In a light appearance a negative `outerContour` is a plus-darker blend of its

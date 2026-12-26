@@ -1483,16 +1483,18 @@ private fun glassTabBarAccessoryFuse(frame: GlassTabBarFrame, look: GlassTabBarL
                 bounds = DpRect(left.toDp(), top.toDp(), (left + sizePx).toDp(), (top + sizePx).toDp()),
                 cornerRadius = (sizePx / 2f).toDp(),
                 smoothing = if (trailingAccessory.yieldsToLens && poseHandle != null) {
-                    val endEdge = if (rtl) barWidthPx - poseHandle.left else poseHandle.right
-                    val yield = glassAccessoryYield(poseHandle.formation, endEdge, barWidthPx, barHeightPx)
-                    val pressMix = max(poseHandle.formation, touchAmount).coerceIn(0f, 1f)
                     if (style.bar.specular == 0f) {
+                        // The light join does not yield to the lens: iOS keeps it open under the lens through the whole hold and
+                        // the first 66 ms after the lift, and shows it parted by 116 ms (IMG_7048 41.7-44.6 s). Yielding here closed
+                        // it while the lens was held and opened it for three frames as the lens went.
+                        val pressMix = max(poseHandle.formation, touchAmount).coerceIn(0f, 1f)
                         // Light Calm (#239): at least this wide while pressed. Fitted on iOS's outline (IMG_7049 36.9-39.6 s, five
                         // frames, two circles joined by this smin): 18.4-19.0 px. It was 9.4 dp, fitted against a line drawn inside
                         // the glass; with the line outside, as on iOS, that read 71 px at the throat against iOS's 55.
-                        (trailingAccessory.fusion + (6.dp - trailingAccessory.fusion).coerceAtLeast(0.dp) * pressMix) * (1f - yield)
+                        trailingAccessory.fusion + (6.dp - trailingAccessory.fusion).coerceAtLeast(0.dp) * pressMix
                     } else {
-                        trailingAccessory.fusion * (1f - yield)
+                        val endEdge = if (rtl) barWidthPx - poseHandle.left else poseHandle.right
+                        trailingAccessory.fusion * (1f - glassAccessoryYield(poseHandle.formation, endEdge, barWidthPx, barHeightPx))
                     }
                 } else trailingAccessory.fusion,
                 anchored = true,
@@ -1809,9 +1811,9 @@ private fun glassAccessoryLean(
     val rtl = frame.layout.rtl
     val geometry = frame.layout.geometry
     // #107: on the tab beside an accessory that yields to the lens, the formed lens leans toward it,
-    // past the bar's end and over the accessory's edge (dark IMG_6756: 5.7 dp; light IMG_7048 107.5: 5.5 dp -> x 940),
+    // past the bar's end and over the accessory's edge (dark IMG_6756, light IMG_7048),
     // gated to settled holds so fast drags/wall impacts (JGEY2190 12.28 / 12.45 s) never double-count lean/reach.
-    val leanDp = if (style.bar.specular == 0f) 4.9.dp else GlassAccessoryLensLean
+    val leanDp = if (style.bar.specular == 0f) GlassAccessoryLensLeanLight else GlassAccessoryLensLean
     val leanPx = if (trailingAccessory?.yieldsToLens == true) with(density) { leanDp.toPx() } else 0f
     poseHandle.barShift = if (leanPx <= 0f) pressShift else {
         val endCentre = geometry.centreOf(if (rtl) 0 else itemCount - 1)
@@ -2791,7 +2793,10 @@ data class GlassTabBarStyle(
                 // interior 47/48, top band 64/53; five regions 5.6 rms (9.7 without the share).
                 // #192 (T192-dark.MP4): iOS resting pill reads 143 white, 131-133 text (231), 10-15 black (~0.51*bg + 10).
                 // Black at 0.13 over the 0.59*bg+32 bar less 18/255 gives 0.513*bg + 9.8: 10 black, 128 text, 141 white.
-                pill = recorded.pill.copy(tint = Color.Black.copy(alpha = 0.13f), tintLift = -18f / 255f),
+                // It also blurs what it lies on (#247): the bar's text keeps 0.21 of its contrast under it, and an avatar's edge takes 24 px
+                // from a tenth to nine tenths (docs/2 0.4 s). FITTED with the light pill's, below.
+                pill = recorded.pill.copy(tint = Color.Black.copy(alpha = 0.13f), tintLift = -18f / 255f,
+                    blurRadius = GlassCalmPillBlur, softDetail = 1f),
                 // The held lens's rim band at 0.3 of the body's own (18 October): with the full band the
                 // bar's straight edges and rounded end showed through as a second capsule inside the
                 // lens ("two glasses", the owner's device check); iOS's lens fills with the bar nearly
@@ -2827,8 +2832,8 @@ data class GlassTabBarStyle(
          * Phone pill reads 245 on the white keypad page (36-37 s, 58 s; 18 October, was 13/255 = 242 as a
          * compromise with WhatsApp's 236, which [CalmClear] now carries; the App Store's is invisible over
          * white, 255, and its scene sets that).
-         * The held lens is clear glass over the bar; its edge is a soft grey band to ~243-246 where dark
-         * Calm's is a 65-level line; its outline tone is 248/255 (the 226-227
+         * The held lens is clear glass over the bar; its edge is a thin line outside
+         * the glass ([GlassStyle.outerContour]) round a white crown, where dark Calm's is a 65-level line (the 226-227
          * once read along its top is the page's separator refracted into the lens, not its outline). It adds no raw page and, since 1 November,
          * no inner band ([GlassStyle.innerShadow] 0): the 18 October .08 drew a dark line along the lower
          * rim (IMG_7049 row 648: 238, iOS 254; #104). It casts a shadow under itself, outside the lens only:
@@ -2845,6 +2850,10 @@ data class GlassTabBarStyle(
                 fineShare = 0.01f,
                 blurRadius = 15.dp,
                 edgeShadow = 0f, specular = 0f, bevelPeak = 0f, capFold = 1f,
+                // At rest it lies on the measured map, as dark Calm does: iOS's light bar mirrors the page's text along its lower
+                // edge (IMG_7048 75 s) and keeps a page line near its top edge out of the glass (IMG_7049 48.85 s: 255 on every row
+                // of the bar at x 250, where the old map drew a 251 veil).
+                restMap = GlassRestMap.Measured,
                 // Its shadow is a faint band of its own shape straight below it (#128): iOS reads 253 from
                 // just under the rim to a sharp end ~20 px (7 dp) down, and 255 above and beside it, so the
                 // gap to the search button stays white (IMG_7049 48.9-49.5 s). The default soft shadow
@@ -2860,11 +2869,18 @@ data class GlassTabBarStyle(
             barInteraction = recorded.barInteraction?.copy(releaseStiffness = 530f, releaseDamping = 0.6f),
             touchLift = true,
             itemsFollowBarPress = false,
-            pill = recorded.pill.copy(tint = Color.Transparent, tintLift = -10f / 255f),
-            // The held lens's outline grey (#104, 19 November) and subtle side-cap contour (#107.5, #239):
-            // 248/255 keeps top/bottom crowns watery and clear, while capEdgeShadow 1.65 gives ~189-203 round the ends.
+            // It blurs what it lies on (#247): the page's text keeps 0.28-0.30 of the contrast it has in the bar beside it
+            // (IMG_7048 75 and 90 s).
+            pill = recorded.pill.copy(tint = Color.Transparent, tintLift = -10f / 255f, blurRadius = GlassCalmPillBlur, softDetail = 1f),
+            // The held lens's crown is white inside its outline, as iOS's is over a white page (#104; it was 248/255 while the
+            // outline was drawn inside the glass).
             lens = recorded.lens.copy(tint = Color.Transparent, rawShare = 0f, rawBlur = 0.dp, tintLift = 0f,
-                softDetail = 1f, heldEdgeTone = 248f / 255f, capEdgeShadow = 1.82f, innerShadow = 0f, contactShadow = 0.35f, bodyBandScale = GlassCalmLensBand,
+                softDetail = 1f, heldEdgeTone = 1f, innerShadow = 0f,
+                // Its outline is the bar's kind, a thin line outside the glass, a little weaker: iOS reads 218-240 over the page 10
+                // to 40 degrees off the crown, 187-215 at the ends and nothing at the crown's top (IMG_7049 37.6 and 39.64 s).
+                // FITTED to those, against the bar's measured -0.30 and 0.13. Until 26 December a line inside the edge stood in
+                // for it at the ends only (edgeShadow with capEdgeShadow 1.82).
+                outerContour = -0.27f, outerContourFloor = 0.08f, edgeShadow = 0f, contactShadow = 0.35f, bodyBandScale = GlassCalmLensBand,
                 // No inner thickness line (#104): it drew a dark line along the lens's lower rim (row 648: 238, iOS 254;
                 // with none 248), and the outline (heldEdgeTone) already draws the top rim.
                 // Its shadow lower, lighter and outside the lens only, against the previous light Calm values (0.45, half of it
@@ -3348,6 +3364,7 @@ private const val SELECTION_GRACE_MILLIS = 400L
  * neck's place, so the bar and the button part as the lens arrives rather than when the finger
  * lifts. Observed in video2 (2026-10-14): on every throw into the search-button end the neck
  * disappears as the lens reaches the end (12.43 s, before the 12.455 s lift). Authored ramp.
+ * Light `GlassTabBarStyle.Calm()` keeps the neck under the lens, as iOS does (IMG_7048, 41.7-44.6 s).
  */
 @Immutable
 class GlassTabBarAccessory(
@@ -3509,6 +3526,14 @@ internal const val GlassCalmBarPressTranslateAccessory = 0.030f
  * spans x 605-920 against ours 585-905, the same width 17 px further out, over the search button's edge
  * (IMG_6756 35.45-35.55 s, 3x scene px). Measured. */
 internal val GlassAccessoryLensLean = 5.7.dp
+
+/** The same for light `Calm()`: iOS's lens on Keypad stands about x 764-765 (IMG_7048 38.6 and 38.7 s) and 774 (IMG_7049 37.6 s,
+ * finger further right), ours 4-5 px further out with the 4.9 dp it had before its outline moved outside the glass (#107). Fitted. */
+internal val GlassAccessoryLensLeanLight = 3.6.dp
+
+/** The resting Calm pill's blur of the bar under it (#247), both appearances. Fitted: a Gaussian of about 8.5 px at 3 px/dp
+ * leaves the bar's text the share of its contrast that iOS's does; the shader's seven samples for it lie within 10 px. */
+internal val GlassCalmPillBlur = 5.dp
 
 /** How much longer that lens grows at its accessory end (#107): fitted with the lens drawn over the search button so
  * the right dark outline crosses row 546 at x 958 and rows 500/590 near x 948-950 (IMG_6756 35.45-35.55 s, 3x scene
