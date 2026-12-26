@@ -1204,7 +1204,7 @@ internal fun Modifier.liquidGlassCore(
                                 // More than one draw, because a panel that is still transparent drops it too. The clip is what keeps it
                                 // to four pixels: the effect fills all of its clip, so without one it draws the whole panel here.
                                 // The endpoint layer is idle here: a resting panel never composites an endpoint.
-                                if (glassHasRestingProgram && glassFullProgramWarmUps > 0 && coordinates.showsItsMiddle() &&
+                                if (glassFullProgramWarmUps > 0 && coordinates.showsItsMiddle() &&
                                     glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null, joins).let {
                                         it == GlassProgram.Resting || it == GlassProgram.Joined
                                     }
@@ -2106,8 +2106,8 @@ internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean, joins: B
 /** True where [createGlassRenderEffect] honours [GlassProgram.Resting], so the full program has to be warmed beside it. */
 internal expect val glassHasRestingProgram: Boolean
 
-/** How many more draws of a resting or joined panel this process adds the full program to. */
-private var glassFullProgramWarmUps = 8
+/** How many more draws of a resting or joined panel this process adds the full program to. Tests set it. */
+internal var glassFullProgramWarmUps = if (glassHasRestingProgram) 8 else 0
 
 /** Whether the middle of this element is inside the window and every clip above it: a sheet still below the edge, a page of a
  *  pager beside the one in view and a card scrolled away are not. */
