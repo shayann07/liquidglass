@@ -34,13 +34,13 @@ function calmFeedback(width, height, dx, dy, pressed = true, radius = Math.min(w
 
 /** Internal shared geometry for the timestamped controller. Inputs are validated by callers. */
 function calmPullTarget(width, height, dx, dy,
-  pressX = calmPressScale(width), pressY = calmPressScale(height), pullFollow = .2) {
+  pressX = calmPressScale(width), pressY = calmPressScale(height)) {
   const limit = Math.min(width * pressX, height * pressY) * .5;
   // Normalize before taking a length: even an enormous finite over-pull must not create NaN.
   const scale = Math.max(Math.abs(dx), Math.abs(dy));
   if (!scale) return {x: 0, y: 0};
   const length = Math.hypot(dx / scale, dy / scale);
-  const resisted = limit * Math.tanh(scale * pullFollow / limit * length) / pullFollow;
+  const resisted = limit * Math.tanh(scale * .2 / limit * length) / .2;
   return {x: dx / scale / length * resisted, y: dy / scale / length * resisted};
 }
 
@@ -53,7 +53,7 @@ function calmPressScale(side, scale = 1.03, growth = 2) {
 function calmDeformation(width, height, dx, dy, pressAmount, radius,
   pressX = 1 + (calmPressScale(width) - 1) * pressAmount,
   pressY = 1 + (calmPressScale(height) - 1) * pressAmount,
-  pullShape = 'adaptive', targetLimit = Math.min(width*pressX,height*pressY)*.5, pullFollow = .2) {
+  pullShape = 'adaptive', targetLimit = Math.min(width*pressX,height*pressY)*.5) {
   const travel = Math.hypot(dx, dy);
   if (!travel) return { pressX, pressY, along: 1, across: 1, angle: 0 };
   const c = dx / travel, s = dy / travel, r = Math.min(radius, width / 2, height / 2);
@@ -64,7 +64,7 @@ function calmDeformation(width, height, dx, dy, pressAmount, radius,
     const ax=dx*roundness, pull=Math.hypot(ax,dy);
     if (!pull) return { pressX, pressY, along: 1, across: 1, angle: 0 };
     const pc=ax/pull, ps=dy/pull;
-    const amount = Math.max(0,Math.min(1,pull*pullFollow/targetLimit));
+    const amount = Math.max(0,Math.min(1,pull*.2/targetLimit));
     // Same authored .047 log-strain as Compose; input compliance/timing remain independent.
     const strain=.047*amount;
     const u=strain*(pc*pc-ps*ps), v=2*strain*pc*ps*roundness, magnitude=Math.hypot(u,v);
@@ -128,14 +128,11 @@ const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
  */
 export function createCalmInteraction({width, height, radius = Math.min(width, height) / 2,
   x = 0, y = 0, viewportWidth, viewportHeight, reducedMotion = false,
-  pressScale = 1.03, pressGrowth = 2, pullShape = 'adaptive', pullFollow = .2}) {
+  pressScale = 1.03, pressGrowth = 2, pullShape = 'adaptive'}) {
   if (![pressScale, pressGrowth].every(Number.isFinite) || pressScale < 1 || pressScale > 2 || pressGrowth < 0)
     throw new RangeError('Press scale must be 1..2 and per-edge growth must be nonnegative');
   if (!['adaptive','area-preserving'].includes(pullShape))
     throw new RangeError('Pull shape must be adaptive or area-preserving');
-  // The adaptive law's gains are fitted together at .2; only the bar's law takes another.
-  if (!Number.isFinite(pullFollow) || pullFollow <= 0 || (pullShape === 'adaptive' && pullFollow !== .2))
-    throw new RangeError('Pull follow must be positive, and .2 for the adaptive shape');
   let geometry, reduced = !!reducedMotion, clock = null, held = false;
   let pressure = {value: 0, velocity: 0}, horizontal = {...pressure}, vertical = {...pressure};
   let target = {x: 0, y: 0};
@@ -197,7 +194,7 @@ export function createCalmInteraction({width, height, radius = Math.min(width, h
     const contained = vw !== undefined && x >= 0 && y >= 0 && x + w <= vw && y + h <= vh;
     const cx = x + w / 2, cy = y + h / 2;
     const shape = calmDeformation(w, h, horizontal.value, vertical.value, amount, r, pressX, pressY,
-      pullShape,Math.min(w*targetX,h*targetY)*.5,pullFollow);
+      pullShape,Math.min(w*targetX,h*targetY)*.5);
     const c = Math.cos(shape.angle), s = Math.sin(shape.angle);
     function matrix(gain) {
       const a = 1 + (shape.along - 1) * gain, b = 1 + (shape.across - 1) * gain;
@@ -244,7 +241,7 @@ export function createCalmInteraction({width, height, radius = Math.min(width, h
     const {width: w, height: h} = geometry;
     if (pullShape !== 'area-preserving') return calmPullTarget(w, h, dx, dy, ...pressTargets());
     const ax = dx * Math.max(0, Math.min(1, 2 * Math.min(w, h) / Math.max(w, h) - 1));
-    const resisted = calmPullTarget(w, h, ax, dy, ...pressTargets(), pullFollow), length = Math.hypot(ax, dy);
+    const resisted = calmPullTarget(w, h, ax, dy, ...pressTargets()), length = Math.hypot(ax, dy);
     const compliance = length ? Math.hypot(resisted.x, resisted.y) / length : 1;
     return {x: dx * compliance, y: dy * compliance};
   }

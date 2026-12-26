@@ -61,9 +61,6 @@ export interface CalmGeometry {
 export interface CalmOptions extends CalmGeometry {
   reducedMotion?: boolean; pressScale?: number; pressGrowth?: number;
   pullShape?: 'adaptive' | 'area-preserving';
-  /** How soon a pull is answered (Compose `GlassInteraction.pullFollow`), .2; Compose's Calm tab bar uses .06 with
-   * `'area-preserving'`. The adaptive shape takes .2 only. */
-  pullFollow?: number;
 }
 export interface CalmInteraction {
   /** Monotonic seconds and cumulative logical displacement from pointer-down. */

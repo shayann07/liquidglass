@@ -17,7 +17,7 @@ internal static class MotionChecks
             double Get(string key) => o.GetProperty(key).GetDouble();
             var shape = o.GetProperty("pullShape").GetString() == "adaptive" ? GlassPullShape.Adaptive : GlassPullShape.AreaPreserving;
             var geometry = new CalmGeometry(Get("width"), Get("height"), Get("radius"), Get("x"), Get("y"), Get("viewportWidth"), Get("viewportHeight"));
-            var options = shape == GlassPullShape.Adaptive ? new CalmOptions() : new CalmOptions(1.05, 0, shape) { PullFollow = o.TryGetProperty("pullFollow", out var follow) ? follow.GetDouble() : .2 };
+            var options = shape == GlassPullShape.Adaptive ? new CalmOptions() : new CalmOptions(1.05, 0, shape);
             var controller = new CalmInteraction(geometry, options);
             foreach (var sample in scenario.GetProperty("samples").EnumerateArray())
             {
