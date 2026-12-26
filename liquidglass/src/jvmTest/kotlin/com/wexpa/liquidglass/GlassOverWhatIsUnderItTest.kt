@@ -76,6 +76,10 @@ class GlassOverWhatIsUnderItTest {
     @Composable private fun Panel(modifier: Modifier = Modifier) = Box(modifier.size(200.dp, 100.dp).glassEffect(glass, shape))
     @Composable private fun Sheet() = GlassOverlay { Panel(Modifier.align(Alignment.Center)) }
 
+    @Composable private fun Cards(count: Int) = LazyColumn(Modifier.fillMaxSize()) { items(count) {
+        Box(Modifier.size(320.dp, (200 / count).dp).glassEffect(glass, RoundedCornerShape(0.dp)).background(red))
+    } }
+
     private fun check(faults: MutableList<String>, name: String, seen: BufferedImage, wanted: BufferedImage, limit: Int = 2) {
         val off = seen.off(wanted)
         println("UNDER $name $off")
@@ -132,9 +136,7 @@ class GlassOverWhatIsUnderItTest {
         val faults = ArrayList<String>()
         var items by mutableIntStateOf(1)
         scene({ Theme(pale) {
-            LazyColumn(Modifier.fillMaxSize()) { items(items) {
-                Box(Modifier.size(320.dp, if (items == 1) 200.dp else 100.dp).glassEffect(glass, RoundedCornerShape(0.dp)).background(red))
-            } }
+            Cards(items)
             Sheet()
         } }) { frame ->
             val first = frame()
@@ -142,7 +144,10 @@ class GlassOverWhatIsUnderItTest {
             check(faults, "composed in the same frame", first, wanted)
             repeat(5) { frame() }
             items = 2; frame()
-            check(faults, "an item that came later", frame(), wanted)
+            // The second card's shadow darkens the first one's edge, so two cards are compared with two cards.
+            val both = settled("want-two") { Theme(pale) { Cards(2); GlassOverlay { Panel(Modifier.align(Alignment.Center)) } } }
+            check(faults, "two cards from the start", both, wanted, limit = 6)
+            check(faults, "an item that came later", frame(), both)
         }
         assertTrue(faults.isEmpty(), "Glass on the page lies over the sheet: $faults")
     }
