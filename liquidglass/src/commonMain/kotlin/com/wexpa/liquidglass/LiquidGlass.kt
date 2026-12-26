@@ -916,6 +916,14 @@ internal fun Modifier.liquidGlassCore(
                         (size.width + pad * 2f).toInt().coerceAtLeast(1),
                         (size.height + pad * 2f).toInt().coerceAtLeast(1),
                     )
+                    // The selector's node holds the widest body its bar can stretch it to. Nothing is drawn outside the body
+                    // it has now, so its three passes run only there, and its backdrop is only recorded as far as the pad
+                    // lets the lens see (#250).
+                    val all = Rect(0f, 0f, fullPadded.width.toFloat(), fullPadded.height.toFloat())
+                    val drawn = (if (useEndpoint && fusePx == null) poseBody?.reach(size)?.translate(pad, pad)?.inflate(2f + 2f / rs) else null)
+                        ?.let { Rect(kotlin.math.floor(it.left), kotlin.math.floor(it.top), kotlin.math.ceil(it.right), kotlin.math.ceil(it.bottom)) }
+                        ?.takeIf { it.overlaps(all) }?.intersect(all)
+                        ?.let { reach -> glassLensAreaProbe?.invoke(reach, all) ?: reach } ?: all
                     if (refractContent) {
                         if (useEndpoint) {
                             // Semantic ink is rasterised at native layer resolution whatever the
@@ -1105,7 +1113,11 @@ internal fun Modifier.liquidGlassCore(
                         frostLayer.renderEffect = effects.frost(frostSigmaPx, frostRadiusPx)
                     }
                     glassLayer.record(size = IntSize(paddedSize.width, paddedSize.height + stripSize.height).offGrid()) {
-                      if (frostInRecording) drawLayer(frostLayer) else backdropComposite()
+                      if (frostInRecording) drawLayer(frostLayer) else if (drawn == all) backdropComposite() else {
+                          val seen = drawn.inflate(pad)
+                          clipRect(kotlin.math.floor(seen.left * rs), kotlin.math.floor(seen.top * rs), kotlin.math.ceil(seen.right * rs),
+                              minOf(kotlin.math.ceil(seen.bottom * rs), paddedSize.height.toFloat())) { backdropComposite() }
+                      }
                       // The strip goes in LAST: the ground fill and the backdrop above are drawn
                       // over the whole layer, strip rows included, and would paint over it.
                       if (useWide) {
@@ -1159,13 +1171,6 @@ internal fun Modifier.liquidGlassCore(
                             val endpointSize = if (packedEndpoint) {
                                 IntSize(fullPadded.width, fullPadded.height * 2)
                             } else fullPadded
-                            // The selector's node holds the widest body its bar can stretch it to. Nothing is drawn
-                            // outside the body it has now, so all three passes run only there (#250).
-                            val all = Rect(0f, 0f, fullPadded.width.toFloat(), fullPadded.height.toFloat())
-                            val drawn = (if (fusePx == null) poseBody?.reach(size)?.translate(pad, pad)?.inflate(2f + 2f / rs) else null)
-                                ?.let { Rect(kotlin.math.floor(it.left), kotlin.math.floor(it.top), kotlin.math.ceil(it.right), kotlin.math.ceil(it.bottom)) }
-                                ?.takeIf { it.overlaps(all) }?.intersect(all)
-                                ?.let { reach -> glassLensAreaProbe?.invoke(reach, all) ?: reach } ?: all
                             endpointLayer.record(size = endpointSize.offGrid()) {
                                 if (!packedEndpoint) clipRect(drawn.left, drawn.top, drawn.right, drawn.bottom) {
                                     scale(1f / rs, 1f / rs, pivot = Offset.Zero) { drawLayer(glassLayer) }
