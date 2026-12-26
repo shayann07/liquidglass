@@ -41,6 +41,28 @@ jobs:
           .github/scripts/gradle-retry.sh ./gradlew :web:wasmJsBrowserDistribution --stacktrace
           mkdir -p site/demo
           cp -r apps/web/build/dist/wasmJs/productionExecutable/* site/demo/
+      # Records the glass programs of this very build, so that the page can link them ahead (#78). Runs on software
+      # rendering. The script writes to site/demo only after its own check, as its last act: if anything here fails or
+      # runs out of time the demo is deployed as built and loads the way it did before, only slower, with a warning.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ports/web/package-lock.json
+      - name: Record the demo's glass programs
+        id: programs
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          npm ci --ignore-scripts --prefix ports/web
+          (cd ports/web && npx playwright install --with-deps --only-shell chromium)
+          node tools/record_web_programs.mjs site/demo
+      - name: Warn that the demo loads the slow way
+        if: github.event_name != 'pull_request' && steps.programs.outcome != 'success'
+        run: echo "::warning title=Web demo::Its glass programs were not recorded. The demo is deployed and works, but a first visit is as slow as before (#78)."
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         if: github.event_name != 'pull_request'
         with:

@@ -158,65 +158,101 @@
         // resolves. It always does and never rejects: whatever goes wrong here, the app starts and links as it did before,
         // and data-glass on the loader says why.
         window.glassReady = new Promise(function (resolve) {
-            var file = /* glass-programs */null, gl = null, limit;
+            var file = /* glass-programs */null, gl = null, data = null, limit;
+            var route = location.hash === '#atlas' ? 'atlas' : 'planets', browser = navigator.userAgentData;
+            // Ends the wait, once; `why` is what data-glass says from then on.
             function end(why) {
-                if (loader.dataset.glass && loader.dataset.glass !== 'linking') return release();
+                if (loader.dataset.glass && loader.dataset.glass !== 'linking') return;
                 clearTimeout(limit); loader.dataset.glass = why; resolve();
-                if (why !== 'linked') release();
             }
-            function release() { var lose = gl && gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext(); gl = null; }
             // Waits this long for the next step; every step starts the time anew.
             function allow(ms, why) { clearTimeout(limit); limit = setTimeout(end, ms, why); }
-            // Any error on the way ends the wait, not the app.
-            function safely(step) { return function (value) { try { return step(value); } catch (e) { end('error'); } }; }
+            // An error on the way ends the wait, not the app.
+            function safely(step) { return function (value) { try { return step(value); } catch (e) { end('error'); release(); } }; }
+            function release() { var lose = gl && gl.getExtension('WEBGL_lose_context'); gl = null; if (lose) lose.loseContext(); }
+            // Whether this browser has linked `what` before, for this build and this browser version; `now` notes that it has. Such a
+            // visitor starts at once: finding everything ready takes a tenth of a second too. If the browser has dropped
+            // the programs since, the app links them itself, as it did before.
+            function linked(what, now) {
+                try {
+                    var key = 'liquidglass-linked-' + what, value = file + ' ' + browser.brands.map(function (b) { return b.brand + b.version; }).join();
+                    if (now) localStorage.setItem(key, value);
+                    return localStorage.getItem(key) === value;
+                } catch (e) { return false; }
+            }
             if (!file) return end('no-file');
             // Only where the gain was measured. Safari may not share programs between contexts (the wait would then come
             // on top), Firefox cannot link in the background, and phones were not tried.
-            if (!navigator.userAgentData || navigator.userAgentData.mobile) return end('not-measured');
-            allow(10000, 'no-file');
-            fetch(file, { priority: 'high' }).then(function (response) {
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                return response.json();
-            }).then(safely(start), function () { end('no-file'); });
+            if (!browser || browser.mobile) return end('not-measured');
+            if (linked(route)) end('remembered');
+            else { allow(10000, 'no-file'); load(first); }
+            shown();
 
-            function start(data) {
-                if (loader.dataset.glass) return;
-                if (data.wasm.join() !== wasmFiles.join()) return end('stale');
-                // The unpatched getContext: losing this context is not the app's failure.
+            function load(then) {
+                fetch(file, { priority: 'high' }).then(function (response) {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.json();
+                }).then(safely(function (read) { data = read; then(); }), function () { end('no-file'); });
+            }
+            // The hidden context. False, with the reason noted, if it cannot link the way the app's will.
+            function open() {
+                if (data.wasm.join() !== wasmFiles.join()) { end('stale'); return false; }
                 var canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
                 canvas.addEventListener('webglcontextlost', function () { gl = null; end('lost'); });
+                // The unpatched getContext: losing this context is not the app's failure.
                 gl = getContext.call(canvas, 'webgl2', data.attributes);
-                var parallel = gl && gl.getExtension('KHR_parallel_shader_compile');
-                if (!parallel) return end('no-extension');
+                if (!gl || !gl.getExtension('KHR_parallel_shader_compile')) { end('no-extension'); release(); return false; }
                 // The browser's cache tells contexts with different extensions apart, so enable the ones Skiko does.
                 data.extensions.forEach(function (name) { gl.getExtension(name); });
+                return true;
+            }
+            // The programs of the opening screen, side by side, while the app waits.
+            function first() {
+                if (loader.dataset.glass || !open()) return; // the wait may be over: the file came late
                 loader.dataset.glass = 'linking';
-                var first = data.first[location.hash === '#atlas' ? 'atlas' : 'planets'].map(function (i) { return data.programs[i]; });
-                var size = first.reduce(function (sum, p) { return sum + p.fragment.length; }, 0), ready = 0, count = 0, began = performance.now();
+                var programs = data.first[route].map(program), count = 0, ready = 0, began = performance.now();
+                var size = programs.reduce(function (sum, p) { return sum + p.fragment.length; }, 0);
                 // The smallest is done within a second even on a busy laptop. If none is after 15 s, none will be.
                 allow(15000, 'timeout');
-                link(first, first.length, function (program) {
-                    ready += program.fragment.length; count++; allow(45000, 'timeout');
+                link(programs, programs.length, function (done) {
+                    count++; ready += done.fragment.length; allow(45000, 'timeout');
                     loader.style.setProperty('--ready', ready / size);
-                }, function () {
-                    end('linked');
-                    later(data.later.map(function (i) { return data.programs[i]; }));
-                });
+                }, function () { end('linked'); });
                 // A browser that has the programs is through in a moment; do not flash a text for that.
                 (function progress() {
                     if (loader.dataset.glass !== 'linking' || !starting()) return;
                     if (performance.now() - began > 600) document.getElementById('loader-detail').textContent =
-                        'Your graphics card is compiling the glass: ' + count + ' of ' + first.length + ' parts ready. ' +
+                        'Your graphics card is compiling the glass: ' + count + ' of ' + programs.length + ' parts ready. ' +
                         'This happens once per browser and can take half a minute.';
                     setTimeout(progress, 300);
                 })();
             }
-            // Links `programs`, at most `width` at a time and each submitted in a task of its own; calls `each` for every
-            // finished one and `all` at the end.
+            // Once the app is on screen its programs are linked, by whom ever. What is left are those of the first presses, one at
+            // a time to leave the processor to the app; then the hidden context goes.
+            function shown() {
+                if (starting()) { setTimeout(shown, 500); return; }
+                if (loader.dataset.state !== 'ready') { release(); return; }
+                linked(route, true);
+                var how = loader.dataset.glass;
+                if (how !== 'linked' && how !== 'remembered' || linked('later')) release();
+                else if (how === 'linked') later();
+                else load(function () { if (open()) later(); });
+            }
+            function later() {
+                link(data.later.map(program), 1, function () {}, function () { linked('later', true); loader.dataset.glassLater = 'linked'; release(); });
+            }
+            // The file holds every line once, and a program as line numbers.
+            function program(i) {
+                var p = data.programs[i], text = function (numbers) { return numbers.map(function (n) { return data.lines[n]; }).join('\n'); };
+                return { vertex: text(p.vertex), fragment: text(p.fragment), attributes: p.attributes };
+            }
+            // Links `programs`, at most `width` at a time and each submitted in a task of its own (together they hold up a frame or two);
+            // calls `each` for every finished one and `all` at the end.
             function link(programs, width, each, all) {
                 var waiting = programs.slice(), busy = [];
-                (function turn() { safely(function () {
-                    if (!gl || gl.isContextLost()) return end('lost');
+                var turn = safely(function () {
+                    if (!gl) return;
+                    if (gl.isContextLost()) { end('lost'); return; }
                     var parallel = gl.getExtension('KHR_parallel_shader_compile');
                     busy = busy.filter(function (job) {
                         if (!gl.getProgramParameter(job.id, parallel.COMPLETION_STATUS_KHR)) return true;
@@ -224,9 +260,10 @@
                         each(job.program); return false;
                     });
                     if (waiting.length && busy.length < width) busy.push({ program: waiting[0], id: submit(waiting.shift()) });
-                    else if (!busy.length) return all();
+                    else if (!busy.length) { all(); return; }
                     setTimeout(turn, waiting.length && busy.length < width ? 0 : 30);
-                })(); })();
+                });
+                turn();
             }
             function submit(program) {
                 var id = gl.createProgram();
@@ -237,12 +274,6 @@
                 program.attributes.forEach(function (at) { gl.bindAttribLocation(id, at[0], at[1]); });
                 gl.linkProgram(id);
                 return id;
-            }
-            // With the app on screen: the programs of the first presses, one at a time, then the context goes.
-            function later(programs) {
-                if (starting()) return setTimeout(later, 500, programs);
-                if (loader.dataset.state === 'ready') link(programs, 1, function () {}, function () { loader.dataset.glassLater = 'linked'; release(); });
-                else release();
             }
         });
         var script = document.createElement('script');
