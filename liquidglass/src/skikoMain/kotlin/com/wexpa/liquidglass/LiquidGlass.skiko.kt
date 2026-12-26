@@ -70,14 +70,17 @@ private val placeholderFieldShader: org.jetbrains.skia.Shader by lazy {
 
 /**
  * The uniforms only a selector sets: its body, the endpoint it is composited to and the tint footprint under
- * it. The bodiless program declares them as constants, taken from the list Android's resting program uses.
+ * it. The bodiless program declares them as constants, taken from the list Android's resting program uses. Lazy: that
+ * list's file loads this one while it is itself still loading, when it is the first of the library to be touched
+ * (`GlassClassLoadTest`).
  */
-internal val GLASS_BODY_CONSTANTS: List<GlassShaderConstant> =
+internal val GLASS_BODY_CONSTANTS: List<GlassShaderConstant> by lazy {
     setOf("uBodyKind", "uBody", "uBodyY", "uEndpointAlpha", "uTintMaskX", "uTintMaskY").let { names ->
         GLASS_RESTING_CONSTANTS.filter { it.name in names }.also { check(it.size == names.size) { "Glass body uniforms changed" } }
     }
+}
 
-private val GLASS_BODY_CONSTANT_NAMES: Set<String> = GLASS_BODY_CONSTANTS.mapTo(HashSet()) { it.name }
+private val GLASS_BODY_CONSTANT_NAMES: Set<String> by lazy { GLASS_BODY_CONSTANTS.mapTo(HashSet()) { it.name } }
 
 /**
  * [GLASS_SHADER_SOURCE] for glass without a body (#78): every panel, bar, button and loupe. Direct3D links it in
