@@ -62,8 +62,11 @@ class GlassForegroundProbeTest {
     private fun scene(tells: Boolean, block: Scene.() -> Unit) = runComposeUiTest {
         mainClock.autoAdvance = false
         val scene = Scene(this, Signal(this, tells))
+        // Composed, laid out and recorded, but the glass is not drawn: the software renderer would take seconds over it.
+        val undrawn = DrawnFrames()
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassAdaptiveForeground provides true, LocalGlassDrawSignal provides scene.signal) {
+                Box(undrawn.modifier) {
                 LiquidGlassTheme(dark = true, increaseContrast = scene.contrast) {
                     scene.region = LocalGlassRegion.current!!
                     Box(Modifier.size(200.dp, 640.dp)) {
@@ -71,6 +74,7 @@ class GlassForegroundProbeTest {
                         Column { repeat(scene.pieces) { Piece(scene, it) } }
                         if (scene.dialog) GlassOverlay { Piece(scene, 100) }
                     }
+                }
                 }
             }
         }
