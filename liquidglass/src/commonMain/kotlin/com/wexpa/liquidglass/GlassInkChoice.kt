@@ -76,8 +76,8 @@ internal class GlassInkChoice(val themeDark: Boolean) {
 }
 
 /** From this Oklab chroma a colour begins to be an accent, and from the next one it is one: between them it is some of both. Authored. */
-internal const val GreyChroma = .02f
-internal const val AccentChroma = .06f
+private const val GreyChroma = .02f
+private const val AccentChroma = .06f
 
 /**
  * This colour as light ([white]) or dark content on glass where white, or black, has a contrast of [reach], which is asked for
@@ -86,7 +86,7 @@ internal const val AccentChroma = .06f
  * A grey keeps its lightness, or has it turned round where it is of the other side: black for white, and faint text stays
  * faint. An accent moves towards white or black by as little as brings it to [ratio], all the way where even that is not enough.
  */
-internal inline fun Color.onGlass(white: Boolean, ratio: Float, reach: () -> Float): Color {
+internal fun Color.onGlass(white: Boolean, ratio: Float, reach: () -> Float): Color {
     val lab = convert(ColorSpaces.Oklab)
     val accent = ((hypot(lab.green, lab.blue) - GreyChroma) / (AccentChroma - GreyChroma)).coerceIn(0f, 1f)
     val grey = if (accent == 1f || (lab.red >= .5f) == white) this
@@ -94,7 +94,7 @@ internal inline fun Color.onGlass(white: Boolean, ratio: Float, reach: () -> Flo
     return if (accent == 0f) grey else lerp(grey, movedTo(white, reach(), ratio), accent)
 }
 
-internal fun Color.movedTo(white: Boolean, reach: Float, ratio: Float): Color {
+private fun Color.movedTo(white: Boolean, reach: Float, ratio: Float): Color {
     // 1.05 / (level + .05) is the reach of white and (level + .05) / .05 that of black.
     fun reads(c: Color) = if (white) (c.luminance() + .05f) * reach >= ratio * 1.05f else (c.luminance() + .05f) * ratio <= reach * .05f
     if (reads(this)) return this

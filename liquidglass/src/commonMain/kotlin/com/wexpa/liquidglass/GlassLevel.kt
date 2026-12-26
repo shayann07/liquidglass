@@ -4,7 +4,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -14,11 +16,13 @@ import kotlin.math.sqrt
  * nothing a flat page does not have. Lenses are not covered.
  */
 internal fun glassLevel(style: GlassStyle, page: Color, sizeFactor: Float, frost: Float, contrast: Float, themeDark: Boolean): Color {
-    // The shadow this glass casts is part of what it shows ([GlassStyle.contactShadow]).
-    val lit = 1f - glassShadow(sizeFactor).alpha * style.contactShadow.coerceIn(0f, 1f) * style.contactShadowInside.coerceIn(0f, 1f)
+    val measured = style.profile != GlassProfile.Legacy
+    // The shadow this glass casts is part of what it shows ([GlassStyle.contactShadow]), but not of the wide copy that most of
+    // the tone comes from.
+    val detail = if (measured && style.hasWideKernel) style.fineShare.coerceIn(0f, 1f) - style.detailLift.coerceIn(-1f, 1f) else 1f
+    val lit = 1f - detail * glassShadow(sizeFactor).alpha * style.contactShadow.coerceIn(0f, 1f) * style.contactShadowInside.coerceIn(0f, 1f)
     val x = floatArrayOf(page.red * lit, page.green * lit, page.blue * lit)
     val y = luma(x)
-    val measured = style.profile != GlassProfile.Legacy
     val tint = floatArrayOf(style.tint.red, style.tint.green, style.tint.blue)
     if (!measured) toneMap(tint, y, style.adaptivity)
     val strength = (style.tint.alpha * (if (measured) 1f else .9f + .35f * sizeFactor) + frost.coerceIn(0f, 1f) * .35f).coerceIn(0f, .95f)
@@ -38,13 +42,17 @@ internal fun glassLevel(style: GlassStyle, page: Color, sizeFactor: Float, frost
             c += chroma[6] * (d * (chroma[i] + chroma[3 + i] * y - (1f - strength)) - style.toneCurve * d * (1f - y - x[i]))
         }
         c += lift
+        // Even the faintest highlight takes the colour through Oklab, which folds a channel below black back and cuts one off at white.
+        if (measured) c += (abs(c).coerceAtMost(1f) - c) * style.highlightChroma.coerceIn(0f, 1f)
         (c + (solid[i] - c) * solid[3]).coerceIn(0f, 1f)
     }
     return Color(out[0], out[1], out[2])
 }
 
 /** How far this glass blurs the page where its tone is concerned. */
-internal val GlassStyle.toneBlur: Dp get() = if (profile != GlassProfile.Legacy && wideKernel.isSpecified) maxOf(wideKernel, blurRadius) else blurRadius
+internal val GlassStyle.toneBlur: Dp get() = if (profile != GlassProfile.Legacy && hasWideKernel) maxOf(wideKernel, blurRadius) else blurRadius
+
+private val GlassStyle.hasWideKernel: Boolean get() = wideKernel.isSpecified && wideKernel > 0.dp
 
 /** The weights of the shader's `luma`. */
 private fun luma(c: FloatArray) = .2126f * c[0] + .7152f * c[1] + .0722f * c[2]

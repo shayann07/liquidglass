@@ -138,30 +138,34 @@ internal class GlassInk {
     private val white = Animatable(1f)
     private val whiteReach = Animatable(0f)
     private val blackReach = Animatable(0f)
+    /** Whether an accent was asked for: nothing else shows the reaches, and then they need no frames to fade in. */
+    private var accents = false
 
     /** Takes what the glass over the page was predicted to look like at [now], in milliseconds. */
     fun judge(levels: GlassInkLevels, themeDark: Boolean, now: Long, scope: CoroutineScope, fadeWith: FiniteAnimationSpec<Float>) {
         val known = choice?.takeIf { it.themeDark == themeDark }
         val next = known ?: GlassInkChoice(themeDark).also { choice = it }
         next.judge(levels, now)
-        fun Animatable<Float, *>.follow(target: Float) {
+        fun Animatable<Float, *>.follow(target: Float, fades: Boolean = known != null) {
             // Undispatched: the first answer is there at once.
-            if (targetValue != target) scope.launch(start = CoroutineStart.UNDISPATCHED) { if (known == null) snapTo(target) else animateTo(target, fadeWith) }
+            if (targetValue != target) scope.launch(start = CoroutineStart.UNDISPATCHED) { if (fades) animateTo(target, fadeWith) else snapTo(target) }
         }
         white.follow(if (next.white) 1f else 0f)
-        whiteReach.follow(next.whiteReach)
-        blackReach.follow(next.blackReach)
+        whiteReach.follow(next.whiteReach, known != null && accents)
+        blackReach.follow(next.blackReach, known != null && accents)
         madeFor = themeDark
     }
 
     fun readable(colour: Color, themeDark: Boolean, ratio: Float): Color {
         if (madeFor != themeDark) return colour
         val w = white.value
+        val pale = { accents = true; whiteReach.value }
+        val dark = { accents = true; blackReach.value }
         // A reach is read only where it shows: white text composes and draws nothing again when only the reach has changed.
         return when (w) {
-            1f -> colour.onGlass(true, ratio) { whiteReach.value }
-            0f -> colour.onGlass(false, ratio) { blackReach.value }
-            else -> lerp(colour.onGlass(false, ratio) { blackReach.value }, colour.onGlass(true, ratio) { whiteReach.value }, w)
+            1f -> colour.onGlass(true, ratio, pale)
+            0f -> colour.onGlass(false, ratio, dark)
+            else -> lerp(colour.onGlass(false, ratio, dark), colour.onGlass(true, ratio, pale), w)
         }
     }
 }
