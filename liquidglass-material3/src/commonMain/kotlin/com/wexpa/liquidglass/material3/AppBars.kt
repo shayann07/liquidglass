@@ -52,6 +52,9 @@ private fun glassActions(actions: @Composable RowScope.() -> Unit): @Composable 
     }
 }
 
+/** Material's layout: the actions lie on the bar's own glass. */
+private fun barActions(actions: @Composable RowScope.() -> Unit): @Composable RowScope.() -> Unit = { InkInPlace(icon = true) { actions() } }
+
 /** A title, on the bar's own glass where the whole bar is glass and else on the page. */
 private fun barTitle(title: @Composable () -> Unit, layout: GlassLayout): @Composable () -> Unit =
     if (layout == GlassLayout.Material) { { InkOnGlass(content = title) } } else title
@@ -77,7 +80,7 @@ fun TopAppBar(
 ) = M3TopAppBar(
     title = barTitle(title, layout), modifier = barModifier(modifier, layout),
     navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else inkOnGlass(true, it) } ?: {},
-    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else { { InkInPlace(icon = true) { it() } } } } ?: {},
+    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else barActions(it) } ?: {},
     expandedHeight = expandedHeight, windowInsets = windowInsets, colors = clearBarColors(colors),
     scrollBehavior = scrollBehavior,
 )
@@ -97,7 +100,7 @@ fun CenterAlignedTopAppBar(
 ) = M3CenterAlignedTopAppBar(
     title = barTitle(title, layout), modifier = barModifier(modifier, layout),
     navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else inkOnGlass(true, it) } ?: {},
-    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else { { InkInPlace(icon = true) { it() } } } } ?: {},
+    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else barActions(it) } ?: {},
     expandedHeight = expandedHeight, windowInsets = windowInsets, colors = clearBarColors(colors),
     scrollBehavior = scrollBehavior,
 )
@@ -116,7 +119,7 @@ fun MediumTopAppBar(
 ) = M3MediumTopAppBar(
     title = barTitle(title, layout), modifier = barModifier(modifier, layout),
     navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else inkOnGlass(true, it) } ?: {},
-    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else { { InkInPlace(icon = true) { it() } } } } ?: {},
+    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else barActions(it) } ?: {},
     windowInsets = windowInsets, colors = clearBarColors(colors), scrollBehavior = scrollBehavior,
 )
 
@@ -134,7 +137,7 @@ fun LargeTopAppBar(
 ) = M3LargeTopAppBar(
     title = barTitle(title, layout), modifier = barModifier(modifier, layout),
     navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else inkOnGlass(true, it) } ?: {},
-    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else { { InkInPlace(icon = true) { it() } } } } ?: {},
+    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else barActions(it) } ?: {},
     windowInsets = windowInsets, colors = clearBarColors(colors), scrollBehavior = scrollBehavior,
 )
 
