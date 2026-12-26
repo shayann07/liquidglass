@@ -26,7 +26,8 @@
 
 - Evidence: `review/atlas/overlay-sees-under-2026-12-26`, `review/atlas/tab-bar-gpu-2026-12-26`. Open rows are in TODO.md.
 - `GlassShaderTest` / `GlassShaderBundleTest` are red until `ports/` is regenerated: the material source changed. Pixels did not.
-- Not green: `GlassVariantIdentityTest.aHeldBarLooksTheSameWithEveryProgram` (new here) ran out of its six minutes on a loaded machine and has no recorded pass; make it lighter or run it alone. Its three siblings pass.
+- `GlassVariantIdentityTest` is green (branch `p6/heldtest`): 11 s for `aHeldBarLooksTheSameWithEveryProgram`, 46 s for the class, beside two suite shards. It drew every
+  frame of its scene on the CPU, over 12 minutes for one appearance, and wanted only the uniforms; `Modifier.recordedOnly()` in `GlassLabScene.kt` records a frame without its pixels.
   `GlassTabBarTouchFrameTest.aMovingNodeKeepsTheFingersWorldPointAcrossIntegerPlacements` runs out of its three minutes on that machine alone too, and so does it at 733d1000. The full suite was not run.
 - Next: the first start after an install on the tablet and a Pixel 7 (measured on the Galaxy S24+ only), then regenerate the ports and run the full suite.
 
