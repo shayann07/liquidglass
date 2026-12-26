@@ -1,9 +1,19 @@
 # Development status and visual guide
 
-Updated **26 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
+Updated **27 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
+
+## A new front page for this site (27 December)
+
+The front page shows the glass instead of describing it: a lens to drag over Jupiter, a tab bar that rides between five planets as the page
+scrolls, the film from a Pixel 7, and the install line and code for ten stacks. Its glass is the published web component. Every page has a new
+header, search field and footer.
+
+- **Verified:** Chromium at 375, 768 and 1440 px, night and day; search, keyboard focus and the strict build.
+- **Not verified:** Firefox, Safari, a phone's own browser, and the reduced-motion layout on a device that asks for it.
+- **Also fixed:** ten pages printed their front matter as text.
 
 ## The demo apps show planets (26 December)
 

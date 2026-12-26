@@ -1,3 +1,9 @@
+## Release walk (27 December)
+
+- [ ] Dark held lens over a plain salmon page (224/172/140, Pixel 7): 246/222/177, a yellow where the page is pink. Red stops near 246 while
+  green and blue rise by 1.26-1.29. iOS has no reading for such a page.
+- [ ] Site front page: Firefox, Safari, a phone's browser and reduced motion on a real device.
+
 ## Increase Contrast (26 December, `p4/contrast`)
 
 - [ ] Ports: regenerate the shaders and set `uContrastSolid` in every hand-written setter; until a port sets it, its increased contrast draws no solid.
