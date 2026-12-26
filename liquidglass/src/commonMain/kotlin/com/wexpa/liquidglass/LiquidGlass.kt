@@ -1215,7 +1215,8 @@ internal fun Modifier.liquidGlassCore(
                                 // one, and not about a second into the first screen that needs it (#100, #71).
                                 // They go in the panel's middle, once that is on the screen: a draw outside it is dropped, and
                                 // the margin of a bar near the edge lies there (a first tap of 1.03 s on a Galaxy S24+).
-                                // More than one draw, because a panel that is still transparent drops it too.
+                                // More than one draw, because a panel that is still transparent drops it too. The clip is what keeps it
+                                // to four pixels: the effect fills all of its clip, so without one it draws the whole panel here.
                                 // The endpoint layer is idle here: a resting panel never composites an endpoint.
                                 if (glassHasRestingProgram && glassFullProgramWarmUps > 0 && coordinates.showsItsMiddle() &&
                                     glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null, joins).let {
@@ -1225,7 +1226,7 @@ internal fun Modifier.liquidGlassCore(
                                     glassFullProgramWarmUps--
                                     endpointLayer.record(size = IntSize(2, 2)) { drawRect(state.background) }
                                     endpointLayer.renderEffect = createGlassRenderEffect(uniforms, GlassProgram.Full)
-                                    translate((pad + size.width / 2f) * rs, (pad + size.height / 2f) * rs) { drawLayer(endpointLayer) }
+                                    translate((pad + size.width / 2f) * rs, (pad + size.height / 2f) * rs) { clipRect(right = 2f, bottom = 2f) { drawLayer(endpointLayer) } }
                                 }
                                 drawLayer(material)
                             }

@@ -94,10 +94,11 @@ class GlassVariantIdentityTest {
         println("GlassVariantIdentityTest: ${distinct.size} distinct uniform sets x 3 states x 2 scales, equal bytes")
     }
 
-    /** On Android the full program is compiled by drawing these four pixels over the first panels: they must stay invisible (#250). */
+    /** On Android the full program is compiled by drawing these pixels over the first panels: they must stay invisible (#250). */
     private fun assertNothingInTheCorner(pixels: IntArray, u: GlassUniforms, case: String) {
         val w = ceil(u.width + u.pad * 2f).toInt()
-        assertEquals(listOf(0, 0, 0, 0), listOf(pixels[0], pixels[1], pixels[w], pixels[w + 1]), "$case: the margin's corner must be empty")
+        // Four on a scaled layer cover up to four by four on the screen.
+        for (y in 0 until 4) for (x in 0 until 4) assertEquals(0, pixels[y * w + x], "$case: the margin's corner must be empty")
     }
 
     /** A bar and its search button, apart, at the gap's edge, and joined, from both sides (#250). */
