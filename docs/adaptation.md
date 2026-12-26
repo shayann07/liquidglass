@@ -37,7 +37,8 @@ single scalar that the app hands to *both* keeps them in step.
 > **Not driven by the backdrop at present.** The detector that read the backdrop for this had no caller since
 > 18 October and was removed on 27 December. Today the app chooses the appearance with
 > `LiquidGlassTheme(dark = …)`, which every glass variant and `GlassTabBar`'s default style follow,
-> and colours the content on the glass from the same value.
+> and colours the content on the glass from the same value. The content alone can follow the page:
+> [Text that follows the page](accessibility.md#text-that-follows-the-page).
 
 Gate it by size with `GlassStyle.invertsWithBackdrop`: Apple flips small chrome to hold contrast
 and lets large surfaces adapt without flipping, because a flip across that much area is

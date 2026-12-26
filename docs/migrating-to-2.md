@@ -45,6 +45,11 @@ CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
 }
 ```
 
+## Readable text over any page
+
+New, and off unless you turn it on: `LocalGlassAdaptiveForeground provides true` above the theme keeps text and icons on glass
+readable over light and dark pages ([how it works](accessibility.md#text-that-follows-the-page)). Off, it changes nothing.
+
 ## Android
 
 - `minSdk` (24) and `compileSdk` are unchanged. The full shader still needs Android 13.

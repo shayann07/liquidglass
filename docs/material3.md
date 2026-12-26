@@ -57,6 +57,10 @@ The glass `Scaffold` is the root: it records the screen once and every glass com
 Selected tabs and glass buttons use your primary colour as it is. A dialog's quiet text and its buttons are adjusted a little to read on
 glass ([Coloured text on glass](accessibility.md#coloured-text-on-glass)); pass `contentColor` to choose them yourself.
 
+To keep all text and icons readable over any page, provide `LocalGlassAdaptiveForeground provides true` above the theme. It is off by default and also
+adjusts colours you pass. A selected tab's label can then become nearly black or white over dark or mid-tone pictures, while its icon keeps
+more of the accent ([Text that follows the page](accessibility.md#text-that-follows-the-page)).
+
 ## What each component becomes
 
 <p align="center">
