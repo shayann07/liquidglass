@@ -1064,6 +1064,7 @@ internal fun Modifier.liquidGlassCore(
                                     if (style.rawShare > broadShare) drawAdded(rawLayer, 0f, 0f, style.rawShare - broadShare)
                                     if (blurRawLocal) {
                                         drawPageShare(rawLayer, null, GlassBroadLiftMidFadeFilter, broadShare)
+                                        drawPageShare(rawLayer, GlassBroadShareColourFilter, GlassBroadShareColourFadeFilter, GlassBroadShareColour * localWeight)
                                         drawPageShare(rawLayer, GlassBroadShareColourFilter, GlassBroadShareRiseFilter, broadShare)
                                         val barClip = if (through != null) {
                                             val tl = (-effectiveThroughDelta.x + pad) * rs
@@ -1418,13 +1419,16 @@ private fun DrawScope.drawShare(layer: GraphicsLayer, share: Float) {
  * Passes 1 and 2 are neutral and measured on dark pages only (`luma(B50) <= 52`). Over a brighter page they covered the
  * page's colour, and from a luma of about 119 the floor drew solid white. iOS keeps the colour: on a light blue card
  * (D-parked-dark, page 60/181/246) the bar reads 40/199/255 and the held lens over it 31/248/255. Both passes fade
- * out linearly from the last measured dark page level, 52, to 120 ([drawBroadLift]).
+ * out linearly from the last measured dark page level, 52, to 72 ([drawBroadLift]).
  * The share of the page added under them, half of it, was measured on the same dark pages and on white, and brightened a
  * coloured page by half on every channel. At the same spot without and with the lens iOS reads 31/200/255 -> 31/253/255,
  * 45/150/208 -> 44/168/237, 42/140/196 -> 43/161/240 and 42/148/208 -> 44/172/243 (bar to lens, D-parked-dark 30-36 s): red
- * stays, green and blue rise. So the share fades out over the same 52 to 120, and from luma 94 the page comes back with its
- * colours drawn 1.8 times apart, whole again from 219 ([drawPageShare]). Fitted to those four pairs in arithmetic: green
- * within 7 levels, red within 4, blue within 13. Greys between 52 and 219 have no reading; they follow the same luma law.
+ * stays, green and blue rise. The 50 dp blur these passes go by also takes in the black above the card, so its luma at those
+ * four spots is only 97, 88, 65 and 78 (estimated from the frame): the lift of the dark pages is already over there. So the
+ * share fades out over the same 52 to 72, and .14 of the page with its colours drawn 1.8 times apart takes its place, which
+ * rises to half between luma 122 and 219 ([drawPageShare]). Authored against those pairs, in arithmetic green within 11
+ * levels at the last three (32 short at the first, whose blue is full), blue within 11, red within 1 but for 14 at the spot
+ * at 65. Greys between 52 and 219 have no reading; they follow the same luma law.
  * Pass 3 ([drawLightPageTypeContrast]) restores dark-type contrast on light pages (`luma(B50) >= 180`) via
  * BlendMode.Darken against `186 + 0.33 * luma(source)` while leaving dark pages (`luma(B50) <= 52`), plain white, and
  * flat-231 grounds untouched.
@@ -1442,12 +1446,16 @@ private val GlassBroadLiftFloorFilter: ColorFilter = run {
         0f, 0f, 0f, 1f, 0f,
     )))
 }
-/** 126.6 at luma 52, where the floor stops being measured, falling to the floor's own 26.2 at luma 120. */
-private val GlassBroadLiftFloorFadeFilter: ColorFilter = glassLumaRamp(slope = -1.4765f, offset = 203.4f)
-/** Full weight up to luma 52, none from 120. */
-private val GlassBroadLiftMidFadeFilter: ColorFilter = glassLumaRamp(slope = -3.75f, offset = 450f)
-/** No weight up to luma 94, full from 219. */
-private val GlassBroadShareRiseFilter: ColorFilter = glassLumaRamp(slope = 2.04f, offset = -191.8f)
+/** 126.6 at luma 52, where the floor stops being measured, falling to the floor's own 26.2 at luma 72. */
+private val GlassBroadLiftFloorFadeFilter: ColorFilter = glassLumaRamp(slope = -5.02f, offset = 387.6f)
+/** Full weight up to luma 52, none from 72. */
+private val GlassBroadLiftMidFadeFilter: ColorFilter = glassLumaRamp(slope = -12.75f, offset = 918f)
+/** No weight up to luma 52, full from 72. */
+private val GlassBroadShareColourFadeFilter: ColorFilter = glassLumaRamp(slope = 12.75f, offset = -663f)
+/** The share of a coloured page's light a held dark lens adds to its bar. */
+private const val GlassBroadShareColour = 0.14f
+/** No weight up to luma 122, full from 219. */
+private val GlassBroadShareRiseFilter: ColorFilter = glassLumaRamp(slope = 2.629f, offset = -320.7f)
 /** The page with its colours 1.8 times as far from its luma. */
 private val GlassBroadShareColourFilter: ColorFilter = run {
     val c = 1.8f
