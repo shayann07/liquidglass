@@ -4,6 +4,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,10 +39,20 @@ internal fun InkInPlace(color: Color = LocalContentColor.current, icon: Boolean 
     ReadableInk(color, found ?: { it }, content)
 }
 
-/** The only part composed again while the colour changes, with whatever uses it. */
+/** A colour as it was given and as it is shown. */
+private class Ink(val given: Color, val shown: Color)
+private val LocalInk = compositionLocalOf<Ink?> { null }
+
+/**
+ * The only part composed again while the colour changes, with whatever uses it. A button in a snackbar or an icon in a bar can
+ * be handed a colour made readable already: it starts again from the one that was given, so that nothing is corrected twice.
+ */
 @Composable
-private fun ReadableInk(color: Color, readable: (Color) -> Color, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalContentColor provides readable(color), content = content)
+private fun ReadableInk(color: Color, readable: (Color) -> Color, content: @Composable () -> Unit) {
+    val given = LocalInk.current?.takeIf { it.shown == color }?.given ?: color
+    val shown = readable(given)
+    CompositionLocalProvider(LocalContentColor provides shown, LocalInk provides Ink(given, shown), content = content)
+}
 
 /** The same for a slot of one of Material's own components, which gives it its colour. */
 @Composable

@@ -14,7 +14,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
@@ -35,6 +39,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
@@ -200,6 +205,61 @@ class GlassForegroundContrastTest {
     @Test fun aDialogReadsOverAnyPage() = everyPage("dialog", listOf("title", "text", "confirm", "dismiss"), listOf("dialog icon")) { seen ->
         AlertDialog({}, { TextButton({}) { Spot("confirm", seen) } }, dismissButton = { TextButton({}) { Spot("dismiss", seen) } },
             icon = { Spot("dialog icon", seen) }, title = { Spot("title", seen) }, text = { Spot("text", seen) })
+    }
+
+    /** The actions of panels take the scheme's own accent, and only the ink on the glass makes it readable: on some page it is not by itself. */
+    private fun actionsRead(what: String, tag: String, content: @Composable (Seen) -> Unit) {
+        val seen = Seen()
+        val glass = onPage(Color.Black, dark = false, seen) { content(seen) }
+        val ground = glass.under(tag)
+        val plain = contrast(lightColorScheme().primary, ground)
+        assertTrue(plain < 4.2f, "$what: the plain accent reads $plain on $ground, so this shows nothing")
+        check(what, seen.inks.getValue(tag).values.single(), ground, 4.5f)
+        done()
+    }
+
+    @Test fun theActionsOfPanelsAreReadable() {
+        actionsRead("dialog", "ok") { seen -> AlertDialog({}, { TextButton({}) { Spot("ok", seen) } }, text = { Spot("text", seen) }) }
+        actionsRead("picker", "ok") { seen -> DatePickerDialog({}, { TextButton({}) { Spot("ok", seen) } }) { Spot("day", seen) } }
+        actionsRead("snackbar", "undo") { seen -> Snackbar(action = { TextButton({}) { Spot("undo", seen) } }) { Spot("message", seen) } }
+        actionsRead("tooltip", "more") { seen -> with(Tips) { RichTooltip(action = { TextButton({}) { Spot("more", seen) } }) { Spot("body", seen) } } }
+    }
+
+    /** One wrapper in another gives what the inner one alone gives, in every frame of a change too. */
+    @Test fun aColourIsNotCorrectedTwice() = runDesktopComposeUiTest(390, 200, testTimeout = 6.minutes) {
+        var page by mutableStateOf(Color.Black)
+        val once = HashMap<String, Color>()
+        val twice = HashMap<String, Color>()
+        val colours = listOf(Color.White, Color(0xFFCAC4D0), Color(0xFFD0BCFF), Color(0xFF6750A4), Color(0xFF007AFF))
+        mainClock.autoAdvance = false
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassAdaptiveForeground provides true) {
+                MaterialTheme(colorScheme = darkColorScheme()) {
+                    Scaffold(Modifier.size(390.dp, 200.dp)) { _ ->
+                        Box(Modifier.fillMaxSize().background(page)) {
+                            Surface(Modifier.size(300.dp, 100.dp)) {
+                                for (c in colours) for (icon in listOf(false, true)) {
+                                    InkOnGlass(c, icon) { val now = LocalContentColor.current; SideEffect { once["$c $icon"] = now } }
+                                    for (outer in listOf(false, true)) InkInPlace(c, outer) {
+                                        InkOnGlass(icon) { val now = LocalContentColor.current; SideEffect { twice["$c $icon in $outer"] = now } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val shown = HashSet<Color>()
+        fun look(at: String) {
+            for ((name, c) in twice) assertEquals(once.getValue(name.substringBefore(" in ")), c, "$name, $at")
+            once.values.mapTo(shown) { it }
+        }
+        repeat(10) { mainClock.advanceTimeBy(100); waitForIdle(); Thread.sleep(20) }
+        look("at rest")
+        page = Color.White
+        repeat(130) { mainClock.advanceTimeByFrame(); waitForIdle(); Thread.sleep(5); look("frame $it") }
+        assertTrue(shown.size > 2 * once.size, "no fade was seen: ${shown.size} colours")
     }
 
     @Test fun aSheetAndAMenuReadOverAnyPage() {
