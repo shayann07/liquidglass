@@ -52,12 +52,27 @@ class GlassForegroundAccentTest {
         }
     }
 
-    /** Material's purple and iOS's blue as a selected tab's icon on light glass, from the pill of a light bar over a black page up. */
+    /**
+     * A selected tab's icon on light glass. Material's purple, from the pill of a light bar over a black page up. iOS's blue is
+     * brighter and has farther to go: at the darkest it keeps less than half, as much as its hue has at that lightness.
+     */
     @Test fun anIconKeepsMoreThanHalfItsColour() {
-        for (accent in listOf(Color(0xFF6750A4), Color(0xFF0088FF))) for (v in 113..255) {
+        for ((accent, from) in listOf(Color(0xFF6750A4) to 113, Color(0xFF007AFF) to 127)) for (v in from..255) {
             val c = accent.on(v, white = false, GlassInkChoice.ReadableIcon)
             assertTrue(c.strength() >= .55f * accent.strength(), "$accent on $v: $c keeps ${c.strength() / accent.strength()}")
         }
+    }
+
+    /** The colours the design works out for levels 113, 132 and 139 behind Material's purple, and its share for iOS's blue. */
+    @Test fun itIsTheDesignsTable() {
+        fun close(expected: Long, c: Color) = Color(expected).let { e ->
+            assertTrue(max(max(abs(e.red - c.red), abs(e.green - c.green)), abs(e.blue - c.blue)) <= 2.5f / 255f, "$c for ${expected.toString(16)}")
+        }
+        val purple = Color(0xFF6750A4)
+        close(0xFF2D214C, purple.on(113, false, 3f)); close(0xFF41316A, purple.on(132, false, 3f)); close(0xFF473674, purple.on(139, false, 3f))
+        close(0xFF211739, purple.on(132, false, 4.5f)); close(0xFF291E46, purple.on(139, false, 4.5f))
+        val blue = Color(0xFF007AFF)
+        assertEquals(.63f, blue.on(139, false, 3f).strength() / blue.strength(), .02f)
     }
 
     /** Below level 116 no dark colour reads at 4.5:1; a label there is the best its side has. */
