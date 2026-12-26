@@ -91,3 +91,16 @@ does, which is a design of its own. The same would be the way to remove the free
 files held back, so the page's own six-second timer changed the text; nothing on the page was edited. Both fit without clipping.*
 
 Limits: one window size, one browser, no phone. The loader is HTML, so no WebGL backend is involved.
+
+## 26 December: the 2.0.0 candidate against the live site
+
+First visits to `#material3`, taken in turns, four each: the live site (`main` after #254) and the candidate (build of efa78489, planets app). RTX 3050
+through Direct3D 11, headless Chromium, the processor above 90 % busy with other work, so the seconds are far above the ones in the table.
+
+| | `ready`, median (range) | programs linked | link time, median |
+| :-- | --: | --: | --: |
+| Live site | 37.4 s (33.9-39.2) | 51 | 33.1 s |
+| Candidate | 37.9 s (30.0-44.7) | 22 | 35.5 s |
+
+No difference beyond the spread: each build was ready first in two of the four pairs. The candidate links fewer programs, but the three large ones that take the time are slightly larger
+(56,706 characters against 53,687 for the slowest). All eight loads rendered. A first visit is still slow, so #78 stays open.
