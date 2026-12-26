@@ -422,14 +422,14 @@ float outerContourBand(float d) {
 
 // What this body draws of its joined outline when the neighbour draws itself (uLayer.y): its own body and the neck, never
 // a second copy of the neighbour. The neck is where the join bulges past the neighbour's own outline, other - d; it ends
-// where the bulge does, over the same ramp the joined rim is muted by.
+// where the bulge does. It is whole at half the bulge the rim's mute takes, or a neck one layer pixel wide loses its joint.
 float fusedOwnKeep(float2 p, float2 halfSize, float d) {
     if (uLayer.y < 0.5 || uFuseShape.y <= 0.0 || uShapeKind > 0.5) return 1.0;
     float own = (uBodyKind > 1.5) ? poseQuery(p, uPoseA, uPoseAInv, uPoseC, uPoseD).x
         : ((uBodyKind > 0.5) ? bodyQuery(p, uBody, uBodyY).x : sdRoundRect(p, halfSize, uRadii) + capEase(p, halfSize));
     float other = sdRoundRect(p - uFuse.xy, uFuse.zw, float4(uFuseShape.x));
     float k = uFuseShape.y;
-    return max(clamp(0.5 - own, 0.0, 1.0), smoothstep(0.015 * k + 0.01, 0.10 * k + 0.02, other - d));
+    return max(clamp(0.5 - own, 0.0, 1.0), smoothstep(0.015 * k + 0.01, 0.05 * k + 0.02, other - d));
 }
 
 half4 main(float2 coord) {
