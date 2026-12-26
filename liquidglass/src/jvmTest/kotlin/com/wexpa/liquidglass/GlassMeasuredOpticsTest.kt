@@ -9,6 +9,8 @@ import kotlin.test.assertTrue
  * `docs/research/measured-model.md`. Each test is one claim the calibration captures made.
  */
 class GlassMeasuredOpticsTest {
+    init { startTestGraphics() }
+
 
     private val W = 30f // bevel width in px; the sheet's is 90 px at 3x, an icon's about 30
 

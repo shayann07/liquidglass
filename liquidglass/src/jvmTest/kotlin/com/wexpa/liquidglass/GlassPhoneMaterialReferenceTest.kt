@@ -7,6 +7,8 @@ import kotlin.test.assertTrue
 
 /** Original 6756 T01: stable scene, untouched bar region, native PQ->sRGB values. */
 class GlassPhoneMaterialReferenceTest {
+    init { startTestGraphics() }
+
     @Test fun theCalmBarDoesNotBrightenTwiceWhileHeld() {
         // GlassTabBar supplies heldLift to its style; LiquidGlass adds the interaction's
         // pressLift. Check their combined endpoint against the independent references.

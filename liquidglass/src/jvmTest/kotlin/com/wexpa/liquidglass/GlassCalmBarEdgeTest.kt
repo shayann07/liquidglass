@@ -12,6 +12,8 @@ import kotlin.test.assertTrue
  * those rows with the page), softly, and the round ends follow the same map.
  */
 class GlassCalmBarEdgeTest {
+    init { startTestGraphics() }
+
     private val pad = 40
     private val r = 93f // the bar's 31 dp ends at 3x
     private val w = 834

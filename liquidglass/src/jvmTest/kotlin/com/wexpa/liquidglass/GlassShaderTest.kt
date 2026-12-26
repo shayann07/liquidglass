@@ -14,6 +14,8 @@ import kotlin.test.assertTrue
  * that on any machine, without a device.
  */
 class GlassShaderTest {
+    init { startTestGraphics() }
+
 
     @Test
     fun testShaderCompiles() {
@@ -58,6 +60,8 @@ class GlassShaderTest {
  * two must bend identically or content will drift against the backdrop it sits in.
  */
 class GlassContentShaderTest {
+    init { startTestGraphics() }
+
 
     @Test
     fun testContentShaderCompiles() {
@@ -112,6 +116,8 @@ class GlassContentShaderTest {
 
 /** The container shader, checked the same way. */
 class GlassContainerShaderTest {
+    init { startTestGraphics() }
+
 
     @Test
     fun testContainerShaderCompiles() {

@@ -13,6 +13,8 @@ import kotlin.test.assertEquals
  * with -Pliquidglass.exportShaders=true; otherwise the committed fixture must match.
  */
 class GlassSelectorPortFixtureTest {
+    init { startTestGraphics() }
+
     /** The Phone comparison bar at 3 px/dp: 278 x 62 dp, 8 dp item inset, 95 dp pill, 4 dp pill inset. */
     private val bar: GlassSelectorBar = run {
         val width = 834f; val height = 186f; val inset = 24f; val density = 3f

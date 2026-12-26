@@ -4,6 +4,8 @@ import kotlin.test.Test
 
 /** The library's files read each other's top-level values, so each of them has to load as the first one an app touches. */
 class GlassClassLoadTest {
+    init { startTestGraphics() }
+
     /** Loads the library's own classes anew; Compose and Skia, with its native code, stay the ones already loaded. */
     private class Fresh(private val from: ClassLoader) : ClassLoader(from) {
         override fun loadClass(name: String, resolve: Boolean): Class<*> = synchronized(getClassLoadingLock(name)) {

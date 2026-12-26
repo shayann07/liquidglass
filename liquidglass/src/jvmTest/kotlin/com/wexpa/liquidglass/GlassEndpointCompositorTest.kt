@@ -23,6 +23,8 @@ import kotlin.test.assertTrue
  * inputs rather than asserted to be one.
  */
 class GlassEndpointCompositorTest {
+    init { startTestGraphics() }
+
 
     private fun a(p: Int) = (p ushr 24) and 0xFF
     private fun r(p: Int) = (p ushr 16) and 0xFF

@@ -12,6 +12,8 @@ import kotlin.test.assertTrue
  * compiles perfectly.
  */
 class GlassOpticsTest {
+    init { startTestGraphics() }
+
 
     /** A hard horizontal boundary: white above [edgeY], black below. */
     private fun halfPlane(edgeY: Int): (Int, Int) -> Int =

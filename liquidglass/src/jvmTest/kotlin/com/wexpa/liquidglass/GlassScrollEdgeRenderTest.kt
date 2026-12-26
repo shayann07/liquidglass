@@ -35,6 +35,8 @@ import kotlin.time.Duration.Companion.minutes
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassScrollEdgeRenderTest {
+    init { startTestGraphics() }
+
     private val out = File("build/reports/atlas/scroll-edge").apply { mkdirs() }
 
     @Composable private fun Page(dark: Boolean) {

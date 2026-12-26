@@ -33,6 +33,8 @@ import kotlin.test.assertTrue
  */
 @OptIn(LiquidGlassDiagnosticApi::class)
 class GlassCoverageDiagnosticTest {
+    init { startTestGraphics() }
+
 
     private val NL = System.lineSeparator()
 

@@ -21,6 +21,8 @@ import kotlin.test.assertEquals
  * Regenerate with -Pliquidglass.exportShaders=true; otherwise the committed fixture must match.
  */
 class GlassFreePullPortFixtureTest {
+    init { startTestGraphics() }
+
     private val density = 3f
     private val size = 186f
     private val interaction = GlassInteraction.Fluid

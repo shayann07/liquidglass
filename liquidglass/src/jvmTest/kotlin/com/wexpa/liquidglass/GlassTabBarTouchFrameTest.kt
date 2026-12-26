@@ -46,6 +46,8 @@ import kotlin.time.Duration.Companion.minutes
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassTabBarTouchFrameTest {
+    init { startTestGraphics() }
+
 
     private val barWidth = 500
     private val barHeight = 64

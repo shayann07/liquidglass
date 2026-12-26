@@ -37,6 +37,8 @@ import kotlin.test.assertTrue
  * selector's own size it is about two, and an edge cannot be localised inside two pixels at all.
  */
 class GlassHeldBandSharpnessTest {
+    init { startTestGraphics() }
+
 
     private fun a(p: Int) = (p ushr 24) and 0xFF
     private fun luma(p: Int): Double {
