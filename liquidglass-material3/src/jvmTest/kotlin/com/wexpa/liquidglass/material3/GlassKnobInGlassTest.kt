@@ -59,10 +59,10 @@ class GlassKnobInGlassTest {
         }
     }
 
-    private fun hold(name: String, inGlass: Boolean = true, width: Int = 230, height: Int = 130, settle: Long = 1000, content: @Composable BoxScope.() -> Unit) = runDesktopComposeUiTest(width * 2, height * 2, testTimeout = 4.minutes) {
+    private fun hold(name: String, inGlass: Boolean = true, width: Int = 230, height: Int = 130, content: @Composable BoxScope.() -> Unit) = runDesktopComposeUiTest(width * 2, height * 2, testTimeout = 4.minutes) {
         mainClock.autoAdvance = false
         setContent { Page(width, height, content) }
-        mainClock.advanceTimeBy(settle)
+        mainClock.advanceTimeBy(1000)
         fun shot(save: String? = null): BufferedImage {
             val img = onAllNodes(isRoot())[0].captureToImage().toAwtImage()
             if (save != null) ImageIO.write(img, "png", File(out, "$label-$name-$save.png"))
@@ -117,7 +117,7 @@ class GlassKnobInGlassTest {
         Box(Modifier.align(Alignment.Center).background(Color(0xFF2C2C2E), RoundedCornerShape(24.dp))) { Setting() }
     }
 
-    @Test fun inADialog() = hold("dialog", width = 290, height = 150, settle = 300) { AlertDialog({}, confirmButton = {}, text = { Setting() }) }
+    @Test fun inADialog() = hold("dialog", width = 320, height = 190) { AlertDialog({}, confirmButton = {}, text = { Setting() }) }
 
     @Test fun inAMenu() = hold("menu") { Box(Modifier.offset(20.dp, 20.dp).size(20.dp)) { DropdownMenu(true, {}) { Setting() } } }
 
