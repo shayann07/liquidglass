@@ -135,14 +135,15 @@ await glass('linked', 'linked', { heavy: 'ready' })
 await glass('second-visit', 'remembered', { heavy: 'ready', most: 1, repeat: true })
 // A line of the texts differs from what the app writes: nothing can notice beforehand, so the app links again.
 await glass('texts-out-of-date', 'linked', { setup: changed(d => { d.lines = d.lines.map(l => l === 'precision mediump float;' ? 'precision mediump float; ' : l) }) })
-await glass('text-does-not-link', 'error', { setup: changed(d => { d.programs[d.first.planets[0]].fragment = [0] }) })
+await glass('text-does-not-link', 'error', { setup: changed(d => { d.programs[d.planets[0]].fragment = [0] }) })
 const never = after => p => p.addInitScript(after => {
     const get = WebGL2RenderingContext.prototype.getProgramParameter; let done = 0
     WebGL2RenderingContext.prototype.getProgramParameter = function (p, n) { if (n !== 0x91B1) return get.call(this, p, n); const r = done < after && get.call(this, p, n); if (r) done++; return r }
 }, after)
 await glass('no-link-completes', 'timeout', { least: 14, most: 20, setup: never(0) })
 await glass('second-link-never-completes', 'timeout', { least: 44, most: 60, setup: never(1) })
-await glass('hidden-context-lost', 'lost', { most: 10, setup: p => p.addInitScript(() => {
+// The browser reports the loss only once the running links are through, so the hold is as long as for `linked`.
+await glass('hidden-context-lost', 'lost', { setup: p => p.addInitScript(() => {
     const link = WebGL2RenderingContext.prototype.linkProgram
     WebGL2RenderingContext.prototype.linkProgram = function (p) { const r = link.call(this, p); if (!this.canvas.isConnected && !window.__lost) { window.__lost = true; const e = this.getExtension('WEBGL_lose_context'); setTimeout(() => e.loseContext(), 200) } return r }
 }) })

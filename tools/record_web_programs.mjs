@@ -2,12 +2,13 @@
 // programs-<hash>.json, with the name filled in in index.html, which then links them ahead in the background (#78).
 //
 // Skia writes a program's text at run time, so the only true copy is the one the build itself hands to WebGL. This opens the demo at
-// several window sizes, both routes, both themes, and keeps every program over 8000 characters: `first` are those every visit links before
-// `ready` (the page waits for them), `later` those that only some windows or the first presses link (linked once the app is up).
+// several window sizes, both routes, both themes, and keeps the programs over 8000 characters that every visit to a route links before
+// `ready`. One that only some windows link is left to the app, so that nobody waits for a program they do not need. So are the programs of the
+// first presses: the page cannot link those behind the running app, because leaving it would then hold up the browser until the link is done.
 // Nothing is drawn: every draw call is a no-op, so software rendering is quick, and the texts are the same. No GPU is needed.
 //
 // The page is written only after a check with the finished file, so a failure or a kill leaves a demo that loads as it did before:
-// both routes are opened in a window that was not recorded, and must link no large program that is not in `first`; the page's hidden context
+// both routes are opened in a window that was not recorded, and must link no large program that is not in the file; the page's hidden context
 // must enable exactly the extensions Skiko's enables; and every recorded program must link there. A browser on software rendering has no
 // KHR_parallel_shader_compile, so the check answers for it that every link is complete. How long real links take is not checked here.
 //   node tools/record_web_programs.mjs apps/web/build/dist/wasmJs/productionExecutable
@@ -28,14 +29,6 @@ if (!dist) { console.error('usage: node tools/record_web_programs.mjs <dist>'); 
 
 const Large = 8000
 const Views = [[1280, 800, 1], [1920, 1080, 1], [1440, 900, 2], [480, 900, 1]]
-// The first presses, each list on a page of its own: the settings menu and its switch, search, a planet's sheet with its row of two and its slider.
-const Presses = [
-    [['button', 'Moons'], ['button', 'Settings'], ['button', 'Dark theme']],
-    [['button', 'Search']],
-    [['button', 'Saved']],
-    [['button', 'Great Red Spot', 0], ['button', 'Facts'], [null, 'Zoom', 60]],
-]
-const PressViews = 2
 const UnseenView = [1366, 700, 1.25]
 const Routes = { planets: 'material3', atlas: 'atlas' }
 const began = Date.now()
@@ -118,23 +111,9 @@ async function open(route, [width, height, deviceScaleFactor], colorScheme, chec
 const linked = page => page.evaluate(large => window.__contexts.map(({ gl, links, ...c }) =>
     ({ ...c, programs: links.splice(0).filter(l => l.fragment.length > large) })), Large)
 const supported = page => page.evaluate(() => document.createElement('canvas').getContext('webgl2').getSupportedExtensions())
-// Compose describes its controls in the page for screen readers; that is where a control is. Waits for one that is on its way. The last
-// match, because a menu starts with the words of its first row.
-const place = (page, role, label) => page.waitForFunction(([role, label]) => {
-    let found
-    const look = node => {
-        for (const e of node.querySelectorAll('*')) {
-            if (e.shadowRoot) look(e.shadowRoot)
-            if (e.getAttribute('role') === role && (e.getAttribute('aria-label') ?? e.textContent.trim()).startsWith(label)) { const r = e.getBoundingClientRect(); found = [r.x + r.width / 2, r.y + r.height / 2] }
-        }
-    }
-    look(document)
-    return found
-}, [role, label], { timeout: 5000 }).then(h => h.jsonValue(), () => null)
-
 const known = new Map(), key = p => JSON.stringify([p.vertex, p.fragment, p.attributes])
 const note = list => list.map(p => { const k = key(p); if (!known.has(k)) known.set(k, p); return k })
-const always = {}, sometimes = new Set(), extensions = new Set(enabledFrom(listed[0]))
+const always = {}, extensions = new Set(enabledFrom(listed[0]))
 let attributes
 try {
     for (const view of Views) for (const theme of ['dark', 'light']) for (const route of Object.keys(Routes)) await open(route, view, theme, false, async page => {
@@ -145,32 +124,17 @@ try {
         enabledFrom(app[0].extensions).forEach(e => extensions.add(e))
         const keys = note(app[0].programs)
         always[route] = always[route]?.filter(k => keys.includes(k)) ?? keys
-        keys.forEach(k => sometimes.add(k))
-    })
-    for (const view of Views.slice(0, PressViews)) for (const theme of ['dark', 'light']) for (const presses of Presses) await open('planets', view, theme, false, async page => {
-        for (const [role, label, drag = 20] of presses) {
-            const at = await place(page, role, label)
-            // Costs only the first press its head start; the opening is unharmed.
-            if (!at) { console.log(`WARNING: "${label}" to press at ${view}. Has the planets app changed? Update Presses in this script.`); break }
-            await page.mouse.move(...at); await page.mouse.down(); await page.waitForTimeout(300)
-            await page.mouse.move(at[0] + drag, at[1], { steps: 8 }); await page.waitForTimeout(100)
-            if (drag < 40) await page.mouse.move(...at, { steps: 4 })
-            await page.mouse.up(); await page.waitForTimeout(400)
-        }
-        note((await linked(page)).flatMap(c => c.programs)).forEach(k => sometimes.add(k))
     })
     for (const route of Object.keys(Routes)) if (!always[route].some(k => known.get(k).fragment.length > 20000)) fail(`no large glass program was recorded for ${route}`)
 
     // Largest first: it decides how long the wait is.
-    const keys = [...known.keys()].sort((a, b) => known.get(b).fragment.length - known.get(a).fragment.length)
+    const keys = [...new Set(Object.values(always).flat())].sort((a, b) => known.get(b).fragment.length - known.get(a).fragment.length)
     const first = Object.fromEntries(Object.entries(always).map(([route, list]) => [route, keys.flatMap((k, i) => list.includes(k) ? [i] : [])]))
-    const waited = new Set(Object.values(first).flat())
-    const later = keys.flatMap((k, i) => sometimes.has(k) && !waited.has(i) ? [i] : [])
     // The texts differ in a few lines each: every line once, and a program is a list of line numbers. A quarter of the size, zipped.
     const lines = [], numbers = new Map()
     const numbered = text => text.split('\n').map(l => numbers.get(l) ?? (numbers.set(l, lines.length), lines.push(l) - 1))
     const programs = keys.map(k => known.get(k)).map(p => ({ vertex: numbered(p.vertex), fragment: numbered(p.fragment), attributes: p.attributes }))
-    const file = JSON.stringify({ wasm, attributes, extensions: [...extensions], first, later, programs, lines })
+    const file = JSON.stringify({ wasm, attributes, extensions: [...extensions], ...first, programs, lines })
     const name = `programs-${crypto.createHash('sha256').update(file).digest('hex').slice(0, 16)}.json`
 
     served.set('/index.html', Buffer.from(withFile(name))); served.set('/' + name, Buffer.from(file))
@@ -183,17 +147,14 @@ try {
         if (absent.length) fail(`${route}: ${absent.length} large programs are not in the file (${absent.map(p => p.fragment.length).join(', ')} characters)`)
         const here = await supported(page), on = c => enabledFrom(c.extensions).filter(e => here.includes(e)).sort().join()
         if (on(app) !== on(hidden)) fail(`${route}: the hidden context enables other extensions than the app's:\n  ${on(hidden)}\n  ${on(app)}`)
-        // The page links the others once the app is up.
-        if (route === 'planets') await page.waitForFunction(() => document.getElementById('loader').dataset.glassLater, null, { timeout: 60_000 })
-        const failed = (await linked(page)).reduce((sum, c) => sum + c.failed, 0)
-        if (failed) fail(`${route}: ${failed} programs do not link`)
+        if (hidden.failed) fail(`${route}: ${hidden.failed} recorded programs do not link`)
         console.log(`${route}: ${app.programs.length} large programs linked by the app, all of them linked ahead`)
     })
 
     for (const old of fs.readdirSync(root).filter(f => /^programs-[0-9a-f]+\.json$/.test(f))) fs.rmSync(path.join(root, old))
     fs.writeFileSync(path.join(root, name), file)
     fs.writeFileSync(indexFile, withFile(name))
-    console.log(`${name}: ${keys.length} programs, ${(zlib.gzipSync(file).length / 1024).toFixed(0)} kB gzipped; waited for: ${Object.entries(first).map(([r, l]) => `${r} ${l.length}`).join(', ')}; later: ${later.length}; ${((Date.now() - began) / 1000).toFixed(0)} s`)
+    console.log(`${name}: ${keys.length} programs, ${(zlib.gzipSync(file).length / 1024).toFixed(0)} kB gzipped; ${Object.entries(first).map(([r, l]) => `${r} ${l.length}`).join(', ')}${known.size > keys.length ? `; ${known.size - keys.length} more in some windows only, left to the app` : ''}; ${((Date.now() - began) / 1000).toFixed(0)} s`)
 } finally {
     await browser.close(); server.close()
 }

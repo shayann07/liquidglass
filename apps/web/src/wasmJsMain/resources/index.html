@@ -158,7 +158,7 @@
         // resolves. It always does and never rejects: whatever goes wrong here, the app starts and links as it did before,
         // and data-glass on the loader says why.
         window.glassReady = new Promise(function (resolve) {
-            var file = /* glass-programs */null, gl = null, data = null, limit;
+            var file = /* glass-programs */null, gl = null, limit;
             var route = location.hash === '#atlas' ? 'atlas' : 'planets', browser = navigator.userAgentData;
             // Ends the wait, once; `why` is what data-glass says from then on.
             function end(why) {
@@ -170,12 +170,12 @@
             // An error on the way ends the wait, not the app.
             function safely(step) { return function (value) { try { return step(value); } catch (e) { end('error'); release(); } }; }
             function release() { var lose = gl && gl.getExtension('WEBGL_lose_context'); gl = null; if (lose) lose.loseContext(); }
-            // Whether this browser has linked `what` before, for this build and this browser version; `now` notes that it has. Such a
+            // Whether this browser has shown this route before, in this build and browser version; `now` notes that it has. Such a
             // visitor starts at once: finding everything ready takes a tenth of a second too. If the browser has dropped
             // the programs since, the app links them itself, as it did before.
-            function linked(what, now) {
+            function linked(now) {
                 try {
-                    var key = 'liquidglass-linked-' + what, value = file + ' ' + browser.brands.map(function (b) { return b.brand + b.version; }).join();
+                    var key = 'liquidglass-linked-' + route, value = file + ' ' + browser.brands.map(function (b) { return b.brand + b.version; }).join();
                     if (now) localStorage.setItem(key, value);
                     return localStorage.getItem(key) === value;
                 } catch (e) { return false; }
@@ -184,37 +184,36 @@
             // Only where the gain was measured. Safari may not share programs between contexts (the wait would then come
             // on top), Firefox cannot link in the background, and phones were not tried.
             if (!browser || browser.mobile) return end('not-measured');
-            if (linked(route)) end('remembered');
-            else { allow(10000, 'no-file'); load(first); }
             shown();
+            if (linked()) return end('remembered');
+            allow(10000, 'no-file');
+            fetch(file, { priority: 'high' }).then(function (response) {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.json();
+            }).then(safely(start), function () { end('no-file'); });
 
-            function load(then) {
-                fetch(file, { priority: 'high' }).then(function (response) {
-                    if (!response.ok) throw new Error('HTTP ' + response.status);
-                    return response.json();
-                }).then(safely(function (read) { data = read; then(); }), function () { end('no-file'); });
-            }
-            // The hidden context. False, with the reason noted, if it cannot link the way the app's will.
-            function open() {
-                if (data.wasm.join() !== wasmFiles.join()) { end('stale'); return false; }
+            function start(data) {
+                if (loader.dataset.glass) return; // the wait is over: the file came late
+                if (data.wasm.join() !== wasmFiles.join()) return end('stale');
                 var canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
                 canvas.addEventListener('webglcontextlost', function () { gl = null; end('lost'); });
                 // The unpatched getContext: losing this context is not the app's failure.
                 gl = getContext.call(canvas, 'webgl2', data.attributes);
-                if (!gl || !gl.getExtension('KHR_parallel_shader_compile')) { end('no-extension'); release(); return false; }
+                if (!gl || !gl.getExtension('KHR_parallel_shader_compile')) { end('no-extension'); release(); return; }
                 // The browser's cache tells contexts with different extensions apart, so enable the ones Skiko does.
                 data.extensions.forEach(function (name) { gl.getExtension(name); });
-                return true;
-            }
-            // The programs of the opening screen, side by side, while the app waits.
-            function first() {
-                if (loader.dataset.glass || !open()) return; // the wait may be over: the file came late
                 loader.dataset.glass = 'linking';
-                var programs = data.first[route].map(program), count = 0, ready = 0, began = performance.now();
+                // The file holds every line once, and a program as line numbers.
+                function text(numbers) { return numbers.map(function (n) { return data.lines[n]; }).join('\n'); }
+                var programs = data[route].map(function (i) {
+                    var p = data.programs[i];
+                    return { vertex: text(p.vertex), fragment: text(p.fragment), attributes: p.attributes };
+                });
+                var count = 0, ready = 0, began = performance.now();
                 var size = programs.reduce(function (sum, p) { return sum + p.fragment.length; }, 0);
                 // The smallest is done within a second even on a busy laptop. If none is after 15 s, none will be.
                 allow(15000, 'timeout');
-                link(programs, programs.length, function (done) {
+                link(programs, function (done) {
                     count++; ready += done.fragment.length; allow(45000, 'timeout');
                     loader.style.setProperty('--ready', ready / size);
                 }, function () { end('linked'); });
@@ -227,28 +226,17 @@
                     setTimeout(progress, 300);
                 })();
             }
-            // Once the app is on screen its programs are linked, by whom ever. What is left are those of the first presses, one at
-            // a time to leave the processor to the app; then the hidden context goes.
+            // Once the app is on screen its programs are linked, by whom ever. The hidden context goes only now: giving it up while it
+            // links would hold up the whole browser until it is through. For the same reason nothing links from here on. The programs of
+            // the first presses did, in a trial, and leaving the page then took up to 27 s.
             function shown() {
                 if (starting()) { setTimeout(shown, 500); return; }
-                if (loader.dataset.state !== 'ready') { release(); return; }
-                linked(route, true);
-                var how = loader.dataset.glass;
-                if (how !== 'linked' && how !== 'remembered' || linked('later')) release();
-                else if (how === 'linked') later();
-                else load(function () { if (open()) later(); });
+                if (loader.dataset.state === 'ready') linked(true);
+                release();
             }
-            function later() {
-                link(data.later.map(program), 1, function () {}, function () { linked('later', true); loader.dataset.glassLater = 'linked'; release(); });
-            }
-            // The file holds every line once, and a program as line numbers.
-            function program(i) {
-                var p = data.programs[i], text = function (numbers) { return numbers.map(function (n) { return data.lines[n]; }).join('\n'); };
-                return { vertex: text(p.vertex), fragment: text(p.fragment), attributes: p.attributes };
-            }
-            // Links `programs`, at most `width` at a time and each submitted in a task of its own (together they hold up a frame or two);
-            // calls `each` for every finished one and `all` at the end.
-            function link(programs, width, each, all) {
+            // Links `programs` side by side, each submitted in a task of its own (together they hold up more frames); calls `each` for
+            // every finished one and `all` at the end.
+            function link(programs, each, all) {
                 var waiting = programs.slice(), busy = [];
                 var turn = safely(function () {
                     if (!gl) return;
@@ -259,9 +247,9 @@
                         if (!gl.getProgramParameter(job.id, gl.LINK_STATUS)) throw new Error('not linked');
                         each(job.program); return false;
                     });
-                    if (waiting.length && busy.length < width) busy.push({ program: waiting[0], id: submit(waiting.shift()) });
+                    if (waiting.length) busy.push({ program: waiting[0], id: submit(waiting.shift()) });
                     else if (!busy.length) { all(); return; }
-                    setTimeout(turn, waiting.length && busy.length < width ? 0 : 30);
+                    setTimeout(turn, waiting.length ? 0 : 30);
                 });
                 turn();
             }
