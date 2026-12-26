@@ -67,7 +67,8 @@ To keep a look exactly as it is, pin the liquidglass version.
 | Unity (preview) | Unity 2022.3 | Built-in pipeline and URP. |
 | iOS | not a target | iOS 26 draws Liquid Glass natively. |
 
-Compose Multiplatform 1.12 and Kotlin 2.4 are the versions 2.0 is built and tested with.
+2.0 is built and tested with Compose Multiplatform 1.12 and Kotlin 2.5. An Android or desktop app needs Kotlin 2.4 or
+newer: a Kotlin compiler reads libraries up to one version ahead of its own. A web app needs Kotlin 2.5.
 
 ## Known differences from iOS
 
