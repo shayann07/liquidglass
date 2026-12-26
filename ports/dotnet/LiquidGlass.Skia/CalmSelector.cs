@@ -21,8 +21,8 @@ public sealed record CalmSelectorSpec
     public double FormZeta { get; init; } = 1; public double HoldThresholdSeconds { get; init; } = .12;
     public double ReferenceSpeed { get; init; } = 11.5; public double HeldReferenceSpeed { get; init; } = 20;
     public double HeldShapeReferenceSpeed { get; init; } = 0; public double HeldShapeSpeedPower { get; init; } = 2;
-    public bool HeldShapeGateOnly { get; init; } public double HeldElongationSpeed { get; init; } = 0;
-    public double HeldHeightOmega { get; init; } = 0; public double HeldHeightZeta { get; init; } = 1;
+    internal bool HeldShapeGateOnly { get; init; } internal double HeldElongationSpeed { get; init; } = 0;
+    internal double HeldHeightOmega { get; init; } = 0; internal double HeldHeightZeta { get; init; } = 1;
     public double VelocityTau { get; init; } = .035; public double ReferenceAcceleration { get; init; } = 26;
     public double ElongationSlots { get; init; } = .5; public double StretchGain { get; init; } = 0;
     public double HeldTravelStrain { get; init; } = 0; public double HeldTravelStrainOmega { get; init; } = 10;
@@ -51,10 +51,10 @@ public sealed record CalmSelectorSpec
     public bool ReleaseTrailingEdge { get; init; } public double TapShortTripRate { get; init; } = 1;
     public double ReleaseTrailingInOmega { get; init; } = 0; public double ReleaseTrailingInZeta { get; init; } = 1;
     public double ReleaseTrailingCarry { get; init; } = 1; public double ReleaseWallGive { get; init; } = 0;
-    public double ReleaseTrailingStiffening { get; init; } = 0; public double ReleaseTrailingCap { get; init; } = 0;
-    public bool ReleaseMiddleLanding { get; init; }
-    public double ReleaseSquash { get; init; } = 0; public double ReleaseSquashHeld { get; init; } = 0;
-    public double ReleaseSquashOmega { get; init; } = 14; public double ReleaseSquashZeta { get; init; } = .4;
+    public double ReleaseTrailingStiffening { get; init; } = 0; internal double ReleaseTrailingCap { get; init; } = 0;
+    internal bool ReleaseMiddleLanding { get; init; }
+    internal double ReleaseSquash { get; init; } = 0; internal double ReleaseSquashHeld { get; init; } = 0;
+    internal double ReleaseSquashOmega { get; init; } = 14; internal double ReleaseSquashZeta { get; init; } = .4;
     public double TapAppearanceArea { get; init; } = 0; public double TapAppearanceSpine { get; init; } = 0;
     public double TapAppearanceFallOmega { get; init; } = 0; public double ReleaseFormationSpeed { get; init; } = 0;
     public double ReleaseStillHoldSeconds { get; init; } = 0;
@@ -73,7 +73,7 @@ public sealed record CalmSelectorSpec
     public bool TapDistanceLaw { get; init; }
     /// <summary>The held lens's superellipse blend (#93) at full formation, and its exponent.</summary>
     public double HeldSquircle { get; init; } = 0; public double SquircleExponent { get; init; } = 3;
-    public double HeldSpineGrow { get; init; } = 0; public double HeldRimFringe { get; init; } = 0;
+    internal double HeldSpineGrow { get; init; } = 0; internal double HeldRimFringe { get; init; } = 0;
 
     /// <summary>GlassPoseSpec.Calm.</summary>
     public static CalmSelectorSpec Calm { get; } = new()

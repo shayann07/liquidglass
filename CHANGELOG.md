@@ -224,6 +224,8 @@ The shaders are in every port, the motion in the Skia, npm, React Native and .NE
   The Skia, npm, React Native and .NET selectors have it too.
 - A held dark lens shows warm and cool fringes along its rim as the hold starts, and keeps fainter ones while it is still. They showed only
   while it moved. The Skia, npm, React Native and .NET selectors have it too.
+- Baked navigation tracks (version 3, never in a release) have one more column, the rim's fringe. Tracks of versions 1 and 2 still load; bake a
+  version 3 track made from an unreleased build again.
 
 ### Changing a theme setting keeps the glass on screen (25 December, #250)
 
