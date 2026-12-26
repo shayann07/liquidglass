@@ -74,7 +74,7 @@ import com.wexpa.liquidglass.material3.NavigationBarItem
 
 <p align="center">
   <img src="docs/assets/planets-sheet-dark.png" width="250" alt="A glass sheet with a segmented control over Saturn, dark theme">
-  <img src="docs/assets/planets-moons-light.png" width="250" alt="A list of moons scrolling under glass filter chips and the tab bar, light theme">
+  <img src="docs/assets/planets-moons-light.png" width="250" alt="A list of moons with glass filter chips above it, running under the tab bar, light theme">
 </p>
 <p align="center"><sub>Every control in the demo app is a Material 3 component in glass, at its defaults.</sub></p>
 

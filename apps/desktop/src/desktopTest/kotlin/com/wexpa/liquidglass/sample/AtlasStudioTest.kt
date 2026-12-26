@@ -187,11 +187,11 @@ class AtlasStudioTest {
             }
             assertTrue(moves(), "the scene drifts")
             onNodeWithTag("motion").performClick(); settle()
-            assertEquals(frame(), frame(), "the switch stops it")
+            assertTrue(!moves(), "the switch stops it")
             onNodeWithTag("motion").performClick(); settle()
             assertTrue(moves(), "and starts it again")
             reduce = true; settle()
-            assertEquals(frame(), frame(), "Reduce Motion stops it")
+            assertTrue(!moves(), "Reduce Motion stops it")
             onNodeWithTag("motion").assertIsNotEnabled()
         }
     }

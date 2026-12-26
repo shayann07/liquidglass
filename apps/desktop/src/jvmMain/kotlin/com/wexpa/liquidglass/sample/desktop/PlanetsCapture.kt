@@ -2,11 +2,27 @@
 
 package com.wexpa.liquidglass.sample.desktop
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeCanvas
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.toArgb
@@ -21,21 +37,29 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.GlassStyle
+import com.wexpa.liquidglass.LiquidGlassTheme
+import com.wexpa.liquidglass.glassEffect
 import com.wexpa.liquidglass.sample.LocalPlanetPictures
 import com.wexpa.liquidglass.sample.Planet
 import com.wexpa.liquidglass.sample.PlanetsApp
 import com.wexpa.liquidglass.sample.PlanetsState
 import com.wexpa.liquidglass.sample.PlanetsTab
+import com.wexpa.liquidglass.sample.planetGround
+import com.wexpa.liquidglass.sample.rememberPlanetPicture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.swing.Swing
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
-import org.jetbrains.skia.Color
 import org.jetbrains.skia.DirectContext
 import org.jetbrains.skia.EncodedImageFormat
-import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Surface
 import org.jetbrains.skiko.SkiaLayer
@@ -50,7 +74,7 @@ import javax.swing.SwingUtilities
  * takes a fraction of a second here and minutes on the CPU raster of the UI tests. Each picture comes with the
  * bounds of its texts (`<name>.csv`), so contrast can be read at the text itself.
  *
- * `:desktop:planetsCapture -Patlas.planets.out=<dir> -Patlas.planets.set=stills,contrast,motion` (any of them)
+ * `:desktop:planetsCapture -Patlas.planets.out=<dir> -Patlas.planets.set=stills,contrast,motion,readme` (any of them)
  */
 fun main(args: Array<String>) {
     val out = File(args[0]).apply { mkdirs() }
@@ -60,6 +84,7 @@ fun main(args: Array<String>) {
             "contrast" -> contrast(stage)
             "motion" -> motion(stage)
             "stills" -> stills(stage)
+            "readme" -> readme(stage)
             else -> error("Unknown set $set")
         }
         kotlin.system.exitProcess(0)
@@ -110,6 +135,57 @@ private fun stills(stage: CaptureStage) {
     stage.app(390, 844, 2f, true, Planet.Neptune) { save("phone-dark-neptune") }
     stage.app(390, 844, 2f, false, Planet.Uranus) { save("phone-light-uranus") }
     stage.app(1920, 1080, 1f, true, Planet.Saturn) { save("full-hd-dark-saturn") }
+}
+
+/** The pictures of the README, the social card and the frames of the tab bar's animation. */
+private fun readme(stage: CaptureStage) {
+    stage.app(1200, 750, 1.5f, true) { save("planets-wide") }
+    stage.app(390, 844, 2f, true) { save("planets-jupiter-dark") }
+    stage.app(390, 844, 2f, true, Planet.Neptune) {
+        val bar = bounds("tab-bar")
+        // Held between the first two tabs, where the lens bends an icon at each end.
+        val y = bar.center.y
+        pointer(PointerEventType.Press, Offset(bar.left + bar.width * .12f, y), true); run(40)
+        repeat(24) { i -> pointer(PointerEventType.Move, Offset(bar.left + bar.width * (.12f + .11f * (i + 1) / 24f), y), true); run(1) }
+        run(40); save("planets-neptune-held")
+        pointer(PointerEventType.Release, Offset(bar.left + bar.width * .23f, y), false)
+    }
+    stage.app(390, 844, 2f, false, Planet.Uranus) { save("planets-uranus-light") }
+    stage.app(390, 844, 2f, true, Planet.Saturn) { state.sheet = true; run(60); save("planets-sheet-dark") }
+    stage.app(390, 844, 2f, false) {
+        state.tab = PlanetsTab.Moons; run(60); save("planets-moons-light")
+    }
+    stage.show(1280, 640, 1f, true, Planet.Jupiter, content = { SocialCard() }) { save("social-card") }
+    stage.app(390, 844, 2f, true, Planet.Neptune) { barGestures() }
+}
+
+/** A tap, a hold that travels, and a throw against the bar's end, every frame of 1/60 s. */
+private fun Capture.barGestures() {
+    val bar = bounds("tab-bar")
+    val y = bar.center.y
+    // The three tabs share the bar without its round button.
+    val tabs = bar.width - bar.height * 1.13f
+    fun x(tab: Float) = bar.left + tabs * (tab + .5f) / 3f
+    var at = x(0f)
+    fun press(tab: Float) { at = x(tab); pointer(PointerEventType.Press, Offset(at, y), true) }
+    fun drag(to: Float, frames: Int) {
+        val from = at
+        repeat(frames) { i ->
+            val t = (i + 1f) / frames
+            at = from + (x(to) - from) * t * t * (3 - 2 * t)
+            pointer(PointerEventType.Move, Offset(at, y), true); run(1, "bar")
+        }
+    }
+    fun lift() = pointer(PointerEventType.Release, Offset(at, y), false)
+    run(20, "bar")
+    press(2f); run(5, "bar"); lift(); run(55, "bar")
+    press(2f); run(40, "bar"); drag(0f, 70); run(20, "bar"); drag(1f, 40); run(16, "bar"); lift(); run(50, "bar")
+    press(1f); run(20, "bar"); drag(.1f, 24); run(6, "bar")
+    // A throw is let go at speed, so it does not slow down towards its end.
+    val from = at
+    repeat(8) { i -> at = from + (x(1.9f) - from) * (i + 1) / 8f; pointer(PointerEventType.Move, Offset(at, y), true); run(1, "bar") }
+    lift(); run(75, "bar")
+    press(0f); run(5, "bar"); lift(); run(50, "bar")
 }
 
 /** Every place with text of its own, for each planet in both themes: each brings another picture and accent behind the glass. */
@@ -207,6 +283,8 @@ private class Capture(private val stage: CaptureStage, private val scene: ImageC
         return "%06X,%.3f".format(java.util.Locale.ROOT, color.toArgb() and 0xFFFFFF, color.alpha)
     }
 
+    fun bounds(tag: String) = onSwing { nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == tag }.boundsInRoot }
+
     fun tap(tag: String? = null, text: String? = null) {
         val at = onSwing {
             nodes().first { n ->
@@ -246,7 +324,7 @@ private class CaptureStage(val out: File) {
                     val content = draw ?: return
                     val info = ImageInfo.makeN32Premul(this@CaptureStage.width, this@CaptureStage.height)
                     Surface.makeRenderTarget(checkNotNull(gpuContext(layer)) { "No GPU context" }, false, info).use { surface ->
-                        surface.canvas.clear(Color.BLACK)
+                        surface.canvas.clear(org.jetbrains.skia.Color.BLACK)
                         content(surface)
                         captured = Bitmap().apply { allocPixels(info); check(surface.readPixels(this, 0, 0)) { "GPU readback failed" } }
                     }
@@ -273,23 +351,32 @@ private class CaptureStage(val out: File) {
         return checkNotNull(captured) { "No frame" }.also { captured = null }
     }
 
-    fun write(bitmap: Bitmap, name: String) = Image.makeFromBitmap(bitmap).use { image ->
+    fun write(bitmap: Bitmap, name: String) = org.jetbrains.skia.Image.makeFromBitmap(bitmap).use { image ->
         File(out, "$name.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
     }
 
     /** The app at [w] x [h] dp, settled and with its pictures loaded, for [block] to drive. */
     fun app(w: Int, h: Int, density: Float, dark: Boolean, planet: Planet = Planet.Jupiter, fontScale: Float = 1f, rtl: Boolean = false, block: Capture.() -> Unit) {
+        val state = PlanetsState(darkChoice = dark)
+        lateinit var pager: PagerState
+        show(w, h, density, dark, planet, fontScale, rtl, state, {
+            pager = rememberPagerState(planet.ordinal) { Planet.entries.size }
+            PlanetsApp(state, pager, onSwitchScreen = {})
+        }) {
+            this.pager = pager
+            block()
+        }
+    }
+
+    /** [content] at [w] x [h] dp, settled and with [planet]'s pictures loaded, for [block] to drive. */
+    fun show(w: Int, h: Int, density: Float, dark: Boolean, planet: Planet, fontScale: Float = 1f, rtl: Boolean = false,
+             state: PlanetsState = PlanetsState(darkChoice = dark), content: @Composable () -> Unit, block: Capture.() -> Unit) {
         width = (w * density).toInt(); height = (h * density).toInt()
         lateinit var scene: ImageComposeScene
         val direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-        val state = PlanetsState(darkChoice = dark)
-        lateinit var pager: PagerState
         SwingUtilities.invokeAndWait {
             scene = ImageComposeScene(width, height, Density(density, fontScale), direction, Dispatchers.Swing) {
-                CompositionLocalProvider(LocalPlanetPictures provides pictures) {
-                    pager = rememberPagerState(planet.ordinal) { Planet.entries.size }
-                    PlanetsApp(state, pager, onSwitchScreen = {})
-                }
+                CompositionLocalProvider(LocalPlanetPictures provides pictures, content = content)
             }
             // ImageComposeScene draws into a CPU raster. Reuse its scene and frame clock on the GPU canvas.
             val inner = ImageComposeScene::class.java.getDeclaredField("scene").apply { isAccessible = true }.get(scene) as ComposeScene
@@ -302,13 +389,33 @@ private class CaptureStage(val out: File) {
         }
         val capture = Capture(this, scene, state)
         capture.run(1)
-        capture.pager = pager
         val needed = listOf(planet.picture(dark), planet.smallPicture(!dark))
         val until = System.nanoTime() + 20_000_000_000
         while (onSwing { needed.any { pictures.cached(it) == null } } && System.nanoTime() < until) capture.run(1)
         capture.run(40)
         capture.block()
         SwingUtilities.invokeAndWait { draw = null; scene.close() }
+    }
+}
+
+/** The repository's social preview, 1280 x 640. */
+@Composable
+private fun SocialCard() {
+    val ground = planetGround(true)
+    LiquidGlassTheme(dark = true, background = ground) {
+        Box(Modifier.fillMaxSize().background(ground).clipToBounds()) {
+            val picture = rememberPlanetPicture(Planet.Jupiter.picture(true))
+            if (picture != null) Image(picture, null, Modifier.requiredSize(860.dp).align(Alignment.Center).offset(x = 380.dp, y = 60.dp))
+            // Atlas Studio's magnifier at 1.8 times, over the planet's edge.
+            val lens = GlassStyle.clearLens(1.4f).copy(specular = .55f, bevel = 2.dp, heldMagnification = 1f - 1f / 1.8f)
+            Box(Modifier.offset(560.dp, 150.dp).size(300.dp).glassEffect(Glass(lens), CircleShape))
+            Column(Modifier.align(Alignment.CenterStart).padding(start = 72.dp)) {
+                val white = TextStyle(Color.White)
+                BasicText("LiquidGlass", style = white.copy(fontSize = 88.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-1).sp))
+                BasicText("Liquid Glass for every stack,\nmeasured against iOS.", Modifier.padding(top = 12.dp), style = white.copy(fontSize = 36.sp, lineHeight = 48.sp))
+                BasicText("liquidglass.shayxo.dev", Modifier.padding(top = 40.dp), style = white.copy(color = Planet.Jupiter.accent(true), fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
+            }
+        }
     }
 }
 

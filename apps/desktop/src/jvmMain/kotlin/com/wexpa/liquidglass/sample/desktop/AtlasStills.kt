@@ -76,6 +76,11 @@ private class AtlasStills(private val out: File, private val pick: Regex) {
                 // The card where a reader can drag it: over the planet.
                 shot("wide-$t-$p-card", 1200, 750, 1.5f, dark, planet) { drag("glass-note", Offset(width * .48f, -height * .2f)) }
             }
+            // The tab bar's selection held under a finger, over what each planet puts behind the bar.
+            for (planet in Planet.entries) shot("held-$t-${planet.name.lowercase()}", 390, 844, 2f, dark, planet, moving = true) {
+                val bar = bounds("atlas-navigation")
+                press(PointerEventType.Press, Offset(bar.left + bar.width / 6f, bar.center.y), true); frames(50)
+            }
             for ((scene, s) in listOf(1 to "type", 2 to "lines")) {
                 shot("wide-$t-$s", 1200, 750, 1.5f, dark, scene = scene)
                 shot("phone-$t-$s", 390, 844, 2f, dark, scene = scene)
