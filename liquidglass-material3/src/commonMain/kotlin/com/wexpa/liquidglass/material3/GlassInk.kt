@@ -3,6 +3,11 @@ package com.wexpa.liquidglass.material3
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import com.wexpa.liquidglass.GlassForeground
 import com.wexpa.liquidglass.LocalGlassAdaptiveForeground
@@ -15,6 +20,22 @@ import com.wexpa.liquidglass.LocalGlassAdaptiveForeground
 internal fun InkOnGlass(color: Color, icon: Boolean = false, content: @Composable () -> Unit) {
     if (!LocalGlassAdaptiveForeground.current) CompositionLocalProvider(LocalContentColor provides color, content = content)
     else GlassForeground(icon = icon) { readable -> ReadableInk(color, readable, content) }
+}
+
+/** The same for a slot that may be left out. */
+internal fun inkOnGlass(icon: Boolean = false, slot: (@Composable () -> Unit)?): (@Composable () -> Unit)? =
+    if (slot == null) null else { { InkOnGlass(icon, slot) } }
+
+/**
+ * The same for a slot whose [content] is laid out by the row or column around it, with its weights and alignments: the glass is
+ * found by an empty element beside the content. Not for a row or column that spaces its children apart.
+ */
+@Composable
+internal fun InkInPlace(color: Color = LocalContentColor.current, icon: Boolean = false, content: @Composable () -> Unit) {
+    if (!LocalGlassAdaptiveForeground.current) return CompositionLocalProvider(LocalContentColor provides color, content = content)
+    var found by remember { mutableStateOf<((Color) -> Color)?>(null) }
+    GlassForeground(icon = icon) { readable -> SideEffect { found = readable } }
+    ReadableInk(color, found ?: { it }, content)
 }
 
 /** The only part composed again while the colour changes, with whatever uses it. */
