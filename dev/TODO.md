@@ -20,7 +20,8 @@
       which the button still moves by a fraction of a pixel (61 84 68). At rest (34.2, 34.5, 35.0 and 48.0 s) iOS reads 96-98, ours 98.
 - [x] Item 116, the faint lift inside that rim: no difference left. Rows 3 to 11 inside the top read 42 41 39 38 37 36 on iOS and 41 40 39 38 37 36
       in ours, the sides 32 on both (IMG_6756 34.5 s against a rest replay, 26 December).
-- [ ] iOS's resting pill blurs the page under it more than ours.
+- [ ] iOS's resting pill blurs the page under it more than ours: page text under it keeps 0.21 of the contrast it has in the dark bar on iOS, ours 0.34
+      (was 0.81; 26 December). Seven samples leave a faint double image of large text; nineteen gave 0.26 without it, too dear on a weak tablet.
 - [x] iOS's light bars mirror text at the bottom edge too (IMG_7048 75 s): light Calm's bar lies on the measured rest map (26 December).
 - [ ] iOS's hold fringe also colours the lens's far cap; ours has the same amount of colour, but only along the top and bottom rims.
 

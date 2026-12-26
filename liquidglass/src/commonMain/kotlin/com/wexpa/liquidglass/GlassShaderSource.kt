@@ -303,6 +303,18 @@ half3 detailAt(float2 p, float r) {
         + backdropAt(p + float2(0.0, r)) + backdropAt(p - float2(0.0, r))) * half(0.25);
 }
 
+// The resting pill's blur (#247): the centre and one ring of six at two thirds of the radius, seven samples where the scatter
+// takes nineteen. On our own page text at 3 px/dp it stays 9 to 10 levels rms from a Gaussian of 8.5 px (nineteen 6, the
+// five of the fine scatter at any radius 12 to 17), and the bar has already taken most of the text's contrast by then.
+half3 pillBlurAt(float2 p, float radius) {
+    float r = radius * 0.667;
+    float2 a = float2(r, 0.0);
+    float2 b = float2(0.5, 0.866) * r;
+    float2 c = float2(-0.5, 0.866) * r;
+    return (backdropAt(p) + backdropAt(p + a) + backdropAt(p - a) + backdropAt(p + b) + backdropAt(p - b)
+        + backdropAt(p + c) + backdropAt(p - c)) * half(1.0 / 7.0);
+}
+
 float luma(half3 c) {
     return dot(float3(c), float3(0.2126, 0.7152, 0.0722));
 }
@@ -906,12 +918,13 @@ half4 main(float2 coord) {
     float detailWeight = (uWideStrip >= 1.0) ? smoothstep(0.02, 0.10, max(uFineShare, abs(uDetailLift))) : 1.0;
     // On the measured rest map a soft copy stays soft up to the outline: iOS's bar shows the text it mirrors along its
     // bottom edge at about half the contrast of the text inside (#247), where a scatter that narrows to nothing at the
-    // rim drew it crisp.
-    bool softRim = uRestMap >= 0.5 && uSoftDetail >= 0.5;
+    // rim drew it crisp. So does a scatter wide enough to be a blur, on any map: the resting pill's, a third of its band (#247).
+    // The ramp is authored; it lets the pill's blur go smoothly as the pill turns into the lens.
+    float softRim = (uSoftDetail >= 0.5) ? max(step(0.5, uRestMap), smoothstep(0.05, 0.2, uBlur / max(uRefractBand, 1.0))) : 0.0;
     half3 soft = sharp;
     float contrast = 0.0;
     if (detailWeight > 0.0) {
-        half3 detailCopy = (uDetailCross >= 0.5) ? detailAt(base + push, uBlur * mat) : blurredAt(base + push, uBlur * mat * (softRim ? 1.0 : e), rot);
+        half3 detailCopy = (uDetailCross >= 0.5) ? detailAt(base + push, uBlur * mat) : ((softRim > 0.0 && uRestMap < 0.5) ? pillBlurAt(base + push, uBlur * mat * mix(e, 1.0, softRim)) : blurredAt(base + push, uBlur * mat * mix(e, 1.0, softRim), rot));
         soft = (detailWeight < 1.0) ? mix(sharp, detailCopy, half(detailWeight)) : detailCopy;
         // Local contrast, free: the rim sample and the interior sample already bracket the backdrop's high
         // frequencies, so their luma difference stands in for text scrolling underneath. Apple raises tint and
@@ -921,7 +934,7 @@ half4 main(float2 coord) {
     }
     float rimSharp = (1.0 - e) * (1.0 - e);
     half3 bg;
-    if (uWideKernel * mat >= 2.0 || softRim) {
+    if (uWideKernel * mat >= 2.0 || softRim > 0.0) {
         // Within about 5-8 pt of the outline iOS shows content from further inside (the rim band,
         // #202; the 16 November lab stills): a boundary crossing a bar leaves no step at its true
         // row there, which is what FINDINGS 22 saw and once read as a detail filter along the bar.
@@ -929,6 +942,7 @@ half4 main(float2 coord) {
         // drew a step the phone has not got, 23 levels against 9 over the target's black band.
         half3 axis = half3(backdropAt(base + push));
         bg = soft + (sharp - axis) * half(rimSharp);
+        if (uWideKernel * mat < 2.0 && softRim < 1.0) bg = mix(mix(soft, sharp, half(rimSharp)), bg, half(softRim));
     } else {
         bg = mix(soft, sharp, half(rimSharp));
     }

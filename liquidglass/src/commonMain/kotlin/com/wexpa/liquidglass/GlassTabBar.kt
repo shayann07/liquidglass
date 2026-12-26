@@ -2793,7 +2793,10 @@ data class GlassTabBarStyle(
                 // interior 47/48, top band 64/53; five regions 5.6 rms (9.7 without the share).
                 // #192 (T192-dark.MP4): iOS resting pill reads 143 white, 131-133 text (231), 10-15 black (~0.51*bg + 10).
                 // Black at 0.13 over the 0.59*bg+32 bar less 18/255 gives 0.513*bg + 9.8: 10 black, 128 text, 141 white.
-                pill = recorded.pill.copy(tint = Color.Black.copy(alpha = 0.13f), tintLift = -18f / 255f),
+                // It also blurs what it lies on (#247): the bar's text keeps 0.21 of its contrast under it, and an avatar's edge takes 24 px
+                // from a tenth to nine tenths (docs/2 0.4 s). FITTED with the light pill's, below.
+                pill = recorded.pill.copy(tint = Color.Black.copy(alpha = 0.13f), tintLift = -18f / 255f,
+                    blurRadius = GlassCalmPillBlur, softDetail = 1f),
                 // The held lens's rim band at 0.3 of the body's own (18 October): with the full band the
                 // bar's straight edges and rounded end showed through as a second capsule inside the
                 // lens ("two glasses", the owner's device check); iOS's lens fills with the bar nearly
@@ -2866,7 +2869,9 @@ data class GlassTabBarStyle(
             barInteraction = recorded.barInteraction?.copy(releaseStiffness = 530f, releaseDamping = 0.6f),
             touchLift = true,
             itemsFollowBarPress = false,
-            pill = recorded.pill.copy(tint = Color.Transparent, tintLift = -10f / 255f),
+            // It blurs what it lies on (#247): the page's text keeps 0.28-0.30 of the contrast it has in the bar beside it
+            // (IMG_7048 75 and 90 s).
+            pill = recorded.pill.copy(tint = Color.Transparent, tintLift = -10f / 255f, blurRadius = GlassCalmPillBlur, softDetail = 1f),
             // The held lens's crown is white inside its outline, as iOS's is over a white page (#104; it was 248/255 while the
             // outline was drawn inside the glass).
             lens = recorded.lens.copy(tint = Color.Transparent, rawShare = 0f, rawBlur = 0.dp, tintLift = 0f,
@@ -3520,6 +3525,10 @@ internal val GlassAccessoryLensLean = 5.7.dp
 /** The same for light `Calm()`: iOS's lens on Keypad stands about x 764-765 (IMG_7048 38.6 and 38.7 s) and 774 (IMG_7049 37.6 s,
  * finger further right), ours 4-5 px further out with the 4.9 dp it had before its outline moved outside the glass (#107). Fitted. */
 internal val GlassAccessoryLensLeanLight = 3.6.dp
+
+/** The resting Calm pill's blur of the bar under it (#247), both appearances. Fitted: a Gaussian of about 8.5 px at 3 px/dp
+ * leaves the bar's text the share of its contrast that iOS's does; the shader's seven samples for it lie within 10 px. */
+internal val GlassCalmPillBlur = 5.dp
 
 /** How much longer that lens grows at its accessory end (#107): fitted with the lens drawn over the search button so
  * the right dark outline crosses row 546 at x 958 and rows 500/590 near x 948-950 (IMG_6756 35.45-35.55 s, 3x scene

@@ -38,9 +38,10 @@ Scored on desktop software replays against two iOS 27 recordings; not looked at 
 - The join to the search button stays open under a held lens and closes after the finger lifts. It used to open for three frames only then.
 - On the last tab the lens stands 1.3 dp nearer to the bar.
 - At rest the bar mirrors the page's text along its lower edge.
+- The resting pill, light and dark, blurs the bar under it, as iOS's does: seven samples a pixel instead of five.
 - Every glass with a light or dark outer contour: the line is a little thinner and darker, with the same total darkness. The Control Center
   tile's is unchanged.
-  - Default look changed: light `Calm()` and `CalmClear(dark = false)`, and slightly the outer contour of every style that has one. No way to
+  - Default look changed: light `Calm()` and `CalmClear(dark = false)`, the resting pill of dark `Calm()` too, and slightly the outer contour of every style that has one. No way to
     keep the old look.
 
 ### The demo apps open on planets (25 December)

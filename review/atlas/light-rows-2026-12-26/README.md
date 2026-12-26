@@ -21,6 +21,16 @@ before the last: the grey under the lens's crown now starts 4 px nearer the edge
 - **Lean** on the last tab, 3.6 dp (was 4.9; **fitted**).
 - **Bar at rest** on the measured rest map, as dark Calm's.
 
+## The resting pill's blur
+
+![Our renders: the resting pill over page text, dark and light, before and after](resting-pill.png)
+
+*Our renders only, twice the size; top before, bottom after. Left dark `Calm()`, right the App Store scene in light.*
+
+iOS's pill blurs what it lies on, in both appearances. Ours now takes seven samples a pixel, a centre and one ring, where it took five close
+together. Page text under it keeps 0.34 of the contrast it has in the dark bar beside it, was 0.81; iOS 0.21 (docs/2 0.4 s). Large text shows a faint
+double image that iOS has not. Nineteen samples gave 0.26 without it and were left out for their cost. Frame time was not measured.
+
 ## Scores
 
 Levels are display sRGB luma, 0 to 255; pixels are scene pixels; "ink" is darkness summed across the line, in levels px.
