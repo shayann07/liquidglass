@@ -114,6 +114,18 @@ public static class CalmSelectorMaterial
         return output;
     }
 
+    /// <summary>The pill's blur with the bar left round it, as Compose's glassPillBlur: all of it on the resting pill, which lies 4 dp
+    /// inside its bar, and the lens's own reach (.5 dp) once the body meets the bar's edge. The bar's height is in device px.</summary>
+    internal static CalmMaterial LimitPillBlur(CalmMaterial calm, CalmSelectorPose pose, float barHeight, float density)
+    {
+        const float inset = 4, lens = .5f;
+        var blur = calm.Values["uBlur"][0];
+        if (blur <= lens) return calm;
+        var height = 2 * (Math.Abs(pose.A[2]) * (pose.D[0] + pose.D[1] * pose.D[2]) + Math.Abs(pose.A[3]) * pose.D[1]);
+        var room = Math.Clamp((barHeight - height) / (2 * inset * density), 0, 1);
+        return calm with { Values = new Dictionary<string, float[]>(calm.Values) { ["uBlur"] = [lens + (blur - lens) * room] } };
+    }
+
     /// <summary>The selector's material for a formation, tap transit appearance and held travel,
     /// as GlassTabBar draws it.</summary>
     public static CalmMaterial Selector(bool dark, double formation, double transit, double heldTravel) =>

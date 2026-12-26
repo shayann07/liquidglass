@@ -221,8 +221,8 @@ test('tap end wall bulge (#70 row 70.2): .20 swells the wall-compressed body; ze
 });
 
 test('held shape gate: it gates strain and squeeze by speed, a slow drag barely reshapes the lens, travel is untouched', () => {
-  assert.equal(CALM_SELECTOR_SPEC.heldShapeReferenceSpeed, 2);
-  assert.equal(CALM_SELECTOR_SPEC.heldShapeSpeedPower, 4);
+  assert.equal(CALM_SELECTOR_SPEC.heldShapeReferenceSpeed, 4);
+  assert.equal(CALM_SELECTOR_SPEC.heldShapeSpeedPower, 2);
   const drag = spec => selectorRun(spec, c => {
     c.pointerDown(155, 93, 0, true); c.retarget(0);
     let x = 155;
@@ -235,7 +235,8 @@ test('held shape gate: it gates strain and squeeze by speed, a slow drag barely 
   assert.equal(drag({}).drive, 0);
   assert.ok(Math.abs(drag({}).u) < 1e-6 && drag({}).travel > 1e-3, 'a drag never strains it');
   // The gate under the strain and squeeze it was first fitted with (24 November).
-  const strained = {heldTravelStrain: .6, heldShapeGateOnly: false, squeeze: .47, heldHeightOmega: 0};
+  const strained = {heldTravelStrain: .6, heldShapeGateOnly: false, heldShapeReferenceSpeed: 2, heldShapeSpeedPower: 4, squeeze: .47,
+    heldHeightOmega: 0};
   const ungated = drag({...strained, heldShapeReferenceSpeed: 0}), gated = drag(strained);
   assert.ok(ungated.travel > 1e-3 && ungated.drive > 1e-3, 'the ungated slow drag strains the lens');
   assert.ok(gated.drive < ungated.drive / 10, 'the gate leaves a slow drag almost unstrained');

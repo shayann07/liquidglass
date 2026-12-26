@@ -291,4 +291,29 @@ class GlassHeldTravelReferenceTest {
             assertTrue(ext.width <= 480f, "width ballooned during jitter: ${ext.width}")
         }
     }
+
+    /**
+     * A drag along the bar at 2.4-3.2 slots/s: iOS's light lens is 361-363 px wide and 208-211 tall there (IMG_7049 37.2-37.5 s, the lens
+     * measured, 351 x 220 at rest). Ours was 342-348 x 196-205: the squeeze came in ahead of the elongation.
+     */
+    @Test fun aDragAtTwoToThreeSlotsPerSecondKeepsIosLength() {
+        val density = 3f; val inset = 24f; val rest = 285f / 2f; val half = 186f / 2f - 12f
+        val bar = GlassSelectorBar(834f, 186f, inset, 3, 93f, rest, half, 90f, half, rest, density, 834f)
+        val e = GlassPoseExtents()
+        for (speed in listOf(2.4f, 2.8f, 3.2f)) {
+            val c = GlassPoseController(GlassPoseSpec.Calm); c.attach(bar, null, null); c.snapToRest(0)
+            var x = bar.centreOf(0); var t = 0f
+            c.pointerDown(x, bar.centreY, 0.0, true)
+            while (t < .8f) { t += 1f / 60f; c.advanceFrameTo(t) }
+            val widths = ArrayList<Float>(); val heights = ArrayList<Float>()
+            while (x < bar.centreOf(2)) {
+                x += speed * bar.slotWidth / 60f; t += 1f / 60f
+                c.pointerMove(x, bar.centreY, t.toDouble()); c.advanceFrameTo(t); c.extents(e)
+                if (x in bar.centreOf(1)..bar.centreOf(2) - .1f * bar.slotWidth) { widths += e.width; heights += e.height }
+            }
+            println("DRAG $speed slots/s ${widths.average()} x ${heights.average()}")
+            assertEquals(362.0, widths.average(), 4.0, "width at $speed slots/s")
+            assertEquals(209.5, heights.average(), 4.0, "height at $speed slots/s")
+        }
+    }
 }

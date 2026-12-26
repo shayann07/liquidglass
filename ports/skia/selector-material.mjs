@@ -178,6 +178,16 @@ export function calmBarMaterial({dark = true, formation = 0, touch = 0, clear = 
   return out;
 }
 
+/**
+ * The pill's blur (uBlur, dp) with the bar left round it, as Compose's glassPillBlur: all of it on the resting pill, which lies
+ * PILL_INSET inside its bar, and the lens's own reach once the body meets the bar's edge. Heights are device px.
+ */
+const PILL_INSET = 4, LENS_BLUR = .5;
+export function calmPillBlur(blur, pose, barHeight, density = 1) {
+  const height = 2 * (Math.abs(pose.a[2]) * (pose.d[0] + pose.d[1] * pose.d[2]) + Math.abs(pose.a[3]) * pose.d[1]);
+  return blur <= LENS_BLUR ? blur : LENS_BLUR + (blur - LENS_BLUR) * clamp((barHeight - height) / (2 * PILL_INSET * density), 0, 1);
+}
+
 /** Uniform values in device px for a density. */
 export function calmMaterialUniforms(values, density = 1) {
   const out = {};

@@ -36,7 +36,7 @@ const DEFAULT_SPEC = Object.freeze({
   releaseEdgeAnchor: false, releaseRecoveryOmega: 0, releaseRecoveryZeta: 1,
   releaseTrailingEdge: false, releaseTrailingInOmega: 0, releaseTrailingInZeta: 1, releaseTrailingCarry: 1, releaseWallGive: 0,
   releaseTrailingStiffening: 0, releaseTrailingCap: 0, releaseMiddleLanding: false,
-  releaseSquash: 0, releaseSquashHeld: 0, releaseSquashOmega: 14, releaseSquashZeta: .4,
+  releaseSquash: 0, releaseSquashHeld: 0, releaseSquashMiddle: 0, releaseSquashOmega: 14, releaseSquashZeta: .4,
   tapShortTripRate: 1, tapAppearanceArea: 0, tapAppearanceSpine: 0,
   tapAppearanceFallOmega: 0, releaseFormationSpeed: 0, releaseStillHoldSeconds: 0,
   releaseStillFadeOmega: 0,
@@ -51,12 +51,12 @@ const DEFAULT_SPEC = Object.freeze({
 /** GlassPoseSpec.Calm: CalmIndependent -> CalmVolume -> CalmEndpoint -> CalmImpact -> CalmFreeLanding -> Calm. */
 export const CALM_SELECTOR_SPEC = Object.freeze({
   ...DEFAULT_SPEC,
-  centreOmega: 24, spineOmega: 22.5, spineZeta: 1, tapSpineOmega: 26, tapSpineZeta: .45,
+  centreOmega: 24, spineOmega: 18, spineZeta: 1, tapSpineOmega: 26, tapSpineZeta: .45,
   tapElongationSlots: .36, tapReferenceSpeed: 10, spineReleaseOmega: 22, pressureOmega: 22,
   pressureFallOmega: 9.7, formRiseOmega: 75, formFromMovement: 1, tapPressureOmega: 45, heldHeightRatio: 1.183,
-  heldReferenceSpeed: 8, heldShapeReferenceSpeed: 2, heldShapeSpeedPower: 4, heldShapeGateOnly: true,
-  heldElongationSpeed: 3.4, heldHeightOmega: 18, heldHeightZeta: .4,
-  elongationSlots: .084, squeeze: .11, pullStrainPerDp: 0,
+  heldReferenceSpeed: 8, heldShapeReferenceSpeed: 4, heldShapeSpeedPower: 2, heldShapeGateOnly: true,
+  heldElongationSpeed: 3.1, heldHeightOmega: 18, heldHeightZeta: .4,
+  elongationSlots: .097, squeeze: .14, pullStrainPerDp: 0,
   pullPressurePerDp: 0, pullFollow: 0, endTravelCapRatio: .40, maxAccommodationSlots: 0,
   travelOnly: true, releaseTravel: true, tapRecoilArea: true, heldTravelPressureOmega: 60,
   tapSpineLimitSlots: .45, tapAreaGain: .60, tapShortTripRate: .75, tapAppearanceArea: .53,
@@ -64,7 +64,7 @@ export const CALM_SELECTOR_SPEC = Object.freeze({
   graspOmega: 120, heldFormRiseOmega: 40, heldGrowthOmega: 120, pressFormation: 0, holdThresholdSeconds: .11,
   releaseTrailingEdge: true, releaseRecoveryOmega: 13.8, releaseMiddleLanding: true,
   releaseTrailingInOmega: 7.4, releaseTrailingInZeta: .34, releaseTrailingCap: 1.75, releaseTrailingCarry: .67, releaseWallGive: .35,
-  releaseSquash: 15, releaseSquashHeld: 7.2, releaseSquashOmega: 12.6, releaseSquashZeta: .55,
+  releaseSquash: 15, releaseSquashHeld: 7.2, releaseSquashMiddle: 4, releaseSquashOmega: 12.6, releaseSquashZeta: .55,
   releaseTrailingStiffening: .5, releaseStillHoldSeconds: 0, releaseStillFadeOmega: 36, releaseMovingFadeOmega: 20,
   tapLongTripRate: 1.2, tapFarTripRate: 1.1, tapClockSlotDp: 262 / 3,
   tapEndWallReach: .068, tapEndWallKnee: .015, tapEndWallBulge: .20, tapSpineFallOmega: 15, tapRecoilGain: 1.9,
@@ -321,7 +321,7 @@ export class CalmSelectorController {
     this.tapPressed = false; this.tapPressSeconds = 0;
     this.wallCushion = new Spring(); this.wallCushionLast = 0; this.wallRebound = 0; this.wallCompression = 0;
     this.releaseEdge = new Spring(); this.releaseTrail = new Spring(); this.releaseEdgeActive = false; this.trailImpact = false;
-    this.releaseSquash = new Spring(); this.releaseSquashP = 0; this.releaseSquashV = 0; this.releaseLiftSlots = 0; this.holdFormedAt = 0;
+    this.releaseSquash = new Spring(); this.releaseSquashP = 0; this.releaseSquashV = 0; this.releaseLiftSlots = 0; this.releaseSquashed = false; this.holdFormedAt = 0;
     // The side a two-edge landing leads with, and whether the hold has grown the lens to its height (heldHeightOmega).
     this.landingDirection = 1; this.heldGrown = false;
     this.releasedAt = 0; this.releasedStill = false;
@@ -536,7 +536,7 @@ export class CalmSelectorController {
     this.landingDirection = this.restIndex === 0 ? -1 : endTab || this.velocity.cx >= 0 ? 1 : -1;
     this.releaseImpactActive = this.releasedFromHold && (s.releaseImpactGain > 0 || s.releaseTrailingEdge) &&
       (endTab || s.releaseMiddleLanding) &&
-      Math.abs(this.velocity.cx) > this.reference.width * .6;
+      (Math.abs(this.velocity.cx) > this.reference.width * .6 || (s.releaseMiddleLanding && !this.releasedStill));
     this.mode = this.releasedFromHold ? MODE.Released : MODE.TapTransit;
     this.pressEligible = false; this.pointerDownActive = false; this.hasGrasp = false;
     this.pointerVx = 0; this.pointerVy = 0; this.accelX = 0; this.accelY = 0;
@@ -779,7 +779,7 @@ export class CalmSelectorController {
       this.releaseEdge.velocity = vel.cx + dir * this.landingHalfWidthVelocity();
       this.releaseEdge.target = centreOf(bar, this.restIndex) + dir * ref.width * .5;
       this.releaseTrail.value = pose.cx - dir * this.landingHalfWidth();
-      this.releaseTrail.velocity = vel.cx - dir * this.landingHalfWidthVelocity(); this.trailImpact = false;
+      this.releaseTrail.velocity = vel.cx - dir * this.landingHalfWidthVelocity(); this.trailImpact = false; this.releaseSquashed = false;
       this.releaseLiftSlots = Math.abs(vel.cx) / Math.max(bar.slotWidth, 1);
       this.releaseTrail.target = centreOf(bar, this.restIndex) - dir * ref.width * .5;
     }
@@ -973,7 +973,7 @@ export class CalmSelectorController {
       ex += s.tapBodyElongation * effWidth * (1 + .3 * longTapDrive) * bodyGain * Math.max(moveDrive, shortArc);
     } else if (!coupleReleaseArea && this.motionEnabled && speed2 > 1e-9) {
       const h2 = nvx * nvx, along = h2 / (vRef * vRef + h2);
-      const t = this.mode === MODE.Held && s.heldShapeGateOnly ? svShape * speed2 / (s.heldElongationSpeed * s.heldElongationSpeed + speed2)
+      const t = this.mode === MODE.Held && s.heldShapeGateOnly ? speed2 / (s.heldElongationSpeed * s.heldElongationSpeed + speed2)
         : this.mode === MODE.Held && s.heldTravelPressureOmega > 0 ? along * (2 - along) : along;
       const holdBrake = s.tapDistanceLaw && this.mode === MODE.Held ? (1 - .65 * smoothstep(.45, .85, this.wallCompression)) * clamp(1 - .85 * this.wallRebound, .25, 1) : 1;
       ex += (maturingHold ? .16 : (tapMotion ? s.tapElongationSlots : s.elongationSlots * holdBrake)) * slot * t;
@@ -1136,8 +1136,15 @@ export class CalmSelectorController {
         // The leading edge meets the bar's end: the impact takes the trailing edge's speed, once.
         if (!this.trailImpact && dir * (this.releaseEdge.value - (dir > 0 ? bar.width : 0)) >= -RELEASE_IMPACT_REACH * bar.height) {
           this.trailImpact = true; this.releaseTrail.velocity *= s.releaseTrailingCarry;
-          this.releaseSquash.velocity -= s.releaseSquash + (s.releaseSquashHeld - s.releaseSquash) *
+          if (!this.releaseSquashed) this.releaseSquash.velocity -= s.releaseSquash + (s.releaseSquashHeld - s.releaseSquash) *
             smoothstep(RELEASE_FLICK_SECONDS, RELEASE_HOLD_SECONDS, this.tapPressSeconds);
+          this.releaseSquashed = true;
+        }
+        // A middle tab has no wall, but the lens is squashed there as well.
+        if (!this.releaseSquashed && s.releaseSquashMiddle > 0 && this.restIndex > 0 && this.restIndex < bar.count - 1 &&
+            dir * (this.releaseEdge.value - this.releaseEdge.target) >= -RELEASE_IMPACT_REACH * bar.height) {
+          this.releaseSquashed = true;
+          this.releaseSquash.velocity -= s.releaseSquashMiddle;
         }
         if (s.releaseTrailingInOmega > 0 && dir * this.releaseTrail.velocity > 0) {
           const behind = Math.max(0, -dir * (this.releaseTrail.value - this.releaseTrail.target)) / Math.max(this.reference.width, 1);

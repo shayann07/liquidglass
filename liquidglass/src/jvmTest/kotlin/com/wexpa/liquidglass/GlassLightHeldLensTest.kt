@@ -55,9 +55,10 @@ class GlassLightHeldLensTest {
         fun mean(row: Int, shift: Int) = (220..280).map { held.getRGB(it, row) ushr shift and 255 }.average()
         fun grey(row: Int) = (mean(row, 16) + mean(row, 8) + mean(row, 0)) / 3
         val centre = held.height / 2
-        // The lens is taller than its 186 px bar: its outline is the darkest row in the page above and below it.
-        val top = (centre - 135..centre - 97).minBy { grey(it) }
-        val bottom = (centre + 97..centre + 135).minBy { grey(it) }
+        // The lens is taller than its 186 px bar: its outline is the first row that is not page, from outside at the crown (the line is
+        // fainter there than the grey inside it) and from inside at the foot (outside it lies the lens's shadow, darker still).
+        val top = (centre - 135..centre - 97).first { grey(it) < 253 }
+        val bottom = (centre + 97..centre + 135).first { grey(it) < 252 }
         val crown = (top + 2..top + 8).maxOf { abs(mean(it, 16) - mean(it, 0)) }
         val above = grey(top + 17); val below = grey(bottom - 17)
         val row = (20..240).map { held.getRGB(it, centre) }.map { ((it ushr 16 and 255) + (it ushr 8 and 255) + (it and 255)) / 3 }

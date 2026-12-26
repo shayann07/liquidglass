@@ -345,6 +345,8 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
     var centreY: Float by mutableFloatStateOf(0f)
     var left: Float by mutableFloatStateOf(0f)
     var right: Float by mutableFloatStateOf(0f)
+    /** [GlassPoseController.pillRoom] of the drawn body. */
+    var pillRoom: Float by mutableFloatStateOf(1f)
     /** Signed end asymmetry: the pose body's taper along the travel axis. */
     var taper: Float by mutableFloatStateOf(0f)
     var epoch: Int by mutableIntStateOf(0)
@@ -397,6 +399,7 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
         centreY = controller.centreY
         left = extents.left + barShiftX
         right = extents.right + barShiftX
+        pillRoom = controller.pillRoom(extents.height)
         formation = controller.formation
         transitAppearance = controller.transitAppearance
         tapFormed = controller.tapFormed

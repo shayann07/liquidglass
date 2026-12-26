@@ -52,15 +52,20 @@ class GlassHeldInkCornerTest {
             val image: BufferedImage = onNodeWithTag("ink-corner").captureToImage().toAwtImage()
             val name = if (dark) "dark" else "light"
             ImageIO.write(image, "png", File("build/held-colour").apply { mkdirs() }.resolve("ink-$name.png"))
-            // The lens is a capsule about 350 x 220 px round the bar's middle, near enough at 40 degrees up its caps.
-            val radius = 110f; val spine = 65f
+            // The lens is a capsule 220 px tall round the bar's middle, near enough at 40 degrees up its caps. The bar's middle is the
+            // picture's, not the box's: the test window cuts the 1050 px box to 1024. Its ends are the first dark pixel each way on the middle row.
+            val centre = image.width / 2
+            fun end(step: Int) = generateSequence(centre) { it + step }.first { (image.getRGB(it, 150) shr 8 and 255) < 190 }
+            val left = end(-1); val right = end(1)
+            assertTrue(right - left in 310..360 && kotlin.math.abs(left + right - 2 * centre) <= 4, "$name: no held lens, ends $left $right")
+            val radius = 110f; val spine = (right - left) / 2f + 1f - radius
             for ((corner, sx, sy) in listOf(Triple("upper left", -1, -1), Triple("upper right", 1, -1),
                 Triple("lower left", -1, 1), Triple("lower right", 1, 1))) {
                 fun share(depths: IntRange): Float {
                     var green = 0; var blue = 0
                     for (d in depths) for (degrees in 25..45 step 2) {
                         val a = Math.toRadians(degrees.toDouble())
-                        val x = 525 + sx * (spine + (radius - d) * cos(a)); val y = 150 + sy * (radius - d) * sin(a)
+                        val x = centre + sx * (spine + (radius - d) * cos(a)); val y = 150 + sy * (radius - d) * sin(a)
                         val c = image.getRGB(Math.round(x).toInt(), Math.round(y).toInt())
                         green += c shr 8 and 255; blue += c and 255
                     }
@@ -68,6 +73,17 @@ class GlassHeldInkCornerTest {
                 }
                 println("INK_CORNER $name $corner " + (0..28 step 2).joinToString(" ") { "$it:%.2f".format(share(it..it)) })
                 read[corner] = share(3..8) to share(18..24)
+                // The blue only comes back going inward: a line of whole ink across the green is a depth where the shader missed it.
+                for (degrees in 25..55) {
+                    val a = Math.toRadians(degrees.toDouble())
+                    val ray = (3..20).map { d ->
+                        val c = image.getRGB(Math.round(centre + sx * (spine + (radius - d) * cos(a))).toInt(),
+                            Math.round(150 + sy * (radius - d) * sin(a)).toInt())
+                        (c and 255) / (c shr 8 and 255).coerceAtLeast(1).toFloat()
+                    }
+                    for (i in 0 until ray.lastIndex) assertTrue(ray[i] - ray.drop(i + 1).min() < .1f,
+                        "$name $corner: a line across the ink ${i + 3} px in, $degrees degrees up")
+                }
             }
         }
         println("INK_CORNER ${if (dark) "dark" else "light"} $read")
