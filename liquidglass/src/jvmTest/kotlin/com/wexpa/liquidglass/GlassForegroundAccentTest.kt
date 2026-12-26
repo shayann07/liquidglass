@@ -63,16 +63,52 @@ class GlassForegroundAccentTest {
         }
     }
 
-    /** The colours the design works out for levels 113, 132 and 139 behind Material's purple, and its share for iOS's blue. */
+    /** The colours worked out for levels 113, 132 and 139 behind Material's purple, with its colour kept as it darkens, and the share iOS's blue keeps. */
     @Test fun itIsTheDesignsTable() {
         fun close(expected: Long, c: Color) = Color(expected).let { e ->
             assertTrue(max(max(abs(e.red - c.red), abs(e.green - c.green)), abs(e.blue - c.blue)) <= 2.5f / 255f, "$c for ${expected.toString(16)}")
         }
         val purple = Color(0xFF6750A4)
-        close(0xFF2D214C, purple.on(113, false, 3f)); close(0xFF41316A, purple.on(132, false, 3f)); close(0xFF473674, purple.on(139, false, 3f))
-        close(0xFF211739, purple.on(132, false, 4.5f)); close(0xFF291E46, purple.on(139, false, 4.5f))
+        close(0xFF331565, purple.on(113, false, 3f)); close(0xFF442A7B, purple.on(132, false, 3f)); close(0xFF4A3182, purple.on(139, false, 3f))
+        close(0xFF280457, purple.on(132, false, 4.5f)); close(0xFF2F1061, purple.on(139, false, 4.5f))
         val blue = Color(0xFF007AFF)
         assertEquals(.63f, blue.on(139, false, 3f).strength() / blue.strength(), .02f)
+    }
+
+    /** Dark ink on glass of luminance .23, from a separate model of the same rule (27 December): it stays colourful as it darkens. */
+    @Test fun anAccentKeepsItsColour() {
+        val glass = .230419f
+        fun moved(c: Long, ratio: Float) = Color(c).onGlass(false, ratio) { (glass + .05f) / .05f }
+        for ((colour, icon, text) in listOf(
+            Triple(0xFF6750A4, 0xFF442A7B, 0xFF280457), Triple(0xFF007AFF, 0xFF00387D, 0xFF001B44), Triple(0xFFFF3B30, 0xFF7D0002, 0xFF440000),
+            Triple(0xFF006A6A, 0xFF004242, 0xFF002222), Triple(0xFFFF9500, 0xFF5A3100, 0xFF2F1700),
+        )) for ((ratio, expected) in listOf(3f to icon, 4.5f to text)) {
+            val c = moved(colour, ratio)
+            val e = Color(expected)
+            val off = max(max(abs(e.red - c.red), abs(e.green - c.green)), abs(e.blue - c.blue)) * 255
+            assertTrue(off <= 4f, "${colour.toString(16)} at $ratio: $c, not ${expected.toString(16)}: $off levels")
+        }
+    }
+
+    /** Both sides: the ratio is met, the hue stays, and glass one level lighter or darker gives nearly the same colour. */
+    @Test fun anAccentMovesSmoothlyOverTheGlass() {
+        for (accent in accents + listOf(0xFF007AFF, 0xFF006A6A, 0xFFFF9500, 0xFFFF3B30).map { Color(it) }) for (white in listOf(true, false)) for (target in listOf(3f, 4.5f)) {
+            val end = if (white) Color.White else Color.Black
+            var before: Color? = null
+            for (v in 0..255) {
+                val c = accent.on(v, white, target)
+                val at = "$accent on $v, ${if (white) "light" else "dark"}, $target: $c"
+                assertTrue(ratio(c, v) >= min(target, ratio(end, v)) * .999f, "$at reads ${ratio(c, v)}")
+                // Eight bits a channel cannot hold a hue to two degrees where there is little colour.
+                if (c.strength() >= .06f) assertTrue(turned(accent, c) <= 2.0, "$at turned ${turned(accent, c)} degrees")
+                before?.let { b ->
+                    val step = abs(b.lab().red - c.lab().red)
+                    // The target is met or not at one level: there the ink goes to the end of its side.
+                    if (ratio(end, v) >= target * 1.06f && ratio(end, v - 1) >= target * 1.06f) assertTrue(step < .06f, "$at, one level before $b: a step of $step")
+                }
+                before = c
+            }
+        }
     }
 
     /** Below level 116 no dark colour reads at 4.5:1; a label there is the best its side has. */
