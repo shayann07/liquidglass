@@ -161,7 +161,7 @@ left and the upper right. The label's lowest row after a flick stays 11-18 px ab
 - Warm, 0 to 1.6 % of frames are late at 90 and 60 Hz, as on 18 November; the material needs an estimated 20 to 36 % more GPU work, which
   the phone covers with a higher clock. The first frame of nearly every gesture is still late (19 to 34 ms).
 - 26 December: that work is down by 18 to 31 % (estimated the same way) and the first frame takes 15 to 19 ms, was 19 to 21. Drags and holds mostly start on time;
-  17 of 24 taps still do not. On a budget tablet a lens drag at full resolution takes 21 % less a frame. A Galaxy S24+ shows no clear gain; its first start and first tap after an install
+  17 of 24 taps still do not. On a budget tablet a lens drag at full resolution takes 21 % less a frame. A Galaxy S24+ shows no gain in taps, drags or holds; its first start and first tap after an install
   are unchanged ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
 - That first frame depends on how the app is compiled. The median first frame of a tap took 24.0 ms side-loaded, 20.9 ms compiled with the
   profiles that other libraries ship, and 19.3 ms compiled with a full profile (24 taps each; 16.6 ms would be on time). A profile of our own

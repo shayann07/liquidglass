@@ -8,7 +8,8 @@
 - [x] Dark bar's bottom edge, throws at the end wall (#95), held lens's crown and width (#238), fringe of a new hold (#107): numbers in
       `review/atlas/iphone-parity-2026-12-25`.
 - [x] #238, the 5-8 px rise: not the wall. The height is its own spring; it also dips and rises far from the ends (`p5/dark`).
-- [x] Crescents, far-cap colours, green ink at two corners, the bar's upward pull, letting go in motion on a middle tab, throws at an end
+- [ ] Green ink at the held dark lens's two corners: it never ran until 863e240b; `GlassHeldInkCornerTest` is written, not run.
+- [x] Crescents, far-cap colours, the bar's upward pull, letting go in motion on a middle tab, throws at an end
       (31-38 px on iOS, ours 39-41), the lens's shape while dragged: `review/atlas/held-lens-2026-12-26`.
 - [ ] Letting go: quick flicks at docs/2 8.62, 10.99, 15.77 and 24.06 s stay 9-16 px rms off. The finger's height is not in the recording.
 - [ ] iOS's lens is flatter and wider where it stands below the bar's middle (docs/2 18.89-19.10 s, 6-12 px low). Why it stands low is not
@@ -174,6 +175,7 @@
       Failed: (1) warming the full program in the start as well: the second pipeline still lands in the first tap; (2) a clip that always stays 4 px inside the layer, warmed in the same shape: start 1.52-1.55, but
       1.02 s in the first tap. Error to correct first: `GlassPoseRender.reach` does not hold a body taller than wide (a negative spine), so it can cut the lens (`theReachHoldsEveryCoveredPixel`).
       Not tried: leaving early in the shader outside the body.
+- [ ] Galaxy S24+: a tap's first frame needs about 1 ms more GPU time than with 04cfd7ad (25.0-25.5 against 23.8-24.4, five rounds). Cause not found; not the joined program and not the skipped work.
 - [ ] The rule that lowers the resolution: the candidate 04cfd7ad stayed at 83-86 ms a frame in lens drags on the tablet, though a fixed quarter takes 43. Log the step it settles on.
 - [ ] #250's other items: 1.0.0 on the same device, the Gallery and Material list again, a cheaper tier.
 - [ ] The search button is drawn again on nearly every frame of a drag because its neck moves by about 0.3 px a frame. Rounding the neck would save that; it changes the picture.

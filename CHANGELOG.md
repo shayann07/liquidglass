@@ -111,11 +111,11 @@ Without shaders the library draws a plain surface in the glass's place. Found on
 ### Faster glass on Android, most of all on weak GPUs (26 December, #250, #100)
 
 - Faster: on a Pixel 7 a tab bar gesture's first frame is 3 to 4 ms shorter and the GPU does an estimated 18 to 31 % less work. On a budget tablet
-  (Mali-G57) a drag of the bar's lens takes 21 % less time a frame at full resolution. A Galaxy S24+ shows no clear gain. **Measured** ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
+  (Mali-G57) a drag of the bar's lens takes 21 % less time a frame at full resolution. A Galaxy S24+ shows no gain in taps, drags or holds. **Measured** ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
 - A bar beside a search button, and that button, draw with a program of their own on Android, generated from the same shader without the parts
   they never use. Desktop and web keep theirs, so no page links one more. All glass skips work whose result was multiplied by zero.
 - Pixels unchanged: equal bytes on the desktop CPU backend, two levels at most in single pixels on three devices. No public API change.
-- Fixed: the hidden draw that compiles the full program at the start painted a second pane of glass for one frame where it was on the screen, and did nothing for a bar at the screen's
+- Fixed: the hidden draw that compiles the full program at the start could paint a second pane of glass for one frame, and did nothing for a bar at the screen's
   edge. It is now four transparent pixels, drawn once the panel is in view. On the Galaxy the first start after an install takes 1.68 to 1.75 s, was 1.66 to 1.72, and the first tap's slowest frame
   0.19 to 0.20 s, was 0.20 to 0.22.
 - Still open: most of the taps on a Pixel 7 miss their first frame, and the tablet is not smooth.
@@ -198,8 +198,8 @@ Compose only so far; the ports follow ([figures and limits](https://github.com/s
 - Let go in motion on a middle tab it lands as on an end tab, and thrown at an end it passes its place by 39-41 px (was 42-43, iOS 31-38).
 - A finger that leaves the bar draws it up about a third as soon as before: 3 px at a 360 px pull, as on an iPhone (was 10). The bubble stays centred.
 - The dark lens: the dark crescents along the bar's edge curl up at their ends instead of stopping in straight cuts, red and blue reach its
-  far end, and its ink is green along the rim at the upper right and the lower left.
-- The dark lens over a coloured or mid-bright page brightens it by about a sixth, as iOS's does over a blue card, and keeps its red. It was
+  far end, and its ink turns green along the rim at the upper right and the lower left (not yet seen in a render of the bar).
+- The dark lens over a coloured or mid-bright page brightens it by 16 to 29 % (iOS 12 to 23 % over a blue card) and keeps its red. It was
   half as bright again on every channel. Dark pages and white pages are as before.
   - Default look changed: `GlassTabBarStyle.Calm()` while held, dragged and let go; both appearances except the last two items.
 
