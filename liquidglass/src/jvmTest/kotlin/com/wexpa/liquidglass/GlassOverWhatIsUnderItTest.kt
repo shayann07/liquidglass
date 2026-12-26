@@ -60,8 +60,8 @@ class GlassOverWhatIsUnderItTest {
         return image
     }
 
-    /** The widest difference in any channel over the panel, 100..220 by 80..120, away from its edge. */
-    private fun BufferedImage.off(other: BufferedImage): Int = (80 until 120).maxOf { y -> (100 until 220).maxOf { x ->
+    /** The widest difference in any channel over the panel, 100..220 by 80..120, away from its edge; [whole]: over the picture. */
+    private fun BufferedImage.off(other: BufferedImage, whole: Boolean = false): Int = (if (whole) 0 until 200 else 80 until 120).maxOf { y -> (if (whole) 0 until 320 else 100 until 220).maxOf { x ->
         val a = getRGB(x, y); val b = other.getRGB(x, y)
         listOf(16, 8, 0).maxOf { abs((a shr it and 255) - (b shr it and 255)) }
     } }
@@ -80,8 +80,8 @@ class GlassOverWhatIsUnderItTest {
         Box(Modifier.size(320.dp, (200 / count).dp).glassEffect(glass, RoundedCornerShape(0.dp)).background(red))
     } }
 
-    private fun check(faults: MutableList<String>, name: String, seen: BufferedImage, wanted: BufferedImage, limit: Int = 2) {
-        val off = seen.off(wanted)
+    private fun check(faults: MutableList<String>, name: String, seen: BufferedImage, wanted: BufferedImage, limit: Int = 2, whole: Boolean = false) {
+        val off = seen.off(wanted, whole)
         println("UNDER $name $off")
         if (off > limit) faults += "$name: $off levels off"
     }
@@ -92,7 +92,7 @@ class GlassOverWhatIsUnderItTest {
         val overRed = settled("want-red") { Theme(red) { Sheet() } }
         check(faults, "scrim", settled("scrim") { Theme(pale) { GlassOverlay {
             Box(Modifier.fillMaxSize().background(scrim)); Panel(Modifier.align(Alignment.Center))
-        } } }, overDimmed)
+        } } }, overDimmed, whole = true)
         check(faults, "scrim, the panel in layers of its own", settled("scrim-layers") { Theme(pale) { GlassOverlay {
             Box(Modifier.matchParentSize().graphicsLayer { alpha = .6f }.background(Color.Black))
             BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { }, Alignment.Center) { Box(Modifier.graphicsLayer { translationX = 0f }) { Panel() } }
