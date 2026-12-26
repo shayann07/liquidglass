@@ -78,6 +78,29 @@
 - Landscape search was behind the keyboard: the sample's scene placed the bar 151 dp below the top of a 234 dp box, and the keyboard leaves 137 dp.
   It is now placed from the bottom. The library's bar needs only `imePadding()` from its host (`SearchAboveKeyboardTest`).
 
+## 26 December 2026 - the search button beside the bar, late glass, glass on a sheet (Claude, p4/latelayer)
+
+- Resting outline wide and broken after holds: the contour was 2.5 layer px at any scale, and the bar painted the button's fused outline
+  on its own pixel grid. `outerContourBand` box-averages the line; `fusedOwnKeep` leaves each fused body its own part.
+  New internal uniform `uLayer`: the ports' hosts must set it when their shaders are next generated (0 reads as before).
+- A first version drew every rest at full scale and started each movement there: the sheet drag on the Pixel 7 went from 18 to 42 ms
+  (median, light). Replaced: one refined frame after a 600 ms pause, and an `OnPreDrawListener` puts the learned scale back before the next
+  frame is drawn.
+- The governor read `FrameMetrics.DEADLINE`, which stretches with the backlog. It now reads `GPU_DURATION` against 16.7 ms, steps at three
+  late frames of five, and lives in the process (`GlassQualityMemory`). Pinned scales on the Pixel 7, first tab change after a
+  start: 81-99 ms median at 1, 22-32 at 0.5625, 26 at 0.42. So the cost is the pixels, not shader compilation.
+- Its first run on the phone fell to 0.25: a Pixel 7's GPU raises its clocks only 250 to 300 ms after a rest, and frames read three to five
+  times too long until then. The first 300 ms of a movement and the first 100 ms after a step no longer count; it then settles at 0.32 to 0.42.
+- The held lens (drawn above the button) had no such mask at all in its endpoint program: same function there.
+
+## 26 December 2026 - glass on the frame its page appears (Claude, p4/lateglass)
+
+- Ragged rim of a control on a sheet: all glass sampled the page's recording. Overlay glass now keeps its finished material as pixels while
+  something lies on it, and those controls sample page plus material (`GlassMorphHandle.picture`, found by a modifier local as a lens is).
+- Late glass: the overlay registered entries in effects and composed them on the next frame. `GlassOverlay` is now a `SubcomposeLayout`
+  that composes its layers in its placement block, one slot each, recomposed only when the entry's version changes.
+- Pixel 7, planets app, eight tab changes frame by frame: glass missing for one frame in 8 of 8 before, in none after.
+
 ## 26 December 2026 - pressed and pulled glass (Claude, p4/feel)
 
 - A pressed button was drawn under its later neighbours: the overlay draws in composition order. `GlassRegion.liftedOrder()` now moves it,

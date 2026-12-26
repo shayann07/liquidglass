@@ -82,6 +82,21 @@ Without shaders the library draws a plain surface in the glass's place. Found on
   now survives a rotation too.
 - No public API change. The JavaScript, .NET, Flutter, Unity and Qt ports get the corner with the next shader regeneration.
 
+### A control on a glass sheet lies on the sheet (26 December)
+
+- Fixed: a segmented control, a button or a `GlassEffectContainer` inside a glass sheet or dialog bent the sharp page behind the sheet at its
+  rim, a ragged dark streak in light appearance. It now bends the sheet's own frosted picture.
+  - Default look changed: glass inside the glass of a `GlassOverlay` (`ModalBottomSheet`, dialogs, menus) takes its colour from that glass
+    over the page, not from the bare page. Glass on the page is unchanged. No public API change
+    ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/glass-on-sheet-2026-12-26/README.md)).
+
+### Glass arrives with its page (26 December)
+
+- Fixed: glass new to a screen, such as a card after a tab change, was missing from its first frame. It is now drawn on it, and so are a
+  new tab bar and a new `GlassEffectContainer`.
+- Fixed: after a theme change, glass in a lazy list or a `BoxWithConstraints` kept its old look for one frame over the new page.
+- No public API change ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/same-frame-glass-2026-12-26/README.md)).
+
 ### Pressed glass stays on top (25 December)
 
 - Fixed: a button pulled over a neighbour composed after it went under that neighbour and was cut off flat. Pressed glass is now drawn
@@ -99,6 +114,22 @@ Without shaders the library draws a plain surface in the glass's place. Found on
   - Default look changed: the content of wide interactive glass while it is pressed or pulled. No public API change.
 - Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order. While a tab bar is held, a
   second dark rim still shows round its search button.
+- Both seen fixed on a Pixel 7, light appearance.
+- Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order.
+
+### The search button beside the tab bar, at rest and during a hold (26 December)
+
+- Fixed: after several holds in a row the resting glass kept a lowered resolution (#250), which drew its dark outline up to 3.5 times
+  as heavy (desktop, 0.25 of full resolution), with a broken second line round the search button. The outline now keeps its width in screen
+  pixels at every resolution, and 600 ms after the last frame the resting glass is drawn once more at the theme's own `renderScale`.
+- Fixed: a held tab bar lens painted over the search button beside it, up to an invisible edge: a second dark rim, dark dashes at its top
+  and bottom, and a cut in the icon. Each glass now leaves the other's part to it, except where the two join.
+- Changed: the adaptive resolution (#250) answers a GPU that falls behind about a third of a second into a movement, where it
+  needed seconds and a rest. On a Pixel 7 the first tab change after a start went from 82-98 ms a frame to 26-37 (median). It judges the GPU time of each frame against a 60 Hz frame instead of Android's deadline, which moves with the
+  backlog, keeps what it learned for the life of the process, and climbs only after 5 s of drawing without a late frame, never on
+  time at rest ([rule](docs/performance.md#letting-the-theme-lower-it-by-itself)). Glass that keeps up is drawn as before.
+- A step of the adaptive resolution no longer composes anything again; it only draws. No public API change
+  ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/lowered-scale-rim-2026-12-26/README.md)).
 
 ### Right-to-left layouts put glass in its place (26 December)
 
@@ -298,7 +329,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
   - Sample: `PhoneActivity --ez search true` wires search mode into the phone scene with a text field, the row kept above the keyboard (`imePadding`) and system back closing search. Without the extra the scene is as before.
   - Default look changed: any bar given a `searchState`, as above.
 - Web demo: the loader no longer promises "a few seconds on a laptop"; it says a minute or more (#78, 22 December; both texts [seen on screen](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-25/README.md#the-loaders-texts) on 25 December). Cold first visits on an RTX 3050 laptop through Direct3D, on a machine busy with other builds, took 36-66 s on this candidate and 31-45 s on the deployed build, nearly all of it linking three glass shader programs; the candidate's are about 10,000 characters longer. All 21 loads rendered. The load time itself is unchanged ([measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-22/README.md)).
-- The glass lowers its own resolution on a device that cannot keep up (#250, 24 December). On Android 13 and later `LiquidGlassTheme` steps its `renderScale` down while more than a quarter of the frames are late (×0.75, 0.5625, 0.42, 0.32, 0.25) and back up after 3 s without a late frame. `LocalGlassAdaptiveQuality` (#118, below; not in 1.0.0) did this only when asked, stopped at half, and never acted below about 20 frames a second, where it is needed most; it now judges any frame rate, waits out a slow gesture, and doubles its wait when a step up fails. The thresholds are authored. Switched on by the owner's decision; its effect on a weak GPU has not been measured on a device yet. On a Pixel 7, scrolling a list of glass cards went from 79-80 % late frames to 14-16 % (median 121 to 32 ms) with two steps, to 0.5625, and the tab bar never stepped ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/adaptive-default-2026-12-25/README.md)). What motivated it is measured: 700-750 ms a frame on a G-Tab C30 (Mali-G57), where the old rule, which needed 20 frames in a second, could not act. [Rule and opt-out](docs/performance.md#letting-the-theme-lower-it-by-itself).
+- The glass lowers its own resolution on a device that cannot keep up (#250, 24 December). On Android 13 and later `LiquidGlassTheme` steps its `renderScale` down while more than a quarter of the frames are late (×0.75, 0.5625, 0.42, 0.32, 0.25) and back up afterwards (the rule was replaced on 26 December, see above). `LocalGlassAdaptiveQuality` (#118, below; not in 1.0.0) did this only when asked, stopped at half, and never acted below about 20 frames a second, where it is needed most; it now judges any frame rate, waits out a slow gesture, and doubles its wait when a step up fails. The thresholds are authored. Switched on by the owner's decision; its effect on a weak GPU has not been measured on a device yet. On a Pixel 7, scrolling a list of glass cards went from 79-80 % late frames to 14-16 % (median 121 to 32 ms) with two steps, to 0.5625, and the tab bar never stepped ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/adaptive-default-2026-12-25/README.md)). What motivated it is measured: 700-750 ms a frame on a G-Tab C30 (Mali-G57), where the old rule, which needed 20 frames in a second, could not act. [Rule and opt-out](docs/performance.md#letting-the-theme-lower-it-by-itself).
   - Default look changed: on a device that misses frames the glass now renders at a lower resolution by itself, so its rim is softer there. To keep the old behaviour provide `LocalGlassAdaptiveQuality provides false` above the theme. The desktop and web are unchanged. No public signature changes.
 - Fixed: on Android 12 and older the tab bar's selector was drawn as a capsule several times its size (22 December, found on a Huawei JKM-LX1 with Android 9, #65). Without shaders the library paints a stand-in, and for a selector, which is a body inside a larger element, it painted the whole element: a pale capsule centred on the selected tab and running off the screen. The call dates from 1 October, so 1.0.0 has the fault. The stand-in now covers the body's own bounds (`GlassFallbackBodyTest`); glass without a body is unchanged ([before and after on the device](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android9-fallback-2026-12-22/README.md)).
   - Default look changed: `GlassTabBar` on Android 12 and older shows a selector of the right size.

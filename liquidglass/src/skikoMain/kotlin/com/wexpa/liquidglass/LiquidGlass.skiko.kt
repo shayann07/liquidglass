@@ -198,6 +198,7 @@ internal fun glassShaderBuilder(
         uniforms.fuse.getOrElse(3) { 0f },
     )
     builder.uniform("uFuseShape", uniforms.fuseRadius, uniforms.fuseWidth)
+    builder.uniform("uLayer", uniforms.layerScale, uniforms.fuseAnchored)
     builder.uniform("uRefractBand", uniforms.refractBand)
     builder.uniform("uBandBottom", uniforms.bandBottom)
     builder.uniform("uAberration", uniforms.aberration)
@@ -420,6 +421,7 @@ internal actual fun createGlassEndpointRenderEffect(
         uniforms.fuse.getOrElse(3) { 0f },
     )
     builder.uniform("uFuseShape", uniforms.fuseRadius, uniforms.fuseWidth)
+    builder.uniform("uLayer", uniforms.layerScale, uniforms.fuseAnchored)
     builder.uniform("uCornerPower", uniforms.cornerPower)
     builder.uniform("uShapeKind", uniforms.shapeKind)
     builder.uniform("uFieldRange", uniforms.fieldRange)

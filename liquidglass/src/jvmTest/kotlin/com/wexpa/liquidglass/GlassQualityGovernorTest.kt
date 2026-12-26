@@ -4,228 +4,279 @@ import kotlin.test.*
 
 /** #118, #250: the governor behind LocalGlassAdaptiveQuality, fed synthetic frame streams, 90 Hz unless a test says otherwise. */
 class GlassQualityGovernorTest {
+    private val ms = 1_000_000L
     private val frame = 11_111_111L
 
     /**
-     * Feeds [count] frames from [start], missing every [missEvery]th (0: none), then lets the glass rest long
-     * enough for a pending step to land; returns the time after that rest.
+     * A movement: [count] frames back to back after the 300 ms that are no evidence, one every [everyMs], each with
+     * [gpuMs] of GPU work (0: not reported; the opening frames ask for frame 0). Returns when the last finished.
      */
-    private fun GlassQualityGovernor.feed(start: Long, count: Int, missEvery: Int): Long {
+    private fun GlassQualityGovernor.draw(start: Long, count: Int, gpuMs: (Int) -> Float, everyMs: Long = 0, touches: Int = 0): Long {
+        val interval = if (everyMs > 0) everyMs * ms else frame
         var t = start
-        repeat(count) { i -> onFrame(t, missEvery > 0 && i % missEvery == 0); t += frame }
-        apply(t + 300_000_000L)
-        return t + 300_000_000L
+        val opening = opening(interval)
+        for (i in 0 until opening + count) {
+            onDraw(t, touches)
+            t += interval
+            onFrame(t, interval, (gpuMs(maxOf(i - opening, 0)) * ms).toLong())
+        }
+        return t
     }
 
-    @Test fun onTimeFramesKeepFullScale() {
-        val g = GlassQualityGovernor()
-        g.feed(0, 900, 0)
-        assertEquals(1f, g.factor)
+    private fun opening(interval: Long): Int = ((300 * ms + interval - 1) / interval).toInt()
+
+    /** A device whose GPU needs [atFull] ms at full scale, and less with the pixels. The Pixel 7: about 38, and 9 at 0.5625. */
+    private fun GlassQualityGovernor.device(atFull: Float): (Int) -> Float = { atFull * factor * factor }
+
+    /** Rests for [restMs], polling as the theme does, the refined frame included; returns when it ended. */
+    private fun GlassQualityGovernor.idle(start: Long, restMs: Long, touches: Int = 0): Long {
+        var t = start
+        while (t < start + restMs * ms) {
+            t += 100 * ms
+            if (rest(t, touches)) { onDraw(t + ms, touches); onFrame(t + 15 * ms, 14 * ms, 40 * ms) }
+        }
+        return t
+    }
+
+    @Test fun aDeviceThatKeepsUpKeepsFullScale() {
+        // On a 60, 90 and 120 Hz screen: 16 ms of GPU work is on time for the first and is not held against the others.
+        for (gpu in listOf(3f, 10f, 16f)) {
+            val g = GlassQualityGovernor()
+            var t = 0L
+            repeat(20) { t = g.draw(t, 200, { gpu }); assertFalse(g.waitsForRest); t = g.idle(t, 3_000) }
+            assertEquals(1f, g.factor, "$gpu ms")
+        }
     }
 
     /** The Pixel 7's taps (#100): one late first frame per tap, ~70 frames each. Never a step. */
     @Test fun oneSlowFramePerTapNeverSteps() {
         val g = GlassQualityGovernor()
         var t = 0L
-        repeat(20) { t = g.feed(t, 70, 70) + 800_000_000L }
+        repeat(20) { t = g.idle(g.draw(t, 70, { i -> if (i == 0) 40f else 10f }), 800) }
         assertEquals(1f, g.factor)
     }
 
-    @Test fun sustainedMissesStepDownToTheFloorOneStepPerWindow() {
+    /**
+     * GPU times of a Pixel 7 at 0.25 for the first frames after a rest, in ms (26 December): the clocks go up only then. A device that
+     * keeps up once warm must not be taken for a slow one.
+     */
+    @Test fun theClocksGoingUpAreNoEvidence() {
+        val ramp = listOf(14f, 23f, 29f, 29f, 24f, 16f, 34f, 42f, 44f, 41f, 30f, 29f, 27f, 20f, 20f)
         val g = GlassQualityGovernor()
-        // A step needs 20 frames in the window, half of them late here.
-        var t = g.feed(0, 20, 2)
-        assertEquals(0.75f, g.factor)
-        // The frames before a step are discarded: the next step needs its own 20.
-        t = g.feed(t, 19, 2)
-        assertEquals(0.75f, g.factor)
-        t = g.feed(t, 1, 2)
-        assertEquals(0.5625f, g.factor, 1e-6f)
-        t = g.feed(t, 20, 2)
-        assertEquals(0.42f, g.factor)
-        t = g.feed(t, 20, 2)
-        assertEquals(0.32f, g.factor)
-        t = g.feed(t, 20, 2)
-        assertEquals(0.25f, g.factor)
-        // The renderer's floor: a device that still misses frames stays there.
-        g.feed(t, 300, 2)
-        assertEquals(0.25f, g.factor)
+        var t = 0L
+        repeat(20) {
+            for (i in 0 until 90) { g.onDraw(t); t += frame; g.onFrame(t, frame, ((ramp.getOrNull(i / 2) ?: 9f) * ms).toLong()) }
+            t = g.idle(t, 1_000)
+        }
+        assertEquals(1f, g.factor)
+    }
+
+    /** The Pixel 7's planets app (26 December): 38 ms at full scale. It ran a whole tab change there; now three frames once warm. */
+    @Test fun aClearMissIsAnsweredWithinFrames() {
+        val g = GlassQualityGovernor()
+        val factors = ArrayList<Float>()
+        g.draw(0, 40, { factors += g.factor; 38f * g.factor * g.factor })
+        val atFull = factors.takeWhile { it == 1f }.size
+        assertEquals(opening(frame) + 3, atFull, "$factors")
+        assertTrue(factors.drop(atFull).all { it == .5625f }, "$factors")
+    }
+
+    /** One frame in three late is a quarter and more of twenty, never three of five. */
+    @Test fun aSteadyShareOfLateFramesStepsOnce() {
+        for ((count, expected) in listOf(21 to 1f, 22 to .75f)) {
+            val g = GlassQualityGovernor()
+            g.draw(0, count, { i -> if (i % 3 == 0) 20f else 10f })
+            assertEquals(expected, g.factor, "$count frames")
+        }
     }
 
     @Test fun aFifthMissedDoesNotStep() {
         val g = GlassQualityGovernor()
-        g.feed(0, 400, 5)
+        g.draw(0, 400, { i -> if (i % 5 == 0) 40f else 10f })
         assertEquals(1f, g.factor)
     }
 
-    @Test fun recoversOneStepAfterThreeQuietSeconds() {
+    @Test fun aHopelessDeviceEndsAtTheFloor() {
         val g = GlassQualityGovernor()
-        var t = g.feed(0, 20, 2)
-        t = g.feed(t, 20, 2)
-        assertEquals(0.5625f, g.factor, 1e-6f)
-        assertFalse(g.recover(t + 2_900_000_000L))
-        assertTrue(g.recover(t + 3_000_000_000L)); assertTrue(g.apply(t + 3_000_000_000L))
-        assertEquals(0.75f, g.factor, 1e-6f)
-        assertFalse(g.recover(t + 4_000_000_000L))
-        assertTrue(g.recover(t + 6_000_000_000L)); assertTrue(g.apply(t + 6_000_000_000L))
-        assertEquals(1f, g.factor)
-        assertFalse(g.recover(t + 60_000_000_000L))
+        val seen = LinkedHashSet<Float>()
+        val t = g.draw(0, 60, { seen += g.factor; 400f })
+        assertEquals(listOf(1f, .5625f, .32f, .25f), seen.toList())
+        g.draw(t, 300, { 400f })
+        assertEquals(.25f, g.factor)
     }
 
-    @Test fun recoveryRetracesTheStepsFromTheFloor() {
+    /** Frames on their way when the scale changed were drawn at the old one and say nothing about the new. */
+    @Test fun framesAlreadyInThePipelineAreNoEvidence() {
         val g = GlassQualityGovernor()
         var t = 0L
-        repeat(5) { t = g.feed(t, 20, 2) }
-        assertEquals(0.25f, g.factor)
-        val levels = (1..5).map { k -> val now = t + k * 3_000_000_000L; g.recover(now); g.apply(now); g.factor }
-        assertEquals(listOf(0.32f, 0.42f, 0.5625f, 0.75f, 1f), levels)
+        fun frames(count: Int, gpu: Long) = repeat(count) { t += frame; g.onFrame(t, 80 * ms, gpu * ms, now = t + 5 * ms) }
+        // 80 ms from vsync to finish: seven frames began before the step, and the next nine queue behind them.
+        frames(opening(frame) + 3, 38); assertEquals(.5625f, g.factor)
+        frames(16, 38); assertEquals(.5625f, g.factor)
+        frames(20, 12); assertEquals(.5625f, g.factor)
     }
 
-    /** A step decided mid-gesture waits for the glass to rest: a rebuild under a finger would cancel its gesture. */
-    @Test fun aStepWaitsForTheGlassToRest() {
-        val g = GlassQualityGovernor()
-        var t = 0L
-        repeat(20) { i -> g.onFrame(t, i % 2 == 0); t += frame }
-        assertEquals(0.75f, g.target); assertEquals(1f, g.factor)
-        // Frames keep coming (the finger is still down): the step stays pending, and does not compound.
-        repeat(200) { g.onFrame(t, true); t += frame }
-        assertFalse(g.apply(t))
-        assertEquals(0.75f, g.target); assertEquals(1f, g.factor)
-        val last = t - frame
-        assertFalse(g.apply(last + 299_000_000L))
-        assertTrue(g.apply(last + 300_000_000L))
-        assertEquals(0.75f, g.factor)
-    }
+    // ---- No GPU time (#250) --------------------------------------------------------------------------
 
-    /** A step back up that has not landed yet is cancelled by a miss, and the next recovery starts over. */
-    @Test fun aMissCancelsAPendingStepUp() {
+    @Test fun withoutAGpuTimeTheTimeAFrameHoldsTheScreenCounts() {
+        for ((everyMs, expected) in listOf(11L to 1f, 17L to 1f, 34L to .75f, 750L to .5625f)) {
+            val g = GlassQualityGovernor()
+            g.draw(0, 3, { 0f }, everyMs)
+            assertEquals(expected, g.factor, "a frame every $everyMs ms")
+        }
+        // A backlog of six frames at 90 Hz: each takes 66 ms from its vsync but holds the screen for 11.
         val g = GlassQualityGovernor()
-        val t = g.feed(0, 20, 2)
-        assertEquals(0.75f, g.factor)
-        assertTrue(g.recover(t + 3_000_000_000L))
-        assertEquals(1f, g.target)
-        assertTrue(g.onFrame(t + 3_100_000_000L, true))
-        assertEquals(0.75f, g.target)
-        assertFalse(g.apply(t + 4_000_000_000L))
-        assertEquals(0.75f, g.factor)
-        assertFalse(g.recover(t + 5_000_000_000L))
-        assertTrue(g.recover(t + 6_100_000_000L)); assertTrue(g.apply(t + 6_100_000_000L))
+        for (i in 1..100L) g.onFrame(i * frame, 66 * ms, 0)
         assertEquals(1f, g.factor)
-    }
-
-    @Test fun aMissDuringRecoveryRestartsTheWait() {
-        val g = GlassQualityGovernor()
-        val t = g.feed(0, 20, 2)
-        g.onFrame(t + 2_000_000_000L, true)
-        assertFalse(g.recover(t + 3_500_000_000L))
-        assertTrue(g.recover(t + 5_000_000_000L))
-    }
-
-    // ---- Any frame rate (#250) -----------------------------------------------------------------------
-
-    private val ms = 1_000_000L
-
-    /** Draws [count] frames back to back, each taking [frameMs] and late or not; returns when the last finished. */
-    private fun GlassQualityGovernor.draw(start: Long, count: Int, frameMs: Long, missed: Boolean): Long {
-        var t = start
-        repeat(count) { t += frameMs * ms; onFrame(t, missed, frameMs * ms); apply(t) }
-        return t
-    }
-
-    /** Rests for [restMs], polling as the theme does. */
-    private fun GlassQualityGovernor.rest(start: Long, restMs: Long): Long {
-        var t = start
-        while (t < start + restMs * ms) { t += 100 * ms; recover(t); apply(t) }
-        return t
     }
 
     /** The G-Tab C30's gallery: 750 ms a frame. Swipes of eight frames, two seconds apart. */
     @Test fun aDeviceDrawingOneFrameASecondReachesTheFloor() {
         val g = GlassQualityGovernor()
-        var t = g.draw(0, 6, 750, missed = true)
-        t = g.rest(t, 1_500)
-        assertEquals(0.75f, g.factor)
-        assertTrue(t <= 6_100 * ms, "the first step lands within six seconds, at $t")
-        val levels = ArrayList<Float>()
-        repeat(5) { t = g.draw(t, 8, 750, missed = true); t = g.rest(t, 2_000); levels += g.factor }
-        assertEquals(listOf(0.5625f, 0.42f, 0.32f, 0.25f, 0.25f), levels)
-    }
-
-    /** 18 frames a second, too few for the 20-frame window; and one frame in 2.5 s, where a second holds none. */
-    @Test fun everySlowRateSteps() {
-        for ((frameMs, frames) in listOf(100L to 25, 55L to 45, 2_500L to 5)) {
-            val g = GlassQualityGovernor()
-            g.draw(0, frames, frameMs, missed = true)
-            assertEquals(0.75f, g.target, "$frameMs ms a frame")
-        }
-    }
-
-    @Test fun oneHitchInAFastStreamDoesNotStep() {
-        for (hitchMs in listOf(100L, 1_200L)) {
-            val g = GlassQualityGovernor()
-            var t = 0L
-            repeat(5) {
-                t = g.draw(t, 120, 16, missed = false)
-                t = g.draw(t, 1, hitchMs, missed = true)
-            }
-            t = g.draw(t, 120, 16, missed = false)
-            g.rest(t, 1_000)
-            assertEquals(1f, g.factor, "a $hitchMs ms hitch every two seconds")
-        }
-    }
-
-    /** The first frame after a rest is not evidence, however often it is late. */
-    @Test fun lateOpeningFramesNeverStep() {
-        val single = GlassQualityGovernor()
         var t = 0L
-        repeat(20) { t = single.draw(t, 1, 750, missed = true); t = single.rest(t, 5_000) }
-        assertEquals(1f, single.factor)
-        val burst = GlassQualityGovernor()
-        t = 0L
-        repeat(20) {
-            t = burst.draw(t, 1, 100, missed = true); t = burst.draw(t, 2, 16, missed = false); t = burst.rest(t, 2_000)
-        }
-        assertEquals(1f, burst.factor)
+        repeat(3) { t = g.idle(g.draw(t, 8, { 0f }, 750), 2_000) }
+        g.onDraw(t)
+        assertEquals(.25f, g.factor)
     }
 
-    /** Between two 750 ms frames of one swipe nothing is drawn for 750 ms; that is not the glass at rest. */
-    @Test fun aStepWaitsOutASlowGesture() {
+    /** The first frame after a rest is not evidence, however often it is late; nor is a slow ticker. */
+    @Test fun lateOpeningFramesNeverStep() {
         val g = GlassQualityGovernor()
-        var t = g.draw(0, 5, 750, missed = true)
-        assertEquals(0.75f, g.target)
-        repeat(5) {
-            assertFalse(g.apply(t + 740 * ms))
-            t = g.draw(t, 1, 750, missed = true)
-        }
-        assertEquals(1f, g.factor); assertEquals(0.75f, g.target)
-        assertFalse(g.apply(t + 1_499 * ms))
-        assertTrue(g.apply(t + 1_500 * ms))
+        var t = 0L
+        repeat(40) { t += 5_000 * ms; g.onFrame(t, 750 * ms, 700 * ms) }
+        repeat(100) { t += 250 * ms; g.onFrame(t, 60 * ms, 50 * ms) }
+        assertEquals(1f, g.factor)
     }
 
-    /** The rebuild a step causes is slow on a slow device; it must not cause the next step, or an idle screen cycles. */
-    @Test fun theRebuildAfterAStepIsNotEvidence() {
+    // ---- Back up -------------------------------------------------------------------------------------
+
+    /** Learned at 38 ms, then the work gets light: up a rung for every five seconds of drawing, landing at the next rest. */
+    @Test fun itClimbsOnDrawnTimeAndNeverOnIdleTime() {
         val g = GlassQualityGovernor()
-        var t = g.draw(0, 5, 750, missed = true)
-        t = g.rest(t, 1_500)
-        assertEquals(0.75f, g.factor)
-        t = g.draw(t, 4, 750, missed = true)
-        g.rest(t, 2_000)
-        assertEquals(0.75f, g.factor)
-        assertEquals(0.75f, g.target)
+        var t = g.draw(0, 12, g.device(38f))
+        assertEquals(.5625f, g.factor)
+        t = g.idle(t, 600_000)
+        t = g.draw(t, 440, { 3f })
+        assertEquals(.5625f, g.factor, "after ten minutes of rest and 4.9 s of drawing")
+        t = g.idle(t, 1_000); t = g.draw(t, 20, { 3f })
+        assertEquals(.5625f, g.factor, "it never climbs under a movement")
+        t = g.idle(t, 1_000); t = g.draw(t, 449, { 3f })
+        assertEquals(.75f, g.factor)
+        t = g.idle(t, 1_000); t = g.draw(t, 20, { 3f })
+        t = g.idle(t, 1_000); t = g.draw(t, 1, { 3f })
+        assertEquals(1f, g.factor)
     }
 
-    /** A device that cannot hold the higher scale waits 3 s, then 6, 12, 24 and at most 48 before trying again. */
-    @Test fun aStepUpThatFailsDoublesTheWait() {
+    /** 12 ms at 0.5625 would be 21 at 0.75: a device that is only just on time stays where it is. */
+    @Test fun itDoesNotClimbIntoAMissItCanForesee() {
         val g = GlassQualityGovernor()
-        var t = g.feed(0, 20, 2)
-        for (wait in listOf(3L, 6L, 12L, 24L, 48L, 48L)) {
-            assertEquals(0.75f, g.factor)
-            assertFalse(g.recover(t + wait * 1_000 * ms - ms), "$wait s")
-            t += wait * 1_000 * ms
-            assertTrue(g.recover(t), "$wait s"); assertTrue(g.apply(t))
-            assertEquals(1f, g.factor)
-            t = g.feed(t + 400 * ms, 20, 2)
+        var t = g.draw(0, 12, g.device(38f))
+        repeat(10) { t = g.idle(g.draw(t, 900, { 12f }), 1_000) }
+        t = g.draw(t, 1, { 12f })
+        assertEquals(.5625f, g.factor)
+    }
+
+    /** A climb that fails doubles the drawing time before the next: 5 s, 10, 20, 40 and at most 80. */
+    @Test fun aClimbThatFailsDoublesTheWait() {
+        val memory = GlassQualityMemory().apply { rung = 1 }
+        val g = GlassQualityGovernor(memory)
+        var t = 0L
+        for (seconds in listOf(5, 10, 20, 40, 80, 80)) {
+            t = g.idle(g.draw(t, 90 * seconds - 2, { 5f }), 1_000)
+            assertEquals(1, memory.rung, "$seconds s, just before")
+            t = g.idle(g.draw(t, 4, { 5f }), 1_000)
+            assertEquals(0, memory.rung, "$seconds s")
+            // The share is judged on a late frame with twenty behind it: the 22nd here.
+            t = g.idle(g.draw(t, 22, { i -> if (i % 3 == 0) 20f else 10f }), 1_000)
+            assertEquals(1, memory.rung, "taken back after $seconds s")
         }
+    }
+
+    // ---- Rests and new screens -----------------------------------------------------------------------
+
+    /** The learned scale is there from a movement's first frame, after any pause and in the next screen's theme. */
+    @Test fun whatWasLearnedHoldsForTheProcess() {
+        val memory = GlassQualityMemory()
+        val g = GlassQualityGovernor(memory)
+        var t = g.draw(0, 12, g.device(38f))
+        for (pause in listOf(1_000L, 60_000L, 3_600_000L)) {
+            t = g.idle(t, pause)
+            assertEquals(1f, g.factor, "at rest")
+            assertTrue(g.onDraw(t))
+            assertEquals(.5625f, g.factor, "first frame after $pause ms")
+        }
+        assertEquals(.5625f, GlassQualityGovernor(memory).factor)
+    }
+
+    /** Two themes on one screen see the same frames: together they step as one would, down and up. */
+    @Test fun twoThemesOnOneScreenStepOnce() {
+        val memory = GlassQualityMemory()
+        val a = GlassQualityGovernor(memory)
+        val b = GlassQualityGovernor(memory)
+        var t = 0L
+        fun frames(count: Int, gpu: Long) = repeat(count) { t += frame; for (g in listOf(a, b)) { g.onDraw(t - frame); g.onFrame(t, frame, gpu * ms) } }
+        frames(opening(frame) + 3, 38)
+        assertEquals(.5625f, a.factor)
+        assertEquals(.5625f, b.factor)
+        frames(500, 3)
+        t += 700 * ms
+        a.rest(t); b.rest(t)
+        assertEquals(1, memory.rung)
+        frames(500, 3)
+        t += 700 * ms
+        a.rest(t); b.rest(t)
+        assertEquals(0, memory.rung)
+    }
+
+    /** A Pixel 7 after a few holds: at full scale whenever it rests, however many there were. */
+    @Test fun aRestingGlassIsSharpAfterAnyNumberOfHolds() {
+        val g = GlassQualityGovernor()
+        var t = 0L
+        repeat(8) {
+            t = g.draw(t, 60, g.device(38f), touches = it)
+            assertEquals(.5625f, g.factor, "hold $it")
+            t = g.idle(t, 900, touches = it)
+            assertEquals(1f, g.factor, "rest $it")
+        }
+    }
+
+    @Test fun theRestIsAClearPause() {
+        val g = GlassQualityGovernor()
+        val t = g.draw(0, 12, g.device(38f))
+        assertTrue(g.waitsForRest)
+        assertFalse(g.rest(t + 599 * ms))
+        assertTrue(g.rest(t + 600 * ms))
+        assertFalse(g.waitsForRest)
+        assertFalse(GlassQualityGovernor().rest(5_000 * ms), "nothing to refine at full scale")
+    }
+
+    /** A text cursor (every 500 ms) never lets it refine; something that ends every rest is asked less and less often. */
+    @Test fun aStillScreenDoesNotCycle() {
+        val cursor = GlassQualityGovernor()
+        var t = cursor.draw(0, 12, cursor.device(38f))
+        repeat(100) { t += 500 * ms; assertFalse(cursor.rest(t - ms)); cursor.onDraw(t) }
+        assertEquals(.5625f, cursor.factor)
+        val ticker = GlassQualityGovernor()
+        t = ticker.draw(0, 12, ticker.device(38f))
+        var refined = 0
+        repeat(600) {
+            t += 100 * ms
+            if (ticker.rest(t)) { refined++; ticker.onDraw(t + ms); ticker.onDraw(t + 17 * ms) }
+        }
+        assertTrue(refined in 10..16, "$refined times in a minute")
+    }
+
+    /** A tablet that needs 700 ms for a full-scale frame shows one, then keeps to the learned scale. */
+    @Test fun aDeviceTooSlowForTheRefinedFrameDrawsItOnce() {
+        val g = GlassQualityGovernor()
+        var t = g.draw(0, 12, g.device(38f))
+        assertTrue(g.rest(t + 600 * ms))
+        g.onDraw(t + 601 * ms)
+        g.onFrame(t + 1_301 * ms, 700 * ms, 690 * ms)
+        t += 5_000 * ms
+        g.onDraw(t)
+        assertEquals(.5625f, g.factor)
+        assertFalse(g.rest(t + 60_000 * ms))
     }
 
     @Test fun theLadderEndsAtTheRenderersFloor() {

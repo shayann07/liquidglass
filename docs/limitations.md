@@ -50,7 +50,8 @@ Apple's material is composited by the OS. Android has no equivalent, so `LiquidG
   another app, never the system UI beneath. A "translucent" status bar is not available to you.
 - Glass does not see other glass. The recording holds no glass, so a glass element over another
   refracts the content beneath both. `GlassTabBar` composes its lens over its own bar internally;
-  arbitrary stacked glass does not reproduce that appearance.
+  arbitrary stacked glass does not reproduce that appearance. The exception is glass in a `GlassOverlay` (a sheet, a dialog, a menu):
+  a control on that glass refracts it over the page. A second overlay opened above the first still sees only the page.
 
 ## Glass draws above content that is not glass
 

@@ -37,6 +37,7 @@ uniform float   uInkStrip;     // 0 = composed C1; positive = B1 above a separat
 uniform float4  uRadii;
 uniform float4  uFuse;
 uniform float2  uFuseShape;
+uniform float2  uLayer;        // y: 1 when the body uFuse names draws itself
 uniform float   uCornerPower;
 uniform float   uShapeKind;
 uniform float   uFieldRange;
@@ -89,6 +90,18 @@ float sdShape(float2 p, float2 halfSize) {
     return (stored - 0.5) * 2.0 * uFieldRange;
 }
 
+// What this body draws of its joined outline when the neighbour draws itself (uLayer.y): its own body and the neck, never
+// a second copy of the neighbour. The neck is where the join bulges past the neighbour's own outline, other - d; it ends
+// where the bulge does, over the same ramp the joined rim is muted by.
+float fusedOwnKeep(float2 p, float2 halfSize, float d) {
+    if (uLayer.y < 0.5 || uFuseShape.y <= 0.0 || uShapeKind > 0.5) return 1.0;
+    float own = (uBodyKind > 1.5) ? poseQuery(p, uPoseA, uPoseAInv, uPoseC, uPoseD).x
+        : ((uBodyKind > 0.5) ? bodyQuery(p, uBody, uBodyY).x : sdRoundRect(p, halfSize, uRadii));
+    float other = sdRoundRect(p - uFuse.xy, uFuse.zw, float4(uFuseShape.x));
+    float k = uFuseShape.y;
+    return max(clamp(0.5 - own, 0.0, 1.0), smoothstep(0.015 * k + 0.01, 0.10 * k + 0.02, other - d));
+}
+
 half4 main(float2 coord) {
     // A packed input stores ink below the visible material. Storage is never visible output.
     if (uInkStrip > 0.0 && coord.y >= uInkStrip) return half4(0.0);
@@ -99,7 +112,7 @@ half4 main(float2 coord) {
     // A one-pixel box ramp across the outline: iOS 27 covers its outermost pixel fully and its AA spans 1.00 px
     // (Safari lab circles and capsules, m202c, 0.017 rms). The earlier 1.5 px smoothstep let 2/27 of the backdrop
     // into the outermost pixel, dimming the rim there and tying it to the backdrop.
-    float coverage = clamp(0.5 - d, 0.0, 1.0);
+    float coverage = clamp(0.5 - d, 0.0, 1.0) * fusedOwnKeep(p, halfSize, d);
     if (coverage <= 0.0) {
         return half4(0.0);
     }
