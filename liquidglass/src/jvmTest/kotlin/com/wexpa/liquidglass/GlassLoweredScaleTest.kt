@@ -19,7 +19,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toRect
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
@@ -56,8 +60,11 @@ class GlassLoweredScaleTest {
 
     private fun BufferedImage.rgb(x: Int, y: Int) = getRGB(x, y).let { intArrayOf(it shr 16 and 255, it shr 8 and 255, it and 255) }
 
-    private fun BufferedImage.crop(): BufferedImage = getSubimage((cx - radius - 24).toInt(), (cy - radius - 24).toInt(),
-        (2 * radius + 48).toInt(), (2 * radius + 48).toInt())
+    /** The button with 24 px round it, all that is looked at here, and so all that is drawn. */
+    private val looked = IntRect(IntOffset((cx - radius - 24).toInt(), (cy - radius - 24).toInt()),
+        IntSize((2 * radius + 48).toInt(), (2 * radius + 48).toInt()))
+
+    private fun BufferedImage.crop(): BufferedImage = getSubimage(looked.left, looked.top, looked.width, looked.height)
 
     @Composable private fun Scene(scale: Float, icon: Boolean = false, bar: Boolean = true, drawn: DrawnFrames) = CompositionLocalProvider(LocalDensity provides Density(px)) {
         Box(drawn.modifier) {
@@ -91,10 +98,11 @@ class GlassLoweredScaleTest {
                 }
                 waitForIdle()
             }
+            drawn.part = looked.toRect()
             drawn.on = true
-            image = onNodeWithTag("scene").captureToImage().toAwtImage().checkedDrawn()
+            image = onNodeWithTag("scene").captureToImage().toAwtImage()
         }
-        image.crop().save(name)
+        image.crop().checkedDrawn().save(name)
         return image
     }
 
