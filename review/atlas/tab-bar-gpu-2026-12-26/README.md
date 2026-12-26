@@ -4,14 +4,14 @@ What a frame of the bar costs, where that goes, and what was taken out without c
 
 | Device | GPU | Display | State |
 | :-- | :-- | :-- | :-- |
-| Budget tablet (Unisoc T606), Android 14 | Mali-G57 | 60 Hz | thermal status 2, on battery, one unit |
+| Budget tablet (Unisoc T606), Android 14 | Mali-G57 | 60 Hz | thermal status 2, one unit |
 | Pixel 7, Android 17 | Mali-G710 | 90 Hz | thermal status 0, one unit |
 
 ## Method
 
 Release builds signed with the debug key. **Tablet:** the sample's planets app, light, the bar's lens dragged across the bar and back, three drags; the
-figure is the median interval between drawn frames from `dumpsys gfxinfo framestats`. The resolution was fixed at full or quarter for the first two
-tables; the last one has the theme's own rule on. **Pixel:** `TabBarFixtureActivity --ez phone true` with the script of
+figure is the median interval between drawn frames from `dumpsys gfxinfo framestats`. The resolution was fixed where a
+table says so; elsewhere the theme's own rule chose it. **Pixel:** `TabBarFixtureActivity --ez phone true` with the script of
 [25 December](../pixel7-frame-budget-2026-12-25/README.md): 12 taps, 8 drags and 6 holds a round, times in milliseconds, medians. The measuring builds read their switches from a file at
 start; that code is not in the repository.
 
@@ -45,7 +45,8 @@ redraw is needed too: its neck to the bar moves by about 0.3 px a frame. Both dr
 ## Results
 
 Tablet, as an app runs there: clean builds without measuring code, the theme's own rule on. "Old" is the 2.0.0 candidate 04cfd7ad, "new" 5310a747. One sitting, old first,
-each started twice; milliseconds between frames, medians of a gesture:
+each started twice; milliseconds between frames, medians of a gesture.
+Which resolution the rule had reached was not recorded, so part of a difference may be another step of it:
 
 | Planets app, light | Old | New | |
 | :-- | --: | --: | --: |
@@ -62,8 +63,8 @@ The sheet gained although its glass now also shows the scrim, the card and the b
 
 The joined program by itself, tablet, full resolution fixed, with changes 2 to 6 on both sides: 207.9 / 194.7 / 207.9 without it, 168.8 / 156.4 / 163.9 with it, -21 % between the medians.
 
-**What it costs once.** Each program is compiled the first time it draws, and Android keeps it. With the app's data cleared, the slowest frame of the planets app's first start on the tablet
-is 5.5 s, was 4.4 (two starts each). The first tap after that takes 0.90-0.92 s, was 0.97-1.02. Later starts do not compile. The same start on the Pixel 7 was not measured.
+**What it costs once.** Each program is compiled the first time it draws. With the app's data cleared, the slowest frame of the planets app's first start on the tablet
+is 5.5 s, was 4.4 (two starts each). The first tap after that takes 0.90-0.92 s, was 0.97-1.02. Later starts on the tablet and the same start on the Pixel 7 were not measured.
 
 Pixel 7, median / 90th percentile in milliseconds, clean builds without measuring code, two rounds each in the order old, new, new, old. "Old" is the 2.0.0 candidate
 04cfd7ad, "new" 5310a747:
