@@ -52,7 +52,7 @@ class GlassLevelPredictionTest {
 
     /**
      * Draws glass of [style] over each of [pages], one under another, with each of [settings], at 1 px per dp and 210 x 48 dp; gives
-     * the middle of each piece. Only that is drawn: the rest takes nearly all of the time and is not looked at.
+     * the middle of each piece. Only that and what its blur reaches is drawn: Skia gives a clipped shader black beyond the clip.
      */
     private fun rendered(style: GlassStyle, dark: Boolean, pages: List<Color>, settings: List<Setting>): List<List<Color>> {
         var setting by mutableStateOf(settings.first())
@@ -62,7 +62,7 @@ class GlassLevelPredictionTest {
                 Box(Modifier.fillMaxSize()) {
                     Column(Modifier.fillMaxSize().liquidGlassSource(glass)) { for (page in pages) Box(Modifier.size(250.dp, Band.dp).background(page)) }
                     for (i in pages.indices) Box(Modifier.offset(20.dp, (Band * i + Band / 2 - 24).dp).size(210.dp, 48.dp)
-                        .drawWithContent { clipRect(80f, 18f, 130f, 30f) { this@drawWithContent.drawContent() } }
+                        .drawWithContent { clipRect(62f, 0f, 148f, 48f) { this@drawWithContent.drawContent() } }
                         .liquidGlass(glass, RoundedCornerShape(50), style))
                 }
             }
