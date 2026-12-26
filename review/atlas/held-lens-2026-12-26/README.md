@@ -91,3 +91,23 @@ The lens at 19.0 s, read from its crown and foot lines:
 - So the frame is a lens off the bar's middle, a state ours does not have: it stays centred by decision. **The old and the new expectation
   exclude each other**, because the replayed finger has one height and passes the same places at the same speeds.
 - What lowers iOS's lens is not shown by the recording. A finger below the bar is a guess.
+
+## 3. A coloured page
+
+Desktop render of the real bar held over flat pages (`GlassCalmBarRenderTest`, quarter-scale page), medians of the bar and the lens:
+
+| Page | Bar | Lens | Luma |
+| :-- | :-- | :-- | --: |
+| Blue card 60/181/246 | 81/152/191 | 85/191/244 | x1.22 |
+| 40/110/190 | 69/110/158 | 73/129/194 | x1.16 |
+| Grey 120 | 116 | 135 | x1.16 |
+| Skin 190/160/135 | 158/140/125 | 209/179/154 | x1.29 |
+
+iOS over its blue card: luma x1.12-1.23, red unchanged, green x1.12-1.26. It has no reading over grey or skin.
+
+## 4. Not shown yet
+
+- Far cap: red above and blue below stand 14-18 levels apart from the other channels, iOS 16-23. Read in a script render of the shader, not in the bar.
+- Corner ink: iOS's blue is .57, .68 and .58 of the ink's own at 3, 5 and 8 px inside the rim at the upper right and lower left, .96 at 16 px.
+  Ours is set to .55 from those figures. Until 863e240b no shipped style received it, so no earlier picture shows it; the test is not run yet.
+- The bar's pull: at 360 px iOS's top edge moves 3 px, bottom 1, sides 6; ours 3.3, 1.2 and 9 (computed; 9.6, 3.6 and 26 before).

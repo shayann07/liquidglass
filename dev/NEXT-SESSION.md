@@ -2,9 +2,17 @@
 
 - Done and written up in `review/atlas/held-lens-2026-12-26`: crescents, far-cap colours, corner ink, the lens's shape in motion, landings, the
   bar's upward pull, coloured pages. Open rows are in `dev/TODO.md`.
-- Ports must mirror: `heldLevel`, `capSplit` and `inkBlue` in the two shaders; `uHeldInk` now runs from 1 to 2; the raw-share curve in
+- Ports must mirror: `heldLevel`, `capSplit` and `inkBlue` in the two shaders; `uHeldInk` is 1 for the continuous ink map, else 0 to -1: the stepped map with
+  minus `darkLensShare()` (-1 for the dark `Calm()` lens and its pill where that share is above 0, 0 for every other style); the raw-share curve in
   `liquidGlassCore` (`drawPageShare`, the two fades now ending at luma 72, a .14 coloured share from there, the rise from 122 to 219); the new `GlassPoseSpec` fields and `Calm` values, the middle-tab
   landing and the height spring; the bar's `pullFollow` .06. `GlassShaderBundleTest` and the port fixture tests are red until then.
+- **Paused by the owner, 26 December.** Tested: the motion classes and `GlassCalmBarRenderTest` at 11f8cff4, green except
+  `GlassSelectorPortFixtureTest` (ports not regenerated). Never run on this branch's tip:
+  - `GlassHeldInkCornerTest` (new, and it must be seen to fail with the share sent as before), `GlassSelectorPortMaterialTest` (changed exporter);
+  - `GlassPhoneThrowTest`, `GlassHoldFringeAndLandingTest`, `GlassTapRecoilTest`, `GlassPoseGeometryTest`, `GlassPoseReferenceSilhouetteTest`,
+    `GlassPoseShaderAgreementTest`, `GlassSelectorControllerTest`, `GlassSelectorOwnerRegressionTest`, `GlassShaderNeutralityTest`, the rest of
+    `GlassShaderTest` and `GlassHeldBandSharpnessTest`: the last run reached its time limit before them.
+- Then: replay the recordings with the tip and look at them beside iOS (far cap, corner ink, pull, middle landing), and finish the evidence page.
 - Not checked: a phone.
 
 ## 26 December: light appearance rows (`p5/light`, committed locally, not pushed)
