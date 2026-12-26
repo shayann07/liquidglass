@@ -71,6 +71,17 @@ class GlassHeldInkCornerTest {
                 }
                 println("INK_CORNER $name $corner " + (0..28 step 2).joinToString(" ") { "$it:%.2f".format(share(it..it)) })
                 read[corner] = share(3..8) to share(18..24)
+                // The blue only comes back going inward: a line of whole ink across the green is a depth where the shader missed it.
+                for (degrees in 25..55) {
+                    val a = Math.toRadians(degrees.toDouble())
+                    val ray = (3..20).map { d ->
+                        val c = image.getRGB(Math.round(centre + sx * (spine + (radius - d) * cos(a))).toInt(),
+                            Math.round(150 + sy * (radius - d) * sin(a)).toInt())
+                        (c and 255) / (c shr 8 and 255).coerceAtLeast(1).toFloat()
+                    }
+                    for (i in 0 until ray.lastIndex) assertTrue(ray[i] - ray.drop(i + 1).min() < .1f,
+                        "$name $corner: a line across the ink ${i + 3} px in, $degrees degrees up")
+                }
             }
         }
         println("INK_CORNER ${if (dark) "dark" else "light"} $read")

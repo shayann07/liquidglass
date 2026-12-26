@@ -429,11 +429,12 @@ half4 main(float2 coord) {
     } else if (uInkSplit > 0.0001) {
         half4 r = content.eval(base + pushR);
         half4 gg = content.eval(base + push);
-        half4 b = content.eval(base + pushB);
+        half4 b = content.eval(base + pushB) * half(inkBlue);
         half a = max(max(r.a, gg.a), b.a);
         col = half4(min(half3(r.r, gg.g, b.b), half3(a)), a);
     } else {
         col = content.eval(base + push);
+        col.b *= half(inkBlue);
     }
     // Endpoint mode returns the ink premultiplied and unmasked, to be composited once over the
     // opaque endpoint material before one aperture coverage is applied to the whole endpoint.
