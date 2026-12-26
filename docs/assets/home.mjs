@@ -3,6 +3,8 @@
  * with the same controller as the library's tab bar (ports/skia/selector.mjs) and bends the page with the
  * component's own displacement map.
  */
+import {planets} from './planets.mjs';
+
 const glass = name => new URL(`../glass/${name}`, import.meta.url).href;
 const {LiquidGlassElement} = await import(glass('index.mjs')).then(() => import(glass('element.mjs')));
 const {createCalmNavigation, calmSelectorBar, centreOf} = await import(glass('selector.mjs'));
@@ -232,14 +234,15 @@ function space(root) {
   // The whole page turns to day, not only this section.
   const light = () => {
     page.classList.toggle('lg-day-on', day.checked);
-    for (const el of page.querySelectorAll('liquid-glass:not(.lg-code)')) el.scheme = day.checked ? 'light' : 'dark';
+    for (const el of page.querySelectorAll('liquid-glass:not(.lg-stacks liquid-glass)')) el.scheme = day.checked ? 'light' : 'dark';
     paint();
   };
   const zoom = () => {
     near.parentElement.style.setProperty('--v', String(near.value / 100));
     root.style.setProperty('--near', String(near.value / 100));
   };
-  day.addEventListener('change', light); near.addEventListener('input', zoom); light(); zoom();
+  const wake = planets(page, () => day.checked);
+  day.addEventListener('change', () => { light(); wake(); }); near.addEventListener('input', zoom); light(); zoom();
   let stop = 0;
   // Each stop along the section selects one tab; a drag in between keeps its own choice until the next stop.
   return along => {
@@ -253,15 +256,17 @@ function stacks(root) {
   const list = root.querySelector('.lg-list'), names = [...list.children], panels = names.map(n => document.getElementById(n.getAttribute('aria-controls')));
   const lens = document.createElement('div');
   lens.className = 'lg-drop'; list.append(lens);
-  const at = {x: 0, y: 0}, speed = {x: 0, y: 0}, goal = {x: 0, y: 0};
+  const show = root.querySelector('.lg-show'), shots = names.map((_, i) => document.getElementById(`shot-${i}`));
+  // x, y and the width; the lens is cut for the name it goes to and stretched from the one it leaves.
+  const at = {x: 0, y: 0, w: 0}, speed = {x: 0, y: 0, w: 0}, goal = {x: 0, y: 0, w: 0};
   let selected = 0, frame = 0, last = 0, key = '';
   const draw = () => {
     const sx = Math.min(.14, Math.abs(speed.x) / 9000), sy = Math.min(.3, Math.abs(speed.y) / 5000);
-    lens.style.transform = `translate(${at.x}px, ${at.y}px) scale(${1 + sx - sy / 5}, ${1 + sy - sx / 2})`;
+    lens.style.transform = `translate(${at.x}px, ${at.y}px) scale(${(1 + sx - sy / 5) * at.w / goal.w}, ${1 + sy - sx / 2})`;
   };
   const tick = now => {
     const dt = Math.min(.05, (now - last) / 1000) / 8; last = now;
-    for (let i = 0; i < 8; i++) for (const k of ['x', 'y']) {
+    for (let i = 0; i < 8; i++) for (const k of ['x', 'y', 'w']) {
       speed[k] += ((goal[k] - at[k]) * 330 - 27 * speed[k]) * dt; at[k] += speed[k] * dt;
     }
     draw();
@@ -269,13 +274,17 @@ function stacks(root) {
   };
   const aim = jump => {
     const name = names[selected];
-    goal.x = name.offsetLeft; goal.y = name.offsetTop;
-    if (jump || still.matches) { Object.assign(at, goal); speed.x = speed.y = 0; draw(); }
+    goal.x = name.offsetLeft; goal.y = name.offsetTop; goal.w = name.offsetWidth;
+    if (!goal.w) return;
+    const cut = `${goal.w}|${name.offsetHeight}`;
+    if (key !== cut) { key = cut; makeLens(lens, goal.w, name.offsetHeight, 1); }
+    if (jump || still.matches) { Object.assign(at, goal); speed.x = speed.y = speed.w = 0; draw(); }
     else if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
   };
   function select(index, jump) {
     selected = index;
-    names.forEach((n, i) => { n.setAttribute('aria-selected', String(i === index)); n.tabIndex = i === index ? 0 : -1; panels[i].hidden = i !== index; });
+    names.forEach((n, i) => { n.setAttribute('aria-selected', String(i === index)); n.tabIndex = i === index ? 0 : -1; panels[i].hidden = i !== index; if (shots[i]) shots[i].hidden = i !== index; });
+    show.dataset.kind = shots[index]?.dataset.kind ?? 'none';
     if (list.scrollWidth > list.clientWidth + 1 && !jump)
       list.scrollTo({left: names[index].offsetLeft - (list.clientWidth - names[index].offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth'});
     aim(jump);
@@ -294,11 +303,8 @@ function stacks(root) {
     const over = held ? names.findIndex(n => { const r = n.getBoundingClientRect(); return event.clientY >= r.top && event.clientY < r.bottom && event.clientX >= r.left && event.clientX < r.right; }) : -1;
     if (over >= 0 && over !== selected) select(over);
   });
-  new ResizeObserver(() => {
-    const w = names[0].offsetWidth, h = names[0].offsetHeight;
-    if (w && key !== `${w}|${h}`) { key = `${w}|${h}`; makeLens(lens, w, h, 1); }
-    aim(true);
-  }).observe(list);
+  new ResizeObserver(() => aim(true)).observe(list);
+  document.fonts?.ready.then(() => aim(true));
   for (const code of root.querySelectorAll('pre code'))
     code.innerHTML = code.innerHTML.replace(/("[^"\n]*"|'[^'\n]*')|\b([A-Z][A-Za-z0-9]+)\b/g, (all, text, type) => text ? `<s>${text}</s>` : `<u>${type}</u>`);
   for (const button of root.querySelectorAll('.lg-install button')) button.addEventListener('click', async () => {
@@ -327,6 +333,9 @@ function scenes(ride) {
     for (const section of coming) {
       const x = clamp((tall - section.getBoundingClientRect().top) / (tall * .85));
       section.style.setProperty('--p', (1 - (1 - x) ** 2).toFixed(4));
+      // From the moment it shows until it is gone, or the page ends.
+      const top = section.getBoundingClientRect().top + scrollY, end = Math.min(top + section.offsetHeight, document.documentElement.scrollHeight - tall);
+      section.style.setProperty('--w', clamp((scrollY - top + tall) / (end - top + tall)).toFixed(4));
     }
   };
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };

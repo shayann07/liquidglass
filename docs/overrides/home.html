@@ -6,24 +6,31 @@
 {{ super() }}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&display=swap">
 <link rel="stylesheet" href="{{ 'assets/home.css' | url }}">
+{% for module in ['assets/planets.mjs', 'glass/index.mjs', 'glass/element.mjs', 'glass/engine.mjs', 'glass/material.mjs', 'glass/optics.mjs', 'glass/selector.mjs'] -%}
+<link rel="modulepreload" href="{{ module | url }}">
+{% endfor %}
 {% endblock %}
 
 {% macro sky(id, css) %}
-<div class="lg-sky {{ css }}" aria-hidden="true"><img class="lg-night" src="{{ ('assets/planets/' ~ id ~ '-dark.webp') | url }}" alt="" loading="lazy" draggable="false"><img class="lg-day" src="{{ ('assets/planets/' ~ id ~ '-light.webp') | url }}" alt="" loading="lazy" draggable="false"></div>
+<div class="lg-sky{{ " " ~ css if css }}" data-planet="{{ id }}" aria-hidden="true"><img class="lg-night" src="{{ ('assets/planets/' ~ id ~ '-dark.webp') | url }}" alt="" loading="lazy" decoding="async" draggable="false"><img class="lg-day" src="{{ ('assets/planets/' ~ id ~ '-light.webp') | url }}" alt="" loading="lazy" decoding="async" draggable="false"></div>
 {% endmacro %}
 
 {% macro planet(id, name, line, note) %}
 <article class="lg-world" data-world="{{ id }}">
-  <img class="lg-night" src="{{ ('assets/planets/' ~ id ~ '-dark.webp') | url }}" alt="" loading="lazy" draggable="false">
-  <img class="lg-day" src="{{ ('assets/planets/' ~ id ~ '-light.webp') | url }}" alt="" loading="lazy" draggable="false">
+  <div class="lg-ball" data-planet="{{ id }}"><img class="lg-night" src="{{ ('assets/planets/' ~ id ~ '-dark.webp') | url }}" alt="" loading="lazy" decoding="async" draggable="false"><img class="lg-day" src="{{ ('assets/planets/' ~ id ~ '-light.webp') | url }}" alt="" loading="lazy" decoding="async" draggable="false"></div>
   <div class="lg-title"><h3>{{ name }}</h3><p>{{ line }}<br>{{ note }}</p></div>
 </article>
+{% endmacro %}
+
+{# What a stack's own code drew; the panels' code is beside it. #}
+{% macro shot(i, id, kind, caption) %}
+<figure class="lg-shot" id="shot-{{ i }}" data-kind="{{ kind }}"{% if i %} hidden{% endif %}><img src="{{ ('assets/stacks/' ~ id ~ '.webp') | url }}" alt="{{ caption }}" loading="lazy" decoding="async" draggable="false"><figcaption>{{ caption }}</figcaption></figure>
 {% endmacro %}
 
 {% block container %}
 <div class="lg-home">
 <section class="lg-hero" id="lg-hero">
-  <div class="lg-sky lg-planet" aria-hidden="true"><img class="lg-night" src="{{ 'assets/jupiter.webp' | url }}" width="1400" height="1400" alt=""><img class="lg-day" src="{{ 'assets/planets/jupiter-light.webp' | url }}" alt="" loading="lazy"></div>
+  <div class="lg-sky lg-planet" data-planet="jupiter" aria-hidden="true"><img class="lg-night" src="{{ 'assets/jupiter.webp' | url }}" width="1400" height="1400" alt="" fetchpriority="high"><img class="lg-day" src="{{ 'assets/planets/jupiter-light.webp' | url }}" alt="" loading="lazy"></div>
   <div class="lg-words">
     <h1>Liquid Glass for every stack</h1>
     <p>Glass that bends what is behind it. Made in Compose, ported to React, Flutter, .NET and more.</p>
@@ -68,7 +75,7 @@
 
 <section class="lg-film" id="lg-film">
   <video src="{{ 'assets/pixel-planets.mp4' | url }}" poster="{{ 'assets/pixel-planets-poster.webp' | url }}" width="1080" height="2270"
-    muted loop playsinline preload="metadata" aria-label="The sample app on a Pixel 7: a finger drags the glass lens along the tab bar, swipes from Uranus to Neptune and opens a glass sheet"></video>
+    muted loop playsinline preload="none" aria-label="The sample app on a Pixel 7: a finger drags the glass lens along the tab bar, swipes from Uranus to Neptune and opens a glass sheet"></video>
   <div>
     <h2>On a real phone, it moves like this</h2>
     <p>Filmed on a Pixel 7. The lens lifts under your finger, bends the icons it passes, stretches when you
@@ -97,7 +104,23 @@
     <p class="lg-more">On Android, refraction needs Android 13; older versions draw a plain surface.
     <a href="{{ 'limitations/' | url }}">What it cannot do</a></p>
     </div>
-    <liquid-glass class="lg-code" shape="rect" radius="28" scheme="dark"><div>
+    <div class="lg-show" data-kind="phone">
+      <div class="lg-shots">
+        {{ shot(0, "compose", "phone", "The sample app on a Pixel 7") }}
+        {{ shot(1, "material3", "phone", "A sheet, segments, a slider and a button on a Pixel 7") }}
+        {{ shot(2, "views", "phone", "An XML layout on a Pixel 7") }}
+        <figure class="lg-shot" id="shot-3" data-kind="window" hidden><div class="lg-page"><i></i>{{ sky("mars", "") }}
+          <liquid-glass interactive scheme="dark"><button type="button">Back</button><button type="button">Share</button></liquid-glass></div>
+          <figcaption>Live: this code, running in the page. Press and pull it</figcaption></figure>
+        <figure class="lg-shot" id="shot-4" data-kind="window" hidden><div class="lg-page"><i></i>{{ sky("neptune", "") }}
+          <liquid-glass variant="clear" interactive scheme="dark"><button type="button">Share</button></liquid-glass></div>
+          <figcaption>Live: the same element, in clear glass. Press and pull it</figcaption></figure>
+        {{ shot(5, "react-native", "phone", "A React Native app on a Pixel 7") }}
+        {{ shot(6, "flutter", "phone", "A Flutter app on a Pixel 7") }}
+        {{ shot(7, "dotnet", "window", "A WPF window on Windows 11") }}
+        {{ shot(8, "qt", "window", "A Qt Quick window on Windows 11") }}
+      </div>
+      <liquid-glass class="lg-code" shape="rect" radius="28" scheme="dark"><div>
       <div role="tabpanel" id="code-0" aria-labelledby="stack-0">
         <p>Android, desktop and the web from one Kotlin source.</p>
         <div class="lg-install"><code>id(&quot;dev.shayxo.liquidglass&quot;) version &quot;2.0.0&quot;</code><button type="button">Copy</button></div>
@@ -201,6 +224,7 @@ Component:  LiquidGlass &gt; Glass Surface</code></pre>
         <a href="{{ 'unity/' | url }}">Unity guide</a>
       </div>
     </div></liquid-glass>
+    </div>
   </div>
 </section>
 
