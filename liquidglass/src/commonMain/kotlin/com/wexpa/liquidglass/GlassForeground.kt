@@ -100,7 +100,7 @@ internal class GlassInkSeat {
         val level = ground.fixedLevel()?.luminance() ?: return colour
         val choice = GlassInkChoice(ground.dark)
         val white = choice.judge(GlassInkLevels(level, level), 0L)
-        return colour.onGlass(white, if (white) choice.whiteReach else choice.blackReach, ratio)
+        return colour.onGlass(white, ratio) { if (white) choice.whiteReach else choice.blackReach }
     }
 }
 
@@ -157,11 +157,11 @@ internal class GlassInk {
     fun readable(colour: Color, themeDark: Boolean, ratio: Float): Color {
         if (madeFor != themeDark) return colour
         val w = white.value
-        // Each is asked for only where it shows, so that a fade of the other one draws nothing again.
+        // A reach is read only where it shows: white text composes and draws nothing again when only the reach has changed.
         return when (w) {
-            1f -> colour.onGlass(true, whiteReach.value, ratio)
-            0f -> colour.onGlass(false, blackReach.value, ratio)
-            else -> lerp(colour.onGlass(false, blackReach.value, ratio), colour.onGlass(true, whiteReach.value, ratio), w)
+            1f -> colour.onGlass(true, ratio) { whiteReach.value }
+            0f -> colour.onGlass(false, ratio) { blackReach.value }
+            else -> lerp(colour.onGlass(false, ratio) { blackReach.value }, colour.onGlass(true, ratio) { whiteReach.value }, w)
         }
     }
 }

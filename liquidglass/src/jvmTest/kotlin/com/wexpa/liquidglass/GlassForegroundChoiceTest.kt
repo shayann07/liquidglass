@@ -81,7 +81,7 @@ class GlassForegroundChoiceTest {
     }
 
     @Test fun greysTurnRoundAndFaintTextStaysFaint() {
-        fun Color.on(white: Boolean) = onGlass(white, 10f, GlassInkChoice.Readable)
+        fun Color.on(white: Boolean) = onGlass(white, GlassInkChoice.Readable) { error("a grey needs no reach") }
         assertEquals(Color.Black, Color.White.on(white = false))
         assertEquals(Color.White, Color.Black.on(white = true))
         assertEquals(Color.White, Color.White.on(white = true))

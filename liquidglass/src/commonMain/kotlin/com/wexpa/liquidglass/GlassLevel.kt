@@ -14,7 +14,9 @@ import kotlin.math.sqrt
  * nothing a flat page does not have. Lenses are not covered.
  */
 internal fun glassLevel(style: GlassStyle, page: Color, sizeFactor: Float, frost: Float, contrast: Float, themeDark: Boolean): Color {
-    val x = floatArrayOf(page.red, page.green, page.blue)
+    // The shadow this glass casts is part of what it shows ([GlassStyle.contactShadow]).
+    val lit = 1f - glassShadow(sizeFactor).alpha * style.contactShadow.coerceIn(0f, 1f) * style.contactShadowInside.coerceIn(0f, 1f)
+    val x = floatArrayOf(page.red * lit, page.green * lit, page.blue * lit)
     val y = luma(x)
     val measured = style.profile != GlassProfile.Legacy
     val tint = floatArrayOf(style.tint.red, style.tint.green, style.tint.blue)

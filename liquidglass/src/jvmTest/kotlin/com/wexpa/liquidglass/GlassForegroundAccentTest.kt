@@ -19,7 +19,7 @@ class GlassForegroundAccentTest {
 
     private fun level(v: Int) = Color(v, v, v).luminance()
     private fun ratio(c: Color, v: Int) = (max(c.luminance(), level(v)) + .05f) / (min(c.luminance(), level(v)) + .05f)
-    private fun Color.on(v: Int, white: Boolean, ratio: Float) = onGlass(white, GlassInkLevels(level(v), level(v)).reach(white), ratio)
+    private fun Color.on(v: Int, white: Boolean, ratio: Float) = onGlass(white, ratio) { GlassInkLevels(level(v), level(v)).reach(white) }
     private fun Color.lab() = convert(ColorSpaces.Oklab)
     private fun Color.strength() = lab().let { hypot(it.green, it.blue) }
 
@@ -95,7 +95,7 @@ class GlassForegroundAccentTest {
         val choice = GlassInkChoice(themeDark = false)
         val seen = List(400) { i ->
             choice.judge(level(180 + listOf(0, 3, -4, 2, 5, -5, 1)[i % 7]).let { GlassInkLevels(it, it) }, i * 250L)
-            Color(0xFF6750A4).onGlass(choice.white, choice.blackReach, 4.5f)
+            Color(0xFF6750A4).onGlass(choice.white, 4.5f) { choice.blackReach }
         }
         assertEquals(1, seen.drop(8).toSet().size)
         assertTrue(ratio(seen.last(), 175) >= 4.45f)
