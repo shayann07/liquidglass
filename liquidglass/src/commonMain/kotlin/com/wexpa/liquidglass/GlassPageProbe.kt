@@ -81,13 +81,14 @@ internal interface GlassDrawSignal {
     @Composable fun watch(onDraw: () -> Unit): Boolean
     /** Where the pixels are copied and judged. */
     val work: CoroutineDispatcher get() = Dispatchers.Default
-
-    object Platform : GlassDrawSignal {
-        override fun now(): Long = glassClockNanos() / 1_000_000L
-        @Composable override fun watch(onDraw: () -> Unit): Boolean = glassTellsOfDraws(onDraw)
-    }
 }
-internal val LocalGlassDrawSignal = staticCompositionLocalOf<GlassDrawSignal> { GlassDrawSignal.Platform }
+
+private object PlatformDrawSignal : GlassDrawSignal {
+    override fun now(): Long = glassClockNanos() / 1_000_000L
+    @Composable override fun watch(onDraw: () -> Unit): Boolean = glassTellsOfDraws(onDraw)
+}
+
+internal val LocalGlassDrawSignal = staticCompositionLocalOf<GlassDrawSignal> { PlatformDrawSignal }
 
 /** [GlassDrawSignal.watch] on this platform. */
 @Composable
