@@ -42,16 +42,20 @@ private fun clearBarColors(colors: TopAppBarColors): TopAppBarColors = colors.co
 private fun glassNavigation(icon: @Composable () -> Unit): @Composable () -> Unit = {
     Box(Modifier.padding(start = 8.dp).size(GlassButtonHeight).glassEffect(GlassMaterialDefaults.regular.interactive(), CircleShape),
         contentAlignment = Alignment.Center) {
-        CompositionLocalProvider(LocalInGlassGroup provides true) { icon() }
+        CompositionLocalProvider(LocalInGlassGroup provides true) { InkOnGlass(icon = true, content = icon) }
     }
 }
 
 /** The actions grouped on one glass capsule, as iOS groups bar buttons. */
 private fun glassActions(actions: @Composable RowScope.() -> Unit): @Composable RowScope.() -> Unit = {
     GlassToolbarGroup(Modifier.padding(end = 8.dp), glass = GlassMaterialDefaults.regular, minHeight = GlassButtonHeight) {
-        CompositionLocalProvider(LocalInGlassGroup provides true) { actions() }
+        CompositionLocalProvider(LocalInGlassGroup provides true) { InkInPlace(icon = true) { actions() } }
     }
 }
+
+/** A title, on the bar's own glass where the whole bar is glass and else on the page. */
+private fun barTitle(title: @Composable () -> Unit, layout: GlassLayout): @Composable () -> Unit =
+    if (layout == GlassLayout.Material) { { InkOnGlass(content = title) } } else title
 
 private fun barModifier(modifier: Modifier, layout: GlassLayout) =
     if (layout == GlassLayout.Material) modifier.glassEffect(GlassMaterialDefaults.toolbar, RectangleShape) else modifier
@@ -72,9 +76,9 @@ fun TopAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     layout: GlassLayout = GlassLayout.Ios,
 ) = M3TopAppBar(
-    title = title, modifier = barModifier(modifier, layout),
-    navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else it } ?: {},
-    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else it } ?: {},
+    title = barTitle(title, layout), modifier = barModifier(modifier, layout),
+    navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else inkOnGlass(true, it) } ?: {},
+    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else { { InkInPlace(icon = true) { it() } } } } ?: {},
     expandedHeight = expandedHeight, windowInsets = windowInsets, colors = clearBarColors(colors),
     scrollBehavior = scrollBehavior,
 )
@@ -92,9 +96,9 @@ fun CenterAlignedTopAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     layout: GlassLayout = GlassLayout.Ios,
 ) = M3CenterAlignedTopAppBar(
-    title = title, modifier = barModifier(modifier, layout),
-    navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else it } ?: {},
-    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else it } ?: {},
+    title = barTitle(title, layout), modifier = barModifier(modifier, layout),
+    navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else inkOnGlass(true, it) } ?: {},
+    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else { { InkInPlace(icon = true) { it() } } } } ?: {},
     expandedHeight = expandedHeight, windowInsets = windowInsets, colors = clearBarColors(colors),
     scrollBehavior = scrollBehavior,
 )
@@ -111,9 +115,9 @@ fun MediumTopAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     layout: GlassLayout = GlassLayout.Ios,
 ) = M3MediumTopAppBar(
-    title = title, modifier = barModifier(modifier, layout),
-    navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else it } ?: {},
-    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else it } ?: {},
+    title = barTitle(title, layout), modifier = barModifier(modifier, layout),
+    navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else inkOnGlass(true, it) } ?: {},
+    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else { { InkInPlace(icon = true) { it() } } } } ?: {},
     windowInsets = windowInsets, colors = clearBarColors(colors), scrollBehavior = scrollBehavior,
 )
 
@@ -129,9 +133,9 @@ fun LargeTopAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     layout: GlassLayout = GlassLayout.Ios,
 ) = M3LargeTopAppBar(
-    title = title, modifier = barModifier(modifier, layout),
-    navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else it } ?: {},
-    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else it } ?: {},
+    title = barTitle(title, layout), modifier = barModifier(modifier, layout),
+    navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else inkOnGlass(true, it) } ?: {},
+    actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else { { InkInPlace(icon = true) { it() } } } } ?: {},
     windowInsets = windowInsets, colors = clearBarColors(colors), scrollBehavior = scrollBehavior,
 )
 
@@ -151,7 +155,7 @@ fun BottomAppBar(
     layout: GlassLayout = GlassLayout.Ios,
 ) {
     if (layout == GlassLayout.Material) {
-        M3BottomAppBar(actions = actions, modifier = modifier.glassEffect(GlassMaterialDefaults.toolbar, RectangleShape),
+        M3BottomAppBar(actions = { InkInPlace(icon = true) { actions() } }, modifier = modifier.glassEffect(GlassMaterialDefaults.toolbar, RectangleShape),
             floatingActionButton = floatingActionButton, containerColor = Color.Transparent, contentColor = contentColor,
             tonalElevation = 0.dp, windowInsets = windowInsets, scrollBehavior = scrollBehavior)
         return
@@ -159,7 +163,7 @@ fun BottomAppBar(
     Row(modifier.fillMaxWidth().windowInsetsPadding(windowInsets).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         GlassToolbarGroup(glass = GlassMaterialDefaults.toolbar, minHeight = 52.dp, contentPadding = PaddingValues(horizontal = 6.dp)) {
-            CompositionLocalProvider(LocalInGlassGroup provides true, LocalContentColor provides contentColor) { actions() }
+            CompositionLocalProvider(LocalInGlassGroup provides true) { InkInPlace(contentColor, icon = true) { actions() } }
         }
         Spacer(Modifier.weight(1f))
         floatingActionButton?.invoke()
@@ -177,6 +181,6 @@ fun BottomAppBar(
 ) {
     GlassToolbarGroup(modifier.fillMaxWidth().windowInsetsPadding(windowInsets).padding(horizontal = 20.dp, vertical = 8.dp),
         glass = GlassMaterialDefaults.toolbar, minHeight = 52.dp, contentPadding = contentPadding) {
-        CompositionLocalProvider(LocalInGlassGroup provides true, LocalContentColor provides contentColor) { content() }
+        CompositionLocalProvider(LocalInGlassGroup provides true) { InkInPlace(contentColor) { content() } }
     }
 }
