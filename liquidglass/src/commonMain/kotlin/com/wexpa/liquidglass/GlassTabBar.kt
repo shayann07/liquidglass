@@ -1491,7 +1491,7 @@ private fun glassTabBarAccessoryFuse(frame: GlassTabBarFrame, look: GlassTabBarL
                         // Light Calm (#239): at least this wide while pressed. Fitted on iOS's outline (IMG_7049 36.9-39.6 s, five
                         // frames, two circles joined by this smin): 18.4-19.0 px. It was 9.4 dp, fitted against a line drawn inside
                         // the glass; with the line outside, as on iOS, that read 71 px at the throat against iOS's 55.
-                        (trailingAccessory.fusion + (6.dp - trailingAccessory.fusion).coerceAtLeast(0.dp) * pressMix) * (1f - yield)
+                        trailingAccessory.fusion + (6.dp - trailingAccessory.fusion).coerceAtLeast(0.dp) * pressMix
                     } else {
                         val endEdge = if (rtl) barWidthPx - poseHandle.left else poseHandle.right
                         trailingAccessory.fusion * (1f - glassAccessoryYield(poseHandle.formation, endEdge, barWidthPx, barHeightPx))
@@ -3345,6 +3345,7 @@ private const val SELECTION_GRACE_MILLIS = 400L
  * neck's place, so the bar and the button part as the lens arrives rather than when the finger
  * lifts. Observed in video2 (2026-10-14): on every throw into the search-button end the neck
  * disappears as the lens reaches the end (12.43 s, before the 12.455 s lift). Authored ramp.
+ * Light `GlassTabBarStyle.Calm()` keeps the neck under the lens, as iOS does (IMG_7048, 41.7-44.6 s).
  */
 @Immutable
 class GlassTabBarAccessory(
@@ -3359,7 +3360,6 @@ class GlassTabBarAccessory(
      * 38.5 and 42 s, 18 October). Authored strength.
      */
     val lensFusion: Dp = 0.dp,
- * Light `GlassTabBarStyle.Calm()` keeps the neck under the lens, as iOS does (IMG_7048, 41.7-44.6 s).
     /**
      * The accessory's own press and pull, published by its [liquidGlass] (same link): the bar's
      * outline reaches for where the accessory is drawn, so pressing it closes the gap through a
