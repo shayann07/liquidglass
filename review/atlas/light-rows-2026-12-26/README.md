@@ -15,7 +15,7 @@ before the last: the grey under the lens's crown now starts 4 px nearer the edge
 - **Join.** It no longer gives way to the held lens: it stays open under it and closes after the finger lifts, as on iOS.
 - **Lens outline.** A thin dark line outside the glass (`outerContour` -0.27, floor 0.08, **fitted**), drawn where the bar's is. It was a line inside the
   glass at the ends only.
-- **Past the bar's edge** the lens shows a faint grey with a rainbow in it, and a line of the page is smeared over five or six rows. **Fitted** to
+- **Past the bar's edge** the lens shows a faint grey with a rainbow in it, and a line of the page is smeared over eight rows. **Fitted** to
   IMG_7049 37.6 and 39.64 s and IMG_7048 38.6-44.4 s, all over a white page. **Authored:** it scales what is seen, so a dark page takes less.
 - **Contour profile**, every style with an outer contour except the Control Center tile: **measured** on two lossless stills of Safari's back button.
 - **Lean** on the last tab, 3.6 dp (was 4.9; **fitted**).
@@ -45,6 +45,8 @@ Levels are display sRGB luma, 0 to 255; pixels are scene pixels; "ink" is darkne
 | Lens's crown, red minus blue | 0 to -3 | +11 to +13 | 0 |
 | Lens over the search button: outline off iOS's on three rows, px (gate 6) | | 5 / 4 / 5 | 4 / 2 / 3 |
 | Same, darkest pixel minus iOS's (gates 7 / 10 / 10) | | +17 / +10 / +22 | +11 / -8 / +11 |
+| Page line inside the lens above the bar: rows / darkest / ink (six frames) | 12 / 227 / 161 | 2 / 235 / 49 | 8 / 232 / 119 |
+| Contour at 50-80 degrees off the pole, darkest pixel, most it is off iOS's | | 16 | 5 |
 | Contour profile, rms over the back button's outline, light / dark | | 7.8 / 14.0 | 3.3 / 4.9 |
 | Toolbar pill over 89 lab stills, left cap rms, light / dark (gate 6) | | 22.0 / 15.6 | 7.6 / 7.5 |
 
@@ -57,7 +59,8 @@ lift just inside that rim (within one level on every row).
 ## Still different
 
 - The join's left arm is 17 levels paler at its darkest pixel, at nearly the same total darkness: iOS's line is narrower there.
-- The lens over the search button is 11 levels too light on two of three rows.
+- The lens over the search button is 11 levels too light on two of three rows. With the older lean it passed there and stood 6 to 8 px off instead.
+- The page line inside the lens covers 8 rows where iOS's covers 12.
 - On the last tab the lens ends 5 px beyond iOS's in one hold and 9 px short in another; the finger's place is inferred in both.
 - After the lift iOS's lens stays formed about 50 ms longer.
 - The toolbar pill's ends are 1.5 levels over the gate, which is fair: two iOS stills of one page are identical.

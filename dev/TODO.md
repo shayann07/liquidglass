@@ -50,11 +50,14 @@
 ## #247 light-appearance rows (25 December, `p3/light247`)
 
 - [x] #239 join's height, width 9.4 -> 6 dp. #104 bar ends, items 52 and 53. #103 item 97: within its gate, no change.
-- [x] The join stays open under the held lens; page line smeared, rainbow and grey past the bar, neutral crown (#104, item 51); lens outline outside the
-      glass; `outerContour`'s diagonals within 10 levels px of iOS's total darkness. `review/atlas/light-rows-2026-12-26`, `p5/light`.
+- [x] The join stays open under the held lens; rainbow and grey past the bar, neutral crown (#104, item 51); lens outline outside the glass;
+      `outerContour`'s diagonals: at 50-80 degrees the darkest pixel is within 1-5 levels of iOS's (was up to 16). `review/atlas/light-rows-2026-12-26`, `p5/light`.
 - [ ] #239 join's outline: darkest pixel off by 17 (left arm, was 24), 0 (throat, was 6) and 6 (right arm, was 16), gate 5. The left arm's total
       darkness agrees (150 against 155 levels px), so iOS's line is narrower there; the bar's own cap at that angle agrees, so it is not the contour.
+- [ ] #104 top band: the page line inside the held light lens covers 8 rows (was 2, iOS 12), 119 levels px in all (was 49, iOS 161), darkest 232
+      (was 235, iOS 227), median of six frames.
 - [ ] #107 row 107.5: the outline's place passes (4 / 2 / 3 px, gate 6). Depth, ours minus iOS: +10.9 / -7.5 / +10.8 (gates 7 / 10 / 10; was +16.9 / +9.9 / +22.2).
+      With the older lean of 4.9 dp the depth passed (-15.5 / -12.1 / +9.5) and the place did not (8 / 6 / 7 px): no lean passes both.
 - [ ] On the last tab the light lens ends 5 px beyond iOS's in IMG_7049 37.6 s and 9 px short in IMG_7048 43.7 s: the finger's place is inferred in both, so one
       lean cannot meet both.
 - [ ] After a release on the last tab iOS's light lens stays formed about 50 ms longer than ours (IMG_7048 44.53 s).
