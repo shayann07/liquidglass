@@ -911,18 +911,6 @@ half4 main(float2 coord) {
             backdropAt(base + pushB).b);
     }
 
-    if (abs(capSplit) > 0.001) {
-        half2 share = half2(0.37, 0.2) * half(abs(capSplit));
-        half3 deep = backdropAt(coord + capSplitDeep);
-        half3 shallow = backdropAt(coord + capSplitShallow);
-        if (capSplit > 0.0) {
-            sharp.r = mix(sharp.r, deep.r, share.x);
-            sharp.b = mix(sharp.b, shallow.b, share.y);
-        } else {
-            sharp.b = mix(sharp.b, deep.b, share.x);
-            sharp.r = mix(sharp.r, shallow.r, share.y);
-        }
-    }
     if (abs(rimCopy) > 0.001) {
         // From the pixel itself, not the magnified interior: the copies were read against the lens's own rim.
         half3 fan = backdropAt(coord + rimCopyFan) * half(0.3) + backdropAt(coord + rimCopyFan + rimCopyStep) * half(0.2);
@@ -970,6 +958,21 @@ half4 main(float2 coord) {
         bg = soft + (sharp - axis) * half(rimSharp);
     } else {
         bg = mix(soft, sharp, half(rimSharp));
+    }
+    if (abs(capSplit) > 0.001) {
+        // On the finished image, not on its crisp copy: that one fades out toward the middle, and with it went two thirds of the colour.
+        // The other colour's loss inside the edge falls off over 12-15 px on iOS (17, 13, 8, 5, 1 levels of 49 in 3 px
+        // steps at 45 degrees), so it is two copies, one half as shallow; a single one drew a tinted patch with an edge.
+        half2 share = half2(0.37, 0.3) * half(abs(capSplit));
+        half3 deep = backdropAt(coord + capSplitDeep);
+        half3 shallow = mix(backdropAt(coord + capSplitShallow), backdropAt(coord + mix(push, capSplitShallow, 0.5)), 0.5);
+        if (capSplit > 0.0) {
+            bg.r = mix(bg.r, deep.r, share.x);
+            bg.b = mix(bg.b, shallow.b, share.y);
+        } else {
+            bg.b = mix(bg.b, deep.b, share.x);
+            bg.r = mix(bg.r, shallow.r, share.y);
+        }
     }
 
     if (measured < 0.5) {
