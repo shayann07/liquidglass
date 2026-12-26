@@ -195,6 +195,9 @@ internal static class SelectorChecks
                     Check(error <= 1e-5, $"Selector material {field.Name} at {sample.GetProperty("formation")}/{sample.GetProperty("transit")}: {actual[i]} vs {expected[i]}");
                 }
             }
+            // The export leaves an outline of strength 0 out; ours must be 0 there too.
+            if (!sample.GetProperty("values").TryGetProperty("uOuterContour", out _))
+                Check(!ours.Values.TryGetValue("uOuterContour", out var outline) || outline[0] == 0, $"Selector outline at {sample}");
             samples++;
         }
         Check(samples >= 96, "Selector material samples missing");
