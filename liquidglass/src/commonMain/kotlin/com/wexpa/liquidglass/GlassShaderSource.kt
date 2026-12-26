@@ -991,6 +991,22 @@ half4 main(float2 coord) {
         dot(uTintMaskY.xy, maskLocal) + uTintMaskY.z);
     float tintCoverage = (uTintMaskX.w > 0.5)
         ? clamp(float(field.eval(maskPoint).a), 0.0, 1.0) : 1.0;
+    // The light held lens, where it shows what lies beyond its bar.
+    float beyond = (uHeldEdgeTone >= 0.5 && uTintMaskX.w > 0.5) ? (1.0 - tintCoverage) * heldMask * clamp(uHeldLens, 0.0, 1.0) * mat : 0.0;
+    float besideButton = (uHeldEdgeTone >= 0.5 && uTintMaskX.w > 0.5 && uFuseShape.y != 0.0) ? heldMask * clamp(uHeldLens, 0.0, 1.0) * mat : 0.0;
+    if (beyond > 0.001) {
+        // A line of the page is five to six rows deep there on iOS, blue at its outer edge and red at its inner one; the
+        // compressed image alone drew it in two (IMG_7049 37.6-39.64 s, the separator above the bar). Five taps along the
+        // normal, three to a channel. Measured rows; the tap distance, 0.02 of the band, is authored.
+        float2 tap = nRefract * (0.02 * uRefractBand);
+        half3 mid = backdropAt(base + push);
+        half3 outer = backdropAt(base + push + tap);
+        half3 inner = backdropAt(base + push - tap);
+        half3 smear = half3((mid.r + outer.r + backdropAt(base + push + 2.0 * tap).r) / 3.0,
+                            (mid.g + outer.g + inner.g) / 3.0,
+                            (mid.b + inner.b + backdropAt(base + push - 2.0 * tap).b) / 3.0);
+        bg = mix(bg, smear, half(beyond));
+    }
     float strength = uTint.a * tintCoverage * mix(mix(0.9, 1.25, scale), 1.0, measured)
         + contrast * uLegibility * 0.25
         + clamp(uFrost, 0.0, 1.0) * 0.35;
@@ -1061,6 +1077,41 @@ half4 main(float2 coord) {
     // is skipped, so nothing is read or written, whenever the uniform is 0, which it is for every glass but a quick action.
     if (uPressWhite > 0.0) {
         col = mix(col, half3(1.0), half(clamp(uPressWhite, 0.0, 1.0) * mat));
+    }
+
+    // Over the join to the search button, and over the button, iOS's shade goes on as it does over the page (IMG_7049 37.6 s,
+    // IMG_7048 43.7 s): there the lens looks past the bar's own end, whatever the join joins.
+    if (besideButton > 0.0) {
+        float2 seen = p + base + push - coord;
+        beyond = max(beyond, besideButton * (1.0 - smoothstep(4.0, 14.0, sdRoundRect(seen - uFuse.xy, uFuse.zw, float4(uFuseShape.x)))));
+    }
+    if (beyond > 0.001) {
+        // What a light lens shows from beyond its bar is not the page's white on iOS but a faint grey with a rainbow in it.
+        // MEASURED on IMG_7049 37.6 and 39.64 s and IMG_7048 38.6-44.4 s over a white page, by angle off the crown and depth
+        // inside the outline: along the straight top 255 to 5 px, falling evenly to 246 at 15; round the upper caps about 244
+        // from 5 to 25 px; at the end 238 rising to 251; round the lower caps 240-248 near the rim and white from 20; nothing
+        // along the straight bottom. In it red leads green by 10 levels at 27 px round the upper caps, by 10-16 the other way
+        // at 10 px round the lower ones, and blue leads near the rim of both; the very end is pink at 4 px and yellow at 7.
+        // FITTED: the curves below, in the 73 px band of those frames. AUTHORED: that it scales what is seen, so a black page
+        // stays black.
+        float q = depth * 73.0 / max(uRefractBand, 1.0);
+        float up = clamp(-n.y, 0.0, 1.0);
+        float down = clamp(n.y, 0.0, 1.0);
+        float straight = smoothstep(0.96, 1.0, up);
+        float shade = clamp((q - mix(1.0, 3.0, straight)) / mix(4.0, 13.0, straight), 0.0, 1.0)
+            * (1.0 - smoothstep(0.2, 0.95, down))
+            * mix(1.0, 1.0 - smoothstep(8.0, 26.0, q), smoothstep(-0.4, 0.2, n.y));
+        float upperCap = smoothstep(0.0, 0.5, up) * (1.0 - smoothstep(0.985, 1.0, up));
+        float lowerCap = smoothstep(0.0, 0.4, down) * (1.0 - smoothstep(0.75, 1.0, down));
+        float end = 1.0 - smoothstep(0.0, 0.25, abs(n.y));
+        float3 at = (q - float3(27.0, 13.0, 10.0)) / float3(6.0, 4.0, 4.5);
+        at = exp(-at * at);
+        float3 atBlue = (q - float3(6.0, 14.5, 19.5)) / float3(3.0, 2.5, 2.5);
+        atBlue = exp(-atBlue * atBlue);
+        float red = upperCap * (10.0 * at.x - 5.0 * at.y) - 18.0 * lowerCap * at.z + 20.0 * end * exp(-0.25 * (q - 4.5) * (q - 4.5));
+        float blue = (upperCap + lowerCap) * 8.0 * atBlue.x + upperCap * (4.0 * atBlue.z - 6.0 * atBlue.y) - 15.0 * end * exp(-0.25 * (q - 7.0) * (q - 7.0));
+        float3 grey = float3(-mix(12.0, 10.0, straight) * shade) + float3(red, 0.0, blue);
+        col *= half3(1.0 + beyond * grey / 255.0);
     }
 
     float facing = dot(n, uLight);
@@ -1317,7 +1368,9 @@ half4 main(float2 coord) {
                                clamp(2.0 - abs(hue * 6.0 - 4.0), 0.0, 1.0));
         float darkCap = mix(0.28, 0.035, wallSqRim);
         float darkGain = mix(1.35, 0.28, wallSqRim);
-        float rimCap = mix(0.35, mix(0.22, darkCap, darkRim), calmRim);
+        // The light lens takes its colours from what it shows beyond the bar (above): its own rim is neutral on iOS, where this
+        // ramp drew a yellow line along the crown (red over blue by 13 levels; IMG_7049 37.6 and 39.64 s: 0).
+        float rimCap = mix(0.35, darkCap * darkRim, calmRim);
         float rimGain = mix(1.6, mix(1.15, darkGain, darkRim), calmRim);
         float amount = clamp(uAberration * rimGain, 0.0, rimCap) * rimBand * n.y * n.y * heldAmt * mat * rimClear * capGlint;
         half3 mean = half3(dot(col, half3(1.0 / 3.0)));
