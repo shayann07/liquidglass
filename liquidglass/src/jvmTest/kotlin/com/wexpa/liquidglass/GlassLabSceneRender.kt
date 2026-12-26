@@ -7,8 +7,9 @@ import kotlin.test.Test
 
 /**
  * The lab scene of #200, opt-in: the toolbar style drawn through the production modifier at the
- * place of Safari's address pill in the 16 November lab stills (x 268-900, y 2287-2430 of a
- * 1170 x 2532 screen at 3x), over backdrops exported by the maintainer's private scorer.
+ * place of Safari's address pill in the 16 November lab stills (x 270-900, y 2286-2430 of a
+ * 1170 x 2532 screen at 3x: 210 x 48 pt; the two columns either side, 216 and 178 over white, are
+ * its contour outside the glass), over backdrops exported by the maintainer's private scorer.
  *
  * `-Pliquidglass.lab=<dir>` reads `<dir>/in/<appearance>/<name>.png` (rows 2000-2532 of the
  * screen) and writes the composite of the same crop to `<dir>/<tag>/<appearance>/<name>.png`,
@@ -27,7 +28,7 @@ class GlassLabSceneRender {
             if (files.isEmpty()) continue
             GlassLabScene(
                 GlassStyle.toolbar(dark = appearance == "dark"),
-                width = 1170, height = 532, pillX = 268, pillY = 2287 - 2000, pillW = 900 - 268, pillH = 2430 - 2287,
+                width = 1170, height = 532, pillX = 270, pillY = 2286 - 2000, pillW = 900 - 270, pillH = 2430 - 2286,
             ).use { scene ->
                 for (file in files) {
                     val backdrop = GlassLabScene.pixelsOf(Image.makeFromEncoded(file.readBytes()))
