@@ -50,7 +50,9 @@ CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
 
 ## Android
 
-- `minSdk` (24) and `compileSdk` are unchanged. The full shader still needs Android 13.
+- Compose is 1.13 now, and it needs `compileSdk` 37.1 in your app:
+  `compileSdk { version = release(37) { minorApiLevel = 1 } }`.
+- `minSdk` (24) is unchanged. The full shader still needs Android 13.
 - On Android 12 and older, which have no shaders, glass is a light or dark surface that follows your theme, in the
   glass's own shape; it was near-black under every style. A `fallbackSurface` you set is painted as before.
   The tab bar's selector there is the right size and lies under the labels.

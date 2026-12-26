@@ -4,6 +4,9 @@
   list the compiler's `ComposableSingletons` classes; nothing else in the dumps moved.
 - Nine glass colour filters were built when `LiquidGlass.kt` loaded. Compose 1.13 refuses that before a window or a scene has
   registered its graphics, so they are built on first use now.
+- Compose Multiplatform 1.13.0 and Material 3 1.13.0: the sliders moved to Material's state overloads (the value overloads with
+  a thumb and a track are gone), the Android modules compile against API 37.1, and tests that draw without a scene register the
+  graphics themselves (`startTestGraphics`).
 
 ## 27 December 2026 - quick flicks (Claude, p8/flicks)
 

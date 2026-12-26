@@ -32,6 +32,7 @@ these entries, with the measurements and every changed default, are in
 - Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
   glass cards 15 ms a frame instead of 25. The very first start after an install takes about 0.25 s longer.
 - Built with Kotlin 2.5. An Android or desktop app needs Kotlin 2.4 or newer, a web app Kotlin 2.5.
+- Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1.
 - The web demo's first visit is shorter, and in Chrome and Edge on a computer the page no longer freezes for most of it.
 
 ### Fixed
@@ -44,6 +45,7 @@ these entries, with the measurements and every changed default, are in
 - Text stays readable with Increase Contrast on, and on light filled buttons and dialogs.
 - Web: the first press of a switch or a segmented control no longer freezes the page for seconds.
 - Desktop: a shader that failed to compile with "division by zero".
+- Material 3 1.13 removed the slider calls that `Slider` and `RangeSlider` were built on.
 
 ### Known problems
 
