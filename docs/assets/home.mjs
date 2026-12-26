@@ -234,12 +234,25 @@ function space(root) {
   day.addEventListener('change', light); near.addEventListener('input', zoom); light(); zoom();
 }
 
+/** Plays while it is on screen; a click pauses it. With reduced motion it waits for the click. */
+function film(video) {
+  let paused = still.matches;
+  const toggle = () => { paused = !video.paused; if (paused) video.pause(); else video.play().catch(() => {}); };
+  video.tabIndex = 0;
+  video.addEventListener('click', toggle);
+  video.addEventListener('keydown', event => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); toggle(); } });
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting && !paused) video.play().catch(() => {}); else video.pause();
+  }, {threshold: .25}).observe(video);
+}
+
 function start() {
   const hero = document.getElementById('lg-hero');
   if (!hero || hero.dataset.ready) return;
   hero.dataset.ready = 'true';
   heroLens(hero);
   space(document.getElementById('lg-space'));
+  film(document.querySelector('.lg-film video'));
   const samples = [...document.querySelectorAll('.lg-samples > div')];
   glassBar(document.getElementById('lg-code'), {onSelect: index => samples.forEach((s, i) => { s.hidden = i !== index; })});
 }

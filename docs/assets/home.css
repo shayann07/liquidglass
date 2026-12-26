@@ -74,8 +74,8 @@
 .lg-switch input:focus-visible ~ b, .lg-slider input:focus-visible ~ b { outline: 2px solid var(--band); outline-offset: 3px; }
 
 /* Film */
-.lg-film { display: grid; grid-template-columns: 19rem minmax(0, 24rem); justify-content: center; align-items: center; gap: 2rem 6rem; padding: 7rem 1.2rem; }
-.lg-film > img { width: 19rem; height: auto; border-radius: 2rem; box-shadow: 0 0 0 1px #2b2622; }
+.lg-film { display: grid; grid-template-columns: auto minmax(0, 24rem); justify-content: center; align-items: center; gap: 2rem 6rem; padding: 7rem 1.2rem; }
+.lg-film > video { display: block; width: min(21rem, 42vh); cursor: pointer; height: auto; border-radius: 2rem; box-shadow: 0 0 0 1px #2b2622; }
 .lg-film h2, .lg-write h2, .lg-where h2 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); line-height: 1.08; }
 .lg-home .lg-film h2, .lg-home .lg-write h2, .lg-home .lg-where h2 { margin-bottom: 1.4rem; }
 .lg-film p { margin: 0 0 1rem; font-size: .9rem; line-height: 1.6; color: var(--quiet); }
@@ -113,7 +113,7 @@
   .lg-panel { top: auto; bottom: 7.6rem; right: 50%; margin-right: -6.75rem; }
   .lg-world > img { top: 46%; }
   .lg-film { grid-template-columns: minmax(0, 1fr); padding-block: 4rem; }
-  .lg-film > img { margin-inline: auto; width: min(17rem, 80%); }
+  .lg-film > video { margin-inline: auto; width: min(21rem, 92%); }
   .lg-write, .lg-where { padding-block: 4rem; }
   .lg-samples pre { padding: 1.1rem; font-size: .68rem; }
 }
