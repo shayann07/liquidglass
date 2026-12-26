@@ -803,7 +803,7 @@ internal fun Modifier.liquidGlassCore(
                         endpointAlpha = if (useEndpoint) 1f else 0f,
                         edgeFold = style.edgeFold.coerceIn(0f, 2f),
                         inkSplit = if (style.inkDispersion.isNaN()) style.dispersion else style.inkDispersion,
-                        heldInk = if (style.heldInkContinuous) 1f else 0f,
+                        heldInk = if (style.heldInkContinuous) 1f + style.darkLensShare() else 0f,
                         wideKernel = if (style.wideKernel.isSpecified) style.wideKernel.toPx() else 0f,
                         fuse = fusePx?.copyOf(4) ?: EMPTY_FUSE,
                         fuseRadius = fusePx?.get(4) ?: 0f,
@@ -1436,6 +1436,16 @@ private val GlassBroadLiftFloorFilter: ColorFilter = run {
 private val GlassBroadLiftFloorFadeFilter: ColorFilter = glassLumaRamp(slope = -1.0245f, offset = 179.9f)
 /** Full weight up to luma 52, none from 150. */
 private val GlassBroadLiftMidFadeFilter: ColorFilter = glassLumaRamp(slope = -2.602f, offset = 390.3f)
+
+/**
+ * How far a held lens is the dark tab bar's: its outline tone over its formation is .36 there at every formation and .97 and
+ * more on the light one. The panel shader makes the same test (`darkLens` in GlassShaderSource).
+ */
+private fun GlassStyle.darkLensShare(): Float {
+    if (heldEdgeTone < .001f || heldLens < .0001f) return 0f
+    val t = ((heldEdgeTone / heldLens - .55f) / .3f).coerceIn(0f, 1f)
+    return 1f - t * t * (3f - 2f * t)
+}
 
 /** A grey of `offset + slope * luma`, 0-255. */
 private fun glassLumaRamp(slope: Float, offset: Float): ColorFilter {
