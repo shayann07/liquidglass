@@ -956,7 +956,9 @@ internal fun Modifier.liquidGlassCore(
                             )
                         } else rawCaster
                         val ringWidthPx = shadowRing?.width?.toPx() ?: 0f
-                        shadowLayer.record(size = paddedSize) {
+                        // Recorded again only when it changes: a shadow keeps its picture while its glass moves over the page,
+                        // and Android then keeps the blurred result too instead of blurring it in every frame (#250).
+                        if (effects.shadowChanged(shadowLayer, paddedSize, rs, pad, shadowOffset, contactShadowAlpha, caster, shadowRing, ringWidthPx)) shadowLayer.record(size = paddedSize) {
                             scale(rs, rs, pivot = Offset.Zero) {
                             translate(pad, pad + shadowOffset) {
                                 if (shadowRing != null) {
@@ -1340,7 +1342,7 @@ internal val EMPTY_POSE_E = floatArrayOf(0f, 3f, 0f, 0f)
  * ([GlassStyle.rawShare]).
  */
 /** The shape a panel's contact shadow is cast by, in the panel's own px frame. */
-internal class GlassShadowCaster(val rect: Rect, val radius: Float) {
+internal data class GlassShadowCaster(val rect: Rect, val radius: Float) {
     /**
      * The lower edge of the caster's outline: the bottom run and the lower 40 degrees of each rounded end, as a path
      * to stroke. The sides and top are left out, where the lens hides them or iOS draws no shadow (#104).
@@ -1690,6 +1692,14 @@ internal class GlassEffectCache {
             rawLocalSigma = blurPx
         }
         return rawLocalEffect!!
+    }
+
+    private var shadowPicture: List<Any?>? = null
+
+    /** Whether the shadow's layer has to be recorded: true the first time and whenever one of the values it is drawn from changed. */
+    fun shadowChanged(vararg drawnFrom: Any?): Boolean {
+        val picture = drawnFrom.asList()
+        return (picture != shadowPicture).also { if (it) shadowPicture = picture }
     }
 
     fun shadow(blurPx: Float): androidx.compose.ui.graphics.RenderEffect {
