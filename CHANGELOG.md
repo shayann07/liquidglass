@@ -98,6 +98,38 @@ Without shaders the library draws a plain surface in the glass's place. Found on
   now survives a rotation too.
 - No public API change. The JavaScript, .NET, Flutter, Unity and Qt ports get the corner with the next shader regeneration.
 
+### Sheets see their scrim, and page glass stays under them (26 December)
+
+- Fixed: glass in a `GlassOverlay` (`ModalBottomSheet`, dialogs, menus, search) showed the bare page. It now shows what it lies on: the
+  scrim, glass on the page, and a sheet under a menu. Text on a dark sheet over a bright page gains contrast by it.
+  - Default look changed: dialogs, sheets and menus with a scrim or over glass take their colour from that. Pass `scrimColor` for another
+    scrim. Glass on the page is unchanged.
+- Fixed: a card composed in the same frame as a sheet, or later (a pager's or a lazy list's), was drawn over the sheet. A `GlassOverlay` now
+  always lies over the glass of the page.
+- No public API change ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/overlay-sees-under-2026-12-26/README.md)).
+
+### Faster glass on Android, most of all on weak GPUs (26 December, #250, #100)
+
+- Faster: on a Pixel 7 a tab bar gesture's first frame is 3 to 4 ms shorter and the GPU does an estimated 18 to 31 % less work. On a budget tablet
+  (Mali-G57) a drag of the bar's lens takes 21 % less time a frame at full resolution. A Galaxy S24+ shows no clear gain. **Measured** ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
+- A bar beside a search button, and that button, draw with a program of their own on Android, generated from the same shader without the parts
+  they never use. Desktop and web keep theirs, so no page links one more. All glass skips work whose result was multiplied by zero.
+- Pixels unchanged: equal bytes on the desktop CPU backend, two levels at most in single pixels on three devices. No public API change.
+- Fixed: the hidden draw that compiles the full program at the start painted a second pane of glass for one frame where it was on the screen, and did nothing for a bar at the screen's
+  edge. It is now four transparent pixels, drawn once the panel is in view. On the Galaxy the first start after an install takes 1.68 to 1.75 s, was 1.66 to 1.72, and the first tap's slowest frame
+  0.19 to 0.20 s, was 0.20 to 0.22.
+- Still open: most of the taps on a Pixel 7 miss their first frame, and the tablet is not smooth.
+
+### Light accent buttons, small targets and large tab labels (26 December)
+
+- Fixed: white text on a light theme's filled glass button read 3.2:1 over a pale page. The accent is stronger there.
+  - Default look changed: `GlassMaterialDefaults.prominent` and glass tinted with a component's container colour carry 0.9 of the colour in a
+    light scheme (0.62 before). Dark schemes are unchanged. Use `GlassMaterialDefaults.regular.tint(color.copy(alpha = .62f))` for the old one.
+- Fixed: a segmented control is 40 dp high and took no touch outside itself. A finger up to 4 dp over or under it now reaches it, on a
+  glass sheet too. What is drawn is unchanged.
+- Fixed: at a font scale of 2 a tab's label was cut ("Plane"). A Material tab's or segment's label now grows only as far as its tab has room, never
+  below its normal size. Above a scale of 1.5, holding a tab still shows it enlarged.
+
 ### A control on a glass sheet lies on the sheet (26 December)
 
 - Fixed: a segmented control, a button or a `GlassEffectContainer` inside a glass sheet or dialog bent the sharp page behind the sheet at its

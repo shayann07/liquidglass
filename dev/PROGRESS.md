@@ -21,6 +21,19 @@
 - Tried and left: the join's left arm. Its line is wide and pale where iOS's is narrow and dark, at the same total darkness.
 - `77f7b39d` and `0f1886af` do not compile on their own; `c585cbc7` repairs them.
 
+## 26 December 2026 - sheets over scrims, and what the bar costs a weak GPU (Claude, p5/phone)
+
+- Glass in an overlay samples a recording of what lies under it (`GlassStack`, `GlassPortalEntry.ground`), and overlays always lie over page glass (`stackedOrder`).
+- `GlassStack` finds its first glass child by an alignment line. A lens must not provide that line: a switch's knob then missed the first frame of a press in a sheet
+  or a menu, because reading a line places the child ahead of its parent.
+- Weak GPU: leaving parts out showed that the lens was 16 of 213 ms; the resting bar and search button were the rest. Tried without gain on the tablet: a cheaper outline
+  function, an analytic normal, the lens's clip and smaller backdrop.
+- The lens's clip is out although the phones gained from it: a clipped effect is another GPU pipeline of the same program (Galaxy S24+: first start +0.55 s, first tap +0.2 s after an
+  install). A clip kept 4 px inside the layer moved the compile into the first tap (1.02 s) instead of removing it.
+- A runtime shader effect fills its whole clip, not its layer: the hidden draw that warms the full program painted a pane of glass until it was clipped. A draw off the screen is dropped,
+  so it now waits for a panel in view (`GlassWarmUpTest`).
+- The third program costs the Galaxy's first start nothing measurable (1.69-1.71 s with it, 1.68-1.70 without). The tablet's extra second was measured with the clip in.
+
 ## 26 December 2026 - the segmented row's freeze and an uncompiled shader (Claude, p4/webshader)
 
 - The row drawn behind its own selector is recorded only where the selector shows it, so its width sweeps; at 512 px it filled a texture and Skia linked the

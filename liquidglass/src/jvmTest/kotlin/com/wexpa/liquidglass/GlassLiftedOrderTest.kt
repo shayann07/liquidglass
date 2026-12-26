@@ -51,7 +51,7 @@ class GlassLiftedOrderTest {
         assertEquals(listOf<Any>(a, c, b, lens), order(a, lens, b, c, lifted = listOf(b)), "a lens composed before it")
 
         val dialog = GlassPortalEntry().also { it.fillRoot = true }
-        assertEquals(listOf<Any>(b, a, dialog, c), order(a, b, dialog, c, lifted = listOf(a)), "a dialog opened later stays over it")
+        assertEquals(listOf<Any>(b, c, a, dialog), order(a, b, dialog, c, lifted = listOf(a)), "a dialog lies over the page, whichever was composed first")
         val container = portal(50)
         assertEquals(listOf<Any>(c, container, a), order(a, c, container, lifted = listOf(a)), "a container below it")
         val touching = portal(20)

@@ -36,9 +36,10 @@ sample's gallery and 700 ms on its Material list, every frame late
 ([#250](https://github.com/shayann07/liquidglass/issues/250)).
 
 On such a device the theme lowers the glass's resolution by itself, down to a quarter
-([how](performance.md#letting-the-theme-lower-it-by-itself)). Expect softer rims there. Whether that brings these two
-screens to a usable rate has not been measured on a device: resolution only cuts the per-pixel work, not the layers, blurs and
-recordings each piece needs. Use fewer pieces of glass on a screen that must run on such hardware.
+([how](performance.md#letting-the-theme-lower-it-by-itself)). Expect softer rims there. Measured on that tablet on 26 December, in the
+sample's planets app (a bar, a search button, a card and a round button), with the theme choosing the resolution: 37 to 41 ms a frame while the bar's lens is dragged and 53 while a sheet is
+([figures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)). That is usable, not smooth. The two screens above, which are full of glass, have not
+been measured again. Use fewer pieces of glass on a screen that must run on such hardware.
 
 ## There is no system backdrop — every element pays for its own
 
@@ -48,10 +49,10 @@ Apple's material is composited by the OS. Android has no equivalent, so `LiquidG
 - An extra full-screen layer for the recording, and a `RenderEffect` per glass element.
 - Glass can only sample **what your app drew** inside the theme. Never the wallpaper, never
   another app, never the system UI beneath. A "translucent" status bar is not available to you.
-- Glass does not see other glass. The recording holds no glass, so a glass element over another
-  refracts the content beneath both. `GlassTabBar` composes its lens over its own bar internally;
-  arbitrary stacked glass does not reproduce that appearance. The exception is glass in a `GlassOverlay` (a sheet, a dialog, a menu):
-  a control on that glass refracts it over the page. A second overlay opened above the first still sees only the page.
+- Glass on the page does not see other glass beside or behind it: the recording holds none, so two glass elements that overlap there
+  both refract the content beneath them. Glass inside a glass element refracts that element. Glass in a `GlassOverlay` (a sheet,
+  a dialog, a menu) refracts everything the overlay lies on: the page with its glass, an overlay opened before it, and what the
+  overlay itself draws beside and before its glass, such as a scrim. A scrim that wraps the glass, or is drawn after it, is not seen.
 
 ## Glass draws above content that is not glass
 

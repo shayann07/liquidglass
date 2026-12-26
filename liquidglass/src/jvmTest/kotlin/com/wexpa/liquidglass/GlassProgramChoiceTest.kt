@@ -25,6 +25,7 @@ class GlassProgramChoiceTest {
 
     /** One state per constant of the resting program that makes it non-zero, by uniform name. */
     private val excluded: Map<String, List<(GlassUniforms) -> GlassUniforms>> = mapOf(
+        "uProfile" to listOf({ it.copy(profile = 0f) }, { it.copy(profile = 2f) }, { it.copy(profile = 3f) }),
         "uBodyKind" to listOf({ it.copy(bodyKind = 1f) }, { it.copy(bodyKind = 2f) }),
         "uBody" to listOf({ it.copy(body = floatArrayOf(-20f, 20f, 30f, 30f)) }),
         "uBodyY" to listOf({ it.copy(bodyY = 1f) }),
@@ -66,6 +67,20 @@ class GlassProgramChoiceTest {
         assertEquals(GlassProgram.Full, glassProgramFor(resting().copy(wideScale = 0f), canFuse = false), "no wide scale")
         assertEquals(GlassProgram.Full, glassProgramFor(resting().copy(frost = -0f), canFuse = false), "negative zero is not the constant")
         assertEquals(GlassProgram.Full, glassProgramFor(resting().copy(frost = Float.NaN), canFuse = false), "NaN")
+    }
+
+    /** A bar beside its search button, apart, joined and pressed, takes one program; a state outside it the full one. */
+    @Test
+    fun glassBesideANeighbourTakesTheJoinedProgram() {
+        val beside = resting().copy(fuse = floatArrayOf(110f, 0f, 32f, 32f), fuseRadius = 32f, fuseWidth = 12f, fuseAnchored = 1f)
+        for ((name, state) in listOf("apart" to beside, "from the button's side" to beside.copy(fuseWidth = -12f, fuseAnchored = 0f),
+            "no neck at all" to resting(), "pressed" to beside.copy(touchAmount = 1f, pressGrade = 0.05f, tintLift = 0.1f, formation = 1f, flip = 1f))) {
+            assertEquals(GlassProgram.Joined, glassProgramFor(state, canFuse = true, joins = true), name)
+        }
+        for ((name, states) in excluded) if (name != "uFuse" && name != "uFuseShape") for (state in states) {
+            assertEquals(GlassProgram.Full, glassProgramFor(state(beside), canFuse = true, joins = true), "$name set must fall back")
+        }
+        assertEquals(GlassProgram.Full, glassProgramFor(beside.copy(wideStrip = 0f), canFuse = true, joins = true), "no wide strip")
     }
 
     @Test
