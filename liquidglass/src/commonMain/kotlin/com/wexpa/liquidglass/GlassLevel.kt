@@ -1,8 +1,10 @@
 package com.wexpa.liquidglass
 
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.isSpecified
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -39,6 +41,9 @@ internal fun glassLevel(style: GlassStyle, page: Color, sizeFactor: Float, frost
     return Color(out[0], out[1], out[2])
 }
 
+/** How far this glass blurs the page where its tone is concerned. */
+internal val GlassStyle.toneBlur: Dp get() = if (profile != GlassProfile.Legacy && wideKernel.isSpecified) maxOf(wideKernel, blurRadius) else blurRadius
+
 /** The weights of the shader's `luma`. */
 private fun luma(c: FloatArray) = .2126f * c[0] + .7152f * c[1] + .0722f * c[2]
 
@@ -59,17 +64,34 @@ private const val MostSamples = 256
 /** What [view]'s glass looks like over this page; null while none of it is on it. */
 internal fun GlassPagePixels.levelsUnder(view: GlassInkView): GlassInkLevels? {
     val b = view.bounds
-    val area = Rect(b.left / step, b.top / step, b.right / step, b.bottom / step)
-    val left = area.left.roundToInt().coerceIn(0, width); val right = area.right.roundToInt().coerceIn(0, width)
-    val top = area.top.roundToInt().coerceIn(0, height); val bottom = area.bottom.roundToInt().coerceIn(0, height)
+    val left = (b.left / step).roundToInt().coerceIn(0, width); val right = (b.right / step).roundToInt().coerceIn(0, width)
+    val top = (b.top / step).roundToInt().coerceIn(0, height); val bottom = (b.bottom / step).roundToInt().coerceIn(0, height)
     if (left >= right || top >= bottom) return null
     // Percentiles need no more than a few hundred of them.
     val every = sqrt((right - left) * (bottom - top) / MostSamples.toFloat()).toInt() + 1
     val levels = FloatArray(((right - left - 1) / every + 1) * ((bottom - top - 1) / every + 1))
     var n = 0
-    for (y in top until bottom step every) for (x in left until right step every) {
-        levels[n++] = glassLevel(view.ground.style, Color(argb[y * width + x]), view.sizeFactor, view.frost, view.contrast, view.ground.dark).luminance()
-    }
+    for (y in top until bottom step every) for (x in left until right step every) levels[n++] = seenThrough(view, x, y).luminance()
     levels.sort()
     return GlassInkLevels(levels[((n - 1) * .1f).roundToInt()], levels[((n - 1) * .9f).roundToInt()])
+}
+
+/** The colour of [view]'s glass at one place, over the glass it lies on if there is any there. */
+private fun GlassPagePixels.seenThrough(view: GlassInkView, x: Int, y: Int): Color {
+    val under = view.under?.takeIf { it.bounds.contains(Offset((x + .5f) * step, (y + .5f) * step)) }
+    val behind = if (under != null) seenThrough(under, x, y) else mean(x, y, view.blur / step)
+    return glassLevel(view.ground.style, behind, view.sizeFactor, view.frost, view.contrast, view.ground.dark)
+}
+
+/** The page round one place under a blur of [sigma] pixels: the mean of a square that spreads as far as the blur does. */
+private fun GlassPagePixels.mean(x: Int, y: Int, sigma: Float): Color {
+    // A box of half-width r spreads by r / sqrt(3).
+    val r = (sigma * 1.732f).roundToInt()
+    var red = 0; var green = 0; var blue = 0; var n = 0
+    for (j in maxOf(y - r, 0)..minOf(y + r, height - 1)) for (i in maxOf(x - r, 0)..minOf(x + r, width - 1)) {
+        val c = argb[j * width + i]
+        red += c shr 16 and 255; green += c shr 8 and 255; blue += c and 255; n++
+    }
+    val whole = n * 255f
+    return Color(red / whole, green / whole, blue / whole)
 }

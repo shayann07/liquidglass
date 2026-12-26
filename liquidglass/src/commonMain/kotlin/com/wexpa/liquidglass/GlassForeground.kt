@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.modifier.ModifierLocalConsumer
 import androidx.compose.ui.modifier.ModifierLocalReadScope
 import kotlinx.coroutines.CoroutineScope
@@ -36,9 +37,9 @@ import kotlinx.coroutines.launch
  *
  * The glass itself never changes: only what is drawn on it does. The page is read back very small and at most four times
  * a second, once for all the glass on it, and not at all while nothing moves (once a second on the desktop and the web). A
- * change of colour comes up to half a second after the page's. Android 13 and later, the desktop and the web read the
- * page; the stand-in of older versions is nearly opaque in the theme's own colour and needs no change. At full Increase
- * Contrast the glass is a solid made for the theme's colours, and nothing is read either.
+ * change of colour comes up to half a second after the page's; on Android 13, and on a device that cannot keep up with what
+ * moves, it comes when the page rests. The stand-in of older versions and the solid of full Increase Contrast look the same
+ * over any page, so nothing is read there.
  */
 val LocalGlassAdaptiveForeground: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
@@ -51,6 +52,10 @@ val LocalGlassAdaptiveForeground: ProvidableCompositionLocal<Boolean> = staticCo
  *     GlassForeground { readable -> BasicText("Edit", color = { readable(Color.White) }) }
  * }
  * ```
+ *
+ * White and black, and the greys between them, become light or dark with the glass; faint text stays faint. A colour keeps its
+ * hue and gets as much lighter or darker as a contrast of 4.5:1 takes. Where glass lies half over a black page and half
+ * over a white one, no colour reaches that everywhere.
  *
  * The function returns its colour unchanged while [LocalGlassAdaptiveForeground] is off, and where there is no glass
  * under this element. All the elements on one piece of glass change together. Call the function where the colour is used,
@@ -85,9 +90,17 @@ private fun rememberGlassInkSeat(): GlassInkSeat {
 internal class GlassInkSeat {
     var host: GlassMorphHandle? by mutableStateOf(null)
     /** One object for the seat's life: whoever calls it reads the states behind it, and is composed or drawn again with them. */
-    val readable: (Color) -> Color = { colour ->
-        val ground = host?.ground
-        if (ground == null || !ground.followsThePage) colour else host!!.ink.readable(colour, ground.dark)
+    val readable: (Color) -> Color = { colour -> readable(colour, GlassInkChoice.Readable) }
+
+    /** [colour] brought to a contrast of [ratio] on this glass, as far as it can be. */
+    fun readable(colour: Color, ratio: Float): Color {
+        val host = host
+        val ground = host?.ground ?: return colour
+        if (ground.followsThePage) return host.ink.readable(colour, ground.dark, ratio)
+        val level = ground.fixedLevel()?.luminance() ?: return colour
+        val choice = GlassInkChoice(ground.dark)
+        val white = choice.judge(GlassInkLevels(level, level), 0L)
+        return colour.onGlass(white, if (white) choice.whiteReach else choice.blackReach, ratio)
     }
 }
 
@@ -99,38 +112,66 @@ private data class GlassUnderInk(val seat: GlassInkSeat) : ModifierLocalConsumer
     }
 }
 
-/** What a piece of glass is made of and where, as far as the ink on it is concerned. */
+/** What a piece of glass is made of, as far as the ink on it is concerned. */
 @Immutable
 internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlassState, val dark: Boolean) {
     /** False where the ink never depends on the page: under the stand-in, on the solid of full Increase Contrast, on a lens. */
-    val followsThePage: Boolean get() = glassDrawsWithShaders && state.contrast < 1f && style.profile != GlassProfile.Lens
+    val followsThePage: Boolean get() = glassDrawsWithShaders && state.contrast < 1f && style.hasInk
+
+    /** The colour of glass that looks the same over any page; null on a lens, which has none. */
+    fun fixedLevel(): Color? = when {
+        !style.hasInk -> null
+        !glassDrawsWithShaders -> glassStandInSurface(style, GlassStandInSettings(dark, state.frost, state.contrast)).copy(alpha = 1f)
+        else -> glassLevel(style, state.background, 0f, state.frost, 1f, dark)
+    }
+
+    private val GlassStyle.hasInk get() = profile != GlassProfile.Lens
 }
 
 /** The one decision all the content on a piece of glass shares. */
 @Stable
 internal class GlassInk {
-    /** The appearance the decision was made for: in the other one the app hands over other colours, and it says nothing yet. */
-    private var dark by mutableStateOf(true)
-    private val fade = Animatable(0f)
+    /** The appearance the decision was made for, null before there is one. In the other one the app hands over other colours. */
+    private var madeFor: Boolean? by mutableStateOf(null)
     private var choice: GlassInkChoice? = null
+    /** 1 for light content. */
+    private val white = Animatable(1f)
+    private val whiteReach = Animatable(0f)
+    private val blackReach = Animatable(0f)
 
     /** Takes what the glass over the page was predicted to look like at [now], in milliseconds. */
     fun judge(levels: GlassInkLevels, themeDark: Boolean, now: Long, scope: CoroutineScope, fadeWith: FiniteAnimationSpec<Float>) {
         val known = choice?.takeIf { it.themeDark == themeDark }
-        val next = known ?: GlassInkChoice(themeDark).also { choice = it; dark = themeDark }
-        val other = next.judge(levels, now)
-        val target = if (other) 1f else 0f
-        if (fade.targetValue == target) return
-        // Undispatched: the first answer is there at once.
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { if (known == null) fade.snapTo(target) else fade.animateTo(target, fadeWith) }
+        val next = known ?: GlassInkChoice(themeDark).also { choice = it }
+        next.judge(levels, now)
+        fun Animatable<Float, *>.follow(target: Float) {
+            // Undispatched: the first answer is there at once.
+            if (targetValue != target) scope.launch(start = CoroutineStart.UNDISPATCHED) { if (known == null) snapTo(target) else animateTo(target, fadeWith) }
+        }
+        white.follow(if (next.white) 1f else 0f)
+        whiteReach.follow(next.whiteReach)
+        blackReach.follow(next.blackReach)
+        madeFor = themeDark
     }
 
-    fun readable(colour: Color, themeDark: Boolean): Color {
-        val f = fade.value
-        return if (f == 0f || dark != themeDark) colour else lerp(colour, colour.mirrored(), f)
+    fun readable(colour: Color, themeDark: Boolean, ratio: Float): Color {
+        if (madeFor != themeDark) return colour
+        val w = white.value
+        // Each is asked for only where it shows, so that a fade of the other one draws nothing again.
+        return when (w) {
+            1f -> colour.onGlass(true, whiteReach.value, ratio)
+            0f -> colour.onGlass(false, blackReach.value, ratio)
+            else -> lerp(colour.onGlass(false, blackReach.value, ratio), colour.onGlass(true, whiteReach.value, ratio), w)
+        }
     }
 }
 
-/** Where glass is on the page and what it is made of, read on the main thread for a prediction off it. */
+/**
+ * Where glass is on the page and what it is made of, read on the main thread for a prediction off it: [blur] is how far it
+ * blurs the page, in the page's pixels, and [under] the glass it lies on.
+ */
 @Immutable
-internal class GlassInkView(val bounds: Rect, val ground: GlassInkGround, val frost: Float, val contrast: Float, val sizeFactor: Float)
+internal class GlassInkView(
+    val bounds: Rect, val ground: GlassInkGround, val sizeFactor: Float, val blur: Float = 0f, val under: GlassInkView? = null,
+    val frost: Float = ground.state.frost, val contrast: Float = ground.state.contrast,
+)
