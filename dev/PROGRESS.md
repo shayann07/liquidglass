@@ -1,3 +1,11 @@
+## 27 December 2026 - quick flicks (Claude, p8/flicks)
+
+- Four throws were 9-16 px off, mostly because the replay's inferred finger ran the lens 12-218 px off before the lift. Fitted on frames before the lift only.
+- First idea, rejected: let a lens released far from its place close later, for .11 s. Gated by distance it broke held throws from far (27.14 s, 4 to 24 px);
+  gated by distance over speed it broke 33.20 s (5 to 26 px) when the lift moved half a frame. No threshold parted the two kinds.
+- Second, kept: no gate; the lens keeps its held width until its leading edge meets the bar's end (`releaseCarriedWidth`).
+- 7.69 s was first taken for a press on Keypad. Played as one, our lens is 237 px off before the lift; as a throw, 1 px.
+
 ## 26 December 2026 - the equal-pixels test of a held bar (Claude, p6/heldtest)
 
 - It never finished because every frame of its scene was drawn on the CPU (792 s for the light bar) for uniforms that exist once a frame is recorded.

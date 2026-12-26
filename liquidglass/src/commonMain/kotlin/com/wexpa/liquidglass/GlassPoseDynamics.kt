@@ -706,8 +706,9 @@ internal data class GlassPoseSpec(
          * 199-207 px, where ours went to 280-288. The .15 came from two five-tab clips read as about 1.73 slots between
          * tabs, a width a lens of iOS's one size already has on five tabs.
          *
-         * A lens let go far from an end tab is carried there whole (27 December): [releaseCarriedWidth] .35, was off. It is the
-         * held lens's measured width over the resting pill's, (350 - 285) / 186 px on docs/2, not a fit. After the lifts at 8.62,
+         * A lens let go far from an end tab is carried there whole (27 December): [releaseCarriedWidth] .35, was off. Authored
+         * inside a measurement: iOS's held lens is 336-364 px wide as nine throws of docs/2 are let go (mean 353), its pill 285, so
+         * .27-.42 bar heights wider. Of .20, .36 and .50, .36 suited 8.62 and 10.99 s best. After the lifts at 8.62,
          * 10.99, 14.86, 15.77 and 16.74 s iOS's lens stays 365-407 px wide for about 0.1 s; ours closed at once, to 280-350,
          * its trailing edge 20-80 px ahead. That it lasts until the leading edge meets the end is authored. */
         val Calm = CalmWallLanding.copy(maxAccommodationSlots = 0f,

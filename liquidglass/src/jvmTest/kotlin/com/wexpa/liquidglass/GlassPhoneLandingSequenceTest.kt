@@ -160,7 +160,7 @@ class GlassPhoneLandingSequenceTest {
 
     /** Fingers fitted to iOS's lens centre on frames before the lift only (27 December); the trailing edges are measured at the lens's
      * middle rows. iOS's own flicks from this far differ from each other by 10.5 px rms (median of the pairs), hence the limit of 12.5.
-     * With the trailing edge closing from the lift on ([GlassPoseSpec.releaseCarriedWidth] 0) the three far flicks are 19-28 px off. */
+     * With the trailing edge closing from the lift on ([GlassPoseSpec.releaseCarriedWidth] 0) the three far flicks are 19-31 px off. */
     private val flicks = listOf(
         // docs/2 8.622 s, page change 8.639 s
         Flick("8.622", 8.368, 742f, 503, floatArrayOf(
@@ -215,7 +215,7 @@ class GlassPhoneLandingSequenceTest {
             }
             val e = GlassPoseExtents()
             val edge = mutableListOf<Pair<Double, Float>>()
-            var next = 0; var downSent = false; var upSent = false
+            var next = 0; var downSent = false; var dragging = false; var upSent = false
             var frame = (flick.down * 60).toInt()
             while (frame / 60.0 < flick.page + .7) {
                 val t = frame / 60.0 + 5e-4
@@ -224,6 +224,10 @@ class GlassPhoneLandingSequenceTest {
                 }
                 while (downSent && next < moves.size && moves[next].first <= minOf(t, flick.up)) {
                     val (ms, px) = moves[next++]; c.pointerMove(px - 63f, phoneBar.centreY, ms)
+                    // As GlassTabBar: past the touch slop (8 dp) the drag begins from the down, and the crossing move is applied again.
+                    if (!dragging && abs(px - flick.downX) > 24f) {
+                        dragging = true; c.beginDrag(flick.downX - 63f, phoneBar.centreY); c.pointerMove(px - 63f, phoneBar.centreY, ms)
+                    }
                 }
                 if (!upSent && flick.up <= t) {
                     c.pointerMove(flick.upX - 63f, phoneBar.centreY, flick.up); c.pointerUp(flick.target); upSent = true

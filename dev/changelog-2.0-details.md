@@ -189,7 +189,7 @@ The shaders are in every port, the motion in the Skia, npm, React Native and .NE
 - Let go in motion on a middle tab it lands as on an end tab, and thrown at an end it passes its place by 39-41 px (was 42-43, iOS 31-38;
   read again on 27 December at the lens's middle rows: iOS 44-47, and 35-41 after a flick from far, ours 39).
 - Let go far from an end tab, the held `Calm()` lens is carried there at its held width and closes once it arrives, as iOS's does. It closed from the lift on.
-  Four quick flicks are now 5-11 px rms from iOS's trailing edge; iOS's own differ by 10.5. Kotlin only: the ports follow when they are regenerated.
+  Four quick flicks are now 1-7 px rms from iOS's trailing edge (were 9-16, mostly the replay's finger); iOS's own differ by 7. Kotlin only: the ports follow when they are regenerated.
 - A finger that leaves the bar draws it up about a third as soon as before: 3 px at a 360 px pull, as on an iPhone (was 10). The bubble stays centred.
 - Let go over a middle tab the lens is inside the bar within 0.1 s, as iOS's is. It stood up to 9 px outside for about 0.3 s, with stripes there.
 - In a drag of two to three tabs a second the lens keeps iOS's length, 359 px against 361, light and dark (was 343).
