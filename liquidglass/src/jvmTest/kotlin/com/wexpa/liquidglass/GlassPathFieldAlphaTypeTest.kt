@@ -25,6 +25,8 @@ import org.jetbrains.skia.ImageInfo
  * premultiplied (production) against the same bytes declared unpremultiplied (the old declaration).
  */
 class GlassPathFieldAlphaTypeTest {
+    init { startTestGraphics() }
+
     private val width = 160
     private val height = 140
     private val pad = 24

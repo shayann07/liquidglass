@@ -57,6 +57,8 @@ import kotlin.time.Duration.Companion.minutes
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassIncreaseContrastTest {
+    init { startTestGraphics() }
+
 
     private enum class Page { Light, Dark, Stripes, Photo }
 

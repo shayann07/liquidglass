@@ -7,6 +7,8 @@ import kotlin.test.assertEquals
 
 /** The portable kit is generated from evaluated production strings, never a second shader. */
 class GlassShaderBundleTest {
+    init { startTestGraphics() }
+
     @Test fun portableSourcesMatchProduction() {
         val directory = File("../ports/skia/shaders")
         val export = System.getProperty("liquidglass.exportShaders") == "true"

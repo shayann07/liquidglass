@@ -10,6 +10,8 @@ import kotlin.math.roundToInt
 import kotlin.test.*
 
 class GlassLensTest {
+    init { startTestGraphics() }
+
     @Test fun materialAndForegroundUseTheSameLensAtEveryPixel() {
         val ramp: (Int, Int) -> Int = { x, _ -> -0x1000000 or (x shl 16) or (x shl 8) or x }
         val image = GlassEndpointRender.render(160, 160, 32, profile = 3f, heldMagnification = .2f,
@@ -68,6 +70,8 @@ class GlassLensTest {
 }
 
 class GlassCalmTest {
+    init { startTestGraphics() }
+
     @Test fun responseIsGradualAndMonotoneWithoutSpringOvershoot() {
         val animation = TargetBasedAnimation(GlassMotion.CalmDown, Float.VectorConverter, 0f, 1f)
         val samples = (0..1200 step 10).map { animation.getValueFromNanos(it * 1_000_000L) }

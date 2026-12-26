@@ -36,6 +36,8 @@ import kotlin.time.Duration.Companion.minutes
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassPressGradeRenderTest {
+    init { startTestGraphics() }
+
     private fun gradeOf(response: GlassInteraction, full: Boolean = true): List<Float> {
         val out = mutableListOf<Float>()
         runComposeUiTest(testTimeout = 12.minutes) {

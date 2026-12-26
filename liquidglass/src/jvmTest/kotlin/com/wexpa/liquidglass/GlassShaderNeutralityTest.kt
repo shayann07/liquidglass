@@ -20,6 +20,8 @@ import kotlin.test.assertTrue
  * 5. Material and semantic ink passes bend consistently and independently.
  */
 class GlassShaderNeutralityTest {
+    init { startTestGraphics() }
+
 
     @Test
     fun calmTransitDoesNotTurnBlueSemanticInkIntoFalseGreenTeeth() {

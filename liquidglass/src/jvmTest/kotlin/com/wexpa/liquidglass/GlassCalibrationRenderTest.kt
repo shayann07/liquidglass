@@ -18,6 +18,8 @@ import kotlin.test.Test
  * at (345,2310) with round buttons at (85,2310) and (945,2310). Everything in device px (3x).
  */
 class GlassCalibrationRenderTest {
+    init { startTestGraphics() }
+
 
     private data class Box(val x0: Int, val y0: Int, val x1: Int, val y1: Int, val r: Int)
 

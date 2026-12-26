@@ -8,6 +8,8 @@ import java.util.concurrent.Executors
 import kotlin.test.*
 
 class GlassPathFieldBufferTest {
+    init { startTestGraphics() }
+
     /** A field above the retention cap must leave the bounded shared workspace unchanged. */
     @Test fun oversizedBuildDoesNotGrowOrReplaceRetainedWorkspace() {
         val limit = 256 * 1024

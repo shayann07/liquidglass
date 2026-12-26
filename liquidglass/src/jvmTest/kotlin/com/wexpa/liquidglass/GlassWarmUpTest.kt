@@ -36,6 +36,8 @@ import kotlin.time.Duration.Companion.minutes
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassWarmUpTest {
+    init { startTestGraphics() }
+
     private val before = glassFullProgramWarmUps
 
     @AfterTest fun putBack() { glassFullProgramWarmUps = before }

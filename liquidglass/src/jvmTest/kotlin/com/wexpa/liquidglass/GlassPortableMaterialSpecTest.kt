@@ -8,6 +8,8 @@ import kotlin.test.assertEquals
 
 /** Golden parameters from the actual Compose factory, consumed by the independent JS adapter. */
 class GlassPortableMaterialSpecTest {
+    init { startTestGraphics() }
+
     @Test fun portableInAppParametersFollowTheProductionFactory() {
         val cases = buildList {
             for (dark in listOf(false, true)) {

@@ -15,6 +15,8 @@ import kotlin.test.assertTrue
  * and the same source identity; selector off unchanged; sheet and held paths untouched by the selector.
  */
 class GlassRestMapTest {
+    init { startTestGraphics() }
+
 
     private val W72 = 43.2f
 

@@ -15,6 +15,8 @@ import kotlin.test.assertTrue
  * (6.67 / 4.92 levels rms, predating #211), pinned so it cannot grow.
  */
 class GlassContainerPartsTest {
+    init { startTestGraphics() }
+
     private val failures = mutableListOf<String>()
 
     private fun check(ok: Boolean, message: String) {

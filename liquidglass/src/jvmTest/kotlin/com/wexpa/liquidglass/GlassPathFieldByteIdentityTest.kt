@@ -30,6 +30,8 @@ import kotlin.test.assertNull
  * full-resolution two-pass 8SSEDT reference across geometry, padding, dimension, and band regimes.
  */
 class GlassPathFieldByteIdentityTest {
+    init { startTestGraphics() }
+
 
     private fun rawSkiaBytes(bitmap: ImageBitmap): ByteArray {
         val skia = bitmap.asSkiaBitmap()

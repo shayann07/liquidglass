@@ -22,6 +22,8 @@ import kotlin.test.assertNotNull
  * cover the same ground.
  */
 class GlassPathFieldBoundedTest {
+    init { startTestGraphics() }
+
     internal class Case(val name: String, val w: Int, val h: Int, val pad: Int, val band: Float, val path: Path)
 
     private fun roundRect(w: Int, h: Int, r: Float) = Path().apply {

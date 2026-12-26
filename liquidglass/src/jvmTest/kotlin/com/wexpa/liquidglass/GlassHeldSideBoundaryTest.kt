@@ -7,6 +7,8 @@ import kotlin.test.assertTrue
 
 /** Local original-video side profile, independent of a glyph or fitted Android screenshot. */
 class GlassHeldSideBoundaryTest {
+    init { startTestGraphics() }
+
     @Test fun recoveryDoesNotChangeOtherProfilesOrAnUnformedLens() {
         for ((profile, held) in listOf(0f to 1f, 1f to 1f, 2f to 0f)) {
             fun render(recovery: Float) = GlassRender.render(

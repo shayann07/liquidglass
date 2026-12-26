@@ -31,6 +31,8 @@ import kotlin.time.Duration.Companion.minutes
 /** A panel's contact shadow keeps its recorded picture (#250) and is still the shadow of what the panel is now. */
 @OptIn(ExperimentalTestApi::class)
 class GlassKeptShadowTest {
+    init { startTestGraphics() }
+
     private data class Card(val x: Int = 40, val y: Int = 50, val w: Int = 200, val h: Int = 90, val radius: Int = 30, val dark: Boolean = false,
                             val style: GlassStyle = GlassStyle.inApp(false), val scale: Float = 1f)
 

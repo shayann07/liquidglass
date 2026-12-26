@@ -19,6 +19,8 @@ import kotlin.test.assertTrue
  * both fail here and the expected value must then be updated with the evidence.
  */
 class GlassControlCenterRimTest {
+    init { startTestGraphics() }
+
     private val failures = mutableListOf<String>()
 
     private fun check(ok: Boolean, message: String) {
