@@ -25,6 +25,8 @@ plugins {
 }
 ```
 
+> 2.0.0 is not published yet. Until it is, the version to install is 1.0.0 on every registry.
+
 The plugin adds the dependency for you; [without it](docs/getting-started.md) works too. Android needs `minSdk` 24. The refraction needs
 Android 13; older versions draw a plain light or dark surface instead.
 

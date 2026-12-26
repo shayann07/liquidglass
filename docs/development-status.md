@@ -8,11 +8,15 @@ research remains available; this page identifies which later changes supersede i
 ## A new front page for this site (27 December)
 
 The front page shows the glass instead of describing it: a lens to drag over Jupiter, a tab bar that rides between five planets as the page
-scrolls, the film from a Pixel 7, and the install line and code for ten stacks. Its glass is the published web component. Every page has a new
+scrolls, the film from a Pixel 7, and the install line and code for ten stacks, each beside what that stack really draws; HTML and React run in
+the page. The planets turn, drawn by WebGL 2 in a worker, and follow the scroll. Its glass is the published web component. Every page has a new
 header, search field and footer.
 
-- **Verified:** Chromium at 375, 768 and 1440 px, night and day; search, keyboard focus and the strict build.
-- **Not verified:** Firefox, Safari, a phone's own browser, and the reduced-motion layout on a device that asks for it.
+- **Verified:** Chrome at 320, 390, 768, 1024 and 1440 px, night and day, and with reduced motion asked for; search, keyboard focus and the strict
+  build. Scrolling the whole page in 8 s on an Intel UHD laptop: half of the frames within 7 ms, 95 % within 14, the longest 68-104 ms (two runs).
+- **Loads:** about 2.5 MB at first, 6.7 MB after scrolling to the end, a 2.3 MB film included (uncompressed local server).
+- **Pictures:** [how each was made, and what in them is not glass](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/README.md).
+- **Not verified:** Firefox, Safari, and a phone's own browser.
 - **Also fixed:** ten pages printed their front matter as text.
 
 ## The demo apps show planets (26 December)

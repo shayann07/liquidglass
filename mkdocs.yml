@@ -103,6 +103,7 @@ markdown_extensions:
   - pymdownx.smartsymbols
 
 extra:
+  published: 1.0.0 # What the registries have. Delete this line on release day.
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/shayann07/liquidglass

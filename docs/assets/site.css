@@ -4,6 +4,8 @@
 [data-md-color-scheme=slate][data-md-color-primary] { --md-default-bg-color: #07070c; --md-code-bg-color: #14131a; --md-accent-fg-color: #ffc48a; --md-typeset-a-color: #f0a35c; }
 ::selection { background: #f0a35c; color: #14100c; }
 .md-typeset h1, .md-typeset h2 { letter-spacing: -.02em; font-weight: 700; }
+.md-banner { background: var(--lg-space); color: var(--lg-ink); }
+.md-banner__inner { margin: 0 auto; padding: .45rem .8rem; font-size: .7rem; text-align: center; }
 .md-header { background: var(--lg-space); color: var(--lg-ink); box-shadow: none; transition: background 200ms ease-out; }
 .md-header__inner { gap: .3rem; }
 .lg-mark { display: inline-flex; align-items: center; gap: .5rem; margin: 0 .4rem; font-size: .9rem; font-weight: 700; letter-spacing: -.02em; color: inherit; white-space: nowrap; }

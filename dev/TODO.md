@@ -1,7 +1,12 @@
 ## Release walk (27 December)
 
+- [ ] Release day: delete `extra.published` in `mkdocs.yml` and the line "2.0.0 is not published yet" in `README.md`.
 - [ ] Dark held lens over a plain salmon page (224/172/140, Pixel 7): 246/222/177, a yellow where the page is pink. Red stops near 246 while
   green and blue rise by 1.26-1.29. iOS has no reading for such a page.
+- [ ] .NET: enlarged, the bar's glass shows faint repeats of the page (`review/atlas/stack-renders-2026-12-27`). Cause unknown.
+- [ ] Qt and Flutter: faint steps beside a sharp bright edge under a card; perhaps the thirteen-tap kernel. Same evidence.
+- [ ] Before 2.0.0, owner's decision of 27 December: quick flicks closer to iOS, a faster first visit of the web demo (#78), and ink on glass that
+  follows the backdrop.
 - [ ] Site front page: Firefox, Safari, a phone's browser and reduced motion on a real device.
 
 ## Increase Contrast (26 December, `p4/contrast`)
