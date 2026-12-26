@@ -1,5 +1,26 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
@@ -15,6 +36,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * The resting program (#100) against the full one: the uniforms the production modifier builds for a
@@ -28,6 +50,17 @@ class GlassVariantIdentityTest {
     private val full: RuntimeEffect by lazy { RuntimeEffect.makeForShader(GLASS_SHADER_SOURCE) }
     private val resting: RuntimeEffect by lazy { RuntimeEffect.makeForShader(GLASS_RESTING_SHADER_SOURCE) }
     private val joined: RuntimeEffect by lazy { RuntimeEffect.makeForShader(GLASS_JOINED_SHADER_SOURCE) }
+
+    /** The full program with the tests that skip work forced open. */
+    private val every: RuntimeEffect by lazy {
+        var open = GLASS_SHADER_SOURCE
+        for ((name, always) in listOf("bends" to "true", "lit" to "true", "beyond" to "false", "whole" to "false", "joinedEdge" to "lightFused > 0.5")) {
+            val test = Regex("""bool $name = [^;]+;""")
+            assertEquals(1, test.findAll(open).count(), "the shader's test '$name'")
+            open = test.replace(open, "bool $name = $always;")
+        }
+        RuntimeEffect.makeForShader(open)
+    }
 
     @Test
     fun theRestingProgramDrawsTheFullProgramsPixels() {
@@ -86,13 +119,6 @@ class GlassVariantIdentityTest {
      */
     @Test
     fun theSkippedWorkChangesNoPixel() {
-        var open = GLASS_SHADER_SOURCE
-        for ((name, always) in listOf("bends" to "true", "lit" to "true", "beyond" to "false", "whole" to "false", "joinedEdge" to "lightFused > 0.5")) {
-            val test = Regex("""bool $name = [^;]+;""")
-            assertEquals(1, test.findAll(open).count(), "the shader's test '$name'")
-            open = test.replace(open, "bool $name = $always;")
-        }
-        val every = RuntimeEffect.makeForShader(open)
         val surfaces = buildList {
             add("Regular" to GlassStyle.Regular)
             for (dark in listOf(false, true)) {
@@ -125,6 +151,68 @@ class GlassVariantIdentityTest {
             }
         }
         println("theSkippedWorkChangesNoPixel: ${distinct.size} distinct uniform sets, equal bytes")
+    }
+
+    /**
+     * The same for what a finger does to a bar beside its search button, light and dark (#250). The bar itself builds these
+     * uniforms, with the held lens and its light in them, so a change of the held look is compared without a change here.
+     */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun aHeldBarLooksTheSameWithEveryProgram() {
+        for (dark in listOf(false, true)) {
+            val seen = LinkedHashMap<String, Pair<GlassProgram, GlassUniforms>>()
+            var moment = ""
+            glassProgramProbe = { u, program ->
+                val part = if (u.heldLens > 0f) "lens" else if (u.width > u.height * 1.5f) "bar" else "button"
+                seen["$moment, $part, $program"] = program to u
+            }
+            try {
+                runComposeUiTest(testTimeout = 6.minutes) {
+                    mainClock.autoAdvance = false
+                    setContent {
+                        CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                            LiquidGlassTheme(dark = dark) {
+                                Box(Modifier.size(270.dp, 90.dp).background(if (dark) Color(0xFF2858B0) else Color(0xFFE0AC8C)).testTag("scene")) {
+                                    Row(Modifier.offset(10.dp, 14.dp), Arrangement.spacedBy(8.dp)) {
+                                        val link = rememberGlassAccessoryLink()
+                                        GlassTabBar(3, 0, {}, Modifier.width(180.dp), style = GlassTabBarStyle.Calm(dark).copy(height = 62.dp),
+                                            trailingAccessory = GlassTabBarAccessory(62.dp, gap = 8.dp, yieldsToLens = true, lensFusion = 12.dp, link = link)) { _, _ -> }
+                                        Box(Modifier.size(62.dp).glassEffect(Glass.TabBar.interactive(), CircleShape, link = link))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    val bar = onNodeWithTag(GlassTabBarSemantics.TAG, useUnmergedTree = true)
+                    fun draw(name: String, ms: Long) { moment = name; mainClock.advanceTimeBy(ms); onNodeWithTag("scene").captureToImage() }
+                    draw("rest", 32)
+                    bar.performTouchInput { down(Offset(30f, height / 2f)) }
+                    draw("pressed", 64); draw("held", 300)
+                    bar.performTouchInput { moveTo(Offset(90f, height / 2f + 8f)) }
+                    draw("dragged", 48)
+                    bar.performTouchInput { moveTo(Offset(168f, height / 2f)) }
+                    draw("beside the button", 200)
+                    bar.performTouchInput { up() }
+                    draw("released", 64)
+                }
+            } finally { glassProgramProbe = null }
+            val appearance = if (dark) "dark" else "light"
+            for ((name, state) in seen) {
+                val (program, u) = state
+                val wanted = render(full, u, 1f, emptySet())
+                assertContentEquals(render(every, u, 1f, emptySet()), wanted, "$appearance, $name: skipped work")
+                when (program) {
+                    GlassProgram.Joined -> assertContentEquals(wanted, render(joined, u, 1f, GLASS_JOINED_CONSTANT_NAMES), "$appearance, $name")
+                    GlassProgram.Resting -> assertContentEquals(wanted, render(resting, u, 1f, GLASS_RESTING_CONSTANT_NAMES), "$appearance, $name")
+                    else -> Unit
+                }
+            }
+            println("aHeldBarLooksTheSameWithEveryProgram: $appearance, ${seen.keys}")
+            for (part in listOf("bar", "button")) assertTrue("held, $part, ${GlassProgram.Joined}" in seen || "dragged, $part, ${GlassProgram.Joined}" in seen,
+                "$appearance: the $part of a held bar must take the joined program: ${seen.keys}")
+            assertTrue(seen.keys.any { "lens" in it }, "$appearance: no held lens was drawn: ${seen.keys}")
+        }
     }
 
     private fun statesOf(atRest: GlassUniforms): List<Pair<String, GlassUniforms>> {
