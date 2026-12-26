@@ -78,7 +78,7 @@ private class GlassPlacementNode(var target: GlassPlaced) : Modifier.Node(), Lay
  */
 internal data class GlassWithin(val entry: GlassOverlayEntry) : ModifierLocalConsumer {
     override fun onModifierLocalsUpdated(scope: ModifierLocalReadScope) {
-        val host = with(scope) { ModifierLocalGlassMorph.current }
+        val host = with(scope) { ModifierLocalGlassMorph.current }?.takeIf { !it.inkOnly }
         // What it reads of its own state must not call it again.
         Snapshot.withoutReadObservation { look(host) }
     }
@@ -98,7 +98,7 @@ internal data class GlassWithin(val entry: GlassOverlayEntry) : ModifierLocalCon
  */
 internal data class GlassLiesOn(val state: LiquidGlassState) : ModifierLocalConsumer {
     override fun onModifierLocalsUpdated(scope: ModifierLocalReadScope) {
-        val host = with(scope) { ModifierLocalGlassMorph.current }
+        val host = with(scope) { ModifierLocalGlassMorph.current }?.takeIf { !it.inkOnly }
         Snapshot.withoutReadObservation {
             val from = state.liesOn
             if (from === host) return@withoutReadObservation

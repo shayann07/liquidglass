@@ -108,7 +108,7 @@ fun NavigationBar(
                         role = Role.Button, onClick = onAccessoryClick),
                 contentAlignment = Alignment.Center,
             ) {
-                CompositionLocalProvider(LocalContentColor provides contentColorOn(dark)) { accessory() }
+                InkOnGlass(contentColorOn(dark), icon = true) { accessory() }
             }
         }
     }
@@ -133,7 +133,8 @@ fun RowScope.NavigationBarItem(
     interactionSource: MutableInteractionSource? = null,
 ) {
     if (LocalNavigationLayout.current == GlassLayout.Material) {
-        M3NavigationBarItem(selected, onClick, icon, modifier, enabled, label, alwaysShowLabel, colors, interactionSource)
+        M3NavigationBarItem(selected, onClick, { InkOnGlass(icon = true, content = icon) }, modifier, enabled, label?.let { { InkOnGlass(content = it) } },
+            alwaysShowLabel, colors, interactionSource)
         return
     }
     val items = LocalNavigationItems.current ?: error("NavigationBarItem must be inside a glass NavigationBar")
@@ -193,11 +194,11 @@ private fun NavigationItemContent(slot: NavigationSlot, selected: Boolean) {
         else -> c?.unselectedTextColor ?: MaterialTheme.colorScheme.onSurface
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        CompositionLocalProvider(LocalContentColor provides iconColor) { Box(Modifier.size(24.dp), Alignment.Center) { slot.icon() } }
+        InkOnGlass(iconColor, icon = true) { Box(Modifier.size(24.dp), Alignment.Center) { slot.icon() } }
         val label = slot.label
         if (label != null && (slot.alwaysShowLabel || slot.selected)) {
             Spacer(Modifier.height(2.dp))
-            CompositionLocalProvider(LocalContentColor provides textColor) {
+            InkOnGlass(textColor) {
                 ProvideTextStyle(MaterialTheme.typography.labelSmall) { TabLabel(label) }
             }
         }

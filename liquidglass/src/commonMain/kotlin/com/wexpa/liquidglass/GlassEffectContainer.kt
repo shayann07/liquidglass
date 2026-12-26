@@ -136,7 +136,10 @@ internal val LocalGlassMembership = staticCompositionLocalOf<GlassMembership?> {
  * names it, and by a lens lying on it, which looks through it ([GlassWithin]).
  */
 @Stable
-internal class GlassMorphHandle {
+internal class GlassMorphHandle(
+    /** A tab bar's: only the ink on it asks for it ([GlassForeground]); glass and lenses in its tabs find none. */
+    val inkOnly: Boolean = false,
+) {
     var tracker: MorphTracker? by mutableStateOf(null)
     /**
      * This element as it is drawn, its glass and the content on it: what a lens inside it looks through. A lens draws
@@ -159,7 +162,7 @@ internal class GlassMorphHandle {
     /** The registered element that is drawn by the overlay; null for glass drawn in place. */
     var entry: GlassOverlayEntry? = null
     var portal: GlassPortalEntry? = null
-    /** Where a member of a container is, which has neither [entry] nor a place in [drawn]; kept only for [LocalGlassAdaptiveForeground]. */
+    /** Where a member of a container or a tab bar is, which has neither [entry] nor a place in [drawn]; kept only for [LocalGlassAdaptiveForeground]. */
     var place: LayoutCoordinates? = null
     /** The colours of the content on it, one decision for all of it; made when the first [GlassForeground] asks. */
     val ink: GlassInk by lazy(LazyThreadSafetyMode.NONE) { GlassInk() }

@@ -17,6 +17,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.modifier.ModifierLocalConsumer
@@ -54,18 +56,21 @@ val LocalGlassAdaptiveForeground: ProvidableCompositionLocal<Boolean> = staticCo
  * ```
  *
  * White and black, and the greys between them, become light or dark with the glass; faint text stays faint. A colour keeps its
- * hue and gets as much lighter or darker as a contrast of 4.5:1 takes. Where glass lies half over a black page and half
- * over a white one, no colour reaches that everywhere.
+ * hue and gets as much lighter or darker as a contrast of 4.5:1 takes, or 3:1 for an [icon]. Where glass lies half over a
+ * black page and half over a white one, no colour reaches that everywhere.
  *
  * The function returns its colour unchanged while [LocalGlassAdaptiveForeground] is off, and where there is no glass
  * under this element. All the elements on one piece of glass change together. Call the function where the colour is used,
  * so that only that part is composed or drawn again while a colour changes.
+ *
+ * @param icon true for an icon or another graphic, which can be recognised at less contrast than text and so keeps more of
+ *   its colour. Give text and icons a [GlassForeground] each.
  */
 @Composable
-fun GlassForeground(modifier: Modifier = Modifier, content: @Composable (readable: (Color) -> Color) -> Unit) {
+fun GlassForeground(modifier: Modifier = Modifier, icon: Boolean = false, content: @Composable (readable: (Color) -> Color) -> Unit) {
     val seat = if (LocalGlassAdaptiveForeground.current) rememberGlassInkSeat() else null
     Box(if (seat == null) modifier else modifier.then(GlassUnderInk(seat)), propagateMinConstraints = true) {
-        content(seat?.readable ?: Unchanged)
+        content(if (seat == null) Unchanged else if (icon) seat.readableIcon else seat.readable)
     }
 }
 
@@ -89,17 +94,19 @@ private fun rememberGlassInkSeat(): GlassInkSeat {
 @Stable
 internal class GlassInkSeat {
     var host: GlassMorphHandle? by mutableStateOf(null)
-    /** One object for the seat's life: whoever calls it reads the states behind it, and is composed or drawn again with them. */
+    /** One object each for the seat's life: whoever calls it reads the states behind it, and is composed or drawn again with them. */
     val readable: (Color) -> Color = { colour -> readable(colour, GlassInkChoice.Readable) }
+    val readableIcon: (Color) -> Color = { colour -> readable(colour, GlassInkChoice.ReadableIcon) }
 
     /** [colour] brought to a contrast of [ratio] on this glass, as far as it can be. */
     fun readable(colour: Color, ratio: Float): Color {
         val host = host
         val ground = host?.ground ?: return colour
+        if (colour.isUnspecified) return colour
         if (ground.followsThePage) return host.ink.readable(colour, ground.dark, ratio)
-        val level = ground.fixedLevel()?.luminance() ?: return colour
+        val levels = ground.fixedLevels() ?: return colour
         val choice = GlassInkChoice(ground.dark)
-        val white = choice.judge(GlassInkLevels(level, level), 0L)
+        val white = choice.judge(levels, 0L)
         return colour.onGlass(white, ratio) { if (white) choice.whiteReach else choice.blackReach }
     }
 }
@@ -112,18 +119,28 @@ private data class GlassUnderInk(val seat: GlassInkSeat) : ModifierLocalConsumer
     }
 }
 
-/** What a piece of glass is made of, as far as the ink on it is concerned. */
+/**
+ * What a piece of glass is made of, as far as the ink on it is concerned. [pill] is what lies on part of it and carries the
+ * same content, a tab bar's selection: the ink is chosen to be readable on both, wherever the pill is.
+ */
 @Immutable
-internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlassState, val dark: Boolean) {
+internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlassState, val dark: Boolean, val pill: GlassStyle? = null) {
     /** False where the ink never depends on the page: under the stand-in, on the solid of full Increase Contrast, on a lens. */
     val followsThePage: Boolean get() = glassDrawsWithShaders && state.contrast < 1f && style.hasInk
 
-    /** The colour of glass that looks the same over any page; null on a lens, which has none. */
-    fun fixedLevel(): Color? = when {
-        !style.hasInk -> null
-        !glassDrawsWithShaders -> glassStandInSurface(style, GlassStandInSettings(dark, state.frost, state.contrast)).copy(alpha = 1f)
-        else -> glassLevel(style, state.background, 0f, state.frost, 1f, dark)
+    /** What glass looks like that looks the same over any page; null on a lens, which has none. */
+    fun fixedLevels(): GlassInkLevels? {
+        if (!style.hasInk) return null
+        val own = if (glassDrawsWithShaders) glassLevel(style, state.background, 0f, state.frost, 1f, dark)
+            else glassStandInSurface(style, GlassStandInSettings(dark, state.frost, state.contrast)).copy(alpha = 1f)
+        val level = own.luminance()
+        val onPill = (if (glassDrawsWithShaders) onPill(own, state.frost)
+            else pill?.let { glassSelectorStandIn(it, style, dark, shaders = false).fallbackSurface.compositeOver(own) })?.luminance() ?: level
+        return GlassInkLevels(minOf(level, onPill), maxOf(level, onPill))
     }
+
+    /** The colour of [pill] where this glass has the colour [own]; null without one. Increase Contrast puts no solid on it. */
+    fun onPill(own: Color, frost: Float): Color? = pill?.let { glassLevel(it, own, 0f, frost, 0f, dark) }
 
     private val GlassStyle.hasInk get() = profile != GlassProfile.Lens
 }

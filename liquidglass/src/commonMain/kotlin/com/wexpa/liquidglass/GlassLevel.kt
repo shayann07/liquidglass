@@ -80,10 +80,21 @@ internal fun GlassPagePixels.levelsUnder(view: GlassInkView): GlassInkLevels? {
     // Percentiles need no more than a few hundred of them.
     val every = sqrt((right - left) * (bottom - top) / MostSamples.toFloat()).toInt() + 1
     val levels = FloatArray(((right - left - 1) / every + 1) * ((bottom - top - 1) / every + 1))
+    val onPill = if (view.ground.pill != null) FloatArray(levels.size) else null
     var n = 0
-    for (y in top until bottom step every) for (x in left until right step every) levels[n++] = seenThrough(view, x, y).luminance()
-    levels.sort()
-    return GlassInkLevels(levels[((n - 1) * .1f).roundToInt()], levels[((n - 1) * .9f).roundToInt()])
+    for (y in top until bottom step every) for (x in left until right step every) {
+        val own = seenThrough(view, x, y)
+        if (onPill != null) onPill[n] = (view.ground.onPill(own, view.frost) ?: own).luminance()
+        levels[n++] = own.luminance()
+    }
+    val own = levels.tenthAndNinetieth()
+    val pill = onPill?.tenthAndNinetieth() ?: return own
+    return GlassInkLevels(minOf(own.low, pill.low), maxOf(own.high, pill.high))
+}
+
+private fun FloatArray.tenthAndNinetieth(): GlassInkLevels {
+    sort()
+    return GlassInkLevels(this[(lastIndex * .1f).roundToInt()], this[(lastIndex * .9f).roundToInt()])
 }
 
 /** The colour of [view]'s glass at one place, over the glass it lies on if there is any there. */
