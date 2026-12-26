@@ -1,8 +1,12 @@
 package com.wexpa.liquidglass.material3
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -119,6 +123,76 @@ class GlassForegroundContrastTest {
                 check("$on, other $what", seen.inks.getValue("$what 2").values.minBy(::chroma), glass.under("$what 2"), least)
             }
             check("$on, accessory", seen.inks.getValue("accessory").values.single(), glass.under("accessory"), 3f)
+        }
+        done()
+    }
+
+    /** [content] over every page in both schemes; each of [icons] and [texts] names a [Spot]. */
+    private fun everyPage(what: String, texts: List<String>, icons: List<String>, content: @Composable (Seen) -> Unit) {
+        for (dark in listOf(false, true)) for ((name, page) in pages) {
+            val seen = Seen()
+            val glass = onPage(page, dark, seen) { content(seen) }
+            for (tag in texts + icons) {
+                check("${if (dark) "dark" else "light"}, $name, $what, $tag", seen.inks.getValue(tag).values.single(), glass.under(tag), if (tag in icons) 3f else 4.5f)
+            }
+        }
+        done()
+    }
+
+    @Test fun buttonsReadOverAnyPage() = everyPage("button", listOf("elevated", "outlined", "text on glass", "tonal", "prominent"), listOf("icon", "toggle off", "toggle on")) { seen ->
+        Column(Modifier.padding(12.dp), Arrangement.spacedBy(6.dp)) {
+            ElevatedButton({}) { Spot("elevated", seen) }
+            OutlinedButton({}) { Spot("outlined", seen) }
+            TextButton({}, glass = GlassMaterialDefaults.regular) { Spot("text on glass", seen) }
+            FilledTonalButton({}) { Spot("tonal", seen) }
+            Button({}) { Spot("prominent", seen) }
+            Row { IconButton({}) { Spot("icon", seen) }; IconToggleButton(false, {}) { Spot("toggle off", seen) }; IconToggleButton(true, {}) { Spot("toggle on", seen) } }
+        }
+    }
+
+    @Test fun chipsReadOverAnyPage() = everyPage("chip", listOf("assist", "filter", "chosen", "input", "suggestion"), listOf("assist icon")) { seen ->
+        Column(Modifier.padding(12.dp), Arrangement.spacedBy(6.dp)) {
+            AssistChip({}, { Spot("assist", seen) }, leadingIcon = { Spot("assist icon", seen) })
+            FilterChip(false, {}, { Spot("filter", seen) })
+            FilterChip(true, {}, { Spot("chosen", seen) })
+            InputChip(false, {}, { Spot("input", seen) })
+            SuggestionChip({}, { Spot("suggestion", seen) })
+        }
+    }
+
+    @Test fun barsReadOverAnyPage() = everyPage("bar", listOf("title", "placeholder"), listOf("back", "action", "share", "tool", "search", "clear")) { seen ->
+        Column(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp)) {
+            TopAppBar({}, navigationIcon = { Spot("back", seen) }, actions = { IconButton({}) { Spot("action", seen) }; Spot("share", seen) })
+            // Material's own layout: the whole bar is glass, its title too.
+            TopAppBar({ Spot("title", seen) }, layout = GlassLayout.Material)
+            BottomAppBar(actions = { IconButton({}) { Spot("tool", seen) } })
+            // Half as strong as text on purpose: only the side it is on is checked.
+            SearchBar("", {}, {}, false, {}, placeholder = { Whole("placeholder", seen) }, leadingIcon = { Whole("search", seen) }, trailingIcon = { Whole("clear", seen) })
+        }
+    }
+
+    /** A faint colour, noted at full strength. */
+    @Composable private fun Whole(tag: String, seen: Seen) {
+        val faint = LocalContentColor.current
+        CompositionLocalProvider(LocalContentColor provides faint.copy(alpha = 1f)) { Spot(tag, seen) }
+    }
+
+    @Test fun segmentsReadOverAnyPage() {
+        for (dark in listOf(false, true)) for ((name, page) in pages) {
+            val seen = Seen()
+            val glass = onPage(page, dark, seen) {
+                Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
+                    SingleChoiceSegmentedButtonRow { repeat(2) { i -> SegmentedButton(i == 0, {}, SegmentedButtonDefaults.itemShape(i, 2)) { Spot("segment $i", seen) } } }
+                    TabRow(0) { repeat(2) { i -> Tab(i == 0, {}, text = { Spot("tab $i", seen) }) } }
+                    MultiChoiceSegmentedButtonRow { repeat(2) { i -> SegmentedButton(i == 0, {}, SegmentedButtonDefaults.itemShape(i, 2)) { Spot("choice $i", seen) } } }
+                }
+            }
+            val on = "${if (dark) "dark" else "light"}, $name"
+            for (what in listOf("segment", "tab")) {
+                check("$on, selected $what", seen.inks.getValue("$what 0").values.maxBy(::chroma), glass.under("$what 0"), 4.5f)
+                check("$on, other $what", seen.inks.getValue("$what 1").values.minBy(::chroma), glass.under("$what 1"), 4.5f)
+            }
+            for (i in 0..1) check("$on, choice $i", seen.inks.getValue("choice $i").values.single(), glass.under("choice $i"), 4.5f)
         }
         done()
     }
