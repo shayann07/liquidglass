@@ -66,8 +66,8 @@ lift just inside that rim (within one level on every row).
 - The lens over the search button is 14 levels too light on the upper row and 15 too dark on the middle one, both over their gates.
 - As the lens arrives on the last tab it is 18 px shorter than iOS's: 343 px against 361 at IMG_7049 37.5 s, and 341 against 349 at 37.6 s (381 and 348 before the
   dark lens's motion was joined). Middle row, outline to outline; the finger is inferred.
-- When the finger lifts, the join closes about two frames before iOS's: 25 px high at IMG_7048 44.53 s, where iOS's is 106 and still 37 at 44.57 s.
 - On the last tab the lens ends 5 px beyond iOS's in one hold and 9 px short in another; the finger's place is inferred in both.
-- After the lift iOS's lens stays formed about 50 ms longer.
+- After the lift iOS's lens stays formed about 50 ms longer, so our join closes about two frames early: 25 px high at IMG_7048 44.53 s, where iOS's is 106 and
+  still 37 at 44.57 s.
 - The toolbar pill's ends are 1.5 levels over the gate, which is fair: two iOS stills of one page are identical.
 - Below full render scale the contour still has the older, wider profile.

@@ -53,13 +53,15 @@ about 5 px wider than iOS's on each side, and the bar's end line crosses the nec
 
 ![The dragged lens at five moments of one scrub, before and after](scrub.png)
 
-*Left before, right after: docs/2 19.50, 19.90, 20.40, 21.00 and 21.50 s (frames 1665, 1689, 1719, 1755 and 1785). The lens is 410-422 px wide before
-and 352-359 after; iOS's mean is 356. iOS's lens is not at the same place in every one of these frames, because the finger is inferred. At 19.90
+*Left before, right after: docs/2 19.50, 19.90, 20.40, 21.00 and 21.50 s (frames 1665, 1689, 1719, 1755 and 1785). The lens's body is 410-422 px wide before
+and 352-359 after (the replay's trace); iOS's mean is 356, fitted. iOS's lens is not at the same place in every one of these frames, because the finger is inferred. At 19.90
 and 21.00 s it shows short crescents that ours lacks.*
 
 **Open: the lens leaves the bar while it lands on a middle tab.** At docs/2 6.82 s and later iOS's lens ends flush with the bar's edges (rows 451
 and 639). Ours still stands 9 px outside each edge at 6.95 s and 3 px at 7.05 s (rows 444-647 and 450-642, the bar 453-638); before, 5 px and 0. The
-part outside is striped. The edge figures in the table above do not see this, because they read only the lens's width.
+part outside, and as much again inside, is striped. The stripes come from the resting pill's seven-sample blur (`0befb73a`): the same frames without it have one
+plain band there and stand out as far. Why the lens stays too tall is not proved. The edge figures in the table above do not see any of this, because they read
+only the lens's width.
 
 ![The lens's top edge while it lands on the middle tab, before and after](landing.png)
 
@@ -160,12 +162,12 @@ iOS's blue is .57, .68 and .58 of the ink's own at 3, 5 and 8 px inside the rim 
 
 ![White ink under the held dark lens, before and after](corner-ink.png)
 
-*Left `6063e360`, before the ink reached any style; right the joined tip `e600645f`. The picture `GlassHeldInkCornerTest` writes: the real bar with white ink
+*Left the state of `863e240b` with its ink share sent as before that commit, so that it never reaches the shader; right the joined tip `e600645f`. The picture `GlassHeldInkCornerTest` writes: the real bar with white ink
 over all of it, so every corner has some; twice the size, Linux CPU. The table is read from the right one, along rays from the lens's own outline.*
 
-**`GlassHeldInkCornerTest` fails on the tip**, at the upper right. It measures round x 525 with a lens 350 px wide, but the test window cuts its
-1050 px scene to 1024, so the lens is centred on 512 and 330 px wide, and the reading lands beside the corner. Read from the true outline the upper right
-is within its limits (.62 over 3-8 px, limits .50 to .75) and the lower left is not (.78). It also fails before `863e240b`, as it should.
+**`GlassHeldInkCornerTest` fails on the tip**, at the upper right, and it reads beside the corner: it takes the lens to be centred on x 525 and 350 px wide.
+The test window cuts its 1050 px scene to 1024, so the centre is at 512, and the lens in its picture is 330 px wide. Its own formula round the true outline
+gives .58 at the upper right, within the limits of .50 to .75, and .87-.91 at the lower left, which would still fail. It also fails with the share sent as before, as it should.
 
 ## 5. The bar's upward pull
 
@@ -179,5 +181,5 @@ is within its limits (.62 over 3-8 px, limits .50 to .75) and the lower left is 
 ![The bar's top edge and left end, held and pulled, before and after](pull.png)
 
 *Top before, bottom after. From the left: the top edge held (frame 2330) and with the finger 360 px up (frame 2520), then the left end, held and pulled;
-six times the size, levels times 1.6. The pull of the 18 November take, whose finger is known. Our width is twice the left end's. The held lens does not
-move or change size meanwhile.*
+six times the size, levels times 1.6. The pull of the 18 November take, whose finger is known. Our width is twice the left end's. The held lens keeps
+its size and height meanwhile; its middle moves 3 px to the left (iOS 2-3).*

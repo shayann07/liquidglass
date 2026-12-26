@@ -13,6 +13,12 @@
 - The first landing fit broke three older limits (flick squash, height peak, landing width). Refitted with them as conditions, the trailing
   edge passes its rest by 39-41 px, not 36-38.
 
+## 26 December 2026 - Pictures of the held lens and the light rows on the joined tip (Claude, p6/pictures)
+
+- Our renders only, in `review/atlas/held-lens-2026-12-26` and `review/atlas/light-rows-2026-12-26`; the light figures are read again on the joined tip.
+- Found: a landing on a middle tab leaves the bar by 9 px, striped by the resting pill's blur; `GlassHeldInkCornerTest` fails and reads beside the corner. Both in
+  `dev/TODO.md`. No code and no test changed. Not checked: a phone.
+
 ## 26 December 2026 - light Calm against iOS (Claude, p5/light)
 
 - The lens's outline was drawn inside the glass because the held lens is drawn by the endpoint compositor, which had no contour. It has one now.

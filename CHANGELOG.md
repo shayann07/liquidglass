@@ -197,7 +197,7 @@ Compose only so far; the ports follow ([figures and limits](https://github.com/s
   stays 344-368 px wide and at least the bar's height. After a stroke its height dips and rises once, as iOS's does.
 - Let go in motion on a middle tab it lands as on an end tab, and thrown at an end it passes its place by 39-41 px (was 42-43, iOS 31-38).
 - A finger that leaves the bar draws it up about a third as soon as before: 3 px at a 360 px pull, as on an iPhone (was 10). The bubble stays centred.
-- Known difference: as the lens lands on a middle tab it stands up to 9 px outside the bar for about 0.2 s (it was 5; iOS's ends flush with it).
+- Known difference: as the lens lands on a middle tab it stands up to 9 px outside the bar for about 0.3 s, with stripes there (it was 5 px; iOS's ends flush with it).
 - The dark lens: the dark crescents along the bar's edge curl up at their ends instead of stopping in straight cuts, red and blue reach its
   far end, and its ink turns green along the rim at the upper right and, more weakly, the lower left.
 - The dark lens over a coloured or mid-bright page brightens it by 16 to 29 % (iOS 12 to 23 % over a blue card) and keeps its red. It was

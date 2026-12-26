@@ -137,9 +137,9 @@ and in the dark its crescents, far end and ink take iOS's shape and colours. The
 
 - **Verified:** desktop GPU and software replays of three iOS recordings and one take with a known finger, and a script model of the motion over sixteen throws and a scrub.
 - **Not verified:** a phone. The ports have neither the shaders nor the motion yet.
-- **Open:** as it lands on a middle tab the lens stands up to 9 px outside the bar for about 0.2 s, with stripes there (before 5 px, iOS none).
-  `GlassHeldInkCornerTest` fails: it measures beside the corner, because its scene is wider than the test window. Read at the right place the upper
-  right agrees with iOS and the lower left is .78 against the test's limit of .75.
+- **Open:** as it lands on a middle tab the lens stands up to 9 px outside the bar for about 0.3 s, with stripes there (before 5 px, iOS none).
+  `GlassHeldInkCornerTest` fails: it measures beside the corner. Read at the right place the upper right is .58, as on iOS, and the lower left
+  .87-.91 against the test's limit of .75.
 - **Not decided by the recordings:** how the lens answers a finger below the bar, and how wide a four-tab tap's bubble is (one iOS
   recording gives 304 px, an older still 330).
 
