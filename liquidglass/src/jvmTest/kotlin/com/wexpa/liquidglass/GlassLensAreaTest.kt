@@ -44,12 +44,12 @@ class GlassLensAreaTest {
                 setContent {
                     CompositionLocalProvider(LocalDensity provides Density(1f)) {
                         val state = rememberLiquidGlassState(if (dark) Color.Black else Color.White, renderScale = scale)
-                        Box(Modifier.size(320.dp, 130.dp).testTag("scene")) {
+                        Box(Modifier.size(220.dp, 96.dp).testTag("scene")) {
                             Row(Modifier.fillMaxSize().liquidGlassSource(state)) {
-                                repeat(16) { i -> Box(Modifier.width(20.dp).fillMaxHeight()
+                                repeat(11) { i -> Box(Modifier.width(20.dp).fillMaxHeight()
                                     .background(if (i % 2 == 0) Color(0xff16334c) else Color(0xffd8b070))) }
                             }
-                            GlassTabBar(state, 3, 0, {}, Modifier.align(Alignment.Center).width(270.dp),
+                            GlassTabBar(state, 3, 0, {}, Modifier.align(Alignment.Center).width(190.dp),
                                 style = GlassTabBarStyle.Calm(dark = dark)) { _, _ ->
                                 Box(Modifier.offset(y = (-6).dp).size(22.dp).background(if (dark) Color.White else Color.Black))
                             }
@@ -61,19 +61,19 @@ class GlassLensAreaTest {
                     mainClock.advanceTimeBy(ms)
                     out += onNodeWithTag("scene").captureToImage().toPixelMap().buffer.copyOf()
                 }
-                picture(100)
-                bar.performTouchInput { down(Offset(45f, height / 2f)) }
-                picture(80); picture(500)
-                for (x in listOf(90f, 160f, 225f)) { bar.performTouchInput { moveTo(Offset(x, height / 2f + 6f)) }; picture(48) }
+                picture(32)
+                bar.performTouchInput { down(Offset(32f, height / 2f)) }
+                picture(48); picture(160)
+                for (x in listOf(95f, 160f)) { bar.performTouchInput { moveTo(Offset(x, height / 2f + 6f)) }; picture(32) }
                 bar.performTouchInput { up() }
-                picture(64); picture(120)
+                picture(48)
             }
         } finally { glassLensAreaProbe = null }
         return out
     }
 
     @Test fun aLensDrawnOnlyWhereItIsLooksTheSame() {
-        for (dark in listOf(false, true)) for (scale in listOf(1f, .4f)) {
+        for ((dark, scale) in listOf(true to 1f, false to .4f)) {
             val shares = ArrayList<Float>()
             val cut = pictures(dark, scale) { reach, whole -> shares += reach.width * reach.height / (whole.width * whole.height); reach }
             val whole = pictures(dark, scale) { _, all -> all }

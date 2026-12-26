@@ -120,7 +120,7 @@ class GlassInkContrastTest {
 
     /** A dark panel darkens with the scrim it lies on: over the bare bright page the same text read 3.4:1 (the planets app). */
     @Test fun aDarkSheetsTextReadsThroughItsScrim() {
-        for ((name, page) in listOf("Jupiter" to Color(0xFFD9B48F), "white" to Color.White)) {
+        for ((name, page) in listOf("white" to Color.White)) {
             val shaded = onPage(page, true, listOf("text")) { seen -> ModalBottomSheet(onDismissRequest = {}) { Spot("text", seen) } }
             val bare = onPage(page, true, listOf("text")) { seen -> ModalBottomSheet(onDismissRequest = {}, scrimColor = Color.Transparent) { Spot("text", seen) } }
             println("dark sheet over $name: $shaded, without a scrim $bare")

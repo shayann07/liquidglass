@@ -30,7 +30,7 @@ bar under it. Right: the bar at a font scale of 2, where "Planets" was cut to "P
 
 ## In the same change
 
-- `GlassMaterialDefaults.prominent` in a light scheme carries 0.88 of its colour, was 0.62: white text over a pale page read 3.2 : 1 and now reads at
+- `GlassMaterialDefaults.prominent` in a light scheme carries 0.9 of its colour, was 0.62: white text over a pale page read 3.2 : 1 and now reads at
   least 4.5 : 1 (`GlassInkContrastTest`, four pages, two accents). The value is **authored**; no iPhone recording at hand shows a light tinted button.
 - A segmented control takes touches 4 dp above and below its 40 dp (48 dp in all: 126 px on the Pixel). Its drawing is unchanged.
 

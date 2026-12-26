@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.wexpa.liquidglass.LiquidGlassDiagnostics
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
@@ -39,7 +41,13 @@ import kotlin.time.Duration.Companion.minutes
 /** Room for a finger on a segmented control 40 dp high, and room for a tab's label at a large text size. */
 @OptIn(ExperimentalTestApi::class)
 class GlassTabRoomTest {
-    @Test fun aFingerJustOverOrUnderASegmentedControlOnASheetPressesIt() = runDesktopComposeUiTest(390, 600, testTimeout = 6.minutes) {
+    @Test fun aFingerJustOverOrUnderASegmentedControlOnASheetPressesIt() = try {
+        // Where a finger lands does not depend on what the glass looks like.
+        LiquidGlassDiagnostics.standIn = true
+        runDesktopComposeUiTest(390, 600, testTimeout = 6.minutes) { tapsOnASheet() }
+    } finally { LiquidGlassDiagnostics.standIn = false }
+
+    private fun DesktopComposeUiTest.tapsOnASheet() {
         var selected by mutableIntStateOf(0)
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) { MaterialTheme(darkColorScheme()) {

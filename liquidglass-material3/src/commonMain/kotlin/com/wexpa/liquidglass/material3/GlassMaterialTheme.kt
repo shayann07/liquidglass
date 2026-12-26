@@ -113,7 +113,7 @@ object GlassMaterialDefaults {
      * Light glass lifts what is behind it, so over a pale page [ProminentAlpha] left white text on an accent that gives 7:1 by
      * itself at 3.2:1. At this strength it reads 4.5:1 there. Authored.
      */
-    private const val LightProminentAlpha = 0.88f
+    private const val LightProminentAlpha = 0.9f
 
     private val tintStrength: Float @Composable @ReadOnlyComposable get() =
         if (MaterialTheme.colorScheme.isDark) ProminentAlpha else LightProminentAlpha

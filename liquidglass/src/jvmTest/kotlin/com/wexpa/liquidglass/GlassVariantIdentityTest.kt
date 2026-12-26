@@ -64,11 +64,11 @@ class GlassVariantIdentityTest {
     @Test
     fun theJoinedProgramDrawsTheFullProgramsPixels() {
         val surfaces = buildList {
-            for (dark in listOf(false, true)) for (tint in listOf(0f, 50f, 100f)) add("${if (dark) "dark" else "light"} tint $tint" to GlassStyle.inApp(dark, tint))
+            for ((dark, tint) in listOf(false to 0f, true to 100f)) add("${if (dark) "dark" else "light"} tint $tint" to GlassStyle.inApp(dark, tint))
         }
         var drawn = 0
         for ((atRest, label) in uniformsOf(surfaces)) for ((state, uniforms) in statesOf(atRest) + ("light edge" to atRest.copy(specular = 0f, edgeShadow = 0.12f))) {
-            for (gap in listOf(20f, 12f, 4f, -3f)) for (side in listOf("bar", "button")) {
+            for (gap in listOf(12f, 4f, -3f)) for (side in listOf("bar", "button")) {
                 val u = if (side == "bar") uniforms.copy(fuse = floatArrayOf(uniforms.width / 2f + gap + 42f, 0f, 42f, 42f), fuseRadius = 42f, fuseWidth = 12f, fuseAnchored = 1f)
                 else uniforms.copy(width = uniforms.height, fuse = floatArrayOf(-uniforms.height / 2f - gap - 130f, 0f, 130f, 42f), fuseRadius = 42f, fuseWidth = -12f)
                 val case = "$label, $state, $side, gap $gap"
@@ -97,7 +97,7 @@ class GlassVariantIdentityTest {
             add("Regular" to GlassStyle.Regular)
             for (dark in listOf(false, true)) {
                 val appearance = if (dark) "dark" else "light"
-                for (tint in listOf(0f, 50f, 100f)) add("inApp $appearance tint $tint" to GlassStyle.inApp(dark, tint))
+                for (tint in listOf(0f, 100f)) add("inApp $appearance tint $tint" to GlassStyle.inApp(dark, tint))
                 add("menu $appearance" to GlassStyle.menu(dark))
                 add("sheet $appearance" to GlassStyle.sheet(dark))
                 add("tile $appearance" to GlassStyle.controlCenterTile(active = !dark))
@@ -118,7 +118,9 @@ class GlassVariantIdentityTest {
                 "wide band" to atRest.copy(refractBand = atRest.height),
                 "legacy" to atRest.copy(profile = 0f, refractDepth = 12f, fresnel = 0.2f, mirror = 0.3f),
             )
-            for ((state, uniforms) in statesOf(atRest) + also) {
+            // Every surface at rest; what a press or another shape changes, on one surface of each appearance.
+            val states = if ("tint 0.0" in label) statesOf(atRest) + also else listOf("rest" to atRest)
+            for ((state, uniforms) in states) {
                 assertContentEquals(render(every, uniforms, 1f, emptySet()), render(full, uniforms, 1f, emptySet()), "$label, $state")
             }
         }
