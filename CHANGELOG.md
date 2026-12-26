@@ -95,7 +95,7 @@ Without shaders the library draws a plain surface in the glass's place. Found on
 ### Light accent buttons, small targets and large tab labels (26 December)
 
 - Fixed: white text on a light theme's filled glass button read 3.2:1 over a pale page. The accent is stronger there.
-  - Default look changed: `GlassMaterialDefaults.prominent` and glass tinted with a component's container colour carry 0.85 of the colour in a
+  - Default look changed: `GlassMaterialDefaults.prominent` and glass tinted with a component's container colour carry 0.88 of the colour in a
     light scheme (0.62 before). Dark schemes are unchanged. Use `GlassMaterialDefaults.regular.tint(color.copy(alpha = .62f))` for the old one.
 - Fixed: a segmented control is 40 dp high and took no touch outside itself. A finger up to 4 dp over or under it now reaches it, on a
   glass sheet too. What is drawn is unchanged.

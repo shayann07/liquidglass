@@ -134,7 +134,7 @@ class GlassInkContrastTest {
             check("light prominent over $name", onPage(page, false, listOf("button")) { seen ->
                 Button(onClick = {}, glass = GlassMaterialDefaults.prominent(Color(0xFF1F5B66))) { CompositionLocalProvider(LocalContentColor provides Color.White) { Spot("button", seen) } }
             })
-            check("light prominent, Material's purple, over $name", onPage(page, false, listOf("button")) { seen -> Button(onClick = {}) { Spot("button", seen) } }, least = 4.4f)
+            check("light prominent, Material's purple, over $name", onPage(page, false, listOf("button")) { seen -> Button(onClick = {}) { Spot("button", seen) } })
         }
     }
 
