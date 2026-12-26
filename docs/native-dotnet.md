@@ -1,5 +1,5 @@
 ---
-description: Liquid Glass for .NET on SkiaSharp: the painter, the iOS tab bar selector, and adapters for MAUI, WPF, Avalonia and Windows Forms.
+description: "Liquid Glass for .NET on SkiaSharp: the painter, the iOS tab bar selector, and adapters for MAUI, WPF, Avalonia and Windows Forms."
 ---
 
 # Native .NET and Windows Forms

@@ -1,5 +1,5 @@
 ---
-description: The <liquid-glass> web component: Liquid Glass for any web page or framework, refracting the live page in Chromium or drawing the production shaders.
+description: "The <liquid-glass> web component: Liquid Glass for any web page or framework, refracting the live page in Chromium or drawing the production shaders."
 ---
 
 # Web component

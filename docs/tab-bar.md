@@ -1,5 +1,5 @@
 ---
-description: The iOS 26 tab bar in Compose: a selection that becomes a lens you can drag and throw, with motion fitted to iOS recordings.
+description: "The iOS 26 tab bar in Compose: a selection that becomes a lens you can drag and throw, with motion fitted to iOS recordings."
 ---
 
 # Tab bar

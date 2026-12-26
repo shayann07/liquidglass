@@ -17,7 +17,7 @@ internal static class SelectorChecks
         var calm = CalmSelectorSpec.Calm;
         Check(calm.HeldFormRiseOmega == 40 && calm.HeldGrowthOmega == 120, $"Calm hold growth {calm.HeldFormRiseOmega} {calm.HeldGrowthOmega}");
         Check(calm.TapEndWallReach == .068 && calm.TapEndWallKnee == .015 && calm.TapEndWallBulge == .20, "Calm tap end wall");
-        Check(calm.HeldShapeReferenceSpeed == 2 && calm.HeldShapeSpeedPower == 4 && calm.HeldShapeGateOnly && calm.HeldTravelStrain == 0, "Calm held shape gate");
+        Check(calm.HeldShapeReferenceSpeed == 4 && calm.HeldShapeSpeedPower == 2 && calm.HeldShapeGateOnly && calm.HeldTravelStrain == 0, "Calm held shape gate");
         Check(new CalmSelectorSpec().HeldShapeReferenceSpeed == 0 && new CalmSelectorSpec().HeldShapeSpeedPower == 2 && new CalmSelectorSpec().HeldGrowthOmega == 0 &&
             new CalmSelectorSpec().TapEndWallBulge == 0, "Opt-in defaults");
         double FormationAfter(CalmSelectorSpec spec, double seconds)

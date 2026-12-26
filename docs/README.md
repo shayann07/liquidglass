@@ -1,4 +1,8 @@
 ---
+template: home.html
+hide:
+  - navigation
+  - toc
 description: LiquidGlass documentation. Apple's Liquid Glass look for Android, desktop and the web in Compose Multiplatform, with ports for HTML, React Native, Flutter and .NET.
 ---
 
@@ -7,7 +11,7 @@ description: LiquidGlass documentation. Apple's Liquid Glass look for Android, d
 Apple's Liquid Glass for Android, desktop and the web, written in Compose Multiplatform, with ports for plain
 HTML, React Native, Flutter and .NET. [Try the live demo](demo.md).
 
-<p align="center"><img src="assets/pixel-planets.webp" width="320" alt="The sample app on a Pixel 7: a finger drags the glass lens along the tab bar, swipes from Jupiter to Saturn and opens a glass sheet"></p>
+<p align="center" class="lg-github"><img src="assets/pixel-planets.webp" width="320" alt="The sample app on a Pixel 7: a finger drags the glass lens along the tab bar, swipes from Jupiter to Saturn and opens a glass sheet"></p>
 
 ## Start here
 

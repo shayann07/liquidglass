@@ -1,5 +1,5 @@
 ---
-description: How LiquidGlass draws refracting glass in one shader: distance field, bevel profile, refraction, dispersion, frost and rim light.
+description: "How LiquidGlass draws refracting glass in one shader: distance field, bevel profile, refraction, dispersion, frost and rim light."
 ---
 
 # How it works

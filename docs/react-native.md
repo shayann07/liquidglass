@@ -1,5 +1,5 @@
 ---
-description: Liquid Glass for React Native on Android and the web: GlassSurface and GlassLens on React Native Skia with the production shaders.
+description: "Liquid Glass for React Native on Android and the web: GlassSurface and GlassLens on React Native Skia with the production shaders."
 ---
 
 # React Native

@@ -1,5 +1,5 @@
 ---
-description: Glass versions of every Material 3 component with the same names and parameters: change the imports and a Compose app gets iOS 26's Liquid Glass.
+description: "Glass versions of every Material 3 component with the same names and parameters: change the imports and a Compose app gets iOS 26's Liquid Glass."
 ---
 
 # Material 3, in Liquid Glass

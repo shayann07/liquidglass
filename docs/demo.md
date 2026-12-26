@@ -1,5 +1,5 @@
 ---
-description: Try LiquidGlass in your browser: the Compose Multiplatform demo running on WebAssembly, with glass over a planet you can swipe.
+description: "Try LiquidGlass in your browser: the Compose Multiplatform demo running on WebAssembly, with glass over a planet you can swipe."
 ---
 
 # Live demo

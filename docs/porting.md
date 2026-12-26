@@ -1,5 +1,5 @@
 ---
-description: Using LiquidGlass outside Compose: the web component, CanvasKit, React Native, Flutter, .NET, and the renderer contract for other stacks.
+description: "Using LiquidGlass outside Compose: the web component, CanvasKit, React Native, Flutter, .NET, and the renderer contract for other stacks."
 ---
 
 # Porting LiquidGlass
