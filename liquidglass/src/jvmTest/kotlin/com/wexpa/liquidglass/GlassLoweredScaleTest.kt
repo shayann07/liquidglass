@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -62,16 +59,18 @@ class GlassLoweredScaleTest {
     private fun BufferedImage.crop(): BufferedImage = getSubimage((cx - radius - 24).toInt(), (cy - radius - 24).toInt(),
         (2 * radius + 48).toInt(), (2 * radius + 48).toInt())
 
-    @Composable private fun Scene(scale: Float, icon: Boolean = false, bar: Boolean = true, drawn: Boolean = true) = CompositionLocalProvider(LocalDensity provides Density(px)) {
-        LiquidGlassTheme(dark = false, renderScale = scale) {
-            Box(Modifier.size(310.dp, 102.dp).testTag("scene").then(if (drawn) Modifier else Modifier.recordedOnly()).background(page)) {
-                Row(Modifier.offset(16.dp, 20.dp), Arrangement.spacedBy(8.dp)) {
-                    val link = rememberGlassAccessoryLink()
-                    if (bar) GlassTabBar(3, 1, {}, Modifier.width(barWidth.dp), style = GlassTabBarStyle.Calm(false).copy(height = 62.dp),
-                        trailingAccessory = GlassTabBarAccessory(62.dp, gap = 8.dp, yieldsToLens = true, lensFusion = 12.dp, link = link)) { _, _ -> }
-                    else Box(Modifier.size(barWidth.dp, 62.dp))
-                    Box(Modifier.size(62.dp).glassEffect(Glass.TabBar.interactive(), CircleShape, link = if (bar) link else null), Alignment.Center) {
-                        if (icon) Box(Modifier.size(20.dp, 3.dp).background(Color.Black))
+    @Composable private fun Scene(scale: Float, icon: Boolean = false, bar: Boolean = true, drawn: DrawnFrames) = CompositionLocalProvider(LocalDensity provides Density(px)) {
+        Box(drawn.modifier) {
+            LiquidGlassTheme(dark = false, renderScale = scale) {
+                Box(Modifier.size(310.dp, 102.dp).testTag("scene").background(page)) {
+                    Row(Modifier.offset(16.dp, 20.dp), Arrangement.spacedBy(8.dp)) {
+                        val link = rememberGlassAccessoryLink()
+                        if (bar) GlassTabBar(3, 1, {}, Modifier.width(barWidth.dp), style = GlassTabBarStyle.Calm(false).copy(height = 62.dp),
+                            trailingAccessory = GlassTabBarAccessory(62.dp, gap = 8.dp, yieldsToLens = true, lensFusion = 12.dp, link = link)) { _, _ -> }
+                        else Box(Modifier.size(barWidth.dp, 62.dp))
+                        Box(Modifier.size(62.dp).glassEffect(Glass.TabBar.interactive(), CircleShape, link = if (bar) link else null), Alignment.Center) {
+                            if (icon) Box(Modifier.size(20.dp, 3.dp).background(Color.Black))
+                        }
                     }
                 }
             }
@@ -81,8 +80,8 @@ class GlassLoweredScaleTest {
     private fun render(scale: Float, name: String, icon: Boolean = false, bar: Boolean = true, hold: Int? = null): BufferedImage {
         lateinit var image: BufferedImage
         runComposeUiTest(testTimeout = 20.minutes) {
-            // The frames on the way to a held lens are recorded only: drawing them took minutes, and the last one alone is looked at.
-            var drawn by mutableStateOf(hold == null)
+            // The frames on the way to the picture are recorded only: drawing them took minutes, and the last one alone is looked at.
+            val drawn = DrawnFrames()
             setContent { Scene(scale, icon, bar, drawn) }
             waitForIdle()
             if (hold != null) {
@@ -91,10 +90,9 @@ class GlassLoweredScaleTest {
                     down(tab); advanceEventTime(800); moveTo(tab)
                 }
                 waitForIdle()
-                drawn = true
-                waitForIdle()
             }
-            image = onNodeWithTag("scene").captureToImage().toAwtImage()
+            drawn.on = true
+            image = onNodeWithTag("scene").captureToImage().toAwtImage().checkedDrawn()
         }
         image.crop().save(name)
         return image
