@@ -81,6 +81,18 @@ class GlassForegroundAccentTest {
         assertEquals(.5f, Color(0xFF6750A4).copy(alpha = .5f).on(110, white = false, GlassInkChoice.Readable).alpha, .01f)
     }
 
+    /** A quiet grey, such as a dialog's body text, is brought to the ratio as an accent is, and no farther. */
+    @Test fun aGreyReadsToo() {
+        for (grey in listOf(0xFF49454F, 0xFFCAC4D0, 0xFFE6E0E9, 0xFF1D1B20, 0xFF808080).map { Color(it) }) for (v in 0..255 step 3) for (white in listOf(true, false)) for (target in listOf(3f, 4.5f)) {
+            val best = ratio(if (white) Color.White else Color.Black, v)
+            val c = grey.on(v, white, target)
+            assertTrue(ratio(c, v) >= min(target, best) * .999f, "$grey on $v, $target: $c reads ${ratio(c, v)}")
+            // Once more changes nothing that can be seen: a colour is not corrected twice.
+            val again = c.on(v, white, target)
+            assertTrue(max(max(abs(again.red - c.red), abs(again.green - c.green)), abs(again.blue - c.blue)) <= 3f / 255f, "$grey on $v, $target: $c, then $again")
+        }
+    }
+
     /** Between a grey and an accent there is no step: a colour that fades from one to the other fades here too. */
     @Test fun aFadeIntoAnAccentHasNoStep() {
         for (white in listOf(true, false)) for (accent in accents) {

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,7 +51,8 @@ private val LocalInk = compositionLocalOf<Ink?> { null }
 @Composable
 private fun ReadableInk(color: Color, readable: (Color) -> Color, content: @Composable () -> Unit) {
     val given = LocalInk.current?.takeIf { it.shown == color }?.given ?: color
-    val shown = readable(given)
+    // The glass changes more often than what is shown on it does.
+    val shown by remember(given, readable) { derivedStateOf { readable(given) } }
     CompositionLocalProvider(LocalContentColor provides shown, LocalInk provides Ink(given, shown), content = content)
 }
 

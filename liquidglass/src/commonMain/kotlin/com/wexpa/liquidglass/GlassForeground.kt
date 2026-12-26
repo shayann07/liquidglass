@@ -55,8 +55,8 @@ val LocalGlassAdaptiveForeground: ProvidableCompositionLocal<Boolean> = staticCo
  * }
  * ```
  *
- * White and black, and the greys between them, become light or dark with the glass; faint text stays faint. A colour keeps its
- * hue and gets as much lighter or darker as a contrast of 4.5:1 takes, or 3:1 for an [icon]. Where glass lies half over a
+ * White, black and greys become light or dark with the glass. A grey or a colour gets as much lighter or darker as a contrast of
+ * 4.5:1 takes, or 3:1 for an [icon], and keeps its hue; see-through text stays as see-through as it was. Where glass lies half over a
  * black page and half over a white one, no colour reaches that everywhere.
  *
  * The function returns its colour unchanged while [LocalGlassAdaptiveForeground] is off, and where there is no glass
