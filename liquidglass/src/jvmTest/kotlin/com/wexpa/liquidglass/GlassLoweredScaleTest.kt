@@ -24,7 +24,10 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -94,9 +97,9 @@ class GlassLoweredScaleTest {
     private fun alone(scale: Float) = Alone.getOrPut(scale) { render(scale, "alone-$scale", bar = false) }
 
     /** Darkening of the page (green, the channel the contour moves most) [r] px outside the button's outline, over [from]..[to] degrees. */
-    private fun BufferedImage.darkening(r: Int, from: Int, to: Int): Double = (from..to step 2).map { a ->
+    private fun BufferedImage.darkening(r: Int, from: Int, to: Int, centre: Float = cx, middle: Float = cy): Double = (from..to step 2).map { a ->
         val t = Math.toRadians(a.toDouble())
-        val x = (cx + (radius + r + .5) * cos(t)).toInt(); val y = (cy + (radius + r + .5) * sin(t)).toInt()
+        val x = (centre + (radius + r + .5) * cos(t)).toInt(); val y = (middle + (radius + r + .5) * sin(t)).toInt()
         (93 - rgb(x, y)[1]).toDouble()
     }.average()
 
@@ -104,16 +107,56 @@ class GlassLoweredScaleTest {
         (0..12).joinToString(" ") { "%.1f".format(darkening(it, -40, 40)) } + " | top " +
         (0..12).joinToString(" ") { "%.1f".format(darkening(it, -100, -80)) })
 
+    /**
+     * This picture at [scale]: averaged into layer pixels and stretched back linearly, the first layer pixel starting [phase]
+     * of itself before the picture does. No renderer can show more of the full-scale picture at that scale.
+     */
+    private fun BufferedImage.shrunkAndStretched(scale: Float, phase: Double): BufferedImage {
+        // Per screen pixel: the screen pixels it is made of and their weights, the same for both axes of a square picture.
+        val layer = List((width * scale).toInt() + 3) { i ->
+            val from = (i - phase) / scale; val to = from + 1.0 / scale
+            (maxOf(0, floor(from).toInt())..minOf(width - 1, ceil(to).toInt())).map { it to (minOf(to, it + 1.0) - maxOf(from, it.toDouble())) }
+                .filter { it.second > 0 }.let { part -> val sum = part.sumOf { it.second }; part.map { it.first to it.second / sum } }
+        }
+        val taps = List(width) { x ->
+            val at = (x + .5) * scale + phase - .5; val i = floor(at).toInt(); val f = at - i
+            layer[maxOf(i, 0)].map { it.first to it.second * (1 - f) } + layer[i + 1].map { it.first to it.second * f }
+        }
+        val rows = Array(height) { y -> Array(width) { x -> DoubleArray(3) { c -> taps[x].sumOf { (sx, w) -> rgb(sx, y)[c] * w } } } }
+        val result = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
+        for (y in 0 until height) for (x in 0 until width) {
+            val p = IntArray(3) { c -> taps[y].sumOf { (sy, w) -> rows[sy][x][c] * w }.roundToInt().coerceIn(0, 255) }
+            result.setRGB(x, y, (p[0] shl 16) or (p[1] shl 8) or p[2])
+        }
+        return result
+    }
+
+    /**
+     * At a lowered scale the dark line round the glass gets fainter: the bright rim just inside it runs into it when the layer
+     * is stretched to the screen. It must be the line the full-scale picture has when it is shrunk to that scale and stretched
+     * back, not a wider or darker one. The tolerance, 15 % of the full-scale line, is authored; where the layer's pixels lie on
+     * the picture is not known here, so the nearest of four positions counts.
+     */
     @Test fun aLoweredScaleKeepsTheRimsWidth() {
         val scales = listOf(1f, .75f, .5625f, .42f, .32f, .25f)
         val images = scales.map { alone(it) }
         images.forEachIndexed { i, image -> image.report("alone ${scales[i]}") }
-        val full = (0..12).sumOf { images[0].darkening(it, -40, 40) }
+        fun BufferedImage.line(centre: Float = cx, middle: Float = cy) = (0..12).sumOf { darkening(it, -40, 40, centre, middle) }
+        val full = images[0].line()
+        val crop = images[0].crop()
+        val faults = ArrayList<String>()
         for (i in 1 until scales.size) {
-            val sum = (0..12).sumOf { images[i].darkening(it, -40, 40) }
-            println("LOWERED sum ${scales[i]} %.1f full %.1f".format(sum, full))
-            assertTrue(sum in full * .85..full * 1.15, "The dark line round the glass at scale ${scales[i]}: $sum, at full scale $full")
+            val sum = images[i].line()
+            val stretched = listOf(0.0, .25, .5, .75).map {
+                crop.shrunkAndStretched(scales[i], it).line(cx - (cx - radius - 24).toInt(), cy - (cy - radius - 24).toInt())
+            }
+            val off = stretched.minOf { abs(sum - it) }
+            val text = "scale ${scales[i]}: %.1f, the shrunk full-scale picture %s, off by %.1f of %.1f allowed"
+                .format(sum, stretched.joinToString(" ") { "%.1f".format(it) }, off, full * .15)
+            println("LOWERED sum $text")
+            if (off > full * .15) faults += text
         }
+        assertTrue(faults.isEmpty(), "The dark line round the glass, at full scale $full: $faults")
     }
 
     @Test fun aLoweredScaleDrawsNoSecondLine() {

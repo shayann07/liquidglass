@@ -12,6 +12,11 @@
 - Its first run on the phone fell to 0.25: a Pixel 7's GPU raises its clocks only 250 to 300 ms after a rest, and frames read three to five
   times too long until then. The first 300 ms of a movement and the first 100 ms after a step no longer count; it then settles at 0.32 to 0.42.
 - The held lens (drawn above the button) had no such mask at all in its endpoint program: same function there.
+- `fusedOwnKeep` first took a level from a neck one layer pixel wide (scale 0.25, `theNeckPartsPromptlyAfterLift`: 12, before it 13); whole at
+  half the bulge the mute takes, it reads 13 again.
+- Two of the new tests were first run against the fix today and had to be corrected. The rim test wanted 85-115 % of the full-scale line at every scale, which
+  even the full-scale picture misses once shrunk; it now compares with that shrunk picture, same tolerance. The sheet test counted the
+  edge of the bar's selector as a stripe; it now measures right of it. Both are red on the unfixed shader.
 
 ## 26 December 2026 - glass on the frame its page appears (Claude, p4/lateglass)
 
