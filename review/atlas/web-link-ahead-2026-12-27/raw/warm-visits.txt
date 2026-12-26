@@ -1,0 +1,46 @@
+material3 1 before ready 1852  link 25 (24)  freeze 633 at 230  task 479 at 391  started 226  load 100
+material3 1 after  ready 1592  link 23 (24)  freeze 517 at 301  task 410 at 423  started 212  glass linked at 302  load 100
+material3 2 after  ready 1336  link 17 (24)  freeze 567 at 228  task 412 at 398  started 222  glass remembered at 18  load 81
+material3 2 before ready 1340  link 17 (22)  freeze 583 at 234  task 423 at 398  started 241  load 58
+material3 3 before ready 889  link 13 (22)  freeze 333 at 133  task 245 at 226  started 131  load 35
+material3 3 after  ready 1220  link 17 (22)  freeze 417 at 229  task 299 at 353  started 222  glass remembered at 16  load 55
+material3 4 after  ready 957  link 14 (22)  freeze 317 at 150  task 230 at 249  started 149  glass remembered at 11  load 48
+material3 4 before ready 931  link 12 (22)  freeze 350 at 125  task 245 at 238  started 136  load 49
+material3 5 before ready 898  link 13 (22)  freeze 317 at 140  task 231 at 225  started 137  load 45
+material3 5 after  ready 851  link 12 (22)  freeze 317 at 129  task 227 at 219  started 133  glass remembered at 11  load 57
+material3 6 after  ready 1730  link 33 (22)  freeze 617 at 213  task 457 at 379  started 219  glass remembered at 17  load 65
+material3 6 before ready 1638  link 17 (22)  freeze 567 at 230  task 441 at 365  started 223  load 94
+material3 7 before ready 1380  link 17 (22)  freeze 483 at 173  task 350 at 311  started 178  load 50
+material3 7 after  ready 1447  link 17 (22)  freeze 533 at 222  task 374 at 382  started 230  glass remembered at 20  load 81
+material3 8 after  ready 940  link 14 (22)  freeze 367 at 133  task 260 at 244  started 140  glass remembered at 10  load 40
+material3 8 before ready 1382  link 18 (24)  freeze 500 at 262  task 361 at 417  started 266  load 65
+material3 9 before ready 1669  link 23 (24)  freeze 600 at 225  task 455 at 386  started 236  load 90
+material3 9 after  ready 1706  link 26 (24)  freeze 500 at 201  task 496 at 706  started 207  glass remembered at 15  load 68
+material3 10 after  ready 1998  link 24 (22)  freeze 667 at 356  task 497 at 527  started 353  glass remembered at 17  load 100
+material3 10 before ready 1614  link 19 (22)  freeze 450 at 289  task 327 at 427  started 291  load 94
+material3 median before: ready 1381  link 17  freeze 491.5
+material3 median after: ready 1391.5  link 17  freeze 508.5
+material3 warm: before 889-1852, after 851-1998; 1 of 10 later than any of before
+atlas 1 before ready 1650  link 21 (28)  freeze 850 at 178  task 709 at 327  started 177  load 73
+atlas 1 after  ready 1685  link 27 (28)  freeze 1083 at 211  task 934 at 371  started 220  glass remembered at 17  load 73
+atlas 2 after  ready 1401  link 20 (28)  freeze 833 at 209  task 709 at 339  started 205  glass remembered at 17  load 77
+atlas 2 before ready 1422  link 20 (28)  freeze 867 at 233  task 733 at 377  started 231  load 78
+atlas 3 before ready 1022  link 15 (28)  freeze 583 at 147  task 486 at 249  started 152  load 57
+atlas 3 after  ready 2251  link 25 (28)  freeze 1183 at 386  task 1061 at 508  started 361  glass remembered at 21  load 35
+atlas 4 after  ready 2157  link 25 (28)  freeze 1250 at 315  task 1063 at 511  started 300  glass remembered at 15  load 40
+atlas 4 before ready 2211  link 24 (28)  freeze 1217 at 467  task 1022 at 662  started 460  load 84
+atlas 5 before ready 2316  link 22 (28)  freeze 1300 at 418  task 1080 at 645  started 424  load 60
+atlas 5 after  ready 2379  link 26 (28)  freeze 1367 at 353  task 1152 at 584  started 346  glass remembered at 29  load 51
+atlas 6 after  ready 2474  link 26 (28)  freeze 1450 at 374  task 1286 at 546  started 367  glass remembered at 30  load 57
+atlas 6 before ready 2380  link 22 (28)  freeze 1517 at 310  task 1297 at 536  started 320  load 51
+atlas 7 before ready 2173  link 24 (28)  freeze 1383 at 241  task 1190 at 449  started 237  load 53
+atlas 7 after  ready 1850  link 20 (28)  freeze 1133 at 244  task 1008 at 384  started 230  glass remembered at 17  load 52
+atlas 8 after  ready 2618  link 29 (28)  freeze 1533 at 411  task 1322 at 637  started 401  glass remembered at 19  load 55
+atlas 8 before ready 2507  link 24 (28)  freeze 1433 at 430  task 1234 at 628  started 413  load 83
+atlas 9 before ready 2170  link 21 (28)  freeze 1300 at 311  task 1100 at 520  started 317  load 65
+atlas 9 after  ready 1066  link 16 (28)  freeze 650 at 162  task 498 at 313  started 163  glass remembered at 13  load 30
+atlas 10 after  ready 1230  link 19 (28)  freeze 767 at 175  task 612 at 330  started 180  glass remembered at 12  load 34
+atlas 10 before ready 908  link 12 (28)  freeze 533 at 137  task 445 at 226  started 142  load 26
+atlas median before: ready 2171.5  link 21.5  freeze 1258.5
+atlas median after: ready 2003.5  link 25  freeze 1158
+atlas warm: before 908-2507, after 1066-2618; 1 of 10 later than any of before

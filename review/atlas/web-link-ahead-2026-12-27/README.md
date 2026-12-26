@@ -1,6 +1,7 @@
 # Web demo: linking the glass programs ahead (#78) - 27 December 2026
 
-**Work in progress: the finished change has not been measured yet.** What follows is the trial before it and the rule it will be judged by.
+**The finished change is much faster on a first visit, and it misses its own rule:** one of ten first visits opened later than the one before it, and one of ten
+repeat visits on each page was later than every repeat visit of today's build. Figures below.
 
 Skia links a program on the main thread the first time it draws with it, one after another, and the page freezes meanwhile. Chrome can link in the
 background and shares linked programs between all WebGL contexts of the browser. So a hidden context can link the same texts first, side by side, and Skia then finds them ready.
@@ -28,5 +29,26 @@ With every program already in the browser's cache, the same build of Atlas Studi
 2. In every cold pair the longest freeze is at least 80 % shorter than today's.
 3. On a warm visit `ready` is not later than today's, beyond the spread of today's own warm visits.
 
-Raw output: `raw/step0-*.txt`. Method: Playwright's Chromium headless shell (build 1248), ANGLE on Direct3D 11, NVIDIA GeForce RTX 3050 laptop, Windows 11,
+## The finished change against the rule
+
+Build `4e66b7d0` against `d7c66464`, five cold pairs and ten warm pairs per route, in turns. Medians, seconds:
+
+| | `#material3`, today | linked ahead | `#atlas`, today | linked ahead |
+| :-- | --: | --: | --: | --: |
+| First visit, `ready` | 19.9 | 15.3 | 36.5 | 22.1 |
+| First visit, longest freeze | 13.6 | 0.67 | 35.4 | 1.38 |
+| Repeat visit, `ready` | 1.38 | 1.39 | 2.17 | 2.00 |
+
+1. `ready` not later, every cold pair: **missed.** `#material3` 0.1 to 15.7 s earlier in all five; `#atlas` 5.8 to 18.8 s earlier in four and **1.1 s later in the first**
+   (17.0 to 18.2 s). The first `#atlas` visit of today's build was twice as fast as its next one.
+2. Longest freeze at least 80 % shorter, every cold pair: met, 94.0 to 97.8 %.
+3. Warm `ready` within today's spread: **missed by one visit of ten on each route:** `#material3` 2.00 s against 0.89-1.85, `#atlas` 2.62 s against 0.91-2.51. The medians are level.
+
+The computer was not quiet: a game engine build ran through all of it, and during the cold pairs some short tests of this repository as well. Whether that explains the misses is not known.
+The rule is not changed a second time.
+
+**The picture is the same.** `#material3` is identical to the pixel in all five cold pairs. `#atlas` moves by itself: its pairs differ by at most 47 levels, two visits of
+the same build by up to 55.
+
+Raw output: `raw/cold-pairs.txt`, `raw/warm-visits.txt`; for the trial `raw/step0-*.txt`. Method: Playwright's Chromium headless shell (build 1248), ANGLE on Direct3D 11, NVIDIA GeForce RTX 3050 laptop, Windows 11,
 1280 x 800, a new browser for each cold visit, page served from localhost. The processor was 69 to 99 % busy with other work.
