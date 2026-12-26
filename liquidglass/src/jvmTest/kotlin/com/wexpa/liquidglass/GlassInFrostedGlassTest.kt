@@ -11,14 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeImageBitmap
-import androidx.compose.ui.graphics.toAwtImage
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import java.awt.image.BufferedImage
 import java.io.File
@@ -56,22 +52,7 @@ class GlassInFrostedGlassTest {
         }
     }
 
-    private fun scene(content: @Composable () -> Unit, block: (frame: () -> BufferedImage) -> Unit) {
-        val scene = ImageComposeScene(320, 160, Density(1f), content = content)
-        var time = 0L
-        try {
-            block {
-                time += 16_666_667L
-                org.jetbrains.skia.Bitmap.makeFromImage(scene.render(time)).asComposeImageBitmap().toAwtImage()
-            }
-        } finally { scene.close() }
-    }
-
-    private fun settled(content: @Composable () -> Unit): BufferedImage {
-        lateinit var image: BufferedImage
-        scene(content) { frame -> repeat(40) { image = frame() } }
-        return image
-    }
+    private fun settled(content: @Composable () -> Unit): BufferedImage = GlassFilm(320, 160, content).use { it.skip(39); it.frame() }
 
     private fun BufferedImage.save(name: String) = apply {
         val file = File(out, "$name.png"); ImageIO.write(this, "png", file)
@@ -105,12 +86,12 @@ class GlassInFrostedGlassTest {
     @Test fun theSheetIsBehindItsControlOnTheFirstFrame() {
         for (onPage in listOf(false, true)) for (control in Control.entries - Control.None) {
             var sheet by mutableStateOf(false)
-            scene({ Page(false, sheet, onPage, control) }) { frame ->
-                repeat(5) { frame() }
+            GlassFilm(320, 160) { Page(false, sheet, onPage, control) }.use { film ->
+                film.skip(4); film.frame()
                 sheet = true
-                val frames = List(4) { frame() }
-                lateinit var last: BufferedImage
-                repeat(40) { last = frame() }
+                val frames = List(4) { film.frame() }
+                film.skip(39)
+                val last = film.frame()
                 val worst = frames.map { f -> (60..99).maxOf { y -> (40..280).maxOf { x -> kotlin.math.abs(f.luma(x, y) - last.luma(x, y)) } } }
                 println("NESTED first frames $control onPage=$onPage $worst")
                 assertTrue(worst.all { it <= 2 }, "$control, onPage=$onPage: the first frames differ from the settled one by $worst")
