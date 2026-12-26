@@ -20,9 +20,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -44,7 +46,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * With [LocalGlassAdaptiveForeground] on, the content of the Material components against the glass really drawn under it: text
+ * With nothing set, so that [LocalGlassAdaptiveForeground] is on, the content of the Material components against the glass really drawn under it: text
  * reads 4.5:1 and icons 3:1 over flat pages. Each label is replaced by an empty box that notes its colour, so the picture
  * holds only glass in its place.
  */
@@ -76,14 +78,23 @@ class GlassForegroundContrastTest {
         return some[some.size / 2]
     }
 
+    /** Everything is composed, laid out and recorded, but no pixel is computed until [drawn]: glass takes seconds a frame on the CPU. */
+    private class Frames { var drawn by mutableStateOf(false) }
+    private fun Modifier.onlyWhen(frames: Frames) = drawWithContent {
+        if (frames.drawn) drawContent() else clipRect(right = 0f, bottom = 0f) { this@drawWithContent.drawContent() }
+    }
+
     private fun onPage(page: Color, dark: Boolean, seen: Seen, content: @Composable () -> Unit): Glass {
         lateinit var glass: Glass
         runDesktopComposeUiTest(390, 420, testTimeout = 6.minutes) {
             mainClock.autoAdvance = false
+            val frames = Frames()
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassAdaptiveForeground provides true) {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
                     MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                        Scaffold(Modifier.size(390.dp, 420.dp)) { _ -> Box(Modifier.fillMaxSize().background(page)) { content() } }
+                        Box(Modifier.onlyWhen(frames)) {
+                            Scaffold(Modifier.size(390.dp, 420.dp)) { _ -> Box(Modifier.fillMaxSize().background(page)) { content() } }
+                        }
                     }
                 }
             }
@@ -93,6 +104,8 @@ class GlassForegroundContrastTest {
             val boxes = seen.inks.keys.associateWith { tag ->
                 onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.let { intArrayOf(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
             }
+            frames.drawn = true
+            mainClock.advanceTimeByFrame()
             glass = Glass(onRoot().captureToImage().toPixelMap(), boxes)
         }
         return glass
@@ -233,9 +246,9 @@ class GlassForegroundContrastTest {
         val colours = listOf(Color.White, Color(0xFFCAC4D0), Color(0xFFD0BCFF), Color(0xFF6750A4), Color(0xFF007AFF))
         mainClock.autoAdvance = false
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassAdaptiveForeground provides true) {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 MaterialTheme(colorScheme = darkColorScheme()) {
-                    Scaffold(Modifier.size(390.dp, 200.dp)) { _ ->
+                    Scaffold(Modifier.size(390.dp, 200.dp).onlyWhen(remember { Frames() })) { _ ->
                         Box(Modifier.fillMaxSize().background(page)) {
                             Surface(Modifier.size(300.dp, 100.dp)) {
                                 for (c in colours) for (icon in listOf(false, true)) {
