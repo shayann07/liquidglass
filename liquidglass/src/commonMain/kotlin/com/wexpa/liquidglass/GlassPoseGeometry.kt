@@ -1,7 +1,5 @@
 package com.wexpa.liquidglass
 
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sign
@@ -645,20 +643,6 @@ internal class GlassPoseRender(
     /** `(squircle, exponent, 0, 0)` (#93). */
     val e: FloatArray = EMPTY_POSE_E,
 ) {
-    /**
-     * A box that holds the whole body, in the frame of an element of [size]. The body is the capsule |z.x| <= spine +
-     * radius * scaleX, |z.y| <= radius (its superellipse lies inside the same box) mapped by x = c + A z (1 + b . z), as
-     * in `poseInverse`; the taper's factor is taken at its largest, so the box is never too small.
-     */
-    fun reach(size: Size): Rect {
-        val hx = d[0] + d[1] * d[2]; val hy = d[1]
-        val taper = 1f + abs(c[2]) * hx + abs(c[3]) * hy
-        val ex = (abs(a[0]) * hx + abs(a[1]) * hy) * taper
-        val ey = (abs(a[2]) * hx + abs(a[3]) * hy) * taper
-        val x = size.width / 2f + c[0]; val y = size.height / 2f + c[1]
-        return Rect(x - ex, y - ey, x + ex, y + ey)
-    }
-
     override fun equals(other: Any?): Boolean =
         other is GlassPoseRender && a.contentEquals(other.a) && aInv.contentEquals(other.aInv) &&
             c.contentEquals(other.c) && d.contentEquals(other.d) && e.contentEquals(other.e)
