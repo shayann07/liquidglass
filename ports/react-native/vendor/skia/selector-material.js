@@ -5,7 +5,7 @@ import {CALM_SELECTOR_MATERIAL_DATA as DATA} from './selector-material-data.js';
 import {chromaOf} from './material.js';
 
 /** Decisions, not quantities: they snap at the midpoint (lerpGlassStyle). */
-const SNAP = new Set(['uProfile', 'uRestMap', 'uHeldInk']);
+const SNAP = new Set(['uProfile', 'uRestMap']);
 /** Lengths that may be unset (-1): an unset end snaps at the midpoint (GlassMorph `d`). */
 const OPTIONAL_DP = new Set(['contactShadowBlur', 'contactShadowOffset']);
 /** Host terms, not shader uniforms. */
@@ -26,11 +26,24 @@ function lerpTint(a, b, t) {
   return [q8(ch(a[0], b[0])), q8(ch(a[1], b[1])), q8(ch(a[2], b[2])), q8(alpha)];
 }
 
+// How far a held lens is the dark tab bar's (Compose's darkLensShare): its outline tone over its formation is .36 there
+// and .97 and more on the light one; 0 without that bar's wide band.
+function darkLensShare({uHeldEdgeTone: tone, uHeldLens: held, bodyBandScale = 1}) {
+  return tone < .001 || held < .0001 || bodyBandScale <= 1 ? 0 : 1 - smoothstep(.55, .85, tone / held);
+}
+
 function lerpStyle(style, t) {
   t = clamp(t, 0, 1);
   const a = style.pill, b = style.lens, out = {};
+  // The outline outside the glass: only the styles that draw one carry it (light Calm's lens, #104).
+  if (a.uOuterContour || b.uOuterContour) {
+    const [from, to] = [a, b].map(s => s.uOuterContour ?? [0, 0]);
+    out.uOuterContour = from.map((x, i) => t <= 0 ? x : t >= 1 ? to[i] : x + (to[i] - x) * t);
+  }
   for (const key of Object.keys(a)) {
+    if (key === 'uOuterContour') continue;
     if (key === 'uTint') out.uTint = lerpTint(a.uTint, b.uTint, t);
+    else if (key === 'uHeldInk') out.uHeldInk = (t < .5 ? a : b).uHeldInk > .5 ? 1 : 0; // the seamed map's share: heldInk
     else if (SNAP.has(key) || (OPTIONAL_DP.has(key) && (a[key] < 0 || b[key] < 0))) out[key] = t < .5 ? a[key] : b[key];
     else if (key.startsWith('uChroma')) continue; // derived below from the blended detail lift
     else out[key] = t <= 0 ? a[key] : t >= 1 ? b[key] : a[key] + (b[key] - a[key]) * t;
@@ -141,6 +154,8 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
   const inkOut = style.tapOptics > 0 && style.tapOpticsFold > 0 && style.touchLift
     && (formedHold ? flickLanding : transit > (style.bar.uSpecular === 0 ? .04 : .35));
   values = {...values, inkFoldCorners: !inkOut ? values.uFoldCorners : formedHold ? DATA.fold.flickFoldCorners : DATA.fold.transitFoldCorners};
+  // 1 is the continuous held ink map; 0 to -1 the seamed one, by how far the lens is the dark bar's (LiquidGlass.kt).
+  if (values.uHeldInk < .5) values.uHeldInk = 0 - darkLensShare(values);
   const uFormation = style.tapOpticsFold > 0 && heldTravel > 0
     ? clamp(heldTravel * style.tapOpticsFold, 0, 1) : fold;
   return {values, uFormation: clamp(uFormation, 0, 1)};

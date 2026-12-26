@@ -3,7 +3,7 @@
 ![Four frames in a row of two tab changes, before and after, dark and light](tab-change.webp)
 
 *Pixel 7, release builds, `screenrecord`, the sample's planets app. In the "before" rows the new page's first frame has no fact card and no
-heart; in the "after" rows both are on it. The clock and the search button's resolution differ between the runs.*
+heart; in the "after" rows both are on it. The clock and the search button's resolution differ between the runs; a status bar icon is painted over.*
 
 ## What was wrong
 

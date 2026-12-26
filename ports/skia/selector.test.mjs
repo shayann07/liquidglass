@@ -321,6 +321,8 @@ test('material: every Kotlin-computed selector material is reproduced', () => {
       a.forEach((x, i) => { const e = Math.abs(x - b[i]); worst = Math.max(worst, e);
         assert.ok(e <= 1e-5, `${key} at f=${s.formation} t=${s.transit} dark=${s.dark}: ${b[i]} vs ${x}`); });
     }
+    // The export leaves an outline of strength 0 out; ours must be 0 there too.
+    if (!s.values.uOuterContour) assert.equal(ours.values.uOuterContour?.[0] ?? 0, 0);
   }
   assert.ok(material.samples.length >= 96 && worst <= 1e-5);
 });
@@ -464,6 +466,28 @@ test('light held lens: its shadow lies below it, none above', async () => {
     assert.ok(lum(lit, x, below) < lum(plain, x, below) - 5, `no shadow below the lens: ${lum(lit, x, below)} / ${lum(plain, x, below)}`);
     assert.ok(Math.abs(lum(lit, x, above) - lum(plain, x, above)) <= 1, 'the shadow reached above the lens');
     assert.throws(() => draw({fuse: [1, 2, 3]}), RangeError);
+  } finally { painter.dispose(); image.delete(); surface.delete(); }
+});
+
+test("light held lens: its outline darkens what is on the canvas, the bar's items with it (#104)", async () => {
+  const kit = await CanvasKitInit();
+  const w = 420, h = 200, surface = kit.MakeSurface(w, h), canvas = surface.getCanvas();
+  const image = kit.MakeImage({width: w, height: h, alphaType: kit.AlphaType.Unpremul, colorType: kit.ColorType.RGBA_8888,
+    colorSpace: kit.ColorSpace.SRGB}, new Uint8Array(w * h * 4).fill(255), w * 4);
+  const painter = createGlassPainter(kit), c = heldLens(300, 1), rect = {x: 60, y: 70, width: 300, height: 62};
+  try {
+    painter.setSource(image);
+    // A green item reaches out from under the lens: the canvas is green where the backdrop is white.
+    canvas.clear(kit.Color(0, 200, 0, 1));
+    painter.drawSelector(canvas, rect, {pose: c.render(), formation: c.formation}, {dark: false, shadow: false});
+    const p = canvas.readPixels(0, 0, {width: w, height: h, colorType: kit.ColorType.RGBA_8888,
+      alphaType: kit.AlphaType.Premul, colorSpace: kit.ColorSpace.SRGB});
+    const y = Math.round(rect.y + rect.height / 2), row = Array.from({length: w}, (_, x) => [...p.slice((y * w + x) * 4, (y * w + x) * 4 + 3)]);
+    const edge = row.findIndex(([r]) => r > 20); // the first pixel the glass itself reaches
+    assert.ok(edge > 4, 'the lens is not on this row');
+    const outside = row.slice(edge - 3, edge);
+    assert.ok(outside.every(([r, , b]) => r <= 20 && b <= 20), `the backdrop shows in the outline: ${JSON.stringify(outside)}`);
+    assert.ok(Math.min(...outside.map(([, g]) => g)) < 170, `no outline outside the lens: ${JSON.stringify(outside)}`);
   } finally { painter.dispose(); image.delete(); surface.delete(); }
 });
 

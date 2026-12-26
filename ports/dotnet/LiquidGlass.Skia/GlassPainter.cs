@@ -345,6 +345,9 @@ public sealed class GlassPainter : IDisposable
         Set(v, "uRadii", Enumerable.Repeat(Math.Min(node.Width, node.Height) / 2, 4).ToArray());
         var size = Math.Clamp((Math.Min(node.Width, node.Height) / options.Density - 56) / 264, 0, 1);
         Set(v, "uScale", size);
+        // Light Calm's outline outside the lens (#104). What lies there is already on the canvas, the bar's items with it, so
+        // it is black at that share, as Compose's endpoint compositor draws it (uContour), not the backdrop less that share.
+        if (v["uOuterContour"][0] < 0) Set(v, "uOuterContour", -v["uOuterContour"][0], v["uOuterContour"][1]);
         if (fusing) { Set(v, "uFuse", fuse![0], fuse[1], fuse[2], fuse[3]); Set(v, "uFuseShape", fuse[4], fuse[5]); }
         // GlassStyle.contactShadow on the lens: cast by its body, 0.14 strong (glassShadow), on the page under it
         // and, at its inside share, in what it looks through (light Calm's held lens).

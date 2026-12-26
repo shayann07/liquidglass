@@ -2,7 +2,7 @@
 
 `GlassTabBarStyle.Calm()`, dark, against the iOS recordings docs/2, LOLL8185 and IMG_6756 and one take of 18 November whose finger is known.
 All lengths are pixels at 3 px per dp; the bar is 834 x 186, its resting pill 285 wide. The recordings are private: only our renders and the
-numbers are here. "Before" is `733d1000`. Not checked on a phone. Compose only: the ports have neither the shaders nor the motion yet.
+numbers are here. "Before" is `733d1000`. Not checked on a phone. The figures are Compose's; the ports carry the same shaders, and the Skia, npm, React Native and .NET selectors the motion.
 
 The pictures are our renders only, never a recording. Unless a caption says otherwise: "after" is the joined tip `e600645f`; "before" is
 `733d1000` with nothing added but the replay's raster option; both are `:desktop:phoneReplay` of the sample's phone scene on a Linux CPU (Skia's

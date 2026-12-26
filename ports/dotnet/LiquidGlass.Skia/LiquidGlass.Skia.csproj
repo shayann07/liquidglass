@@ -10,6 +10,7 @@
     <Description>The production LiquidGlass shaders on a SkiaSharp SKCanvas: iOS 26-style refracting glass, its measured material, the tab bar selector and its motion. No Compose, browser or JavaScript.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Checks" />
     <PackageReference Include="SkiaSharp" Version="4.153.1" />
     <EmbeddedResource Include="../../skia/shaders/*.sksl" LogicalName="LiquidGlass.Shaders.%(Filename).sksl" />
     <EmbeddedResource Include="../../skia/fixtures/selector-material.json" LogicalName="LiquidGlass.SelectorMaterial.json" />

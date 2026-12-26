@@ -11,9 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -22,6 +24,12 @@ import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
+
+/**
+ * Draws the content as always, but clips all but one pixel of it away. Glass builds its uniforms and chooses its program while a
+ * frame is recorded; the pixels, which take nearly all of the time on the CPU backend, are not computed.
+ */
+internal fun Modifier.recordedOnly(): Modifier = drawWithContent { clipRect(right = 1f, bottom = 1f) { this@drawWithContent.drawContent() } }
 
 /**
  * A glass element drawn through the production modifier ([liquidGlass] over a [liquidGlassSource])
@@ -46,6 +54,8 @@ internal class GlassLabScene(
     val light: GlassLight = GlassLight.Default,
     /** Pixels per dp: the sizes above stay in pixels, so 1 draws the same pixel box at a third of the dp. */
     val density: Float = 3f,
+    /** For a test that wants the uniforms alone: the frames [render] returns are then empty. See [recordedOnly]. */
+    val recordOnly: Boolean = false,
 ) : AutoCloseable {
     /** The style drawn. Setting it re-draws the same scene, so a sweep over styles need not build one scene each. */
     var style by mutableStateOf(style)
@@ -57,7 +67,7 @@ internal class GlassLabScene(
     private var time = 0L
     private val scene = ImageComposeScene(width, height, Density(density)) {
         val glass = rememberLiquidGlassState()
-        Box(Modifier.fillMaxSize()) {
+        Box(if (recordOnly) Modifier.fillMaxSize().recordedOnly() else Modifier.fillMaxSize()) {
             // Drawn content, not a bitmap: the quarter-scale wide strip re-plays the recording at that scale, which
             // averages drawn shapes by coverage but point-samples a bitmap, aliasing its 4, 6 and 12 px periods into
             // the tone on this backend. The ground goes down first and each other colour over it, so no

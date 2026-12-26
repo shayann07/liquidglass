@@ -130,6 +130,23 @@ class GlassOverWhatIsUnderItTest {
         assertTrue(faults.isEmpty(), "$faults")
     }
 
+    /** An element that was a lens, which looks at the bare page, sees the scrim once it is ordinary glass. */
+    @Test fun aLensThatTurnsIntoGlassSeesItsScrim() {
+        val wanted = settled("want-dimmed") { Theme(dimmed) { Sheet() } }
+        var lens by mutableStateOf(true)
+        val faults = ArrayList<String>()
+        scene({ Theme(pale) { GlassOverlay {
+            Box(Modifier.fillMaxSize().background(scrim))
+            Box(Modifier.align(Alignment.Center).size(200.dp, 100.dp).glassEffect(if (lens) Glass.Lens() else glass, shape))
+        } } }) { frame ->
+            repeat(10) { frame() }
+            lens = false
+            repeat(20) { frame() }
+            check(faults, "a lens turned into glass", frame(), wanted)
+        }
+        assertTrue(faults.isEmpty(), "$faults")
+    }
+
     /** What a list composes while it is laid out, or gains later, stays under an open sheet. */
     @Test fun aSheetLiesOverGlassThatIsComposedAfterIt() {
         val wanted = settled("want-red") { Theme(red) { Sheet() } }

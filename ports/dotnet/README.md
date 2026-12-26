@@ -265,7 +265,8 @@ the lens. Blurs follow Compose's radius-to-sigma conversion (`0.577 r + 0.5`).
 A free button beside the bar (Compose's `GlassTabBarAccessory.link`) fuses with it:
 `AccessoryFuse.Compute(barWidth, barHeight, new RectD(x, y, w, h), button.Sample(t), smoothing, barPressX,
 barPressY)` gives `DrawCalmBar(..., fuse:)` the rect the bar's outline reaches for; scale `smoothing` by
-`1 - AccessoryFuse.Yield(formation, lensEdge, barWidth, barHeight)` as a lens arrives. Checked against the
+`1 - AccessoryFuse.Yield(formation, lensEdge, barWidth, barHeight)` on dark glass as a lens arrives; light Calm keeps
+its neck under the lens, as Compose's does. Checked against the
 Kotlin-exported `accessory-fuse.json`.
 
 `DrawCalmBar` and `DrawSelector` use the Compose Calm bar and selector material itself

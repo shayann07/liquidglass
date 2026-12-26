@@ -138,7 +138,8 @@ with it: `accessoryFuse({bar: {width, height, pressX, pressY}, button: {x, y, wi
 transform: freeButton.sample(t), smoothing})` gives `drawCalmBar(..., {fuse})` the rect the bar's
 outline reaches for (button rect bar-local, device px), so pressing the button closes the gap through a
 neck and pulling it away breaks it. Multiply `smoothing` by `1 - accessoryYield(formation, lensEdge,
-barWidth, barHeight)` so the neck gives way as a formed lens arrives at that end. Checked against a
+barWidth, barHeight)` on dark glass so the neck gives way as a formed lens arrives at that end; light Calm keeps its neck
+under the lens, as Compose's does. Checked against a
 Kotlin-exported fixture (`fixtures/accessory-fuse.json`).
 
 The motion is a line-by-line port of the Compose pose controller (`selector.mjs`:

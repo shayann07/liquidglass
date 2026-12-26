@@ -1,3 +1,10 @@
+## 26 December 2026 - the equal-pixels test of a held bar (Claude, p6/heldtest)
+
+- It never finished because every frame of its scene was drawn on the CPU (792 s for the light bar) for uniforms that exist once a frame is recorded.
+  Shader compiles take under 0.1 s. Recorded frames carry the same uniforms as drawn ones (light bar, to 120 ms into a hold); only their order within a frame can differ.
+- No smaller program differed from the full one. Broken on purpose, the neck, the detail, the colour split's shortcut and the program choice each turned it red.
+- Since 58b17883 the shader's test `beyond` is `pastBand`; the test still asked for the old name.
+
 ## 26 December 2026 - the held lens against the iPhone (Claude, p5/dark)
 
 - The travelling lens's flattening was fitted to one frame (docs/2 19.0 s) whose lens stands 6-12 px below the bar's middle, turning or not. Over 22 clean
