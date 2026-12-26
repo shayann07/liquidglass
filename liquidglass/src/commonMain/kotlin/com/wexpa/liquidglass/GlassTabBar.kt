@@ -1478,12 +1478,6 @@ private fun glassTabBarFuse(frame: GlassTabBarFrame, look: GlassTabBarLook, barS
     }
 }
 
-/**
- * How much wider the light join gets for the hold's look that outlasts the lens after a lift. Fitted: iOS's join is still 37 px high
- * 67 ms after the lift and gone at 100 ms (IMG_7048 44.57 and 44.60 s); at the default width alone ours was gone at 67 ms.
- */
-private val GlassLightJoinStretch = 26.dp
-
 /** A neighbouring control the bar's material reaches for, and the same neck from the control's side. */
 private fun glassTabBarAccessoryFuse(frame: GlassTabBarFrame, look: GlassTabBarLook, barScale: Float, barFuse: GlassFuse?): GlassFuse? {
     val style = frame.inputs.style
@@ -1517,11 +1511,7 @@ private fun glassTabBarAccessoryFuse(frame: GlassTabBarFrame, look: GlassTabBarL
                         // Light Calm (#239): at least this wide while pressed. Fitted on iOS's outline (IMG_7049 36.9-39.6 s, five
                         // frames, two circles joined by this smin): 18.4-19.0 px. It was 9.4 dp, fitted against a line drawn inside
                         // the glass; with the line outside, as on iOS, that read 71 px at the throat against iOS's 55.
-                        val pressed = trailingAccessory.fusion + (6.dp - trailingAccessory.fusion).coerceAtLeast(0.dp) * pressMix
-                        // A stretched join parts later than its width alone would let it: the hold's look falls slower than the lens's
-                        // formation, so their difference is zero while held and rises only after the lift.
-                        val stretch = (poseHandle.holdLook - poseHandle.formation).coerceIn(0f, 1f)
-                        pressed + GlassLightJoinStretch * stretch
+                        trailingAccessory.fusion + (6.dp - trailingAccessory.fusion).coerceAtLeast(0.dp) * pressMix
                     } else {
                         val endEdge = if (rtl) barWidthPx - poseHandle.left else poseHandle.right
                         trailingAccessory.fusion * (1f - glassAccessoryYield(poseHandle.formation, endEdge, barWidthPx, barHeightPx))
