@@ -173,6 +173,8 @@ class GlassVariantIdentityTest {
      */
     @Test
     fun aHeldBarLooksTheSameWithEveryProgram() {
+        val cases = ArrayList<Pair<String, Frame>>()
+        val open = ArrayList<Pair<String, GlassUniforms>>()
         for (dark in listOf(false, true)) {
             val appearance = if (dark) "dark" else "light"
             val frames = framesOfABar(dark, button = true, held = true)
@@ -190,23 +192,27 @@ class GlassVariantIdentityTest {
             }
             assertEquals(dark, last.getValue("held, bar").uniforms.specular > 0f, "only the light bar is drawn without a specular")
 
-            inEveryCase(last.entries.toList()) { (name, frame) -> assertSameWithEveryProgram(frame, "$appearance, $name") }
+            cases += last.map { (name, frame) -> "$appearance, $name" to frame }
 
-            // The join: apart at rest, open while held, on light glass under the lens too, and to be seen on both of its sides.
+            // The join: apart at rest, open while held, and on light glass under the lens too.
             assertTrue(!joins(last.getValue("rest, bar").uniforms), "$appearance: the bar and its button must be apart at rest")
-            val open = listOf("held, bar", "held, button") + if (dark) emptyList() else listOf("beside the button, bar", "beside the button, button")
-            inEveryCase(open) { name ->
-                val u = last.getValue(name).uniforms
-                assertTrue(joins(u), "$appearance, $name: no open join")
-                assertTrue(!render(full, u, 1f, emptySet()).contentEquals(render(full, u.copy(fuseWidth = 0f), 1f, emptySet())), "$appearance, $name: the join must show")
+            for (moment in if (dark) listOf("held") else listOf("held", "beside the button")) for (part in listOf("bar", "button")) {
+                val u = last.getValue("$moment, $part").uniforms
+                assertTrue(joins(u), "$appearance, $moment, $part: no open join")
+                open += "$appearance, $moment, $part" to u
             }
             println("aHeldBarLooksTheSameWithEveryProgram: $appearance, ${frames.size} frames, ${last.keys}")
+        }
+        inEveryCase(cases) { (case, frame) -> assertSameWithEveryProgram(frame, case) }
+        inEveryCase(open) { (case, u) ->
+            assertTrue(!render(full, u, 1f, emptySet()).contentEquals(render(full, u.copy(fuseWidth = 0f), 1f, emptySet())), "$case: the join must show")
         }
     }
 
     /** Lines of text under a bar at rest and the pill on its selected tab: with a search button beside it (joined program) and alone (resting program). */
     @Test
     fun textUnderTheRestingPillLooksTheSameWithEveryProgram() {
+        val cases = ArrayList<Triple<String, Frame, Page>>()
         for (dark in listOf(false, true)) for (button in listOf(true, false)) {
             val case = "${if (dark) "dark" else "light"}, ${if (button) "beside a button" else "alone"}"
             val (text, blank) = if (dark) Page.LightText to Page.Dark else Page.DarkText to Page.Light
@@ -218,7 +224,7 @@ class GlassVariantIdentityTest {
             assertTrue(pill.heldLens == 0f && pill.softDetail >= 0.5f && pill.restMap < 0.5f && pill.blurRadius > 0.05f * pill.refractBand,
                 "$case: the pill must blur the text: ${pill.softDetail}, ${pill.restMap}, ${pill.blurRadius} of ${pill.refractBand}")
 
-            inEveryCase(last.values.toList()) { assertSameWithEveryProgram(it, "$case, ${it.part} over text", text) }
+            cases += last.values.map { Triple("$case, ${it.part} over text", it, text) }
 
             val w = ceil(pill.width + pill.pad * 2f).toInt()
             val (over, plain) = listOf(text, blank).map { render(full, pill, 1f, emptySet(), it, wide = false) }
@@ -227,6 +233,8 @@ class GlassVariantIdentityTest {
             val touched = (-8..8).sumOf { dy -> (-12..12).count { dx -> over[(y + dy) * w + x + dx] != plain[(y + dy) * w + x + dx] } }
             assertTrue(touched > 200, "$case: the text must show in the middle of the pill: $touched of 425 pixels")
         }
+        inEveryCase(cases) { (case, frame, page) -> assertSameWithEveryProgram(frame, case, page) }
+        println("textUnderTheRestingPillLooksTheSameWithEveryProgram: ${cases.map { it.first }}")
     }
 
     /** One surface of a bar as the library drew it in one frame, with the program it chose. */
