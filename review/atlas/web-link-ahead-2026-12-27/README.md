@@ -64,6 +64,10 @@ older loader states pass too.
 **Limits.** Chromium on a computer only. Firefox links on the main thread either way; Safari and phones keep the old path and were not measured. The first press on some controls still
 freezes as before. Whoever leaves the page while the glass is compiling waits for the running links, as before (14.5 s and 14.9 s in one pair).
 
+**The texts fit other graphics cards.** They are recorded by the site's build on software rendering. The five programs of each page have the same texts, to the letter, on an NVIDIA and an Intel
+card through Direct3D 11, and through OpenGL and Vulkan on this laptop. Texts of later screens do differ between them, and are not in the file. macOS, Linux and AMD cards were not tried; where a
+text does not match, the visitor waits for both: linked ahead at 16.4 s in that test, then compiled again as before.
+
 **The picture is the same.** `#material3` is identical to the pixel in all five cold pairs. `#atlas` moves by itself: its pairs differ by at most 47 levels, two visits of
 the same build by up to 55.
 
