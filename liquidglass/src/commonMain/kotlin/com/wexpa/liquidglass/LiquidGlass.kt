@@ -17,7 +17,6 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
@@ -44,6 +43,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -1213,11 +1213,11 @@ internal fun Modifier.liquidGlassCore(
                                 // pixels at the corner of its margin, where the material is transparent: nothing
                                 // is drawn, but the GPU pipeline is built now, in the frame that builds the resting
                                 // one, and not about a second into the first screen that needs it (#100, #71).
-                                // They go in the panel's middle, once that is on the page: a draw outside the screen is dropped,
-                                // and the margin of a bar near the edge lies there (a first tap of 1.03 s on a Galaxy S24+).
-                                // More than one draw, because a panel that is clipped or still transparent drops it too.
+                                // They go in the panel's middle, once that is on the screen: a draw outside it is dropped, and
+                                // the margin of a bar near the edge lies there (a first tap of 1.03 s on a Galaxy S24+).
+                                // More than one draw, because a panel that is still transparent drops it too.
                                 // The endpoint layer is idle here: a resting panel never composites an endpoint.
-                                if (glassHasRestingProgram && glassFullProgramWarmUps > 0 && Rect(Offset.Zero, state.sourceSize).contains(effectiveDelta + size.center) &&
+                                if (glassHasRestingProgram && glassFullProgramWarmUps > 0 && coordinates.showsItsMiddle() &&
                                     glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null, joins).let {
                                         it == GlassProgram.Resting || it == GlassProgram.Joined
                                     }
@@ -2119,8 +2119,13 @@ internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean, joins: B
 /** True where [createGlassRenderEffect] honours [GlassProgram.Resting], so the full program has to be warmed beside it. */
 internal expect val glassHasRestingProgram: Boolean
 
-/** Whether this process has already run the full program once from a resting panel's draw. */
+/** How many more draws of a resting or joined panel this process adds the full program to. */
 private var glassFullProgramWarmUps = 8
+
+/** Whether the middle of this element is inside the window and every clip above it: a sheet still below the edge, a page of a
+ *  pager beside the one in view and a card scrolled away are not. */
+private fun LayoutCoordinates?.showsItsMiddle(): Boolean = this != null && isAttached &&
+    boundsInWindow().contains(localToWindow(Offset(size.width / 2f, size.height / 2f)))
 
 /** Test hook: called with each panel's uniforms and chosen program when its effect is built. Null in production. */
 internal var glassProgramProbe: ((GlassUniforms, GlassProgram) -> Unit)? = null
