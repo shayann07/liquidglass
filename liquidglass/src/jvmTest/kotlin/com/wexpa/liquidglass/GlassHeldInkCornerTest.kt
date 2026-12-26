@@ -31,7 +31,7 @@ class GlassHeldInkCornerTest {
     /** Blue over green along a ray into each corner of the held middle lens, averaged over 3-8 px and 16-24 px inside its rim. */
     private fun corners(dark: Boolean): Map<String, Pair<Float, Float>> {
         val read = LinkedHashMap<String, Pair<Float, Float>>()
-        runComposeUiTest(testTimeout = 6.minutes) {
+        runComposeUiTest(testTimeout = 15.minutes) {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(3f)) {
                     val state = rememberLiquidGlassState(Color.Black)

@@ -619,8 +619,8 @@ internal data class GlassPoseSpec(
          * Slower drags (26 December): iOS's light lens crosses its bar at 2.3-3.5 slots/s 361-363 px wide and 208-211 tall
          * (IMG_7049 37.2-37.5 s; 351 x 220 at rest, 339 x 231 against the end wall). Ours was 342 x 201-203 there: the squeeze, which
          * takes width as well, came in ahead of the elongation. Fitted together over both recordings: squeeze .14, half of it at 4 slots/s
-         * with exponent 2 (was .11, 2 and 4); elongation .095 slots, half of it at 3 slots/s and no longer behind the squeeze's gate
-         * (was .084, 3.4); spine 18/s (was 22.5). Over 63 frames of that drag 5.3 px rms wide and 2.7 tall (was 10.8 / 3.7).
+         * with exponent 2 (was .11, 2 and 4); elongation .097 slots, half of it at 3.1 slots/s and no longer behind the squeeze's gate
+         * (was .084, 3.4); spine 18/s (was 22.5). Over 63 frames of that drag 5.4 px rms wide and 2.7 tall (was 10.8 / 3.7).
          *
          * Height (26 December): 2 slots/s already take 10-13 px off iOS's lens, and it comes back past its height: 207 -> 225 ->
          * 219 px at LOLL8185 21.4-22.1 s, 209 -> 225 -> 221 at 23.4-23.9 s, well away from either end. So it is the
@@ -703,7 +703,7 @@ internal data class GlassPoseSpec(
          * tabs, a width a lens of iOS's one size already has on five tabs. */
         val Calm = CalmWallLanding.copy(maxAccommodationSlots = 0f,
             heldReferenceSpeed = 8f, heldShapeReferenceSpeed = 4f, heldShapeSpeedPower = 2f, heldShapeGateOnly = true,
-            squeeze = .14f, elongationSlots = .095f, heldElongationSpeed = 3f, spineOmega = 18f, spineZeta = 1f,
+            squeeze = .14f, elongationSlots = .097f, heldElongationSpeed = 3.1f, spineOmega = 18f, spineZeta = 1f,
             heldHeightOmega = 18f, heldHeightZeta = .4f,
             heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
             endTravelCapRatio = .40f, heldEndWallReach = .20f,
