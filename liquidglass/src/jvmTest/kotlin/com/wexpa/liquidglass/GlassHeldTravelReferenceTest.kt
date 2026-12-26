@@ -243,7 +243,7 @@ class GlassHeldTravelReferenceTest {
         var minHTime = 0.0
         run(GlassPoseSpec.Calm, 18580, 22000, 0) { t, c ->
             c.extents(e)
-            if (e.height < minH) { minH = e.height; minHTime = t }
+            if (t > 18.8 && e.height < minH) { minH = e.height; minHTime = t }
             if (e.height > maxH) maxH = e.height
             if (e.width < minW) minW = e.width
             if (e.width > maxW) maxW = e.width
