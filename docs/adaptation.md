@@ -34,20 +34,10 @@ them cannot reach them. So a per-pixel `smoothstep` on backdrop luminance is the
 answer no matter how it is tuned: the glass would flip and the label on it would not. Only a
 single scalar that the app hands to *both* keeps them in step.
 
-> **Not public at present.** The backdrop-driven inversion described here
-> (`rememberBackdropInversion`, and the `inversion` it fed to the state) became internal on
-> 18 October with the rest of the state API, and has no public replacement yet. Today the app
-> chooses the appearance with `LiquidGlassTheme(dark = …)`, which every glass variant and
-> `GlassTabBar`'s default style follow, and colours the content on the glass from the same value.
-> The rest of this section describes the mechanism as it exists internally.
-
-The detector reads a sparse grid — thirty samples, off the main thread, ten times
-a second — and applies hysteresis: it enters the flip above 0.60 and leaves below 0.44. The band
-is not decoration. A single threshold flickers every time a headline scrolls past, because
-luminance crosses it repeatedly within one gesture. The result crossfades over 180ms.
-
-Apple publishes no threshold, no band and no duration. Those three numbers are ours; the shape
-of the mechanism is what matters.
+> **Not driven by the backdrop at present.** The detector that read the backdrop for this had no caller since
+> 18 October and was removed on 27 December. Today the app chooses the appearance with
+> `LiquidGlassTheme(dark = …)`, which every glass variant and `GlassTabBar`'s default style follow,
+> and colours the content on the glass from the same value.
 
 Gate it by size with `GlassStyle.invertsWithBackdrop`: Apple flips small chrome to hold contrast
 and lets large surfaces adapt without flipping, because a flip across that much area is

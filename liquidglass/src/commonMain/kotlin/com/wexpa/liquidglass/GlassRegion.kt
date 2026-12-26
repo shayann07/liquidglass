@@ -148,9 +148,14 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val responseInUse = glassResponseFor(reduceMotion, resolved.interaction)
     val morph = remember { GlassMorphHandle() }
     val withMorph = modifierLocalProvider(ModifierLocalGlassMorph) { morph }
-    LocalGlassMembership.current?.let { return@composed withMorph.then(it.member(shape, morph)) }
-    val region = LocalGlassRegion.current
     val portal = LocalGlassPortal.current
+    LocalGlassMembership.current?.let {
+        morph.portal = portal
+        morph.madeOf(it.ground)
+        val member = withMorph.then(it.member(shape, morph))
+        return@composed if (LocalGlassAdaptiveForeground.current) member.onGloballyPositioned { at -> morph.place = at } else member
+    }
+    val region = LocalGlassRegion.current
     val inOverlay = region != null && portal != null
     val lens = style.profile == GlassProfile.Lens
     val state = region?.let { rememberStateOnGlass(it.rememberStateFor(defaults), portal) }

@@ -892,8 +892,7 @@ Springs and timings, kept together so the press channels cannot drift apart:
 
 ## Adaptation
 
-Backdrop-driven inversion (`rememberBackdropInversion`) is internal since 18 October and has no
-public replacement yet. Choose the appearance with `LiquidGlassTheme(dark = …)`; see
+Backdrop-driven inversion (`rememberBackdropInversion`) was removed; the glass itself never inverts by its backdrop. Choose the appearance with `LiquidGlassTheme(dark = …)`; see
 [Adaptation](adaptation.md).
 
 ### `glassShadow` / `glassShadowAlpha`

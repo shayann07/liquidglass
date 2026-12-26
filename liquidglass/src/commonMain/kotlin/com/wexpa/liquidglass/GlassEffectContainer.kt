@@ -84,7 +84,7 @@ fun GlassEffectContainer(
         } else {
             LiquidGlassContainer(state, style = style, light = resolved.light(defaults.dark), mergeDistance = merge) {
                 val scope = this
-                CompositionLocalProvider(LocalGlassMembership provides GlassMembership { shape, morph -> with(scope) { Modifier.glassMember(shape, morph) } }) {
+                CompositionLocalProvider(LocalGlassMembership provides GlassMembership(GlassInkGround(style, state, defaults.dark)) { shape, morph -> with(scope) { Modifier.glassMember(shape, morph) } }) {
                     content()
                 }
             }
@@ -127,8 +127,8 @@ fun rememberGlassNamespace(): GlassNamespace = remember { GlassNamespace() }
 
 // ---- Internals ------------------------------------------------------------------------------------
 
-/** Inside a container, [glassEffect] registers a member of the merged body instead of drawing its own glass. */
-internal fun interface GlassMembership { fun member(shape: Shape, morph: GlassMorphHandle): Modifier }
+/** Inside a container, [glassEffect] registers a [member] of the merged body, made of [ground], instead of drawing its own glass. */
+internal class GlassMembership(val ground: GlassInkGround, val member: (shape: Shape, morph: GlassMorphHandle) -> Modifier)
 internal val LocalGlassMembership = staticCompositionLocalOf<GlassMembership?> { null }
 
 /**
@@ -159,6 +159,8 @@ internal class GlassMorphHandle {
     /** The registered element that is drawn by the overlay; null for glass drawn in place. */
     var entry: GlassOverlayEntry? = null
     var portal: GlassPortalEntry? = null
+    /** Where a member of a container is, which has neither [entry] nor a place in [drawn]; kept only for [LocalGlassAdaptiveForeground]. */
+    var place: LayoutCoordinates? = null
     /** The colours of the content on it, one decision for all of it; made when the first [GlassForeground] asks. */
     val ink: GlassInk by lazy(LazyThreadSafetyMode.NONE) { GlassInk() }
 
@@ -169,7 +171,7 @@ internal class GlassMorphHandle {
     fun boundsOnPage(region: GlassRegion): Rect? {
         entry?.let { return if (it.laidOut && it.placed && !it.disposed) it.drawn else null }
         val root = region.root?.takeIf { it.isAttached } ?: return null
-        val own = drawn.sourceCoordinates?.takeIf { it.isAttached } ?: return null
+        val own = (place ?: drawn.sourceCoordinates)?.takeIf { it.isAttached } ?: return null
         return root.localBoundingBoxOf(own, clipBounds = false)
     }
 }

@@ -45,6 +45,7 @@ class GlassForegroundProbeTest {
         var page by mutableStateOf(Color.Black)
         var pieces by mutableIntStateOf(1)
         var dialog by mutableStateOf(false)
+        var container by mutableStateOf(false)
         var contrast by mutableStateOf(0f)
         lateinit var region: GlassRegion
         val shown = HashMap<Int, Color>()
@@ -72,6 +73,7 @@ class GlassForegroundProbeTest {
                     Box(Modifier.size(200.dp, 640.dp)) {
                         Canvas(Modifier.fillMaxSize()) { drawRect(scene.page) }
                         Column { repeat(scene.pieces) { Piece(scene, it) } }
+                        if (scene.container) GlassEffectContainer(Modifier.padding(top = 300.dp)) { Piece(scene, 200) }
                         if (scene.dialog) GlassOverlay { Piece(scene, 100) }
                     }
                 }
@@ -160,6 +162,15 @@ class GlassForegroundProbeTest {
         dialog = false
         pass(500)
         assertNull(region.probes.single().portal)
+    }
+
+    /** A member of a container has no glass of its own, and is read with the rest of the page. */
+    @Test fun aContainersMembersAreFollowedToo() = scene(tells = true) {
+        page = Color.White
+        container = true
+        pass(1500, drawing = true)
+        assertTrue(shown.getValue(200).red < .2f, "${shown[200]}")
+        assertEquals(1, region.probes.size)
     }
 
     @Test fun noneAtFullIncreaseContrast() = scene(tells = true) {
