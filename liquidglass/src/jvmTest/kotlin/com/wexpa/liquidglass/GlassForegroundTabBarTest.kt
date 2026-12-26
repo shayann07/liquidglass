@@ -1,0 +1,180 @@
+package com.wexpa.liquidglass
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.use
+import java.awt.image.BufferedImage
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+
+/** The ink of a [GlassTabBar]'s tabs, which are composed twice: on the bar and in the lens over it. */
+@OptIn(ExperimentalTestApi::class)
+class GlassForegroundTabBarTest {
+    private class Signal(val test: ComposeUiTest) : GlassDrawSignal {
+        var onDraw: () -> (() -> Unit)? = { null }
+        override fun now(): Long = test.mainClock.currentTime
+        override val work: CoroutineDispatcher get() = Dispatchers.Unconfined
+        @Composable override fun watch(onDraw: () -> (() -> Unit)?): Boolean { this.onDraw = onDraw; return true }
+    }
+
+    private val purple = Color(0xFF6750A4)
+
+    /** Black, white, pink and black pages, and another tab chosen on the way: every copy of every tab shows the same colours in every frame. */
+    @Test fun bothCopiesOfATabAreTheSameColourInEveryFrame() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val signal = Signal(this)
+        val undrawn = DrawnFrames()
+        var page by mutableStateOf(Color.Black)
+        var selected by mutableIntStateOf(0)
+        val shown = LinkedHashMap<String, MutableMap<Any, Color>>()
+        @Composable fun Note(what: String, colour: Color, icon: Boolean) = GlassForeground(icon = icon) { readable ->
+            shown.getOrPut(what) { LinkedHashMap() }[remember { Any() }] = readable(colour)
+            Box(Modifier.size(20.dp, 10.dp))
+        }
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassAdaptiveForeground provides true, LocalGlassDrawSignal provides signal) {
+                Box(undrawn.modifier) { LiquidGlassTheme(dark = true) {
+                    Box(Modifier.size(400.dp, 300.dp)) {
+                        Canvas(Modifier.fillMaxSize()) { drawRect(page) }
+                        GlassTabBar(3, selected, {}, Modifier.align(Alignment.BottomCenter).width(360.dp), GlassTabBarStyle.Calm(true)) { _, _ ->
+                            Column { Note("white label", Color.White, false); Note("accent label", purple, false); Note("accent icon", purple, true) }
+                        }
+                    }
+                } }
+            }
+        }
+        val seen = HashMap<String, MutableSet<Color>>()
+        for ((next, tab) in listOf(Color.Black to 0, Color.White to 0, Color(0xFFD03868) to 2, Color.Black to 1)) {
+            page = next; selected = tab
+            repeat(90) { frame ->
+                runOnIdle { signal.onDraw()?.invoke() }
+                mainClock.advanceTimeByFrame()
+                runOnIdle {
+                    for ((what, copies) in shown) {
+                        assertEquals(6, copies.size, "$what: three tabs on the bar and three in the lens")
+                        assertEquals(1, copies.values.toSet().size, "$what, frame $frame over $next: ${copies.values}")
+                        seen.getOrPut(what) { HashSet() } += copies.values.first()
+                    }
+                }
+            }
+        }
+        assertEquals(3, shown.size)
+        assertTrue(seen.getValue("white label").let { Color.White in it && Color.Black in it && it.size > 4 }, "the label did not fade both ways: ${seen["white label"]}")
+        assertTrue(seen.getValue("accent label").size > 4, "${seen["accent label"]}")
+        assertTrue(seen.getValue("accent icon").size > 4, "${seen["accent icon"]}")
+    }
+
+    private val pages = listOf(0xFF000000, 0xFF404040, 0xFF808080, 0xFFC0C0C0, 0xFFFFFFFF, 0xFFD03868, 0xFF1E3A8A).map { Color(it) }
+
+    /** The bar and the pill at rest as the decision takes them, against both as they are drawn. */
+    @Test fun theBarAndItsPillArePredictedWithinSixLevels() {
+        val report = StringBuilder()
+        for (dark in listOf(true, false)) for ((name, style) in listOf("Calm" to GlassTabBarStyle.Calm(dark), "CalmClear" to GlassTabBarStyle.CalmClear(dark))) {
+            val centres = glassTabBarGeometry(Density(1f), 300f, style, 3)
+            val band = 160
+            val drawn = ImageComposeScene(400, band * pages.size, Density(1f)) {
+                CompositionLocalProvider(LocalGlassDefaults provides GlassDefaults(dark, Glass.Regular, 20.dp)) {
+                    val state = rememberLiquidGlassState()
+                    Box(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize().liquidGlassSource(state)) { for (page in pages) Box(Modifier.size(400.dp, band.dp).background(page)) }
+                        for (i in pages.indices) GlassTabBar(state, 3, 0, {}, Modifier.offset(50.dp, (band * i + 48).dp).width(300.dp), style) { _, _ -> }
+                    }
+                }
+            }.use { scene -> repeat(3) { scene.render(it * 16_000_000L) }; GlassLabScene.pixelsOf(scene.render(48_000_000L)) }
+            fun at(page: Int, tab: Int): Color {
+                val x0 = 50 + centres.centreOf(tab).roundToInt(); val y0 = band * page + 48 + (style.height.value / 2).roundToInt()
+                val some = (-5..5).flatMap { y -> (-12..12).map { x -> drawn[(y0 + y) * 400 + x0 + x] } }
+                fun median(shift: Int) = some.map { it shr shift and 255 }.sorted()[some.size / 2]
+                return Color(median(16), median(8), median(0))
+            }
+            val ground = GlassInkGround(style.bar, LiquidGlassState(Color.Black, 0f, 0f, 0f, 1f), dark, style.pill)
+            val size = elementSizeFactor(Size(300f, style.height.value), Density(1f))
+            for ((i, page) in pages.withIndex()) {
+                val bar = glassLevel(style.bar, page, size, 0f, 0f, dark)
+                val pill = ground.onPill(bar, 0f)!!
+                for ((what, said, seen) in listOf(Triple("bar", bar, at(i, 2)), Triple("pill", pill, at(i, 0)))) {
+                    println("$name ${if (dark) "dark" else "light"} $what over ${hex(page)}: said ${hex(said)}, drawn ${hex(seen)}")
+                    if (distance(said, seen) > 6f) report.append("$name, ${if (dark) "dark" else "light"}, $what over ${hex(page)}: said ${hex(said)}, drawn ${hex(seen)}\n")
+                }
+            }
+        }
+        assertTrue(report.isEmpty(), "misses 6 levels:\n$report")
+    }
+
+    private fun distance(a: Color, b: Color): Float = maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue)) * 255f
+    private fun hex(c: Color) = (c.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0')
+
+    private enum class Tabs { Plain, Wrapped, Glass }
+
+    private fun shoot(on: Boolean?, tabs: Tabs): IntArray = GlassFilm(320, 200) {
+        val scene = @Composable {
+            LiquidGlassTheme(dark = true) {
+                Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color.White, Color(0xFFFFD27A), Color(0xFF9BD4FF))))) {
+                    GlassTabBar(3, 1, {}, Modifier.offset(10.dp, 90.dp).width(300.dp), GlassTabBarStyle.Calm(true)) { i, selected ->
+                        val colour = if (selected) Color(0xFFD0BCFF) else Color.White
+                        when (tabs) {
+                            Tabs.Plain -> BasicText("Tab $i", style = TextStyle(colour, 14.sp))
+                            Tabs.Wrapped -> GlassForeground { readable -> BasicText("Tab $i", style = TextStyle(readable(colour), 14.sp)) }
+                            Tabs.Glass -> Box(Modifier.size(40.dp, 30.dp).glassEffect(Glass.Regular))
+                        }
+                    }
+                }
+            }
+        }
+        if (on == null) scene() else CompositionLocalProvider(LocalGlassAdaptiveForeground provides on) { scene() }
+    }.use { film -> film.skip(20); film.frame().pixels() }
+
+    private fun BufferedImage.pixels(): IntArray = getRGB(0, 0, width, height, null, 0, width)
+
+    @Test fun offIsByteForByteWhatItWasWithoutIt() {
+        val plain = shoot(null, Tabs.Plain)
+        assertTrue(plain.contentEquals(shoot(false, Tabs.Wrapped)), "a GlassForeground that is off changed the bar")
+        // The bar alone is not touched by the setting either: tabs that do not ask keep their colours.
+        assertTrue(plain.contentEquals(shoot(true, Tabs.Plain)), "the setting changed a bar whose tabs do not ask")
+    }
+
+    /** Glass in a tab does not take the bar for glass it lies on, which it does not without the setting. */
+    @Test fun glassInATabLooksTheSame() = assertTrue(shoot(false, Tabs.Glass).contentEquals(shoot(true, Tabs.Glass)))
+
+    @Test fun anIconNeedsLessThanText() {
+        val glass = GlassInkLevels(Color(139, 139, 139).luminance(), Color(139, 139, 139).luminance())
+        fun contrast(ratio: Float): Float { val c = purple.onGlass(false, ratio) { glass.reach(false) }; return (glass.low + .05f) / (c.luminance() + .05f) }
+        assertEquals(3f, contrast(GlassInkChoice.ReadableIcon), .05f)
+        assertEquals(4.5f, contrast(GlassInkChoice.Readable), .05f)
+    }
+}

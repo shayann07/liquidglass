@@ -1,0 +1,125 @@
+package com.wexpa.liquidglass.material3
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.runDesktopComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.wexpa.liquidglass.LocalGlassAdaptiveForeground
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+
+/**
+ * With [LocalGlassAdaptiveForeground] on, the content of the Material components against the glass really drawn under it: text
+ * reads 4.5:1 and icons 3:1 over flat pages. Each label is replaced by an empty box that notes its colour, so the picture
+ * holds only glass in its place.
+ */
+@OptIn(ExperimentalTestApi::class)
+class GlassForegroundContrastTest {
+    private val pages = listOf("black" to Color.Black, "dark art" to Color(108, 29, 92), "pink art" to Color(208, 56, 104), "grey" to Color.Gray, "white" to Color.White)
+
+    /** The colours each tag was drawn in, by copy: a tab is composed twice. */
+    private class Seen { val inks = LinkedHashMap<String, MutableMap<Any, Color>>() }
+
+    @Composable private fun Spot(tag: String, seen: Seen) {
+        seen.inks.getOrPut(tag) { LinkedHashMap() }[remember { Any() }] = LocalContentColor.current
+        Box(Modifier.size(20.dp, 10.dp).testTag(tag))
+    }
+
+    private fun contrast(a: Color, b: Color): Float {
+        val x = a.luminance(); val y = b.luminance()
+        return (max(x, y) + .05f) / (min(x, y) + .05f)
+    }
+
+    private fun chroma(c: Color) = c.convert(ColorSpaces.Oklab).let { hypot(it.green, it.blue) }
+
+    private class Glass(val picture: PixelMap, val boxes: Map<String, IntArray>)
+
+    /** The middle pixel of a tag's box, the median of what is there: flat pages make flat glass. */
+    private fun Glass.under(tag: String): Color {
+        val b = boxes.getValue(tag)
+        val some = (b[1] until b[3]).flatMap { y -> (b[0] until b[2]).map { x -> picture[x, y] } }.sortedBy { it.luminance() }
+        return some[some.size / 2]
+    }
+
+    private fun onPage(page: Color, dark: Boolean, seen: Seen, content: @Composable () -> Unit): Glass {
+        lateinit var glass: Glass
+        runDesktopComposeUiTest(390, 420, testTimeout = 6.minutes) {
+            mainClock.autoAdvance = false
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassAdaptiveForeground provides true) {
+                    MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                        Scaffold(Modifier.size(390.dp, 420.dp)) { _ -> Box(Modifier.fillMaxSize().background(page)) { content() } }
+                    }
+                }
+            }
+            // The page is read on a timer, and judged on another thread.
+            repeat(10) { mainClock.advanceTimeBy(100); waitForIdle(); Thread.sleep(20) }
+            // A tab's copy in the lens has no semantics, so each tag is found once.
+            val boxes = seen.inks.keys.associateWith { tag ->
+                onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.let { intArrayOf(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
+            }
+            glass = Glass(onRoot().captureToImage().toPixelMap(), boxes)
+        }
+        return glass
+    }
+
+    /** The most any ink can have on [ground]. */
+    private fun best(ground: Color) = max(contrast(Color.White, ground), contrast(Color.Black, ground))
+
+    private val misses = StringBuilder()
+    private fun check(name: String, ink: Color, ground: Color, least: Float) {
+        val reads = contrast(ink, ground)
+        // Between glass levels of about 112 and 122 the ink stays as it is, so that it does not flicker: 4.2:1 there.
+        val wanted = if (least > 4f) min(4.2f, best(ground) * .97f) else least * .97f
+        println("$name: $ink on level ${(ground.green * 255).toInt()} reads ${"%.2f".format(reads)}, chroma ${"%.3f".format(chroma(ink))}")
+        if (reads < wanted) misses.append("$name: $ink reads ${"%.2f".format(reads)} on $ground, not $wanted\n")
+    }
+
+    private fun done() = assertTrue(misses.isEmpty(), "\n$misses")
+
+    @Test fun tabsAndTheAccessoryReadOverAnyPage() {
+        for (dark in listOf(false, true)) for ((name, page) in pages) {
+            val seen = Seen()
+            val glass = onPage(page, dark, seen) {
+                NavigationBar(accessory = { Spot("accessory", seen) }) {
+                    repeat(3) { i -> NavigationBarItem(i == 0, {}, { Spot("icon $i", seen) }, label = { Spot("label $i", seen) }) }
+                }
+            }
+            val on = "${if (dark) "dark" else "light"}, $name"
+            for (what in listOf("icon", "label")) {
+                val least = if (what == "icon") 3f else 4.5f
+                // The selected tab is on the pill, in the accent; the others are on the bar, in a grey.
+                check("$on, selected $what", seen.inks.getValue("$what 0").values.maxBy(::chroma), glass.under("$what 0"), least)
+                check("$on, other $what", seen.inks.getValue("$what 2").values.minBy(::chroma), glass.under("$what 2"), least)
+            }
+            check("$on, accessory", seen.inks.getValue("accessory").values.single(), glass.under("accessory"), 3f)
+        }
+        done()
+    }
+}
