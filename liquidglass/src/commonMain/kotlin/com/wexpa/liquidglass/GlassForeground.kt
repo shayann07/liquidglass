@@ -160,6 +160,9 @@ internal class GlassInk {
     private var accents = false
 
     fun isMadeFor(themeDark: Boolean) = madeFor == themeDark
+    val undecided: Boolean get() = choice?.undecided == true
+    /** Glass that is nowhere on the page waits for nothing: it starts again when it is back. */
+    fun drop() { choice = null; madeFor = null }
 
     /** Glass that has just come takes the page as it was last read, until the next sample decides as the first one does. */
     fun guess(levels: GlassInkLevels, themeDark: Boolean, scope: CoroutineScope) {

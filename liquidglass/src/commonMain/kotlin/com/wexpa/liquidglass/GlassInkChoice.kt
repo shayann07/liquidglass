@@ -32,6 +32,9 @@ internal class GlassInkChoice(val themeDark: Boolean) {
     private var wanted = 0
     private var judged = false
 
+    /** Whether the last sample asked for a change that needs another one like it. */
+    val undecided: Boolean get() = wanted > 0 || black.undecided || pale.undecided
+
     /** Feeds one sample taken at [now], in milliseconds; returns [white]. The first one decides at once. */
     fun judge(levels: GlassInkLevels, now: Long): Boolean {
         val mine = levels.reach(white)
@@ -53,6 +56,7 @@ internal class GlassInkChoice(val themeDark: Boolean) {
         var value = 0f
             private set
         private var better = 0
+        val undecided: Boolean get() = better > 0
 
         fun take(next: Float) {
             better = if (next >= value * Margin) better + 1 else 0

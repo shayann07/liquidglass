@@ -127,6 +127,30 @@ class GlassForegroundProbeTest {
         assertEquals(before + 1, reads, "not read after the last frame was handed over")
     }
 
+    /** A device that cannot keep up reads the page once, as it comes to rest. That is enough for text to change side. */
+    @Test fun oneReadAtRestIsEnoughToChangeSide() = scene(tells = true) {
+        pass(1000)
+        val before = reads
+        page = Color.White
+        // Handed over only after the next frame has begun, or never.
+        repeat(30) { test.runOnIdle { signal.onDraw() }; test.mainClock.advanceTimeByFrame() }
+        pass(2000)
+        assertEquals(before + 1, reads, "the page was read once")
+        assertTrue(shown.getValue(0).red < .2f, "white text over a page that came to rest white: ${shown[0]}")
+    }
+
+    /** Glass that comes later has its colour from the page as last read, long before the next read. */
+    @Test fun newGlassIsJudgedAtOnce() = scene(tells = true) {
+        page = Color.White
+        draw()
+        pass(2000)
+        val before = reads
+        pieces++
+        repeat(4) { test.mainClock.advanceTimeByFrame(); test.waitForIdle() }
+        assertEquals(before, reads)
+        assertTrue(shown.getValue(pieces - 1).red < .2f, "new white text over a white page: ${shown[pieces - 1]}")
+    }
+
     @Test fun withoutASignalTheTimerSlowsDown() = scene(tells = false) {
         pass(3000)
         val before = reads

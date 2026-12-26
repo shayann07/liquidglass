@@ -201,6 +201,12 @@ private fun RunProbe(region: GlassRegion, probe: GlassPageProbe) {
                 // The last copy is still on its way; with nothing to copy, the next draw brings something.
                 else if (reader.busy) delay(ProbeRetryMillis) else break
             }
+            // A change of side takes two samples. A page at rest is read only once, and then looks the same in the next one.
+            while (reader.busy || reader.undecided) {
+                delay(if (reader.busy) ProbeRetryMillis else ProbeEveryMillis)
+                if (pace.settlesIn(signal.now()) != null) break
+                if (!reader.busy) reader.judgeAgain()
+            }
         }
     }
 }
@@ -254,6 +260,20 @@ private class GlassPageReader(
         }
     }
 
+    val undecided: Boolean get() = probe.readers.keys.any { it.ink.undecided }
+
+    /** The page as it was last read counts as another sample for the glass that waits for one. */
+    fun judgeAgain() {
+        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep) } ?: return
+        for (host in probe.readers.keys) if (host.ink.undecided) {
+            val view = host.inkView(region, density)
+            val levels = view?.let(pixels::levelsUnder)
+            if (view == null || levels == null) host.ink.drop() else host.ink.judge(levels, view.ground.dark, signal.now(), scope, fade())
+        }
+    }
+
+    private fun fade() = if (reduceMotion()) GlassMotion.MaterializeReduced else GlassMotion.Ink
+
     private fun source(): GraphicsLayer? =
         (probe.portal?.backdrop ?: region.state.layer)?.takeIf { !closed && !it.isReleased && !layer.isReleased && region.state.sourceSize.minDimension >= 1f }
 
@@ -294,8 +314,7 @@ private class GlassPageReader(
             // A platform that refuses to read a layer back: the ink stays as it is.
             return
         }
-        val fade = if (reduceMotion()) GlassMotion.MaterializeReduced else GlassMotion.Ink
-        for ((host, dark, level) in levels) if (level != null) host.ink.judge(level, dark, at, scope, fade)
+        for ((host, dark, level) in levels) if (level != null) host.ink.judge(level, dark, at, scope, fade())
     }
 }
 
