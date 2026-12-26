@@ -803,7 +803,7 @@ internal fun Modifier.liquidGlassCore(
                         endpointAlpha = if (useEndpoint) 1f else 0f,
                         edgeFold = style.edgeFold.coerceIn(0f, 2f),
                         inkSplit = if (style.inkDispersion.isNaN()) style.dispersion else style.inkDispersion,
-                        heldInk = if (style.heldInkContinuous) 1f else 0f,
+                        heldInk = if (style.heldInkContinuous) 1f else 0f - style.darkLensShare(),
                         wideKernel = if (style.wideKernel.isSpecified) style.wideKernel.toPx() else 0f,
                         fuse = fusePx?.copyOf(4) ?: EMPTY_FUSE,
                         fuseRadius = fusePx?.get(4) ?: 0f,
@@ -1058,9 +1058,14 @@ internal fun Modifier.liquidGlassCore(
                             if (blurRaw) {
                                 // Recorded at the padded size in device px: undo this layer's scale.
                                 scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
-                                    drawAdded(rawLayer, 0f, 0f, style.rawShare)
+                                    val localWeight = if (!blurRawLocal) 0f
+                                        else minOf((style.rawShare / 0.5f).coerceIn(0f, 1f), broadContentLift.coerceIn(0f, 1f))
+                                    val broadShare = minOf(0.5f * localWeight, style.rawShare)
+                                    if (style.rawShare > broadShare) drawAdded(rawLayer, 0f, 0f, style.rawShare - broadShare)
                                     if (blurRawLocal) {
-                                        val localWeight = minOf((style.rawShare / 0.5f).coerceIn(0f, 1f), broadContentLift.coerceIn(0f, 1f))
+                                        drawPageShare(rawLayer, null, GlassBroadLiftMidFadeFilter, broadShare)
+                                        drawPageShare(rawLayer, GlassBroadShareColourFilter, GlassBroadShareColourFadeFilter, GlassBroadShareColour * localWeight)
+                                        drawPageShare(rawLayer, GlassBroadShareColourFilter, GlassBroadShareRiseFilter, broadShare)
                                         val barClip = if (through != null) {
                                             val tl = (-effectiveThroughDelta.x + pad) * rs
                                             val tt = (-effectiveThroughDelta.y + pad) * rs
@@ -1414,7 +1419,16 @@ private fun DrawScope.drawShare(layer: GraphicsLayer, share: Float) {
  * Passes 1 and 2 are neutral and measured on dark pages only (`luma(B50) <= 52`). Over a brighter page they covered the
  * page's colour, and from a luma of about 119 the floor drew solid white. iOS keeps the colour: on a light blue card
  * (D-parked-dark, page 60/181/246) the bar reads 40/199/255 and the held lens over it 31/248/255. Both passes fade
- * out linearly between the two measured page levels, 52 and 150 ([drawBroadLift]); the levels between are interpolated.
+ * out linearly from the last measured dark page level, 52, to 72 ([drawBroadLift]).
+ * The share of the page added under them, half of it, was measured on the same dark pages and on white, and brightened a
+ * coloured page by half on every channel. At the same spot without and with the lens iOS reads 31/200/255 -> 31/253/255,
+ * 45/150/208 -> 44/168/237, 42/140/196 -> 43/161/240 and 42/148/208 -> 44/172/243 (bar to lens, D-parked-dark 30-36 s): red
+ * stays, green and blue rise. The 50 dp blur these passes go by also takes in the black above the card, so its luma at those
+ * four spots is only 97, 88, 65 and 78 (estimated from the frame): the lift of the dark pages is already over there. So the
+ * share fades out over the same 52 to 72, and .14 of the page with its colours drawn 1.8 times apart takes its place, which
+ * rises to half between luma 122 and 219 ([drawPageShare]). Authored against those pairs, in arithmetic green within 11
+ * levels at the last three (32 short at the first, whose blue is full), blue within 11, red within 1 but for 14 at the spot
+ * at 65. Greys between 52 and 219 have no reading; they follow the same luma law.
  * Pass 3 ([drawLightPageTypeContrast]) restores dark-type contrast on light pages (`luma(B50) >= 180`) via
  * BlendMode.Darken against `186 + 0.33 * luma(source)` while leaving dark pages (`luma(B50) <= 52`), plain white, and
  * flat-231 grounds untouched.
@@ -1432,10 +1446,38 @@ private val GlassBroadLiftFloorFilter: ColorFilter = run {
         0f, 0f, 0f, 1f, 0f,
     )))
 }
-/** 126.6 at luma 52, where the floor stops being measured, falling to the floor's own 26.2 at luma 150. */
-private val GlassBroadLiftFloorFadeFilter: ColorFilter = glassLumaRamp(slope = -1.0245f, offset = 179.9f)
-/** Full weight up to luma 52, none from 150. */
-private val GlassBroadLiftMidFadeFilter: ColorFilter = glassLumaRamp(slope = -2.602f, offset = 390.3f)
+/** 126.6 at luma 52, where the floor stops being measured, falling to the floor's own 26.2 at luma 72. */
+private val GlassBroadLiftFloorFadeFilter: ColorFilter = glassLumaRamp(slope = -5.02f, offset = 387.6f)
+/** Full weight up to luma 52, none from 72. */
+private val GlassBroadLiftMidFadeFilter: ColorFilter = glassLumaRamp(slope = -12.75f, offset = 918f)
+/** No weight up to luma 52, full from 72. */
+private val GlassBroadShareColourFadeFilter: ColorFilter = glassLumaRamp(slope = 12.75f, offset = -663f)
+/** The share of a coloured page's light a held dark lens adds to its bar. */
+private const val GlassBroadShareColour = 0.14f
+/** No weight up to luma 122, full from 219. */
+private val GlassBroadShareRiseFilter: ColorFilter = glassLumaRamp(slope = 2.629f, offset = -320.7f)
+/** The page with its colours 1.8 times as far from its luma. */
+private val GlassBroadShareColourFilter: ColorFilter = run {
+    val c = 1.8f
+    val r = 0.299f * (1f - c); val g = 0.587f * (1f - c); val b = 0.114f * (1f - c)
+    ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        r + c, g, b, 0f, 0f,
+        r, g + c, b, 0f, 0f,
+        r, g, b + c, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f,
+    )))
+}
+
+/**
+ * How far a held lens is the dark tab bar's: its outline tone over its formation is .36 there at every formation and .97 and
+ * more on the light one. 0 on every lens without that bar's wide band. The panel shader makes the same test (`darkLens` in
+ * GlassShaderSource).
+ */
+internal fun GlassStyle.darkLensShare(): Float {
+    if (heldEdgeTone < .001f || heldLens < .0001f || bodyBandScale <= 1f) return 0f
+    val t = ((heldEdgeTone / heldLens - .55f) / .3f).coerceIn(0f, 1f)
+    return 1f - t * t * (3f - 2f * t)
+}
 
 /** A grey of `offset + slope * luma`, 0-255. */
 private fun glassLumaRamp(slope: Float, offset: Float): ColorFilter {
@@ -1533,6 +1575,21 @@ private fun DrawScope.drawBroadLift(
         canvas.saveLayer(Rect(-1e4f, -1e4f, 1e4f, 1e4f), paint)
         drawAdded(layer, 0f, 0f, 1f, lift, BlendMode.SrcOver)
         drawAdded(page, 0f, 0f, 1f, fade, BlendMode.Darken)
+        canvas.restore()
+    }
+}
+
+/** Add [share] of the broad page blur [page], seen through [colour], weighted by [weight] of that same blur. */
+private fun DrawScope.drawPageShare(page: GraphicsLayer, colour: ColorFilter?, weight: ColorFilter, share: Float) {
+    if (share <= 0f) return
+    drawIntoCanvas { canvas ->
+        val paint = Paint().apply {
+            alpha = share.coerceIn(0f, 1f)
+            blendMode = BlendMode.Plus
+        }
+        canvas.saveLayer(Rect(-1e4f, -1e4f, 1e4f, 1e4f), paint)
+        drawAdded(page, 0f, 0f, 1f, colour, BlendMode.SrcOver)
+        drawAdded(page, 0f, 0f, 1f, weight, BlendMode.Modulate)
         canvas.restore()
     }
 }
@@ -1921,7 +1978,7 @@ internal data class GlassUniforms(
     val edgeFold: Float = 0f,
     /** Per-channel split for semantic ink; 0 takes one sharp sample. */
     val inkSplit: Float = 0f,
-    /** 1 uses the continuous held ink map ([GlassStyle.heldInkContinuous]). */
+    /** 1 uses the continuous held ink map ([GlassStyle.heldInkContinuous]); 0 to -1 the stepped one, by [darkLensShare]. */
     val heldInk: Float = 0f,
     /** Sigma of the wide tone kernel, px; 0 disables it. */
     val wideKernel: Float = 0f,

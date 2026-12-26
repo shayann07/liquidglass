@@ -195,7 +195,14 @@ class GlassCalmBarRenderTest {
         node.performTouchInput { up() }
         val (bar, lens) = read.getValue("blue")
         assertTrue(lens[0] <= 90, "red under the held lens on a blue page: $lens (iOS 31, bar $bar)")
-        assertTrue(lens[1] >= bar[1] && lens[2] >= 250, "the held lens brightens a blue page: $lens, bar $bar")
+        // iOS's blue goes up by 1.14 to 1.22 times where the bar leaves it room (208 -> 237, 208 -> 243, 196 -> 240).
+        assertTrue(lens[1] >= bar[1] && lens[2] >= 1.14f * bar[2], "the held lens brightens a blue page: $lens, bar $bar")
+        // iOS's lens is 1.12 to 1.23 times as bright as its bar over the blue card, its darker parts included.
+        fun luma(c: List<Int>) = .299 * c[0] + .587 * c[1] + .114 * c[2]
+        for (name in listOf("blue", "swirl", "grey", "skin")) {
+            val (under, over) = read.getValue(name)
+            assertTrue(luma(over) / luma(under) in 1.02..1.3, "the held lens over $name: $over, bar $under")
+        }
         for ((name, seen) in read) if (name != "grey") {
             assertTrue(seen.second.max() - seen.second.min() >= 25, "the held lens keeps the hue of $name: ${seen.second}")
         }

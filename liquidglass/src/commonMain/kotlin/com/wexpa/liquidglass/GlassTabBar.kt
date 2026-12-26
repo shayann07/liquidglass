@@ -2967,6 +2967,11 @@ data class GlassTabBarStyle(
             barInteraction = GlassInteraction.Calm.copy(
                 pressScale = 1.05f, pressGrowth = 0.dp,
                 pullShape = GlassPullShape.AreaPreserving,
+                // How soon a finger that leaves the bar draws it up. A 360 px pull on an iPhone (18 November take, finger
+                // known) raises the pressed bar's top edge 3 px and its lower one 1 px and takes 6 px off its width; IMG_6756
+                // 42-52 s, whose finger is not known, ends at 14, 7 and 36, which is the shape's own limit. At .2 (authored)
+                // 360 px gave 9.6, 3.6 and 26 px; .06 gives 3.3, 1.2 and 9, and 13, 5 and 36 over the whole screen.
+                pullFollow = .06f,
                 // V3 already applies its measured heldLift to the bar's material. Adding
                 // the generic control lift again changed the44-level Phone plateau to54.
                 pressLift = 0f,

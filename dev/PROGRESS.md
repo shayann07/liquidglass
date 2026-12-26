@@ -1,3 +1,18 @@
+## 26 December 2026 - the held lens against the iPhone (Claude, p5/dark)
+
+- The travelling lens's flattening was fitted to one frame (docs/2 19.0 s) whose lens stands 6-12 px below the bar's middle, turning or not. Over 22 clean
+  frames of the same scrub iOS's lens keeps its shape; the travel strain is off. That one mistake also made the throws too long.
+- The rise after leaving the end (#238) is not stored in the wall: iOS's height dips and rises after any stroke, also mid-bar.
+- The crescents ended in cuts because the lens's source depth ran on outside its outline; it now levels off 2 px inside. Levelled along the
+  top and bottom only, a second dark patch opened for two frames as the lens reached the bar's end; it is levelled all the way round.
+- The far cap's colours were first mixed into the crisp copy, which fades out inward: a third of iOS's strength. They go on the finished image.
+- Shader edits can be tried without Gradle: patch the diff onto `ports/skia/shaders/material.sksl` in a scratch copy and draw `scene.mjs` with
+  CanvasKit on the CPU (75 s a frame on a busy PC). It uses the ports' older selector, so it checks shading, not motion.
+- The added page share made coloured pages half as bright again. The new curve fits four bar-to-lens pairs of D-parked-dark; between luma 52 and
+  219 greys have no reading. A first curve used the page's own luma: the filters see the 50 dp blur, which takes in the black above the card.
+- The first landing fit broke three older limits (flick squash, height peak, landing width). Refitted with them as conditions, the trailing
+  edge passes its rest by 39-41 px, not 36-38.
+
 ## 26 December 2026 - the segmented row's freeze and an uncompiled shader (Claude, p4/webshader)
 
 - The row drawn behind its own selector is recorded only where the selector shows it, so its width sweeps; at 512 px it filled a texture and Skia linked the
