@@ -1,5 +1,6 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.ui.geometry.Size
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.cos
@@ -100,6 +101,25 @@ class GlassPoseGeometryTest {
                 }
             }
             assertTrue(worstD <= 1e-3f, "$mode: identity distance differs by $worstD px")
+        }
+    }
+
+    /** The lens is drawn only inside [GlassPoseRender.reach] (#250): every covered pixel lies in it, and it is no loose guess. */
+    @Test
+    fun theReachHoldsEveryCoveredPixel() {
+        val q = GlassPoseQuery()
+        for (mode in GlassAccommodation.entries) for ((pose, frame) in framesFor(mode)) for (squircle in listOf(0f, 1f)) {
+            frame.squircle = squircle
+            val box = glassPoseRenderOf(frame, 400f, 90f).reach(Size.Zero).inflate(2f)
+            var left = 1e9f; var top = 1e9f; var right = -1e9f; var bottom = -1e9f
+            for (x in -330..330 step 2) for (y in -330..330 step 2) {
+                if (frame.query(400f + x, 90f + y, q).coverageDistance > 0.5f) continue
+                left = minOf(left, x.toFloat()); right = max(right, x.toFloat()); top = minOf(top, y.toFloat()); bottom = max(bottom, y.toFloat())
+            }
+            val name = "$mode squircle $squircle, u ${pose.u} v ${pose.v} k ${pose.kx} ${pose.ky} d ${pose.dx} ${pose.dy}"
+            assertTrue(left >= box.left && right <= box.right && top >= box.top && bottom <= box.bottom,
+                "$name: covers $left..$right by $top..$bottom, outside $box")
+            assertTrue(box.width <= (right - left) * 1.6f + 12f && box.height <= (bottom - top) * 1.6f + 12f, "$name: $box for $left..$right by $top..$bottom")
         }
     }
 

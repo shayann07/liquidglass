@@ -1159,16 +1159,23 @@ internal fun Modifier.liquidGlassCore(
                             val endpointSize = if (packedEndpoint) {
                                 IntSize(fullPadded.width, fullPadded.height * 2)
                             } else fullPadded
+                            // The selector's node holds the widest body its bar can stretch it to. Nothing is drawn
+                            // outside the body it has now, so all three passes run only there (#250).
+                            val all = Rect(0f, 0f, fullPadded.width.toFloat(), fullPadded.height.toFloat())
+                            val drawn = (if (fusePx == null) poseBody?.reach(size)?.translate(pad, pad)?.inflate(2f + 2f / rs) else null)
+                                ?.let { Rect(kotlin.math.floor(it.left), kotlin.math.floor(it.top), kotlin.math.ceil(it.right), kotlin.math.ceil(it.bottom)) }
+                                ?.takeIf { it.overlaps(all) }?.intersect(all)
+                                ?.let { reach -> glassLensAreaProbe?.invoke(reach, all) ?: reach } ?: all
                             endpointLayer.record(size = endpointSize.offGrid()) {
-                                if (!packedEndpoint) {
+                                if (!packedEndpoint) clipRect(drawn.left, drawn.top, drawn.right, drawn.bottom) {
                                     scale(1f / rs, 1f / rs, pivot = Offset.Zero) { drawLayer(glassLayer) }
                                     drawLayer(contentLayer)
                                 } else {
-                                    clipRect(0f, 0f, fullPadded.width.toFloat(), inkStrip) {
+                                    clipRect(drawn.left, drawn.top, drawn.right, drawn.bottom) {
                                         scale(1f / rs, 1f / rs, pivot = Offset.Zero) { drawLayer(glassLayer) }
                                     }
                                     translate(top = inkStrip) {
-                                        clipRect(0f, 0f, fullPadded.width.toFloat(), inkStrip) {
+                                        clipRect(drawn.left, drawn.top, drawn.right, drawn.bottom) {
                                             drawLayer(contentLayer)
                                         }
                                     }
@@ -1177,7 +1184,9 @@ internal fun Modifier.liquidGlassCore(
                             // Times aperture coverage: (m C1, m), replaced over C0 in one draw.
                             endpointLayer.renderEffect = apertureEffect
                             withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
-                                translate(-pad, -pad) { drawLayer(endpointLayer) }
+                                translate(-pad, -pad) {
+                                    clipRect(drawn.left, drawn.top, drawn.right, drawn.bottom) { drawLayer(endpointLayer) }
+                                }
                             }
                             return@drawWithContent
                         }
@@ -2093,6 +2102,9 @@ private var glassFullProgramWarmed = false
 
 /** Test hook: called with each panel's uniforms and chosen program when its effect is built. Null in production. */
 internal var glassProgramProbe: ((GlassUniforms, GlassProgram) -> Unit)? = null
+
+/** Test hook: the part of a selector's node its passes draw, from the part they would and the whole. Null in production. */
+internal var glassLensAreaProbe: ((reach: Rect, whole: Rect) -> Rect)? = null
 
 /** Android honours [GlassProgram.Resting] and desktop and web [GlassProgram.Lens], where each is worth its compile; the full program draws the rest. */
 internal expect fun createGlassRenderEffect(
