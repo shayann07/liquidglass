@@ -78,25 +78,25 @@ public sealed record CalmSelectorSpec
     /// <summary>GlassPoseSpec.Calm.</summary>
     public static CalmSelectorSpec Calm { get; } = new()
     {
-        CentreOmega = 24, SpineOmega = 30, SpineZeta = .78, TapSpineOmega = 26, TapSpineZeta = .45,
+        CentreOmega = 24, SpineOmega = 22.5, SpineZeta = 1, TapSpineOmega = 26, TapSpineZeta = .45,
         TapElongationSlots = .36, TapReferenceSpeed = 10, SpineReleaseOmega = 22, PressureOmega = 22,
-        PressureFallOmega = 14, FormRiseOmega = 75, FormFromMovement = 1, TapPressureOmega = 45, HeldHeightRatio = 1.183,
-        HeldReferenceSpeed = 8, HeldShapeReferenceSpeed = 2, HeldShapeSpeedPower = 4,
-        ElongationSlots = .28, Squeeze = .47, PullStrainPerDp = 0,
+        PressureFallOmega = 9.7, FormRiseOmega = 75, FormFromMovement = 1, TapPressureOmega = 45, HeldHeightRatio = 1.183,
+        HeldReferenceSpeed = 8, HeldShapeReferenceSpeed = 2, HeldShapeSpeedPower = 4, HeldShapeGateOnly = true,
+        HeldElongationSpeed = 3.4, HeldHeightOmega = 18, HeldHeightZeta = .4,
+        ElongationSlots = .084, Squeeze = .11, PullStrainPerDp = 0,
         PullPressurePerDp = 0, PullFollow = 0, EndTravelCapRatio = .40, MaxAccommodationSlots = 0,
         TravelOnly = true, ReleaseTravel = true, TapRecoilArea = true, HeldTravelPressureOmega = 60,
         TapSpineLimitSlots = .45, TapAreaGain = .60, TapShortTripRate = .75, TapAppearanceArea = .53,
         TapAppearanceSpine = .13, TapAppearanceFallOmega = 33, ReleaseFormationSpeed = 3,
         GraspOmega = 120, HeldFormRiseOmega = 40, HeldGrowthOmega = 120, PressFormation = 0, HoldThresholdSeconds = .11,
-        ReleaseTrailingEdge = true, ReleaseRecoveryOmega = 13,
-        ReleaseTrailingInOmega = 9, ReleaseTrailingInZeta = .3, ReleaseTrailingCap = 2.2, ReleaseTrailingCarry = .4, ReleaseWallGive = .35,
-        ReleaseSquash = 7, ReleaseSquashHeld = 2.5, ReleaseSquashOmega = 14, ReleaseSquashZeta = .35,
+        ReleaseTrailingEdge = true, ReleaseRecoveryOmega = 13.8, ReleaseMiddleLanding = true,
+        ReleaseTrailingInOmega = 7.4, ReleaseTrailingInZeta = .34, ReleaseTrailingCap = 1.75, ReleaseTrailingCarry = .67, ReleaseWallGive = .35,
+        ReleaseSquash = 15, ReleaseSquashHeld = 7.2, ReleaseSquashOmega = 12.6, ReleaseSquashZeta = .55,
         ReleaseTrailingStiffening = .5, ReleaseStillHoldSeconds = 0, ReleaseStillFadeOmega = 36, ReleaseMovingFadeOmega = 20,
         TapLongTripRate = 1.2, TapFarTripRate = 1.1, TapClockSlotDp = 262.0 / 3,
         TapEndWallReach = .068, TapEndWallKnee = .015, TapEndWallBulge = .20, TapSpineFallOmega = 15, TapRecoilGain = 1.9,
         HeldEndWallReach = .20, HeldEndWallKnee = .02,
         TapKeepsFormedLens = true, TapDistanceLaw = true,
-        HeldTravelStrain = .6, HeldTravelStrainOmega = 10,
         HeldSquircle = .4, SquircleExponent = 2.7, HeldSpineGrow = .019, HeldRimFringe = .4,
     };
 }
