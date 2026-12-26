@@ -1,3 +1,11 @@
+## 26 December: overlays, light tint and the bar's GPU cost (`p5/phone`, committed locally, not pushed)
+
+- Evidence: `review/atlas/overlay-sees-under-2026-12-26`, `review/atlas/tab-bar-gpu-2026-12-26`. Open rows are in TODO.md.
+- `GlassShaderTest` / `GlassShaderBundleTest` are red until `ports/` is regenerated: the material source changed. Pixels did not.
+- Not green: `GlassVariantIdentityTest.aHeldBarLooksTheSameWithEveryProgram` (new here) ran out of its six minutes on a loaded machine and has no recorded pass; make it lighter or run it alone. Its three siblings pass.
+  `GlassTabBarTouchFrameTest.aMovingNodeKeepsTheFingersWorldPointAcrossIntegerPlacements` runs out of its three minutes on that machine alone too, and so does it at 733d1000. The full suite was not run.
+- Next: the first start after an install on the tablet and a Pixel 7 (measured on the Galaxy S24+ only), then regenerate the ports and run the full suite.
+
 ## 26 December: web press freezes and a shader that did not compile (`p4/webshader`, committed locally, not pushed)
 
 - Contains `p4/web78c` (the switch) and the tip of `p4/rows247` (a18e457b). Segmented row: `review/atlas/web-segmented-first-press-2026-12-26`;

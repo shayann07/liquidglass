@@ -21,12 +21,12 @@
 
 ## Found by the planets app (26 December, `p4/planets`; library, not fixed there)
 
-- [ ] Glass in the overlay (sheet, search panel) shows the page without the scrim laid over it: white text on the dark sheet measures 3.4:1 over a
-      bright planet, 1.9:1 on the search panel, at the defaults. The app dims its page instead.
-- [ ] `GlassMaterialDefaults.prominent` in the light appearance: white text 3.2:1 over a pale page with an accent that gives 7:1 when opaque.
-- [ ] Glass lies in the order it was composed: a sheet composed in the same frame as a pager's page lies under that page's cards.
+- [x] Glass in the overlay (sheet, search panel) showed the page without the scrim laid over it (`GlassOverWhatIsUnderItTest`).
+- [x] `GlassMaterialDefaults.prominent` in the light appearance: white text 3.2:1 over a pale page (`GlassInkContrastTest`). The strength is
+      authored: no iPhone recording at hand shows a light tinted button.
+- [x] A sheet composed in the same frame as a pager's page lay under that page's cards.
 - [ ] After a theme change the glass keeps the old appearance for one frame; glass new to a screen appears one frame late.
-- [ ] At a font scale of 2 the tab bar cuts "Planets"; the segmented control is 40 dp high, below 48.
+- [x] At a font scale of 2 the tab bar cut "Planets"; the segmented control is 40 dp high, below 48 (`GlassTabRoomTest`).
 - [ ] Glass inside a sheet: the segmented control's rim bends the sharp page, not the sheet's frosted picture, so a hard blue or brown streak runs
       along it over Neptune and Jupiter in the light appearance.
 - [ ] Pixel 7, tab change over a page: 61 ms median, 89 at the 90th percentile, 34 of 134 frames missed at the first change after a start;
@@ -85,8 +85,9 @@
 ## The tab bar on a Pixel 7 (#100, 25 December, `p3/perf100`)
 
 - [x] Measured again, 90 and 60 Hz, against 18 November: `review/atlas/pixel7-frame-budget-2026-12-25/`.
-- [ ] The first frame of nearly every gesture is late (GPU at an idle clock, 14 to 19 ms of work).
-- [ ] The material's GPU work is up by an estimated 20 to 36 % since 18 November.
+- [ ] The first frame of a tap is still late more often than not (18.0-18.6 ms, 17 of 24); drags and holds mostly start on time since 26 December
+      (`review/atlas/tab-bar-gpu-2026-12-26`).
+- [x] The material's GPU work was up by an estimated 20 to 36 % since 18 November; 26 December took 18 to 31 % off.
 - [ ] #72 item 86: page text under the dark bar is still legible; not compared with an iPhone.
 
 ## Search mode on a phone (#112, 25 December, `p3/perf100`)
@@ -107,7 +108,8 @@
 - [x] Wide, soft, broken outline on the resting search button after several holds (`GlassLoweredScaleTest`).
 - [x] Look at both on the Pixel 7: eight holds in a row, then the resting button; and a hold frame by frame (26 December).
 - [x] A control on a glass sheet bent the sharp page at its rim (`GlassInFrostedGlassTest`).
-- [ ] Glass on glass on the page itself, a menu opened over a sheet, and the scrim under a sheet: the glass on top still samples the bare page.
+- [x] A menu opened over a sheet, the scrim under a sheet, a sheet over glass on the page, and a control on a card of the page (26 December).
+- [ ] Two separate pieces of glass on the page that overlap: the upper one still samples the bare page.
 - [ ] The rim highlight and the edge light are still a fixed number of layer pixels wide while the scale is lowered and the glass moves.
 
 ## The first tap after a cold start (#71, 25 December, `p3/perf100`)
@@ -155,7 +157,20 @@
 - [ ] Device run on the G-Tab C30 (not attached on 24 December): fixed `renderScale` 1 / 0.5 / 0.25 and adaptive on `MaterialConversionActivity`, adaptive on and off on `GalleryActivity` (both log steps under "GlassAdaptive").
 - [x] Pixel 7 (25 December): the tab bar never steps; a list of glass cards steps to 0.5625 and late frames fall from 80 % to 15 % (`review/atlas/adaptive-default-2026-12-25`).
 - [x] A step no longer lands under a press held motionless: it waits for the lift (`GlassHeldPresses`, 25 December). Unit tests of the count only; not seen on a device.
-- [ ] #250's other items: where the frame time goes on the tablet, 1.0.0 on the same device, a cheaper tier.
+- [x] Where the frame time goes on the tablet (26 December): the resting bar and search button, redrawn with every frame of a lens drag. Joined program: -21 % at full resolution, no proven change at a quarter.
+- [ ] The first start after an install was about a second slower on the tablet with the lens's clip (5.5 s, was 4.4). Without the clip the Galaxy S24+ is back at the old figure; measure the tablet and the Pixel 7.
+- [ ] **Best next step for speed on Adreno: draw the held lens only where it is, without a second pipeline.** Its node is as wide as the widest lens; clipping its three passes to the body, with a smaller
+      backdrop, works but was taken out before 2.0.0. The code is commit 709a4f02 on the local branch `p5/phone-steps` (not pushed; it is lost with that branch).
+      Gain: Galaxy S24+ median clock 366 MHz in taps and 500 in drags and holds, 578 / 629 / 720 without; late frames after the first 1.7 % instead of 5.4 % in taps, 3.6 instead of 7.6 in holds. Pixel 7
+      1 to 2 ms off the first frame, clock 202 instead of 251 to 302.
+      Price: a clipped effect is another GPU pipeline of the same program. Galaxy, once per install: slowest frame of the start 2.24-2.36 s instead of 1.69-1.75, of the first tap 0.40-0.44 instead of 0.19-0.20.
+      Failed: (1) warming the full program in the start as well: the second pipeline still lands in the first tap; (2) a clip that always stays 4 px inside the layer, warmed in the same shape: start 1.52-1.55, but
+      1.02 s in the first tap. Error to correct first: `GlassPoseRender.reach` does not hold a body taller than wide (a negative spine), so it can cut the lens (`theReachHoldsEveryCoveredPixel`).
+      Not tried: leaving early in the shader outside the body.
+- [ ] Galaxy S24+: a tap's first frame needs about 1 ms more GPU time than with 04cfd7ad (25.0-25.5 against 23.8-24.4, five rounds). Cause not found; not the joined program and not the skipped work.
+- [ ] The rule that lowers the resolution: the candidate 04cfd7ad stayed at 83-86 ms a frame in lens drags on the tablet, though a fixed quarter takes 43. Log the step it settles on.
+- [ ] #250's other items: 1.0.0 on the same device, the Gallery and Material list again, a cheaper tier.
+- [ ] The search button is drawn again on nearly every frame of a drag because its neck moves by about 0.3 px a frame. Rounding the neck would save that; it changes the picture.
 
 ## Calm selector pass (22 December)
 

@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -913,9 +914,12 @@ internal fun Modifier.liquidGlassCore(
                 val frostSigmaPx = if (style.backdropSigma.isSpecified && style.backdropSigma.value > 0f) style.backdropSigma.toPx() * rs else 0f
                 val frostRadiusPx = style.backdropBlur.toPx() * rs
                 val frostInRecording = backdropBlurInRecording && (frostSigmaPx > 0f || frostRadiusPx > 0f)
+                // A neighbour that is there before the press and after it (a bar's search button, and that button's bar).
+                val joins = neckLink != null || fuse?.anchored == true
                 val effect = effects.panel(
                     if (frostInRecording) uniforms.copy(backdropSigma = 0f, backdropBlur = 0f) else uniforms,
                     canFuse = fuse != null || neckLink != null,
+                    joins = joins,
                 )
                 if (effect != null) {
                     val fullPadded = IntSize(
@@ -962,7 +966,9 @@ internal fun Modifier.liquidGlassCore(
                             )
                         } else rawCaster
                         val ringWidthPx = shadowRing?.width?.toPx() ?: 0f
-                        shadowLayer.record(size = paddedSize) {
+                        // Recorded again only when it changes: a shadow keeps its picture while its glass moves over the page,
+                        // and Android then keeps the blurred result too instead of blurring it in every frame (#250).
+                        if (effects.shadowChanged(shadowLayer, paddedSize, rs, pad, shadowOffset, contactShadowAlpha, caster, shadowRing, ringWidthPx)) shadowLayer.record(size = paddedSize) {
                             scale(rs, rs, pivot = Offset.Zero) {
                             translate(pad, pad + shadowOffset) {
                                 if (shadowRing != null) {
@@ -1189,18 +1195,24 @@ internal fun Modifier.liquidGlassCore(
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
                             translate(-pad * rs, -pad * rs) {
-                                // Once a process, the first resting panel also runs the full program on the four
+                                // In a process's first few draws, a resting or joined panel also runs the full program on the four
                                 // pixels at the corner of its margin, where the material is transparent: nothing
                                 // is drawn, but the GPU pipeline is built now, in the frame that builds the resting
                                 // one, and not about a second into the first screen that needs it (#100, #71).
+                                // They go in the panel's middle, once that is on the screen: a draw outside it is dropped, and
+                                // the margin of a bar near the edge lies there (a first tap of 1.03 s on a Galaxy S24+).
+                                // More than one draw, because a panel that is still transparent drops it too. The clip is what keeps it
+                                // to four pixels: the effect fills all of its clip, so without one it draws the whole panel here.
                                 // The endpoint layer is idle here: a resting panel never composites an endpoint.
-                                if (glassHasRestingProgram && !glassFullProgramWarmed &&
-                                    glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null) == GlassProgram.Resting
+                                if (glassFullProgramWarmUps > 0 && coordinates.showsItsMiddle() &&
+                                    glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null, joins).let {
+                                        it == GlassProgram.Resting || it == GlassProgram.Joined
+                                    }
                                 ) {
-                                    glassFullProgramWarmed = true
+                                    glassFullProgramWarmUps--
                                     endpointLayer.record(size = IntSize(2, 2)) { drawRect(state.background) }
                                     endpointLayer.renderEffect = createGlassRenderEffect(uniforms, GlassProgram.Full)
-                                    drawLayer(endpointLayer)
+                                    translate((pad + size.width / 2f) * rs, (pad + size.height / 2f) * rs) { clipRect(right = 2f, bottom = 2f) { drawLayer(endpointLayer) } }
                                 }
                                 drawLayer(material)
                             }
@@ -1346,7 +1358,7 @@ internal val EMPTY_POSE_E = floatArrayOf(0f, 3f, 0f, 0f)
  * ([GlassStyle.rawShare]).
  */
 /** The shape a panel's contact shadow is cast by, in the panel's own px frame. */
-internal class GlassShadowCaster(val rect: Rect, val radius: Float) {
+internal data class GlassShadowCaster(val rect: Rect, val radius: Float) {
     /**
      * The lower edge of the caster's outline: the bottom run and the lower 40 degrees of each rounded end, as a path
      * to stroke. The sides and top are left out, where the lens hides them or iOS draws no shadow (#104).
@@ -1626,8 +1638,8 @@ internal class GlassEffectCache {
     private var shadowEffect: androidx.compose.ui.graphics.RenderEffect? = null
 
     /** [canFuse]: this surface was given a fuse or an accessory link, so it may join a neighbour at any frame. */
-    fun panel(uniforms: GlassUniforms, canFuse: Boolean = true): androidx.compose.ui.graphics.RenderEffect? {
-        val program = glassProgramFor(uniforms, canFuse)
+    fun panel(uniforms: GlassUniforms, canFuse: Boolean = true, joins: Boolean = false): androidx.compose.ui.graphics.RenderEffect? {
+        val program = glassProgramFor(uniforms, canFuse, joins)
         if (uniforms != panelUniforms || program != panelProgram) {
             panelEffect = createGlassRenderEffect(uniforms, program)
             panelUniforms = uniforms
@@ -1696,6 +1708,14 @@ internal class GlassEffectCache {
             rawLocalSigma = blurPx
         }
         return rawLocalEffect!!
+    }
+
+    private var shadowPicture: List<Any?>? = null
+
+    /** Whether the shadow's layer has to be recorded: true the first time and whenever one of the values it is drawn from changed. */
+    fun shadowChanged(vararg drawnFrom: Any?): Boolean {
+        val picture = drawnFrom.asList()
+        return (picture != shadowPicture).also { if (it) shadowPicture = picture }
     }
 
     fun shadow(blurPx: Float): androidx.compose.ui.graphics.RenderEffect {
@@ -2067,15 +2087,17 @@ internal data class GlassUniforms(
 
 /**
  * The program a panel is drawn with (#100). [GlassProgram.Resting] only for wide-kernel glass that cannot
- * fuse ([canFuse] false) and whose [GLASS_RESTING_CONSTANTS] are all zero; every other state takes
- * [GlassProgram.Full]. The answer does not depend on anything a press moves, and a surface that may fuse
- * stays on the full program even while apart, so neither a press nor a join compiles a program in mid-gesture
- * (#71). What still changes it: the system's Reduce Transparency or Increase Contrast turning on, and a
+ * fuse ([canFuse] false) and whose uniforms all equal the [GLASS_RESTING_CONSTANTS]; every other state takes
+ * [GlassProgram.Full], but glass with a lasting neighbour to join ([joins]: a bar beside its search button, and the button)
+ * takes [GlassProgram.Joined] where the rest of those uniforms are constant (#250). The answer does not depend on anything a
+ * press moves: such glass stays on the joined program while apart, and any other that may fuse on the full one, so neither a
+ * press nor a join compiles a program in mid-gesture (#71). What still changes it: the system's Reduce Transparency or Increase Contrast turning on, and a
  * style or shape swapped for one outside this set. [GlassProgram.Lens] is the same choice for a clear lens
  * ([GLASS_LENS_CONSTANTS]), and neither accessibility setting changes that one.
  */
-internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean): GlassProgram = when {
-    canFuse -> GlassProgram.Full
+internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean, joins: Boolean = false): GlassProgram = when {
+    joins && uniforms.wideStrip >= 1f && uniforms.wideScale > 0f && GLASS_JOINED_CONSTANTS.all { it.isConstant(uniforms) } -> GlassProgram.Joined
+    canFuse || joins -> GlassProgram.Full
     uniforms.wideStrip >= 1f && uniforms.wideScale > 0f && GLASS_RESTING_CONSTANTS.all { it.isConstant(uniforms) } -> GlassProgram.Resting
     GLASS_LENS_CONSTANTS.all { it.isConstant(uniforms) } -> GlassProgram.Lens
     else -> GlassProgram.Full
@@ -2084,13 +2106,18 @@ internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean): GlassPr
 /** True where [createGlassRenderEffect] honours [GlassProgram.Resting], so the full program has to be warmed beside it. */
 internal expect val glassHasRestingProgram: Boolean
 
-/** Whether this process has already run the full program once from a resting panel's draw. */
-private var glassFullProgramWarmed = false
+/** How many more draws of a resting or joined panel this process adds the full program to. Tests set it. */
+internal var glassFullProgramWarmUps = if (glassHasRestingProgram) 8 else 0
+
+/** Whether the middle of this element is inside the window: a sheet still below the edge and a page of a pager beside the one in view are not.
+ *  Glass that a list has scrolled away does not draw at all; glass that a list cuts through its middle passes here, and its draws are lost. */
+private fun LayoutCoordinates?.showsItsMiddle(): Boolean = this != null && isAttached &&
+    boundsInWindow().contains(localToWindow(Offset(size.width / 2f, size.height / 2f)))
 
 /** Test hook: called with each panel's uniforms and chosen program when its effect is built. Null in production. */
 internal var glassProgramProbe: ((GlassUniforms, GlassProgram) -> Unit)? = null
 
-/** Android honours [GlassProgram.Resting] and desktop and web [GlassProgram.Lens], where each is worth its compile; the full program draws the rest. */
+/** Android honours [GlassProgram.Resting] and [GlassProgram.Joined], and desktop and web [GlassProgram.Lens], where each is worth its compile; the full program draws the rest. */
 internal expect fun createGlassRenderEffect(
     uniforms: GlassUniforms,
     program: GlassProgram = GlassProgram.Full,
