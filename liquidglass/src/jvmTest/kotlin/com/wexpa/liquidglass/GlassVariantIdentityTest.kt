@@ -27,6 +27,7 @@ import kotlin.test.assertTrue
 class GlassVariantIdentityTest {
     private val full: RuntimeEffect by lazy { RuntimeEffect.makeForShader(GLASS_SHADER_SOURCE) }
     private val resting: RuntimeEffect by lazy { RuntimeEffect.makeForShader(GLASS_RESTING_SHADER_SOURCE) }
+    private val joined: RuntimeEffect by lazy { RuntimeEffect.makeForShader(GLASS_JOINED_SHADER_SOURCE) }
 
     @Test
     fun theRestingProgramDrawsTheFullProgramsPixels() {
@@ -59,6 +60,26 @@ class GlassVariantIdentityTest {
         println("GlassVariantIdentityTest: ${distinct.size} distinct uniform sets x 3 states x 2 scales, equal bytes")
     }
 
+    /** A bar and its search button, apart, at the gap's edge, and joined, from both sides (#250). */
+    @Test
+    fun theJoinedProgramDrawsTheFullProgramsPixels() {
+        val surfaces = buildList {
+            for (dark in listOf(false, true)) for (tint in listOf(0f, 50f, 100f)) add("${if (dark) "dark" else "light"} tint $tint" to GlassStyle.inApp(dark, tint))
+        }
+        var drawn = 0
+        for ((atRest, label) in uniformsOf(surfaces)) for ((state, uniforms) in statesOf(atRest) + ("light edge" to atRest.copy(specular = 0f, edgeShadow = 0.12f))) {
+            for (gap in listOf(20f, 12f, 4f, -3f)) for (side in listOf("bar", "button")) {
+                val u = if (side == "bar") uniforms.copy(fuse = floatArrayOf(uniforms.width / 2f + gap + 42f, 0f, 42f, 42f), fuseRadius = 42f, fuseWidth = 12f, fuseAnchored = 1f)
+                else uniforms.copy(width = uniforms.height, fuse = floatArrayOf(-uniforms.height / 2f - gap - 130f, 0f, 130f, 42f), fuseRadius = 42f, fuseWidth = -12f)
+                val case = "$label, $state, $side, gap $gap"
+                assertEquals(GlassProgram.Joined, glassProgramFor(u, canFuse = true, joins = true), case)
+                assertContentEquals(render(full, u, 1f, emptySet()), render(joined, u, 1f, GLASS_JOINED_CONSTANT_NAMES), case)
+                drawn++
+            }
+        }
+        println("theJoinedProgramDrawsTheFullProgramsPixels: $drawn states, equal bytes")
+    }
+
     /**
      * What the material skips where its result would be multiplied by nothing (#250): the bevel's powers, the fold map past the
      * band, the second and third sample of a colour that is not split. With those tests forced open, every pixel is the same.
@@ -66,7 +87,7 @@ class GlassVariantIdentityTest {
     @Test
     fun theSkippedWorkChangesNoPixel() {
         var open = GLASS_SHADER_SOURCE
-        for ((name, always) in listOf("bends" to true, "lit" to true, "beyond" to false, "whole" to false)) {
+        for ((name, always) in listOf("bends" to "true", "lit" to "true", "beyond" to "false", "whole" to "false", "joinedEdge" to "lightFused > 0.5")) {
             val test = Regex("""bool $name = [^;]+;""")
             assertEquals(1, test.findAll(open).count(), "the shader's test '$name'")
             open = test.replace(open, "bool $name = $always;")
@@ -90,6 +111,10 @@ class GlassVariantIdentityTest {
                 "split" to atRest.copy(aberration = 0.4f), "smeared" to atRest.copy(aberration = 0.4f, rimSoft = 3f),
                 "round" to atRest.copy(width = atRest.height), "held" to atRest.copy(profile = 2f, heldLens = 1f, aberration = 0.3f),
                 "joined" to atRest.copy(fuse = floatArrayOf(atRest.width / 2f + 34f, 0f, 30f, 30f), fuseRadius = 30f, fuseWidth = 12f),
+                // The light bar's own case (#239): no specular, and an edge shade that reads the outline's gradient.
+                "joined, light edge" to atRest.copy(fuse = floatArrayOf(atRest.width / 2f + 34f, 0f, 30f, 30f), fuseRadius = 30f, fuseWidth = 12f, specular = 0f, edgeShadow = 0.12f),
+                "joined, held" to atRest.copy(fuse = floatArrayOf(atRest.width / 2f + 34f, 0f, 30f, 30f), fuseRadius = 30f, fuseWidth = 12f, profile = 2f, heldLens = 1f),
+                "its neighbour" to atRest.copy(width = atRest.height, fuse = floatArrayOf(-atRest.height / 2f - 134f, 0f, 130f, 42f), fuseRadius = 42f, fuseWidth = -12f),
                 "wide band" to atRest.copy(refractBand = atRest.height),
                 "legacy" to atRest.copy(profile = 0f, refractDepth = 12f, fresnel = 0.2f, mirror = 0.3f),
             )

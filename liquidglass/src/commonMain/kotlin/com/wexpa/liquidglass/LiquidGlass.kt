@@ -907,9 +907,12 @@ internal fun Modifier.liquidGlassCore(
                 val frostSigmaPx = if (style.backdropSigma.isSpecified && style.backdropSigma.value > 0f) style.backdropSigma.toPx() * rs else 0f
                 val frostRadiusPx = style.backdropBlur.toPx() * rs
                 val frostInRecording = backdropBlurInRecording && (frostSigmaPx > 0f || frostRadiusPx > 0f)
+                // A neighbour that is there before the press and after it (a bar's search button, and that button's bar).
+                val joins = neckLink != null || fuse?.anchored == true
                 val effect = effects.panel(
                     if (frostInRecording) uniforms.copy(backdropSigma = 0f, backdropBlur = 0f) else uniforms,
                     canFuse = fuse != null || neckLink != null,
+                    joins = joins,
                 )
                 if (effect != null) {
                     val fullPadded = IntSize(
@@ -1199,13 +1202,15 @@ internal fun Modifier.liquidGlassCore(
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
                             translate(-pad * rs, -pad * rs) {
-                                // Once a process, the first resting panel also runs the full program on the four
+                                // Once a process, the first resting or joined panel also runs the full program on the four
                                 // pixels at the corner of its margin, where the material is transparent: nothing
                                 // is drawn, but the GPU pipeline is built now, in the frame that builds the resting
                                 // one, and not about a second into the first screen that needs it (#100, #71).
                                 // The endpoint layer is idle here: a resting panel never composites an endpoint.
                                 if (glassHasRestingProgram && !glassFullProgramWarmed &&
-                                    glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null) == GlassProgram.Resting
+                                    glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null, joins).let {
+                                        it == GlassProgram.Resting || it == GlassProgram.Joined
+                                    }
                                 ) {
                                     glassFullProgramWarmed = true
                                     endpointLayer.record(size = IntSize(2, 2)) { drawRect(state.background) }
@@ -1636,8 +1641,8 @@ internal class GlassEffectCache {
     private var shadowEffect: androidx.compose.ui.graphics.RenderEffect? = null
 
     /** [canFuse]: this surface was given a fuse or an accessory link, so it may join a neighbour at any frame. */
-    fun panel(uniforms: GlassUniforms, canFuse: Boolean = true): androidx.compose.ui.graphics.RenderEffect? {
-        val program = glassProgramFor(uniforms, canFuse)
+    fun panel(uniforms: GlassUniforms, canFuse: Boolean = true, joins: Boolean = false): androidx.compose.ui.graphics.RenderEffect? {
+        val program = glassProgramFor(uniforms, canFuse, joins)
         if (uniforms != panelUniforms || program != panelProgram) {
             panelEffect = createGlassRenderEffect(uniforms, program)
             panelUniforms = uniforms
@@ -2086,14 +2091,16 @@ internal data class GlassUniforms(
 /**
  * The program a panel is drawn with (#100). [GlassProgram.Resting] only for wide-kernel glass that cannot
  * fuse ([canFuse] false) and whose uniforms all equal the [GLASS_RESTING_CONSTANTS]; every other state takes
- * [GlassProgram.Full]. The answer does not depend on anything a press moves, and a surface that may fuse
- * stays on the full program even while apart, so neither a press nor a join compiles a program in mid-gesture
- * (#71). What still changes it: the system's Reduce Transparency or Increase Contrast turning on, and a
+ * [GlassProgram.Full], but glass with a lasting neighbour to join ([joins]: a bar beside its search button, and the button)
+ * takes [GlassProgram.Joined] where the rest of those uniforms are constant (#250). The answer does not depend on anything a
+ * press moves: such glass stays on the joined program while apart, and any other that may fuse on the full one, so neither a
+ * press nor a join compiles a program in mid-gesture (#71). What still changes it: the system's Reduce Transparency or Increase Contrast turning on, and a
  * style or shape swapped for one outside this set. [GlassProgram.Lens] is the same choice for a clear lens
  * ([GLASS_LENS_CONSTANTS]), and neither accessibility setting changes that one.
  */
-internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean): GlassProgram = when {
-    canFuse -> GlassProgram.Full
+internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean, joins: Boolean = false): GlassProgram = when {
+    joins && uniforms.wideStrip >= 1f && uniforms.wideScale > 0f && GLASS_JOINED_CONSTANTS.all { it.isConstant(uniforms) } -> GlassProgram.Joined
+    canFuse || joins -> GlassProgram.Full
     uniforms.wideStrip >= 1f && uniforms.wideScale > 0f && GLASS_RESTING_CONSTANTS.all { it.isConstant(uniforms) } -> GlassProgram.Resting
     GLASS_LENS_CONSTANTS.all { it.isConstant(uniforms) } -> GlassProgram.Lens
     else -> GlassProgram.Full
@@ -2111,7 +2118,7 @@ internal var glassProgramProbe: ((GlassUniforms, GlassProgram) -> Unit)? = null
 /** Test hook: the part of a selector's node its passes draw, from the part they would and the whole. Null in production. */
 internal var glassLensAreaProbe: ((reach: Rect, whole: Rect) -> Rect)? = null
 
-/** Android honours [GlassProgram.Resting] and desktop and web [GlassProgram.Lens], where each is worth its compile; the full program draws the rest. */
+/** Android honours [GlassProgram.Resting] and [GlassProgram.Joined], and desktop and web [GlassProgram.Lens], where each is worth its compile; the full program draws the rest. */
 internal expect fun createGlassRenderEffect(
     uniforms: GlassUniforms,
     program: GlassProgram = GlassProgram.Full,

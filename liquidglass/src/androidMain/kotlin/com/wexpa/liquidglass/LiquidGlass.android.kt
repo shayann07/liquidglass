@@ -76,6 +76,14 @@ private val restingRuntimeShader: RuntimeShader? by lazy {
         .getOrNull()
 }
 
+/** The joined program (#250), as [restingRuntimeShader]. */
+private val joinedRuntimeShader: RuntimeShader? by lazy {
+    if (!LiquidGlassSupport.hasShaders) null
+    else runCatching { RuntimeShader(GLASS_JOINED_SHADER_SOURCE) }
+        .onFailure { android.util.Log.w("LiquidGlass", "joined glass program failed to compile; using the full program", it) }
+        .getOrNull()
+}
+
 /**
  * Sets a program's uniforms by name, leaving out the names that program declares as constants:
  * `RuntimeShader.setFloatUniform` throws for a name the shader does not declare. Only built on API 33+.
@@ -94,10 +102,18 @@ internal actual fun createGlassRenderEffect(
     program: GlassProgram,
 ): androidx.compose.ui.graphics.RenderEffect? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-    val resting = if (program == GlassProgram.Resting) restingRuntimeShader else null
-    val runtime = resting ?: runtimeShader ?: return null
+    val small = when (program) {
+        GlassProgram.Resting -> restingRuntimeShader
+        GlassProgram.Joined -> joinedRuntimeShader
+        else -> null
+    }
+    val runtime = small ?: runtimeShader ?: return null
     if (uniforms.width <= 0f || uniforms.height <= 0f) return null
-    val shader = GlassProgramUniforms(runtime, if (resting != null) GLASS_RESTING_CONSTANT_NAMES else emptySet())
+    val shader = GlassProgramUniforms(runtime, when {
+        small == null -> emptySet()
+        program == GlassProgram.Joined -> GLASS_JOINED_CONSTANT_NAMES
+        else -> GLASS_RESTING_CONSTANT_NAMES
+    })
 
     shader.setFloatUniform("uSize", uniforms.width, uniforms.height)
     shader.setFloatUniform(

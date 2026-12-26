@@ -497,8 +497,11 @@ half4 main(float2 coord) {
     // call and runs out of stack past nine of them (the Unity check and Qt Quick on Direct3D both crashed with
     // thirteen), so the two share these four.
     float lightFused = (uSpecular < 0.001 && uFuseShape.y != 0.0 && uBodyKind < 0.5 && uShapeKind < 0.5) ? 1.0 : 0.0;
+    // Inside, that edge is the outermost 3 px (rimDark below) and nothing further in reads it: on a weak GPU these four took
+    // a third of a joined bar's time (#250). A held lens's edge reaches further, so there it is taken everywhere.
+    bool joinedEdge = lightFused > 0.5 && (d > -3.0 || uHeldLens > 0.0);
     float2 outline1 = float2(0.0);
-    if ((coverage <= 0.0 && outerBand > 0.0) || lightFused > 0.5) {
+    if ((coverage <= 0.0 && outerBand > 0.0) || joinedEdge) {
         outline1 = float2(sdShape(p + float2(1.0, 0.0), halfSize) - sdShape(p - float2(1.0, 0.0), halfSize),
             sdShape(p + float2(0.0, 1.0), halfSize) - sdShape(p - float2(0.0, 1.0), halfSize));
     }
@@ -1381,6 +1384,9 @@ internal enum class GlassProgram {
     /** [GLASS_RESTING_SHADER_SOURCE]: the same text for glass whose uniforms all equal its [GLASS_RESTING_CONSTANTS]. */
     Resting,
 
+    /** [GLASS_JOINED_SHADER_SOURCE]: the same for glass a neck may join to a neighbour ([GLASS_JOINED_CONSTANTS]). */
+    Joined,
+
     /** [GLASS_LENS_SHADER_SOURCE]: the same text for a clear lens ([GLASS_LENS_CONSTANTS]). Desktop and web only (#78). */
     Lens,
 }
@@ -1407,7 +1413,7 @@ private fun zero(v: FloatArray): Boolean = v.all(::zero)
  * the program a surface draws with (#100, #71).
  */
 internal val GLASS_RESTING_CONSTANTS: List<GlassShaderConstant> = listOf(
-    GlassShaderConstant("uProfile", "float", GlassProfile.Lens.uniform) { it.profile == GlassProfile.Lens.uniform },
+    GlassShaderConstant("uProfile", "float", GlassProfile.Measured.uniform) { it.profile == GlassProfile.Measured.uniform },
     GlassShaderConstant("uBodyKind", "float") { zero(it.bodyKind) },
     GlassShaderConstant("uBody", "float4") { zero(it.body) },
     GlassShaderConstant("uBodyY", "float") { zero(it.bodyY) },
@@ -1446,6 +1452,19 @@ internal fun glassShaderWithConstants(source: String, constants: List<GlassShade
  * programs cannot drift apart, and `GlassVariantIdentityTest` holds them to equal pixels.
  */
 internal val GLASS_RESTING_SHADER_SOURCE: String by lazy { glassShaderWithConstants(GLASS_SHADER_SOURCE, GLASS_RESTING_CONSTANTS) }
+
+/**
+ * [GLASS_RESTING_CONSTANTS] without the neighbour: a tab bar beside its search button, and that button. Under a finger the
+ * two are drawn anew in every frame, and on a weak GPU that was nine tenths of a lens drag (#250).
+ */
+internal val GLASS_JOINED_CONSTANTS: List<GlassShaderConstant> = GLASS_RESTING_CONSTANTS.filter { it.name != "uFuse" && it.name != "uFuseShape" }
+    .also { check(it.size == GLASS_RESTING_CONSTANTS.size - 2) { "Glass resting uniforms changed" } }
+
+/** The names of [GLASS_JOINED_CONSTANTS], which the joined program declares no uniform for. */
+internal val GLASS_JOINED_CONSTANT_NAMES: Set<String> = GLASS_JOINED_CONSTANTS.mapTo(HashSet()) { it.name }
+
+/** The joined program (#250): [GLASS_SHADER_SOURCE] with [GLASS_JOINED_CONSTANTS] as constants. `GlassVariantIdentityTest` holds the two to equal pixels. */
+internal val GLASS_JOINED_SHADER_SOURCE: String by lazy { glassShaderWithConstants(GLASS_SHADER_SOURCE, GLASS_JOINED_CONSTANTS) }
 
 /**
  * What a clear lens ([GlassStyle.clearLens]) never uses: a selector's body and endpoint, a sampled shape, a fusion, the
