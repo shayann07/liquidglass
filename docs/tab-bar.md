@@ -353,7 +353,8 @@ a `fusion` under twice the `gap` keeps them apart at rest. Reduced motion disabl
 
 With `GlassTabBarAccessory(..., yieldsToLens = true)` a formed selector pressing into the
 accessory's end takes the neck's place, so the bar and the button part as the lens arrives rather
-than when the finger lifts, as on iOS. It is off by default; the Phone comparison scene and Atlas
+than when the finger lifts, as on iOS. Light `Calm()` keeps the join open under the lens until after the
+lift, because iOS does (IMG_7048). It is off by default; the Phone comparison scene and Atlas
 Studio use it. The held lens on the tab beside such an accessory also leans toward it (5.7 dp) and
 grows into it (10.7 dp at that end), as iOS 27's does, instead of stopping short of the bar's end
 (#107, measured on IMG_6756 35.5 s). The accessory stays drawn above the lens: iOS shows the button
