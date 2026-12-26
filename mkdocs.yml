@@ -32,6 +32,9 @@ theme:
   # Link previews (OpenGraph and Twitter cards) and per-page meta descriptions; see main.html.
   custom_dir: docs/overrides
   language: en
+  font:
+    text: Red Hat Text
+    code: Red Hat Mono
   icon:
     repo: fontawesome/brands/github
   features:
@@ -65,6 +68,10 @@ theme:
       toggle:
         icon: material/brightness-4
         name: Switch to light
+
+# The header, the search and the footer of every page.
+extra_css:
+  - assets/site.css
 
 # Serves ports/npm at /glass/ for the home page's glass.
 hooks:

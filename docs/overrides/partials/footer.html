@@ -1,0 +1,26 @@
+<footer class="md-footer lg-foot">
+  {% if (page.previous_page or page.next_page) and not page.is_homepage %}
+  <nav class="lg-turn md-grid" aria-label="{{ lang.t('footer') }}">
+    {% if page.previous_page %}<a href="{{ page.previous_page.url | url }}" rel="prev"><small>{{ lang.t("footer.previous") }}</small>{{ page.previous_page.title }}</a>{% endif %}
+    {% if page.next_page %}<a class="lg-next" href="{{ page.next_page.url | url }}" rel="next"><small>{{ lang.t("footer.next") }}</small>{{ page.next_page.title }}</a>{% endif %}
+  </nav>
+  {% endif %}
+  <div class="lg-foot__in md-grid">
+    <div class="lg-foot__about">
+      <a href="{{ nav.homepage.url | url }}" class="lg-mark"><i></i>{{ config.site_name }}</a>
+      <p>{{ config.copyright }}</p>
+    </div>
+    <nav aria-label="Learn"><b>Learn</b>
+      <a href="{{ 'getting-started/' | url }}">Getting started</a><a href="{{ 'tab-bar/' | url }}">The tab bar</a>
+      <a href="{{ 'material3/' | url }}">Material 3</a><a href="{{ 'how-it-works/' | url }}">How it works</a>
+      <a href="{{ 'limitations/' | url }}">Limitations</a></nav>
+    <nav aria-label="Packages"><b>Packages</b>
+      <a href="https://central.sonatype.com/artifact/dev.shayxo.liquidglass/liquidglass">Maven Central</a>
+      <a href="https://www.npmjs.com/package/@shayxo.dev/liquidglass">npm</a>
+      <a href="https://pub.dev/packages/liquiglass">pub.dev</a>
+      <a href="https://www.nuget.org/packages/LiquidGlass">NuGet</a></nav>
+    <nav aria-label="Project"><b>Project</b>
+      <a href="{{ config.repo_url }}">GitHub</a><a href="{{ config.repo_url }}/issues">Report a problem</a>
+      <a href="{{ config.repo_url }}/blob/main/CHANGELOG.md">Changelog</a><a href="{{ 'research/' | url }}">The research</a></nav>
+  </div>
+</footer>

@@ -45,6 +45,19 @@ function lensFilter(width, height, magnify) {
   return {svg, id};
 }
 
+/** Shapes [element] into a piece of clear glass, [width] x [height], that bends what lies under it. */
+function makeLens(element, width, height, magnify) {
+  element.style.width = `${width}px`; element.style.height = `${height}px`;
+  const filter = lensFilter(width, height, magnify), rim = rimMap(clearStyle(), {width, height, radius: height / 2, density: 2});
+  const canvas = document.createElement('canvas');
+  canvas.width = rim.width; canvas.height = rim.height;
+  canvas.getContext('2d').putImageData(new ImageData(rim.data, rim.width, rim.height), 0, 0);
+  element.replaceChildren(filter.svg, canvas);
+  // Only Chromium runs an SVG filter on the page behind; the others get the rim and a lift in brightness.
+  const value = LiquidGlassElement.lensingSupported ? `url(#${filter.id})` : 'brightness(1.15)';
+  element.style.backdropFilter = value; element.style.webkitBackdropFilter = value;
+}
+
 /** Turns a row of buttons into the tab bar: hold, drag or throw the lens. [onMove] gets its place between the tabs. */
 function glassBar(root, {onMove = () => {}, onSelect = () => {}} = {}) {
   const buttons = [...root.querySelectorAll('button')], start = +root.dataset.selected;
@@ -64,16 +77,8 @@ function glassBar(root, {onMove = () => {}, onSelect = () => {}} = {}) {
     bar = calmSelectorBar({width, height, count: buttons.length, inset: 6, pillInset: 4});
     nav = createCalmNavigation({bar, selected, onSelect: mark, motion: !still.matches});
     size = {w: bar.baseHalfWidth * 2.24, h: bar.baseHalfHeight * 2.3};
-    drop.style.width = `${size.w}px`; drop.style.height = `${size.h}px`;
+    makeLens(drop, size.w, size.h, 1.13);
     pill.style.width = `${bar.baseHalfWidth * 2}px`; pill.style.height = `${bar.baseHalfHeight * 2}px`;
-    const filter = lensFilter(size.w, size.h, 1.13), rim = rimMap(clearStyle(), {width: size.w, height: size.h, radius: size.h / 2, density: 2});
-    const canvas = document.createElement('canvas');
-    canvas.width = rim.width; canvas.height = rim.height;
-    canvas.getContext('2d').putImageData(new ImageData(rim.data, rim.width, rim.height), 0, 0);
-    drop.replaceChildren(filter.svg, canvas);
-    // Only Chromium runs an SVG filter on the page behind; the others get the rim and a lift in brightness.
-    const value = LiquidGlassElement.lensingSupported ? `url(#${filter.id})` : 'brightness(1.15)';
-    drop.style.backdropFilter = value; drop.style.webkitBackdropFilter = value;
     draw();
   }
   function draw() {
@@ -125,6 +130,7 @@ function glassBar(root, {onMove = () => {}, onSelect = () => {}} = {}) {
   mark(start);
   new ResizeObserver(layout).observe(root);
   layout();
+  return index => { if (finger === null && nav && index !== selected) choose(index); };
 }
 
 /**
@@ -195,25 +201,26 @@ function heroLens(hero) {
   }).observe(hero);
 }
 
-// The ground behind each planet, by day and by night.
+// The glow behind each planet, by night and by day.
 const GROUNDS = {
-  earth: [[190, 220, 240], [3, 9, 22]], mars: [[247, 206, 176], [24, 8, 3]], saturn: [[240, 226, 190], [20, 15, 5]],
-  uranus: [[186, 234, 228], [2, 18, 19]], neptune: [[172, 200, 250], [2, 6, 32]],
+  earth: [[9, 34, 78], [186, 219, 243]], mars: [[74, 28, 10], [250, 208, 178]], saturn: [[62, 47, 18], [244, 229, 190]],
+  uranus: [[8, 58, 62], [184, 236, 230]], neptune: [[10, 24, 104], [172, 200, 252]],
 };
 
 function space(root) {
-  const worlds = [...root.querySelectorAll('.lg-world')];
-  worlds.forEach((world, i) => world.style.setProperty('--i', String(i)));
+  const page = root.closest('.lg-home'), worlds = [...root.querySelectorAll('.lg-world')];
+  const day = root.querySelector('#lg-day'), near = root.querySelector('#lg-near');
   const grounds = worlds.map(world => GROUNDS[world.dataset.world]);
-  const paint = at => {
-    const from = Math.min(Math.max(Math.floor(at), 0), grounds.length - 1), to = Math.min(from + 1, grounds.length - 1);
-    const part = Math.min(Math.max(at - from, 0), 1);
-    ['--daylight', '--night'].forEach((name, k) => root.style.setProperty(name,
-      `rgb(${grounds[from][k].map((v, c) => Math.round(v + (grounds[to][k][c] - v) * part)).join(' ')})`));
+  let place = 0;
+  worlds.forEach((world, i) => world.style.setProperty('--i', String(i)));
+  const paint = () => {
+    const from = Math.min(Math.max(Math.floor(place), 0), grounds.length - 1), to = Math.min(from + 1, grounds.length - 1);
+    const part = Math.min(Math.max(place - from, 0), 1), k = Number(day.checked);
+    root.style.setProperty('--ground', `rgb(${grounds[from][k].map((v, c) => Math.round(v + (grounds[to][k][c] - v) * part)).join(' ')})`);
   };
-  glassBar(root.querySelector('.lg-bar'), {
+  const choose = glassBar(root.querySelector('.lg-bar'), {
     onMove(at) {
-      paint(at);
+      place = at; paint();
       root.style.setProperty('--at', at.toFixed(4));
       worlds.forEach((world, i) => {
         const off = Math.abs(i - at);
@@ -222,16 +229,109 @@ function space(root) {
       });
     },
   });
-  const day = root.querySelector('#lg-day'), near = root.querySelector('#lg-near');
+  // The whole page turns to day, not only this section.
   const light = () => {
-    root.classList.toggle('day', day.checked);
-    for (const el of root.querySelectorAll('liquid-glass')) el.scheme = day.checked ? 'light' : 'dark';
+    page.classList.toggle('lg-day-on', day.checked);
+    for (const el of page.querySelectorAll('liquid-glass:not(.lg-code)')) el.scheme = day.checked ? 'light' : 'dark';
+    paint();
   };
   const zoom = () => {
     near.parentElement.style.setProperty('--v', String(near.value / 100));
     root.style.setProperty('--near', String(near.value / 100));
   };
   day.addEventListener('change', light); near.addEventListener('input', zoom); light(); zoom();
+  let stop = 0;
+  // Each stop along the section selects one tab; a drag in between keeps its own choice until the next stop.
+  return along => {
+    const next = Math.round(along * (worlds.length - 1));
+    if (next !== stop) { stop = next; choose(next); }
+  };
+}
+
+/** The stacks: a lens glides over the names and the code beside them follows. */
+function stacks(root) {
+  const list = root.querySelector('.lg-list'), names = [...list.children], panels = names.map(n => document.getElementById(n.getAttribute('aria-controls')));
+  const lens = document.createElement('div');
+  lens.className = 'lg-drop'; list.append(lens);
+  const at = {x: 0, y: 0}, speed = {x: 0, y: 0}, goal = {x: 0, y: 0};
+  let selected = 0, frame = 0, last = 0, key = '';
+  const draw = () => {
+    const sx = Math.min(.14, Math.abs(speed.x) / 9000), sy = Math.min(.3, Math.abs(speed.y) / 5000);
+    lens.style.transform = `translate(${at.x}px, ${at.y}px) scale(${1 + sx - sy / 5}, ${1 + sy - sx / 2})`;
+  };
+  const tick = now => {
+    const dt = Math.min(.05, (now - last) / 1000) / 8; last = now;
+    for (let i = 0; i < 8; i++) for (const k of ['x', 'y']) {
+      speed[k] += ((goal[k] - at[k]) * 330 - 27 * speed[k]) * dt; at[k] += speed[k] * dt;
+    }
+    draw();
+    frame = lens.isConnected && Math.hypot(speed.x, speed.y, (goal.x - at.x) * 9, (goal.y - at.y) * 9) > 2 ? requestAnimationFrame(tick) : 0;
+  };
+  const aim = jump => {
+    const name = names[selected];
+    goal.x = name.offsetLeft; goal.y = name.offsetTop;
+    if (jump || still.matches) { Object.assign(at, goal); speed.x = speed.y = 0; draw(); }
+    else if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+  };
+  function select(index, jump) {
+    selected = index;
+    names.forEach((n, i) => { n.setAttribute('aria-selected', String(i === index)); n.tabIndex = i === index ? 0 : -1; panels[i].hidden = i !== index; });
+    if (list.scrollWidth > list.clientWidth + 1 && !jump)
+      list.scrollTo({left: names[index].offsetLeft - (list.clientWidth - names[index].offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth'});
+    aim(jump);
+  }
+  names.forEach((n, i) => { n.style.setProperty('--i', String(i)); n.addEventListener('click', () => select(i)); });
+  list.addEventListener('keydown', event => {
+    const next = {ArrowDown: selected + 1, ArrowRight: selected + 1, ArrowUp: selected - 1, ArrowLeft: selected - 1, Home: 0, End: names.length - 1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault(); select((next + names.length) % names.length); names[selected].focus();
+  });
+  // With a mouse the lens can be dragged along the names.
+  let held = false;
+  list.addEventListener('pointerdown', event => { held = event.pointerType === 'mouse' && event.button === 0; });
+  addEventListener('pointerup', () => { held = false; });
+  list.addEventListener('pointermove', event => {
+    const over = held ? names.findIndex(n => { const r = n.getBoundingClientRect(); return event.clientY >= r.top && event.clientY < r.bottom && event.clientX >= r.left && event.clientX < r.right; }) : -1;
+    if (over >= 0 && over !== selected) select(over);
+  });
+  new ResizeObserver(() => {
+    const w = names[0].offsetWidth, h = names[0].offsetHeight;
+    if (w && key !== `${w}|${h}`) { key = `${w}|${h}`; makeLens(lens, w, h, 1); }
+    aim(true);
+  }).observe(list);
+  for (const code of root.querySelectorAll('pre code'))
+    code.innerHTML = code.innerHTML.replace(/("[^"\n]*"|'[^'\n]*')|\b([A-Z][A-Za-z0-9]+)\b/g, (all, text, type) => text ? `<s>${text}</s>` : `<u>${type}</u>`);
+  for (const button of root.querySelectorAll('.lg-install button')) button.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(button.previousElementSibling.textContent); button.textContent = 'Copied'; }
+    catch { getSelection().selectAllChildren(button.previousElementSibling); button.textContent = 'Press Ctrl+C'; }
+    setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+  });
+  select(0, true);
+}
+
+/** Writes how far each section has come into view to its --p. */
+function scenes(ride) {
+  const hero = document.getElementById('lg-hero'), stage = document.getElementById('lg-space'), header = document.querySelector('.md-header');
+  const coming = ['lg-film', 'stacks', 'lg-end'].map(id => document.getElementById(id));
+  const clamp = v => Math.min(1, Math.max(0, v));
+  let queued = false;
+  const update = () => {
+    queued = false;
+    header.classList.toggle('lg-scrolled', hero.isConnected && scrollY > 24);
+    if (!hero.isConnected) { removeEventListener('scroll', ask); removeEventListener('resize', ask); return; }
+    if (still.matches) return;
+    const tall = innerHeight;
+    hero.style.setProperty('--p', clamp(scrollY / hero.offsetHeight).toFixed(4));
+    const r = stage.getBoundingClientRect();
+    if (r.top < tall && r.bottom > 0) ride(clamp(-r.top / (r.height - tall)));
+    for (const section of coming) {
+      const x = clamp((tall - section.getBoundingClientRect().top) / (tall * .85));
+      section.style.setProperty('--p', (1 - (1 - x) ** 2).toFixed(4));
+    }
+  };
+  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  addEventListener('scroll', ask, {passive: true}); addEventListener('resize', ask);
+  update();
 }
 
 /** Plays while it is on screen; a click pauses it. With reduced motion it waits for the click. */
@@ -251,10 +351,10 @@ function start() {
   if (!hero || hero.dataset.ready) return;
   hero.dataset.ready = 'true';
   heroLens(hero);
-  space(document.getElementById('lg-space'));
+  const ride = space(document.getElementById('lg-space'));
   film(document.querySelector('.lg-film video'));
-  const samples = [...document.querySelectorAll('.lg-samples > div')];
-  glassBar(document.getElementById('lg-code'), {onSelect: index => samples.forEach((s, i) => { s.hidden = i !== index; })});
+  stacks(document.getElementById('stacks'));
+  scenes(ride);
 }
 
 // Material's instant navigation swaps the page without loading it again.

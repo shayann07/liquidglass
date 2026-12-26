@@ -1,0 +1,27 @@
+{#- The theme's header with our own links. Keeps the theme's data-md-component hooks, which its script needs. -#}
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="{{ lang.t('header') }}">
+    <label class="md-header__button md-icon" for="__drawer">{% include ".icons/material/menu.svg" %}</label>
+    <a href="{{ config.extra.homepage | d(nav.homepage.url, true) | url }}" class="lg-mark" aria-label="{{ config.site_name }}" data-md-component="logo"><i></i>{{ config.site_name }}</a>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic"><span class="md-ellipsis"></span></div>
+        <div class="md-header__topic" data-md-component="header-topic"><span class="md-ellipsis">{{ page.meta.title if page.meta and page.meta.title else page.title }}</span></div>
+      </div>
+    </div>
+    <div class="lg-links">
+      <a href="{{ 'getting-started/' | url }}">Docs</a>
+      <a href="{{ '.' | url }}#stacks">Stacks</a>
+      <a href="{{ 'demo/' | url }}">Demo</a>
+    </div>
+    {% if config.theme.palette and config.theme.palette is not mapping %}
+      {% include "partials/palette.html" %}
+      {% include "partials/javascripts/palette.html" %}
+    {% endif %}
+    {% if "material/search" in config.plugins %}
+      <label class="md-header__button md-icon" for="__search">{% include ".icons/material/magnify.svg" %}</label>
+      {% include "partials/search.html" %}
+    {% endif %}
+    <a class="lg-github" href="{{ config.repo_url }}" aria-label="Source on GitHub">{% include ".icons/fontawesome/brands/github.svg" %}</a>
+  </nav>
+</header>
