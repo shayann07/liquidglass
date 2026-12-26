@@ -150,8 +150,8 @@ Compose only so far; the ports follow ([figures and limits](https://github.com/s
 - Let go in motion on a middle tab it lands as on an end tab, and thrown at an end it passes its place by 39-41 px (was 42-43, iOS 31-38).
 - A finger that leaves the bar draws it up about a third as soon as before: 3 px at a 360 px pull, as on an iPhone (was 10). The bubble stays centred.
 - The dark lens: the dark crescents along the bar's edge curl up at their ends instead of stopping in straight cuts, red and blue reach its
-  far end, and its ink is green along the rim at the upper right and the lower left.
-- The dark lens over a coloured or mid-bright page brightens it by about a sixth, as iOS's does over a blue card, and keeps its red. It was
+  far end, and its ink turns green along the rim at the upper right and the lower left (not yet seen in a render of the bar).
+- The dark lens over a coloured or mid-bright page brightens it by 16 to 29 % (iOS 12 to 23 % over a blue card) and keeps its red. It was
   half as bright again on every channel. Dark pages and white pages are as before.
   - Default look changed: `GlassTabBarStyle.Calm()` while held, dragged and let go; both appearances except the last two items.
 
