@@ -23,9 +23,9 @@ An earlier reading, at another level, gave 205-210 for iOS and 233-245 for ours.
 | | iOS | Before | After | |
 | :-- | --: | --: | --: | :-- |
 | Size in a fast scrub, docs/2 19.4-21.9 s | 364 x 189 | 390-430 x 146-168 | | measured, model |
-| Width and height over it, rms difference | | 58 / 44 | 8 / 7 | model, 22 frames |
-| Let go moving onto the middle tab, 6.79 s: left / right edge, rms | | 18.7 / 14.2 | 8.1 / 4.0 | model |
-| Thrown at an end: how far the trailing edge passes its rest | 31-38 | 42-43 | 38-40 | model, 16 throws |
+| Width and height over it, rms difference | | 58 / 44 | 10 / 7 | model, 22 frames |
+| Let go moving onto the middle tab, 6.79 s: left / right edge, rms | | 18.7 / 14.2 | 9.0 / 3.8 | model |
+| Thrown at an end: how far the trailing edge passes its rest | 31-38 | 42-43 | 39-41 | model, 16 throws |
 | Height after a stroke, LOLL8185 21.4-22.1 s | 207, 225, 219 | flat | peak 221 | model |
 
 - The older rule, a lens that flattens with speed, came from one frame whose lens stands 6-12 px below the bar's middle (below).

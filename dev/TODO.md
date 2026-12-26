@@ -9,7 +9,7 @@
       `review/atlas/iphone-parity-2026-12-25`.
 - [x] #238, the 5-8 px rise: not the wall. The height is its own spring; it also dips and rises far from the ends (`p5/dark`).
 - [x] Crescents, far-cap colours, green ink at two corners, the bar's upward pull, letting go in motion on a middle tab, throws at an end
-      (31-38 px on iOS, ours 38-40), the lens's shape while dragged: `review/atlas/held-lens-2026-12-26`.
+      (31-38 px on iOS, ours 39-41), the lens's shape while dragged: `review/atlas/held-lens-2026-12-26`.
 - [ ] Letting go: quick flicks at docs/2 8.62, 10.99, 15.77 and 24.06 s stay 9-16 px rms off. The finger's height is not in the recording.
 - [ ] iOS's lens is flatter and wider where it stands below the bar's middle (docs/2 18.89-19.10 s, 6-12 px low). Why it stands low is not
       in the recording; a clip with a known finger height would tell. Ours stays centred by decision.

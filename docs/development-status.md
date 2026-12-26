@@ -123,7 +123,7 @@ hundred pixels. Desktop and web keep the one program.
 
 ## The held tab bar lens against iOS (26 December, #247)
 
-The lens no longer flattens when it is dragged, lands on a middle tab as on an end one, passes its place by 38-40 px after a throw (iOS 31-38),
+The lens no longer flattens when it is dragged, lands on a middle tab as on an end one, passes its place by 39-41 px after a throw (iOS 31-38),
 and in the dark its crescents, far end and ink take iOS's shape and colours. The bar answers an upward pull as late as iOS's.
 [Figures and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-lens-2026-12-26/README.md).
 

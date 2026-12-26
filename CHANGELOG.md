@@ -147,7 +147,7 @@ Compose only so far; the ports follow ([figures and limits](https://github.com/s
 
 - The held `Calm()` lens keeps its shape while the finger drags it. It used to flatten to about three quarters of the bar at speed; iOS's
   stays 344-368 px wide and at least the bar's height. After a stroke its height dips and rises once, as iOS's does.
-- Let go in motion on a middle tab it lands as on an end tab, and thrown at an end it passes its place by 38-40 px (was 42-43, iOS 31-38).
+- Let go in motion on a middle tab it lands as on an end tab, and thrown at an end it passes its place by 39-41 px (was 42-43, iOS 31-38).
 - A finger that leaves the bar draws it up about a third as soon as before: 3 px at a 360 px pull, as on an iPhone (was 10). The bubble stays centred.
 - The dark lens: the dark crescents along the bar's edge curl up at their ends instead of stopping in straight cuts, red and blue reach its
   far end, and its ink is green along the rim at the upper right and the lower left.
