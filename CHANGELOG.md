@@ -194,9 +194,10 @@ The shaders are in every port, the motion in the Skia, npm, React Native and .NE
   stays 344-368 px wide and at least the bar's height. After a stroke its height dips and rises once, as iOS's does.
 - Let go in motion on a middle tab it lands as on an end tab, and thrown at an end it passes its place by 39-41 px (was 42-43, iOS 31-38).
 - A finger that leaves the bar draws it up about a third as soon as before: 3 px at a 360 px pull, as on an iPhone (was 10). The bubble stays centred.
-- Known difference: as the lens lands on a middle tab it stands up to 9 px outside the bar for about 0.3 s, with stripes there (it was 5 px; iOS's ends flush with it).
+- Let go over a middle tab the lens is inside the bar within 0.1 s, as iOS's is. It stood up to 9 px outside for about 0.3 s, with stripes there.
+- In a drag of two to three tabs a second the lens keeps iOS's length, 359 px against 361, light and dark (was 343).
 - The dark lens: the dark crescents along the bar's edge curl up at their ends instead of stopping in straight cuts, red and blue reach its
-  far end, and its ink turns green along the rim at the upper right and, more weakly, the lower left.
+  far end, and its ink turns green along the rim at the upper right and the lower left.
 - The dark lens over a coloured or mid-bright page brightens it by 16 to 29 % (iOS 12 to 23 % over a blue card) and keeps its red. It was
   half as bright again on every channel, and earlier solid white. Dark pages and white pages are as before.
   - Default look changed: `GlassTabBarStyle.Calm()` while held, dragged and let go; both appearances except the last two items.

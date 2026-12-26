@@ -8,12 +8,14 @@
   landing and the height spring; the bar's `pullFollow` .06. `GlassShaderBundleTest` and the port fixture tests are red until then.
 - **Paused by the owner, 26 December.** Tested: the motion classes and `GlassCalmBarRenderTest` at 11f8cff4, green except
   `GlassSelectorPortFixtureTest` (ports not regenerated). Never run on this branch's tip:
-  - `GlassHeldInkCornerTest` has since run: it fails before 863e240b as it should, and **on e600645f too**, through its own geometry (`dev/TODO.md`);
+  - `GlassHeldInkCornerTest` has since run: it fails before 863e240b as it should, and **on e600645f too**, through its own geometry; green since `p7/landing`;
   - `GlassSelectorPortMaterialTest` (changed exporter);
   - `GlassPhoneThrowTest`, `GlassHoldFringeAndLandingTest`, `GlassTapRecoilTest`, `GlassPoseGeometryTest`, `GlassPoseReferenceSilhouetteTest`,
     `GlassPoseShaderAgreementTest`, `GlassSelectorControllerTest`, `GlassSelectorOwnerRegressionTest`, `GlassShaderNeutralityTest`, the rest of
     `GlassShaderTest` and `GlassHeldBandSharpnessTest`: the last run reached its time limit before them.
-- Replayed on e600645f and pictured in the evidence page (`p6/pictures`). Look first at the open landing row in `dev/TODO.md`: the lens leaves the bar by 9 px.
+- Replayed on e600645f and pictured in the evidence page (`p6/pictures`). The landing it showed 9 px outside the bar is fixed on `p7/landing`:
+  new `GlassPoseSpec.releaseSquashMiddle` and `Calm` travel values in Kotlin, `selector.mjs` and `CalmSelector.cs`; the ink shader text changed. Regenerate the exported
+  shaders, the selector fixtures and the npm and React Native copies; the C# is not compiled.
 - Not checked: a phone.
 
 ## 26 December: light appearance rows (`p5/light`, committed locally, not pushed)

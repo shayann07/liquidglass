@@ -20,6 +20,14 @@
 - The first landing fit broke three older limits (flick squash, height peak, landing width). Refitted with them as conditions, the trailing
   edge passes its rest by 39-41 px, not 36-38.
 
+## 26 December 2026 - Four rows the join had left in the held lens (Claude, p7/landing)
+
+- Middle landing, drag length and lower left ink fixed; figures in the two evidence pages. The slower height fall was right for throws at an end: the middle landing lacked a squash.
+- Failed twice on the light join before looking at the frames beside iOS's: slowing its press had no effect (its width is the default whatever the press), and stretching it
+  met the heights with a neck iOS does not have. The opening is the lens itself; the inferred finger explains most of it.
+- `GlassLightHeldLensTest` failed before this work too: it took the darkest row for the outline, which is fainter than the grey beside it. Limits unchanged.
+- Not checked: a phone, a GPU, the C# build.
+
 ## 26 December 2026 - Pictures of the held lens and the light rows on the joined tip (Claude, p6/pictures)
 
 - Our renders only, in `review/atlas/held-lens-2026-12-26` and `review/atlas/light-rows-2026-12-26`; the light figures are read again on the joined tip.

@@ -8,6 +8,7 @@ The pictures are our renders only, never a recording. Unless a caption says othe
 `733d1000` with nothing added but the replay's raster option; both are `:desktop:phoneReplay` of the sample's phone scene on a Linux CPU (Skia's
 software renderer), 60 frames a second, with the finger inferred from the recording. The labels are in DejaVu Sans, which is wider than iOS's
 font, and the page's text and avatars are the sample's own, so only the glass compares with iOS.
+The landing on a middle tab (section 2) and the lower left ink (section 4) were put right after that tip, on `p7/landing`; their pictures and figures are from there.
 
 "Model" marks a figure from a script port of the selector's motion, played with the recording's inferred finger; "render" one read from desktop GPU
 replays of the sample's phone scene. iOS's figures are measured; our constants are authored against them.
@@ -41,8 +42,9 @@ about 5 px wider than iOS's on each side, and the bar's end line crosses the nec
 | | iOS | Before | After | |
 | :-- | --: | --: | --: | :-- |
 | Size in a fast scrub, docs/2 19.4-21.9 s | 364 x 189 | 390-430 x 146-168 | | measured, model |
-| Width and height over it, rms difference | | 58 / 44 | 10 / 7 | model, 22 frames |
-| Let go moving onto the middle tab, 6.79 s: left / right edge, rms | | 18.7 / 14.2 | 9.0 / 3.8 | model |
+| Width and height over it, rms difference | | 58 / 44 | 10.4 / 7.3 | model, 22 frames |
+| Let go moving onto the middle tab, 6.79 s: left / right edge, rms | | 18.7 / 14.2 | 7.1 / 4.0 | model |
+| Same, height, rms | | | 4.4 (was 18.5 on `e600645f`) | model |
 | Thrown at an end: how far the trailing edge passes its rest | 31-38 | 42-43 | 39-41 | model, 16 throws |
 | Height after a stroke, LOLL8185 21.4-22.1 s | 207, 225, 219 | flat | peak 221 | model |
 
@@ -57,15 +59,26 @@ about 5 px wider than iOS's on each side, and the bar's end line crosses the nec
 and 352-359 after (the replay's trace); iOS's mean is 356, fitted. iOS's lens is not at the same place in every one of these frames, because the finger is inferred. At 19.90
 and 21.00 s it shows short crescents that ours lacks.*
 
-**Open: the lens leaves the bar while it lands on a middle tab.** At docs/2 6.82 s and later iOS's lens ends flush with the bar's edges (rows 451
-and 639). Ours still stands 9 px outside each edge at 6.95 s and 3 px at 7.05 s (rows 444-647 and 450-642, the bar 453-638); before, 5 px and 0. The
-part outside, and as much again inside, is striped. The stripes come from the resting pill's seven-sample blur (`0befb73a`): the same frames without it have one
-plain band there and stand out as far. Why the lens stays too tall is not proved. The edge figures in the table above do not see any of this, because they read
-only the lens's width.
+**The lens lands inside the bar on a middle tab.** On `e600645f` it stood 9 px outside each edge at docs/2 6.95 s and 3 px at 7.05 s, striped; iOS's is
+flush at 6.82 s and inside it after. Three causes:
+
+- The slower height fall (`pressureFallOmega` 14 to 9.7) was fitted to throws at an end, where the squash against the wall takes the height off. A middle
+  landing had no squash. It now has its own, given once as the leading edge comes near its place. **Fitted** to 6.79 s; the same for every speed is **authored**.
+- A lens arriving at .5-.65 slots/s missed both rules, for a still lift and for a moving one, on every tab, and stood over the bar for 0.35 s.
+- The stripes were the resting pill's blur, whose samples fell over the bar's edge. The blur now fades as the body nears that edge; at rest it is whole.
+
+| Let go onto the middle tab | iOS | `e600645f` | Now | |
+| :-- | --: | --: | --: | :-- |
+| Outside each edge at docs/2 6.85 / 6.95 / 7.05 s, px | 0 / 0 / 0 | 4 / 9 / 3 | 0 / 0 / 0 | render |
+| Dragged at 1 slot/s: frames over the bar after the lift | | 16 | 3 | render |
+| At .55-4 slots/s: over the bar for, ms after the lift | | 283-350 | 17-92 | model |
+
+At 8 slots/s it still passes the bar's edge by about 1 px on each side until 375 ms after the lift.
 
 ![The lens's top edge while it lands on the middle tab, before and after](landing.png)
 
-*Top before, bottom after: 6.85, 6.95 and 7.05 s (frames 1458, 1464 and 1470), the bar's top edge over the middle tab, twice the size, levels times two.*
+*Top `e600645f`, bottom `p7/landing`: 6.85, 6.95 and 7.05 s (frames 1458, 1464 and 1470), the bar's top edge over the middle tab, twice the size, levels times
+two. The cyan mark at 6.85 s is the selected icon's ink at the rim; iOS shows a fainter one there for a frame.*
 
 ### Why the 19.0 s frame is no longer the reference
 
@@ -157,17 +170,19 @@ iOS's blue is .57, .68 and .58 of the ink's own at 3, 5 and 8 px inside the rim 
 | Blue against green, px inside the rim | 3 | 5 | 8 | 12 | 16 |
 | :-- | --: | --: | --: | --: | --: |
 | Upper right | .60 | .59 | .70 | .96 | 1.00 |
-| Lower left | .68 | .77 | .87 | .99 | 1.00 |
+| Lower left, on `e600645f` | .68 | .77 | .87 | .99 | 1.00 |
+| Lower left, now | .56 | .60 | .87 | 1.00 | 1.00 |
 | Upper left, lower right | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 
 ![White ink under the held dark lens, before and after](corner-ink.png)
 
-*Left the state of `863e240b` with its ink share sent as before that commit, so that it never reaches the shader; right the joined tip `e600645f`. The picture `GlassHeldInkCornerTest` writes: the real bar with white ink
-over all of it, so every corner has some; twice the size, Linux CPU. The table is read from the right one, along rays from the lens's own outline.*
+*Left the state of `863e240b` with its ink share sent as before that commit, so that it never reaches the shader; right `p7/landing`. The picture `GlassHeldInkCornerTest` writes: the real bar with white ink
+over all of it, so every corner has some; twice the size, Linux CPU. The table is read along rays from the lens's own outline.*
 
-**`GlassHeldInkCornerTest` fails on the tip**, at the upper right, and it reads beside the corner: it takes the lens to be centred on x 525 and 350 px wide.
-The test window cuts its 1050 px scene to 1024, so the centre is at 512, and the lens in its picture is 330 px wide. Its own formula round the true outline
-gives .58 at the upper right, within the limits of .50 to .75, and .87-.91 at the lower left, which would still fail. It also fails with the share sent as before, as it should.
+`GlassHeldInkCornerTest` failed on `e600645f` for two reasons. It read beside the corner: it took the lens to be centred on x 525 and 350 px wide, where the test
+window cuts the scene to 1024 px, so the centre is 512 and the lens 330 px. And the lower left did differ: the green's depth was a share of the lens's band, which
+is narrower where the rim faces down. It is now a share of the whole band at both corners. Read in the right place, over 3-8 px: upper right .62, lower left .68
+(limits .50 to .75, unchanged).
 
 ## 5. The bar's upward pull
 
