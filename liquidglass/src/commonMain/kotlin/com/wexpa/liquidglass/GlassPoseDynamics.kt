@@ -448,7 +448,7 @@ internal data class GlassPoseSpec(
      * pill's height and back. The two edges keep their own springs. 0 (default) is off. Measured on the dark pill after nine right-end
      * throws of docs/2: iOS's is 112-150 px tall 0.13 s after the lift, 176-187 at 0.3 s and 160 from 0.57 s on, one body
      * throughout. Our outline stood at about 186 px then, round a smaller dark patch, and sank to 162 without a bounce. Calm's
-     * 7 (2.5 held), 14 and .35 are fitted to the drawn pill's height. */
+     * 15 (7.7 held), 12.4 and .6 are fitted to the drawn pill's height. */
     val releaseSquash: Float = 0f,
     /** A moving hold let go onto a middle tab lands with two edges as well ([releaseTrailingEdge]), in the direction it moves; no wall, no squash. */
     val releaseMiddleLanding: Boolean = false,
@@ -608,14 +608,14 @@ internal data class GlassPoseSpec(
          *
          * Height (26 December): 2 slots/s already take 10-13 px off iOS's lens, and it comes back past its height: 207 -> 225 ->
          * 219 px at LOLL8185 21.4-22.1 s, 209 -> 225 -> 221 at 23.4-23.9 s, well away from either end. So it is the
-         * height's own spring (14/s, damping .3, authored: 2.9 px rms over 243 frames, was 3.5), not the end wall's.
+         * height's own spring (16/s, damping .37, authored: 2.8 px rms over 243 frames, was 3.5; a softer 14/s and .3 overshot to 1.24 of the bar, iOS 1.21), not the end wall's.
          *
          * Landing (26 December): iOS's trailing edge passes its rest by 31-38 px over the throws of docs/2 at either end; ours
-         * passed by 42-43 after nearly all of them. With the lens at its right width the edge arrived too early as well. The
-         * cap, carry and rates were fitted to sixteen throws (2-6 px rms on all but three quick ones, which stay 9-15), the
+         * passed by 42-43 after nearly all of them, now 38-40 (36-38 is in reach, but then docs/2 2.22 and 4.26 s narrow too slowly by up to 9 px). With the lens at its right width the edge arrived too early as well. The
+         * cap, carry and rates were fitted to sixteen throws (2-6 px rms on all but three quick ones, which stay 9-16), the
          * squash to the pill's height after eight at the left end (4-8 px rms on seven of them). A lens let go while it moves onto a middle tab
          * now lands the same way: at docs/2 6.79 s iOS's trailing edge passes its rest by 17 px and is home after 0.6 s,
-         * the leading one by 18 px at once; ours ran on a slow centred spring (18.7 / 14.2 -> 8.1 / 3.3 px rms).
+         * the leading one by 18 px at once; ours ran on a slow centred spring (18.7 / 14.2 -> 8.1 / 4.0 px rms).
          *
          * The held lens's outline (#93, 2026-10-26): a squircle blend of .7 toward n = 3, authored
          * against IMG_6756 35.5 s. The lens's width at each depth below its crown (0-12 px) moves from
@@ -681,12 +681,12 @@ internal data class GlassPoseSpec(
          * tabs, a width a lens of iOS's one size already has on five tabs. */
         val Calm = CalmWallLanding.copy(maxAccommodationSlots = 0f,
             heldReferenceSpeed = 8f, heldShapeReferenceSpeed = 2f, heldShapeSpeedPower = 4f, heldShapeGateOnly = true,
-            squeeze = .11f, elongationSlots = .056f, spineOmega = 46f, spineZeta = 1f, heldHeightOmega = 14f, heldHeightZeta = .3f,
+            squeeze = .11f, elongationSlots = .056f, spineOmega = 46f, spineZeta = 1f, heldHeightOmega = 16f, heldHeightZeta = .37f,
             heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
             endTravelCapRatio = .40f, heldEndWallReach = .20f,
-            releaseTrailingCap = 1.9f, releaseTrailingCarry = .6f, releaseTrailingInOmega = 8f, releaseTrailingInZeta = .4f,
-            releaseRecoveryOmega = 11.5f, releaseMiddleLanding = true, pressureFallOmega = 9.7f, heldRimFringe = .4f,
-            releaseSquash = 19f, releaseSquashHeld = 7.7f, releaseSquashOmega = 12.4f, releaseSquashZeta = .64f,
+            releaseTrailingCap = 1.85f, releaseTrailingCarry = .55f, releaseTrailingInOmega = 7.4f, releaseTrailingInZeta = .4f,
+            releaseRecoveryOmega = 13.1f, releaseMiddleLanding = true, pressureFallOmega = 9.7f, heldRimFringe = .4f,
+            releaseSquash = 15f, releaseSquashHeld = 7.7f, releaseSquashOmega = 12.4f, releaseSquashZeta = .6f,
             formFromMovement = 1f, formRiseOmega = 75f,
             pressFormation = 0f, holdThresholdSeconds = .110f, heldFormRiseOmega = 40f, heldGrowthOmega = 120f,
             tapAreaGain = .60f, tapAppearanceArea = .53f, tapAppearanceFallOmega = 33f, tapDistanceLaw = true,

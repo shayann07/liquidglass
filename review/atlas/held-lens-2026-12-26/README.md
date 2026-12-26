@@ -24,13 +24,13 @@ An earlier reading, at another level, gave 205-210 for iOS and 233-245 for ours.
 | :-- | --: | --: | --: | :-- |
 | Size in a fast scrub, docs/2 19.4-21.9 s | 364 x 189 | 390-430 x 146-168 | | measured, model |
 | Width and height over it, rms difference | | 58 / 44 | 8 / 7 | model, 22 frames |
-| Let go moving onto the middle tab, 6.79 s: left / right edge, rms | | 18.7 / 14.2 | 8.1 / 3.3 | model |
-| Thrown at an end: how far the trailing edge passes its rest | 31-38 | 42-43 | 36-38 | model, 16 throws |
-| Height after a stroke, LOLL8185 21.4-22.1 s | 207, 225, 219 | flat | peak 222 | model |
+| Let go moving onto the middle tab, 6.79 s: left / right edge, rms | | 18.7 / 14.2 | 8.1 / 4.0 | model |
+| Thrown at an end: how far the trailing edge passes its rest | 31-38 | 42-43 | 38-40 | model, 16 throws |
+| Height after a stroke, LOLL8185 21.4-22.1 s | 207, 225, 219 | flat | peak 221 | model |
 
 - The older rule, a lens that flattens with speed, came from one frame whose lens stands 10-14 px below the bar's middle. The likely cause is
   a finger that had left the bar downwards. How iOS's lens answers a finger below the bar cannot be read from these recordings.
-- Three quick throws (docs/2 8.62, 10.99 and 24.06 s) and 15.77 s stay 9-15 px rms off.
+- Three quick throws (docs/2 8.62, 10.99 and 24.06 s) and 15.77 s stay 9-16 px rms off.
 - Of the four releases named for the middle tab only docs/2 6.79 s is one: at JGEY2190 13.39 s the page changes under it, at 24.40 s the lens goes
   on to the left end, and at IMG_6756 50.36 s it is still held.
 

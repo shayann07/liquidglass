@@ -3,7 +3,7 @@
 - Done and written up in `review/atlas/held-lens-2026-12-26`: crescents, far-cap colours, corner ink, the lens's shape in motion, landings, the
   bar's upward pull, coloured pages. Open rows are in `dev/TODO.md`.
 - Ports must mirror: `heldLevel`, `capSplit` and `inkBlue` in the two shaders; `uHeldInk` now runs from 1 to 2; the raw-share curve in
-  `liquidGlassCore` (`drawPageShare`, the two fades now ending at luma 120); the new `GlassPoseSpec` fields and `Calm` values, the middle-tab
+  `liquidGlassCore` (`drawPageShare`, the two fades now ending at luma 72, a .14 coloured share from there, the rise from 122 to 219); the new `GlassPoseSpec` fields and `Calm` values, the middle-tab
   landing and the height spring; the bar's `pullFollow` .06. `GlassShaderBundleTest` and the port fixture tests are red until then.
 - Not checked: a phone.
 
