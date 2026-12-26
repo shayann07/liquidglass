@@ -14,14 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import java.awt.image.BufferedImage
 import java.io.File
@@ -41,22 +38,10 @@ class GlassSameFrameTest {
 
     private fun BufferedImage.rgb(x: Int, y: Int) = getRGB(x, y).let { listOf(it shr 16 and 255, it shr 8 and 255, it and 255) }
 
-    /** Frames of a scene, rendered one at a time as a window does: each call is one vsync. */
-    private class Film(val scene: ImageComposeScene) {
-        var time = 0L
-        fun frame(): BufferedImage {
-            time += 16_666_667L
-            val image = scene.render(time)
-            val bitmap = org.jetbrains.skia.Bitmap.makeFromImage(image)
-            return bitmap.asComposeImageBitmap().toAwtImage()
-        }
-        fun settle(): BufferedImage { var last = frame(); repeat(40) { last = frame() }; return last }
-    }
+    private fun film(content: @Composable () -> Unit, block: GlassFilm.() -> Unit) = GlassFilm(300, 200, content).use(block)
 
-    private fun film(content: @Composable () -> Unit, block: Film.() -> Unit) {
-        val scene = ImageComposeScene(300, 200, Density(1f), content = content)
-        try { Film(scene).block() } finally { scene.close() }
-    }
+    /** The picture once nothing moves any more. */
+    private fun GlassFilm.settled(): BufferedImage { skip(40); return frame() }
 
     private enum class Host { Direct, Subcomposed, List }
 
@@ -86,10 +71,10 @@ class GlassSameFrameTest {
                     Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF202020) else Color(0xFFE0E0E0))) { Hosted(host) { Chip() } }
                 }
             }) {
-                settle()
+                skip(40); frame()
                 dark = true
                 val frames = List(5) { frame() }
-                val last = settle()
+                val last = settled()
                 println("SAME_FRAME theme $host " + frames.mapIndexed { i, f -> "$i:${differ(f, last)} ${spots.map { (x, y) -> f.rgb(x, y) }}" } + " last ${spots.map { (x, y) -> last.rgb(x, y) }}")
                 frames.forEachIndexed { i, f -> assertTrue(differ(f, last) <= 1, "Theme change, $host: frame $i still differs by ${differ(f, last)}") }
             }
@@ -104,9 +89,9 @@ class GlassSameFrameTest {
                     Box(Modifier.fillMaxSize().background(Color(0xFF80A0C0))) { Hosted(host) { if (shown) Chip() } }
                 }
             }) {
-                if (!first) { settle(); shown = true }
+                if (!first) { skip(40); frame(); shown = true }
                 val frames = List(5) { frame() }
-                val last = settle()
+                val last = settled()
                 println("SAME_FRAME new $host start=$first " + frames.mapIndexed { i, f -> "$i:${differ(f, last)} ${spots.map { (x, y) -> f.rgb(x, y) }}" } + " last ${spots.map { (x, y) -> last.rgb(x, y) }}")
                 frames.forEachIndexed { i, f -> assertTrue(differ(f, last) <= 1, "New glass, $host, start=$first: frame $i differs by ${differ(f, last)}") }
             }
@@ -130,9 +115,9 @@ class GlassSameFrameTest {
                     }
                 }
             }) {
-                settle(); page = 1
+                skip(40); frame(); page = 1
                 val frames = List(5) { frame() }
-                val last = settle()
+                val last = settled()
                 val worst = frames.map { differ(it, last) }
                 println("SAME_FRAME page $host $worst")
                 frames[0].also { ImageIO.write(it, "png", File(out, "page-$host-0.png")) }

@@ -20,9 +20,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toRect
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
@@ -113,16 +115,17 @@ class GlassLabelPullTest {
         }
     }
 
-    /** The dark label's bounds. */
-    private fun BufferedImage.label(): IntArray {
+    /** The dark label's bounds in [part] of the picture, which has to hold all of it. */
+    private fun BufferedImage.label(part: IntRect = IntRect(0, 0, width, height)): IntArray {
         var l = width; var t = height; var r = -1; var b = -1
-        for (y in 0 until height) for (x in 0 until width) {
+        for (y in part.top until part.bottom) for (x in part.left until part.right) {
             val p = getRGB(x, y)
             if ((p shr 16 and 255) < 110 && (p shr 8 and 255) < 110 && (p and 255) < 110) {
                 l = minOf(l, x); r = maxOf(r, x); t = minOf(t, y); b = maxOf(b, y)
             }
         }
         assertTrue(r > l && b > t, "no label in the picture")
+        assertTrue(l > part.left && t > part.top && r < part.right - 1 && b < part.bottom - 1, "the label reaches out of $part: $l to $r, $t to $b")
         return intArrayOf(l, t, r + 1, b + 1)
     }
 
@@ -131,21 +134,32 @@ class GlassLabelPullTest {
     /** Pulls a labelled button 640 px down, holds it and lets go, and follows the label through every frame. */
     private fun pullLabel(name: String, text: String, heightDp: Int, paddingDp: Int, direction: LayoutDirection, fontScale: Float) =
         runComposeUiTest(testTimeout = 20.minutes) {
+            // Every picture looked at is drawn, and only those: the frames in between are recorded.
+            val drawn = DrawnFrames()
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(this@GlassLabelPullTest.density, fontScale), LocalLayoutDirection provides direction) {
-                    LiquidGlassTheme(dark = false) {
-                        Box(Modifier.size(260.dp, 150.dp).background(Color(0xFFE8B4D0)).testTag("scene"),
-                            contentAlignment = AbsoluteAlignment.TopLeft) {
-                            Box(Modifier.absoluteOffset(20.dp, 24.dp).height(heightDp.dp).glassEffect(Glass.TabBar.interactive(), CapsuleShape)
-                                .testTag("button").padding(horizontal = paddingDp.dp), contentAlignment = Alignment.Center) {
-                                BasicText(text, style = TextStyle(color = Color.Black, fontSize = 14.sp), maxLines = 1, softWrap = false)
+                    Box(drawn.modifier) {
+                        LiquidGlassTheme(dark = false) {
+                            Box(Modifier.size(260.dp, 150.dp).background(Color(0xFFE8B4D0)).testTag("scene"),
+                                contentAlignment = AbsoluteAlignment.TopLeft) {
+                                Box(Modifier.absoluteOffset(20.dp, 24.dp).height(heightDp.dp).glassEffect(Glass.TabBar.interactive(), CapsuleShape)
+                                    .testTag("button").padding(horizontal = paddingDp.dp), contentAlignment = Alignment.Center) {
+                                    BasicText(text, style = TextStyle(color = Color.Black, fontSize = 14.sp), maxLines = 1, softWrap = false)
+                                }
                             }
                         }
                     }
                 }
             }
             waitForIdle()
-            fun shot(s: String) = onNodeWithTag("scene").captureToImage().toAwtImage().also { ImageIO.write(it, "png", File(out, "$name-$s.png")) }
+            fun shot(s: String, part: IntRect? = null): BufferedImage {
+                waitForIdle() // before the switch: what this still draws is not looked at
+                drawn.part = part?.toRect()
+                drawn.on = true
+                val image = onNodeWithTag("scene").captureToImage().toAwtImage().also { ImageIO.write(it, "png", File(out, "$name-$s.png")) }
+                drawn.on = false
+                return image
+            }
             val rest = shot("rest"); val still = rest.label(); val aspect = still.aspect()
             mainClock.autoAdvance = false
             onNodeWithTag("button").performTouchInput { down(center); for (i in 1..8) moveBy(Offset(0f, 80f)) }
@@ -157,7 +171,10 @@ class GlassLabelPullTest {
             onNodeWithTag("button").performTouchInput { up() }
             for (frame in 1..24) {
                 mainClock.advanceTimeByFrame()
-                val now = shot("release").label()
+                // Every sixth picture is whole, the others hold what is round the label's last place, further than it may move in a frame.
+                val near = if (frame % 6 == 0) null else IntRect(last[0] - 24, last[1] - 24, last[2] + 24, last[3] + 24)
+                val picture = shot("release", near)
+                val now = if (near == null) picture.label() else picture.label(near)
                 assertEquals(1f, now.aspect() / aspect, .1f, "the letters are squeezed $frame frames after the release")
                 val height = (now[3] - now[1]) - (last[3] - last[1])
                 val travel = ((now[1] + now[3]) - (last[1] + last[3])) / 2f

@@ -32,10 +32,11 @@ class GlassHeldInkCornerTest {
     private fun corners(dark: Boolean): Map<String, Pair<Float, Float>> {
         val read = LinkedHashMap<String, Pair<Float, Float>>()
         runComposeUiTest(testTimeout = 6.minutes) {
+            val drawn = DrawnFrames() // the held lens alone: the frames on the way to it are recorded only
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(3f)) {
                     val state = rememberLiquidGlassState(Color.Black)
-                    Box(Modifier.size(350.dp, 100.dp).testTag("ink-corner")) {
+                    Box(Modifier.size(350.dp, 100.dp).testTag("ink-corner").then(drawn.modifier)) {
                         Box(Modifier.fillMaxSize().liquidGlassSource(state).background(Color.Black))
                         GlassTabBar(state, 3, 1, {}, Modifier.align(Alignment.Center).width(278.dp),
                             style = GlassTabBarStyle.Calm(dark)) { _, _ ->
@@ -47,6 +48,7 @@ class GlassHeldInkCornerTest {
             onNodeWithTag(GlassTabBarSemantics.TAG, useUnmergedTree = true)
                 .performTouchInput { down(Offset(417f, 93f)); advanceEventTime(500); moveTo(Offset(417f, 93f)) }
             waitForIdle()
+            drawn.on = true
             val image: BufferedImage = onNodeWithTag("ink-corner").captureToImage().toAwtImage()
             val name = if (dark) "dark" else "light"
             ImageIO.write(image, "png", File("build/held-colour").apply { mkdirs() }.resolve("ink-$name.png"))
