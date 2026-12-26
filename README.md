@@ -4,7 +4,7 @@
 Real refraction of whatever is behind it, on Android, desktop, web, React Native, Flutter and .NET.</p>
 
 <p align="center">
-  <a href="https://liquidglass.shayxo.dev/demo/"><img src="docs/assets/planets-wide.png" width="860" alt="The demo app in a wide window: Jupiter fills the right half, with a glass card, tab bar and round buttons bending the planet behind them"></a>
+  <a href="https://liquidglass.shayxo.dev/demo/"><img src="docs/assets/planets-wide.jpg" width="860" alt="The demo app in a wide window: Jupiter fills the right half, with a glass card, tab bar and round buttons bending the planet behind them"></a>
 </p>
 
 <p align="center"><b><a href="https://liquidglass.shayxo.dev/demo/">Try the live demo in your browser</a></b> ·
@@ -21,9 +21,9 @@ Real refraction of whatever is behind it, on Android, desktop, web, React Native
 </p>
 
 <p align="center">
-  <img src="docs/assets/planets-jupiter-dark.png" width="250" alt="Jupiter on a phone in the dark theme: a glass card and tab bar over the Great Red Spot">
-  <img src="docs/assets/planets-neptune-held.png" width="250" alt="Neptune: the tab bar's selection held under a finger, lifted into a lens">
-  <img src="docs/assets/planets-uranus-light.png" width="250" alt="Uranus in the light theme: bright glass with a white rim">
+  <img src="docs/assets/planets-jupiter-dark.jpg" width="250" alt="Jupiter on a phone in the dark theme: a glass card and tab bar over the Great Red Spot">
+  <img src="docs/assets/planets-neptune-held.jpg" width="250" alt="Neptune: the tab bar's selection held under a finger, lifted into a lens">
+  <img src="docs/assets/planets-uranus-light.jpg" width="250" alt="Uranus in the light theme: bright glass with a white rim">
 </p>
 <p align="center"><sub>The demo app, drawn by the library's own renderer (desktop Skia). The planets are our renders, not photographs.
 <a href="review/atlas/planets-2026-12-26/README.md">How these were captured, and their limits</a>.</sub></p>
@@ -73,8 +73,8 @@ import com.wexpa.liquidglass.material3.NavigationBarItem
 ```
 
 <p align="center">
-  <img src="docs/assets/planets-sheet-dark.png" width="250" alt="A glass sheet with a segmented control over Saturn, dark theme">
-  <img src="docs/assets/planets-moons-light.png" width="250" alt="A list of moons with glass filter chips above it, running under the tab bar, light theme">
+  <img src="docs/assets/planets-sheet-dark.jpg" width="250" alt="A glass sheet with a segmented control over Saturn, dark theme">
+  <img src="docs/assets/planets-moons-light.jpg" width="250" alt="A list of moons with glass filter chips above it, running under the tab bar, light theme">
 </p>
 <p align="center"><sub>Every control in the demo app is a Material 3 component in glass, at its defaults.</sub></p>
 

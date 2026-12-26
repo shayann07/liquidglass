@@ -143,12 +143,12 @@ private fun readme(stage: CaptureStage) {
     stage.app(390, 844, 2f, true) { save("planets-jupiter-dark") }
     stage.app(390, 844, 2f, true, Planet.Neptune) {
         val bar = bounds("tab-bar")
-        // Held between the first two tabs, where the lens bends an icon at each end.
+        // Held on the second tab, whose icon and name the lens enlarges.
         val y = bar.center.y
         pointer(PointerEventType.Press, Offset(bar.left + bar.width * .12f, y), true); run(40)
-        repeat(24) { i -> pointer(PointerEventType.Move, Offset(bar.left + bar.width * (.12f + .11f * (i + 1) / 24f), y), true); run(1) }
+        repeat(24) { i -> pointer(PointerEventType.Move, Offset(bar.left + bar.width * (.12f + .254f * (i + 1) / 24f), y), true); run(1) }
         run(40); save("planets-neptune-held")
-        pointer(PointerEventType.Release, Offset(bar.left + bar.width * .23f, y), false)
+        pointer(PointerEventType.Release, Offset(bar.left + bar.width * .374f, y), false)
     }
     stage.app(390, 844, 2f, false, Planet.Uranus) { save("planets-uranus-light") }
     stage.app(390, 844, 2f, true, Planet.Saturn) { state.sheet = true; run(60); save("planets-sheet-dark") }

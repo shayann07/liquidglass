@@ -343,7 +343,7 @@ It went to 0.5625 in two steps within about eight seconds, always between swipes
 last one. On the tab bar (36 taps, 4 drags and a hold, twice) it never stepped: 1.1-1.5 % of frames were late, with it on or off.
 
 These figures were taken with the rule of that day, which judged frames by how late they reached the screen and was slower to
-step. The rule in the table above replaced it on 26 December; the list and the tab bar have not been measured again since.
+step. The rule in the table above replaced it on 26 December; these two scripts have not been run again since.
 
 ![The Material list at full resolution and at 0.5625 of it](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/adaptive-default-2026-12-25/full-and-0.5625.png)
 
