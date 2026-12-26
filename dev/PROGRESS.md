@@ -9,7 +9,9 @@
 - Shader edits can be tried without Gradle: patch the diff onto `ports/skia/shaders/material.sksl` in a scratch copy and draw `scene.mjs` with
   CanvasKit on the CPU (75 s a frame on a busy PC). It uses the ports' older selector, so it checks shading, not motion.
 - The added page share made coloured pages half as bright again. The new curve fits four bar-to-lens pairs of D-parked-dark; between luma 52 and
-  219 greys have no reading.
+  219 greys have no reading. A first curve used the page's own luma: the filters see the 50 dp blur, which takes in the black above the card.
+- The first landing fit broke three older limits (flick squash, height peak, landing width). Refitted with them as conditions, the trailing
+  edge passes its rest by 38-40 px, not 36-38.
 
 ## 26 December 2026 - the segmented row's freeze and an uncompiled shader (Claude, p4/webshader)
 
