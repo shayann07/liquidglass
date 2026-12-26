@@ -845,6 +845,11 @@ float heldMirror(float u, float map, float corner) {
     return mix(map, mirrored, k);
 }
 
+// The dark held lens's source depth, levelled off 3 % of the band inside the rim (see its use in main).
+float heldLevel(float src) {
+    return 0.03 + 0.1 * log(1.0 + exp((src - 0.03) / 0.1));
+}
+
 // The colour-split zone of the measured family: the fold's measured outer 0.28, or the
 // reflective rim's own mirrored band when GlassStyle.rimMirror is set.
 float rimZone(float u) {
@@ -1153,6 +1158,10 @@ vec4 glassMain(vec2 coord) {
     float rimCopyRise = 1.0;
     vec2 rimCopyG = vec2(0.0);
     float rimCopy = 0.0;
+    // Its colours' second images through the map itself: red's deeper one where capSplit is positive, blue's where negative.
+    float capSplit = 0.0;
+    vec2 capSplitDeep = vec2(0.0);
+    vec2 capSplitShallow = vec2(0.0);
     if (measured > 0.5 && uProfile < 2.5) {
         // Inward only. A pixel at depth d shows content from depth s inside the same edge.
         // A held lens whose band its style widened (GlassStyle.bodyBandScale > 1, Calm's GlassCalmLensBand) keeps a
@@ -1220,6 +1229,37 @@ vec4 glassMain(vec2 coord) {
         float capLens = clamp(uFoldCorners - 1.0, 0.0, 1.0) * corner * (1.0 - heldFamily) * (1.0 - fuseMute)
             * (1.0 - step(0.5, uRestMap));
         src = mix(src, heldSource(u), capLens);
+        // All the way round a formed dark tab-bar lens the source depth levels off 3 % of the band (2.2 px)
+        // inside the rim instead of running on outside the outline. Measured twice on iOS: over page text the twelve rows
+        // under the crown all show the page row 2 px inside the rim (JGEY2190 24.33 s), and over black the image of the
+        // bar's edge leaves its level run, curls up and meets the rim where the outline crosses that edge, closing the
+        // dark crescent (LOLL8185 24.38 s). The softness was fitted to that line in a model of this map: 1.1 px rms over
+        // 234 columns. Without it the crescent ran on and ended in a straight cut. On the sides it closes the crescent on
+        // the rim while the lens reaches the bar's end, as iOS's does (LOLL8185 22.61 s); levelled along the top and
+        // bottom alone, a second dark patch opened there.
+        // The outline's tone over the formation tells the appearances apart, since both grow from 0 together: .36 on the
+        // dark lens at every formation, .97 and more on the light one, which keeps the plain map.
+        float darkLens = heldLensBody * held * step(0.0001, uBandBottom) * step(0.001, uHeldEdgeTone)
+            * (1.0 - smoothstep(0.55, 0.85, uHeldEdgeTone / max(held, 0.0001)));
+        if (darkLens > 0.0) {
+            src = mix(src, heldLevel(src), darkLens);
+            // Red and blue each show a second, fainter image through the same map read a little deeper or shallower: red
+            // deeper at the upper right and lower left of the lens and blue at the other two. Where the map runs
+            // inward it shows past the bar's own end (IMG_6756 35.50 s, rays into the far cap 75 / 60 / 45 degrees above and
+            // below the axis: 16-20 levels of red above and 13-22 of blue below over the bar's 49, reaching 6 / 11 / 13 px
+            // beyond the bar's edge; the other colour is 5-10 levels short for as far inside it). In the folded outer
+            // band the map runs the other way, so the colours change ends there: the fan of the rim copies below.
+            float swirl = 0.35 * W * abs(nRefract.x * nRefract.y);
+            vec2 uSplit = clamp(vec2(depth + swirl, depth - swirl) / W, 0.0, 1.0);
+            float deeper = mix(uSplit.x, heldMirror(uSplit.x, heldSourceSmooth(uSplit.x), capMirrorW), held);
+            float shallower = mix(uSplit.y, heldMirror(uSplit.y, heldSourceSmooth(uSplit.y), capMirrorW), held);
+            deeper = mix(deeper, heldLevel(deeper), darkLens) * W;
+            shallower = mix(shallower, heldLevel(shallower), darkLens) * W;
+            capSplit = -turn * darkLens * mat * axisFade * (1.0 - smoothstep(0.85 * W, W, depth + swirl))
+                * smoothstep(0.12 * W, 0.24 * W, depth);
+            capSplitDeep = -nRefract * (deeper - depth);
+            capSplitShallow = -nRefract * (shallower - depth);
+        }
         float dShift = mix(depth, dMap, heldFamily);
         float shift = (dShift < W) ? (src * W - dShift) : 0.0;
         // The Control Center tile's rim band (the style with outer contour 1, GlassStyle.controlCenterTile): iOS 27
@@ -1329,6 +1369,7 @@ vec4 glassMain(vec2 coord) {
             float proudCopy = (uBodyKind > 1.5)
                 ? smoothstep(1.24, 1.32, sqrt(abs(uPoseA.x * uPoseA.w - uPoseA.y * uPoseA.z)))
                 : 1.0;
+            capSplit *= accWaistGate * proudCopy;
             rimCopy = turn * held * mat * axisFade * accWaistGate * proudCopy
                 * (1.0 - smoothstep(0.25 * W, 0.33 * W, depth));
             rimCopyFan = -nRefract * (max(0.27 * W - 0.69 * depth, 0.0) - depth);
@@ -1417,6 +1458,21 @@ vec4 glassMain(vec2 coord) {
         bg = soft + (sharp - axis) * float(rimSharp);
     } else {
         bg = mix(soft, sharp, float(rimSharp));
+    }
+    if (abs(capSplit) > 0.001) {
+        // On the finished image, not on its crisp copy: that one fades out toward the middle, and with it went two thirds of the colour.
+        // The other colour's loss inside the edge falls off over 12-15 px on iOS (17, 13, 8, 5, 1 levels of 49 in 3 px
+        // steps at 45 degrees), so it is two copies, one float as shallow; a single one drew a tinted patch with an edge.
+        vec2 share = vec2(0.37, 0.3) * float(abs(capSplit));
+        vec3 deep = backdropAt(coord + capSplitDeep);
+        vec3 shallow = mix(backdropAt(coord + capSplitShallow), backdropAt(coord + mix(push, capSplitShallow, 0.5)), 0.5);
+        if (capSplit > 0.0) {
+            bg.r = mix(bg.r, deep.r, share.x);
+            bg.b = mix(bg.b, shallow.b, share.y);
+        } else {
+            bg.b = mix(bg.b, deep.b, share.x);
+            bg.r = mix(bg.r, shallow.r, share.y);
+        }
     }
 
     if (measured < 0.5) {
