@@ -58,7 +58,9 @@
 - [x] A press that lands in the one frame between a resolution step and its recomposition lost its glass response: a step no longer
       recomposes or replaces anything, it only draws (26 December).
 - [x] Wide, soft, broken outline on the resting search button after several holds (`GlassLoweredScaleTest`).
-- [ ] Look at both on the Pixel 7: eight holds in a row, then the resting button; and a hold frame by frame.
+- [x] Look at both on the Pixel 7: eight holds in a row, then the resting button; and a hold frame by frame (26 December).
+- [x] A control on a glass sheet bent the sharp page at its rim (`GlassInFrostedGlassTest`).
+- [ ] Glass on glass on the page itself, a menu opened over a sheet, and the scrim under a sheet: the glass on top still samples the bare page.
 - [ ] The rim highlight and the edge light are still a fixed number of layer pixels wide while the scale is lowered and the glass moves.
 
 ## The first tap after a cold start (#71, 25 December, `p3/perf100`)

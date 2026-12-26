@@ -22,6 +22,21 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
 - The default look changed in many places. The table lists every entry that says so.
 - No public Compose API was removed since 1.0.0.
 
+### A control on a glass sheet lies on the sheet (26 December)
+
+- Fixed: a segmented control, a button or a `GlassEffectContainer` inside a glass sheet or dialog bent the sharp page behind the sheet at its
+  rim, a ragged dark streak in light appearance. It now bends the sheet's own frosted picture.
+  - Default look changed: glass inside the glass of a `GlassOverlay` (`ModalBottomSheet`, dialogs, menus) takes its colour from that glass
+    over the page, not from the bare page. Glass on the page is unchanged. No public API change
+    ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/glass-on-sheet-2026-12-26/README.md)).
+
+### Glass arrives with its page (26 December)
+
+- Fixed: glass new to a screen, such as a card after a tab change, was missing from its first frame. It is now drawn on it, and so are a
+  new tab bar and a new `GlassEffectContainer`.
+- Fixed: after a theme change, glass in a lazy list or a `BoxWithConstraints` kept its old look for one frame over the new page.
+- No public API change ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/same-frame-glass-2026-12-26/README.md)).
+
 ### Pressed glass stays on top (25 December)
 
 - Fixed: a button pulled over a neighbour composed after it went under that neighbour and was cut off flat. Pressed glass is now drawn
@@ -41,8 +56,8 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](docs/migrating-t
   pixels at every resolution, and 600 ms after the last frame the resting glass is drawn once more at the theme's own `renderScale`.
 - Fixed: a held tab bar lens painted over the search button beside it, up to an invisible edge: a second dark rim, dark dashes at its top
   and bottom, and a cut in the icon. Each glass now leaves the other's part to it, except where the two join.
-- Changed: the adaptive resolution (#250) answers a GPU that falls behind within a few frames, in the middle of a movement too, where it
-  needed seconds and a rest. It judges the GPU time of each frame against a 60 Hz frame instead of Android's deadline, which moves with the
+- Changed: the adaptive resolution (#250) answers a GPU that falls behind about a third of a second into a movement, where it
+  needed seconds and a rest. On a Pixel 7 the first tab change after a start went from 82-98 ms a frame to 26-37 (median). It judges the GPU time of each frame against a 60 Hz frame instead of Android's deadline, which moves with the
   backlog, keeps what it learned for the life of the process, and climbs only after 5 s of drawing without a late frame, never on
   time at rest ([rule](docs/performance.md#letting-the-theme-lower-it-by-itself)). Glass that keeps up is drawn as before.
 - A step of the adaptive resolution no longer composes anything again; it only draws. No public API change

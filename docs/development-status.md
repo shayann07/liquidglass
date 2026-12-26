@@ -21,21 +21,32 @@ where it was laid out. Both seen fixed on a Pixel 7, light appearance.
   resolution: at a lowered scale the outline was drawn 2.5 layer pixels wide instead of 2.5 screen pixels, and the bar's own copy of the
   button's outline no longer fell on the button's. The outline now keeps its width at every scale, and each glass leaves the other's outline
   to it. 600 ms after the last frame the resting glass is drawn once at the theme's own scale.
-- The rule that lowers the resolution (#250) now reacts within a few frames of a clear miss, judged by GPU time against a 60 Hz frame. It
-  used Android's own deadline, which on a Pixel 7 stretched to 83 ms while every frame took about 80, so it saw few late frames.
+- The rule that lowers the resolution (#250) now reacts to three late frames once a movement is 300 ms old, judged by GPU time against a
+  60 Hz frame. It used Android's own deadline, which on a Pixel 7 stretched to 83 ms while every frame took about 80, so it saw few late frames.
   It keeps what it learned until the process ends. Thresholds are authored.
 - The held lens painted over the search button up to the end of its own layer: a second dark rim, dashes and a cut icon. It now leaves the
   button to itself, except where the two join.
-- Reproduced and fixed in desktop renders at the phone's density. **Not checked on a phone yet.**
+- Pixel 7, planets app: no second rim, dashes or cut icon in any frame of four hold recordings. First tab change after a start 26 ms a frame in
+  light and 37 in dark (median; it was 82-98), later ones 17; dragging a sheet 19 ms in light, 21-26 in dark.
+- **Open:** the resting picture is crisper than the last moving one, and the change can be seen up close.
   [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/lowered-scale-rim-2026-12-26/README.md).
 
 ## Changing a theme setting (25 December, #250)
 
 A step of the adaptive resolution used to take all glass off the screen for a frame and move the page under the bars for about two more.
 The glass now stays and only its settings change. On a Pixel 7: 0 such frames in three runs of ten seconds, was 3 in each run. The same
-path serves dark mode, also seen on the phone (for one frame the glass keeps its old appearance over the new page), and Reduce
+path serves dark mode, also seen on the phone (there the glass kept its old appearance for one frame; see the next section), and Reduce
 Transparency, covered by a desktop test only.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/theme-step-keeps-glass-2026-12-25/README.md).
+
+## Glass on the frame its page appears (26 December)
+
+Glass is drawn in a layer above the page. That layer was composed before the page was laid out, so glass composed during layout (a lazy
+list, a `BoxWithConstraints`), and any glass new to the screen, reached it one frame late. It is now composed while it is placed, after the
+page. Desktop tests render frame by frame: new glass, a new bar, a new container and a theme change are complete on their first frame.
+On a Pixel 7, eight tab changes read frame by frame: glass was missing for one frame in all eight before, and in none after. A theme change
+was not checked on the phone.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/same-frame-glass-2026-12-26/README.md).
 
 ## React Native on a phone (25 December, #66)
 
@@ -80,7 +91,8 @@ left and the upper right. The label's lowest row after a flick stays 11-18 px ab
 
 - A Material 3 `Switch` held in a glass card, dialog, sheet or menu shows its track and the panel's glass through its knob. It
   showed the sharp page behind the panel.
-- Only `Glass.Lens` looks through the glass it lies on; other glass in glass still samples the page.
+- On the page only `Glass.Lens` looks through the glass it lies on; other glass in glass there still samples the page. In a sheet or a
+  dialog every control does since 26 December ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/glass-on-sheet-2026-12-26/README.md)).
 - Seen on a Pixel 7 in the Material showcase, light. The cost while held is not measured.
 - A lens also finds its glass when that glass is switched on after the lens is there (desktop test).
 - The switch no longer loses its knob for one frame as it is pressed (desktop test, five settings).
