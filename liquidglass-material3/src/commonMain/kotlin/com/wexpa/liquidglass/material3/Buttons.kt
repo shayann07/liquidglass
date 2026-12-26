@@ -341,7 +341,7 @@ fun Card(
 ) = GlassComponent {
     M3Card(modifier.glassEffect(glass, shape), shape,
         CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = contentColor),
-        CardDefaults.cardElevation(0.dp), border) { OnGlassPanel { content() } }
+        CardDefaults.cardElevation(0.dp), border) { OnGlassPanel { InkInPlace { content() } } }
 }
 
 /** Material 3's clickable `Card` as an interactive glass panel. */
@@ -359,7 +359,7 @@ fun Card(
 ) = GlassComponent {
     M3Card(onClick, modifier.glassEffect(if (enabled) glass.interactive() else glass, shape), enabled, shape,
         CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = contentColor),
-        CardDefaults.cardElevation(0.dp), border, interactionSource) { OnGlassPanel { content() } }
+        CardDefaults.cardElevation(0.dp), border, interactionSource) { OnGlassPanel { InkInPlace { content() } } }
 }
 
 /** Material 3's `ElevatedCard` as a glass panel; glass carries its own depth, so there is no shadow. */

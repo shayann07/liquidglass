@@ -9,7 +9,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -77,7 +76,7 @@ fun SearchBar(
         if (active) {
             Spacer(Modifier.height(8.dp))
             Column(Modifier.fillMaxWidth().glassEffect(panelGlass, RoundedCornerShape(26.dp)).padding(vertical = 8.dp)) {
-                OnGlassPanel { CompositionLocalProvider(LocalContentColor provides ink) { content() } }
+                OnGlassPanel { InkInPlace(ink) { content() } }
             }
         }
     }

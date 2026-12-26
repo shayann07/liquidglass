@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuItemColors
@@ -76,21 +75,17 @@ fun AlertDialog(
 ) = BasicAlertDialog(onDismissRequest, modifier, properties) {
     Column(Modifier.widthIn(min = 270.dp, max = 400.dp).glassEffect(glass, shape).padding(24.dp)) { OnGlassPanel {
         icon?.let {
-            CompositionLocalProvider(LocalContentColor provides iconContentColor) {
-                Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp)) { it() }
-            }
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp)) { InkOnGlass(iconContentColor, icon = true, content = it) }
         }
         title?.let {
-            CompositionLocalProvider(LocalContentColor provides titleContentColor) {
-                ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
-                    Box(Modifier.align(if (icon != null) Alignment.CenterHorizontally else Alignment.Start).padding(bottom = 16.dp)) { it() }
+            ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
+                Box(Modifier.align(if (icon != null) Alignment.CenterHorizontally else Alignment.Start).padding(bottom = 16.dp)) {
+                    InkOnGlass(titleContentColor, content = it)
                 }
             }
         }
         text?.let {
-            CompositionLocalProvider(LocalContentColor provides textContentColor) {
-                ProvideTextStyle(MaterialTheme.typography.bodyMedium) { Box(Modifier.padding(bottom = 24.dp)) { it() } }
-            }
+            ProvideTextStyle(MaterialTheme.typography.bodyMedium) { Box(Modifier.padding(bottom = 24.dp)) { InkOnGlass(textContentColor, content = it) } }
         }
         Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             dismissButton?.invoke()
@@ -259,7 +254,7 @@ fun ModalBottomSheet(
                 .padding(bottom = 16.dp),
         ) {
             dragHandle?.let { Box(Modifier.align(Alignment.CenterHorizontally)) { it() } }
-            OnGlassPanel { CompositionLocalProvider(LocalContentColor provides contentColor) { content() } }
+            OnGlassPanel { InkInPlace(contentColor) { content() } }
         }
     }
 }
@@ -328,7 +323,7 @@ fun DropdownMenu(
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(vertical = 8.dp)
                 .verticalScroll(rememberScrollState()),
-        ) { OnGlassPanel { content() } }
+        ) { OnGlassPanel { InkInPlace { content() } } }
     }
 }
 
@@ -344,6 +339,6 @@ fun DropdownMenuItem(
     colors: MenuItemColors = MenuDefaults.itemColors(),
     contentPadding: PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
     interactionSource: MutableInteractionSource? = null,
-) = M3DropdownMenuItem(text = text, onClick = onClick, modifier = modifier, leadingIcon = leadingIcon,
-    trailingIcon = trailingIcon, enabled = enabled, colors = colors, contentPadding = contentPadding,
+) = M3DropdownMenuItem(text = { InkOnGlass(content = text) }, onClick = onClick, modifier = modifier, leadingIcon = inkOnGlass(true, leadingIcon),
+    trailingIcon = inkOnGlass(true, trailingIcon), enabled = enabled, colors = colors, contentPadding = contentPadding,
     interactionSource = interactionSource)

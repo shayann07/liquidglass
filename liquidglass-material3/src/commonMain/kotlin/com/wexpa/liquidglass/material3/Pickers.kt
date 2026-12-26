@@ -93,10 +93,10 @@ private fun GlassPickerDialog(
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                 title?.let {
                     ProvideTextStyle(MaterialTheme.typography.labelLarge) {
-                        Box(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) { it() }
+                        Box(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) { InkOnGlass(content = it) }
                     }
                 }
-                content()
+                InkInPlace { content() }
                 Row(Modifier.align(Alignment.End).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     dismissButton?.invoke()
                     confirmButton()

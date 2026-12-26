@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
@@ -191,16 +190,14 @@ fun Snackbar(
 ) {
     val message = @Composable {
         Box(Modifier.padding(vertical = 14.dp)) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
-                ProvideTextStyle(MaterialTheme.typography.bodyMedium) { content() }
-            }
+            InkOnGlass(contentColor) { ProvideTextStyle(MaterialTheme.typography.bodyMedium) { content() } }
         }
     }
     val actions = @Composable {
-        if (action != null) CompositionLocalProvider(LocalContentColor provides actionContentColor) {
+        if (action != null) InkInPlace(actionContentColor) {
             ProvideTextStyle(MaterialTheme.typography.labelLarge) { action() }
         }
-        if (dismissAction != null) CompositionLocalProvider(LocalContentColor provides dismissActionContentColor) { dismissAction() }
+        if (dismissAction != null) InkInPlace(dismissActionContentColor, icon = true) { dismissAction() }
     }
     val box = modifier.widthIn(max = 600.dp).fillMaxWidth().heightIn(min = 48.dp).glassEffect(glass, shape)
         .padding(start = 16.dp, end = 8.dp)
