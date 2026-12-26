@@ -242,7 +242,7 @@ class GlassVariantIdentityTest {
 
     /**
      * Every surface a bar draws at rest and, if [held], while a finger presses it, holds it, drags its lens to the far end and lets go.
-     * The frames are [recordedOnly]: their pixels took 15 s a frame on the cloud machine, over ten minutes for one appearance.
+     * The frames are [recordedOnly]: their pixels took nearly all of the time, over ten minutes for one appearance on a busy cloud machine.
      */
     @OptIn(ExperimentalTestApi::class)
     private fun framesOfABar(dark: Boolean, button: Boolean, held: Boolean): List<Frame> {
@@ -289,7 +289,8 @@ class GlassVariantIdentityTest {
         return frames
     }
 
-    /** [frame] with the full program, with the work it skips done, and with each smaller program that takes it: Android's and the desktop's. */
+    /** [frame] with the full program, with the work it skips done, and with each smaller program that takes it: Android's, and the
+     *  bodiless one of desktop and web, here with one input (`GlassBodilessProgramTest` draws it through its own filters). */
     private fun assertSameWithEveryProgram(frame: Frame, case: String, page: Page = Page.Busy) {
         val u = frame.uniforms
         val wide = u.wideStrip >= 1f

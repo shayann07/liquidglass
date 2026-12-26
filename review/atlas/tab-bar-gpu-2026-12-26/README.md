@@ -135,7 +135,7 @@ waiting behind the frame before, so the interval is the better figure.) Once set
 
 - Desktop CPU renders (`GlassVariantIdentityTest`): the joined and the resting program against the full one, and each skipped step against the shader without the skip:
   every byte equal. So are they for a real bar beside its search button, light and dark, while it is pressed, held with the join open, dragged and released, and over text at rest; there
-  the desktop's bodiless program is compared too. The held lens and the resting pill take the full program, so for them only the skipped steps are compared.
+  the bodiless program of desktop and web is compared too, compiled with one input as the others are. The held lens and the resting pill take the full program, so for them only the skipped steps are compared.
 - Tablet, a finger held still, full resolution: joined against full program, 504 of 2,232,000 pixels differ, by one level at most.
 - Pixel 7, fixed full resolution, screenshots at rest and held, 2,473,200 pixels, status bar left out: joined against full program, 1051 at rest and 1425 held, by one level.
   Two shots of the same build differ on 0 and 18.
