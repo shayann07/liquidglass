@@ -61,8 +61,8 @@ for the field contract and [current research](research/atlas-stabilization.md) f
 comparisons, authored choices and remaining limitations.
 
 Since 13 October, dark Calm's moving selector also shows the lens optics (`tapOptics`) while its
-pigment keeps its measured fade, a thrown lens stays formed until it settles, and wall landings
-stay flat against the end. Since 14 October a fast landing presses into the bar's end and the
+pigment keeps its measured fade, a thrown lens stays formed until it reaches its place (it turns into the pill within
+about 0.27 s since 26 December), and wall landings stay flat against the end. Since 14 October a fast landing presses into the bar's end and the
 pill narrows briefly from behind before widening back, as in iOS: after the lift its trailing edge
 travels on for about 0.3 s and passes its rest by about 40 px (since 25 December a slow release, 4 slots per second or less,
 passes it by about 10), scored on every wall landing of the
@@ -76,7 +76,7 @@ lens dragged quickly widens and flattens at constant area (`GlassPoseSpec.heldTr
 reaching about 0.75 of the bar's height at iOS's initial reversals; under sustained fast scrubbing
 (rapid reversals within 250–280 ms), accumulated strain decays and the target is suppressed so the
 lens relaxes toward its travelling capsule shape (~370 × 186 px full height) without collapsing to half
-height; a quick flick releases before the strain has built, so wall landings keep their shape. Its outline is a thin grey line
+height; a quick flick releases before the strain has built, so a throw starts from the unstrained lens. Its outline is a thin grey line
 (`GlassStyle.heldEdgeTone`) rather than a white ring, and a tapped selector's fold also bends what
 lies under its straight top and bottom. Since pass 13 a held lens sits where the bar's press puts
 its tab, as iOS's does, and its inward glow shows only over darker ground (`GlassStyle.heldGlowFloor`). See the
@@ -124,6 +124,8 @@ Six notes from a check on a phone, each compared with the iOS recordings and cha
   (`GlassStyle.capFold`), leaving the straight runs alone, where a fold garbled text.
 - **A held lens's outline and colours.** Since 25 December its crown is slightly bowed instead of flat, and a dark hold starts
   with warm and cool fringes that fade to fainter ones within 0.4 s.
+- **Throwing the lens at the bar's end.** Since 26 December a thrown lens is squashed as it meets the end, springs a little taller than the
+  pill and settles, and turns dark in about 0.27 s, as iOS's does. One let go while still just settles.
 - **Text at the dark bar's bottom edge.** Since 25 December the dark bar rests on the measured map (`GlassRestMap.Measured`): its last
   ten pixels, and its ends, show the page from up to 79 px further in, upside down and soft, as iOS's does. The picture below is
   from before that; [the comparison](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-parity-2026-12-25/README.md) shows both.

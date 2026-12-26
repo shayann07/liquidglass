@@ -53,4 +53,56 @@ class GlassHoldFringeAndLandingTest {
         assertTrue(slow < 20f, "a slow release bounces $slow px past its rest (iOS 10)")
         assertTrue(fast.all { it in 25f..50f }, "fast throws land $fast px past their rest (iOS 37-42)")
     }
+
+    /**
+     * A lens thrown against the bar's end is squashed there and springs back (docs/2, nine right-end throws, 26 December): iOS's
+     * pill is 176-187 px at its tallest near 0.3 s, 160 again from 0.57 s, and dark by 0.25 s. A flick (0.20-0.36 s from touch to lift)
+     * leaves it 97-128 px at its lowest, but for one slower one; after a longer hold it is 141-165 px at 0.13 s. One let go still is not squashed.
+     */
+    @Test
+    fun aThrowIsSquashedAtTheEndAndSpringsBack() {
+        fun heights(spec: GlassPoseSpec, thrown: Boolean, hold: Float = .8f): Pair<List<Float>, List<Float>> {
+            val c = GlassPoseController(spec)
+            c.attach(bar, null, null); c.snapToRest(1)
+            c.pointerDown(bar.centreOf(1), bar.centreY, 0.0, true)
+            c.advanceTo(hold, .9f); c.beginDrag(bar.centreOf(1), bar.centreY)
+            val steps = if (thrown) 8 else 120
+            for (i in 1..steps) {
+                val t = hold + i / 120f
+                c.pointerMove(bar.centreOf(1) + (bar.slotWidth - 40f) * (i.toFloat() / steps).coerceAtMost(1f), bar.centreY, t.toDouble())
+                c.advanceFrameTo(t)
+            }
+            val up = hold + steps / 120f + if (thrown) 0f else .5f
+            c.advanceFrameTo(up); c.pointerUp(2)
+            val e = GlassPoseExtents()
+            val looks = ArrayList<Float>()
+            val out = List(150) { i -> c.advanceFrameTo(up + (i + 1) / 120f); c.extents(e); looks += c.holdLook; e.height }
+            c.advanceTo(up + 4f)
+            assertTrue(c.isIdle, "a landed lens keeps asking for frames")
+            return out to looks
+        }
+        val (h, look) = heights(GlassPoseSpec.Calm, true, .2f)
+        val rest = h.last()
+        val low = h.min(); val lowAt = h.indexOf(low)
+        val high = h.drop(lowAt).max(); val highAt = lowAt + h.drop(lowAt).indexOf(high)
+        println("THROW_SQUASH flick rest=$rest low=$low at=${lowAt / 120f} high=$high at=${highAt / 120f} look.25=${look[30]}")
+        assertTrue(low - DRAWN_GAP in 97f..128f, "a flick is squashed to ${low - DRAWN_GAP} px (iOS 97-128)")
+        assertTrue(lowAt / 120f in .05f..0.17f, "squashed at ${lowAt / 120f} s")
+        assertTrue(high in rest + 6f..rest + 27f, "springs back to $high px, resting $rest (iOS 16-27 over)")
+        assertTrue(highAt / 120f in .25f..0.42f, "tallest at ${highAt / 120f} s")
+        assertTrue(look[30] < .15f, "the fill is still ${look[30]} glass 0.25 s after the lift")
+
+        val held = heights(GlassPoseSpec.Calm, true).first
+        val unsquashed = heights(GlassPoseSpec.Calm.copy(releaseSquash = 0f, releaseSquashHeld = 0f), true).first
+        println("THROW_SQUASH held .13=${held[15]} .3=${held[35]} without .13=${unsquashed[15]} .3=${unsquashed[35]}")
+        assertTrue(held[15] - DRAWN_GAP in 141f..165f, "a held throw is ${held[15] - DRAWN_GAP} px at 0.13 s (iOS 141-165)")
+        assertTrue(held[15] < unsquashed[15] - 5f, "a held throw is not squashed")
+        assertTrue(heights(GlassPoseSpec.Calm, false).first.let { it.min() > it.last() - 2f }, "a still release is squashed")
+        assertTrue(heights(GlassPoseSpec.CalmWallLanding, true).first.let { it.min() > it.last() - 2f }, "the older spec changed")
+    }
+
+    private companion object {
+        /** How much shorter the drawn pill is than the outline 0.1-0.15 s after the lift, px (replay of docs/2, 26 December). */
+        const val DRAWN_GAP = 10f
+    }
 }
