@@ -78,9 +78,7 @@ class GlassFluidEvidenceTest {
             onNodeWithTag("control").performTouchInput { moveBy(Offset(0f, -40f)) }
             mainClock.advanceTimeBy(600); save("pulled")
             onNodeWithTag("control").performTouchInput { up() }
-            mainClock.advanceTimeBy(100); save("released-100ms")
-            mainClock.autoAdvance = true
-            waitForIdle()
+            mainClock.advanceTimeBy(100); save("released-100ms") // The last frame: nothing waits for the control to settle.
         }
     }
 
