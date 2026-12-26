@@ -153,6 +153,8 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val inOverlay = region != null && portal != null
     val lens = style.profile == GlassProfile.Lens
     val state = region?.let { rememberStateOnGlass(it.rememberStateFor(defaults), portal) }
+    // One element may turn from a lens into other glass and keeps its state.
+    if (!lens) state?.lens = null
     if (region != null && state != null && inOverlay && !lens) {
         return@composed GlassLiesOn(state).then(GlassInside).then(withMorph).glassInPlace(state, shape, style, resolved.light(defaults.dark),
             if (resolved.isInteractive) responseInUse else null, link, morph)
@@ -169,7 +171,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val entry = remember(region, foreground) { GlassOverlayEntry(foreground).also { it.region = region } }
     entry.morph = morph
     entry.portal = portal
-    state.lens = if (lens) entry else null
+    if (lens) state.lens = entry
     val changed = entry.show(shape, style, resolved.light(defaults.dark), if (resolved.isInteractive) responseInUse else null,
         state, defaults, link)
     if (changed) SideEffect { entry.changed() }
