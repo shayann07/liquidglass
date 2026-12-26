@@ -44,28 +44,6 @@ redraw is needed too: its neck to the bar moves by about 0.3 px a frame. Both dr
 
 ## Results
 
-Tablet, as an app runs there: clean builds without measuring code, the theme's own rule on. "Old" is the 2.0.0 candidate 04cfd7ad, "new" 5310a747. One sitting, old first,
-each started twice; milliseconds between frames, medians of a gesture.
-Which resolution the rule had reached was not recorded, so part of a difference may be another step of it:
-
-| Planets app, light | Old | New | |
-| :-- | --: | --: | --: |
-| The lens dragged, first drag after a start | 140 / 138 | 73 / 72 | -48 % |
-| The lens dragged, later (6 drags) | 83-86 | 37-41 | -53 % |
-| The sheet opening | 72 / 72 | 53 / 54 | -26 % |
-| The sheet dragged (6 drags) | 73-74 | 53 | -28 % |
-
-The sheet gained although its glass now also shows the scrim, the card and the bar under it (below, right).
-
-![The sheet on the tablet, old and new](tablet-sheet.png)
-
-*Budget tablet, `adb exec-out screencap`, our app only. Left 04cfd7ad, right 5310a747: the scrim and the page's card and bar show through.*
-
-The joined program by itself, tablet, full resolution fixed, with changes 2 to 6 on both sides: 207.9 / 194.7 / 207.9 without it, 168.8 / 156.4 / 163.9 with it, -21 % between the medians.
-
-**What it costs once.** Each program is compiled the first time it draws. With the app's data cleared, the slowest frame of the planets app's first start on the tablet
-is 5.5 s, was 4.4 (two starts each). The first tap after that takes 0.90-0.92 s, was 0.97-1.02. Later starts on the tablet and the same start on the Pixel 7 were not measured.
-
 Pixel 7, median / 90th percentile in milliseconds, clean builds without measuring code, two rounds each in the order old, new, new, old. "Old" is the 2.0.0 candidate
 04cfd7ad, "new" 5310a747:
 
@@ -94,6 +72,30 @@ What single parts bring on the Pixel (measuring build, three rounds each, two fo
 
 So 6 brings 2 to 3 ms on the Pixel's first frame and nothing on the tablet (213 ms with and without). The joined program is the other way round.
 
+Tablet, full resolution fixed, the joined program by itself with changes 2 to 6 on both sides: 207.9 / 194.7 / 207.9 ms without it, 168.8 / 156.4 / 163.9 with it, -21 % between the
+medians. At a quarter of the resolution, fixed, every build measured between 40 and 46: no proven change.
+
+Tablet, two whole builds with the theme's own rule on. "Old" is the 2.0.0 candidate 04cfd7ad, "new" 5310a747. One sitting, old first, each started twice; milliseconds between frames,
+medians of a gesture. **This is not a measure of the shader:** which resolution the rule had reached was not recorded, and a drag at a fixed quarter took about 43 before the joined program too, so
+at least part of the difference is the rule settling lower with the new build.
+
+| Planets app, light | Old | New |
+| :-- | --: | --: |
+| The lens dragged, first drag after a start | 140 / 138 | 73 / 72 |
+| The lens dragged, later (6 drags) | 83-86 | 37-41 |
+| The sheet opening | 72 / 72 | 53 / 54 |
+| The sheet dragged (6 drags) | 73-74 | 53 |
+
+The sheet did not get slower, although its glass now also shows the scrim, the card and the bar under it (below, right).
+
+![The sheet on the tablet, old and new](tablet-sheet.png)
+
+*Budget tablet, `adb exec-out screencap`, our app only. Left 04cfd7ad, right 5310a747: the scrim and the page's card and bar show through.*
+
+**The first start after an install got slower.** With the app's data cleared, the three slowest frames of the planets app's start on the tablet are 5.5 / 2.4 / 2.1 s, were 4.4 / 1.4 / 1.2 (two
+starts each, within 0.05 s). The joined program is one more to compile there; whether it is the whole cause was not isolated. The first tap after that takes 0.90-0.92 s, was 0.97-1.02. Later
+starts on the tablet and the same start on the Pixel 7 were not measured.
+
 ## The pictures
 
 - Desktop CPU renders (`GlassVariantIdentityTest`): the joined and the resting program against the full one, and each skipped step against the shader without the skip:
@@ -105,6 +107,7 @@ So 6 brings 2 to 3 ms on the Pixel's first frame and nothing on the tablet (213 
 
 ## Limits
 
+- 5310a747 is a revision from before these changes were put into one commit per topic. The library's sources are the same but for a light theme's button tint (0.88 there, 0.9 now).
 - One unit of each device, synthetic input. The tablet's runs were taken warm (thermal status 2), so its absolute times are high; compare only within a row.
 - At full resolution the tablet is still far from smooth. The rule that lowers the resolution is what makes it usable.
 - The desktop and web do not get the joined program, which would be one more program to link on a first visit. They get the skipped work once the ports are regenerated.

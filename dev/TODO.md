@@ -157,7 +157,9 @@
 - [ ] Device run on the G-Tab C30 (not attached on 24 December): fixed `renderScale` 1 / 0.5 / 0.25 and adaptive on `MaterialConversionActivity`, adaptive on and off on `GalleryActivity` (both log steps under "GlassAdaptive").
 - [x] Pixel 7 (25 December): the tab bar never steps; a list of glass cards steps to 0.5625 and late frames fall from 80 % to 15 % (`review/atlas/adaptive-default-2026-12-25`).
 - [x] A step no longer lands under a press held motionless: it waits for the lift (`GlassHeldPresses`, 25 December). Unit tests of the count only; not seen on a device.
-- [x] Where the frame time goes on the tablet (26 December): the resting bar and search button, redrawn with every frame of a lens drag. Joined program, 83 -> 38 ms.
+- [x] Where the frame time goes on the tablet (26 December): the resting bar and search button, redrawn with every frame of a lens drag. Joined program: -21 % at full resolution, no proven change at a quarter.
+- [ ] The first start after an install got about a second slower on the tablet (5.5 s, was 4.4). Find out how much of it is the joined program; not measured on the Pixel 7.
+- [ ] The rule that lowers the resolution: the candidate 04cfd7ad stayed at 83-86 ms a frame in lens drags on the tablet, though a fixed quarter takes 43. Log the step it settles on.
 - [ ] #250's other items: 1.0.0 on the same device, the Gallery and Material list again, a cheaper tier.
 - [ ] The search button is drawn again on nearly every frame of a drag because its neck moves by about 0.3 px a frame. Rounding the neck would save that; it changes the picture.
 
