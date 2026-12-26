@@ -118,6 +118,16 @@ class GlassInkContrastTest {
         }
     }
 
+    /** White on an accent that gives 7:1 by itself read 3.2:1 on the glass over the planets app's pale ground. */
+    @Test fun aProminentButtonsTextReadsOverPalePages() {
+        for ((name, page) in listOf("pale" to Color(0xFFDBE3E6), "white" to Color.White, "grey" to Color.Gray, "black" to Color.Black)) {
+            check("light prominent over $name", onPage(page, false, listOf("button")) { seen ->
+                Button(onClick = {}, glass = GlassMaterialDefaults.prominent(Color(0xFF1F5B66))) { CompositionLocalProvider(LocalContentColor provides Color.White) { Spot("button", seen) } }
+            })
+            check("light prominent, Material's purple, over $name", onPage(page, false, listOf("button")) { seen -> Button(onClick = {}) { Spot("button", seen) } }, least = 4.4f)
+        }
+    }
+
     private fun chroma(c: Color) = c.convert(ColorSpaces.Oklab).let { hypot(it.green, it.blue) }
 
     /** The hue of an action reads at a glance: far from the title's colour, and nearly as strong as the accent's. */

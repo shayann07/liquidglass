@@ -86,7 +86,7 @@ private fun GlassSegmentedControl(modifier: Modifier, height: Dp, content: @Comp
         CompositionLocalProvider(LocalContentColor provides color) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 slot.icon?.let { Box(Modifier.size(18.dp), Alignment.Center) { it() }; Spacer(Modifier.width(6.dp)) }
-                slot.label?.let { ProvideTextStyle(MaterialTheme.typography.labelLarge) { it() } }
+                slot.label?.let { ProvideTextStyle(MaterialTheme.typography.labelLarge) { TabLabel(it) } }
             }
         }
     }

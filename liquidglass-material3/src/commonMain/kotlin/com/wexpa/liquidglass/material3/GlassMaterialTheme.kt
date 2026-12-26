@@ -56,13 +56,13 @@ object GlassMaterialDefaults {
      * scheme's primary by default), for the main action on a screen.
      */
     @Composable @ReadOnlyComposable
-    fun prominent(color: Color = MaterialTheme.colorScheme.primary): Glass = regular.tint(color.copy(alpha = ProminentAlpha))
+    fun prominent(color: Color = MaterialTheme.colorScheme.primary): Glass = regular.tint(color.copy(alpha = tintStrength))
 
     /** Tinted glass for a container colour a component was given, or plain glass when it is transparent. */
     @Composable @ReadOnlyComposable
     fun forContainer(container: Color): Glass =
         if (container.alpha < .05f || container == Color.Unspecified) regular
-        else regular.tint(container.copy(alpha = (container.alpha * ProminentAlpha).coerceAtMost(ProminentAlpha)))
+        else regular.tint(container.copy(alpha = (container.alpha * tintStrength).coerceAtMost(tintStrength)))
 
     /**
      * A toolbar's or rail's material: the Photos toolbar's measured role ([GlassStyle.toolbar], the
@@ -107,8 +107,17 @@ object GlassMaterialDefaults {
     val sheet: Glass = Glass(Ios27Rim(GlassStyle.sheet(dark = false), dark = false),
         dark = Ios27Rim(GlassStyle.sheet(dark = true), dark = true), light = Overhead)
 
-    /** How strongly prominent glass carries its tint. Authored, not measured. */
+    /** How strongly prominent glass carries its tint in a dark appearance; stronger in a light one. Authored, not measured. */
     const val ProminentAlpha = 0.62f
+
+    /**
+     * Light glass lifts what is behind it, so over a pale page [ProminentAlpha] left white text on an accent that gives 7:1 by
+     * itself at 3.2:1. At this strength it reads 4.5:1 there. Authored.
+     */
+    private const val LightProminentAlpha = 0.85f
+
+    private val tintStrength: Float @Composable @ReadOnlyComposable get() =
+        if (MaterialTheme.colorScheme.isDark) ProminentAlpha else LightProminentAlpha
 }
 
 /** iOS 27's measured light: parallel, straight up the screen (0.0 +- 0.3 degrees). */

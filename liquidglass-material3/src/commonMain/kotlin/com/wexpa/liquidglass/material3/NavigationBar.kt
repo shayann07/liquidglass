@@ -198,7 +198,7 @@ private fun NavigationItemContent(slot: NavigationSlot, selected: Boolean) {
         if (label != null && (slot.alwaysShowLabel || slot.selected)) {
             Spacer(Modifier.height(2.dp))
             CompositionLocalProvider(LocalContentColor provides textColor) {
-                ProvideTextStyle(MaterialTheme.typography.labelSmall) { label() }
+                ProvideTextStyle(MaterialTheme.typography.labelSmall) { TabLabel(label) }
             }
         }
     }

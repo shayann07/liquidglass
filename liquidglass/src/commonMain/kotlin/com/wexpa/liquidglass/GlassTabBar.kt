@@ -34,7 +34,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -356,6 +358,7 @@ internal fun GlassTabBar(
                 .glassTabBarHover(frame)
                 .glassTabBarGesture(frame, touch, held),
         ) {
+            GlassTabBarTouchRoom(this@BoxWithConstraints.maxHeight)
             // The bar: plate and items, recorded so the lens can look through them. The lens is
             // a sibling of this box, not a child, or it would sample itself. While held the
             // whole bar grows about its centre and its material lifts (1.05 and +16/255 on the
@@ -376,6 +379,21 @@ internal fun GlassTabBar(
     }
     }
 }
+
+/**
+ * Room for a finger over and under a bar lower than 48 dp (a segmented control), without drawing or laying out anything
+ * larger. Compose widens a small target by itself only where nothing else lies, and a bar on a sheet has the sheet under it.
+ */
+@Composable
+private fun BoxScope.GlassTabBarTouchRoom(barHeight: Dp) {
+    val room = (GlassMinimumTouchTarget - barHeight) / 2
+    if (room <= 0.dp) return
+    for (side in listOf(Alignment.TopCenter to -room, Alignment.BottomCenter to room))
+        // It only has to be hit: the gesture is on its parent.
+        Box(Modifier.align(side.first).offset(y = side.second).fillMaxWidth().height(room).pointerInput(Unit) { })
+}
+
+private val GlassMinimumTouchTarget = 48.dp
 
 /** What the caller and the outer bar hand to one composition of the bar's body. */
 private class GlassTabBarInputs(
@@ -1280,6 +1298,8 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
                         tapRimPulseEpoch++
                     }
                     touch.releaseToSelection(active = gestureJob?.isActive == true, tapped = tapped)
+                    // Over or under the bar ([GlassTabBarTouchRoom]) there is no item to be clicked.
+                    if (tapped >= 0 && down.position.y !in 0f..size.height.toFloat()) frame.select.value(tapped)
                 }
             }
         }
