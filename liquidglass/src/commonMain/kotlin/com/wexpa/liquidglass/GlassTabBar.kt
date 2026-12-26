@@ -2847,6 +2847,10 @@ data class GlassTabBarStyle(
                 fineShare = 0.01f,
                 blurRadius = 15.dp,
                 edgeShadow = 0f, specular = 0f, bevelPeak = 0f, capFold = 1f,
+                // At rest it lies on the measured map, as dark Calm does: iOS's light bar mirrors the page's text along its lower
+                // edge (IMG_7048 75 s) and keeps a page line near its top edge out of the glass (IMG_7049 48.85 s: 255 on every row
+                // of the bar at x 250, where the old map drew a 251 veil).
+                restMap = GlassRestMap.Measured,
                 // Its shadow is a faint band of its own shape straight below it (#128): iOS reads 253 from
                 // just under the rim to a sharp end ~20 px (7 dp) down, and 255 above and beside it, so the
                 // gap to the search button stays white (IMG_7049 48.9-49.5 s). The default soft shadow
