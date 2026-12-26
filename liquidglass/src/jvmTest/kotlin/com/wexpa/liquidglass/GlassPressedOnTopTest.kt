@@ -44,8 +44,16 @@ class GlassPressedOnTopTest {
     private val glass = Glass.TabBar.interactive()
     private val card = Color(0xFF06283A)
 
-    private fun ComposeUiTest.shot(name: String): BufferedImage =
-        onNodeWithTag("scene").captureToImage().toAwtImage().also { ImageIO.write(it, "png", File(out, "$name.png")) }
+    /** [Scene] is drawn for a [shot] only; the frames in between are recorded, and a test of the order alone draws none. */
+    private val drawn = DrawnFrames()
+
+    private fun ComposeUiTest.shot(name: String): BufferedImage {
+        waitForIdle() // before the switch: what this still draws is not looked at
+        drawn.on = true
+        val image = onNodeWithTag("scene").captureToImage().toAwtImage().checkedDrawn().also { ImageIO.write(it, "png", File(out, "$name.png")) }
+        drawn.on = false
+        return image
+    }
 
     private fun BufferedImage.rgb(x: Int, y: Int) = getRGB(x, y).let { intArrayOf(it shr 16 and 255, it shr 8 and 255, it and 255) }
 
@@ -54,7 +62,9 @@ class GlassPressedOnTopTest {
         ys.maxOf { y -> xs.maxOf { x -> val p = a.rgb(x, y); val q = b.rgb(x, y); (0..2).maxOf { kotlin.math.abs(p[it] - q[it]) } } }
 
     @Composable private fun Scene(content: @Composable () -> Unit) = CompositionLocalProvider(LocalDensity provides Density(1f)) {
-        LiquidGlassTheme(dark = false) { Box(Modifier.size(200.dp, 160.dp).background(pink).testTag("scene")) { content() } }
+        Box(drawn.modifier) {
+            LiquidGlassTheme(dark = false) { Box(Modifier.size(200.dp, 160.dp).background(pink).testTag("scene")) { content() } }
+        }
     }
 
     @Composable private fun Pill(tag: String, x: Int, y: Int, w: Int = 80, h: Int = 40, ink: Color = Color.Blue) =
