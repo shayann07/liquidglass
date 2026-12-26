@@ -1,3 +1,10 @@
+## 27 December 2026 - dependency updates (Claude, p8/deps)
+
+- Dependabot's TypeScript 7.1.2, Playwright 1.66.1 and Kotlin 2.5.0. Kotlin's ABI check failed only because its dumps no longer
+  list the compiler's `ComposableSingletons` classes; nothing else in the dumps moved.
+- Nine glass colour filters were built when `LiquidGlass.kt` loaded. Compose 1.13 refuses that before a window or a scene has
+  registered its graphics, so they are built on first use now.
+
 ## 27 December 2026 - quick flicks (Claude, p8/flicks)
 
 - Four throws were 9-16 px off, mostly because the replay's inferred finger ran the lens 12-218 px off before the lift. Fitted on frames before the lift only.
