@@ -119,11 +119,19 @@ The same flicks at rows 484-512, where the older figures (9-16 px) were read, ne
   edge is not. At rows 484-512 two flicks lose 1-2 px: 15.77 s (3.7 to 4.2, or 3.0 to 4.8) and 16.74 s (6.3 to 8.6). The new finger alone makes 17.82 s worse, 5.2 to 9.6.
 - **Left:** in the first 0.15 s the trailing edge is 12-37 px off on these six, and the lens after a lift from far is up to 65 px narrower than iOS's (14.86 s).
   A recording that shows the finger would settle the lift.
-- Not checked: a render or a phone, and bars with other than three tabs.
+- Not checked: bars with other than three tabs.
 - `tools/reference-replay/v2-script.txt` still has the old fingers.
 
 `GlassPhoneLandingSequenceTest.calmCarriesAFarFlickToTheEndBeforeItCloses` holds 8.62, 10.99, 16.74 and 27.14 s in the Kotlin
 controller: 5.5, 12.3, 7.4 and 4.0 px to 0.62 s, against 25.0, 30.6, 19.2 and 4.5 with the change off.
+
+![The planets app's bar during a quick flick to the last tab, before and after, eight moments](quick-flick-pixel.png)
+
+*Pixel 7, planets app, dark, screen recording: the lens on the first tab is held for 0.25 s, flicked half the way in 75 ms and let go moving. Left the build before this change, right
+`375fb766`; the time is from the first visible change. Before, the lens closed in flight and landed narrow; now it keeps its width and closes at the bar's end. The flick to the first tab looks the same way
+round. The touches are scripted, so this shows our motion only, not a comparison with iOS.*
+
+The canvas and .NET ports carry the change as well. Two flicks let go half-way were added to the port fixture; without the change in the port both fail, with it they pass.
 
 ### Why the 19.0 s frame is no longer the reference
 

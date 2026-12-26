@@ -5,6 +5,7 @@
   gated by distance over speed it broke 33.20 s (5 to 26 px) when the lift moved half a frame. No threshold parted the two kinds.
 - Second, kept: no gate; the lens keeps its held width until its leading edge meets the bar's end (`releaseCarriedWidth`).
 - 7.69 s was first taken for a press on Keypad. Played as one, our lens is 237 px off before the lift; as a throw, 1 px.
+- Mirrored in the canvas and .NET selectors; two far flicks in the port fixture fail without it. Filmed on a Pixel 7 before and after.
 
 ## 26 December 2026 - the equal-pixels test of a held bar (Claude, p6/heldtest)
 

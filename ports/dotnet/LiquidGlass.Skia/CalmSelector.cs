@@ -50,7 +50,7 @@ public sealed record CalmSelectorSpec
     public double ReleaseRecoveryOmega { get; init; } = 0; public double ReleaseRecoveryZeta { get; init; } = 1;
     public bool ReleaseTrailingEdge { get; init; } public double TapShortTripRate { get; init; } = 1;
     public double ReleaseTrailingInOmega { get; init; } = 0; public double ReleaseTrailingInZeta { get; init; } = 1;
-    public double ReleaseTrailingCarry { get; init; } = 1; public double ReleaseWallGive { get; init; } = 0;
+    public double ReleaseTrailingCarry { get; init; } = 1; internal double ReleaseCarriedWidth { get; init; } = 0; public double ReleaseWallGive { get; init; } = 0;
     public double ReleaseTrailingStiffening { get; init; } = 0; internal double ReleaseTrailingCap { get; init; } = 0;
     internal bool ReleaseMiddleLanding { get; init; }
     internal double ReleaseSquash { get; init; } = 0; internal double ReleaseSquashHeld { get; init; } = 0;
@@ -91,7 +91,7 @@ public sealed record CalmSelectorSpec
         TapAppearanceSpine = .13, TapAppearanceFallOmega = 33, ReleaseFormationSpeed = 3,
         GraspOmega = 120, HeldFormRiseOmega = 40, HeldGrowthOmega = 120, PressFormation = 0, HoldThresholdSeconds = .11,
         ReleaseTrailingEdge = true, ReleaseRecoveryOmega = 13.8, ReleaseMiddleLanding = true,
-        ReleaseTrailingInOmega = 7.4, ReleaseTrailingInZeta = .34, ReleaseTrailingCap = 1.75, ReleaseTrailingCarry = .67, ReleaseWallGive = .35,
+        ReleaseTrailingInOmega = 7.4, ReleaseTrailingInZeta = .34, ReleaseTrailingCap = 1.75, ReleaseTrailingCarry = .67, ReleaseCarriedWidth = .35, ReleaseWallGive = .35,
         ReleaseSquash = 15, ReleaseSquashHeld = 7.2, ReleaseSquashMiddle = 4, ReleaseSquashOmega = 12.6, ReleaseSquashZeta = .55,
         ReleaseTrailingStiffening = .5, ReleaseStillHoldSeconds = 0, ReleaseStillFadeOmega = 36, ReleaseMovingFadeOmega = 20,
         TapLongTripRate = 1.2, TapFarTripRate = 1.1, TapClockSlotDp = 262.0 / 3,
@@ -1234,7 +1234,15 @@ public sealed class CalmSelectorController
                     releaseSquashed = true;
                     releaseSquash.Velocity -= s.ReleaseSquashMiddle;
                 }
-                if (s.ReleaseTrailingInOmega > 0 && dir * releaseTrail.Velocity > 0)
+                if (s.ReleaseCarriedWidth > 0 && !trailImpact && (RestIndex == 0 || RestIndex == b.Count - 1))
+                {
+                    // Not at the end yet: the lens travels whole, so its trailing edge keeps the held width behind the pill's.
+                    var rest = releaseTrail.Target;
+                    releaseTrail.Target = rest - dir * s.ReleaseCarriedWidth * b.Height;
+                    releaseTrail.Step(dt, s.CentreOmega, s.CentreZeta);
+                    releaseTrail.Target = rest;
+                }
+                else if (s.ReleaseTrailingInOmega > 0 && dir * releaseTrail.Velocity > 0)
                 {
                     var behind = Math.Max(0, -dir * (releaseTrail.Value - releaseTrail.Target)) / Math.Max(refr.Width, 1);
                     var capped = s.ReleaseTrailingCap > 0;
