@@ -237,6 +237,21 @@ So `renderScale` defaults to 1, and it should stay 1 unless a screen is actually
 gives up is competing with everything else for attention anyway. Below about 0.5 the rim stops
 reading as a lens at all.
 
+## A tab bar beside a search button (26 December)
+
+Most of a lens drag's cost on a weak GPU was not the lens but the resting glass around it: the bar carries the lens's light and the button its
+neck, so both are drawn again on every frame, and both used the full program. On Android they now have a program of their own, with the parts they never use compiled
+away. Pixel 7, 90 Hz, clean builds, median:
+
+| | First frame, before | now | GPU clock, before | now |
+| :-- | --: | --: | --: | --: |
+| Tap | 21.3 ms | 17.3 | 351 MHz | 202 |
+| Drag across the bar | 18.6 | 14.0 | 400 | 202 |
+| Still hold | 19.9 | 14.4 | 351 | 202 |
+
+The GPU time of the later frames stays near 9 to 10 ms because the phone lowers its clock to fit; the clock is where the saving shows.
+[Method, single steps and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md).
+
 ## Two phones, six measured panels
 
 The sample's Calibration screen with its six measured panels (a pill, four round buttons and
@@ -330,7 +345,8 @@ their rendering stays deterministic. [Pixel 7 check of the mechanism, 2 November
 with an earlier rule.
 
 It is on by default by the project owner's decision, after a budget tablet was measured at 700-750 ms a frame
-([Weak GPUs](limitations.md#weak-gpus)). What the steps bring on such a device has not been measured yet.
+([Weak GPUs](limitations.md#weak-gpus)). On that tablet (Mali-G57) a drag of the tab bar's lens takes 213 ms a frame at full resolution and 43 at a quarter
+(26 December, a build before that day's shader savings). With those savings and the rule choosing, 37 to 41 ms, where the build before took 83 to 86 ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
 
 On a Pixel 7 they were ([25 December, method and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/adaptive-default-2026-12-25/README.md)):
 

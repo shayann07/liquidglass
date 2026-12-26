@@ -1,3 +1,12 @@
+## 26 December 2026 - sheets over scrims, and what the bar costs a weak GPU (Claude, p5/phone)
+
+- Glass in an overlay samples a recording of what lies under it (`GlassStack`, `GlassPortalEntry.ground`), and overlays always lie over page glass (`stackedOrder`).
+- `GlassStack` finds its first glass child by an alignment line. A lens must not provide that line: a switch's knob then missed the first frame of a press in a sheet
+  or a menu, because reading a line places the child ahead of its parent.
+- Weak GPU: leaving parts out showed that the lens was 16 of 213 ms; the resting bar and search button were the rest. Tried without gain on the tablet: a cheaper outline
+  function, an analytic normal, the lens's clip and smaller backdrop. The last two stay because the Pixel 7's first frame gains 2 to 3 ms from them.
+- The tablet keeps the tax of a third program: one more second in the first start after an install. Dropping the resting program for the joined one would avoid it; not tried.
+
 ## 26 December 2026 - the segmented row's freeze and an uncompiled shader (Claude, p4/webshader)
 
 - The row drawn behind its own selector is recorded only where the selector shows it, so its width sweeps; at 512 px it filled a texture and Skia linked the

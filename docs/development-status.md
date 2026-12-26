@@ -85,6 +85,14 @@ where it was laid out. Both seen fixed on a Pixel 7, light and dark.
 - **Open:** the resting picture is crisper than the last moving one, and the change can be seen up close.
   [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/lowered-scale-rim-2026-12-26/README.md).
 
+## Sheets, scrims and glass order (26 December)
+
+- Glass in a `GlassOverlay` shows everything under it: the scrim, glass on the page, an overlay opened before. Page glass stays under every overlay, whenever it is composed.
+  White text on the planets app's dark sheet: 6.1:1, was 3.4.
+- A light theme's filled glass buttons carry 0.9 of their colour (authored), segmented controls take touches on 48 dp, and tab labels fit at a font scale of 2.
+- **Open:** two separate pieces of glass on the page that overlap still both show the bare page. What the extra recording costs on desktop and web is not measured.
+  [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/overlay-sees-under-2026-12-26/README.md).
+
 ## Changing a theme setting (25 December, #250)
 
 A step of the adaptive resolution used to take all glass off the screen for a frame and move the page under the bars for about two more.
@@ -141,6 +149,8 @@ left and the upper right. The label's lowest row after a flick stays 11-18 px ab
 
 - Warm, 0 to 1.6 % of frames are late at 90 and 60 Hz, as on 18 November; the material needs an estimated 20 to 36 % more GPU work, which
   the phone covers with a higher clock. The first frame of nearly every gesture is still late (19 to 34 ms).
+- 26 December: that work is back down by 44 to 49 % (estimated the same way) and the first frame takes 14 to 17 ms, was 19 to 21. Drags and holds mostly start on time;
+  14 of 24 taps still do not. On a budget tablet a lens drag went from 83-86 to 37-41 ms a frame ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
 - That first frame depends on how the app is compiled. The median first frame of a tap took 24.0 ms side-loaded, 20.9 ms compiled with the
   profiles that other libraries ship, and 19.3 ms compiled with a full profile (24 taps each; 16.6 ms would be on time). A profile of our own
   would save at most 1.6 ms, so none is shipped. It is one late frame at the start of a gesture, not a pause.

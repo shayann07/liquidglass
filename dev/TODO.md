@@ -85,8 +85,9 @@
 ## The tab bar on a Pixel 7 (#100, 25 December, `p3/perf100`)
 
 - [x] Measured again, 90 and 60 Hz, against 18 November: `review/atlas/pixel7-frame-budget-2026-12-25/`.
-- [ ] The first frame of nearly every gesture is late (GPU at an idle clock, 14 to 19 ms of work).
-- [ ] The material's GPU work is up by an estimated 20 to 36 % since 18 November.
+- [ ] The first frame of a tap is still late more often than not (17.3 ms, 14 of 24); drags and holds mostly start on time since 26 December
+      (`review/atlas/tab-bar-gpu-2026-12-26`).
+- [x] The material's GPU work was up by an estimated 20 to 36 % since 18 November; 26 December took 44 to 49 % off.
 - [ ] #72 item 86: page text under the dark bar is still legible; not compared with an iPhone.
 
 ## Search mode on a phone (#112, 25 December, `p3/perf100`)
@@ -156,7 +157,9 @@
 - [ ] Device run on the G-Tab C30 (not attached on 24 December): fixed `renderScale` 1 / 0.5 / 0.25 and adaptive on `MaterialConversionActivity`, adaptive on and off on `GalleryActivity` (both log steps under "GlassAdaptive").
 - [x] Pixel 7 (25 December): the tab bar never steps; a list of glass cards steps to 0.5625 and late frames fall from 80 % to 15 % (`review/atlas/adaptive-default-2026-12-25`).
 - [x] A step no longer lands under a press held motionless: it waits for the lift (`GlassHeldPresses`, 25 December). Unit tests of the count only; not seen on a device.
-- [ ] #250's other items: where the frame time goes on the tablet, 1.0.0 on the same device, a cheaper tier.
+- [x] Where the frame time goes on the tablet (26 December): the resting bar and search button, redrawn with every frame of a lens drag. Joined program, 83 -> 38 ms.
+- [ ] #250's other items: 1.0.0 on the same device, the Gallery and Material list again, a cheaper tier.
+- [ ] The search button is drawn again on nearly every frame of a drag because its neck moves by about 0.3 px a frame. Rounding the neck would save that; it changes the picture.
 
 ## Calm selector pass (22 December)
 

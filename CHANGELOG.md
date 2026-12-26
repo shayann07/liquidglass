@@ -92,6 +92,18 @@ Without shaders the library draws a plain surface in the glass's place. Found on
   always lies over the glass of the page.
 - No public API change ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/overlay-sees-under-2026-12-26/README.md)).
 
+### Faster glass on Android, most of all on weak GPUs (26 December, #250, #100)
+
+- Faster: dragging the tab bar's lens on a budget tablet (Mali-G57) takes 37-41 ms a frame, was 83-86, and dragging a sheet 53, was 73. On a
+  Pixel 7 a gesture's first frame is 4 to 6 ms shorter and the GPU holds 90 Hz at about half the clock. **Measured**, clean release builds
+  against the candidate before ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
+- A bar beside a search button, and that button, draw with a program of their own on Android, generated from the same shader without the parts
+  they never use. Desktop and web keep theirs, so no page links one more. The held lens is drawn only where it is, and all glass skips work
+  whose result was multiplied by zero.
+- Pixels unchanged: equal bytes on the desktop CPU backend, one level at most on the two devices. No public API change.
+- Known cost, once per install: one more program to compile. The planets app's first start on the tablet holds a frame for 5.5 s, was 4.4.
+- Still open: about half of the taps on a Pixel 7 miss their first frame, and the tablet is not smooth.
+
 ### Light accent buttons, small targets and large tab labels (26 December)
 
 - Fixed: white text on a light theme's filled glass button read 3.2:1 over a pale page. The accent is stronger there.
