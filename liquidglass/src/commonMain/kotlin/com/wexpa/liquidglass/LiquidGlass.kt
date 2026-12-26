@@ -17,6 +17,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
@@ -1212,8 +1213,10 @@ internal fun Modifier.liquidGlassCore(
                                 // pixels at the corner of its margin, where the material is transparent: nothing
                                 // is drawn, but the GPU pipeline is built now, in the frame that builds the resting
                                 // one, and not about a second into the first screen that needs it (#100, #71).
+                                // They go in the panel's middle, once that is on the page: a draw outside the screen is dropped,
+                                // and the margin of a bar near the edge lies there (a first tap of 1.03 s on a Galaxy S24+).
                                 // The endpoint layer is idle here: a resting panel never composites an endpoint.
-                                if (glassHasRestingProgram && !glassFullProgramWarmed &&
+                                if (glassHasRestingProgram && !glassFullProgramWarmed && Rect(Offset.Zero, state.sourceSize).contains(effectiveDelta + size.center) &&
                                     glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null, joins).let {
                                         it == GlassProgram.Resting || it == GlassProgram.Joined
                                     }
@@ -1221,7 +1224,7 @@ internal fun Modifier.liquidGlassCore(
                                     glassFullProgramWarmed = true
                                     endpointLayer.record(size = IntSize(2, 2)) { drawRect(state.background) }
                                     endpointLayer.renderEffect = createGlassRenderEffect(uniforms, GlassProgram.Full)
-                                    drawLayer(endpointLayer)
+                                    translate((pad + size.width / 2f) * rs, (pad + size.height / 2f) * rs) { drawLayer(endpointLayer) }
                                 }
                                 drawLayer(material)
                             }
