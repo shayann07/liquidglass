@@ -152,6 +152,104 @@ class GlassPhoneLandingSequenceTest {
             maxOf(half, height / 2f - density), half, rest, density, width)
     }
 
+    /** One thrown lens: the finger (video x, one sample a 60 Hz frame from [firstFrame] on) and iOS's trailing edge after the page change
+     * ([atMs] after it; [past] px beyond its resting place, negative while it is still behind). */
+    private class Flick(val name: String, val down: Double, val downX: Float, val firstFrame: Int, val xs: FloatArray,
+                        val up: Double, val upX: Float, val target: Int, val page: Double, val atMs: FloatArray, val past: FloatArray,
+                        val limit: Float)
+
+    /** Fingers fitted to iOS's lens centre on frames before the lift only (27 December); the trailing edges are measured at the lens's
+     * middle rows. iOS's own flicks from this far differ from each other by 10.5 px rms (median of the pairs), hence the limit of 12.5.
+     * With the trailing edge closing from the lift on ([GlassPoseSpec.releaseCarriedWidth] 0) the three far flicks are 19-28 px off. */
+    private val flicks = listOf(
+        // docs/2 8.622 s, page change 8.639 s
+        Flick("8.622", 8.368, 742f, 503, floatArrayOf(
+            742f,715.6f,705.6f,723.5f,758f,754.8f,736.4f,706.1f,670.3f,642.6f,564.3f,466.2f,376.8f),
+            8.5957, 310.4f, 0, 8.6387, floatArrayOf(
+            116f,133f,150f,166f,183f,199f,216f,233f,249f,266f,283f,299f,316f,333f,349f,366f,383f,399f,416f,433f,
+            449f,466f,483f,499f,516f,533f,549f,566f,583f,599f,616f), floatArrayOf(
+            -45f,-39f,-22f,-7f,1f,11f,19f,23f,28f,31f,33f,35f,35f,35f,33f,32f,30f,27f,24f,21f,18f,15f,12f,10f,8f,6f,
+            3f,3f,3f,2f,1f), 12.5f),
+        // docs/2 10.989 s, page change 10.989 s
+        Flick("10.989", 10.435, 742f, 627, floatArrayOf(
+            750.2f,754.2f,758.4f,762.1f,765.5f,756.8f,751.5f,752.1f,752.8f,749.5f,743.8f,738.9f,735.2f,732.6f,
+            730.9f,729.8f,729f,730f,731.8f,733.4f,734f,733.3f,733.6f,738.7f,728.2f,714.7f,687f,652.9f,620.2f,556.1f,
+            479.8f,409f,338.2f),
+            10.988, 318.4f, 0, 10.989, floatArrayOf(
+            116f,133f,149f,166f,183f,199f,216f,233f,249f,266f,283f,299f,316f,333f,349f,366f,383f,399f,416f,433f,
+            449f,466f,483f,499f,516f,533f,549f,566f,583f,599f,616f), floatArrayOf(
+            -79f,-72f,-58f,-42f,-28f,-14f,-4f,9f,18f,24f,30f,33f,36f,37f,37f,36f,35f,33f,31f,29f,27f,25f,23f,20f,
+            18f,15f,12f,10f,8f,7f,5f), 12.5f),
+        // docs/2 16.737 s, page change 16.754 s
+        Flick("16.737", 16.483, 217f, 990, floatArrayOf(
+            217f,213.7f,208.8f,201.9f,195.5f,196.2f,213.6f,258.7f,279.3f,353.7f,440.9f,528.1f,615.4f),
+            16.702, 625.8f, 2, 16.7537, floatArrayOf(
+            116f,133f,149f,166f,183f,199f,216f,233f,249f,266f,283f,299f,333f,349f,366f,383f,399f,416f,433f,449f,
+            466f,499f,516f,533f), floatArrayOf(
+            -34f,-22f,-12f,-1f,7f,15f,21f,25f,30f,32f,35f,34f,33f,30f,30f,27f,24f,21f,19f,16f,13f,8f,6f,5f), 12.5f),
+        // docs/2 27.139 s, page change 27.139 s
+        Flick("27.139", 26.301, 742f, 1579, floatArrayOf(
+            746.9f,749.3f,751.4f,753.5f,755.2f,745.8f,741.6f,740.3f,739.6f,733.7f,723.8f,713f,705.5f,701.4f,698.5f,
+            695.9f,693.7f,692.1f,691.2f,691f,690.9f,691.1f,691.7f,692.5f,693.6f,694.9f,696.2f,697.3f,698.4f,699.8f,
+            701.4f,703.6f,705.5f,706.9f,710.9f,716.8f,723.7f,731f,737.8f,743.2f,746.5f,746.6f,742.4f,730.7f,704.3f,
+            654.5f,575.3f,473.6f,363.6f,253.6f),
+            27.138, 222.8f, 0, 27.139, floatArrayOf(
+            133f,149f,166f,183f,199f,216f,233f,249f,283f,299f,316f,333f,349f,366f,383f,399f,433f,449f,466f,483f,
+            499f,516f,533f,549f,566f,583f,599f,616f), floatArrayOf(
+            -17f,-8f,2f,11f,17f,26f,32f,37f,43f,44f,46f,43f,42f,41f,38f,34f,28f,24f,20f,16f,13f,11f,8f,7f,5f,4f,3f,
+            2f), 6f))
+
+    /** A lens let go far from an end tab is carried there whole and closes only once it is there; a fast throw from as far (27.14 s) is as it was. */
+    @Test fun calmCarriesAFarFlickToTheEndBeforeItCloses() {
+        fun rmsOf(flick: Flick, spec: GlassPoseSpec): Double {
+            val c = GlassPoseController(spec)
+            val start = (0..2).minByOrNull { abs(phoneBar.centreOf(it) - (flick.downX - 63f)) }!!
+            c.attach(phoneBar, null, null); c.snapToRest(start)
+            // The knots are a frame apart; the panel reports twice a frame, along the line between them.
+            val moves = mutableListOf<Pair<Double, Float>>()
+            var at = flick.down; var x = flick.downX
+            for (i in flick.xs.indices) {
+                val t = (flick.firstFrame + i) / 60.0
+                moves += (at + t) / 2 to (x + flick.xs[i]) / 2; moves += t to flick.xs[i]
+                at = t; x = flick.xs[i]
+            }
+            val e = GlassPoseExtents()
+            val edge = mutableListOf<Pair<Double, Float>>()
+            var next = 0; var downSent = false; var upSent = false
+            var frame = (flick.down * 60).toInt()
+            while (frame / 60.0 < flick.page + .7) {
+                val t = frame / 60.0 + 5e-4
+                if (!downSent && flick.down <= t) {
+                    c.pointerDown(flick.downX - 63f, phoneBar.centreY, flick.down, true); c.retarget(start); downSent = true
+                }
+                while (downSent && next < moves.size && moves[next].first <= minOf(t, flick.up)) {
+                    val (ms, px) = moves[next++]; c.pointerMove(px - 63f, phoneBar.centreY, ms)
+                }
+                if (!upSent && flick.up <= t) {
+                    c.pointerMove(flick.upX - 63f, phoneBar.centreY, flick.up); c.pointerUp(flick.target); upSent = true
+                }
+                c.advanceFrameTo((frame / 60.0).toFloat())
+                assertFalse(c.solverFailed, flick.name)
+                c.extents(e)
+                edge += frame / 60.0 to if (flick.target == 2) e.left + 63f - 600.5f else 359.5f - (e.right + 63f)
+                frame++
+            }
+            assertTrue(upSent && next > 0, flick.name)
+            val squares = flick.atMs.indices.sumOf { i ->
+                val t = flick.page + flick.atMs[i] / 1000.0
+                val k = edge.indexOfFirst { it.first >= t }
+                val (t0, v0) = edge[k - 1]; val (t1, v1) = edge[k]
+                ((v0 + (v1 - v0) * ((t - t0) / (t1 - t0)) - flick.past[i])).let { it * it }
+            }
+            return kotlin.math.sqrt(squares / flick.atMs.size)
+        }
+        for (flick in flicks) {
+            val now = rmsOf(flick, GlassPoseSpec.Calm)
+            println("CARRIED_FLICK ${flick.name} rms=$now closing from the lift=${rmsOf(flick, GlassPoseSpec.Calm.copy(releaseCarriedWidth = 0f))}")
+            assertTrue(now < flick.limit, "docs/2 ${flick.name}: trailing edge $now px rms from iOS's, limit ${flick.limit}")
+        }
+    }
+
     /**
      * Calm (2026-10-14, second pass): video2's own first right- and left-wall throws, replayed
      * from a finger fitted so that our held lens runs along iOS's (bar-local x = video x - 63),
