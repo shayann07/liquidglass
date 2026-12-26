@@ -121,6 +121,17 @@ hundred pixels. Desktop and web keep the one program.
 
 [Numbers, choice of program and limits](performance.md).
 
+## The held tab bar lens against iOS (26 December, #247)
+
+The lens no longer flattens when it is dragged, lands on a middle tab as on an end one, passes its place by iOS's distance after a throw,
+and in the dark its crescents, far end and ink take iOS's shape and colours. The bar answers an upward pull as late as iOS's.
+[Figures and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-lens-2026-12-26/README.md).
+
+- **Verified:** desktop GPU replays of three iOS recordings, and a script model of the motion over sixteen throws and a scrub.
+- **Not verified:** a phone. The ports have neither the shaders nor the motion yet.
+- **Not decided by the recordings:** how the lens answers a finger below the bar, and how wide a four-tab tap's bubble is (one iOS
+  recording gives 304 px, an older still 330).
+
 ## A tap on the tab bar against iOS (25 December, #247)
 
 Desktop replays of one iPhone recording (21 taps) and one hold; not yet seen on a phone. The icon's stretch into the bubble's rim is back

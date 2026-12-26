@@ -141,6 +141,18 @@ Without shaders the library draws a plain surface in the glass's place. Found on
   - Default look changed: glass elements, menus, tooltips and fixed-slot bars in right-to-left layouts only. No public API change.
 - Rendered on the desktop test host ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/right-to-left-2026-12-26/README.md)); not yet seen on a phone.
 
+### The held tab bar lens: its shape, its edges and letting go (26 December, #247)
+
+Compose only so far; the ports follow ([figures and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-lens-2026-12-26/README.md)).
+
+- The held `Calm()` lens keeps its shape while the finger drags it. It used to flatten to about three quarters of the bar at speed; iOS's
+  stays 344-368 px wide and at least the bar's height. After a stroke its height dips and rises once, as iOS's does.
+- Let go in motion on a middle tab it lands as on an end tab, and thrown at an end it passes its place by 36-38 px (was 42-43, iOS 31-38).
+- A finger that leaves the bar draws it up about a third as soon as before: 3 px at a 360 px pull, as on an iPhone (was 10). The bubble stays centred.
+- The dark lens: the dark crescents along the bar's edge curl up at their ends instead of stopping in straight cuts, red and blue reach its
+  far end, and its ink is green along the rim at the upper right and the lower left.
+  - Default look changed: `GlassTabBarStyle.Calm()` while held, dragged and let go; both appearances except the last item.
+
 ### The tab bar's tap, again against iOS (25 December, #247)
 
 - A tapped `Calm()` bubble draws the icon it reaches out to its rim, with blue and green fringes, as iOS's does; an earlier change had
@@ -180,6 +192,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
+| Held Calm lens: dragged, let go, bar pulled; dark crescents and rim colours (#247) | flattens at speed; straight cuts | keeps its shape; curled ends | — |
 | Glass under Increase Contrast | black or white per pixel, from the page | one tone, the theme's side; tints kept | — |
 | Dark Calm bar's last ten pixels and round ends (#247) | page text straight through | text from further inside, upside down, soft | — |
 | Calm slow release, held lens's outline; dark hold's rim colours (#95, #238, #107) | big bounce; flat crown; grey rim | as measured | — |
