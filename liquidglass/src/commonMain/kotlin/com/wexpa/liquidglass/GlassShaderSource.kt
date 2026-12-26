@@ -352,6 +352,11 @@ float heldMirror(float u, float map, float corner) {
     return mix(map, mirrored, k);
 }
 
+// The dark held lens's source depth, levelled off 3 % of the band inside the rim (see its use in main).
+float heldLevel(float src) {
+    return 0.03 + 0.1 * log(1.0 + exp((src - 0.03) / 0.1));
+}
+
 // The colour-split zone of the measured family: the fold's measured outer 0.28, or the
 // reflective rim's own mirrored band when GlassStyle.rimMirror is set.
 float rimZone(float u) {
@@ -653,6 +658,10 @@ half4 main(float2 coord) {
     float rimCopyRise = 1.0;
     float2 rimCopyG = float2(0.0);
     float rimCopy = 0.0;
+    // Its colours' second images through the map itself: red's deeper one where capSplit is positive, blue's where negative.
+    float capSplit = 0.0;
+    float2 capSplitDeep = float2(0.0);
+    float2 capSplitShallow = float2(0.0);
     if (measured > 0.5 && uProfile < 2.5) {
         // Inward only. A pixel at depth d shows content from depth s inside the same edge.
         // A held lens whose band its style widened (GlassStyle.bodyBandScale > 1, Calm's GlassCalmLensBand) keeps a
@@ -732,8 +741,24 @@ half4 main(float2 coord) {
         float darkLens = heldLensBody * held * step(0.0001, uBandBottom) * step(0.001, uHeldEdgeTone)
             * (1.0 - smoothstep(0.55, 0.85, uHeldEdgeTone / max(held, 0.0001)));
         if (darkLens > 0.0) {
-            float level = 0.03 + 0.1 * log(1.0 + exp((src - 0.03) / 0.1));
-            src = mix(src, level, darkLens * smoothstep(0.3, 0.6, abs(nRefract.y)));
+            float levelled = darkLens * smoothstep(0.3, 0.6, abs(nRefract.y));
+            src = mix(src, heldLevel(src), levelled);
+            // Red and blue each show a second, fainter image through the same map read a little deeper or shallower: red
+            // deeper at the upper right and lower left of the lens and blue at the other two. Where the map runs
+            // inward it shows past the bar's own end (IMG_6756 35.50 s, rays into the far cap 75 / 60 / 45 degrees above and
+            // below the axis: 16-20 levels of red above and 13-22 of blue below over the bar's 49, reaching 6 / 11 / 13 px
+            // beyond the bar's edge; the other colour is 5-10 levels short for as far inside it). In the folded outer
+            // band the map runs the other way, so the colours change ends there: the fan of the rim copies below.
+            float swirl = 0.35 * W * abs(nRefract.x * nRefract.y);
+            float2 uSplit = clamp(float2(depth + swirl, depth - swirl) / W, 0.0, 1.0);
+            float deeper = mix(uSplit.x, heldMirror(uSplit.x, heldSourceSmooth(uSplit.x), capMirrorW), held);
+            float shallower = mix(uSplit.y, heldMirror(uSplit.y, heldSourceSmooth(uSplit.y), capMirrorW), held);
+            deeper = mix(deeper, heldLevel(deeper), levelled) * W;
+            shallower = mix(shallower, heldLevel(shallower), levelled) * W;
+            capSplit = -turn * darkLens * mat * axisFade * (1.0 - smoothstep(0.85 * W, W, depth + swirl))
+                * smoothstep(0.12 * W, 0.24 * W, depth);
+            capSplitDeep = -nRefract * (deeper - depth);
+            capSplitShallow = -nRefract * (shallower - depth);
         }
         float dShift = mix(depth, dMap, heldFamily);
         float shift = (dShift < W) ? (src * W - dShift) : 0.0;
@@ -844,6 +869,7 @@ half4 main(float2 coord) {
             float proudCopy = (uBodyKind > 1.5)
                 ? smoothstep(1.24, 1.32, sqrt(abs(uPoseA.x * uPoseA.w - uPoseA.y * uPoseA.z)))
                 : 1.0;
+            capSplit *= accWaistGate * proudCopy;
             rimCopy = turn * held * mat * axisFade * accWaistGate * proudCopy
                 * (1.0 - smoothstep(0.25 * W, 0.33 * W, depth));
             rimCopyFan = -nRefract * (max(0.27 * W - 0.69 * depth, 0.0) - depth);
@@ -885,6 +911,18 @@ half4 main(float2 coord) {
             backdropAt(base + pushB).b);
     }
 
+    if (abs(capSplit) > 0.001) {
+        half2 share = half2(0.37, 0.2) * half(abs(capSplit));
+        half3 deep = backdropAt(coord + capSplitDeep);
+        half3 shallow = backdropAt(coord + capSplitShallow);
+        if (capSplit > 0.0) {
+            sharp.r = mix(sharp.r, deep.r, share.x);
+            sharp.b = mix(sharp.b, shallow.b, share.y);
+        } else {
+            sharp.b = mix(sharp.b, deep.b, share.x);
+            sharp.r = mix(sharp.r, shallow.r, share.y);
+        }
+    }
     if (abs(rimCopy) > 0.001) {
         // From the pixel itself, not the magnified interior: the copies were read against the lens's own rim.
         half3 fan = backdropAt(coord + rimCopyFan) * half(0.3) + backdropAt(coord + rimCopyFan + rimCopyStep) * half(0.2);
