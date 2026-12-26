@@ -595,15 +595,20 @@ half4 main(float2 coord) {
 
     float e = clamp(opticalDepth / max(uRefractBand, 0.001), 0.0, 1.0);
     float pw = max(uBevelPower, 1.5);
-    float slope = bevelSlope(e, pw);
+    // Skipped wherever the result is multiplied by zero, which on a card is nearly every pixel (#250): the bend past the band and
+    // on the measured family, which replaces it below; the slope for the light where the bevel is not lit.
+    bool bends = uProfile < 0.5 && e < 1.0;
+    bool lit = depth < uBevel;
+    float slope = (bends || lit) ? bevelSlope(e, pw) : 0.0;
     // Lighting's slope comes from the true distance, so the dome never changes the Fresnel term (#214).
-    float slopeLight = (domeWeight > 0.001) ? bevelSlope(clamp(depth / max(uRefractBand, 0.001), 0.0, 1.0), pw) : slope;
+    float slopeLight = (lit && domeWeight > 0.001) ? bevelSlope(clamp(depth / max(uRefractBand, 0.001), 0.0, 1.0), pw) : slope;
 
     // Refraction, normalised by the shift at the rim so uRefractDepth is literally the peak
     // displacement in px. Faded over the inner quarter of the band so the warp field is C1
     // where it meets the flat interior; a kink there resamples as a visible ring. The 1.5px
     // guard stops the outermost antialiased pixel fetching from beyond coverage.
-    float bend = snellShift(slope, uIor) / max(snellShift(bevelSlope(0.0, pw), uIor), 1e-4);
+    float bend = 0.0;
+    if (bends) bend = snellShift(slope, uIor) / max(snellShift(bevelSlope(0.0, pw), uIor), 1e-4);
     bend *= smoothstep(1.0, 0.75, e) * axisFade * smoothstep(0.0, 1.5, depth);
     // The dome has no rim of its own, so its bend must still die at the real outline.
     bend *= mix(1.0, smoothstep(0.0, 2.0, depth), domeWeight);
@@ -653,7 +658,16 @@ half4 main(float2 coord) {
     float rimCopyRise = 1.0;
     float2 rimCopyG = float2(0.0);
     float rimCopy = 0.0;
-    if (measured > 0.5 && uProfile < 2.5) {
+    // Past the band resting glass shows what is under it, unmoved: the map gives exactly no shift there. The Control Center
+    // tile's band is its own (0.175 of the inradius, below).
+    float foldReach = max(max(uRefractBand, 0.001), (uOuterContour.x >= 0.995) ? 0.175 * inradius : 0.0);
+    bool beyond = uProfile < 1.5 && depth >= foldReach;
+    if (measured > 0.5 && beyond) {
+        push = float2(0.0);
+        pushR = float2(0.0);
+        pushB = float2(0.0);
+        bend = 0.0;
+    } else if (measured > 0.5 && uProfile < 2.5) {
         // Inward only. A pixel at depth d shows content from depth s inside the same edge.
         // A held lens whose band its style widened (GlassStyle.bodyBandScale > 1, Calm's GlassCalmLensBand) keeps a
         // narrower band where its rim faces down (#94): a label sitting in a wide bottom band was swapped for mirrored
@@ -848,6 +862,8 @@ half4 main(float2 coord) {
     }
     half3 sharp;
     float soften = uRimSoft * bend;
+    // Without a colour split the three channels come from one place, and one sample is all of them.
+    bool whole = soften <= 0.05 && pushR == push && pushB == push;
     if (soften > 0.05) {
         // Smear each channel along the normal, by an amount that grows with the bend.
         //
@@ -863,6 +879,8 @@ half4 main(float2 coord) {
             (backdropAt(cr).r + backdropAt(cr - sm).r + backdropAt(cr + sm).r) / 3.0,
             (backdropAt(cg).g + backdropAt(cg - sm).g + backdropAt(cg + sm).g) / 3.0,
             (backdropAt(cb).b + backdropAt(cb - sm).b + backdropAt(cb + sm).b) / 3.0);
+    } else if (whole) {
+        sharp = backdropAt(base + push);
     } else {
         sharp = half3(
             backdropAt(base + pushR).r,
@@ -913,8 +931,8 @@ half4 main(float2 coord) {
         // row there, which is what FINDINGS 22 saw and once read as a detail filter along the bar.
         // So the rim's crisp copy may only contribute its colour fringe; mixing it back in whole
         // drew a step the phone has not got, 23 levels against 9 over the target's black band.
-        half3 axis = half3(backdropAt(base + push));
-        bg = soft + (sharp - axis) * half(rimSharp);
+        bg = soft;
+        if (!whole || rimCopy != 0.0) bg += (sharp - backdropAt(base + push)) * half(rimSharp);
     } else {
         bg = mix(soft, sharp, half(rimSharp));
     }
@@ -1116,11 +1134,11 @@ half4 main(float2 coord) {
     float rimLobeGate = clamp(uFoldCorners - 1.0, 0.0, 1.0) * (1.0 - step(1.5, uProfile)) * step(0.0001, uSpecular);
     float faceUp = max(facing, 0.0);
     float faceDown = max(-facing, 0.0);
-    float key = pow(faceUp, uSpecularPow);
-    float counter = pow(faceDown, counterPow);
+    float key = lit ? pow(faceUp, uSpecularPow) : 0.0;
+    float counter = lit ? pow(faceDown, counterPow) : 0.0;
     // The gate is a uniform, so the four lobe pow calls are skipped wherever it is 0 and those pixels keep the
     // plain powers above unchanged (#100).
-    if (rimLobeGate > 0.0) {
+    if (rimLobeGate > 0.0 && (lit || depth < 2.0)) {
         float lobeUp = 0.47 * pow(faceUp, 41.0) + 0.53 * pow(faceUp, 1.8);
         float lobeDown = 0.47 * pow(faceDown, 41.0) + 0.53 * pow(faceDown, 1.8);
         key = mix(key, lobeUp, rimLobeGate);

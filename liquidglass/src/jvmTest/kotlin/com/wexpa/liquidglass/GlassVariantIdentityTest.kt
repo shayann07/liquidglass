@@ -42,10 +42,80 @@ class GlassVariantIdentityTest {
                 add("sheet $appearance" to GlassStyle.sheet(dark))
             }
         }
+        // Styles that share one material (the toolbar is in-app glass) give equal uniforms: each distinct set is drawn once.
+        val distinct = uniformsOf(surfaces) { name, program -> assertEquals(GlassProgram.Resting, program, "$name at rest must take the resting program") }
+        assertTrue(distinct.size >= 10, "light and dark at four tints must differ: ${distinct.values}")
+
+        for ((atRest, label) in distinct) {
+            for ((state, uniforms) in statesOf(atRest)) for (scale in listOf(1f, 0.5f)) {
+                val case = "$label, $state, scale $scale"
+                assertEquals(GlassProgram.Resting, glassProgramFor(uniforms, canFuse = false), case)
+                val a = render(full, uniforms, scale, emptySet())
+                val b = render(resting, uniforms, scale, GLASS_RESTING_CONSTANT_NAMES)
+                assertTrue(a.any { it ushr 24 == 0xFF } && a.any { it ushr 24 == 0 }, "$case: the panel and its surround must both be drawn")
+                assertContentEquals(a, b, "$case: the resting program must draw the full program's pixels")
+            }
+        }
+        println("GlassVariantIdentityTest: ${distinct.size} distinct uniform sets x 3 states x 2 scales, equal bytes")
+    }
+
+    /**
+     * What the material skips where its result would be multiplied by nothing (#250): the bevel's powers, the fold map past the
+     * band, the second and third sample of a colour that is not split. With those tests forced open, every pixel is the same.
+     */
+    @Test
+    fun theSkippedWorkChangesNoPixel() {
+        var open = GLASS_SHADER_SOURCE
+        for ((name, always) in listOf("bends" to true, "lit" to true, "beyond" to false, "whole" to false)) {
+            val test = Regex("""bool $name = [^;]+;""")
+            assertEquals(1, test.findAll(open).count(), "the shader's test '$name'")
+            open = test.replace(open, "bool $name = $always;")
+        }
+        val every = RuntimeEffect.makeForShader(open)
+        val surfaces = buildList {
+            add("Regular" to GlassStyle.Regular)
+            for (dark in listOf(false, true)) {
+                val appearance = if (dark) "dark" else "light"
+                for (tint in listOf(0f, 50f, 100f)) add("inApp $appearance tint $tint" to GlassStyle.inApp(dark, tint))
+                add("menu $appearance" to GlassStyle.menu(dark))
+                add("sheet $appearance" to GlassStyle.sheet(dark))
+                add("tile $appearance" to GlassStyle.controlCenterTile(active = !dark))
+            }
+            for ((name, style) in listOf("legacy" to GlassStyle(), "lens" to GlassStyle.clearLens(), "chrome" to GlassStyle.Chrome,
+                "dark chrome" to GlassStyle.DarkChrome, "clear" to GlassStyle.Clear, "thick" to GlassStyle.Thick, "dock" to GlassStyle.dock(), "cover" to GlassStyle.coverSheet())) add(name to style)
+        }
+        val distinct = uniformsOf(surfaces)
+        for ((atRest, label) in distinct) {
+            val also = listOf(
+                "split" to atRest.copy(aberration = 0.4f), "smeared" to atRest.copy(aberration = 0.4f, rimSoft = 3f),
+                "round" to atRest.copy(width = atRest.height), "held" to atRest.copy(profile = 2f, heldLens = 1f, aberration = 0.3f),
+                "joined" to atRest.copy(fuse = floatArrayOf(atRest.width / 2f + 34f, 0f, 30f, 30f), fuseRadius = 30f, fuseWidth = 12f),
+                "wide band" to atRest.copy(refractBand = atRest.height),
+                "legacy" to atRest.copy(profile = 0f, refractDepth = 12f, fresnel = 0.2f, mirror = 0.3f),
+            )
+            for ((state, uniforms) in statesOf(atRest) + also) {
+                assertContentEquals(render(every, uniforms, 1f, emptySet()), render(full, uniforms, 1f, emptySet()), "$label, $state")
+            }
+        }
+        println("theSkippedWorkChangesNoPixel: ${distinct.size} distinct uniform sets, equal bytes")
+    }
+
+    private fun statesOf(atRest: GlassUniforms): List<Pair<String, GlassUniforms>> {
+        val pressed = atRest.copy(
+            touchX = atRest.width * 0.3f, touchY = atRest.height * 0.6f, touchAmount = 0.7f,
+            pressGrade = 0.04f, tintLift = atRest.tintLift + 0.03f,
+        )
+        // Everything else a press, a quick action, an appearing panel or a backdrop flip can move.
+        val moving = pressed.copy(formation = 1f, pressWhite = 0.3f, materialize = 0.5f, flip = 1f)
+        return listOf("rest" to atRest, "pressed" to pressed, "moving" to moving)
+    }
+
+    /** The distinct uniform sets the production modifier builds for [surfaces], each with the names of its styles. */
+    private fun uniformsOf(surfaces: List<Pair<String, GlassStyle>>, check: (String, GlassProgram) -> Unit = { _, _ -> }): Map<GlassUniforms, String> {
         val captured = ArrayList<Pair<String, GlassUniforms>>()
         var name = ""
         glassProgramProbe = { uniforms, program ->
-            assertEquals(GlassProgram.Resting, program, "$name at rest must take the resting program")
+            check(name, program)
             captured += name to uniforms
         }
         try {
@@ -61,29 +131,10 @@ class GlassVariantIdentityTest {
         } finally {
             glassProgramProbe = null
         }
-        // Styles that share one material (the toolbar is in-app glass) give equal uniforms: each distinct set is drawn once.
         val distinct = LinkedHashMap<GlassUniforms, String>()
         for ((label, uniforms) in captured) distinct[uniforms] = distinct[uniforms]?.let { "$it = $label" } ?: label
         assertEquals(surfaces.size, captured.size, "every surface has a uniform set")
-        assertTrue(distinct.size >= 10, "light and dark at four tints must differ: ${distinct.values}")
-
-        for ((atRest, label) in distinct) {
-            val pressed = atRest.copy(
-                touchX = atRest.width * 0.3f, touchY = atRest.height * 0.6f, touchAmount = 0.7f,
-                pressGrade = 0.04f, tintLift = atRest.tintLift + 0.03f,
-            )
-            // Everything else a press, a quick action, an appearing panel or a backdrop flip can move.
-            val moving = pressed.copy(formation = 1f, pressWhite = 0.3f, materialize = 0.5f, flip = 1f)
-            for ((state, uniforms) in listOf("rest" to atRest, "pressed" to pressed, "moving" to moving)) for (scale in listOf(1f, 0.5f)) {
-                val case = "$label, $state, scale $scale"
-                assertEquals(GlassProgram.Resting, glassProgramFor(uniforms, canFuse = false), case)
-                val a = render(full, uniforms, scale, emptySet())
-                val b = render(resting, uniforms, scale, GLASS_RESTING_CONSTANT_NAMES)
-                assertTrue(a.any { it ushr 24 == 0xFF } && a.any { it ushr 24 == 0 }, "$case: the panel and its surround must both be drawn")
-                assertContentEquals(a, b, "$case: the resting program must draw the full program's pixels")
-            }
-        }
-        println("GlassVariantIdentityTest: ${distinct.size} distinct uniform sets x 3 states x 2 scales, equal bytes")
+        return distinct
     }
 
     /** [uniforms] at [scale] over a fixed, busy backdrop with its quarter-scale strip, as premultiplied ARGB. */

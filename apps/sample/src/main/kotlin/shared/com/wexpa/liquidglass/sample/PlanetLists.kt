@@ -96,7 +96,7 @@ internal fun MoonsScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
                 (listOf(null) + Planet.entries.filter { it.moons.isNotEmpty() }).forEach { planet ->
                     FilterChip(state.moonsOf == planet, { state.moonsOf = planet }, { Text(planet?.title ?: "All") },
                         Modifier.heightIn(min = 48.dp).testTag("chip-${planet?.name ?: "All"}"),
-                        glass = if (state.moonsOf == planet) filledGlass(dark) else GlassMaterialDefaults.regular)
+                        glass = if (state.moonsOf == planet) GlassMaterialDefaults.prominent() else GlassMaterialDefaults.regular)
                 }
             }
         }
@@ -118,7 +118,7 @@ internal fun SavedScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
                 Text("Nothing saved yet", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text("Tap the heart on a planet and it is kept here.", Modifier.widthIn(max = 280.dp).padding(bottom = 16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.5.sp, textAlign = TextAlign.Center)
-                Button({ state.tab = PlanetsTab.Planets }, Modifier.heightIn(min = 48.dp), glass = filledGlass(dark)) { Text("Browse planets") }
+                Button({ state.tab = PlanetsTab.Planets }, Modifier.heightIn(min = 48.dp), glass = GlassMaterialDefaults.prominent()) { Text("Browse planets") }
             }
         }
         items(state.saved, key = { it.name }) { planet ->
@@ -139,11 +139,6 @@ private fun Modifier.toEdges(margin: Dp) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
     layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
 }
-
-/** The glass of a filled button. White on the library's own strength measures 3.2:1 over the pale ground, so the accent is stronger there. */
-@Composable
-internal fun filledGlass(dark: Boolean): Glass =
-    if (dark) GlassMaterialDefaults.prominent() else GlassMaterialDefaults.regular.tint(MaterialTheme.colorScheme.primary.copy(alpha = .85f))
 
 /** A list under a large title and the settings button, over the app's ground. It scrolls under the bar's glass. */
 @Composable
