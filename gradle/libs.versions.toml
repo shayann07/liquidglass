@@ -6,7 +6,7 @@ android-minSdk = "24"
 android-targetSdk = "37"
 androidx-activity = "1.13.0"
 composeMultiplatform = "1.12.2"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 material3 = "1.13.0-alpha02"
 # liquidglass-material3 builds against the last stable Material 3, the one Compose Multiplatform 1.12.1
 # pairs with (its compose.material3 accessor), so it never pulls an alpha Compose into an app.
