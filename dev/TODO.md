@@ -8,7 +8,12 @@
 - [x] Dark bar's bottom edge, throws at the end wall (#95), held lens's crown and width (#238), fringe of a new hold (#107): numbers in
       `review/atlas/iphone-parity-2026-12-25`.
 - [x] #238, the 5-8 px rise: not the wall. The height is its own spring; it also dips and rises far from the ends (`p5/dark`).
-- [ ] Green ink at the held dark lens's two corners: it never ran until 863e240b; `GlassHeldInkCornerTest` is written, not run.
+- [ ] Green ink at the held dark lens's two corners: drawn since 863e240b, .62 at the upper right (iOS .57-.68), weaker at the lower left (.78).
+      `GlassHeldInkCornerTest` **fails** on e600645f: its 1050 px scene is cut to the 1024 px test window, so the lens is centred on 512 (330 px wide), not on 525
+      (350). With that corrected the lower left still misses the .75 limit.
+- [ ] Landing on a middle tab the lens stands 9 px outside the bar at 6.95 s of docs/2 (before 5, iOS 0 from 6.82 s), striped. Not proved: the slower
+      height fall (`pressureFallOmega` 14 -> 9.7), which throws at an end offset with the squash and a middle landing does not.
+- [ ] The dark lens's ink at the upper left goes teal along the rim where iOS's stays blue (blue over green 1.03 at 3-8 px, iOS 1.5-1.7; LOLL8185 26.0 s). Older than this work.
 - [x] Crescents, far-cap colours, the bar's upward pull, letting go in motion on a middle tab, throws at an end
       (31-38 px on iOS, ours 39-41), the lens's shape while dragged: `review/atlas/held-lens-2026-12-26`.
 - [ ] Letting go: quick flicks at docs/2 8.62, 10.99, 15.77 and 24.06 s stay 9-16 px rms off. The finger's height is not in the recording.
@@ -52,10 +57,12 @@
       `outerContour`'s diagonals: at 50-80 degrees the darkest pixel is within 1-5 levels of iOS's (was up to 16). `review/atlas/light-rows-2026-12-26`, `p5/light`.
 - [ ] #239 join's outline: darkest pixel off by 17 (left arm, was 24), 0 (throat, was 6) and 6 (right arm, was 16), gate 5. The left arm's total
       darkness agrees (150 against 155 levels px), so iOS's line is narrower there; the bar's own cap at that angle agrees, so it is not the contour.
-- [ ] #104 top band: the page line inside the held light lens covers 8 rows (was 2, iOS 12), 119 levels px in all (was 49, iOS 161), darkest 232
+- [ ] #104 top band: the page line inside the held light lens covers 12 rows on e600645f (was 2, iOS 12), 141 levels px in all (was 49, iOS 161), darkest 232
       (was 235, iOS 227), median of six frames.
-- [ ] #107 row 107.5: the outline's place passes (4 / 2 / 3 px, gate 6). Depth, ours minus iOS: +10.9 / -7.5 / +10.8 (gates 7 / 10 / 10; was +16.9 / +9.9 / +22.2).
+- [ ] #107 row 107.5: the outline's place passes (4 / 2 / 3 px, gate 6). Depth, ours minus iOS: +13.9 / -15.1 / +7.8 on e600645f (gates 7 / 10 / 10; was +16.9 / +9.9 / +22.2).
       With the older lean of 4.9 dp the depth passed (-15.5 / -12.1 / +9.5) and the place did not (8 / 6 / 7 px): no lean passes both.
+- [ ] The light lens shares the dark lens's motion since the join: arriving on the last tab it is 343 px long where iOS's is 361 (IMG_7049 37.5 s; 381 before the
+      join), and at 44.53 s of IMG_7048 its join is 25 px high where iOS's is 106.
 - [ ] On the last tab the light lens ends 5 px beyond iOS's in IMG_7049 37.6 s and 9 px short in IMG_7048 43.7 s: the finger's place is inferred in both, so one
       lean cannot meet both.
 - [ ] After a release on the last tab iOS's light lens stays formed about 50 ms longer than ours (IMG_7048 44.53 s).

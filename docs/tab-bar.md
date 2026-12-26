@@ -247,11 +247,11 @@ search button while held, the bar's left end over an avatar, over grey 128 and o
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-outline-2026-12-25/README.md).*
 
 Since 26 December the held lens has that kind of outline too, and past the bar's edge it shows what iOS's does: a faint grey, a rainbow
-round its ends and the page's lines smeared over eight rows (iOS twelve). The bar at rest mirrors the page's text along its lower edge.
+round its ends and the page's lines smeared over about twelve rows, as on iOS. The bar at rest mirrors the page's text along its lower edge.
 
 ![Light Calm's held lens and join, before and after](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/light-rows-2026-12-26/light-rows.png)
 
-*Our renders only: desktop software replay at 3x, branch `p5/light`; top before, bottom after. From the left: held on the last tab, held on the
+*Our renders only: desktop software replay at 3x, before `733d1000`, after `e600645f`; top before, bottom after. From the left: held on the last tab, held on the
 middle tab, and the last tab after a longer hold. [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-rows-2026-12-26/README.md).*
 
 Light iOS also shades the bar's top: it reads 240-241 across the top ~45 px and eases to the body's 245 by ~55 px down.

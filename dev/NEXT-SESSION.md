@@ -8,11 +8,12 @@
   landing and the height spring; the bar's `pullFollow` .06. `GlassShaderBundleTest` and the port fixture tests are red until then.
 - **Paused by the owner, 26 December.** Tested: the motion classes and `GlassCalmBarRenderTest` at 11f8cff4, green except
   `GlassSelectorPortFixtureTest` (ports not regenerated). Never run on this branch's tip:
-  - `GlassHeldInkCornerTest` (new, and it must be seen to fail with the share sent as before), `GlassSelectorPortMaterialTest` (changed exporter);
+  - `GlassHeldInkCornerTest` has since run: it fails before 863e240b as it should, and **on e600645f too**, through its own geometry (`dev/TODO.md`);
+  - `GlassSelectorPortMaterialTest` (changed exporter);
   - `GlassPhoneThrowTest`, `GlassHoldFringeAndLandingTest`, `GlassTapRecoilTest`, `GlassPoseGeometryTest`, `GlassPoseReferenceSilhouetteTest`,
     `GlassPoseShaderAgreementTest`, `GlassSelectorControllerTest`, `GlassSelectorOwnerRegressionTest`, `GlassShaderNeutralityTest`, the rest of
     `GlassShaderTest` and `GlassHeldBandSharpnessTest`: the last run reached its time limit before them.
-- Then: replay the recordings with the tip and look at them beside iOS (far cap, corner ink, pull, middle landing), and finish the evidence page.
+- Replayed on e600645f and pictured in the evidence page (`p6/pictures`). Look first at the open landing row in `dev/TODO.md`: the lens leaves the bar by 9 px.
 - Not checked: a phone.
 
 ## 26 December: light appearance rows (`p5/light`, committed locally, not pushed)

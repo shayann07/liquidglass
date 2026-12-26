@@ -135,8 +135,11 @@ The lens no longer flattens when it is dragged, lands on a middle tab as on an e
 and in the dark its crescents, far end and ink take iOS's shape and colours. The bar answers an upward pull as late as iOS's.
 [Figures and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-lens-2026-12-26/README.md).
 
-- **Verified:** desktop GPU replays of three iOS recordings, and a script model of the motion over sixteen throws and a scrub.
+- **Verified:** desktop GPU and software replays of three iOS recordings and one take with a known finger, and a script model of the motion over sixteen throws and a scrub.
 - **Not verified:** a phone. The ports have neither the shaders nor the motion yet.
+- **Open:** as it lands on a middle tab the lens stands up to 9 px outside the bar for about 0.2 s, with stripes there (before 5 px, iOS none).
+  `GlassHeldInkCornerTest` fails: it measures beside the corner, because its scene is wider than the test window. Read at the right place the upper
+  right agrees with iOS and the lower left is .78 against the test's limit of .75.
 - **Not decided by the recordings:** how the lens answers a finger below the bar, and how wide a four-tab tap's bubble is (one iOS
   recording gives 304 px, an older still 330).
 
@@ -220,8 +223,9 @@ composition but not placement. It now follows both, for `glassEffect`, container
 - Since 26 December (software replays, not on a phone; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-rows-2026-12-26/README.md)): the join stays open under a held lens, the held lens has a thin dark line
   outside the glass, and past the bar's edge it shows iOS's faint grey, rainbow and smeared page lines. The bar at rest mirrors page text along its lower edge.
 - The resting pill blurs page text to 0.34 of its contrast (was 0.81, iOS 0.21), with a faint double image; its frame time on a phone is not measured.
-- **Open:** the join's left arm is 17 levels paler than iOS's at its darkest pixel (right arm 6, throat 0); the lens over the search button is 11 levels
-  too light on two of three rows; on the last tab it ends between 5 px beyond and 9 px short of iOS's, by the hold; after a release iOS's lens stays
+- **Open:** the join's left arm is 17 levels paler than iOS's at its darkest pixel (right arm 6, throat 0); the lens over the search button is 14 levels
+  too light on the upper of three rows and 15 too dark on the middle one; as it arrives there it is 343 px long where iOS's is 361; when the finger
+  lifts the join closes about two frames early; on the last tab the lens ends between 5 px beyond and 9 px short of iOS's, by the hold; after a release iOS's lens stays
   formed about 50 ms longer.
 - Scored on the desktop GPU replay; looked at on a Pixel 7 over white and grey pages ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-outline-2026-12-25/README.md)).
 

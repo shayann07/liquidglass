@@ -4,6 +4,11 @@
 All lengths are pixels at 3 px per dp; the bar is 834 x 186, its resting pill 285 wide. The recordings are private: only our renders and the
 numbers are here. "Before" is `733d1000`. Not checked on a phone. Compose only: the ports have neither the shaders nor the motion yet.
 
+The pictures are our renders only, never a recording. Unless a caption says otherwise: "after" is the joined tip `e600645f`; "before" is
+`733d1000` with nothing added but the replay's raster option; both are `:desktop:phoneReplay` of the sample's phone scene on a Linux CPU (Skia's
+software renderer), 60 frames a second, with the finger inferred from the recording. The labels are in DejaVu Sans, which is wider than iOS's
+font, and the page's text and avatars are the sample's own, so only the glass compares with iOS.
+
 "Model" marks a figure from a script port of the selector's motion, played with the recording's inferred finger; "render" one read from desktop GPU
 replays of the sample's phone scene. iOS's figures are measured; our constants are authored against them.
 
@@ -16,7 +21,20 @@ iOS's close in a curl. Twelve rows under iOS's crown all show the page row 2 px 
 | :-- | --: | --: | --: |
 | Crescent width, LOLL8185 24.38 s (render) | 182 | cut straight | 168 |
 
-An earlier reading, at another level, gave 205-210 for iOS and 233-245 for ours.
+An earlier reading, at another level, gave 205-210 for iOS and 233-245 for ours. In the software renders below, the widest row darker than
+level 24 is 206 px on iOS, 225 before and 192 after.
+
+![The held dark lens before and after, twice](crescents-and-ink.png)
+
+*Top before, bottom after; left LOLL8185 24.38 s (frame 230), right 26.0 s (frame 327); twice the size. The crescents end in a curl
+where they ended in a straight cut. Our curls end in a whitish glow; iOS's end in green and red streaks. The ink's green at the upper right is new
+(section 4). The teal at the upper left is not: both states have it, and iOS's ink stays blue there.*
+
+![The lens's far end on the last tab, before and after](far-cap.png)
+
+*Top before, bottom after, IMG_6756 35.50 s (frame 633); right the same crop with its levels times three. The furthest 1 % of pixels in the far
+end: red above stands 22 levels from the other channels (before 1, iOS 19), blue below 24 (before 9, iOS 23). Still different: the lens is
+about 5 px wider than iOS's on each side, and the bar's end line crosses the neck to the search button in a sharper cut.*
 
 ## 2. The lens in motion
 
@@ -32,6 +50,20 @@ An earlier reading, at another level, gave 205-210 for iOS and 233-245 for ours.
 - Three quick throws (docs/2 8.62, 10.99 and 24.06 s) and 15.77 s stay 9-16 px rms off.
 - Of the four releases named for the middle tab only docs/2 6.79 s is one: at JGEY2190 13.39 s the page changes under it, at 24.40 s the lens goes
   on to the left end, and at IMG_6756 50.36 s it is still held.
+
+![The dragged lens at five moments of one scrub, before and after](scrub.png)
+
+*Left before, right after: docs/2 19.50, 19.90, 20.40, 21.00 and 21.50 s (frames 1665, 1689, 1719, 1755 and 1785). The lens is 410-422 px wide before
+and 352-359 after; iOS's mean is 356. iOS's lens is not at the same place in every one of these frames, because the finger is inferred. At 19.90
+and 21.00 s it shows short crescents that ours lacks.*
+
+**Open: the lens leaves the bar while it lands on a middle tab.** At docs/2 6.82 s and later iOS's lens ends flush with the bar's edges (rows 451
+and 639). Ours still stands 9 px outside each edge at 6.95 s and 3 px at 7.05 s (rows 444-647 and 450-642, the bar 453-638); before, 5 px and 0. The
+part outside is striped. The edge figures in the table above do not see this, because they read only the lens's width.
+
+![The lens's top edge while it lands on the middle tab, before and after](landing.png)
+
+*Top before, bottom after: 6.85, 6.95 and 7.05 s (frames 1458, 1464 and 1470), the bar's top edge over the middle tab, twice the size, levels times two.*
 
 ### Why the 19.0 s frame is no longer the reference
 
@@ -105,9 +137,47 @@ Desktop render of the real bar held over flat pages (`GlassCalmBarRenderTest`, q
 
 iOS over its blue card: luma x1.12-1.23, red unchanged, green x1.12-1.26. It has no reading over grey or skin.
 
-## 4. Not shown yet
+Until `733d1000` the lens turned solid white over a coloured page: 254 on every channel over the blue card, the skin and the grey. That commit
+brought the page's colour back but left the lens half as bright again as the bar (blue card 117/241/254, grey 187).
 
-- Far cap: red above and blue below stand 14-18 levels apart from the other channels, iOS 16-23. Read in a script render of the shader, not in the bar.
-- Corner ink: iOS's blue is .57, .68 and .58 of the ink's own at 3, 5 and 8 px inside the rim at the upper right and lower left, .96 at 16 px.
-  Ours is set to .55 from those figures. Until 863e240b no shipped style received it, so no earlier picture shows it; the test is not run yet.
-- The bar's pull: at 360 px iOS's top edge moves 3 px, bottom 1, sides 6; ours 3.3, 1.2 and 9 (computed; 9.6, 3.6 and 26 before).
+![The held lens over four flat pages in three states](bubble.png)
+
+*From the top: `a4b5be21` (before `733d1000`), `733d1000`, and the joined tip `e600645f`. From the left: the blue card, 40/110/190, skin and grey, each below
+a black strip. `GlassCalmBarRenderTest` as it stands on the tip, run over each state's library: the real bar, held on its first tab for half a second.
+Page at a quarter scale, Linux CPU. Flat pages only, no text; the table's medians for the tip are read from this run. The test fails on
+the two older states and passes on the tip.*
+
+## 4. The ink in the corners
+
+iOS's blue is .57, .68 and .58 of the ink's own at 3, 5 and 8 px inside the rim at the upper right and lower left, .96 at 16 px (LOLL8185
+25.4-27.0 s). Ours is set to .55 from those figures. Until `863e240b` no shipped style received it.
+
+| Blue against green, px inside the rim | 3 | 5 | 8 | 12 | 16 |
+| :-- | --: | --: | --: | --: | --: |
+| Upper right | .60 | .59 | .70 | .96 | 1.00 |
+| Lower left | .68 | .77 | .87 | .99 | 1.00 |
+| Upper left, lower right | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+
+![White ink under the held dark lens, before and after](corner-ink.png)
+
+*Left `6063e360`, before the ink reached any style; right the joined tip `e600645f`. The picture `GlassHeldInkCornerTest` writes: the real bar with white ink
+over all of it, so every corner has some; twice the size, Linux CPU. The table is read from the right one, along rays from the lens's own outline.*
+
+**`GlassHeldInkCornerTest` fails on the tip**, at the upper right. It measures round x 525 with a lens 350 px wide, but the test window cuts its
+1050 px scene to 1024, so the lens is centred on 512 and 330 px wide, and the reading lands beside the corner. Read from the true outline the upper right
+is within its limits (.62 over 3-8 px, limits .50 to .75) and the lower left is not (.78). It also fails before `863e240b`, as it should.
+
+## 5. The bar's upward pull
+
+| Finger 360 px up, px | iOS | Before | After |
+| :-- | --: | --: | --: |
+| Bar's top edge | 3 | 9.6 | 3.0 |
+| Bottom edge | 1 | 3.9 | 1.1 |
+| Left end | | 12.8 | 4.2 |
+| Width | 6 | 26 (computed) | 8.4 |
+
+![The bar's top edge and left end, held and pulled, before and after](pull.png)
+
+*Top before, bottom after. From the left: the top edge held (frame 2330) and with the finger 360 px up (frame 2520), then the left end, held and pulled;
+six times the size, levels times 1.6. The pull of the 18 November take, whose finger is known. Our width is twice the left end's. The held lens does not
+move or change size meanwhile.*
