@@ -38,7 +38,7 @@ sample's gallery and 700 ms on its Material list, every frame late
 On such a device the theme lowers the glass's resolution by itself, down to a quarter
 ([how](performance.md#letting-the-theme-lower-it-by-itself)). Expect softer rims there. Measured on that tablet on 26 December, in the
 sample's planets app (a bar, a search button, a card and a round button), with the theme choosing the resolution: 37 to 41 ms a frame while the bar's lens is dragged and 53 while a sheet is
-([figures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)). That is usable, not smooth. The two screens above, which are full of glass, have not
+(a build from before that day's last changes; [figures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)). That is usable, not smooth. The two screens above, which are full of glass, have not
 been measured again. Use fewer pieces of glass on a screen that must run on such hardware.
 
 ## There is no system backdrop — every element pays for its own

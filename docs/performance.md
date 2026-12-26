@@ -250,7 +250,7 @@ away. Pixel 7, 90 Hz, medians, two rounds after the change:
 | Still hold | 19.9 | 15.3-15.8 | 351 | 302 |
 
 On the tablet the joined program takes 21 % off a lens drag at full resolution (208 to 164 ms); at a quarter no change is proven. The GPU time of the later frames stays near 9 to 10 ms because the phone lowers its clock to fit; the clock is where the saving shows.
-A Galaxy S24+ shows no clear gain: its GPU was not the limit before either.
+A Galaxy S24+ shows no gain in taps, drags or holds.
 [Method, single steps and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md).
 
 ## Two phones, six measured panels
@@ -347,7 +347,7 @@ with an earlier rule.
 
 It is on by default by the project owner's decision, after a budget tablet was measured at 700-750 ms a frame
 ([Weak GPUs](limitations.md#weak-gpus)). On that tablet (Mali-G57) a drag of the tab bar's lens takes 213 ms a frame at full resolution and about 43 at a quarter
-(26 December, fixed scales, before that day's program for joined glass). With the rule choosing, the build after it takes 37 to 41 ms in the later drags of a sitting and 72 in the first ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
+(26 December, fixed scales, before that day's program for joined glass). With the rule choosing, a build of that day, not its last, took 37 to 41 ms in the later drags of a sitting and 72 in the first ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
 
 On a Pixel 7 they were ([25 December, method and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/adaptive-default-2026-12-25/README.md)):
 

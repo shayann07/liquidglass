@@ -2166,8 +2166,8 @@ internal expect val glassHasRestingProgram: Boolean
 /** How many more draws of a resting or joined panel this process adds the full program to. Tests set it. */
 internal var glassFullProgramWarmUps = if (glassHasRestingProgram) 8 else 0
 
-/** Whether the middle of this element is inside the window and every clip above it: a sheet still below the edge, a page of a
- *  pager beside the one in view and a card scrolled away are not. */
+/** Whether the middle of this element is inside the window: a sheet still below the edge and a page of a pager beside the one in view are not.
+ *  Glass that a list has scrolled away does not draw at all; glass that a list cuts through its middle passes here, and its draws are lost. */
 private fun LayoutCoordinates?.showsItsMiddle(): Boolean = this != null && isAttached &&
     boundsInWindow().contains(localToWindow(Offset(size.width / 2f, size.height / 2f)))
 
