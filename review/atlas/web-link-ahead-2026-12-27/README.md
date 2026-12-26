@@ -1,5 +1,7 @@
 # Web demo: linking the glass programs ahead (#78) - 27 December 2026
 
+**Work in progress: the finished change has not been measured yet.** What follows is the trial before it and the rule it will be judged by.
+
 Skia links a program on the main thread the first time it draws with it, one after another, and the page freezes meanwhile. Chrome can link in the
 background and shares linked programs between all WebGL contexts of the browser. So a hidden context can link the same texts first, side by side, and Skia then finds them ready.
 
