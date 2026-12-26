@@ -195,7 +195,11 @@ composition but not placement. It now follows both, for `glassEffect`, container
 
 - The light Calm bar's outline is iOS's: outside the glass, within 2 levels of iOS at the ends and along the runs, over white; over grey and blue pages it takes off the same amount, as on iOS.
 - The join to the search button is within 2 px of iOS's height, averaged over 12 held frames (was up to 10 px off). It forms after a touch and parts after a release in mid-bar without a jump.
-- **Open:** the join's line is 16-24 levels paler than iOS's at its arms' darkest pixel and 6 darker at the throat; released on the last tab the join shows under the lens for three frames before it parts, where iOS shows it through the hold; the refracted page line at the top of the held lens is one thin line where iOS smears it over 12 rows (band 4.4 levels over); iOS's darker lens outline where the lens hangs over the page, and its broader rainbow beside the search button, are not reproduced.
+- Since 26 December (software replays, not on a phone; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-rows-2026-12-26/README.md)): the join stays open under a held lens, the held lens has a thin dark line
+  outside the glass, and past the bar's edge it shows iOS's faint grey, rainbow and smeared page lines. The bar at rest mirrors page text along its lower edge.
+- **Open:** the join's left arm is 17 levels paler than iOS's at its darkest pixel (right arm 6, throat 0); the lens over the search button is 11 levels
+  too light on two of three rows; on the last tab it ends between 5 px beyond and 9 px short of iOS's, by the hold; after a release iOS's lens stays
+  formed about 50 ms longer.
 - Scored on the desktop GPU replay; looked at on a Pixel 7 over white and grey pages ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-outline-2026-12-25/README.md)).
 
 ## Calm taps (25 December, #247)

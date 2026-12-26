@@ -20,7 +20,8 @@
       which the button still moves by a fraction of a pixel (61 84 68). At rest (34.2, 34.5, 35.0 and 48.0 s) iOS reads 96-98, ours 98.
 - [x] Item 116, the faint lift inside that rim: no difference left. Rows 3 to 11 inside the top read 42 41 39 38 37 36 on iOS and 41 40 39 38 37 36
       in ours, the sides 32 on both (IMG_6756 34.5 s against a rest replay, 26 December).
-- [ ] iOS's resting pill blurs the page under it more than ours; iOS's light bars mirror text at the bottom edge too (IMG_7048 75 s), ours do not.
+- [ ] iOS's resting pill blurs the page under it more than ours.
+- [x] iOS's light bars mirror text at the bottom edge too (IMG_7048 75 s): light Calm's bar lies on the measured rest map (26 December).
 - [ ] iOS's hold fringe also colours the lens's far cap; ours has the same amount of colour, but only along the top and bottom rims.
 
 ## Found by the planets app (26 December, `p4/planets`; library, not fixed there)
@@ -48,18 +49,17 @@
 ## #247 light-appearance rows (25 December, `p3/light247`)
 
 - [x] #239 join's height, width 9.4 -> 6 dp. #104 bar ends, items 52 and 53. #103 item 97: within its gate, no change.
-- [ ] #239 join's outline: darkest pixel 24 / 6 / 16 levels off iOS's (left arm paler, throat darker, right arm paler; gate 5).
-- [ ] Released on the last tab, the light join opens under the lens for three frames (36, 37, 27 px) and parts again; iOS keeps it
-      open through the hold. The yield (`glassAccessoryYield`) closes it while the lens is there.
-- [ ] #104 top band: iOS smears the refracted page separator over ~12 rows inside the held light lens, ours draws 2. Needs a
-      wider source footprint at the crown (shader, shared with the dark lens); no constant closes it.
-- [ ] #104 item 51: iOS's rainbow beside the search button (ring chroma 3.1-5.3) against ours 0.8-1.2; and our crown line is faintly
-      yellow (R-B +13) where iOS is neutral. Both are the spectral rim ramp in the shader.
-- [ ] The held light lens's outline over the page, 10-40 degrees off the crown: iOS 218-240, ours 241-253. `outerContour` draws
-      nothing on the held lens, so the bar's fix does not carry over.
-- [ ] Diagonal darkness of `outerContour`: at 50-80 degrees iOS's darkest pixel is 7-19 levels darker for the same total ink.
-      Shared by every style that draws it.
-- [ ] #107 row 107.5 (lens over the search button) fails on depth, as before this branch.
+- [x] The join stays open under the held lens; page line smeared, rainbow and grey past the bar, neutral crown (#104, item 51); lens outline outside the
+      glass; `outerContour`'s diagonals within 10 levels px of iOS's total darkness. `review/atlas/light-rows-2026-12-26`, `p5/light`.
+- [ ] #239 join's outline: darkest pixel off by 17 (left arm, was 24), 0 (throat, was 6) and 6 (right arm, was 16), gate 5. The left arm's total
+      darkness agrees (150 against 155 levels px), so iOS's line is narrower there; the bar's own cap at that angle agrees, so it is not the contour.
+- [ ] #107 row 107.5: the outline's place passes (4 / 2 / 3 px, gate 6). Depth, ours minus iOS: +10.9 / -7.5 / +10.8 (gates 7 / 10 / 10; was +16.9 / +9.9 / +22.2).
+- [ ] On the last tab the light lens ends 5 px beyond iOS's in IMG_7049 37.6 s and 9 px short in IMG_7048 43.7 s: the finger's place is inferred in both, so one
+      lean cannot meet both.
+- [ ] After a release on the last tab iOS's light lens stays formed about 50 ms longer than ours (IMG_7048 44.53 s).
+- [ ] Toolbar pill over the lab stills: ends 7.5-7.6 levels rms in both appearances, dark top run 7.7 (gate 6; two iOS stills of one page differ by
+      0.00, so the gate is fair). The 15.6 / 22.0 of the left cap was the test scene: it had the pill 1 px low and 2 px too wide.
+- [ ] Below full render scale the outer contour still has the older straight fall, averaged over the pixel.
 
 ## #247 tap rows (25 December, `p3/taps247`)
 

@@ -1,3 +1,11 @@
+## 26 December 2026 - light Calm against iOS (Claude, p5/light)
+
+- The lens's outline was drawn inside the glass because the held lens is drawn by the endpoint compositor, which had no contour. It has one now.
+- The rainbow and the grey past the bar are fitted to three frames over a white page; over a dark page they scale to nothing (authored).
+- The toolbar cap's error was the test scene's geometry, found by shifting the old render until it matched. Item 59 was a moving frame.
+- Tried and left: the join's left arm. Its line is wide and pale where iOS's is narrow and dark, at the same total darkness.
+- `77f7b39d` and `0f1886af` do not compile on their own; `c585cbc7` repairs them.
+
 ## 26 December 2026 - the segmented row's freeze and an uncompiled shader (Claude, p4/webshader)
 
 - The row drawn behind its own selector is recorded only where the selector shows it, so its width sweeps; at 512 px it filled a texture and Skia linked the
