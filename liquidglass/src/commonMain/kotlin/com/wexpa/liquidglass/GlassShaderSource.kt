@@ -405,15 +405,26 @@ float outerContourAlpha(float2 n, float band) {
     return clamp(band * abs(uOuterContour.x) * mix(uOuterContour.y, 1.0, side), 0.0, 1.0);
 }
 
-// The contour's profile in one layer pixel, [d] layer pixels outside the outline. At full scale: 1 up to the first pixel
-// outside, falling linearly to 0 at 2.5 px. Below it the same line, 2.5 SCREEN px wide, averaged over the part of the layer
-// pixel that lies outside: at a lowered render scale the contour keeps its darkness instead of growing with the pixels.
+// The contour's profile at full scale, [d] px outside the outline. MEASURED on two lossless iOS 27 stills, the 144 px back button of
+// Safari's bar over white in both appearances: least squares over every pixel of its upper half give the same profile in both,
+// 0.66 / 1.02 / 1.20 / 1.15 / 0.85 / 0.55 / 0.34 / 0.15 / 0 at 0 / 0.5 / 0.75 / 1 / 1.25 / 1.5 / 1.75 / 2 / 2.25 px. Three straight
+// runs through it that keep the exact 1 : 0.5 : 0 of an outline on the pixel grid (d = 0.5, 1.5, 2.5). The straight fall to 2.5 px
+// it replaced fits those three rows as well, but drew a wider, paler line round a curve.
+float outerContourLine(float d) {
+    // The Control Center toggle (strength 1) keeps the straight fall: its own contour was measured apart (#206).
+    if (uOuterContour.x >= 0.995) return clamp((2.5 - d) / 2.0, 0.0, 1.0);
+    return max(min(0.67 + 0.66 * d, max(2.3 - 1.2 * d, 1.35 - 0.6 * d)), 0.0);
+}
+
+// The contour's profile in one layer pixel, [d] layer pixels outside the outline. Below full scale it is a line of the same
+// darkness, 1 up to 0.5 SCREEN px and falling linearly to 0 at 2.5, averaged over the part of the layer pixel that lies outside: at a
+// lowered render scale the contour keeps its darkness instead of growing with the pixels.
 float outerContourArea(float t) {
     float u = clamp(t - 0.5, 0.0, 2.0);
     return min(t, 0.5) + u - 0.25 * u * u;
 }
 float outerContourBand(float d) {
-    if (uLayer.x <= 0.0 || uLayer.x >= 1.0) return clamp((2.5 - d) / 2.0, 0.0, 1.0);
+    if (uLayer.x <= 0.0 || uLayer.x >= 1.0) return outerContourLine(d);
     float a = max(d - 0.5, 0.0);
     float b = d + 0.5;
     if (b - a < 0.001) return 0.0;
@@ -443,9 +454,8 @@ half4 main(float2 coord) {
     // (Safari lab circles and capsules, m202c, 0.017 rms). The earlier 1.5 px smoothstep let 2/27 of the backdrop
     // into the outermost pixel, dimming the rim there and tying it to the backdrop.
     float coverage = clamp(0.5 - d, 0.0, 1.0);
-    // The contour outside the outline (GlassStyle.outerContour): a ramp of 1 up to the outline's first outside pixel,
-    // falling linearly to 0 at 2.5 px, so the first three pixel centres outside weigh 1 : 0.5 : 0 and the outermost
-    // wholly covered pixel is untouched. iOS 27 measured 1 : 0.5 : 0 in both appearances, at the sides and the poles
+    // The contour outside the outline (GlassStyle.outerContour): its first three pixel centres outside weigh 1 : 0.5 : 0
+    // and the outermost wholly covered pixel is untouched. iOS 27 measured 1 : 0.5 : 0 in both appearances, at the sides and the poles
     // (Safari lab pill, unlit side and top pole, m202c; fitted by m202d, worst row error 1.1 levels).
     float outerBand = (uOuterContour.x != 0.0) ? outerContourBand(d) : 0.0;
     // Two bodies joined through a neck (a tab bar and its search button, uFuseShape.y != 0): once the smoothing

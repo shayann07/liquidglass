@@ -328,7 +328,8 @@ data class GlassStyle(
      * Measured on iOS 27's 44 pt navigation buttons over a white page
      * (`docs/research/ios27-measurements-raw.md`, "The dark contour"). The contour lies entirely
      * outside the outline: the outermost wholly covered pixel matches the body. It is 2.5 px deep:
-     * its three outermost pixel centres weigh 1 : 0.5 : 0 (both appearances, sides and poles). The
+     * its three outermost pixel centres weigh 1 : 0.5 : 0 (both appearances, sides and poles), and between them it rises to
+     * 1.2 at 0.8 px and is gone by 2.25 (a 48 pt round button, both appearances), so a curve is a thin dark line. The
      * dark appearance darkens what is behind it by 0.61 at the sides, multiplicatively, so a positive
      * value draws black at this opacity. The light appearance is additive, a plus-darker blend that
      * removes 0.30 of full scale whatever the backdrop (76 levels over 128 and over 255), so a
