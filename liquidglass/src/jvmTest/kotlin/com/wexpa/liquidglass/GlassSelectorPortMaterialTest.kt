@@ -49,7 +49,7 @@ class GlassSelectorPortMaterialTest {
         "uRestMap" to listOf(s.restMap.uniform),
         "uEdgeFold" to listOf(s.edgeFold.coerceIn(0f, 2f)),
         "uInkSplit" to listOf(if (s.inkDispersion.isNaN()) s.dispersion else s.inkDispersion),
-        "uHeldInk" to listOf(if (s.heldInkContinuous) 1f else 0f),
+        "uHeldInk" to listOf(if (s.heldInkContinuous) 1f else 0f - s.darkLensShare()),
         "uWideKernel" to listOf(if (s.wideKernel.isSpecified) s.wideKernel.value else 0f),
         "uFineShare" to listOf(s.fineShare),
         "uLift" to listOf(s.tintLift),

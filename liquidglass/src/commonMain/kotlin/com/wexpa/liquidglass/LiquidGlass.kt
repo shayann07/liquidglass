@@ -803,7 +803,7 @@ internal fun Modifier.liquidGlassCore(
                         endpointAlpha = if (useEndpoint) 1f else 0f,
                         edgeFold = style.edgeFold.coerceIn(0f, 2f),
                         inkSplit = if (style.inkDispersion.isNaN()) style.dispersion else style.inkDispersion,
-                        heldInk = if (style.heldInkContinuous) 1f + style.darkLensShare() else 0f,
+                        heldInk = if (style.heldInkContinuous) 1f else 0f - style.darkLensShare(),
                         wideKernel = if (style.wideKernel.isSpecified) style.wideKernel.toPx() else 0f,
                         fuse = fusePx?.copyOf(4) ?: EMPTY_FUSE,
                         fuseRadius = fusePx?.get(4) ?: 0f,
@@ -1470,10 +1470,11 @@ private val GlassBroadShareColourFilter: ColorFilter = run {
 
 /**
  * How far a held lens is the dark tab bar's: its outline tone over its formation is .36 there at every formation and .97 and
- * more on the light one. The panel shader makes the same test (`darkLens` in GlassShaderSource).
+ * more on the light one. 0 on every lens without that bar's wide band. The panel shader makes the same test (`darkLens` in
+ * GlassShaderSource).
  */
-private fun GlassStyle.darkLensShare(): Float {
-    if (heldEdgeTone < .001f || heldLens < .0001f) return 0f
+internal fun GlassStyle.darkLensShare(): Float {
+    if (heldEdgeTone < .001f || heldLens < .0001f || bodyBandScale <= 1f) return 0f
     val t = ((heldEdgeTone / heldLens - .55f) / .3f).coerceIn(0f, 1f)
     return 1f - t * t * (3f - 2f * t)
 }
@@ -1977,7 +1978,7 @@ internal data class GlassUniforms(
     val edgeFold: Float = 0f,
     /** Per-channel split for semantic ink; 0 takes one sharp sample. */
     val inkSplit: Float = 0f,
-    /** 1 uses the continuous held ink map ([GlassStyle.heldInkContinuous]). */
+    /** 1 uses the continuous held ink map ([GlassStyle.heldInkContinuous]); 0 to -1 the stepped one, by [darkLensShare]. */
     val heldInk: Float = 0f,
     /** Sigma of the wide tone kernel, px; 0 disables it. */
     val wideKernel: Float = 0f,
