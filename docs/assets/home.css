@@ -15,12 +15,14 @@
 .lg-plain:hover { color: var(--band) !important; }
 .lg-actions a:focus-visible, .lg-film a:focus-visible { outline: 2px solid var(--band); outline-offset: 3px; }
 .lg-lens { position: absolute; left: 35%; top: 30%; width: 14rem; height: 6.4rem; display: grid; place-items: center; cursor: grab; touch-action: none; user-select: none; }
+.lg-lens:not(:defined) { visibility: hidden; }
 .lg-lens:active { cursor: grabbing; }
 .lg-lens:focus-visible { outline: 2px solid var(--band); outline-offset: 6px; border-radius: 3rem; }
 .lg-lens span { font-size: .85rem; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .55); transition: opacity 200ms ease-out; }
 .lg-lens.moved span { opacity: 0; }
 .lg-film { display: grid; grid-template-columns: 16rem minmax(0, 27rem); justify-content: center; align-items: center; gap: 2rem 5rem; padding: 4rem 1.2rem 5rem; }
 .lg-film img { width: 16rem; height: auto; border-radius: 1.7rem; box-shadow: 0 0 0 1px #2b2622; }
+.lg-film > div { min-width: 0; max-width: 100%; }
 .lg-film h2 { margin: 0 0 .7rem; font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; }
 .lg-film p { margin: 0 0 1.2rem; font-size: .85rem; line-height: 1.6; color: var(--quiet); }
 .lg-film a { color: var(--band); font-weight: 700; }

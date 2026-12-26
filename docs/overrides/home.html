@@ -31,7 +31,9 @@
     <pre class="lg-code"><code>LiquidGlassTheme {
     Icon(
         Icons.Default.Edit, "Edit",
-        Modifier.glassEffect(Glass.Regular.interactive(), CircleShape),
+        Modifier.size(44.dp).glassEffect(
+            Glass.Regular.interactive(), CircleShape,
+        ),
     )
 }</code></pre>
     <p><a href="{{ 'demo/' | url }}">Try it in your browser</a></p>

@@ -26,7 +26,7 @@ internal class DrawnFrames {
     var on = false
         set(value) { field = value; node?.invalidateDraw() }
 
-    /** The part of the scene drawn while [on], all of it when null. Its pixels are the whole picture's: in 80 of GlassLabelPullTest's one pixel differed. */
+    /** The part of the scene drawn while [on], all of it when null. Its pixels are the whole picture's away from the cut edge, to a level or so. */
     var part: Rect? = null
         set(value) { field = value; node?.invalidateDraw() }
 
