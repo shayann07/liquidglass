@@ -196,4 +196,36 @@ class GlassForegroundContrastTest {
         }
         done()
     }
+
+    @Test fun aDialogReadsOverAnyPage() = everyPage("dialog", listOf("title", "text", "confirm", "dismiss"), listOf("dialog icon")) { seen ->
+        AlertDialog({}, { TextButton({}) { Spot("confirm", seen) } }, dismissButton = { TextButton({}) { Spot("dismiss", seen) } },
+            icon = { Spot("dialog icon", seen) }, title = { Spot("title", seen) }, text = { Spot("text", seen) })
+    }
+
+    @Test fun aSheetAndAMenuReadOverAnyPage() {
+        everyPage("sheet", listOf("sheet"), emptyList()) { seen -> ModalBottomSheet({}) { Spot("sheet", seen) } }
+        everyPage("menu", listOf("item"), listOf("item icon")) { seen ->
+            Box { DropdownMenu(true, {}) { DropdownMenuItem({ Spot("item", seen) }, {}, leadingIcon = { Spot("item icon", seen) }) } }
+        }
+    }
+
+    @Test fun cardsAndSnackbarsReadOverAnyPage() = everyPage("panel", listOf("card", "surface", "message", "undo"), listOf("dismiss")) { seen ->
+        Column(Modifier.padding(12.dp), Arrangement.spacedBy(8.dp)) {
+            Card { Box(Modifier.padding(16.dp)) { Spot("card", seen) } }
+            Surface { Box(Modifier.padding(16.dp)) { Spot("surface", seen) } }
+            Snackbar(action = { TextButton({}) { Spot("undo", seen) } }, dismissAction = { Spot("dismiss", seen) }) { Spot("message", seen) }
+        }
+    }
+
+    private object Tips : TooltipScope
+
+    /** A tooltip's glass, without the box that shows it. */
+    @Test fun tooltipsReadOverAnyPage() = everyPage("tooltip", listOf("plain", "rich title", "rich text"), emptyList()) { seen ->
+        Column(Modifier.padding(12.dp), Arrangement.spacedBy(8.dp)) {
+            with(Tips) {
+                PlainTooltip { Spot("plain", seen) }
+                RichTooltip(title = { Spot("rich title", seen) }) { Spot("rich text", seen) }
+            }
+        }
+    }
 }
