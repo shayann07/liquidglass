@@ -35,8 +35,7 @@ internal fun OnGlassPanel(content: @Composable () -> Unit) =
 object GlassMaterialDefaults {
     /**
      * Plain glass: secondary buttons, icon buttons, chips, bars. On a glass panel (a card, dialog,
-     * sheet, menu or snackbar) it is [panel]: glass on glass samples the page under the panel, not the
-     * panel, so unfrosted it would show a sharp, bent copy of what the panel hides.
+     * sheet, menu or snackbar) it is [panel], so a control is as soft as the panel it lies on.
      */
     val regular: Glass @Composable @ReadOnlyComposable get() = if (LocalOnGlassPanel.current) panel else control
 

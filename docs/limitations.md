@@ -48,10 +48,10 @@ Apple's material is composited by the OS. Android has no equivalent, so `LiquidG
 - An extra full-screen layer for the recording, and a `RenderEffect` per glass element.
 - Glass can only sample **what your app drew** inside the theme. Never the wallpaper, never
   another app, never the system UI beneath. A "translucent" status bar is not available to you.
-- Glass does not see other glass. The recording holds no glass, so a glass element over another
-  refracts the content beneath both. `GlassTabBar` composes its lens over its own bar internally;
-  arbitrary stacked glass does not reproduce that appearance. The exception is glass in a `GlassOverlay` (a sheet, a dialog, a menu):
-  a control on that glass refracts it over the page. A second overlay opened above the first still sees only the page.
+- Glass on the page does not see other glass beside or behind it: the recording holds none, so two glass elements that overlap there
+  both refract the content beneath them. Glass inside a glass element refracts that element. Glass in a `GlassOverlay` (a sheet,
+  a dialog, a menu) refracts everything the overlay lies on: the page with its glass, an overlay opened before it, and what the
+  overlay itself draws beside and before its glass, such as a scrim. A scrim that wraps the glass, or is drawn after it, is not seen.
 
 ## Glass draws above content that is not glass
 

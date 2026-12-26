@@ -1,6 +1,7 @@
 package com.wexpa.liquidglass.sample
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -35,10 +36,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
@@ -58,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import com.wexpa.liquidglass.GlassOverlay
 import com.wexpa.liquidglass.material3.Button
+import com.wexpa.liquidglass.material3.GlassMaterialDefaults
 import com.wexpa.liquidglass.material3.ModalBottomSheet
 import com.wexpa.liquidglass.material3.OutlinedButton
 import com.wexpa.liquidglass.material3.SearchBar
@@ -101,7 +107,7 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ state.toggleSaved(planet) }, Modifier.heightIn(min = 48.dp), glass = filledGlass(dark)) {
+                Button({ state.toggleSaved(planet) }, Modifier.heightIn(min = 48.dp), glass = GlassMaterialDefaults.prominent()) {
                     Text(if (planet in state.saved) "Unsave ${planet.title}" else "Save ${planet.title}")
                 }
                 if (state.sheetMoons && planet.moons.isNotEmpty())
@@ -130,7 +136,12 @@ internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, 
         runCatching { focus.requestFocus() }
     }
     val found = searchPlanets(state.query)
-    Box(Modifier.fillMaxSize().background(planetGround(dark).copy(alpha = .4f))
+    // The panel's glass shows the page through this scrim. It is deep because the text on the panel is white over a bright planet.
+    var open by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { open = true }
+    val scrim by animateFloatAsState(if (open) .8f else 0f, tween(PictureFadeMillis))
+    val ground = planetGround(dark)
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(ground, alpha = scrim) }
         .clickable(remember { MutableInteractionSource() }, null, onClick = state::closeSearch))
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // On its side a phone has no height to spare, and the field stands between the status bar's icons.

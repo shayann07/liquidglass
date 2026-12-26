@@ -116,7 +116,7 @@ alerts, so text behind a panel does not smear along its edge. All of it carries 
 rim (`GlassMaterialDefaults.control`): a bright chamfered edge whose highlight wraps round the
 shape from straight above and below, a dark contour outside the outline at the unlit sides, and no
 colour fringes. Controls default to unblurred glass;
-on a panel they take the panel's frost, because glass on glass samples the page under the panel (a `Glass.Lens`, as in a held `Switch`, looks through the panel instead). The bars and the navigation bar take
+on a panel they take the panel's frost and look through the panel (a `Glass.Lens`, as in a held `Switch`, does too). A sheet, dialog or menu also shows what it lies on: its scrim, glass on the page, and a sheet under it. The bars and the navigation bar take
 `layout = GlassLayout.Material` to keep Material's own full-width layout, made of glass.
 
 ## Behaviour and limits
