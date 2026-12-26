@@ -196,7 +196,7 @@ composition but not placement. It now follows both, for `glassEffect`, container
 - The light Calm bar's outline is iOS's: outside the glass, within 2 levels of iOS at the ends and along the runs, over white; over grey and blue pages it takes off the same amount, as on iOS.
 - The join to the search button is within 2 px of iOS's height, averaged over 12 held frames (was up to 10 px off). It forms after a touch and parts after a release in mid-bar without a jump.
 - Since 26 December (software replays, not on a phone; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-rows-2026-12-26/README.md)): the join stays open under a held lens, the held lens has a thin dark line
-  outside the glass, and past the bar's edge it shows a faint grey, a rainbow and smeared page lines, close to iOS's. The bar at rest mirrors page text along its lower edge.
+  outside the glass, and past the bar's edge it shows iOS's faint grey, rainbow and smeared page lines. The bar at rest mirrors page text along its lower edge.
 - The resting pill blurs page text to 0.34 of its contrast (was 0.81, iOS 0.21), with a faint double image; its frame time on a phone is not measured.
 - **Open:** the join's left arm is 17 levels paler than iOS's at its darkest pixel (right arm 6, throat 0); the lens over the search button is 11 levels
   too light on two of three rows; on the last tab it ends between 5 px beyond and 9 px short of iOS's, by the hold; after a release iOS's lens stays
