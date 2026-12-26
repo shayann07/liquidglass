@@ -148,6 +148,7 @@ class AtlasStudioTest {
         assertEquals(page.left + margin, drag(Offset(-2000f, 0f)).left, 1f)
         assertEquals(page.bottom - margin, drag(Offset(0f, 2000f)).bottom, 1f)
         onNodeWithTag("lens-toggle").performClick()
+        settle()
         onNodeWithTag("atlas-lens").assertDoesNotExist()
         onNodeWithTag("lens-toggle").performClick()
         settle()
@@ -179,11 +180,16 @@ class AtlasStudioTest {
                 settle()
                 return onNodeWithTag("app").captureToImage().toAwtImage().let { it.getRGB(0, 0, it.width, it.height, null, 0, it.width).toList() }
             }
-            assertNotEquals(frame(), frame(), "the scene drifts")
+            // The drift starts from a coroutine on the real main thread, which a slow machine gets to later than the test clock.
+            fun moves(): Boolean {
+                val from = frame()
+                return (1..40).any { Thread.sleep(25); frame() != from }
+            }
+            assertTrue(moves(), "the scene drifts")
             onNodeWithTag("motion").performClick(); settle()
             assertEquals(frame(), frame(), "the switch stops it")
             onNodeWithTag("motion").performClick(); settle()
-            assertNotEquals(frame(), frame(), "and starts it again")
+            assertTrue(moves(), "and starts it again")
             reduce = true; settle()
             assertEquals(frame(), frame(), "Reduce Motion stops it")
             onNodeWithTag("motion").assertIsNotEnabled()

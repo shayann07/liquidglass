@@ -60,6 +60,7 @@ const List<(String, int)> _materialUniforms = [
   ('uTopShade', 2),
   ('uCapEdgeShadow', 1),
   ('uOuterContour', 2),
+  ('uLayer', 2),
   ('uRimSoft', 1),
   ('uTintAbsorb', 1),
   ('uFresnel', 1),

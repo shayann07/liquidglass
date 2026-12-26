@@ -67,6 +67,7 @@ ShaderEffect {
     property point uTopShade
     property real uCapEdgeShadow
     property point uOuterContour
+    property point uLayer
     property real uRimSoft
     property real uTintAbsorb
     property real uFresnel
@@ -158,6 +159,7 @@ ShaderEffect {
         v = values.uTopShade; if (v) uTopShade = Qt.point(v[0], v[1])
         v = values.uCapEdgeShadow; if (v) uCapEdgeShadow = v[0]
         v = values.uOuterContour; if (v) uOuterContour = Qt.point(v[0], v[1])
+        v = values.uLayer; if (v) uLayer = Qt.point(v[0], v[1])
         v = values.uRimSoft; if (v) uRimSoft = v[0]
         v = values.uTintAbsorb; if (v) uTintAbsorb = v[0]
         v = values.uFresnel; if (v) uFresnel = v[0]

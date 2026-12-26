@@ -36,6 +36,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -248,7 +249,9 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
     LaunchedEffect(Unit) { focus.requestFocus() }
     val press = remember(ink) { PressShade(ink.ink.copy(alpha = .14f)) }
     // Around the theme, not in it: glass content is composed in the theme's overlay, and its unused keys come here.
-    CompositionLocalProvider(LocalKeyboardInUse provides keyboard, LocalIndication provides press) { Box(modifier.fillMaxSize().pointerInput(Unit) {
+    // The page is one drawing, with the planet, its features and the magnifier at places of their own: it is not mirrored.
+    CompositionLocalProvider(LocalKeyboardInUse provides keyboard, LocalIndication provides press,
+        LocalLayoutDirection provides LayoutDirection.Ltr) { Box(modifier.fillMaxSize().pointerInput(Unit) {
         awaitPointerEventScope { while (true) if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) keyboard.value = false }
     }.onPreviewKeyEvent { keyboard.value = true; false }.onKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) return@onKeyEvent false

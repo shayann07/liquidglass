@@ -66,6 +66,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 uTopShade;
     float uCapEdgeShadow;
     vec2 uOuterContour;
+    vec2 uLayer;
     float uRimSoft;
     float uTintAbsorb;
     float uFresnel;
@@ -513,8 +514,11 @@ float sdShape(vec2 p, vec2 halfSize) {
 
 vec3 backdropAt(vec2 p) {
     vec2 q = clamp(p, uBackdrop.xy, uBackdrop.zw);
+    // The max changes no pixel, the test beside it already holds the alpha above it. It is for Skia on a GPU: where a layer
+    // records nothing in reach, its shader compiler puts the constant vec4(0) here, and a constant alpha as the divisor
+    // is a compile error ("division by zero"), which loses the whole panel. See GlassEmptyInputTest.
     vec4 c = sampleInput(q);
-    return (c.a > float(0.004)) ? c.rgb / c.a : vec3(uBase);
+    return (c.a > float(0.004)) ? c.rgb / max(c.a, float(0.004)) : vec3(uBase);
 }
 
 vec2 rotate(vec2 v, vec2 rot) {
@@ -747,6 +751,22 @@ float restSource(float u) {
     return (uRestMap > 0.5) ? restSourceMeasured(u) : restSourceLegacy(u);
 }
 
+// How much of the measured map a point beside a corner that is not a capsule's end takes: all of it in the arc, none of it
+// one radius along the straight run. The length is authored; no iOS panel has been measured there. At the rim the map shows
+// what lies 1.41 W = 0.85 R inside the edge and the run what lies under it, so over the 0.2 R of the legacy blend the page
+// sheared by 5 px per px and a dialog showed a line where its edge met its corner; over one radius the shear stays near 1.
+// All four corners are weighed (r is top left, top right, bottom right, bottom left, as uRadii), so two blends that meet on
+// a short run join smoothly, and a round corner above a square one does not step where the nearer corner changes.
+float restRunIn(vec2 p, vec2 halfSize, vec4 r) {
+    vec4 radius = min(r, vec4(min(halfSize.x, halfSize.y)));
+    vec2 fromStart = halfSize + p;
+    vec2 fromEnd = halfSize - p;
+    vec4 along = radius - vec4(max(fromStart.x, fromStart.y), max(fromEnd.x, fromStart.y),
+        max(fromEnd.x, fromEnd.y), max(fromStart.x, fromEnd.y));
+    vec4 rest = vec4(1.0) - smoothstep(-max(radius, vec4(1.0)), vec4(0.0), along);
+    return 1.0 - rest.x * rest.y * rest.z * rest.w;
+}
+
 
 // Whether a point's nearest bit of outline is a corner arc (1) or a straight run (0), with a
 // short blend along the run so the rest lens does not begin at a seam. Inside a corner's own
@@ -766,12 +786,13 @@ float cornerWeight(vec2 p, vec2 halfSize, vec4 r) {
 // displaces the run's outer band as it does the round end's, and nothing changes where the end begins. With the
 // corner-only lens the 0.2 R handover hooked text lines at each cap start. Measured on a capsule only: the dock's and
 // a resting sheet's straight edges leave content in place, so a shape whose corners are short of its float-height
-// keeps the corner-only lens. The ramp over the last tenth of the radius is authored, so no shape pops between the two.
-float restCorner(float corner, vec2 halfSize, vec4 r) {
+// keeps the corner-only lens, handed over along the run by restRunIn. The ramp over the last tenth of the radius is authored,
+// so no shape pops between the two.
+float restCorner(float corner, vec2 p, vec2 halfSize, vec4 r) {
     if (uRestMap <= 0.5) return corner;
     float shortHalf = max(min(halfSize.x, halfSize.y), 1e-4);
     float smallest = min(min(min(r.x, r.y), min(r.z, r.w)), shortHalf);
-    return mix(corner, 1.0, smoothstep(0.9, 1.0, smallest / shortHalf));
+    return mix(restRunIn(p, halfSize, r), 1.0, smoothstep(0.9, 1.0, smallest / shortHalf));
 }
 
 // The measured cover-sheet lens, as a lookup: a pixel at depth u = d/W inside the edge shows
@@ -887,6 +908,33 @@ float outerContourAlpha(vec2 n, float band) {
     return clamp(band * abs(uOuterContour.x) * mix(uOuterContour.y, 1.0, side), 0.0, 1.0);
 }
 
+// The contour's profile in one layer pixel, [d] layer pixels outside the outline. At full scale: 1 up to the first pixel
+// outside, falling linearly to 0 at 2.5 px. Below it the same line, 2.5 SCREEN px wide, averaged over the part of the layer
+// pixel that lies outside: at a lowered render scale the contour keeps its darkness instead of growing with the pixels.
+float outerContourArea(float t) {
+    float u = clamp(t - 0.5, 0.0, 2.0);
+    return min(t, 0.5) + u - 0.25 * u * u;
+}
+float outerContourBand(float d) {
+    if (uLayer.x <= 0.0 || uLayer.x >= 1.0) return clamp((2.5 - d) / 2.0, 0.0, 1.0);
+    float a = max(d - 0.5, 0.0);
+    float b = d + 0.5;
+    if (b - a < 0.001) return 0.0;
+    return clamp((outerContourArea(b / uLayer.x) - outerContourArea(a / uLayer.x)) * uLayer.x / (b - a), 0.0, 1.0);
+}
+
+// What this body draws of its joined outline when the neighbour draws itself (uLayer.y): its own body and the neck, never
+// a second copy of the neighbour. The neck is where the join bulges past the neighbour's own outline, other - d; it ends
+// where the bulge does, over the same ramp the joined rim is muted by.
+float fusedOwnKeep(vec2 p, vec2 halfSize, float d) {
+    if (uLayer.y < 0.5 || uFuseShape.y <= 0.0 || uShapeKind > 0.5) return 1.0;
+    float own = (uBodyKind > 1.5) ? poseQuery(p, uPoseA, uPoseAInv, uPoseC, uPoseD).x
+        : ((uBodyKind > 0.5) ? bodyQuery(p, uBody, uBodyY).x : sdRoundRect(p, halfSize, uRadii) + capEase(p, halfSize));
+    float other = sdRoundRect(p - uFuse.xy, uFuse.zw, vec4(uFuseShape.x));
+    float k = uFuseShape.y;
+    return max(clamp(0.5 - own, 0.0, 1.0), smoothstep(0.015 * k + 0.01, 0.10 * k + 0.02, other - d));
+}
+
 vec4 glassMain(vec2 coord) {
     // The panel is inset inside the padded backdrop.
     vec2 local = coord - vec2(uPad);
@@ -902,7 +950,7 @@ vec4 glassMain(vec2 coord) {
     // falling linearly to 0 at 2.5 px, so the first three pixel centres outside weigh 1 : 0.5 : 0 and the outermost
     // wholly covered pixel is untouched. iOS 27 measured 1 : 0.5 : 0 in both appearances, at the sides and the poles
     // (Safari lab pill, unlit side and top pole, m202c; fitted by m202d, worst row error 1.1 levels).
-    float outerBand = (uOuterContour.x != 0.0) ? clamp((2.5 - d) / 2.0, 0.0, 1.0) : 0.0;
+    float outerBand = (uOuterContour.x != 0.0) ? outerContourBand(d) : 0.0;
     // Two bodies joined through a neck (a tab bar and its search button, uFuseShape.y != 0): once the smoothing
     // spans the gap (k > gap), both sides evaluate the same smin silhouette, mute their own contour, bevel, specular,
     // inner line and cap fold across the entire joined throat (including the centreline y = 0 so no 51-grey cap rim
@@ -944,6 +992,8 @@ vec4 glassMain(vec2 coord) {
             }
         }
     }
+    // The endpoint's material stays opaque: its aperture pass leaves the neighbour out instead.
+    if (uEndpointAlpha < 0.5) fuseKeep *= fusedOwnKeep(p, halfSize, d);
     if (fuseKeep <= 0.0) return vec4(0.0);
     // The outline's gradient over one pixel, taken once for the two places that read it: the contour drawn wholly
     // outside the shape, and the edge of light fused chrome (#239). Direct3D's compiler inlines sdShape at every
@@ -1163,7 +1213,7 @@ vec4 glassMain(vec2 coord) {
         }
         float uHeld = clamp(dMap / W, 0.0, 1.0);
         // The resting map's weight: corner arcs, plus a capsule's straight runs on the measured map (#216).
-        float restW = (uBodyKind < 0.5 && uShapeKind < 0.5) ? restCorner(corner, halfSize, uRadii) : corner;
+        float restW = (uBodyKind < 0.5 && uShapeKind < 0.5) ? restCorner(corner, p, halfSize, uRadii) : corner;
         // Weight cap-mirror handoff by nRefract.x^2 on pose capsules so top/bottom meniscus arcs never step at |z.x| == halfSp (#236).
         float capMirrorW = (uBodyKind > 1.5 && heldFamily > 0.5) ? (corner * nRefract.x * nRefract.x) : corner;
         float src = mix(measuredSource(u, uFormation * mix(1.0, corner, clamp(uFoldCorners, 0.0, 1.0)), restW), mix(uHeld, heldMirror(uHeld, heldSourceSmooth(uHeld), capMirrorW), held), heldFamily);

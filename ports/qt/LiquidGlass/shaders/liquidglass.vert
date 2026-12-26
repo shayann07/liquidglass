@@ -67,6 +67,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 uTopShade;
     float uCapEdgeShadow;
     vec2 uOuterContour;
+    vec2 uLayer;
     float uRimSoft;
     float uTintAbsorb;
     float uFresnel;
