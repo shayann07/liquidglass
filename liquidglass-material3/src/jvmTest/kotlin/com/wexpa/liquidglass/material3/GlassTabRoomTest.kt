@@ -30,6 +30,7 @@ import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import com.wexpa.liquidglass.LiquidGlassDiagnostics
 import java.io.File
 import javax.imageio.ImageIO
@@ -39,7 +40,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /** Room for a finger on a segmented control 40 dp high, and room for a tab's label at a large text size. */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, LiquidGlassDiagnosticApi::class)
 class GlassTabRoomTest {
     @Test fun aFingerJustOverOrUnderASegmentedControlOnASheetPressesIt() = try {
         // Where a finger lands does not depend on what the glass looks like.
