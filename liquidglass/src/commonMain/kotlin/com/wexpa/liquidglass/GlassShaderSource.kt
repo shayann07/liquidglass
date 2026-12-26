@@ -699,8 +699,8 @@ half4 main(float2 coord) {
     // Past the band resting glass shows what is under it, unmoved: the map gives exactly no shift there. The Control Center
     // tile's band is its own (0.175 of the inradius, below).
     float foldReach = max(max(uRefractBand, 0.001), (uOuterContour.x >= 0.995) ? 0.175 * inradius : 0.0);
-    bool beyond = uProfile < 1.5 && depth >= foldReach;
-    if (measured > 0.5 && beyond) {
+    bool pastBand = uProfile < 1.5 && depth >= foldReach;
+    if (measured > 0.5 && pastBand) {
         push = float2(0.0);
         pushR = float2(0.0);
         pushB = float2(0.0);
