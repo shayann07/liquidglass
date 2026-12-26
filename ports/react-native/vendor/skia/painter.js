@@ -210,6 +210,9 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
         // The selector lies on a bar that is already solid and stays a lens: uContrastSolid is left at zero.
         uMaterialize:materialize,uFrost:reducedTransparency,uContrast:increasedContrast,
       });
+      // Light Calm's outline outside the lens (#104). What lies there is already on the canvas, the bar's items with it, so
+      // it is black at that share, as Compose's endpoint compositor draws it (uContour), not the backdrop less that share.
+      if(uniforms.uOuterContour[0]<0)uniforms.uOuterContour=[-uniforms.uOuterContour[0],uniforms.uOuterContour[1]];
       if(fusing)Object.assign(uniforms,{uFuse:fuse.slice(0,4),uFuseShape:[fuse[4],fuse[5]]});
       // GlassStyle.contactShadow on the lens: cast by its body, 0.14 strong (glassShadow), on the page
       // under it and, at its inside share, in what it looks through (light Calm's held lens).

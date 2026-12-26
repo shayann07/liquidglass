@@ -43,7 +43,7 @@ uniform float4  uPoseE;        // (squircle, exponent, wall, 0): the superellips
 uniform float   uEndpointAlpha;// 1 emits the ink premultiplied and unmasked, for endpoint composition
 uniform float   uEdgeFold;     // straight-run fold strength, shared with the panel pass
 uniform float   uInkSplit;     // per-channel split for semantic ink; 0 means one sharp sample
-uniform float   uHeldInk;      // 1 uses the continuous held ink map instead of the seamed one; up to 2, how far the lens is the dark one
+uniform float   uHeldInk;      // 1 uses the continuous held ink map instead of the seamed one; 0 to -1 the seamed one, by how far the lens is the dark bar's
 
 
 // The Ln norm. At n = 2 this is `length`, so the rounded rect below is bit-identical to a
@@ -803,7 +803,7 @@ half4 main(float2 coord) {
             // about .45 over the outer 8 px and whole again 16 px in (LOLL8185 25.4-27.0 s, green against blue summed along
             // the rim: .57 / .68 / .58 / .78 / .96 of the ink's own ratio at 3 / 5 / 8 / 12 / 16 px, both corners), while the
             // upper left and lower right keep it. The same two corners as the panel's colour split.
-            inkBlue = 1.0 - 0.45 * clamp(uHeldInk - 1.0, 0.0, 1.0) * held * mat * inkEnds * (1.0 - tapInk) * step(n.x * n.y, 0.0)
+            inkBlue = 1.0 - 0.45 * clamp(-uHeldInk, 0.0, 1.0) * held * mat * inkEnds * (1.0 - tapInk) * step(n.x * n.y, 0.0)
                 * smoothstep(0.0, 0.25, abs(n.y)) * smoothstep(0.01, 0.13, abs(n.x)) * (1.0 - smoothstep(0.11 * W, 0.22 * W, depth));
             // iOS's lens keeps its dark outline over the ink it draws out (LOLL8185 26.445 s: the tails end about
             // 3 px inside the rim); ours ran the ink to the last pixel. Authored ramp.
