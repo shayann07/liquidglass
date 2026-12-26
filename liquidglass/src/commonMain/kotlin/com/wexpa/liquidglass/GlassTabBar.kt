@@ -1506,8 +1506,9 @@ private fun glassTabBarAccessoryFuse(frame: GlassTabBarFrame, look: GlassTabBarL
                     if (style.bar.specular == 0f) {
                         // The light join does not yield to the lens: iOS keeps it open under the lens through the whole hold and
                         // the first 66 ms after the lift, and shows it parted by 116 ms (IMG_7048 41.7-44.6 s). Yielding here closed
-                        // it while the lens was held and opened it for three frames as the lens went.
-                        val pressMix = max(poseHandle.formation, touchAmount).coerceIn(0f, 1f)
+                        // it while the lens was held and opened it for three frames as the lens went. After the lift it goes with the hold's
+                        // slower look (23/s): on the lens's formation (46/s) it had parted two frames before iOS's.
+                        val pressMix = max(poseHandle.holdLook, touchAmount).coerceIn(0f, 1f)
                         // Light Calm (#239): at least this wide while pressed. Fitted on iOS's outline (IMG_7049 36.9-39.6 s, five
                         // frames, two circles joined by this smin): 18.4-19.0 px. It was 9.4 dp, fitted against a line drawn inside
                         // the glass; with the line outside, as on iOS, that read 71 px at the throat against iOS's 55.
