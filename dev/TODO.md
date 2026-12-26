@@ -7,17 +7,14 @@
 
 - [x] Dark bar's bottom edge, throws at the end wall (#95), held lens's crown and width (#238), fringe of a new hold (#107): numbers in
       `review/atlas/iphone-parity-2026-12-25`.
-- [ ] #238: iOS's lens rises 5-8 px for about 0.15 s after it leaves the bar's end (LOLL8185 21.8 s, IMG_6756 42.3 s); ours stays flat there. A
-      spring on the speed alone was tried and removed (no gain); try one driven by the wall's stored compression, score with `ours_ht.py`.
-- [ ] Held lens, still different from iOS: the dark crescents along the bar's edge are 233-245 px long, iOS 205-210, and end in straight cuts where iOS's
-      curl up; its ink bleeds green and blue into the rim. The bar does not stretch up with the finger (IMG_6756 47 s; owner decision).
-- [ ] Letting go while moving onto the middle tab: the lens narrows too slowly. docs/2 6.791 s: its left edge is 30 px further out than iOS's 0.18 s
-      after the lift and arrives about 0.3 s late (as before 26 December). Releases from stillness agree within a few px from 0.1 s. One clean example;
-      find more (JGEY2190 13.386 and 24.397 s, IMG_6756 50.356 s) before changing the width's return.
-- [ ] Letting go: thrown at the left end, the trailing edge passes its rest by 41-42 px (iOS 30-32); the bounce is 7 px short at 0.3 s; docs/2 16.82 and 28.66 s still land 13 and 7 px rms off (one-offs).
+- [x] #238, the 5-8 px rise: not the wall. The height is its own spring; it also dips and rises far from the ends (`p5/dark`).
+- [x] Crescents, far-cap colours, green ink at two corners, the bar's upward pull, letting go in motion on a middle tab, throws at an end
+      (31-38 px on iOS, ours 36-38), the lens's shape while dragged: `review/atlas/held-lens-2026-12-26`.
+- [ ] Letting go: quick flicks at docs/2 8.62, 10.99, 15.77 and 24.06 s stay 9-15 px rms off. The finger's height is not in the recording.
+- [ ] A finger below the bar: iOS's lens is 383-466 px wide where it stands low (docs/2 19.0 s) and 344-368 where it is level. Needs a clip
+      with a known finger height; none of ours shows it.
 - [ ] Ports: regenerate the shader copies and mirror the motion (slow release, throw squash and fade, crown, hold fringe) in the web, React Native and .NET selectors.
 - [ ] iOS's resting pill blurs the page under it more than ours; iOS's light bars mirror text at the bottom edge too (IMG_7048 75 s), ours do not.
-- [ ] iOS's hold fringe also colours the lens's far cap; ours has the same amount of colour, but only along the top and bottom rims.
 
 ## Found by the planets app (26 December, `p4/planets`; library, not fixed there)
 
@@ -62,8 +59,10 @@
 - [ ] #94 item 23: iOS's icons and label stretch into the bubble's rim along its whole top and bottom run; ours stay clean
       (ink top row 484 against 468 px). The bubble's height was suspected and is not the cause. Suspected now, untested: once the tap is
       clear its fold is confined to the caps, `foldAtCorners = 1f` in `glassSelectorMaterial` (GlassTabBar.kt).
-- [ ] The pressed bar glows about 13 levels brighter on iOS under a tap (54 against 41 at 67 ms, two tabs).
-- [ ] A four-tab bubble is 333-347 px wide against iOS's 304, and an older still gives 330 on a 230 px pill: the two disagree.
+- [x] The pressed bar's glow under a tap: done on 25 December (`GlassBarTapGlow`); 54 against 41 was read before it.
+- [ ] A four-tab bubble is 333-347 px wide against iOS's 304 (App Store, 251 px pill), and an older still gives 330 on a 230 px pill. No single
+      law fits both: the still needs at least 318 at mid-trip (`GlassTapPhaseReferenceTest`) and the law gives 321; any long-trip gain that
+      narrows the App Store trip (tried .7, .5, .4, .2) takes it to 286-305, and moves the trip's own edges by under 3 px rms. Left as it is.
 - [x] A quick one-tab bubble was 320 px wide: its mid-trip stretch now follows the press (340 px; iOS 359). On one scale iOS's two-tab bubble
       is wider still (374), so the authored rule in `GlassCalmSelectorTest` that a longer trip is wider agrees with iOS and stays.
 - [x] Taps looked at on a Pixel 7, one, two and four tabs, dark and light; not compared with iOS frame by frame there.

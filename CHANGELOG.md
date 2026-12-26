@@ -151,7 +151,9 @@ Compose only so far; the ports follow ([figures and limits](https://github.com/s
 - A finger that leaves the bar draws it up about a third as soon as before: 3 px at a 360 px pull, as on an iPhone (was 10). The bubble stays centred.
 - The dark lens: the dark crescents along the bar's edge curl up at their ends instead of stopping in straight cuts, red and blue reach its
   far end, and its ink is green along the rim at the upper right and the lower left.
-  - Default look changed: `GlassTabBarStyle.Calm()` while held, dragged and let go; both appearances except the last item.
+- The dark lens over a coloured or mid-bright page brightens it by about a sixth, as iOS's does over a blue card, and keeps its red. It was
+  half as bright again on every channel. Dark pages and white pages are as before.
+  - Default look changed: `GlassTabBarStyle.Calm()` while held, dragged and let go; both appearances except the last two items.
 
 ### The tab bar's tap, again against iOS (25 December, #247)
 
