@@ -118,6 +118,26 @@ class GlassInkContrastTest {
         }
     }
 
+    /** A dark panel darkens with the scrim it lies on: over the bare bright page the same text read 3.4:1 (the planets app). */
+    @Test fun aDarkSheetsTextReadsThroughItsScrim() {
+        for ((name, page) in listOf("white" to Color.White)) {
+            val shaded = onPage(page, true, listOf("text")) { seen -> ModalBottomSheet(onDismissRequest = {}) { Spot("text", seen) } }
+            val bare = onPage(page, true, listOf("text")) { seen -> ModalBottomSheet(onDismissRequest = {}, scrimColor = Color.Transparent) { Spot("text", seen) } }
+            println("dark sheet over $name: $shaded, without a scrim $bare")
+            assertTrue(shaded.getValue("text") > bare.getValue("text") * 1.1f, "$name: the sheet does not see its scrim: $shaded, $bare")
+        }
+    }
+
+    /** White on an accent that gives 7:1 by itself read 3.2:1 on the glass over the planets app's pale ground. */
+    @Test fun aProminentButtonsTextReadsOverPalePages() {
+        for ((name, page) in listOf("pale" to Color(0xFFDBE3E6), "white" to Color.White, "grey" to Color.Gray, "black" to Color.Black)) {
+            check("light prominent over $name", onPage(page, false, listOf("button")) { seen ->
+                Button(onClick = {}, glass = GlassMaterialDefaults.prominent(Color(0xFF1F5B66))) { CompositionLocalProvider(LocalContentColor provides Color.White) { Spot("button", seen) } }
+            })
+            check("light prominent, Material's purple, over $name", onPage(page, false, listOf("button")) { seen -> Button(onClick = {}) { Spot("button", seen) } })
+        }
+    }
+
     private fun chroma(c: Color) = c.convert(ColorSpaces.Oklab).let { hypot(it.green, it.blue) }
 
     /** The hue of an action reads at a glance: far from the title's colour, and nearly as strong as the accent's. */

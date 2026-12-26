@@ -92,6 +92,16 @@ Without shaders the library draws a plain surface in the glass's place. Found on
   always lies over the glass of the page.
 - No public API change ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/overlay-sees-under-2026-12-26/README.md)).
 
+### Light accent buttons, small targets and large tab labels (26 December)
+
+- Fixed: white text on a light theme's filled glass button read 3.2:1 over a pale page. The accent is stronger there.
+  - Default look changed: `GlassMaterialDefaults.prominent` and glass tinted with a component's container colour carry 0.9 of the colour in a
+    light scheme (0.62 before). Dark schemes are unchanged. Use `GlassMaterialDefaults.regular.tint(color.copy(alpha = .62f))` for the old one.
+- Fixed: a segmented control is 40 dp high and took no touch outside itself. A finger up to 4 dp over or under it now reaches it, on a
+  glass sheet too. What is drawn is unchanged.
+- Fixed: at a font scale of 2 a tab's label was cut ("Plane"). A Material tab's or segment's label now grows only as far as its tab has room, never
+  below its normal size. Above a scale of 1.5, holding a tab still shows it enlarged.
+
 ### A control on a glass sheet lies on the sheet (26 December)
 
 - Fixed: a segmented control, a button or a `GlassEffectContainer` inside a glass sheet or dialog bent the sharp page behind the sheet at its
