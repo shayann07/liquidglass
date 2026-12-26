@@ -1070,11 +1070,12 @@ internal fun Modifier.liquidGlassCore(
                                                 addRoundRect(RoundRect(tl, tt, tl + tw, tt + th, CornerRadius(th * 0.5f)))
                                             }.also { clip ->
                                                 clipPath(clip) {
-                                                    drawAdded(rawLayer, 0f, 0f, localWeight, GlassBroadLiftFloorFilter, BlendMode.Lighten)
+                                                    drawBroadLift(rawLayer, GlassBroadLiftFloorFilter, rawLayer, GlassBroadLiftFloorFadeFilter, localWeight, BlendMode.Lighten)
                                                 }
                                             }
                                         } else null
-                                        drawAdded(rawLocalLayer, 0f, 0f, GlassBroadContentLiftCeil * localWeight, GlassBroadLiftMidFilter)
+                                        drawBroadLift(rawLocalLayer, GlassBroadLiftMidFilter, rawLayer, GlassBroadLiftMidFadeFilter,
+                                            GlassBroadContentLiftCeil * localWeight, BlendMode.Plus)
                                         if (barClip != null) {
                                             clipPath(barClip) {
                                                 drawLightPageTypeContrast(
@@ -1410,6 +1411,10 @@ private fun DrawScope.drawShare(layer: GraphicsLayer, share: Float) {
  * iOS 65-67 across docs/2 dark cards without over-lifting the bottom band.
  * Pass 2 adds a capped neutral lift (+31/255 across luma 41..53) from an 18 dp Gaussian of the raw page,
  * separating broad dark-page shapes (avatars/cards, #72 curve72) from thin text strokes (hazescore text p90).
+ * Passes 1 and 2 are neutral and measured on dark pages only (`luma(B50) <= 52`). Over a brighter page they covered the
+ * page's colour, and from a luma of about 119 the floor drew solid white. iOS keeps the colour: on a light blue card
+ * (D-parked-dark, page 60/181/246) the bar reads 40/199/255 and the held lens over it 31/248/255. Both passes fade
+ * out linearly between the two measured page levels, 52 and 150 ([drawBroadLift]); the levels between are interpolated.
  * Pass 3 ([drawLightPageTypeContrast]) restores dark-type contrast on light pages (`luma(B50) >= 180`) via
  * BlendMode.Darken against `186 + 0.33 * luma(source)` while leaving dark pages (`luma(B50) <= 52`), plain white, and
  * flat-231 grounds untouched.
@@ -1424,6 +1429,21 @@ private val GlassBroadLiftFloorFilter: ColorFilter = run {
         r, g, b, 0f, o,
         r, g, b, 0f, o,
         r, g, b, 0f, o,
+        0f, 0f, 0f, 1f, 0f,
+    )))
+}
+/** 126.6 at luma 52, where the floor stops being measured, falling to the floor's own 26.2 at luma 150. */
+private val GlassBroadLiftFloorFadeFilter: ColorFilter = glassLumaRamp(slope = -1.0245f, offset = 179.9f)
+/** Full weight up to luma 52, none from 150. */
+private val GlassBroadLiftMidFadeFilter: ColorFilter = glassLumaRamp(slope = -2.602f, offset = 390.3f)
+
+/** A grey of `offset + slope * luma`, 0-255. */
+private fun glassLumaRamp(slope: Float, offset: Float): ColorFilter {
+    val r = 0.299f * slope; val g = 0.587f * slope; val b = 0.114f * slope
+    return ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        r, g, b, 0f, offset,
+        r, g, b, 0f, offset,
+        r, g, b, 0f, offset,
         0f, 0f, 0f, 1f, 0f,
     )))
 }
@@ -1492,6 +1512,27 @@ private fun DrawScope.drawLightPageTypeContrast(
         scale(rs, rs, pivot = Offset.Zero) {
             drawAdded(source, sourceDx, sourceDy, 1f, GlassBroadLiftLightTypeFilter, BlendMode.Plus)
         }
+        canvas.restore()
+    }
+}
+
+/** Composite [layer] through [lift] with [blendMode] at [share], held under [fade] of the broad page blur [page]. */
+private fun DrawScope.drawBroadLift(
+    layer: GraphicsLayer,
+    lift: ColorFilter,
+    page: GraphicsLayer,
+    fade: ColorFilter,
+    share: Float,
+    blendMode: BlendMode,
+) {
+    drawIntoCanvas { canvas ->
+        val paint = Paint().apply {
+            alpha = share.coerceIn(0f, 1f)
+            this.blendMode = blendMode
+        }
+        canvas.saveLayer(Rect(-1e4f, -1e4f, 1e4f, 1e4f), paint)
+        drawAdded(layer, 0f, 0f, 1f, lift, BlendMode.SrcOver)
+        drawAdded(page, 0f, 0f, 1f, fade, BlendMode.Darken)
         canvas.restore()
     }
 }
