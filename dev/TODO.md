@@ -25,7 +25,10 @@
 - [ ] The dark lens's ink at the upper left goes teal along the rim where iOS's stays blue (blue over green 1.03 at 3-8 px, iOS 1.5-1.7; LOLL8185 26.0 s). Older than this work.
 - [x] Crescents, far-cap colours, the bar's upward pull, letting go in motion on a middle tab, throws at an end
       (31-38 px on iOS, ours 39-41), the lens's shape while dragged: `review/atlas/held-lens-2026-12-26`.
-- [ ] Letting go: quick flicks at docs/2 8.62, 10.99, 15.77 and 24.06 s stay 9-16 px rms off. The finger's height is not in the recording.
+- [x] Letting go: quick flicks at docs/2 8.62, 10.99, 15.77 and 24.06 s, 5-11 px rms off (iOS's own far flicks: 10.5 apart). The replay's finger was wrong, and a
+      lens let go far from an end closed too early (`releaseCarriedWidth`); its height does not matter. `review/atlas/held-lens-2026-12-26`, "Quick flicks".
+- [ ] After that change: regenerate `ports/skia/fixtures/selector-calm.json` and mirror `releaseCarriedWidth` in the web, React Native and .NET selectors. Not rendered or
+      seen on a phone yet. The replay script's touch at docs/2 7.69 s is a press on Keypad, not a throw.
 - [ ] iOS's lens is flatter and wider where it stands below the bar's middle (docs/2 18.89-19.10 s, 6-12 px low). Why it stands low is not
       in the recording; a clip with a known finger height would tell. Ours stays centred by decision.
 - [ ] Ports: regenerate the shader copies and mirror the motion (slow release, throw squash and fade, crown, hold fringe) in the web, React Native and .NET selectors.

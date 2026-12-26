@@ -49,7 +49,7 @@ about 5 px wider than iOS's on each side, and the bar's end line crosses the nec
 | Height after a stroke, LOLL8185 21.4-22.1 s | 207, 225, 219 | flat | peak 221 | model |
 
 - The older rule, a lens that flattens with speed, came from one frame whose lens stands 6-12 px below the bar's middle (below).
-- Three quick throws (docs/2 8.62, 10.99 and 24.06 s) and 15.77 s stay 9-16 px rms off.
+- Three quick throws (docs/2 8.62, 10.99 and 24.06 s) and 15.77 s were 9-16 px rms off here; see "Quick flicks" below.
 - Of the four releases named for the middle tab only docs/2 6.79 s is one: at JGEY2190 13.39 s the page changes under it, at 24.40 s the lens goes
   on to the left end, and at IMG_6756 50.36 s it is still held.
 
@@ -79,6 +79,44 @@ At 8 slots/s it still passes the bar's edge by about 1 px on each side until 375
 
 *Top `e600645f`, bottom `p7/landing`: 6.85, 6.95 and 7.05 s (frames 1458, 1464 and 1470), the bar's top edge over the middle tab, twice the size, levels times
 two. The cyan mark at 6.85 s is the selected icon's ink at the rim; iOS shows a fainter one there for a frame.*
+
+### Quick flicks (27 December)
+
+Most of that error was the replay's finger, not the model. The finger is not visible and was inferred; before the lift it ran our lens 12-218 px away from
+iOS's. For all 17 throws it is now fitted to the lens's centre on frames **before** the lift only, and the lens is scored after it. The finger's height does
+not matter: 446 to 800 px give the same figures.
+
+What was left was common to the flicks let go far from an end tab. iOS's lens is carried there whole, 365-407 px wide for about 0.1 s after the lift; ours
+closed from the lift on, 280-350 px wide. Now the released lens keeps the held width until its leading edge meets the bar's end, then closes as before. The
+width, .35 bar heights over the resting pill, is **measured** ((350 - 285) / 186 px, held lens and pill); "until the leading edge is there" is **authored**.
+No constant was fitted to a flick.
+
+Trailing edge against iOS's from 0.1 to 0.6 s after the page change, px rms (script port of the motion, 60 frames a second, the lens's middle rows):
+
+| docs/2, s | Old finger | New finger | New finger, carried | Lift half a frame early / late |
+| :-- | --: | --: | --: | --: |
+| 8.62 | 25.3 | 22.3 | 9.0 | 9.0 / 10.9 |
+| 10.99 | 27.2 | 27.7 | 11.2 | 7.1 / 6.6 |
+| 15.77 | 30.9 | 15.3 | 8.8 | 10.6 / 9.6 |
+| 24.06 | 29.0 | 5.6 | 4.9 | 4.2 / 5.0 |
+| 14.86 | 10.8 | 10.7 | 9.7 | 9.1 / 8.9 |
+| 16.74 | 16.6 | 19.0 | 7.3 | 8.4 / 6.4 |
+| Eleven other throws, mean (worst) | 7.8 (29.4) | 5.7 (9.6) | 5.4 (9.6) | |
+
+- **iOS's own spread**, same edge, window and alignment: its five far flicks differ from each other by 10.5 px rms (median of the pairs, largest 22.3), its
+  other throws by 3.9 (largest 14.3). 10.99 s is just over the median, the other three under it.
+- **The lift is not in the recording.** The page change is the latest it can be. The table uses it, except at 8.62, 15.77 and 16.74 s, where the lens starts to
+  be squashed 42, 9 and 51 ms before it. Dated the other way, new finger to carried: 8.62 s 13.0 to 13.0, 15.77 s 10.8 to 9.7, 16.74 s 19.0 to 19.0 and 14.86 s
+  38.5 to 15.9. The change makes no far flick worse either way, but how much it helps rests on that moment.
+- **The older figures** (9-16 px) read the edge at rows 484-512, the shoulder of a squashed lens. At the middle rows iOS passes its rest by 44-47 px after most
+  throws and by 35-41 after far flicks, not 31-38; ours passes it by 39.
+- **Worse:** just after the lift the lens of the two held throws from far away (27.14 and 31.64 s) is 24 and 22 px off in width, was 14 and 12; its trailing
+  edge is not. At 7.69 s the old replay reads 7.3 px, was 3.2, but its touch is wrong: iOS changes the page at 7.64 s with the lens still on the middle tab,
+  a short press on Keypad and not a throw.
+- **Left:** in the first 0.15 s the trailing edge is 12-31 px off on these six, and the lens after a lift from far is up to 65 px narrower than iOS's (14.86 s).
+- Not checked: a render or a phone, and landings on more than three tabs.
+
+`GlassPhoneLandingSequenceTest.calmCarriesAFarFlickToTheEndBeforeItCloses` holds 8.62, 10.99, 16.74 and 27.14 s.
 
 ### Why the 19.0 s frame is no longer the reference
 
