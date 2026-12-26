@@ -54,6 +54,7 @@ public sealed record CalmSelectorSpec
     public double ReleaseTrailingStiffening { get; init; } = 0; internal double ReleaseTrailingCap { get; init; } = 0;
     internal bool ReleaseMiddleLanding { get; init; }
     internal double ReleaseSquash { get; init; } = 0; internal double ReleaseSquashHeld { get; init; } = 0;
+    internal double ReleaseSquashMiddle { get; init; } = 0;
     internal double ReleaseSquashOmega { get; init; } = 14; internal double ReleaseSquashZeta { get; init; } = .4;
     public double TapAppearanceArea { get; init; } = 0; public double TapAppearanceSpine { get; init; } = 0;
     public double TapAppearanceFallOmega { get; init; } = 0; public double ReleaseFormationSpeed { get; init; } = 0;
@@ -78,12 +79,12 @@ public sealed record CalmSelectorSpec
     /// <summary>GlassPoseSpec.Calm.</summary>
     public static CalmSelectorSpec Calm { get; } = new()
     {
-        CentreOmega = 24, SpineOmega = 22.5, SpineZeta = 1, TapSpineOmega = 26, TapSpineZeta = .45,
+        CentreOmega = 24, SpineOmega = 18, SpineZeta = 1, TapSpineOmega = 26, TapSpineZeta = .45,
         TapElongationSlots = .36, TapReferenceSpeed = 10, SpineReleaseOmega = 22, PressureOmega = 22,
         PressureFallOmega = 9.7, FormRiseOmega = 75, FormFromMovement = 1, TapPressureOmega = 45, HeldHeightRatio = 1.183,
-        HeldReferenceSpeed = 8, HeldShapeReferenceSpeed = 2, HeldShapeSpeedPower = 4, HeldShapeGateOnly = true,
-        HeldElongationSpeed = 3.4, HeldHeightOmega = 18, HeldHeightZeta = .4,
-        ElongationSlots = .084, Squeeze = .11, PullStrainPerDp = 0,
+        HeldReferenceSpeed = 8, HeldShapeReferenceSpeed = 4, HeldShapeSpeedPower = 2, HeldShapeGateOnly = true,
+        HeldElongationSpeed = 3, HeldHeightOmega = 18, HeldHeightZeta = .4,
+        ElongationSlots = .095, Squeeze = .14, PullStrainPerDp = 0,
         PullPressurePerDp = 0, PullFollow = 0, EndTravelCapRatio = .40, MaxAccommodationSlots = 0,
         TravelOnly = true, ReleaseTravel = true, TapRecoilArea = true, HeldTravelPressureOmega = 60,
         TapSpineLimitSlots = .45, TapAreaGain = .60, TapShortTripRate = .75, TapAppearanceArea = .53,
@@ -91,7 +92,7 @@ public sealed record CalmSelectorSpec
         GraspOmega = 120, HeldFormRiseOmega = 40, HeldGrowthOmega = 120, PressFormation = 0, HoldThresholdSeconds = .11,
         ReleaseTrailingEdge = true, ReleaseRecoveryOmega = 13.8, ReleaseMiddleLanding = true,
         ReleaseTrailingInOmega = 7.4, ReleaseTrailingInZeta = .34, ReleaseTrailingCap = 1.75, ReleaseTrailingCarry = .67, ReleaseWallGive = .35,
-        ReleaseSquash = 15, ReleaseSquashHeld = 7.2, ReleaseSquashOmega = 12.6, ReleaseSquashZeta = .55,
+        ReleaseSquash = 15, ReleaseSquashHeld = 7.2, ReleaseSquashMiddle = 4, ReleaseSquashOmega = 12.6, ReleaseSquashZeta = .55,
         ReleaseTrailingStiffening = .5, ReleaseStillHoldSeconds = 0, ReleaseStillFadeOmega = 36, ReleaseMovingFadeOmega = 20,
         TapLongTripRate = 1.2, TapFarTripRate = 1.1, TapClockSlotDp = 262.0 / 3,
         TapEndWallReach = .068, TapEndWallKnee = .015, TapEndWallBulge = .20, TapSpineFallOmega = 15, TapRecoilGain = 1.9,
@@ -338,7 +339,7 @@ public sealed class CalmSelectorController
         WallCushionScale = .18, WallCushionOmega = 32, WallCushionSquircle = .85, WallCushionExponent = 3.4,
         WallReboundHeldDecay = 2.6, WallReboundDecay = 14, WallReboundPressure = .020, WallReboundReleaseSpan = .35;
     private double releasedAt; private bool releasedStill;
-    private bool trailImpact;
+    private bool trailImpact, releaseSquashed;
     private double releaseSquashP, releaseSquashV, releaseLiftSlots, holdFormedAt;
 
     private readonly SelectorPose pose = new(), velocity = new(), equilibrium = new(), lastGood = new(), lastGoodVelocity = new(),
@@ -580,7 +581,7 @@ public sealed class CalmSelectorController
         var endTab = RestIndex == 0 || RestIndex == b.Count - 1;
         landingDirection = RestIndex == 0 ? -1 : endTab || velocity.Cx >= 0 ? 1 : -1;
         releaseImpactActive = releasedFromHold && (s.ReleaseImpactGain > 0 || s.ReleaseTrailingEdge) &&
-            (endTab || s.ReleaseMiddleLanding) && Math.Abs(velocity.Cx) > reference.Width * .6;
+            (endTab || s.ReleaseMiddleLanding) && (Math.Abs(velocity.Cx) > reference.Width * .6 || (s.ReleaseMiddleLanding && !releasedStill));
         Mode = releasedFromHold ? CalmSelectorMode.Released : CalmSelectorMode.TapTransit;
         pressEligible = false; pointerDownActive = false; hasGrasp = false; pointerVx = pointerVy = 0; accelX = accelY = 0;
     }
@@ -837,7 +838,7 @@ public sealed class CalmSelectorController
         {
             releaseEdge.Value = pose.Cx + dir * LandingHalfWidth(); releaseEdge.Velocity = velocity.Cx + dir * LandingHalfWidthVelocity();
             releaseEdge.Target = b.CentreOf(RestIndex) + dir * refr.Width * .5;
-            releaseTrail.Value = pose.Cx - dir * LandingHalfWidth(); releaseTrail.Velocity = velocity.Cx - dir * LandingHalfWidthVelocity(); trailImpact = false;
+            releaseTrail.Value = pose.Cx - dir * LandingHalfWidth(); releaseTrail.Velocity = velocity.Cx - dir * LandingHalfWidthVelocity(); trailImpact = false; releaseSquashed = false;
             releaseLiftSlots = Math.Abs(velocity.Cx) / Math.Max(b.SlotWidth, 1);
             releaseTrail.Target = b.CentreOf(RestIndex) - dir * refr.Width * .5;
         }
@@ -1045,7 +1046,7 @@ public sealed class CalmSelectorController
         else if (!coupleReleaseArea && MotionEnabled && speed2 > 1e-9)
         {
             var h2 = nvx * nvx; var along = h2 / (vRef * vRef + h2);
-            var t = Mode == CalmSelectorMode.Held && s.HeldShapeGateOnly ? svShape * speed2 / (s.HeldElongationSpeed * s.HeldElongationSpeed + speed2)
+            var t = Mode == CalmSelectorMode.Held && s.HeldShapeGateOnly ? speed2 / (s.HeldElongationSpeed * s.HeldElongationSpeed + speed2)
                 : Mode == CalmSelectorMode.Held && s.HeldTravelPressureOmega > 0 ? along * (2 - along) : along;
             var holdBrake = s.TapDistanceLaw && Mode == CalmSelectorMode.Held ? (1 - .65 * Smoothstep(.45, .85, wallCompression)) * Math.Clamp(1 - .85 * wallRebound, .25, 1) : 1;
             ex += (maturingHold ? .16 : (tapMotion ? s.TapElongationSlots : s.ElongationSlots * holdBrake)) * slot * t;
@@ -1222,8 +1223,16 @@ public sealed class CalmSelectorController
                 if (!trailImpact && dir * (releaseEdge.Value - (dir > 0 ? b.Width : 0)) >= -ReleaseImpactReach * b.Height)
                 {
                     trailImpact = true; releaseTrail.Velocity *= s.ReleaseTrailingCarry;
-                    releaseSquash.Velocity -= s.ReleaseSquash + (s.ReleaseSquashHeld - s.ReleaseSquash) *
+                    if (!releaseSquashed) releaseSquash.Velocity -= s.ReleaseSquash + (s.ReleaseSquashHeld - s.ReleaseSquash) *
                         Smoothstep(ReleaseFlickSeconds, ReleaseHoldSeconds, tapPressSeconds);
+                    releaseSquashed = true;
+                }
+                // A middle tab has no wall, but the lens is squashed there as well.
+                if (!releaseSquashed && s.ReleaseSquashMiddle > 0 && RestIndex > 0 && RestIndex < b.Count - 1 &&
+                    dir * (releaseEdge.Value - releaseEdge.Target) >= -ReleaseImpactReach * b.Height)
+                {
+                    releaseSquashed = true;
+                    releaseSquash.Velocity -= s.ReleaseSquashMiddle;
                 }
                 if (s.ReleaseTrailingInOmega > 0 && dir * releaseTrail.Velocity > 0)
                 {

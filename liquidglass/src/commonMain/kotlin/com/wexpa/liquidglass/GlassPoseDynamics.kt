@@ -115,12 +115,12 @@ internal data class GlassPoseSpec(
     /** Exponent of the held lens's shape gate; used only with [heldShapeReferenceSpeed] above zero. */
     val heldShapeSpeedPower: Float = 2f,
     /**
-     * The held lens's shape follows its gate alone, `s^n / (V^n + s^n)`, without the [heldReferenceSpeed] term; its
-     * elongation follows the same curve with [heldElongationSpeed]. iOS's lens is as flat at 4 slots/s as at 19.
+     * The held lens's squeeze follows its gate alone, `s^n / (V^n + s^n)`, without the [heldReferenceSpeed] term, and its
+     * elongation a curve of its own ([heldElongationSpeed]). iOS's lens is as flat at 4 slots/s as at 19.
      */
     val heldShapeGateOnly: Boolean = false,
     /**
-     * Slots per second at which the gated lens has half its elongation; 0 leaves the gate alone. Over 22 iOS frames the
+     * Slots per second at which that lens has half its elongation, `s^2 / (V^2 + s^2)`. Over 22 iOS frames the
      * lens is 2.8 px longer for every px/ms (docs/2 19.4-21.9 s, correlation .66).
      */
     val heldElongationSpeed: Float = 0f,
@@ -455,8 +455,13 @@ internal data class GlassPoseSpec(
      * throughout. Our outline stood at about 186 px then, round a smaller dark patch, and sank to 162 without a bounce. Calm's
      * 15 (7.2 held), 12.6 and .55 are fitted to the drawn pill's height. */
     val releaseSquash: Float = 0f,
-    /** A moving hold let go onto a middle tab lands with two edges as well ([releaseTrailingEdge]), in the direction it moves; no wall, no squash. */
+    /** A moving hold let go onto a middle tab lands with two edges as well ([releaseTrailingEdge]), in the direction it moves. There is no wall.
+     * It also takes every release that is not still ([RELEASE_STILL_SLOTS]) as a landing: between that and .6 pill widths a second, the
+     * others' limit, a lens had neither the still release's fall nor the landing's squash and stood over the bar for 0.35 s. */
     val releaseMiddleLanding: Boolean = false,
+    /** [releaseSquash] for a [releaseMiddleLanding], given once as the leading edge comes within [RELEASE_IMPACT_REACH] of its place.
+     * The trailing edge keeps its speed. 0 (default) is off. */
+    val releaseSquashMiddle: Float = 0f,
     /** [releaseSquash] for a lens held longer than a flick ([RELEASE_FLICK_SECONDS] to [RELEASE_HOLD_SECONDS] from touch to lift). */
     val releaseSquashHeld: Float = 0f,
     val releaseSquashOmega: Float = 14f,
@@ -608,8 +613,14 @@ internal data class GlassPoseSpec(
          * middle stands 6-12 px below the bar's (18.89-19.10 s; the bar itself does not move), and it is as flat at the turn, at under
          * 1 px/ms: six later turns as slow have it level and 201-206 px tall. So speed is not what flattens it, and the strain is off.
          * What lowers it cannot be read from the recordings (they do not show the finger), nor how a lens
-         * should answer a finger below the bar. Squeeze .11, elongation .084
-         * slots (half of it at 3.4 slots/s) and the 22.5/s spine are authored against those frames (width 58 -> 10, height 44 -> 7 px rms).
+         * should answer a finger below the bar. The squeeze, the elongation and
+         * the spine's rate are fitted to those frames and to the slower drag below (width 58 -> 10, height 44 -> 7 px rms).
+         *
+         * Slower drags (26 December): iOS's light lens crosses its bar at 2.3-3.5 slots/s 361-363 px wide and 208-211 tall
+         * (IMG_7049 37.2-37.5 s; 351 x 220 at rest, 339 x 231 against the end wall). Ours was 342 x 201-203 there: the squeeze, which
+         * takes width as well, came in ahead of the elongation. Fitted together over both recordings: squeeze .14, half of it at 4 slots/s
+         * with exponent 2 (was .11, 2 and 4); elongation .095 slots, half of it at 3 slots/s and no longer behind the squeeze's gate
+         * (was .084, 3.4); spine 18/s (was 22.5). Over 63 frames of that drag 5.3 px rms wide and 2.7 tall (was 10.8 / 3.7).
          *
          * Height (26 December): 2 slots/s already take 10-13 px off iOS's lens, and it comes back past its height: 207 -> 225 ->
          * 219 px at LOLL8185 21.4-22.1 s, 209 -> 225 -> 221 at 23.4-23.9 s, well away from either end. So it is the
@@ -623,6 +634,10 @@ internal data class GlassPoseSpec(
          * squash to the pill's height after eight at the left end (4-8 px rms on seven of them). A lens let go while it moves onto a middle tab
          * now lands the same way: at docs/2 6.79 s iOS's trailing edge passes its rest by 17 px and is home after 0.6 s,
          * the leading one by 18 px at once; ours ran on a slow centred spring (18.7 / 14.2 -> 9.0 / 3.8 px rms).
+         * There iOS's lens is 181 px tall at the lift, 164 at 0.12 s, 173 at 0.25-0.33 s and 157-159 from 0.6 s on, inside the 186 px bar
+         * throughout: the same squash. Without it ours grew from 193 to 204 as the drag's squeeze ended and was over the bar for
+         * 0.3 s. [releaseSquashMiddle] 4 is fitted to that one landing, let go
+         * at 2.5 slots/s (18.5 -> 4.4 px rms); that slower and faster ones take the same is authored.
          *
          * The held lens's outline (#93, 2026-10-26): a squircle blend of .7 toward n = 3, authored
          * against IMG_6756 35.5 s. The lens's width at each depth below its crown (0-12 px) moves from
@@ -641,7 +656,7 @@ internal data class GlassPoseSpec(
          * from 300 ms and was full by 433, its fill at 37 / 39 / 43 / 44. Both rates are authored.
          *
          * Drag shape (24 November): the held lens's strain and squeeze take the speed term gated by
-         * `s^4 / (2^4 + s^4)` ([heldShapeReferenceSpeed] 2, [heldShapeSpeedPower] 4), so a slow drag leaves the lens
+         * `s^4 / (2^4 + s^4)` (since 26 December `s^2 / (4^2 + s^2)`, see above), so a slow drag leaves the lens
          * its full height. Measured on LOLL8185 21.2-22.6 s with the finger taken from the lens's own rim
          * (`fb-s-drag2`; iOS's lens there moves at 1.1-1.3 slots/s after one stroke of about 3.8): its lens-plus-bar
          * height reads 214 / 208 / 212 / 216 / 222 / 226 / 226 / 223 / 220 at 21.3 ... 22.1 s, a dip on the stroke and
@@ -687,14 +702,14 @@ internal data class GlassPoseSpec(
          * 199-207 px, where ours went to 280-288. The .15 came from two five-tab clips read as about 1.73 slots between
          * tabs, a width a lens of iOS's one size already has on five tabs. */
         val Calm = CalmWallLanding.copy(maxAccommodationSlots = 0f,
-            heldReferenceSpeed = 8f, heldShapeReferenceSpeed = 2f, heldShapeSpeedPower = 4f, heldShapeGateOnly = true,
-            squeeze = .11f, elongationSlots = .084f, heldElongationSpeed = 3.4f, spineOmega = 22.5f, spineZeta = 1f,
+            heldReferenceSpeed = 8f, heldShapeReferenceSpeed = 4f, heldShapeSpeedPower = 2f, heldShapeGateOnly = true,
+            squeeze = .14f, elongationSlots = .095f, heldElongationSpeed = 3f, spineOmega = 18f, spineZeta = 1f,
             heldHeightOmega = 18f, heldHeightZeta = .4f,
             heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
             endTravelCapRatio = .40f, heldEndWallReach = .20f,
             releaseTrailingCap = 1.75f, releaseTrailingCarry = .67f, releaseTrailingInOmega = 7.4f, releaseTrailingInZeta = .34f,
             releaseRecoveryOmega = 13.8f, releaseMiddleLanding = true, pressureFallOmega = 9.7f, heldRimFringe = .4f,
-            releaseSquash = 15f, releaseSquashHeld = 7.2f, releaseSquashOmega = 12.6f, releaseSquashZeta = .55f,
+            releaseSquash = 15f, releaseSquashHeld = 7.2f, releaseSquashMiddle = 4f, releaseSquashOmega = 12.6f, releaseSquashZeta = .55f,
             formFromMovement = 1f, formRiseOmega = 75f,
             pressFormation = 0f, holdThresholdSeconds = .110f, heldFormRiseOmega = 40f, heldGrowthOmega = 120f,
             tapAreaGain = .60f, tapAppearanceArea = .53f, tapAppearanceFallOmega = 33f, tapDistanceLaw = true,
@@ -890,6 +905,7 @@ internal class GlassPoseController(
     private val releaseTrail = GlassSpring()
     /** The landing's impact has taken the trailing edge's speed ([GlassPoseSpec.releaseTrailingCarry]). */
     private var releaseTrailImpact = false
+    private var releaseSquashed = false
     /** [GlassPoseSpec.releaseSquash]'s spring, in log-radius, and what of it [pose] carries since the last step. */
     private val releaseSquash = GlassSpring()
     private var releaseSquashP = 0f
@@ -1281,7 +1297,7 @@ internal class GlassPoseController(
         landingDirection = if (this.restIndex == 0) -1f else if (endTab || velocity.cx >= 0f) 1f else -1f
         releaseImpactActive = releasedFromHold && (spec.releaseImpactGain > 0f || spec.releaseTrailingEdge) &&
             (endTab || spec.releaseMiddleLanding) &&
-            abs(velocity.cx) > reference.width * .6f
+            (abs(velocity.cx) > reference.width * .6f || (spec.releaseMiddleLanding && !releasedStill))
         mode = if (releasedFromHold) GlassPoseMode.Released else GlassPoseMode.TapTransit
         pressEligible = false
         pointerDownActive = false
@@ -1535,6 +1551,7 @@ internal class GlassPoseController(
             releaseTrail.value = pose.cx - endpointDirection * landingHalfWidth()
             releaseTrail.velocity = velocity.cx - endpointDirection * landingHalfWidthVelocity()
             releaseTrailImpact = false
+            releaseSquashed = false
             releaseLiftSlots = abs(velocity.cx) / max(bar.slotWidth, 1f)
             releaseTrail.target = bar.centreOf(restIndex) - endpointDirection * reference.width * .5f
         }
@@ -1878,7 +1895,7 @@ internal class GlassPoseController(
             // width. An authored concave travel curve keeps that intermediate breadth
             // without raising the maximum spine extension. Tap/release curves stay separate.
             val travel = if (mode == GlassPoseMode.Held && spec.heldShapeGateOnly)
-                svShape * speed2 / (spec.heldElongationSpeed * spec.heldElongationSpeed + speed2)
+                speed2 / (spec.heldElongationSpeed * spec.heldElongationSpeed + speed2)
             else if (mode == GlassPoseMode.Held && spec.heldTravelPressureOmega > 0f) along * (2f - along) else along
             val holdBrake = if (spec.tapDistanceLaw && mode == GlassPoseMode.Held) {
                 (1f - 0.65f * smoothstep(0.45f, 0.85f, wallCompression)) * (1f - 0.85f * wallRebound).coerceIn(0.25f, 1f)
@@ -2130,9 +2147,16 @@ internal class GlassPoseController(
                 val end = if (endpointDirection > 0f) bar.width else 0f
                 if (!releaseTrailImpact && endpointDirection * (releaseEdge.value - end) >= -RELEASE_IMPACT_REACH * bar.height) {
                     releaseTrailImpact = true
-                    releaseSquash.velocity -= spec.releaseSquash + (spec.releaseSquashHeld - spec.releaseSquash) *
+                    if (!releaseSquashed) releaseSquash.velocity -= spec.releaseSquash + (spec.releaseSquashHeld - spec.releaseSquash) *
                         smoothstep(RELEASE_FLICK_SECONDS, RELEASE_HOLD_SECONDS, tapPressSeconds)
+                    releaseSquashed = true
                     releaseTrail.velocity *= spec.releaseTrailingCarry
+                }
+                // A middle tab has no wall, but the lens is squashed there as well ([GlassPoseSpec.releaseSquashMiddle]).
+                if (!releaseSquashed && spec.releaseSquashMiddle > 0f && restIndex > 0 && restIndex < bar.count - 1 &&
+                    endpointDirection * (releaseEdge.value - releaseEdge.target) >= -RELEASE_IMPACT_REACH * bar.height) {
+                    releaseSquashed = true
+                    releaseSquash.velocity -= spec.releaseSquashMiddle
                 }
                 if (spec.releaseTrailingInOmega > 0f && endpointDirection * releaseTrail.velocity > 0f) {
                     val behind = (-endpointDirection * (releaseTrail.value - releaseTrail.target)).coerceAtLeast(0f) /
