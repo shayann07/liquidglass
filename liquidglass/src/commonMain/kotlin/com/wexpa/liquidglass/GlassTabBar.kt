@@ -2829,8 +2829,8 @@ data class GlassTabBarStyle(
          * Phone pill reads 245 on the white keypad page (36-37 s, 58 s; 18 October, was 13/255 = 242 as a
          * compromise with WhatsApp's 236, which [CalmClear] now carries; the App Store's is invisible over
          * white, 255, and its scene sets that).
-         * The held lens is clear glass over the bar; its edge is a soft grey band to ~243-246 where dark
-         * Calm's is a 65-level line; its outline tone is 248/255 (the 226-227
+         * The held lens is clear glass over the bar; its edge is a thin line outside
+         * the glass ([GlassStyle.outerContour]) round a white crown, where dark Calm's is a 65-level line (the 226-227
          * once read along its top is the page's separator refracted into the lens, not its outline). It adds no raw page and, since 1 November,
          * no inner band ([GlassStyle.innerShadow] 0): the 18 October .08 drew a dark line along the lower
          * rim (IMG_7049 row 648: 238, iOS 254; #104). It casts a shadow under itself, outside the lens only:
@@ -2863,10 +2863,15 @@ data class GlassTabBarStyle(
             touchLift = true,
             itemsFollowBarPress = false,
             pill = recorded.pill.copy(tint = Color.Transparent, tintLift = -10f / 255f),
-            // The held lens's outline grey (#104, 19 November) and subtle side-cap contour (#107.5, #239):
-            // 248/255 keeps top/bottom crowns watery and clear, while capEdgeShadow 1.65 gives ~189-203 round the ends.
+            // The held lens's crown is white inside its outline, as iOS's is over a white page (#104; it was 248/255 while the
+            // outline was drawn inside the glass).
             lens = recorded.lens.copy(tint = Color.Transparent, rawShare = 0f, rawBlur = 0.dp, tintLift = 0f,
-                softDetail = 1f, heldEdgeTone = 248f / 255f, capEdgeShadow = 1.82f, innerShadow = 0f, contactShadow = 0.35f, bodyBandScale = GlassCalmLensBand,
+                softDetail = 1f, heldEdgeTone = 1f, innerShadow = 0f,
+                // Its outline is the bar's kind, a thin line outside the glass, a little weaker: iOS reads 218-240 over the page 10
+                // to 40 degrees off the crown, 187-215 at the ends and nothing at the crown's top (IMG_7049 37.6 and 39.64 s).
+                // FITTED to those, against the bar's measured -0.30 and 0.13. Until 26 December a line inside the edge stood in
+                // for it at the ends only (edgeShadow with capEdgeShadow 1.82).
+                outerContour = -0.27f, outerContourFloor = 0.08f, edgeShadow = 0f, contactShadow = 0.35f, bodyBandScale = GlassCalmLensBand,
                 // No inner thickness line (#104): it drew a dark line along the lens's lower rim (row 648: 238, iOS 254;
                 // with none 248), and the outline (heldEdgeTone) already draws the top rim.
                 // Its shadow lower, lighter and outside the lens only, against the previous light Calm values (0.45, half of it
