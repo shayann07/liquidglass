@@ -161,6 +161,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val state = region?.let { rememberStateOnGlass(it.rememberStateFor(defaults), portal) }
     // One element may turn from a lens into other glass and keeps its state.
     if (!lens) state?.lens = null
+    morph.place = null
     morph.portal = portal
     morph.madeOf(state?.let { GlassInkGround(style, it, defaults.dark) })
     if (region != null && state != null && inOverlay && !lens) {
