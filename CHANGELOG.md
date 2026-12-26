@@ -96,7 +96,7 @@ Without shaders the library draws a plain surface in the glass's place. Found on
     a light panel's action goes from #6750A4 to #56428A. Tabs, segments, chips and glass buttons are unchanged. Pass `contentColor` for the old one.
 - Sample app only: the Phone scene's search field was behind the keyboard in landscape. The bar was placed from the top of a scene taller than the room left. Its typed text
   now survives a rotation too.
-- No public API change. The JavaScript, .NET, Flutter, Unity and Qt ports get the corner with the next shader regeneration.
+- No public API change. The JavaScript, .NET, Flutter, Unity and Qt ports have the corner too.
 
 ### Sheets see their scrim, and page glass stays under them (26 December)
 
@@ -160,9 +160,6 @@ Without shaders the library draws a plain surface in the glass's place. Found on
   2:1. **Authored**: iOS was only recorded pulling a round button. Seen on a Pixel 7,
   light and dark: "Shuffle" pulled 640 px is 110 x 26 px, was 110 x 45, and 111 x 28 at rest.
   - Default look changed: the content of wide interactive glass while it is pressed or pulled. No public API change.
-- Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order. While a tab bar is held, a
-  second dark rim still shows round its search button.
-- Both seen fixed on a Pixel 7, light appearance.
 - Known: inside a dialog, a sheet or a `GlassEffectContainer`, a pulled button is still drawn in layout order.
 
 ### The search button beside the tab bar, at rest and during a hold (26 December)
@@ -191,7 +188,7 @@ Without shaders the library draws a plain surface in the glass's place. Found on
 
 ### The held tab bar lens: its shape, its edges and letting go (26 December, #247)
 
-Compose only so far; the ports follow ([figures and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-lens-2026-12-26/README.md)).
+The shaders are in every port, the motion in the Skia, npm, React Native and .NET selectors ([figures and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-lens-2026-12-26/README.md)).
 
 - The held `Calm()` lens keeps its shape while the finger drags it. It used to flatten to about three quarters of the bar at speed; iOS's
   stays 344-368 px wide and at least the bar's height. After a stroke its height dips and rises once, as iOS's does.
@@ -218,15 +215,15 @@ Compose only so far; the ports follow ([figures and limits](https://github.com/s
 - The held dark lens's rim is brighter at the lower left and the upper right, as iOS's is in five holds; it was even all round.
 - Page text no longer runs straight through the dark `Calm()` bar's bottom edge: in the last ten pixels and round the ends the bar shows
   the text from further inside, upside down and soft, as iOS's does ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-parity-2026-12-25/README.md)). `CalmClear()`'s dark bar does the same; light
-  bars and the older presets are unchanged. Compose only: the ports' copies are not regenerated yet.
+  bars and the older presets are unchanged. The ports' shaders have it too.
 - A `Calm()` lens let go slowly near the bar's end settles with hardly a bounce, as iOS's does (its trailing edge ran 55 px past, iOS 10);
-  a hard throw lands about 40 px past it from any distance, and at iOS's pace. Compose only.
+  a hard throw lands about 40 px past it from any distance, and at iOS's pace. The Skia, npm, React Native and .NET selectors have it too.
 - A `Calm()` lens thrown at the bar's end is squashed there and springs back, and turns into the dark pill in about 0.27 s, as iOS's does (0.25;
-  it took 0.35). Before, the lens's outline stayed at full height round a smaller dark patch. Compose only.
+  it took 0.35). Before, the lens's outline stayed at full height round a smaller dark patch. The Skia, npm, React Native and .NET selectors have it too.
 - A held `Calm()` lens has a slightly bowed top and bottom, where they were straight for longer than iOS's, and is 8 px wider: 347, iOS's 349.
-  Compose only.
+  The Skia, npm, React Native and .NET selectors have it too.
 - A held dark lens shows warm and cool fringes along its rim as the hold starts, and keeps fainter ones while it is still. They showed only
-  while it moved. Compose only.
+  while it moved. The Skia, npm, React Native and .NET selectors have it too.
 
 ### Changing a theme setting keeps the glass on screen (25 December, #250)
 

@@ -179,7 +179,7 @@ and in [the calibration study](research/ios27-calibration-study.md).
 ## The rest lens is measured at one size, and selected per style
 
 The corner lens of chrome at rest has two source maps, selected by `GlassStyle.restMap`.
-`GlassRestMap.Legacy`, the constructor's default (and the light tab bar's), is the map that shipped: the ring 0.55 W inside mapped onto
+`GlassRestMap.Legacy`, the constructor's default, is the map that shipped: the ring 0.55 W inside mapped onto
 the outer band. `GlassRestMap.Measured` is the resting-corner table fitted in the closeout on
 190 display-to-source landmark pairs read off the Photos toolbar's 72 px ends (24 pt on the phone, the library's 24 dp design unit by convention) in both
 appearances over both calibration targets; against the same pairs the shipping map is 6-7 px

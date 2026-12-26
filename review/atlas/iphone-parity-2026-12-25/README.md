@@ -4,7 +4,7 @@ Desktop GPU replays of the sample's phone scene at 3x, `GlassTabBarStyle.Calm()`
 IMG_6756 at the same timestamps. The recordings are private: only our renders and the numbers are here. Not checked on a phone.
 Section 3's "after" is the final code (7ef5fba5). Sections 1, 2 and 4 were rendered earlier on this branch, before the swing described in section 3 was
 removed and the no-shader work (#65) was merged; neither is meant to change them, and they were not rendered again.
-"Before" is `bb219a14`. Compose only: the ports' shader copies and selectors do not have these changes.
+"Before" is `bb219a14`. The figures are Compose's; the ports got the shaders and the selector rules on 26 December.
 
 ## 1. Text at the bottom edge
 

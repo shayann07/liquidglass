@@ -136,7 +136,7 @@ and in the dark its crescents, far end and ink take iOS's shape and colours. The
 [Figures and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-lens-2026-12-26/README.md).
 
 - **Verified:** desktop GPU replays of three iOS recordings, and a script model of the motion over sixteen throws and a scrub.
-- **Not verified:** a phone. The ports have neither the shaders nor the motion yet.
+- **Not verified:** a phone. The ports have the shaders, and the Skia, npm, React Native and .NET selectors the motion.
 - **Not decided by the recordings:** how the lens answers a finger below the bar, and how wide a four-tab tap's bubble is (one iOS
   recording gives 304 px, an older still 330).
 
@@ -150,7 +150,7 @@ glow and the bar's lift fade 20-50 ms before iOS's, which may be the replay's gu
 The dark bar's bottom edge (same day, [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-parity-2026-12-25/README.md)): page text is bent away in
 its last ten pixels, as on iOS, instead of running straight through. iOS's resting pill also blurs the page under it more than ours.
 With it: slow releases hardly bounce, the held lens has a bowed crown and iOS's width, and a dark hold starts with coloured fringes.
-The ports' shader copies and selectors do not have these yet.
+The ports have these since 26 December.
 
 The held lens (same day, [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flick-landing-2026-12-25/README.md)):
 it keeps one width between two tabs, lands from a flick with its icon and label drawn out to its rims, and its rim is lit at the lower

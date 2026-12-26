@@ -105,6 +105,8 @@ fun LiquidGlassTheme(
     // off the screen for a frame and laid the bars out from nothing again.
     val region = remember { GlassRegion(state) }
     region.adopt(state)
+    // A nested theme's settings view was given the controller there was when it was made.
+    region.views.values.forEach { it.adaptive = adaptive }
     CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults) {
         Box(Modifier.onPlaced { region.root = it }.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
             Box(Modifier.liquidGlassSource(state) { region.views.values }, propagateMinConstraints = true) { content() }
@@ -167,7 +169,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val entry = remember(region, foreground) { GlassOverlayEntry(foreground).also { it.region = region } }
     entry.morph = morph
     entry.portal = portal
-    if (lens) state.lens = entry
+    state.lens = if (lens) entry else null
     val changed = entry.show(shape, style, resolved.light(defaults.dark), if (resolved.isInteractive) responseInUse else null,
         state, defaults, link)
     if (changed) SideEffect { entry.changed() }

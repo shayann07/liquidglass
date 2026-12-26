@@ -43,6 +43,29 @@ class GlassRegionLifecycleTest {
         assertTrue(root.layers.isEmpty())
     }
 
+    /** A nested theme with settings of its own follows [LocalGlassAdaptiveQuality] when it is switched while on screen. */
+    @Test fun aNestedThemeFollowsTheAdaptiveQualitySwitch() = runComposeUiTest(testTimeout = 4.minutes) {
+        var adapts by mutableStateOf(true)
+        lateinit var region: GlassRegion
+        setContent {
+            CompositionLocalProvider(LocalGlassAdaptiveQuality provides adapts) {
+                LiquidGlassTheme(dark = true) {
+                    region = LocalGlassRegion.current!!
+                    LiquidGlassTheme(increaseContrast = 1f) { Box(Modifier.size(12.dp).glassEffect()) }
+                }
+            }
+        }
+        waitForIdle()
+        val view = region.views.values.single()
+        val before = view.adaptive
+        for (on in listOf(false, true)) {
+            runOnIdle { adapts = on }; waitForIdle()
+            assertSame(view, region.views.values.single())
+            assertSame(region.state.adaptive, view.adaptive, "adaptive quality switched to $on")
+            assertNotSame(before, view.adaptive)
+        }
+    }
+
     /** Matching consumers share a live view whose recording follows root size changes. */
     @Test fun sharedSettingsSurviveUntilTheirLastConsumerLeaves() = runComposeUiTest(testTimeout = 4.minutes) {
         var first by mutableStateOf(true)

@@ -6,7 +6,7 @@ The demo app on Android, the desktop and the web, built from `liquidglass-materi
 | :-- | :-- |
 | ![Dark theme](pages-dark.webp) | Pixel 7, dark: Jupiter, Saturn, Neptune, Neptune's sheet, search with the keyboard up (keyboard included), the end of the moons |
 | ![Light theme](pages-light.webp) | Pixel 7, light: Jupiter, Neptune and its sheet, Jupiter's moons, the settings menu, the dialog |
-| ![Landscape](landscape.webp) | Pixel 7 on its side: Saturn, Jupiter's sheet, search with the keyboard up |
+| ![Landscape](landscape.webp) | Pixel 7 on its side: Saturn, Jupiter's sheet, search with the keyboard up (its word suggestions are painted over) |
 | ![Android 9](android-9.webp) | Huawei JKM-LX1, Android 9: no shaders, so the library's plain stand-in surfaces |
 | ![Wide window](wide.webp) | Desktop, 1280 x 800 dp, dark and light |
 
@@ -53,7 +53,7 @@ The planet is drawn once per appearance, not per frame, and is not the cost. The
 | Picture | Fault |
 | :-- | :-- |
 | ![Segmented control](fault-segmented-rim.webp) | A segmented control in a sheet: its rim bends the sharp page, not the sheet's frosted picture |
-| ![Five frames](fault-late-glass.webp) | Five frames of a tab change: in the second the card and the heart are missing |
+| ![Five frames](fault-late-glass.webp) | Five frames of a tab change: in the second the card and the heart are missing (a status bar icon is painted over) |
 | ![Right to left](fault-right-to-left.webp) | Right to left: the glass is drawn away from its place |
 
 The rest are in `dev/TODO.md`, "Found by the planets app".
