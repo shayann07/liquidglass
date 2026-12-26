@@ -65,13 +65,21 @@ class GlassForegroundOffTest {
     private fun BufferedImage.pixels(): IntArray = getRGB(0, 0, width, height, null, 0, width)
 
     @Test fun offIsByteForByteWhatItWasWithoutIt() {
-        val without = shoot(null, wrap = false)
-        for (on in listOf(null, false)) {
-            val off = shoot(on, wrap = true)
-            assertTrue(without.picture.pixels().contentEquals(off.picture.pixels()), "a GlassForeground that is off changed the picture (setting $on)")
-            assertEquals(without.layers, off.layers, "a GlassForeground that is off made a layer (setting $on)")
-            assertEquals(0, off.probes, "a GlassForeground that is off has the page read (setting $on)")
-        }
+        val without = shoot(false, wrap = false)
+        val off = shoot(false, wrap = true)
+        assertTrue(without.picture.pixels().contentEquals(off.picture.pixels()), "a GlassForeground that is off changed the picture")
+        assertEquals(without.layers, off.layers, "a GlassForeground that is off made a layer")
+        assertEquals(0, off.probes, "a GlassForeground that is off has the page read")
+    }
+
+    /** Nothing set is on, since 2.0.0. Glass without a [GlassForeground] on it has nothing read and looks the same either way. */
+    @Test fun itIsOnUnlessTurnedOff() {
+        assertEquals(1, shoot(null, wrap = true).probes)
+        val plain = shoot(null, wrap = false)
+        val off = shoot(false, wrap = false)
+        assertEquals(0, plain.probes)
+        assertEquals(off.layers, plain.layers)
+        assertTrue(off.picture.pixels().contentEquals(plain.picture.pixels()))
     }
 
     /** The counter does see a probe: on, there is one more layer, and only one for two labels. */

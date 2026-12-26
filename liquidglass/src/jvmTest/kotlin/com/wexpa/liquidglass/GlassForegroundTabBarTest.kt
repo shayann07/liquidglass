@@ -141,7 +141,7 @@ class GlassForegroundTabBarTest {
 
     private enum class Tabs { Plain, Wrapped, Glass }
 
-    private fun shoot(on: Boolean?, tabs: Tabs): IntArray = GlassFilm(320, 200) {
+    private fun shoot(on: Boolean, tabs: Tabs): IntArray = GlassFilm(320, 200) {
         val scene = @Composable {
             LiquidGlassTheme(dark = true) {
                 Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color.White, Color(0xFFFFD27A), Color(0xFF9BD4FF))))) {
@@ -156,13 +156,13 @@ class GlassForegroundTabBarTest {
                 }
             }
         }
-        if (on == null) scene() else CompositionLocalProvider(LocalGlassAdaptiveForeground provides on) { scene() }
+        CompositionLocalProvider(LocalGlassAdaptiveForeground provides on) { scene() }
     }.use { film -> film.skip(20); film.frame().pixels() }
 
     private fun BufferedImage.pixels(): IntArray = getRGB(0, 0, width, height, null, 0, width)
 
     @Test fun offIsByteForByteWhatItWasWithoutIt() {
-        val plain = shoot(null, Tabs.Plain)
+        val plain = shoot(false, Tabs.Plain)
         assertTrue(plain.contentEquals(shoot(false, Tabs.Wrapped)), "a GlassForeground that is off changed the bar")
         // The bar alone is not touched by the setting either: tabs that do not ask keep their colours.
         assertTrue(plain.contentEquals(shoot(true, Tabs.Plain)), "the setting changed a bar whose tabs do not ask")

@@ -80,11 +80,11 @@ off: a nested theme follows its parent's. Android 13 and later; elsewhere the th
 ### `LocalGlassAdaptiveForeground`
 
 ```kotlin
-val LocalGlassAdaptiveForeground: ProvidableCompositionLocal<Boolean> // false by default
+val LocalGlassAdaptiveForeground: ProvidableCompositionLocal<Boolean> // true by default
 ```
 
-Provide `true` above the theme and text and icons on glass become lighter or darker with the page behind it: in every Material component, and
-wherever you use `GlassForeground`. Off, nothing is read and nothing is added to the layout. See
+Text and icons on glass become lighter or darker with the page behind it: in every Material component, and wherever you use `GlassForeground`.
+Provide `false` above the theme to turn it off: then nothing is read and nothing is added to the layout. See
 [Accessibility](accessibility.md#text-that-follows-the-page) for what it does and its limits, and
 [Performance](performance.md#text-that-follows-the-page) for what it costs.
 

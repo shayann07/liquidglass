@@ -54,12 +54,10 @@ The glass `Scaffold` is the root: it records the screen once and every glass com
 `Modifier.glassEffect` below it refracts it. Without the glass `Scaffold`, wrap the screen in
 `LiquidGlassTheme { }`.
 
-Selected tabs and glass buttons use your primary colour as it is. A dialog's quiet text and its buttons are adjusted a little to read on
-glass ([Coloured text on glass](accessibility.md#coloured-text-on-glass)); pass `contentColor` to choose them yourself.
-
-To keep all text and icons readable over any page, provide `LocalGlassAdaptiveForeground provides true` above the theme. It is off by default and also
-adjusts colours you pass. A selected tab's label can then become nearly black or white over dark or mid-tone pictures, while its icon keeps
-more of the accent ([Text that follows the page](accessibility.md#text-that-follows-the-page)).
+Text and icons on the glass start from your scheme's colours and become lighter or darker with the page behind the glass, so that they stay readable.
+A selected tab's label can be very dark or pale over a mid-tone picture; its icon keeps more of the accent. This also adjusts colours you pass.
+To draw all of them exactly as given, provide `LocalGlassAdaptiveForeground provides false` above the theme
+([Text that follows the page](accessibility.md#text-that-follows-the-page)).
 
 ## What each component becomes
 

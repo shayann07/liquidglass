@@ -13,8 +13,7 @@ these entries, with the measurements and every changed default, are in
 
 - `LiquidGlassView`, for Android screens built from Views and XML.
 - Search in the tab bar: a button that opens into a field (`searchState`, `searchField`).
-- Text and icons on glass that stay readable over any page: `LocalGlassAdaptiveForeground`, off by default, for all Material components, and
-  `GlassForeground` for your own content.
+- `GlassForeground`: your own text and icons on glass stay readable over any page.
 - `Modifier.glassScrollEdge`, the blur and fade where a list runs under a bar.
 - `GlassToolbarGroup`, one capsule behind a row of actions.
 - `GlassStyle.menu`, sheet materials and a Control Center tile.
@@ -30,6 +29,8 @@ these entries, with the measurements and every changed default, are in
 - On Android the theme lowers the glass's resolution while the GPU falls behind, then raises it again.
   `LocalGlassAdaptiveQuality provides false` turns that off.
 - Glass follows the system's reduced motion, reduced transparency and contrast settings unless you set them yourself.
+- Material 3: text and icons on glass turn lighter or darker with the page behind it, so that they stay readable.
+  `LocalGlassAdaptiveForeground provides false` keeps the colours as given.
 - Material 3: the switch, sliders, menus and sheets have iOS 27's sizes and materials.
 - Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
   glass cards 15 ms a frame instead of 25. The very first start after an install takes about 0.25 s longer.

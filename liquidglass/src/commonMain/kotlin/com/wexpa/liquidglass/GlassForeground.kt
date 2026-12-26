@@ -28,11 +28,11 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 /**
- * Text and icons on glass take a colour that can be read over what is behind the glass. **Off by default.** Provide `true`
- * above the theme, and [GlassForeground] and what is built on it follow the page:
+ * Text and icons on glass take a colour that can be read over what is behind the glass: in a [GlassForeground] and
+ * in what is built on it, the Material components among them. **On by default.** To turn it off, provide `false` above the theme:
  *
  * ```kotlin
- * CompositionLocalProvider(LocalGlassAdaptiveForeground provides true) {
+ * CompositionLocalProvider(LocalGlassAdaptiveForeground provides false) {
  *     LiquidGlassTheme { App() }
  * }
  * ```
@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
  * moves, it comes when the page rests. The stand-in of older versions and the solid of full Increase Contrast look the same
  * over any page, so nothing is read there.
  */
-val LocalGlassAdaptiveForeground: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
+val LocalGlassAdaptiveForeground: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { true }
 
 /**
  * Text or icons on a [glassEffect] that stay readable over any page: [content] gets a function that returns a readable

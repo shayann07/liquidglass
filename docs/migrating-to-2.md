@@ -26,6 +26,7 @@ exactly, stay on `1.0.0`. The full list is in the
 | `Glass.interactive()` | presses and pulls like iOS 27's search button and follows Reduce Motion; surfaces from 160 dp stay anchored | `interactive(response = GlassInteraction.Calm)` for the press |
 | `Calm` tab bar | new tap motion, held lens, rim and light outline; selection haptics | no switch for the look; provide your own `LocalHapticFeedback` to silence the haptics |
 | Accessibility | follows the platform's motion, transparency and contrast settings | pass the values yourself |
+| Text and icons on Material components | lighter or darker with the page behind the glass | `LocalGlassAdaptiveForeground provides false` |
 | `Switch` | 63 x 28 dp, iOS's green and grey tracks, a larger clear lens while held | `colors` for the colours |
 | `Slider`, `RangeSlider` | a 37 x 24 dp white thumb that stays opaque while dragged (was a glass lens) | no switch |
 | `DropdownMenu` | menu material, 34 dp corners (was 24) | `glass = GlassMaterialDefaults.panel` for the material |
@@ -47,8 +48,15 @@ CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
 
 ## Readable text over any page
 
-New, and off unless you turn it on: `LocalGlassAdaptiveForeground provides true` above the theme keeps text and icons on glass
-readable over light and dark pages ([how it works](accessibility.md#text-that-follows-the-page)). Off, it changes nothing.
+Text and icons on the Material 3 components now turn lighter or darker with the page behind the glass, and so do colours you pass to them
+([how it works](accessibility.md#text-that-follows-the-page)). Glass you draw yourself changes nothing until you use `GlassForeground`.
+To keep every colour as you gave it, provide this above the outermost theme:
+
+```kotlin
+CompositionLocalProvider(LocalGlassAdaptiveForeground provides false) {
+    LiquidGlassTheme { App() }
+}
+```
 
 ## Android
 

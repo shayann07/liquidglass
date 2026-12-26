@@ -570,7 +570,7 @@ tab with the real selection — and everything about the gesture still works.
 
 ## Readable tabs over any page
 
-With `LocalGlassAdaptiveForeground` on ([Accessibility](accessibility.md#text-that-follows-the-page)), `GlassTabBar` decides once for the bar and its
+Unless `LocalGlassAdaptiveForeground` is off ([Accessibility](accessibility.md#text-that-follows-the-page)), `GlassTabBar` decides once for the bar and its
 pill together, so a tab has the same colour on the bar and inside the lens. `NavigationBar` uses it by itself. In your own `item`, wrap the parts:
 
 ```kotlin
