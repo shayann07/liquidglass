@@ -1,5 +1,6 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -351,5 +352,50 @@ class GlassPhoneLandingSequenceTest {
             assertTrue(abs(c.centreX-x1)<2f,"re-grab jumps after its first advance")
             assertFalse(c.solverFailed)
         }
+    }
+
+    /** Heights of the lens from the lift on, every 1/120 s for 0.8 s: dragged off its tab at [slotsPerSecond] and let go 0.4 slots before [target]. */
+    private fun landingHeights(spec: GlassPoseSpec, slotsPerSecond: Float, target: Int): FloatArray {
+        val c = GlassPoseController(spec); val e = GlassPoseExtents(); val dt = 1f / 120f
+        c.attach(phoneBar, null, null); c.snapToRest(target - 1)
+        var x = phoneBar.centreOf(target - 1); val stop = phoneBar.centreOf(target) - .4f * phoneBar.slotWidth
+        c.pointerDown(x, phoneBar.centreY, 0.0, true)
+        var t = 0f
+        while (t < .5f) { t += dt; c.advanceFrameTo(t) }
+        while (x < stop) {
+            x = minOf(stop, x + slotsPerSecond * phoneBar.slotWidth * dt); t += dt
+            c.pointerMove(x, phoneBar.centreY, t.toDouble()); c.advanceFrameTo(t)
+        }
+        c.pointerUp(target)
+        return FloatArray(96) { t += dt; c.advanceFrameTo(t); assertFalse(c.solverFailed); c.extents(e); e.height }
+    }
+
+    /**
+     * iOS's lens let go at 2.5 slots/s onto the middle tab (docs/2 6.79 s, bar 186 px): 181 px tall at the lift, 164 at 0.12 s,
+     * 173 at 0.25-0.33 s, 157-159 from 0.6 s on. Ours stood over the bar for 0.35 s, on an end tab too when it was let go at .5-.65
+     * slots/s. The speeds other than 2.5 have no recording: they are held to the bar's height only.
+     */
+    @Test fun aMovingLensLandsInsideTheBarOnEveryTab() {
+        for (target in 1..2) for (speed in listOf(.55f, .7f, 1f, 1.5f, 2.5f, 4f)) {
+            val h = landingHeights(GlassPoseSpec.Calm, speed, target)
+            val tallest = h.drop(12).max()
+            assertTrue(tallest <= phoneBar.height, "tab $target at $speed slots/s: $tallest px tall after 0.1 s")
+        }
+        val h = landingHeights(GlassPoseSpec.Calm, 2.5f, 1)
+        println("MIDDLE_LANDING " + h.filterIndexed { i, _ -> i % 6 == 5 }.joinToString(" ") { "%.0f".format(it) })
+        assertTrue(h[14] in 164f..180f, "at 0.125 s: ${h[14]}")
+        assertEquals(173f, h.slice(29..39).average().toFloat(), 6f, "the rebound, 0.25-0.33 s")
+        val unsquashed = landingHeights(GlassPoseSpec.Calm.copy(releaseSquashMiddle = 0f), 2.5f, 1)
+        assertTrue(unsquashed.drop(12).max() > phoneBar.height + 10f, "the squash is what keeps it inside")
+    }
+
+    /** The pill's blur is whole on the resting pill and gone, but for the lens's own .5 dp, where the body meets the bar's edge. */
+    @Test fun theRestingPillsBlurEndsAtTheBarsEdge() {
+        val c = GlassPoseController(GlassPoseSpec.Calm); c.attach(phoneBar, null, null); c.snapToRest(1)
+        val rest = GlassPoseExtents().also(c::extents).height
+        assertEquals(5f, glassPillBlur(GlassCalmPillBlur, c.pillRoom(rest)).value, .01f)
+        assertEquals(2.75f, glassPillBlur(GlassCalmPillBlur, c.pillRoom((rest + phoneBar.height) / 2f)).value, .01f)
+        for (height in listOf(phoneBar.height, 220f)) assertEquals(.5f, glassPillBlur(GlassCalmPillBlur, c.pillRoom(height)).value, 1e-4f)
+        assertEquals(.5f, glassPillBlur(.5.dp, 1f).value, 0f)
     }
 }
