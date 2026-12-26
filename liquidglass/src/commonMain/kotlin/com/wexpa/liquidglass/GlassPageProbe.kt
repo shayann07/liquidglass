@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.scale
@@ -135,6 +136,8 @@ internal expect fun glassTellsOfDraws(onDraw: () -> (() -> Unit)?): Boolean
 internal class GlassPageProbe(val portal: GlassPortalEntry?) {
     /** The glass whose content asks, each with how many [GlassForeground]s do. */
     val readers = LinkedHashMap<GlassMorphHandle, Int>()
+    /** Told when a [GlassMorphHandle] joins the [readers]. */
+    val arrivals = Channel<Unit>(Channel.CONFLATED)
     /** Copies made; for tests. */
     var reads = 0
 }
@@ -143,6 +146,7 @@ internal class GlassPageProbe(val portal: GlassPortalEntry?) {
 internal fun GlassRegion.probeFor(host: GlassMorphHandle): () -> Unit {
     val under = host.portal?.root
     val probe = probes.firstOrNull { it.portal === under } ?: GlassPageProbe(under).also { probes += it }
+    if (host !in probe.readers) probe.arrivals.trySend(Unit)
     probe.readers[host] = (probe.readers[host] ?: 0) + 1
     return {
         val left = probe.readers.getValue(host) - 1
@@ -179,6 +183,10 @@ private fun RunProbe(region: GlassRegion, probe: GlassPageProbe) {
             if (pace.onHandedOver(number, now) && reader.read()) pace.onRead(now)
         }
     }
+    LaunchedEffect(reader) {
+        // It has its place by the next frame.
+        for (arrival in probe.arrivals) { withFrameNanos { }; reader.guess() }
+    }
     LaunchedEffect(reader, told) {
         if (!told) return@LaunchedEffect reader.poll()
         // What is on the screen already, which may never be drawn again.
@@ -209,6 +217,7 @@ private class GlassPageReader(
     val whileDrawing: Boolean get() = copier.whileDrawing
     private var closed = false
     private var last: IntArray? = null
+    private var lastSize = IntSize.Zero
     private var spare: IntArray? = null
     /** Whether the last sample had the same pixels as the one before. */
     private var same = false
@@ -231,6 +240,17 @@ private class GlassPageReader(
             val page = source()
             if (page != null) { copy(page); still = if (same) still + 1 else 0 }
             delay(if (still >= ProbeStillSamples) ProbeStillMillis else ProbeEveryMillis)
+        }
+    }
+
+    /** Has the glass without an answer judge the page as it was last read. On the main thread: a few pieces, and once each. */
+    fun guess() {
+        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep) } ?: return
+        for (host in probe.readers.keys) {
+            val dark = host.ground?.dark ?: continue
+            if (host.ink.isMadeFor(dark)) continue
+            val view = host.inkView(region, density) ?: continue
+            pixels.levelsUnder(view)?.let { host.ink.guess(it, dark, scope) }
         }
     }
 
@@ -261,10 +281,12 @@ private class GlassPageReader(
             copier.copy(layer, small, buffer, signal.work)
             withContext(signal.work) {
                 same = last?.contentEquals(buffer) == true
-                spare = last
-                last = buffer
                 val pixels = GlassPagePixels(buffer, small.width, small.height, ProbeStep)
                 views.map { (host, view) -> Triple(host, view.ground.dark, pixels.levelsUnder(view)) }
+            }.also {
+                spare = last
+                last = buffer
+                lastSize = small
             }
         } catch (e: CancellationException) {
             throw e

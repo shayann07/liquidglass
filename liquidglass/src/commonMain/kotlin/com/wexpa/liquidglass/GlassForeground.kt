@@ -103,7 +103,8 @@ internal class GlassInkSeat {
         val host = host
         val ground = host?.ground ?: return colour
         if (colour.isUnspecified) return colour
-        if (ground.followsThePage) return host.ink.readable(colour, ground.dark, ratio)
+        if (ground.followsThePage && host.ink.isMadeFor(ground.dark)) return host.ink.readable(colour, ground.dark, ratio)
+        // Before the page was read: as if there were only the app's background under the glass.
         val levels = ground.fixedLevels() ?: return colour
         val choice = GlassInkChoice(ground.dark)
         val white = choice.judge(levels, 0L)
@@ -128,7 +129,7 @@ internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlass
     /** False where the ink never depends on the page: under the stand-in, on the solid of full Increase Contrast, on a lens. */
     val followsThePage: Boolean get() = glassDrawsWithShaders && state.contrast < 1f && style.hasInk
 
-    /** What glass looks like that looks the same over any page; null on a lens, which has none. */
+    /** What glass looks like that looks the same over any page, and other glass over the app's background; null on a lens. */
     fun fixedLevels(): GlassInkLevels? {
         if (!style.hasInk) return null
         val own = if (glassDrawsWithShaders) glassLevel(style, state.background, 0f, state.frost, 1f, dark)
@@ -157,6 +158,15 @@ internal class GlassInk {
     private val blackReach = Animatable(0f)
     /** Whether an accent was asked for: nothing else shows the reaches, and then they need no frames to fade in. */
     private var accents = false
+
+    fun isMadeFor(themeDark: Boolean) = madeFor == themeDark
+
+    /** Glass that has just come takes the page as it was last read, until the next sample decides as the first one does. */
+    fun guess(levels: GlassInkLevels, themeDark: Boolean, scope: CoroutineScope) {
+        if (madeFor == themeDark) return
+        judge(levels, themeDark, 0L, scope, GlassMotion.Ink)
+        choice = null
+    }
 
     /** Takes what the glass over the page was predicted to look like at [now], in milliseconds. */
     fun judge(levels: GlassInkLevels, themeDark: Boolean, now: Long, scope: CoroutineScope, fadeWith: FiniteAnimationSpec<Float>) {
