@@ -85,7 +85,10 @@ function glassBar(root, {onMove = () => {}, onSelect = () => {}} = {}) {
     drop.style.opacity = String(f);
     drop.style.transform = `translate(${cx - size.w / 2}px, ${cy - size.h / 2}px) scale(${sx / size.w}, ${sy / size.h})`;
     root.style.setProperty('--press', String(1 + .03 * s.touch));
-    onMove((s.centreX - centreOf(bar, 0)) / (centreOf(bar, 1) - centreOf(bar, 0)));
+    const place = (s.centreX - centreOf(bar, 0)) / (centreOf(bar, 1) - centreOf(bar, 0));
+    // The tab under the lens is the coloured one, before the finger lets go.
+    buttons.forEach((b, i) => b.classList.toggle('on', i === Math.round(place)));
+    onMove(place);
   }
   function run() {
     if (running) return;
@@ -124,37 +127,93 @@ function glassBar(root, {onMove = () => {}, onSelect = () => {}} = {}) {
   layout();
 }
 
+/**
+ * The hero's loose piece of glass. It follows the finger on a spring, gives a little at the hero's edges and
+ * glides on when thrown. It stretches only along its own movement and never by more than a tenth, so it keeps
+ * its shape however far the finger pulls past an edge.
+ */
 function heroLens(hero) {
-  const lens = hero.querySelector('.lg-lens');
-  let grab = null;
-  const place = (x, y) => {
-    lens.style.left = `${Math.min(Math.max(x, 0), hero.clientWidth - lens.offsetWidth)}px`;
-    lens.style.top = `${Math.min(Math.max(y, 0), hero.clientHeight - lens.offsetHeight)}px`;
-    lens.classList.add('moved');
+  const lens = hero.querySelector('.lg-lens'), MARGIN = 18, GIVE = 14;
+  const at = {x: lens.offsetLeft, y: lens.offsetTop}, speed = {x: 0, y: 0}, goal = {...at}, stretch = {x: 0, y: 0};
+  let grab = null, press = 0, last = 0, frame = 0;
+  const most = axis => axis === 'x' ? hero.clientWidth - lens.offsetWidth - MARGIN : hero.clientHeight - lens.offsetHeight - MARGIN;
+  const inside = (axis, v) => Math.min(Math.max(v, MARGIN), Math.max(MARGIN, most(axis)));
+  const soft = (axis, v) => {
+    const edge = inside(axis, v), past = v - edge;
+    return edge + Math.sign(past) * GIVE * (1 - Math.exp(-Math.abs(past) / 90));
   };
+  function draw() {
+    const sx = (1 + .03 * press) * (1 + stretch.x - stretch.y / 2), sy = (1 + .03 * press) * (1 + stretch.y - stretch.x / 2);
+    lens.style.transform = `translate(${at.x - lens.offsetLeft}px, ${at.y - lens.offsetTop}px) scale(${sx}, ${sy})`;
+  }
+  function tick(now) {
+    const elapsed = Math.min(.05, Math.max(0, (now - last) / 1000)), steps = Math.max(1, Math.ceil(elapsed / .004)), dt = elapsed / steps;
+    last = now;
+    const omega = grab ? 42 : 13, zeta = grab ? 1 : .82;
+    for (let i = 0; i < steps; i++) {
+      for (const k of ['x', 'y']) {
+        speed[k] += ((goal[k] - at[k]) * omega * omega - 2 * zeta * omega * speed[k]) * dt;
+        at[k] += speed[k] * dt;
+        stretch[k] += (Math.min(.1, Math.abs(speed[k]) / 16000) - stretch[k]) * (1 - Math.exp(-dt * 16));
+      }
+      press += ((grab ? 1 : 0) - press) * (1 - Math.exp(-dt * 18));
+    }
+    draw();
+    const moving = grab || press > .002 || Math.hypot(speed.x, speed.y) > 2 || Math.hypot(goal.x - at.x, goal.y - at.y) > .2 || stretch.x + stretch.y > .001;
+    if (moving && lens.isConnected) frame = requestAnimationFrame(tick); else frame = 0;
+  }
+  function run() {
+    if (still.matches) { at.x = inside('x', goal.x); at.y = inside('y', goal.y); speed.x = speed.y = 0; draw(); return; }
+    if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+  }
   lens.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
-    grab = {id: event.pointerId, x: event.clientX - lens.offsetLeft, y: event.clientY - lens.offsetTop};
-    lens.setPointerCapture(event.pointerId);
+    if (event.button !== 0 || grab) return;
+    grab = {id: event.pointerId, x: event.clientX - at.x, y: event.clientY - at.y};
+    goal.x = at.x; goal.y = at.y;
+    lens.setPointerCapture(event.pointerId); run();
   });
   lens.addEventListener('pointermove', event => {
-    if (grab?.id === event.pointerId) place(event.clientX - grab.x, event.clientY - grab.y);
+    if (grab?.id !== event.pointerId) return;
+    goal.x = soft('x', event.clientX - grab.x); goal.y = soft('y', event.clientY - grab.y);
+    lens.classList.add('moved'); run();
   });
-  for (const type of ['pointerup', 'pointercancel'])
-    lens.addEventListener(type, event => { if (grab?.id === event.pointerId) grab = null; });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    lens.addEventListener(type, event => {
+      if (grab?.id !== event.pointerId) return;
+      grab = null;
+      goal.x = inside('x', goal.x + speed.x * .14); goal.y = inside('y', goal.y + speed.y * .14); run();
+    });
   lens.addEventListener('keydown', event => {
-    const step = {ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24]}[event.key];
+    const step = {ArrowLeft: [-32, 0], ArrowRight: [32, 0], ArrowUp: [0, -32], ArrowDown: [0, 32]}[event.key];
     if (!step) return;
-    event.preventDefault();
-    place(lens.offsetLeft + step[0], lens.offsetTop + step[1]);
+    event.preventDefault(); lens.classList.add('moved');
+    goal.x = inside('x', goal.x + step[0]); goal.y = inside('y', goal.y + step[1]); run();
   });
+  new ResizeObserver(() => {
+    if (!lens.classList.contains('moved')) { at.x = goal.x = lens.offsetLeft; at.y = goal.y = lens.offsetTop; draw(); return; }
+    goal.x = inside('x', goal.x); goal.y = inside('y', goal.y); run();
+  }).observe(hero);
 }
+
+// The ground behind each planet, by day and by night.
+const GROUNDS = {
+  earth: [[190, 220, 240], [3, 9, 22]], mars: [[247, 206, 176], [24, 8, 3]], saturn: [[240, 226, 190], [20, 15, 5]],
+  uranus: [[186, 234, 228], [2, 18, 19]], neptune: [[172, 200, 250], [2, 6, 32]],
+};
 
 function space(root) {
   const worlds = [...root.querySelectorAll('.lg-world')];
   worlds.forEach((world, i) => world.style.setProperty('--i', String(i)));
+  const grounds = worlds.map(world => GROUNDS[world.dataset.world]);
+  const paint = at => {
+    const from = Math.min(Math.max(Math.floor(at), 0), grounds.length - 1), to = Math.min(from + 1, grounds.length - 1);
+    const part = Math.min(Math.max(at - from, 0), 1);
+    ['--daylight', '--night'].forEach((name, k) => root.style.setProperty(name,
+      `rgb(${grounds[from][k].map((v, c) => Math.round(v + (grounds[to][k][c] - v) * part)).join(' ')})`));
+  };
   glassBar(root.querySelector('.lg-bar'), {
     onMove(at) {
+      paint(at);
       root.style.setProperty('--at', at.toFixed(4));
       worlds.forEach((world, i) => {
         const off = Math.abs(i - at);
@@ -163,7 +222,6 @@ function space(root) {
       });
     },
   });
-  root.querySelector('.lg-bar').addEventListener('pointerdown', () => root.classList.add('used'), {once: true});
   const day = root.querySelector('#lg-day'), near = root.querySelector('#lg-near');
   const light = () => {
     root.classList.toggle('day', day.checked);

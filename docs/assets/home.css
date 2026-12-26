@@ -6,7 +6,7 @@
 .md-main__inner:has(.lg-home) { max-width: none; margin: 0; }
 
 /* Hero */
-.lg-hero { position: relative; height: min(46rem, calc(100vh - 2.4rem)); min-height: 30rem; overflow: hidden; isolation: isolate; }
+.lg-hero { position: relative; height: calc(100vh - 2.4rem); min-height: 30rem; overflow: hidden; isolation: isolate; }
 .lg-planet { position: absolute; z-index: -2; width: min(68rem, 118vh); height: auto; left: 40%; top: 6%; max-width: none; user-select: none; pointer-events: none; }
 .lg-words { position: absolute; left: max(1.2rem, calc(50% - 30rem)); bottom: 5.2rem; width: min(24rem, calc(100% - 2.4rem)); }
 .lg-words h1 { font-size: clamp(2.1rem, 5vw, 3.5rem); line-height: 1.02; }
@@ -14,7 +14,7 @@
 .lg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.2rem; }
 .lg-actions a { font-size: .85rem; font-weight: 700; min-height: 2.4rem; display: inline-flex; align-items: center; }
 .lg-start { background: var(--ink); color: #14100c; padding: 0 1.3rem; border-radius: 2rem; transition: background 100ms ease-out; }
-.lg-start:hover { background: var(--band); }
+.lg-home .lg-start:hover { background: var(--band); color: #14100c; }
 .lg-plain { color: var(--ink); text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
 .lg-plain:hover { color: var(--band); }
 .lg-lens { position: absolute; left: 35%; top: 30%; width: 14rem; height: 6.4rem; display: grid; place-items: center; cursor: grab; touch-action: none; user-select: none; }
@@ -25,8 +25,11 @@
 .lg-lens.moved span { opacity: 0; }
 
 /* The planets behind the bar. --at is the lens's place between the tabs, --near the slider. */
-.lg-space { scroll-margin-top: 2.4rem; --at: 2; --near: .3; position: relative; height: min(48rem, calc(100vh - 2.4rem)); min-height: 34rem; overflow: hidden; isolation: isolate; color: var(--ink); background: var(--space); transition: background 300ms ease-out, color 300ms ease-out; }
-.lg-space.day { background: #dbe3e6; color: #14181b; }
+.lg-space { scroll-margin-top: 2.4rem; --at: 0; --near: .3; position: relative; height: calc(100vh - 2.4rem); min-height: 34rem; overflow: hidden; isolation: isolate; color: var(--ink); background: var(--night, var(--space)); transition: color 300ms ease-out; }
+.lg-space.day { background: var(--daylight, #bedcf0); color: #10161a; }
+.lg-try { position: absolute; left: max(1.2rem, calc(50% - 30rem)); top: 3.4rem; width: min(17rem, calc(100% - 2.4rem)); }
+.lg-home .lg-try h2 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); line-height: 1.08; }
+.lg-try p { margin: .9rem 0 0; font-size: .85rem; line-height: 1.5; }
 .lg-worlds { position: absolute; inset: 0; z-index: -1; }
 .lg-world { position: absolute; inset: 0; --off: calc(var(--i) - var(--at)); visibility: var(--seen, hidden); }
 .lg-world > img { position: absolute; left: 50%; top: 47%; width: calc(min(30rem, 78vw, 62vh) * var(--size, 1)); max-width: none; height: auto; user-select: none; pointer-events: none; transform: translate(-50%, -50%) translateX(calc(var(--off) * var(--apart, 78vw))) rotate(calc(var(--off) * 24deg)) scale(calc(.8 + var(--near) * .75)); transition: opacity 300ms ease-out; }
@@ -34,28 +37,28 @@
 .lg-day { opacity: 0; }
 .lg-space.day .lg-day { opacity: 1; }
 .lg-space.day .lg-night { opacity: 0; }
-.lg-title { position: absolute; left: max(1.2rem, calc(50% - 30rem)); top: 3.6rem; transform: translateX(calc(var(--off) * 34vw)); opacity: var(--shown, 0); }
-.lg-title h3 { font-size: clamp(2.8rem, 8vw, 6rem); line-height: .95; }
-.lg-title p { margin: .8rem 0 0; font-size: .95rem; line-height: 1.45; }
-.lg-hint { position: absolute; left: 0; right: 0; bottom: .9rem; margin: 0; text-align: center; font-size: .7rem; opacity: .75; transition: opacity 200ms ease-out; pointer-events: none; }
-.lg-space.used .lg-hint { opacity: 0; }
+.lg-title { position: absolute; left: max(1.2rem, calc(50% - 30rem)); bottom: 8.4rem; transform: translateX(calc(var(--off) * 34vw)); opacity: var(--shown, 0); }
+.lg-title h3 { font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1; }
+.lg-title p { margin: .5rem 0 0; font-size: .85rem; line-height: 1.45; }
 
 /* Bar: the glass, the buttons, then the pill that becomes a lens. */
 .lg-bar { position: relative; display: flex; box-sizing: border-box; height: 3.7rem; padding: 0 6px; touch-action: pan-y; user-select: none; cursor: pointer; transform: scale(var(--press, 1)); }
 .lg-bar > liquid-glass { position: absolute; inset: 0; }
 .lg-bar > button { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; font: inherit; font-size: .62rem; font-weight: 700; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 2rem; }
-.lg-bar > button[aria-checked=true] { color: var(--band); }
-.lg-space.day .lg-bar > button[aria-checked=true] { color: #944300; }
+.lg-bar > button.on { color: var(--band); }
+.lg-space.day .lg-bar > button.on { color: #7a3400; }
+.lg-tabs > button.on { color: inherit; }
 .lg-bar > button img { width: 1.55rem; height: 1.55rem; pointer-events: none; }
 .lg-pill, .lg-drop { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: 99rem; will-change: transform; }
 .lg-pill { background: rgb(0 0 0 / .42); }
-.lg-space.day .lg-pill { background: rgb(0 0 0 / .1); }
+.lg-space.day .lg-pill, .lg-tabs .lg-pill { background: rgb(0 0 0 / .1); }
+.lg-space.day .lg-drop, .lg-tabs .lg-drop { box-shadow: 0 .3rem .9rem rgb(20 10 0 / .16), 0 0 0 1px rgb(20 10 0 / .1), inset 0 0 .5rem rgb(20 10 0 / .14); }
 .lg-drop canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #lg-planets { position: absolute; left: 50%; bottom: 3rem; width: min(30rem, calc(100% - 1.6rem)); margin-left: calc(min(30rem, 100% - 1.6rem) / -2); }
 .lg-panel { position: absolute; right: max(1.2rem, calc(50% - 30rem)); top: 4rem; width: 13.5rem; padding: .5rem 1.1rem; }
 .lg-row { display: flex; align-items: center; justify-content: space-between; gap: .9rem; min-height: 2.6rem; font-size: .8rem; font-weight: 700; cursor: pointer; }
 
-/* Switch and slider: --v runs 0..1, the knob turns to glass while it is held. */
+/* Switch and slider: --v runs 0..1, the knob turns to glass while it is held. `translate`, not `transform`: scale would multiply the travel. */
 .lg-switch, .lg-slider { position: relative; height: 1.4rem; flex: none; }
 .lg-switch { width: 3rem; --v: 0; }
 .lg-slider { width: 7.2rem; --v: .3; }
@@ -64,10 +67,10 @@
 .lg-switch input:checked ~ i { background: #d9772b; }
 .lg-switch:has(input:checked) { --v: 1; }
 .lg-slider i { position: absolute; left: 0; right: 0; top: 50%; height: .3rem; margin-top: -.15rem; border-radius: 1rem; background: linear-gradient(90deg, var(--band) calc(var(--v) * 100%), color-mix(in srgb, currentColor 26%, transparent) 0); }
-.lg-switch b, .lg-slider b { position: absolute; top: .1rem; left: .1rem; width: 1.75rem; height: 1.2rem; border-radius: 1rem; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .3); transform: translateX(calc(var(--v) * var(--run))); transition: transform 300ms var(--e-out), background 200ms ease-out, box-shadow 200ms ease-out, scale 300ms cubic-bezier(.3, 1.7, .5, 1); }
+.lg-switch b, .lg-slider b { position: absolute; top: .1rem; left: .1rem; width: 1.75rem; height: 1.2rem; border-radius: 1rem; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .3); translate: calc(var(--v) * var(--run)); transition: translate 300ms var(--e-out), background 200ms ease-out, box-shadow 200ms ease-out, scale 300ms cubic-bezier(.3, 1.7, .5, 1); }
 .lg-switch b { --run: 1.05rem; }
 .lg-slider b { --run: 5.25rem; transition-duration: 0ms, 200ms, 200ms, 300ms; }
-.lg-switch:active b, .lg-slider:active b { scale: 1.45; background: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 .25rem .4rem rgb(255 255 255 / .25), 0 .15rem .5rem rgb(0 0 0 / .3); }
+.lg-switch:active b, .lg-slider:active b { scale: 1.35; background: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55), inset 0 .25rem .4rem rgb(255 255 255 / .25), 0 .15rem .5rem rgb(0 0 0 / .3); }
 .lg-switch input:focus-visible ~ b, .lg-slider input:focus-visible ~ b { outline: 2px solid var(--band); outline-offset: 3px; }
 
 /* Film */
@@ -79,16 +82,15 @@
 .lg-film a, .lg-more a { color: var(--band); font-weight: 700; }
 .lg-film a { font-size: .9rem; }
 
-/* Code, over a slice of Neptune so its glass has something to bend */
-.lg-write { position: relative; isolation: isolate; padding: 6rem 1.2rem; }
-.lg-write::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(var(--space), transparent 30% 70%, var(--space)), url(planets/neptune-dark.webp) 50% 38% / max(150%, 60rem); opacity: .8; }
+/* Code, on one flat colour */
+.lg-write { padding: 6rem 1.2rem; background: #f0a35c; color: #1c1006; }
 .lg-home .lg-write > * { max-width: 34rem; margin-inline: auto; }
 .lg-write h2 { text-align: center; }
 .lg-tabs { height: 2.7rem; width: min(22rem, 100%); }
 .lg-tabs > button { font-size: .8rem; }
 .lg-samples { margin-top: 2rem; }
 .lg-samples p { text-align: center; font-size: .95rem; margin: 0 0 1.2rem; }
-.lg-samples pre { margin: 0; padding: 1.3rem 1.5rem; overflow-x: auto; background: rgb(0 2 10 / .72); border-radius: 1rem; font-size: .76rem; line-height: 1.7; min-height: 10.2rem; box-sizing: border-box; }
+.lg-samples pre { margin: 0; padding: 1.3rem 1.5rem; overflow-x: auto; background: #1c1006; border-radius: 1rem; font-size: .76rem; line-height: 1.7; min-height: 10.2rem; box-sizing: border-box; }
 .lg-samples code { font-family: var(--md-code-font-family); background: none; color: var(--ink); padding: 0; font-size: inherit; box-shadow: none; }
 
 /* Where */
@@ -106,9 +108,10 @@
   .lg-hero::after { content: ""; position: absolute; inset: 45% 0 0; z-index: -1; background: linear-gradient(transparent, var(--space) 55%); }
   .lg-lens { left: 8%; top: 24%; width: 11rem; height: 5rem; }
   .lg-space { height: calc(100svh - 2.4rem); --apart: 125vw; }
-  .lg-title { top: 2rem; }
+  .lg-try { top: 1.6rem; }
+  .lg-title { display: none; } /* The bar names the planet; there is no room beside it. */
   .lg-panel { top: auto; bottom: 7.6rem; right: 50%; margin-right: -6.75rem; }
-  .lg-world > img { top: 44%; }
+  .lg-world > img { top: 46%; }
   .lg-film { grid-template-columns: minmax(0, 1fr); padding-block: 4rem; }
   .lg-film > img { margin-inline: auto; width: min(17rem, 80%); }
   .lg-write, .lg-where { padding-block: 4rem; }

@@ -8,7 +8,7 @@ There are ports for plain HTML, React Native, Flutter and .NET too.
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 <p align="center">
-  <img src="docs/assets/pixel-planets.webp" width="360" alt="The sample app on a Pixel 7: a finger drags the glass lens along the tab bar, swipes from Jupiter to Saturn and opens a glass sheet">
+  <img src="docs/assets/pixel-planets.webp" width="360" alt="The sample app on a Pixel 7: a finger drags the glass lens along the tab bar, swipes from Uranus to Neptune and opens a glass sheet">
 </p>
 <p align="center">The sample app on a Pixel 7. <b><a href="https://liquidglass.shayxo.dev/demo/">Try it in your browser</a></b></p>
 

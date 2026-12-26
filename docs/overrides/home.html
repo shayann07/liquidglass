@@ -27,36 +27,39 @@
       <a class="lg-plain" href="{{ config.repo_url }}">Source on GitHub</a>
     </div>
   </div>
-  <liquid-glass class="lg-lens" scheme="dark" variant="clear" interactive tabindex="0" role="img"
+  <liquid-glass class="lg-lens" scheme="dark" variant="clear" tabindex="0" role="img"
     aria-label="A piece of glass. Drag it, or move it with the arrow keys."><span>Drag me</span></liquid-glass>
 </section>
 
-<section class="lg-space" id="lg-space" aria-label="Glass controls you can try">
+<section class="lg-space day" id="lg-space">
+  <div class="lg-try">
+    <h2>Try the controls</h2>
+    <p>Hold the bar at the bottom and drag. The selection lifts into a lens and takes you to the next planet.</p>
+  </div>
   <div class="lg-worlds">
     {{ planet("earth", "Earth", "The blue one.", "Water covers 71% of it.") }}
     {{ planet("mars", "Mars", "Olympus Mons is", "about 22 km high.") }}
-    {{ planet("jupiter", "Jupiter", "Its red spot is a storm", "wider than Earth.") }}
     {{ planet("saturn", "Saturn", "Rings of ice,", "often 10 m thin.") }}
+    {{ planet("uranus", "Uranus", "It rolls around the Sun", "on its side.") }}
     {{ planet("neptune", "Neptune", "Seen up close once,", "by Voyager 2 in 1989.") }}
   </div>
-  <liquid-glass class="lg-panel" shape="rect" radius="26" scheme="dark">
+  <liquid-glass class="lg-panel" shape="rect" radius="26" scheme="light">
     <label class="lg-row"><span>Daylight</span>
-      <span class="lg-switch"><input type="checkbox" role="switch" id="lg-day"><i></i><b></b></span></label>
+      <span class="lg-switch"><input type="checkbox" role="switch" id="lg-day" checked><i></i><b></b></span></label>
     <label class="lg-row"><span>Closer</span>
       <span class="lg-slider"><input type="range" id="lg-near" min="0" max="100" value="30"><i></i><b></b></span></label>
   </liquid-glass>
-  <div class="lg-bar" id="lg-planets" role="radiogroup" aria-label="Planet" data-selected="2">
-    <liquid-glass scheme="dark"></liquid-glass>
-    {% for id, name in [("earth", "Earth"), ("mars", "Mars"), ("jupiter", "Jupiter"), ("saturn", "Saturn"), ("neptune", "Neptune")] %}
+  <div class="lg-bar" id="lg-planets" role="radiogroup" aria-label="Planet" data-selected="0">
+    <liquid-glass scheme="light"></liquid-glass>
+    {% for id, name in [("earth", "Earth"), ("mars", "Mars"), ("saturn", "Saturn"), ("uranus", "Uranus"), ("neptune", "Neptune")] %}
     <button type="button" role="radio"><img src="{{ ('assets/planets/' ~ id ~ '-icon.webp') | url }}" alt="" width="48" height="48" draggable="false">{{ name }}</button>
     {% endfor %}
   </div>
-  <p class="lg-hint">Hold the bar and drag</p>
 </section>
 
 <section class="lg-film">
   <img src="{{ 'assets/pixel-planets.webp' | url }}" width="540" height="1136" loading="lazy"
-    alt="The sample app on a Pixel 7: a finger drags the glass lens along the tab bar, swipes from Jupiter to Saturn and opens a glass sheet">
+    alt="The sample app on a Pixel 7: a finger drags the glass lens along the tab bar, swipes from Uranus to Neptune and opens a glass sheet">
   <div>
     <h2>On a real phone, it moves like this</h2>
     <p>Filmed on a Pixel 7. The lens lifts under your finger, bends the icons it passes, stretches when you
@@ -70,7 +73,7 @@
 <section class="lg-write">
   <h2>One modifier, or just an import</h2>
   <div class="lg-bar lg-tabs" id="lg-code" role="radiogroup" aria-label="Code sample" data-selected="0">
-    <liquid-glass scheme="dark"></liquid-glass>
+    <liquid-glass scheme="light"></liquid-glass>
     <button type="button" role="radio">Compose</button>
     <button type="button" role="radio">Material 3</button>
     <button type="button" role="radio">HTML</button>
