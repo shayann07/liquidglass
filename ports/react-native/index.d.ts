@@ -50,6 +50,9 @@ export interface GlassPainter {
     options?: {lighting?: boolean; shadow?: boolean; density?: number; light?: readonly [number, number]}): void;
   drawCalmBar(canvas: GlassCanvas, bar: GlassRect, options?: {dark?: boolean; density?: number; formation?: number;
     touch?: number; clear?: boolean; materialize?: number}): void;
+  /** The tab selector's glass, in a pose from a baked navigation track. */
+  drawSelector(canvas: GlassCanvas, bar: GlassRect, state: {pose: object; formation?: number; [state: string]: unknown},
+    options?: {[option: string]: unknown}): void;
   dispose(): void;
 }
 export function createGlassPainter(): GlassPainter;

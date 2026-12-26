@@ -17,7 +17,7 @@ internal static class SelectorChecks
         var calm = CalmSelectorSpec.Calm;
         Check(calm.HeldFormRiseOmega == 40 && calm.HeldGrowthOmega == 120, $"Calm hold growth {calm.HeldFormRiseOmega} {calm.HeldGrowthOmega}");
         Check(calm.TapEndWallReach == .068 && calm.TapEndWallKnee == .015 && calm.TapEndWallBulge == .20, "Calm tap end wall");
-        Check(calm.HeldShapeReferenceSpeed == 2 && calm.HeldShapeSpeedPower == 4, "Calm held shape gate");
+        Check(calm.HeldShapeReferenceSpeed == 4 && calm.HeldShapeSpeedPower == 2 && calm.HeldShapeGateOnly && calm.HeldTravelStrain == 0, "Calm held shape gate");
         Check(new CalmSelectorSpec().HeldShapeReferenceSpeed == 0 && new CalmSelectorSpec().HeldShapeSpeedPower == 2 && new CalmSelectorSpec().HeldGrowthOmega == 0 &&
             new CalmSelectorSpec().TapEndWallBulge == 0, "Opt-in defaults");
         double FormationAfter(CalmSelectorSpec spec, double seconds)
@@ -195,6 +195,9 @@ internal static class SelectorChecks
                     Check(error <= 1e-5, $"Selector material {field.Name} at {sample.GetProperty("formation")}/{sample.GetProperty("transit")}: {actual[i]} vs {expected[i]}");
                 }
             }
+            // The export leaves an outline of strength 0 out; ours must be 0 there too.
+            if (!sample.GetProperty("values").TryGetProperty("uOuterContour", out _))
+                Check(!ours.Values.TryGetValue("uOuterContour", out var outline) || outline[0] == 0, $"Selector outline at {sample}");
             samples++;
         }
         Check(samples >= 96, "Selector material samples missing");
@@ -235,6 +238,10 @@ internal static class SelectorChecks
         var restMat = CalmSelectorMaterial.Selector(true, .4, 0, 0);
         var lensMat = CalmSelectorMaterial.Selector(true, 1, 0, 0);
         var fullMat = CalmSelectorMaterial.Selector(true, 1, 0, 0, false, new CalmHold(true, false, 1, 1));
+        // #107: a new hold colours the rim of a still dark lens, never its ink.
+        var fringeMat = CalmSelectorMaterial.Selector(true, 1, 0, 0, false, new CalmHold(true, false, 1, 1) { Fringe = .6 });
+        Check(fringeMat.Values["uAberration"][0] > fullMat.Values["uAberration"][0] * 1.05f, "A new hold's rim has no colours");
+        Check(fringeMat.Values["uInkSplit"][0] == fullMat.Values["uInkSplit"][0], "A new hold colours its ink");
         var heldMat = CalmSelectorMaterial.Selector(true, .4, 0, 0, false, new CalmHold(true, true, .7, .5));
         Check(Math.Abs(lensMat.Values["uHeldEdgeTone"][0] - 92f / 255) < 1e-6 && heldMat.Values["uHeldEdgeTone"][0] == lensMat.Values["uHeldEdgeTone"][0]
             && heldMat.Values["uHeldEdgeTone"][0] > restMat.Values["uHeldEdgeTone"][0], "Held-release outline tone");

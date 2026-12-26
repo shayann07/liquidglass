@@ -39,11 +39,11 @@ uniform float4  uPoseA;        // the 2x2 pose matrix A, row major
 uniform float4  uPoseAInv;     // its inverse
 uniform float4  uPoseC;        // (cx, cy) reference centre, (bx, by) = k / R
 uniform float4  uPoseD;        // (spine, radius, scaleX, band)
-uniform float4  uPoseE;        // (squircle, exponent, 0, 0): the superellipse blend (#93)
+uniform float4  uPoseE;        // (squircle, exponent, wall, 0): the superellipse blend (#93), the end wall's press (#238)
 uniform float   uEndpointAlpha;// 1 emits the ink premultiplied and unmasked, for endpoint composition
 uniform float   uEdgeFold;     // straight-run fold strength, shared with the panel pass
 uniform float   uInkSplit;     // per-channel split for semantic ink; 0 means one sharp sample
-uniform float   uHeldInk;      // 1 uses the continuous held ink map instead of the seamed one
+uniform float   uHeldInk;      // 1 uses the continuous held ink map instead of the seamed one; 0 to -1 the seamed one, by how far the lens is the dark bar's
 
 
 // The Ln norm. At n = 2 this is `length`, so the rounded rect below is bit-identical to a
@@ -472,6 +472,22 @@ float restSource(float u) {
     return (uRestMap > 0.5) ? restSourceMeasured(u) : restSourceLegacy(u);
 }
 
+// How much of the measured map a point beside a corner that is not a capsule's end takes: all of it in the arc, none of it
+// one radius along the straight run. The length is authored; no iOS panel has been measured there. At the rim the map shows
+// what lies 1.41 W = 0.85 R inside the edge and the run what lies under it, so over the 0.2 R of the legacy blend the page
+// sheared by 5 px per px and a dialog showed a line where its edge met its corner; over one radius the shear stays near 1.
+// All four corners are weighed (r is top left, top right, bottom right, bottom left, as uRadii), so two blends that meet on
+// a short run join smoothly, and a round corner above a square one does not step where the nearer corner changes.
+float restRunIn(float2 p, float2 halfSize, float4 r) {
+    float4 radius = min(r, float4(min(halfSize.x, halfSize.y)));
+    float2 fromStart = halfSize + p;
+    float2 fromEnd = halfSize - p;
+    float4 along = radius - float4(max(fromStart.x, fromStart.y), max(fromEnd.x, fromStart.y),
+        max(fromEnd.x, fromEnd.y), max(fromStart.x, fromEnd.y));
+    float4 rest = float4(1.0) - smoothstep(-max(radius, float4(1.0)), float4(0.0), along);
+    return 1.0 - rest.x * rest.y * rest.z * rest.w;
+}
+
 
 // Whether a point's nearest bit of outline is a corner arc (1) or a straight run (0), with a
 // short blend along the run so the rest lens does not begin at a seam. Inside a corner's own
@@ -491,12 +507,13 @@ float cornerWeight(float2 p, float2 halfSize, float4 r) {
 // displaces the run's outer band as it does the round end's, and nothing changes where the end begins. With the
 // corner-only lens the 0.2 R handover hooked text lines at each cap start. Measured on a capsule only: the dock's and
 // a resting sheet's straight edges leave content in place, so a shape whose corners are short of its half-height
-// keeps the corner-only lens. The ramp over the last tenth of the radius is authored, so no shape pops between the two.
-float restCorner(float corner, float2 halfSize, float4 r) {
+// keeps the corner-only lens, handed over along the run by restRunIn. The ramp over the last tenth of the radius is authored,
+// so no shape pops between the two.
+float restCorner(float corner, float2 p, float2 halfSize, float4 r) {
     if (uRestMap <= 0.5) return corner;
     float shortHalf = max(min(halfSize.x, halfSize.y), 1e-4);
     float smallest = min(min(min(r.x, r.y), min(r.z, r.w)), shortHalf);
-    return mix(corner, 1.0, smoothstep(0.9, 1.0, smallest / shortHalf));
+    return mix(restRunIn(p, halfSize, r), 1.0, smoothstep(0.9, 1.0, smallest / shortHalf));
 }
 
 // The measured cover-sheet lens, as a lookup: a pixel at depth u = d/W inside the edge shows
@@ -689,6 +706,8 @@ half4 main(float2 coord) {
     float2 pushR = push * (1.0 - split);
     float2 pushB = push * (1.0 + split);
     float haloZone = 0.0;
+    // The share of its blue the ink of a dark held lens keeps at two of its corners (below).
+    float inkBlue = 1.0;
     if (uProfile >= 0.5 && uProfile < 2.5) {
         // The same inward fold the backdrop goes through; see the panel shader.
         // A held lens whose band its style widened (GlassStyle.bodyBandScale > 1, Calm's GlassCalmLensBand) keeps a
@@ -727,7 +746,7 @@ half4 main(float2 coord) {
         float held = heldFamily * clamp(uHeldLens, 0.0, 1.0);
         float heldMap = (uHeldInk > 0.5) ? heldSourceContinuous(u) : heldSource(u);
         // The resting map's weight: corner arcs, plus a capsule's straight runs on the measured map (#216).
-        float restW = (uBodyKind < 0.5 && uShapeKind < 0.5) ? restCorner(corner, halfSize, uRadii) : corner;
+        float restW = (uBodyKind < 0.5 && uShapeKind < 0.5) ? restCorner(corner, p, halfSize, uRadii) : corner;
         float proudRun = (uBodyKind > 1.5) ? smoothstep(1.26, 1.36, length(float2(uPoseA.y, uPoseA.w))) : 1.0;
         float heldRunMap = (inkLens > 0.5) ? mix(u, heldMap, proudRun) : heldMap;
         // A tap's ink is taken from about the middle of an icon's top row, so its tails are as wide as the row (docs/1).
@@ -737,7 +756,7 @@ half4 main(float2 coord) {
         float endInkMap = (u >= 0.47) ? u : pullPlateau + (0.47 - pullPlateau) * pow(u / 0.47, 4.4);
         float heldSrc = (inkLens > 0.5) ? mix(heldRunMap, endInkMap, inkEnds) : heldMirror(u, heldMap, corner);
         float src = mix(measuredSource(u, uFormation * mix(1.0, corner, clamp(uFoldCorners, 0.0, 1.0)), restW), mix(u, heldSrc, held), heldFamily);
-        float capLens = clamp(uFoldCorners - 1.0, 0.0, 1.0) * corner * (1.0 - heldFamily);
+        float capLens = clamp(uFoldCorners - 1.0, 0.0, 1.0) * corner * (1.0 - heldFamily) * (1.0 - step(0.5, uRestMap));
         src = mix(src, heldMap, capLens);
         float shift = (depth < W) ? (src * W - depth) : 0.0;
         shift = mix(max(shift, 0.0), shift, max(heldFamily, capLens)) * mat * axisFade * smoothstep(0.0, 1.5, depth);
@@ -780,6 +799,13 @@ half4 main(float2 coord) {
                 0.25 * uRefractBand * haloZone
             );
             sharpCore = mix(1.0, smoothstep(0.12, 0.32, u) * (1.0 - 0.55 * clamp(uFormation, 0.0, 1.0)), inkEnds * (1.0 - smoothstep(0.45, 0.60, u)));
+            // At the upper right and lower left of iOS's dark lens the ink is green along the rim: its blue is short there by
+            // about .45 over the outer 8 px and whole again 16 px in (LOLL8185 25.4-27.0 s, green against blue summed along
+            // the rim: .57 / .68 / .58 / .78 / .96 of the ink's own ratio at 3 / 5 / 8 / 12 / 16 px, both corners), while the
+            // upper left and lower right keep it. The same two corners as the panel's colour split. Its depth is a share of the lens's
+            // whole band: of the narrower one the map has where the rim faces down, it ended at half iOS's depth at the lower left.
+            inkBlue = 1.0 - 0.45 * clamp(-uHeldInk, 0.0, 1.0) * held * mat * inkEnds * (1.0 - tapInk) * step(n.x * n.y, 0.0)
+                * smoothstep(0.0, 0.25, abs(n.y)) * smoothstep(0.01, 0.13, abs(n.x)) * (1.0 - smoothstep(0.11, 0.22, uFull));
             // iOS's lens keeps its dark outline over the ink it draws out (LOLL8185 26.445 s: the tails end about
             // 3 px inside the rim); ours ran the ink to the last pixel. Authored ramp.
             inkRim = mix(1.0, smoothstep(1.0, 4.2, depth) * mix(0.72, 1.0, smoothstep(0.03, 0.24, u)), held * mat * inkEnds);
@@ -822,7 +848,7 @@ half4 main(float2 coord) {
         half rgbProbe = max(max(r.r, gg.g), max(bSoft.b, bSharp.b));
         half darkInk = clamp(half(1.0) - rgbProbe / max(aProbe, half(1e-4)), half(0.0), half(1.0));
         half bCore = mix(half(sharpCore), half(0.85), darkInk);
-        half4 b = mix(bSoft, max(bSoft, bSharp), bCore);
+        half4 b = mix(bSoft, max(bSoft, bSharp), bCore) * half(inkBlue);
         half a = max(max(r.a, gg.a), b.a);
         half3 bgLift = half3(a - r.a, a - gg.a, a - b.a) * (half(0.95) * darkInk);
         col = half4(min(half3(r.r, gg.g, b.b) + bgLift, half3(a)), a);
@@ -835,11 +861,12 @@ half4 main(float2 coord) {
     } else if (uInkSplit > 0.0001) {
         half4 r = content.eval(base + pushR);
         half4 gg = content.eval(base + push);
-        half4 b = content.eval(base + pushB);
+        half4 b = content.eval(base + pushB) * half(inkBlue);
         half a = max(max(r.a, gg.a), b.a);
         col = half4(min(half3(r.r, gg.g, b.b), half3(a)), a);
     } else {
         col = content.eval(base + push);
+        col.b *= half(inkBlue);
     }
     // Endpoint mode returns the ink premultiplied and unmasked, to be composited once over the
     // opaque endpoint material before one aperture coverage is applied to the whole endpoint.

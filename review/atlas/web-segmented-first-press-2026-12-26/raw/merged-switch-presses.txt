@@ -1,0 +1,76 @@
+A round 1: ready 18427 ms (ready), 51 programs, link time 17145 ms
+  first  took 1444  frozen 343  lens draws 3  programs 4  links 253/28960
+  second took 1392  frozen 25  lens draws 22  programs 0  links none
+  still  took 2883  frozen 19  lens draws 22  programs 0  links none
+  tap    took 799  frozen 34  lens draws 3  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4  skia errors 0
+B round 1: ready 22204 ms (ready), 51 programs, link time 20942 ms
+  first  took 1584  frozen 454  lens draws 3  programs 4  links 329/29254
+  second took 1409  frozen 26  lens draws 22  programs 0  links none
+  still  took 2906  frozen 18  lens draws 22  programs 0  links none
+  tap    took 806  frozen 18  lens draws 3  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4  skia errors 0
+A round 2: ready 15936 ms (ready), 51 programs, link time 14774 ms
+  first  took 1478  frozen 376  lens draws 3  programs 4  links 277/28960
+  second took 1413  frozen 29  lens draws 22  programs 0  links none
+  still  took 2869  frozen 19  lens draws 22  programs 0  links none
+  tap    took 787  frozen 18  lens draws 2  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4  skia errors 0
+B round 2: ready 18899 ms (ready), 51 programs, link time 17606 ms
+  first  took 1428  frozen 327  lens draws 3  programs 4  links 246/29254
+  second took 1397  frozen 25  lens draws 22  programs 0  links none
+  still  took 2868  frozen 18  lens draws 22  programs 0  links none
+  tap    took 788  frozen 19  lens draws 2  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4  skia errors 0
+A round 3: ready 14489 ms (ready), 51 programs, link time 13517 ms
+  first  took 1864  frozen 622  lens draws 3  programs 4  links 437/28960
+  second took 1528  frozen 30  lens draws 21  programs 0  links none
+  still  took 2937  frozen 19  lens draws 22  programs 0  links none
+  tap    took 816  frozen 19  lens draws 2  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4  skia errors 0
+B round 3: ready 27848 ms (ready), 51 programs, link time 26071 ms
+  first  took 2372  frozen 702  lens draws 3  programs 4  links 499/29254
+  second took 2018  frozen 30  lens draws 19  programs 0  links none
+  still  took 3133  frozen 24  lens draws 20  programs 0  links none
+  tap    took 863  frozen 20  lens draws 2  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4  skia errors 0
+A round 4: ready 30472 ms (ready), 51 programs, link time 28674 ms
+  first  took 1682  frozen 546  lens draws 3  programs 4  links 372/28960
+  second took 1415  frozen 31  lens draws 22  programs 0  links none
+  still  took 2857  frozen 18  lens draws 22  programs 0  links none
+  tap    took 795  frozen 23  lens draws 3  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4  skia errors 0
+B round 4: ready 22132 ms (ready), 51 programs, link time 20852 ms
+  first  took 1702  frozen 560  lens draws 3  programs 4  links 417/29254
+  second took 1432  frozen 30  lens draws 21  programs 0  links none
+  still  took 2894  frozen 38  lens draws 22  programs 0  links none
+  tap    took 793  frozen 18  lens draws 3  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4  skia errors 0
+A round 5: ready 22709 ms (ready), 51 programs, link time 21091 ms
+  first  took 1516  frozen 401  lens draws 3  programs 4  links 299/28960
+  second took 1415  frozen 33  lens draws 22  programs 0  links none
+  still  took 2905  frozen 23  lens draws 21  programs 0  links none
+  tap    took 805  frozen 18  lens draws 3  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4  skia errors 0
+B round 5: ready 26379 ms (ready), 51 programs, link time 24758 ms
+  first  took 1587  frozen 449  lens draws 3  programs 4  links 323/29254
+  second took 1400  frozen 29  lens draws 22  programs 0  links none
+  still  took 2945  frozen 18  lens draws 22  programs 0  links none
+  tap    took 787  frozen 27  lens draws 3  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4  skia errors 0
+A round 6: ready 17186 ms (ready), 51 programs, link time 15874 ms
+  first  took 1579  frozen 449  lens draws 3  programs 4  links 331/28960
+  second took 1420  frozen 33  lens draws 22  programs 0  links none
+  still  took 2908  frozen 22  lens draws 22  programs 0  links none
+  tap    took 798  frozen 18  lens draws 3  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4  skia errors 0
+B round 6: ready 21953 ms (ready), 51 programs, link time 20434 ms
+  first  took 1745  frozen 579  lens draws 3  programs 4  links 413/29254
+  second took 1416  frozen 33  lens draws 22  programs 0  links none
+  still  took 2885  frozen 27  lens draws 21  programs 0  links none
+  tap    took 801  frozen 26  lens draws 3  programs 0  links none
+  ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 6GB Laptop GPU (0x000025AC) Direct3D11 vs_5_0 ps_5_0, D3D11)  156.0.8078.4  skia errors 0
+A: first press, 6 loads: frozen median 425 (343, 376, 622, 546, 401, 449) ms; took median 1547.5 (1444, 1478, 1864, 1682, 1516, 1579) ms
+B: first press, 6 loads: frozen median 507 (454, 327, 702, 560, 449, 579) ms; took median 1644.5 (1584, 1428, 2372, 1702, 1587, 1745) ms
+A: worst of four presses, frozen median 425 (343, 376, 622, 546, 401, 449); large programs after ready median 1 (1, 1, 1, 1, 1, 1); ready median 17806.5 (18427, 15936, 14489, 30472, 22709, 17186)
+B: worst of four presses, frozen median 507 (454, 327, 702, 560, 449, 579); large programs after ready median 1 (1, 1, 1, 1, 1, 1); ready median 22168 (22204, 18899, 27848, 22132, 26379, 21953)

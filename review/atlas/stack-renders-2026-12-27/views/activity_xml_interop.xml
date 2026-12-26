@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mars, in Android Views: the LiquidGlassView draws the scene once, and the two children marked with
+     app:layout_liquidGlass (the card and the bar) are glass over it. -->
+<com.wexpa.liquidglass.LiquidGlassView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#05060B"
+    app:liquidGlassAppearance="dark">
+
+    <!-- What the glass refracts: ordinary Views. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ImageView
+            android:id="@+id/planet"
+            android:layout_width="680dp"
+            android:layout_height="680dp"
+            android:layout_gravity="top|left"
+            android:layout_marginLeft="60dp"
+            android:layout_marginTop="262dp"
+            android:contentDescription="Mars"
+            android:rotation="-42"
+            android:scaleType="fitCenter"
+            android:src="@drawable/planet_mars" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="28dp"
+            android:layout_marginTop="76dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.03"
+                android:text="Mars"
+                android:textColor="#F6EFE6"
+                android:textSize="68sp"
+                android:textStyle="bold"
+                android:translationX="-3dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Fourth from the Sun"
+                android:textColor="#B9AEA2"
+                android:textSize="19sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- A glass card, in the darker of the dark materials, so the quiet line stays readable over a bright planet. -->
+    <LinearLayout
+        android:id="@+id/card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginLeft="28dp"
+        android:layout_marginRight="28dp"
+        android:layout_marginBottom="124dp"
+        android:orientation="vertical"
+        android:paddingLeft="26dp"
+        android:paddingTop="22dp"
+        android:paddingRight="26dp"
+        android:paddingBottom="22dp"
+        app:layout_liquidGlass="tabBar"
+        app:layout_liquidGlassCornerRadius="28dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Olympus Mons"
+            android:textColor="#F6EFE6"
+            android:textSize="23sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="About 22 km high"
+            android:textColor="#EAE1D6"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <!-- A glass tab bar: a capsule, since no corner radius is given. -->
+    <LinearLayout
+        android:id="@+id/bar"
+        android:layout_width="match_parent"
+        android:layout_height="68dp"
+        android:layout_gravity="bottom"
+        android:layout_marginLeft="28dp"
+        android:layout_marginRight="28dp"
+        android:layout_marginBottom="28dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:padding="4dp"
+        app:layout_liquidGlass="tabBar">
+
+        <TextView
+            android:id="@+id/bar_planets"
+            style="@style/BarItem"
+            android:background="@drawable/bar_item_selected"
+            android:drawableTop="@drawable/ic_planets"
+            android:drawableTint="#FF9D6B"
+            android:text="Planets"
+            android:textColor="#FF9D6B" />
+
+        <TextView
+            android:id="@+id/bar_moons"
+            style="@style/BarItem"
+            android:drawableTop="@drawable/ic_moons"
+            android:drawableTint="#F6EFE6"
+            android:text="Moons"
+            android:textColor="#F6EFE6" />
+
+        <TextView
+            android:id="@+id/bar_saved"
+            style="@style/BarItem"
+            android:drawableTop="@drawable/ic_saved"
+            android:drawableTint="#F6EFE6"
+            android:text="Saved"
+            android:textColor="#F6EFE6" />
+    </LinearLayout>
+</com.wexpa.liquidglass.LiquidGlassView>

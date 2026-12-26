@@ -3,4 +3,5 @@
     <!-- The ground every screen in the sample sits on. Dark, so the first frame is not a flash. -->
     <color name="sample_ground">#FF0B0E1A</color>
     <color name="sample_icon_background">#FF1B2A6B</color>
+    <color name="planets_ground">#DBE3E6</color>
 </resources>

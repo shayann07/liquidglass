@@ -78,7 +78,8 @@ touch long press; it saves no image.*
 | ![The showcase scrolled 170 dp after the fix (light)](showcase-scrolled-light.png) | ![The same, dark](showcase-scrolled-dark.png) |
 
 *`MaterialShowcaseRenderTest.scrolled` and `scrolledDark` after the change. They replace the README's
-hero images and, scaled to 780 × 1688, `docs/assets/material3-light.png` / `-dark.png`. The
+hero images and, scaled to 780 × 1688, the pictures of the Material 3 guide until 26 December:
+[light](material3-light.png), [dark](material3-dark.png). The
 19 October renders stay in [showcase-2026-10-19](../showcase-2026-10-19/README.md).*
 
 ## Checks

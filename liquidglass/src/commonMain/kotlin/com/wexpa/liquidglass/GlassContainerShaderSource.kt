@@ -80,6 +80,8 @@ uniform float   uLiftAdapt;    // how far the lift falls with the wide-kernel lu
 uniform float3  uChromaGain;   // the measured colour transfer (#201), as in the panel shader
 uniform float3  uChromaSlope;
 uniform float   uChromaWeight;
+uniform float   uContrast;     // Increase Contrast, 0..1
+uniform float4  uContrastSolid; // what it turns the glass into: rgb, and the share covered (glassContrastSolid); 0 on a lens
 
 $GLASS_OKLAB_SOURCE
 
@@ -120,6 +122,8 @@ float fieldAt(float2 p) {
     return d;
 }
 
+$GLASS_REST_SOURCE_SKSL
+
 // The corner weight of whichever member is nearest: in a fused body each member keeps its own
 // runs and arcs, and the fillet between two members takes the nearer one's.
 float nearestCornerWeight(float2 p) {
@@ -135,8 +139,10 @@ float nearestCornerWeight(float2 p) {
                 float2 q = abs(p - (uRect[i].xy + halfSize)) - halfSize + r;
                 float soft = max(r * 0.2, 1.0);
                 w = smoothstep(-soft, 0.0, min(q.x, q.y));
-                // A capsule member on the measured map rests on that map along its straight runs too (restCorner, #216).
-                if (uRestMap > 0.5) w = mix(w, 1.0, smoothstep(0.9, 1.0, r / max(min(halfSize.x, halfSize.y), 1e-4)));
+                // On the measured map a corner hands over to its runs as it does alone, and a capsule member rests on that map
+                // along its straight runs too (restCorner, #216).
+                if (uRestMap > 0.5) w = mix(restRunIn(p - (uRect[i].xy + halfSize), halfSize, float4(r)), 1.0,
+                    smoothstep(0.9, 1.0, r / max(min(halfSize.x, halfSize.y), 1e-4)));
             }
         }
     }
@@ -150,7 +156,7 @@ half3 backdropAt(float2 p) {
     // opaque by construction and any shortfall here is filtering error at its own boundary
     // rather than real transparency. Dividing it out reconstructs the colour; compositing it
     // toward the ground instead paints a halo of the ground colour around every panel.
-    return (c.a > half(0.004)) ? c.rgb / c.a : half3(uBase);
+    return (c.a > half(0.004)) ? c.rgb / max(c.a, half(0.004)) : half3(uBase);
 }
 
 float2 rotate(float2 v, float2 rot) {
@@ -251,8 +257,6 @@ float heldSource(float u) {
     return (u < 0.5) ? (1.3 * u - 0.29) : u;
 }
 
-$GLASS_REST_SOURCE_SKSL
-
 // Whether a point's nearest bit of outline is a corner arc (1) or a straight run (0), with a
 // short blend along the run so the rest lens does not begin at a seam. Inside a corner's own
 // quadrant both q components are positive; along a run one is negative by the distance to the
@@ -291,7 +295,7 @@ half3 wideAt(float2 p) {
     float2 q = clamp(p, uBackdrop.xy, uBackdrop.zw);
     float2 c = float2(q.x * uWideScale, uWideStrip + q.y * uWideScale);
     half4 s = content.eval(c);
-    return (s.a > half(0.004)) ? s.rgb / s.a : half3(uBase);
+    return (s.a > half(0.004)) ? s.rgb / max(s.a, half(0.004)) : half3(uBase);
 }
 
 half3 toneMappedTint(half3 tint, float bgLuma, float adapt) {
@@ -301,6 +305,13 @@ half3 toneMappedTint(half3 tint, float bgLuma, float adapt) {
     float mean  = dot(float3(tint), float3(1.0 / 3.0));
     half3 shifted = half3(half(mean)) + (tint - half3(half(mean))) * half(sat);
     return clamp(shifted * half(value), half3(0.0), half3(1.0));
+}
+
+// The contour's profile, [d] px outside the outline; see GlassShaderSource.
+float outerContourLine(float d) {
+    // The Control Center toggle (strength 1) keeps the straight fall: its own contour was measured apart (#206).
+    if (uOuterContour.x >= 0.995) return clamp((2.5 - d) / 2.0, 0.0, 1.0);
+    return max(min(0.67 + 0.66 * d, max(2.3 - 1.2 * d, 1.35 - 0.6 * d)), 0.0);
 }
 
 // See GlassShaderSource: the outer contour's strength for an outline normal [n] at [band] (black opacity when
@@ -325,7 +336,7 @@ half4 main(float2 coord) {
     // into the outermost pixel, dimming the rim there and tying it to the backdrop.
     float coverage = clamp(0.5 - d, 0.0, 1.0);
     // The contour outside the merged outline (GlassStyle.outerContour), as in GlassShaderSource.
-    float outerBand = (uOuterContour.x != 0.0) ? clamp((2.5 - d) / 2.0, 0.0, 1.0) : 0.0;
+    float outerBand = (uOuterContour.x != 0.0) ? outerContourLine(d) : 0.0;
     if (coverage <= 0.0) {
         if (outerBand <= 0.0) return half4(0.0);
         float2 og = float2(fieldAt(local + float2(1.0, 0.0)) - fieldAt(local - float2(1.0, 0.0)),
@@ -399,10 +410,12 @@ half4 main(float2 coord) {
     float detailWeight = (uWideStrip >= 1.0) ? smoothstep(0.02, 0.10, max(uFineShare, abs(uDetailLift))) : 1.0;
     // A soft copy ([GlassStyle.softDetail]) samples its scatter unrotated, as the panel shader does.
     float2 rot = (uSoftDetail >= 0.5) ? float2(1.0, 0.0) : tapRotation(coord);
+    // The measured rest map's soft copy stays soft up to the outline, as in the panel shader (#247).
+    bool softRim = uRestMap >= 0.5 && uSoftDetail >= 0.5;
     half3 soft = sharp;
     float contrast = 0.0;
     if (detailWeight > 0.0) {
-        half3 detailCopy = (uDetailCross >= 0.5) ? detailAt(coord + push, uBlur) : blurredAt(coord + push, uBlur * e, rot);
+        half3 detailCopy = (uDetailCross >= 0.5) ? detailAt(coord + push, uBlur) : blurredAt(coord + push, uBlur * (softRim ? 1.0 : e), rot);
         soft = (detailWeight < 1.0) ? mix(sharp, detailCopy, half(detailWeight)) : detailCopy;
         // Local contrast, as in the panel shader: the rim sample and the interior sample bracket the backdrop's high
         // frequencies, so their luma difference stands in for text scrolling underneath (legibility term below).
@@ -410,7 +423,7 @@ half4 main(float2 coord) {
     }
     float rimSharp = (1.0 - e) * (1.0 - e);
     half3 bg;
-    if (uWideKernel >= 2.0) {
+    if (uWideKernel >= 2.0 || softRim) {
         // The rim band (#202), as in the panel shader: within about 5-8 pt of the outline the crisp copy may only
         // contribute its colour fringe, so no step is drawn at the true row.
         half3 axis = half3(backdropAt(coord + push));
@@ -519,6 +532,13 @@ half4 main(float2 coord) {
     // See GlassShaderSource: centred just inside the edge, clear of the coverage ramp.
     float rimDark = clamp(1.0 - abs(depth - 1.5) / 1.5, 0.0, 1.0);
     col -= half3(half(rimDark * uEdgeShadow));
+
+    // Increase Contrast, as in the panel shader.
+    if (uContrast > 0.0) {
+        half3 solid = half3(uContrastSolid.rgb);
+        col = mix(col, solid, half(uContrastSolid.a));
+        col += half3(half(clamp(uContrast, 0.0, 1.0) * edge * ((luma(solid) > 0.5) ? -0.85 : 0.85)));
+    }
 
     half4 result = half4(clamp(col, half3(0.0), half3(1.0)), 1.0) * half(coverage);
     if (outerBand > 0.0) {

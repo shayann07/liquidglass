@@ -90,6 +90,46 @@ function lerpColor(a, b, w) {
     return [q8(rgb[0]), q8(rgb[1]), q8(rgb[2]), q8(alpha)];
 }
 
+// GlassContrast.kt: uContrastSolid, [r, g, b, cover], what glass turns into at `amount` of Increase Contrast. All numbers are
+// authored there. Strongly tinted glass keeps its tint, moved toward black or white only as far as content on it needs;
+// other glass goes near-black when `dark`, near-white when not. The page never decides.
+function luminance(c) {
+    return .2126 * srgbToLinear(q8(c[0])) + .7152 * srgbToLinear(q8(c[1])) + .0722 * srgbToLinear(q8(c[2]));
+}
+
+function contrastSolid(tint, lift, dark, amount) {
+    var a = clamp01(amount);
+    if (a === 0) return [0, 0, 0, 0];
+    var cover = .95 * a * (2 - a), rgb = tint.slice(0, 3), alpha = tint[3];
+    var hue = Math.max(rgb[0], rgb[1], rgb[2]) - Math.min(rgb[0], rgb[1], rgb[2]) >= .1;
+    if (alpha >= (hue ? .35 : .6)) return readableTint(rgb, alpha, lift, cover).concat([cover]);
+    var base = dark ? .02 : .97, wash = hue ? alpha : 0;
+    return rgb.map(function (x) { return base + (x - base) * wash; }).concat([cover]);
+}
+
+function readableTint(rgb, alpha, lift, cover) {
+    var white = 1.05 / (luminance(rgb) + .05) >= 3;
+    var toward = white ? 0 : 1, page = white ? 1 : 0;
+    var strength = Math.min(alpha, .95), stray = white ? .15 + Math.max(lift, 0) : -.15;
+    function mixed(v, k) { return Math.min(.97, Math.max(.02, v + (toward - v) * k)); }
+    function readable(k) {
+        var l = luminance(rgb.map(function (v) {
+            return mixed(v, k) * cover + clamp01(page + (v - page) * strength + stray) * (1 - cover);
+        })) + .05;
+        return (white ? 1.05 / l : l / .05) >= 4.6;
+    }
+    var k = 0;
+    if (!readable(0)) {
+        var low = 0;
+        k = 1;
+        for (var i = 0; i < 8; i++) {
+            var m = (low + k) / 2;
+            if (readable(m)) k = m; else low = m;
+        }
+    }
+    return rgb.map(function (v) { return mixed(v, k); });
+}
+
 /**
  * Every material uniform the shader reads, {name: [numbers]}, for a surface of `width` × `height`
  * device pixels (without the padding) at `density` device pixels per logical pixel.
@@ -175,6 +215,7 @@ function uniforms(m, width, height, density) {
         var q = function (c) { return Math.round(c * 255) / 255; };
         v.uTint = [q(m.tint[0]), q(m.tint[1]), q(m.tint[2]), q(m.tint[3])];
     }
+    v.uContrastSolid = contrastSolid(v.uTint, v.uLift[0], !!m.dark, m.increasedContrast || 0);
     // The colour transfer (#201). All three are written on every call, zeros included: the QML skips absent keys, so
     // a missing key would keep the previous material's value (as it just did for the lift and the tone curve).
     var chroma = chromaOf(v.uDetailLift ? v.uDetailLift[0] : 0);

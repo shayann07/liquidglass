@@ -173,9 +173,9 @@ It needs the `LiquidGlassTheme` above it and takes no state. See the [tab bar gu
 ## Below Android 13
 
 `RuntimeShader` — and therefore the whole optical path — is API 33+. Below that the material
-degrades to a tinted surface with the same rim lighting: plainer, not broken. Supply a
-`fallbackSurface` that suits your ground whenever the glass carries labels, or they will be
-unreadable on a third of devices.
+is a plain surface in the glass's own shape, with its tint and an edge. By default the surface is light or
+dark as the material and the theme are, so your theme's text colours read on it. To use a colour of your own,
+set `fallbackSurface`; it is painted as given, under the tint:
 
 ```kotlin
 Modifier.glassEffect(Glass(GlassStyle.Chrome.copy(fallbackSurface = MyTheme.navSurface)), CircleShape)

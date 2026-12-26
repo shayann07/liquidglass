@@ -20,6 +20,8 @@ LINK = re.compile(
     r"raw\.githubusercontent\.com/shayann07/liquidglass/)"
     r"(?:main|codex/atlas-stabilization|[0-9a-f]{7,40})/([^\s)\]>\"'`]+)"
 )
+# An unquoted "a: b" value is not YAML: mkdocs then prints the whole front matter on the page.
+BROKEN_FRONT_MATTER = re.compile(r"^[a-z_]+: (?![\"'>|\[{]).*: ")
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^\s)]+)")
 
 
@@ -47,7 +49,12 @@ def main() -> int:
     checked = 0
     for md in [root / "README.md", *sorted((root / "docs").rglob("*.md"))]:
         rel = md.relative_to(root).as_posix()
+        in_front_matter = False
         for lineno, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
+            if line == "---" and (lineno == 1 or in_front_matter):
+                in_front_matter = lineno == 1
+            elif in_front_matter and BROKEN_FRONT_MATTER.match(line):
+                dead.append(f"{rel}:{lineno}: quote this front matter value, it contains a colon")
             for match in LINK.finditer(line):
                 path = match.group(1).split("#", 1)[0].split("?", 1)[0]
                 path = unquote(path).rstrip("/")
@@ -69,7 +76,7 @@ def main() -> int:
                     dead.append(f"{rel}:{lineno}: untracked image: {path}")
 
     if dead:
-        print(f"{len(dead)} link(s) to paths git does not track (they 404 on GitHub):")
+        print(f"{len(dead)} broken reference(s) or front matter:")
         for entry in dead:
             print(f"  {entry}")
         return 1

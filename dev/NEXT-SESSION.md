@@ -1,11 +1,92 @@
+## 26 December: the held dark lens (`p5/dark`, committed locally, not pushed)
+
+- Done and written up in `review/atlas/held-lens-2026-12-26`: crescents, far-cap colours, corner ink, the lens's shape in motion, landings, the
+  bar's upward pull, coloured pages. Open rows are in `dev/TODO.md`.
+- Ports must mirror: `heldLevel`, `capSplit` and `inkBlue` in the two shaders; `uHeldInk` is 1 for the continuous ink map, else 0 to -1: the stepped map with
+  minus `darkLensShare()` (-1 for the dark `Calm()` lens and its pill where that share is above 0, 0 for every other style); the raw-share curve in
+  `liquidGlassCore` (`drawPageShare`, the two fades now ending at luma 72, a .14 coloured share from there, the rise from 122 to 219); the new `GlassPoseSpec` fields and `Calm` values, the middle-tab
+  landing and the height spring; the bar's `pullFollow` .06. `GlassShaderBundleTest` and the port fixture tests are red until then.
+- **Paused by the owner, 26 December.** Tested: the motion classes and `GlassCalmBarRenderTest` at 11f8cff4, green except
+  `GlassSelectorPortFixtureTest` (ports not regenerated). Never run on this branch's tip:
+  - `GlassHeldInkCornerTest` has since run: it fails before 863e240b as it should, and **on e600645f too**, through its own geometry; green since `p7/landing`;
+  - `GlassSelectorPortMaterialTest` (changed exporter);
+  - `GlassPhoneThrowTest`, `GlassHoldFringeAndLandingTest`, `GlassTapRecoilTest`, `GlassPoseGeometryTest`, `GlassPoseReferenceSilhouetteTest`,
+    `GlassPoseShaderAgreementTest`, `GlassSelectorControllerTest`, `GlassSelectorOwnerRegressionTest`, `GlassShaderNeutralityTest`, the rest of
+    `GlassShaderTest` and `GlassHeldBandSharpnessTest`: the last run reached its time limit before them.
+- Replayed on e600645f and pictured in the evidence page (`p6/pictures`). The landing it showed 9 px outside the bar is fixed on `p7/landing`:
+  new `GlassPoseSpec.releaseSquashMiddle` and `Calm` travel values in Kotlin, `selector.mjs` and `CalmSelector.cs`; the ink shader text changed. Regenerate the exported
+  shaders, the selector fixtures and the npm and React Native copies; the C# is not compiled.
+- Not checked: a phone.
+
+## 26 December: light appearance rows (`p5/light`, committed locally, not pushed)
+
+- Rows, figures and what is open: `dev/TODO.md`, "#247 light-appearance rows"; pictures `review/atlas/light-rows-2026-12-26`.
+- Red until `ports/` is regenerated: `GlassShaderBundleTest`, `GlassSelectorPortMaterialTest`. The endpoint shader has a new uniform, `uContour`; every
+  hand-written setter has to set it (zeros draw no contour).
+- Next: look at the held lens on a phone, light, first and last tab; merge; regenerate the ports.
+
+## 26 December: overlays, light tint and the bar's GPU cost (`p5/phone`, committed locally, not pushed)
+
+- Evidence: `review/atlas/overlay-sees-under-2026-12-26`, `review/atlas/tab-bar-gpu-2026-12-26`. Open rows are in TODO.md.
+- `GlassShaderTest` / `GlassShaderBundleTest` are red until `ports/` is regenerated: the material source changed. Pixels did not.
+- `GlassVariantIdentityTest` is green (branch `p6/heldtest`): 11 s for `aHeldBarLooksTheSameWithEveryProgram`, 46 s for the class, beside two suite shards. It drew every
+  frame of its scene on the CPU, over 12 minutes for one appearance, and wanted only the uniforms; `Modifier.recordedOnly()` in `GlassLabScene.kt` records a frame without its pixels.
+  `GlassTabBarTouchFrameTest.aMovingNodeKeepsTheFingersWorldPointAcrossIntegerPlacements` runs out of its three minutes on that machine alone too, and so does it at 733d1000. The full suite was not run.
+- Next: the first start after an install on the tablet and a Pixel 7 (measured on the Galaxy S24+ only), then regenerate the ports and run the full suite.
+
+## 26 December: web press freezes and a shader that did not compile (`p4/webshader`, committed locally, not pushed)
+
+- Contains `p4/web78c` (the switch) and the tip of `p4/rows247` (a18e457b). Segmented row: `review/atlas/web-segmented-first-press-2026-12-26`;
+  "division by zero": `review/atlas/glass-empty-input-2026-12-26`.
+- `GlassShaderBundleTest` is red until `ports/` is regenerated: the two material sources changed. No other expectation changed.
+- `GlassEmptyInputTest` draws on a real GPU only with `-Pliquidglass.gpu=true`, on a desktop PC; run it after a change to a shader or its inputs.
+- Next: regenerate the ports, then merge.
+
+## RESUME HERE (25 December, evening): PR #256, `p4/rows247`
+
+- In it: `LiquidGlassTheme` keeps its region and its glass and only swaps the settings (#250), the #247 rows for taps, the held lens and flicks,
+  and flick landings in recorded tracks. The first 2.0.0 candidate blinked on every resolution step; do not ship a build without this.
+- Checked on a Pixel 7 (release build): 12 screens, no blank frame in five runs, first tap after an install, first frame of a gesture.
+- Checked on a Huawei with Android 9: every screen opens, no crash, steady memory. The stand-in without shaders has faults of its own
+  (a held switch goes black, light glass fades to grey, the selected label is washed out, a path is drawn as a rectangle).
+- FAILS on the Pixel 7, and in 1.0.0 too: with the system contrast above standard, glass picks black or white against the backdrop while
+  text follows the theme, so labels disappear. Blocks 2.0.0; fixed on its own branch after this one.
+- Not checked: a press timed into a resolution step.
+- Next: merge on green, then the contrast fault, the web `Switch` freeze (#78) and the remaining #247 rows, each on its own branch.
+
+## Planets demo apps (26 December, `p4/planets`, committed locally, not pushed)
+
+- Done: every screen on desktop captures, on a Pixel 7 (rotation, back, keyboard, app killed) and on a Huawei with Android 9, both themes.
+  Next: the web build in a browser. Look: `review/atlas/planets-2026-12-26/README.md`; pictures: `:desktop:planetsCapture`.
+
+## 25 December: glass without shaders (`p4/standin`, committed locally, not pushed)
+
+- Android 12 and older, and glass without a theme: a light or dark surface in the glass's own shape. Rules in `GlassFallback.kt`, tests in
+  `GlassStandInTest` and `GlassStandInMaterialTest`, pictures in `review/atlas/android-stand-in-2026-12-25`.
+- Next: merge with the other 25 December branches (`GlassRegion.kt` changes in three places), then run the full suite. Not run on Android 10 to 12.
+
+## 2.0.0 prepared on `release/2.0.0-prep` (25 December)
+
+## RESUME HERE (26 December): four Pixel faults, `p4/robust`
+
+- Done and seen on the Pixel 7: see TODO.md. Next: the ports' shader regeneration with the other branches of the day.
+
 ## RESUME HERE (25 December): 2.0.0 prepared on `release/2.0.0-prep`
 
 - Version, changelog, migration page and release text are 2.0.0; the changelog still says "(unreleased)": put the date in with the tag.
 - Open, needs the owner: the yes to tag; the Android 14 tablet for #249 and #250; #63, #64, #67, #74 (devices and accounts this machine
   does not have); #203 (Calm on the measured material).
-- Open, engineering: the unticked rows in TODO.md and #247; the first press of the Material 3 `Switch` on the web still freezes 8-13 s (#78).
+- Open, engineering: the unticked rows in TODO.md and #247; the web press freezes of #78 (switch and segmented row) are fixed on
+  `p4/webshader`.
 - Not checked: a release build on a phone with AGP 9.5.3; the web demo in Firefox and Safari.
 - CI: the library's tests run in four parts, the desktop app's in their own job; `build` is the required check that waits for them all.
+
+## 25-26 December: #247 iPhone rows, branch `p4/rows247b` (local commits, not pushed)
+
+- Done in Compose: bottom edge of the dark bar, slow releases, the held lens's crown and width, the fringe of a new hold, and (26 December)
+  the squash and faster darkening of a lens thrown at the bar's end. Figures and limits: `review/atlas/iphone-parity-2026-12-25`.
+- Not checked: any of it on a phone. Look at throws first, held and quick, at both ends.
+- Next: regenerate the ports' shader copies and mirror the motion there; `GlassShaderBundleTest` fails until then. Rows left are in TODO.md.
 
 ## 25 December: the last batch before v2, PR #253
 
@@ -112,7 +193,7 @@
 
 ## RESUME HERE (7 November, after the Pixel session): Pixel 7 results and what is still open on the device
 
-Pixel 7 (serial 29211FDH200FT8, a different unit from 2 Nov) was connected for part of 7 November. Done, with numbers in
+Pixel 7 (unit B, a different unit from 2 Nov) was connected for part of 7 November. Done, with numbers in
 `review/atlas/pixel7-checks-2026-11-07/README.md`: #81 field build on device (p50 -12% / -17% / -36% at 512x256 / 1080x300 /
 1080x720, identical field hashes); #93 squircle on device (matches the desktop blend at depths 4-8 within 3 px); light held rim
 232 (2 Nov 229), clear to the lower rim; tap timing (one first-frame deadline miss per tap, unchanged); the display kept presenting at
@@ -908,7 +989,7 @@ Progress:
   outline 243, tap optics (light taps refract too); CalmClear legibility 2.5 (App Store text p50/p75 67/98
   vs 69/80); ports: accessoryFuse/AccessoryFuse (bar-button neck, fixture accessory-fuse.json); lens
   refraction depth does not move the top band; the "8 px offset" was wrong (outlines within 2 px);
-  IMG_7049 settles tab-bar blur = one soft copy (dark+light). Device check DONE on Pixel 7 28121FDH2006ZF
+  IMG_7049 settles tab-bar blur = one soft copy (dark+light). Device check DONE on Pixel 7 (unit A)
   (review/atlas/android-device-2026-10-17, local recordings .local/device/2026-10-17). Search-button
   refit (sA/sB/sC: widthRatio 1.3, liftShare .6, limit .6) was started then STOPPED by owner; not scored.
 - 17 Oct: contact shadow under renderScale FIXED (LiquidGlass.kt): the in-backdrop copy was drawn inside

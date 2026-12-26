@@ -1,0 +1,245 @@
+{#- The front page: our own web component and tab bar motion over the planets, then the film from a phone.
+    docs/README.md is the documentation index on GitHub; the site has its navigation instead. -#}
+{% extends "main.html" %}
+
+{% block styles %}
+{{ super() }}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&display=swap">
+<link rel="stylesheet" href="{{ 'assets/home.css' | url }}">
+{% for module in ['assets/planets.mjs', 'glass/index.mjs', 'glass/element.mjs', 'glass/engine.mjs', 'glass/material.mjs', 'glass/optics.mjs', 'glass/selector.mjs'] -%}
+<link rel="modulepreload" href="{{ module | url }}">
+{% endfor %}
+{% endblock %}
+
+{% macro sky(id, css) %}
+<div class="lg-sky{{ " " ~ css if css }}" data-planet="{{ id }}" aria-hidden="true"><img class="lg-night" src="{{ ('assets/planets/' ~ id ~ '-dark.webp') | url }}" alt="" loading="lazy" decoding="async" draggable="false"><img class="lg-day" src="{{ ('assets/planets/' ~ id ~ '-light.webp') | url }}" alt="" loading="lazy" decoding="async" draggable="false"></div>
+{% endmacro %}
+
+{% macro planet(id, name, line, note) %}
+<article class="lg-world" data-world="{{ id }}">
+  <div class="lg-ball" data-planet="{{ id }}"><img class="lg-night" src="{{ ('assets/planets/' ~ id ~ '-dark.webp') | url }}" alt="" loading="lazy" decoding="async" draggable="false"><img class="lg-day" src="{{ ('assets/planets/' ~ id ~ '-light.webp') | url }}" alt="" loading="lazy" decoding="async" draggable="false"></div>
+  <div class="lg-title"><h3>{{ name }}</h3><p>{{ line }}<br>{{ note }}</p></div>
+</article>
+{% endmacro %}
+
+{# What a stack's own code drew; the panels' code is beside it. #}
+{% macro shot(i, id, kind, caption) %}
+<figure class="lg-shot" id="shot-{{ i }}" data-kind="{{ kind }}"{% if i %} hidden{% endif %}><img src="{{ ('assets/stacks/' ~ id ~ '.webp') | url }}" alt="{{ caption }}" loading="lazy" decoding="async" draggable="false"><figcaption>{{ caption }}</figcaption></figure>
+{% endmacro %}
+
+{% block container %}
+<div class="lg-home">
+<section class="lg-hero" id="lg-hero">
+  <div class="lg-sky lg-planet" data-planet="jupiter" aria-hidden="true"><img class="lg-night" src="{{ 'assets/jupiter.webp' | url }}" width="1400" height="1400" alt="" fetchpriority="high"><img class="lg-day" src="{{ 'assets/planets/jupiter-light.webp' | url }}" alt="" loading="lazy"></div>
+  <div class="lg-words">
+    <h1>Liquid Glass for every stack</h1>
+    <p>Glass that bends what is behind it. Made in Compose, ported to React, Flutter, .NET and more.</p>
+    <div class="lg-actions">
+      <a class="lg-start" href="{{ 'getting-started/' | url }}">Get started</a>
+      <a class="lg-plain" href="{{ config.repo_url }}">Source on GitHub</a>
+    </div>
+  </div>
+  <liquid-glass class="lg-lens" scheme="dark" variant="clear" tabindex="0" role="img"
+    aria-label="A piece of glass. Drag it, or move it with the arrow keys."><span>Drag me</span></liquid-glass>
+</section>
+
+<section class="lg-space" id="lg-space">
+  <div class="lg-stage">
+    <div class="lg-worlds">
+      {{ planet("earth", "Earth", "The blue one.", "Water covers 71% of it.") }}
+      {{ planet("mars", "Mars", "Olympus Mons is", "about 22 km high.") }}
+      {{ planet("saturn", "Saturn", "Rings of ice,", "often 10 m thin.") }}
+      {{ planet("uranus", "Uranus", "It rolls around the Sun", "on its side.") }}
+      {{ planet("neptune", "Neptune", "Seen up close once,", "by Voyager 2 in 1989.") }}
+    </div>
+    <div class="lg-try">
+      <h2>Take the tab bar for a ride</h2>
+      <p>Scroll, or hold the bar and drag. The selection lifts into a lens and carries you to the next planet.</p>
+    </div>
+    <liquid-glass class="lg-panel" shape="rect" radius="26" scheme="dark">
+      <label class="lg-row"><span>Daylight</span>
+        <span class="lg-switch"><input type="checkbox" role="switch" id="lg-day"><i></i><b></b></span></label>
+      <label class="lg-row"><span>Closer</span>
+        <span class="lg-slider"><input type="range" id="lg-near" min="0" max="100" value="30"><i></i><b></b></span></label>
+    </liquid-glass>
+    <div class="lg-bar" id="lg-planets" role="radiogroup" aria-label="Planet" data-selected="0">
+      <liquid-glass scheme="dark"></liquid-glass>
+      <button type="button" role="radio"><img src="{{ 'assets/planets/earth-icon.webp' | url }}" alt="" width="48" height="48" draggable="false">Earth</button>
+      <button type="button" role="radio"><img src="{{ 'assets/planets/mars-icon.webp' | url }}" alt="" width="48" height="48" draggable="false">Mars</button>
+      <button type="button" role="radio"><img src="{{ 'assets/planets/saturn-icon.webp' | url }}" alt="" width="48" height="48" draggable="false">Saturn</button>
+      <button type="button" role="radio"><img src="{{ 'assets/planets/uranus-icon.webp' | url }}" alt="" width="48" height="48" draggable="false">Uranus</button>
+      <button type="button" role="radio"><img src="{{ 'assets/planets/neptune-icon.webp' | url }}" alt="" width="48" height="48" draggable="false">Neptune</button>
+    </div>
+  </div>
+</section>
+
+<section class="lg-film" id="lg-film">
+  <video src="{{ 'assets/pixel-planets.mp4' | url }}" poster="{{ 'assets/pixel-planets-poster.webp' | url }}" width="1080" height="2270"
+    muted loop playsinline preload="none" aria-label="The sample app on a Pixel 7: a finger drags the glass lens along the tab bar, swipes from Uranus to Neptune and opens a glass sheet"></video>
+  <div>
+    <h2>On a real phone, it moves like this</h2>
+    <p>Filmed on a Pixel 7. The lens lifts under your finger, bends the icons it passes, stretches when you
+      throw it and lands on the tab you meant.</p>
+    <p>On that phone the bar draws in about 10 ms of GPU time a frame, at 90 frames a second.</p>
+    <a href="{{ 'demo/' | url }}">Run the sample app in your browser</a>
+  </div>
+</section>
+
+<section class="lg-stacks" id="stacks">
+  {{ sky("venus", "lg-venus") }}
+  <h2>Whatever you build with</h2>
+  <div class="lg-pick">
+    <div class="lg-side"><div class="lg-list" role="tablist" aria-label="Stack">
+      <button type="button" role="tab" id="stack-0" aria-controls="code-0"><span>Jetpack Compose</span></button>
+      <button type="button" role="tab" id="stack-1" aria-controls="code-1"><span>Material 3</span></button>
+      <button type="button" role="tab" id="stack-2" aria-controls="code-2"><span>Android Views</span></button>
+      <button type="button" role="tab" id="stack-3" aria-controls="code-3"><span>HTML</span></button>
+      <button type="button" role="tab" id="stack-4" aria-controls="code-4"><span>React</span></button>
+      <button type="button" role="tab" id="stack-5" aria-controls="code-5"><span>React Native</span></button>
+      <button type="button" role="tab" id="stack-6" aria-controls="code-6"><span>Flutter</span></button>
+      <button type="button" role="tab" id="stack-7" aria-controls="code-7"><span>.NET</span></button>
+      <button type="button" role="tab" id="stack-8" aria-controls="code-8"><span>Qt Quick</span></button>
+      <button type="button" role="tab" id="stack-9" aria-controls="code-9"><span>Unity</span></button>
+    </div>
+    <p class="lg-more">On Android, refraction needs Android 13; older versions draw a plain surface.
+    <a href="{{ 'limitations/' | url }}">What it cannot do</a></p>
+    </div>
+    <div class="lg-show" data-kind="phone">
+      <div class="lg-shots">
+        {{ shot(0, "compose", "phone", "The sample app on a Pixel 7") }}
+        {{ shot(1, "material3", "phone", "A sheet, segments, a slider and a button on a Pixel 7") }}
+        {{ shot(2, "views", "phone", "An XML layout on a Pixel 7") }}
+        <figure class="lg-shot" id="shot-3" data-kind="window" hidden><div class="lg-page"><i></i>{{ sky("mars", "") }}
+          <liquid-glass interactive scheme="dark"><button type="button">Back</button><button type="button">Share</button></liquid-glass></div>
+          <figcaption>Live: this code, running in the page. Press and pull it</figcaption></figure>
+        <figure class="lg-shot" id="shot-4" data-kind="window" hidden><div class="lg-page"><i></i>{{ sky("neptune", "") }}
+          <liquid-glass variant="clear" interactive scheme="dark"><button type="button">Share</button></liquid-glass></div>
+          <figcaption>Live: the same element, in clear glass. Press and pull it</figcaption></figure>
+        {{ shot(5, "react-native", "phone", "A React Native app on a Pixel 7") }}
+        {{ shot(6, "flutter", "phone", "A Flutter app on a Pixel 7") }}
+        {{ shot(7, "dotnet", "window", "A WPF window on Windows 11") }}
+        {{ shot(8, "qt", "window", "A Qt Quick window on Windows 11") }}
+      </div>
+      <liquid-glass class="lg-code" shape="rect" radius="28" scheme="dark"><div>
+      <div role="tabpanel" id="code-0" aria-labelledby="stack-0">
+        <p>Android, desktop and the web from one Kotlin source.</p>
+        <div class="lg-install"><code>id(&quot;dev.shayxo.liquidglass&quot;) version &quot;2.0.0&quot;</code><button type="button">Copy</button></div>
+<pre><code>Icon(
+    Icons.Default.Edit, "Edit",
+    Modifier.size(44.dp).glassEffect(
+        Glass.Regular.interactive(), CircleShape,
+    ),
+)</code></pre>
+        <a href="{{ 'for/android/' | url }}">Jetpack Compose guide</a>
+      </div>
+      <div role="tabpanel" id="code-1" aria-labelledby="stack-1" hidden>
+        <p>Change the imports. Your screens keep their code.</p>
+        <div class="lg-install"><code>./gradlew liquidGlassAdopt</code><button type="button">Copy</button></div>
+<pre><code>import com.wexpa.liquidglass.material3.Scaffold
+import com.wexpa.liquidglass.material3.NavigationBar
+import com.wexpa.liquidglass.material3.NavigationBarItem</code></pre>
+        <a href="{{ 'material3/' | url }}">Material 3 guide</a>
+      </div>
+      <div role="tabpanel" id="code-2" aria-labelledby="stack-2" hidden>
+        <p>For screens still written in XML. The children stay ordinary Views.</p>
+        <div class="lg-install"><code>id(&quot;dev.shayxo.liquidglass&quot;) version &quot;2.0.0&quot;</code><button type="button">Copy</button></div>
+<pre><code>&lt;com.wexpa.liquidglass.LiquidGlassView ...&gt;
+    &lt;RecyclerView ... /&gt;
+    &lt;LinearLayout
+        android:layout_height="64dp"
+        app:layout_liquidGlass="regular" /&gt;
+&lt;/com.wexpa.liquidglass.LiquidGlassView&gt;</code></pre>
+        <a href="{{ 'for/android/' | url }}">Android Views guide</a>
+      </div>
+      <div role="tabpanel" id="code-3" aria-labelledby="stack-3" hidden>
+        <p>One custom element. This page is made with it.</p>
+        <div class="lg-install"><code>npm install @shayxo.dev/liquidglass</code><button type="button">Copy</button></div>
+<pre><code>&lt;liquid-glass interactive&gt;
+  &lt;button&gt;Back&lt;/button&gt;
+  &lt;button&gt;Share&lt;/button&gt;
+&lt;/liquid-glass&gt;</code></pre>
+        <a href="{{ 'for/web/' | url }}">HTML guide</a>
+      </div>
+      <div role="tabpanel" id="code-4" aria-labelledby="stack-4" hidden>
+        <p>Also Vue and Svelte: use it like any other element.</p>
+        <div class="lg-install"><code>npm install @shayxo.dev/liquidglass</code><button type="button">Copy</button></div>
+<pre><code>import '@shayxo.dev/liquidglass';
+
+&lt;liquid-glass variant="clear" interactive&gt;
+  &lt;button onClick={share}&gt;Share&lt;/button&gt;
+&lt;/liquid-glass&gt;</code></pre>
+        <a href="{{ 'web-component/' | url }}">React guide</a>
+      </div>
+      <div role="tabpanel" id="code-5" aria-labelledby="stack-5" hidden>
+        <p>On Android and React Native Web, through Skia.</p>
+        <div class="lg-install"><code>npm install @shayxo.dev/liquidglass-react-native @shopify/react-native-skia</code><button type="button">Copy</button></div>
+<pre><code>import {GlassSurface} from
+  '@shayxo.dev/liquidglass-react-native';
+
+&lt;GlassSurface source={backdrop} x={16} y={640}
+  width={328} height={84} radius={28} dark /&gt;</code></pre>
+        <a href="{{ 'for/react-native/' | url }}">React Native guide</a>
+      </div>
+      <div role="tabpanel" id="code-6" aria-labelledby="stack-6" hidden>
+        <p>Bends whatever Flutter paints behind it, every frame.</p>
+        <div class="lg-install"><code>flutter pub add liquiglass</code><button type="button">Copy</button></div>
+<pre><code>Stack(children: [
+  ListView(children: rows),
+  Positioned(left: 24, right: 24, bottom: 24, height: 72,
+    child: GlassSurface(radius: 36, dark: true,
+      child: Row(children: icons))),
+])</code></pre>
+        <a href="{{ 'for/flutter/' | url }}">Flutter guide</a>
+      </div>
+      <div role="tabpanel" id="code-7" aria-labelledby="stack-7" hidden>
+        <p>MAUI, WPF, Avalonia and Windows Forms.</p>
+        <div class="lg-install"><code>dotnet add package LiquidGlass.Maui</code><button type="button">Copy</button></div>
+<pre><code>builder.UseMauiApp&lt;App&gt;().UseLiquidGlass();
+
+var bar = new GlassSurface {
+    Backdrop = new GlassBackdrop(rows),
+    Dark = true, Radius = 36, Content = tabs,
+};</code></pre>
+        <a href="{{ 'for/dotnet/' | url }}">.NET guide</a>
+      </div>
+      <div role="tabpanel" id="code-8" aria-labelledby="stack-8" hidden>
+        <p>A preview. From QML, in a C++ or PySide6 app.</p>
+        <div class="lg-install"><code>engine.addImportPath(&quot;ports/qt&quot;)</code><button type="button">Copy</button></div>
+<pre><code>import LiquidGlass
+
+GlassSurface {
+    backdrop: list
+    radius: 36
+    dark: true
+}</code></pre>
+        <a href="{{ 'qt/' | url }}">Qt Quick guide</a>
+      </div>
+      <div role="tabpanel" id="code-9" aria-labelledby="stack-9" hidden>
+        <p>A preview. Its shader is tested, but it has not run inside Unity yet.</p>
+        <div class="lg-install"><code>https://github.com/shayann07/liquidglass.git?path=/ports/unity/com.shayxo.liquidglass</code><button type="button">Copy</button></div>
+<pre><code>Package Manager &gt; Add package from git URL
+
+Material:   LiquidGlass/Surface
+Component:  LiquidGlass &gt; Glass Surface</code></pre>
+        <a href="{{ 'unity/' | url }}">Unity guide</a>
+      </div>
+    </div></liquid-glass>
+    </div>
+  </div>
+</section>
+
+<section class="lg-end" id="lg-end">
+  {{ sky("mercury", "lg-mercury") }}
+  <h2>Put glass on your next screen</h2>
+  <div class="lg-actions">
+    <a class="lg-start" href="{{ 'getting-started/' | url }}">Get started</a>
+    <a class="lg-plain" href="{{ config.repo_url }}">Star it on GitHub</a>
+  </div>
+</section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script type="module" src="{{ 'assets/home.mjs' | url }}"></script>
+{% endblock %}

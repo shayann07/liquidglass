@@ -121,7 +121,7 @@ fun TextButton(
     enabled: Boolean = true,
     shape: Shape = ButtonDefaults.textShape,
     glass: Glass = Glass.Identity,
-    contentColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = if (glass == Glass.Identity && LocalOnGlassPanel.current) actionOnGlass else MaterialTheme.colorScheme.primary,
     border: BorderStroke? = null,
     contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
     interactionSource: MutableInteractionSource? = null,

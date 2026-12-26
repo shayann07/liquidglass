@@ -5,7 +5,7 @@ percentiles of a recording padded mostly with idle frames.
 import json, os, pathlib, subprocess, sys, time, xml.etree.ElementTree as ET, re
 from PIL import Image, ImageDraw
 ROOT = pathlib.Path(__file__).resolve().parent
-ADB = [r'D:\DevSetup\Android\Sdk\platform-tools\adb.exe', '-s', os.environ.get('OWNER_SERIAL','28121FDH2006ZF')]
+ADB = [r'D:\DevSetup\Android\Sdk\platform-tools\adb.exe', *(['-s', os.environ['OWNER_SERIAL']] if os.environ.get('OWNER_SERIAL') else [])]
 FF = 'ffmpeg'  # on PATH
 out = ROOT / sys.argv[1]
 out.mkdir(parents=True, exist_ok=False)

@@ -22,12 +22,15 @@ kotlin {
             dependencies {
                 implementation(project(":liquidglass"))
                 implementation(project(":liquidglass-material3"))
-                implementation(libs.compose.material.icons.core)
+                // Already supplied at run time by Compose; needed directly for the back gesture.
+                implementation(libs.navigationevent.compose)
                 implementation(libs.compose.runtime)
                 implementation(libs.compose.foundation)
                 implementation(libs.compose.ui)
             }
             kotlin.srcDir("../sample/src/main/kotlin/shared")
+            // The planet pictures, one copy for all three apps: `planets/` beside index.html.
+            resources.srcDir("../sample/src/main/assets")
         }
     }
 }

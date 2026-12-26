@@ -19,6 +19,10 @@ test('production material, ink and aperture compile without Compose', () => {
   effects.dispose();effects.dispose();assert.throws(()=>effects.layout('material'), /disposed/);
 });
 
+/** The endpoint pass's uniforms: the material's where both declare one, else zeros of its size (uInkStrip, uContour). */
+const endpointUniforms=(effects,material)=>Object.fromEntries(effects.layout('endpoint').map(u=>
+  [u.name,material[u.name]??(u.rows*u.columns===1?0:Array(u.rows*u.columns).fill(0))]));
+
 test('packed endpoints meet one-level composition error and never expose the ink strip', () => {
   const effects=compileGlassEffects(kit,sources), width=100, height=60, pad=16;
   const w=width+2*pad, h=height+2*pad;
@@ -45,7 +49,7 @@ test('packed endpoints meet one-level composition error and never expose the ink
       {uBodyKind:1,uBody:[-20,20,29,29],uBodyY:47},
     ]) {
       const material=clearMaterialUniforms(effects,{width,height,pad});
-      const uniforms=Object.fromEntries(effects.layout('endpoint').map(u=>[u.name,material[u.name]??0]));
+      const uniforms=endpointUniforms(effects,material);
       Object.assign(uniforms,{uInkStrip:h},shape);
       const shader=effects.shader('endpoint',uniforms,{endpoint:input,ink,field:input});
       try {
@@ -69,6 +73,34 @@ test('packed endpoints meet one-level composition error and never expose the ink
     assert.ok(worst<=1,`packed endpoint error ${worst} exceeds one level`);
     console.log(`PACKED_ENDPOINT worst=${worst.toFixed(4)} partial=${partial}`);
   } finally {paint.delete();surface.delete();ink.delete();inkImage.delete();input.delete();image.delete();effects.dispose();}
+});
+
+test('the endpoint compositor and the material pass draw the same black contour round a pose body (#104)', () => {
+  const effects=compileGlassEffects(kit,sources), width=100, height=60, pad=16, w=width+2*pad, h=height+2*pad;
+  const surface=kit.MakeSurface(w,h), paint=new kit.Paint();
+  const image=kit.MakeImage({width:w,height:h,colorType:kit.ColorType.RGBA_8888,alphaType:kit.AlphaType.Premul,
+    colorSpace:kit.ColorSpace.SRGB},new Uint8Array(w*h*4).fill(255),w*4);
+  const input=image.makeShaderOptions(kit.TileMode.Clamp,kit.TileMode.Clamp,kit.FilterMode.Linear,kit.MipmapMode.None);
+  const alpha=(name,uniforms,inputs)=>{
+    const shader=effects.shader(name,uniforms,inputs);
+    try {
+      paint.setShader(shader);surface.getCanvas().clear(kit.TRANSPARENT);surface.getCanvas().drawPaint(paint);surface.flush();
+      return surface.getCanvas().readPixels(0,0,{width:w,height:h,colorType:kit.ColorType.RGBA_8888,
+        alphaType:kit.AlphaType.Premul,colorSpace:kit.ColorSpace.SRGB}).filter((_,i)=>i%4===3);
+    } finally {paint.setShader(null);shader.delete();}
+  };
+  try {
+    const material={...clearMaterialUniforms(effects,{width,height,pad}),
+      uBodyKind:2,uPoseC:[0,3,.002,0],uPoseD:[23,24,1,12],uOuterContour:[.27,.08]};
+    const aperture={...endpointUniforms(effects,material),uContour:[-.27,.08,...material.uLight]};
+    const drawn=alpha('material',material,{content:input,field:input});
+    const composed=alpha('endpoint',aperture,{endpoint:input,ink:input,field:input});
+    const plain=alpha('endpoint',{...aperture,uContour:[0,0,0,0]},{endpoint:input,ink:input,field:input});
+    let ring=0, worst=0;
+    composed.forEach((a,i)=>{ if(a!==plain[i])ring++; worst=Math.max(worst,Math.abs(a-drawn[i])); });
+    assert.ok(ring>150,`no contour outside the aperture: ${ring} px`);
+    assert.ok(worst<=2,`the two contours differ by ${worst} levels`);
+  } finally {paint.delete();surface.delete();input.delete();image.delete();effects.dispose();}
 });
 
 test('actual Skia lens keeps ramp continuity, zoom, alpha and named binding validation', async () => {

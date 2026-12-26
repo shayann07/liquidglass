@@ -19,6 +19,8 @@ public sealed record CalmHold(bool Formed, bool Releasing, double Look, double R
     /// <summary>The hold was let go while it travelled and is still landing (Compose's flickLanding, #111): the icon and the
     /// label are drawn out to the lens's rim.</summary>
     public bool FlickLanding { get; init; }
+    /// <summary>How far a still held lens's rim split stands toward its travelling value, dark glass only (Compose's holdFringe, #107).</summary>
+    public double Fringe { get; init; }
 }
 
 public static class CalmSelectorMaterial
@@ -26,7 +28,7 @@ public static class CalmSelectorMaterial
     private sealed record Style(Dictionary<string, float[]> Pill, Dictionary<string, float[]> Lens, Dictionary<string, float[]> Bar,
         Dictionary<string, float[]> ClearBar, float HeldLift, bool TouchLift, bool PillInkFollows, bool LensInkFollows, float TapOptics, float TapOpticsFold, float TapTintFade, float TapTransitFold);
 
-    private static readonly HashSet<string> Snap = ["uProfile", "uRestMap", "uHeldInk"];
+    private static readonly HashSet<string> Snap = ["uProfile", "uRestMap"];
     // Lengths that may be unset (-1): an unset end snaps at the midpoint (GlassMorph `d`).
     private static readonly HashSet<string> OptionalDp = ["contactShadowBlur", "contactShadowOffset"];
     private static readonly Lazy<(HashSet<string> Dp, Dictionary<string, float> Fold, Style Dark, Style Light)> Data = new(Load);
@@ -79,14 +81,27 @@ public static class CalmSelectorMaterial
         return [Q8(Ch(a[0], b[0])), Q8(Ch(a[1], b[1])), Q8(Ch(a[2], b[2])), Q8(alpha)];
     }
 
+    // How far a held lens is the dark tab bar's (Compose's darkLensShare): its outline tone over its formation is .36 there
+    // and .97 and more on the light one; 0 without that bar's wide band.
+    private static float DarkLensShare(Dictionary<string, float[]> v)
+    {
+        float tone = v["uHeldEdgeTone"][0], held = v["uHeldLens"][0];
+        if (tone < .001f || held < .0001f || !v.TryGetValue("bodyBandScale", out var band) || band[0] <= 1) return 0;
+        var t = Math.Clamp((tone / held - .55f) / .3f, 0, 1);
+        return 1 - t * t * (3 - 2 * t);
+    }
+
     private static Dictionary<string, float[]> LerpStyle(Style style, float t)
     {
         t = Math.Clamp(t, 0, 1);
         var output = new Dictionary<string, float[]>();
-        foreach (var (key, a) in style.Pill)
+        // The outline outside the glass: only the styles that draw one carry it (light Calm's lens, #104).
+        foreach (var key in style.Pill.Keys.Union(style.Lens.Keys))
         {
-            var b = style.Lens[key];
+            var a = style.Pill.GetValueOrDefault(key) ?? new float[style.Lens[key].Length];
+            var b = style.Lens.GetValueOrDefault(key) ?? new float[a.Length];
             output[key] = key == "uTint" ? LerpTint(a, b, t)
+                : key == "uHeldInk" ? [(t < .5f ? a : b)[0] > .5f ? 1f : 0f] // the seamed map's share: DarkLensShare
                 : Snap.Contains(key) || (OptionalDp.Contains(key) && (a[0] < 0 || b[0] < 0)) ? (float[])(t < .5f ? a : b).Clone()
                 : a.Zip(b, (x, y) => t <= 0 ? x : t >= 1 ? y : x + (y - x) * t).ToArray();
         }
@@ -97,6 +112,18 @@ public static class CalmSelectorMaterial
             output["uInkSplit"] = (t < .5f ? style.PillInkFollows : style.LensInkFollows)
                 ? (float[])output["uAberration"].Clone() : (float[])(t < .5f ? style.Pill : style.Lens)["uInkSplit"].Clone();
         return output;
+    }
+
+    /// <summary>The pill's blur with the bar left round it, as Compose's glassPillBlur: all of it on the resting pill, which lies 4 dp
+    /// inside its bar, and the lens's own reach (.5 dp) once the body meets the bar's edge. The bar's height is in device px.</summary>
+    internal static CalmMaterial LimitPillBlur(CalmMaterial calm, CalmSelectorPose pose, float barHeight, float density)
+    {
+        const float inset = 4, lens = .5f;
+        var blur = calm.Values["uBlur"][0];
+        if (blur <= lens) return calm;
+        var height = 2 * (Math.Abs(pose.A[2]) * (pose.D[0] + pose.D[1] * pose.D[2]) + Math.Abs(pose.A[3]) * pose.D[1]);
+        var room = Math.Clamp((barHeight - height) / (2 * inset * density), 0, 1);
+        return calm with { Values = new Dictionary<string, float[]>(calm.Values) { ["uBlur"] = [lens + (blur - lens) * room] } };
     }
 
     /// <summary>The selector's material for a formation, tap transit appearance and held travel,
@@ -159,6 +186,8 @@ public static class CalmSelectorMaterial
                 // lens's split rises from the still value with its travel, its ink taking a share of it.
                 var motionDrive = h0.Formed ? Math.Clamp(h, 0, 1) : Math.Clamp(Math.Max(h, anyClear), 0, 1);
                 var split = fold["dispersion"] + (fold["heldMovingDispersion"] - fold["dispersion"]) * motionDrive;
+                // The glass's rim only: iOS's ink stays clean inside a held lens (#107). Dark glass; light holds were not measured for it.
+                var rimSplit = lightCalm ? split : fold["dispersion"] + (fold["heldMovingDispersion"] - fold["dispersion"]) * Math.Max(motionDrive, Math.Clamp((float)h0.Fringe, 0, 1));
                 // #103: a lens formed by a hold keeps its identity (profile, restMap) and, once releasing, its outline tone
                 // through release instead of snapping at 0.5, while its dispersion decays on iOS's faster rim rate (holdRim, 64/s).
                 var rimScale = h0.Releasing ? Math.Max(Math.Clamp((float)h0.Rim, 0, 1), Math.Clamp(h, 0, 1)) : 1f;
@@ -179,7 +208,7 @@ public static class CalmSelectorMaterial
                         values["uEdgeShadow"] = [values["uEdgeShadow"][0] * (1f - .25f * lightTapClear)];
                     }
                 }
-                values["uAberration"] = [split * rimScale]; values["uInkSplit"] = [split * rimScale * fold["inkSplitShare"]];
+                values["uAberration"] = [rimSplit * rimScale]; values["uInkSplit"] = [split * rimScale * fold["inkSplitShare"]];
                 if (tapFold)
                 {
                     values["uAberration"] = [fold["movingDispersion"]]; values["uInkSplit"] = [fold["movingDispersion"] * fold["transitInkSplitShare"]];
@@ -211,6 +240,8 @@ public static class CalmSelectorMaterial
         var inkOut = style.TapOptics > 0 && style.TapOpticsFold > 0 && style.TouchLift
             && (h0.Formed ? h0.FlickLanding : a > (style.Bar["uSpecular"][0] == 0f ? .04f : .35f));
         values["inkFoldCorners"] = [!inkOut ? values["uFoldCorners"][0] : h0.Formed ? fold["flickFoldCorners"] : fold["transitFoldCorners"]];
+        // 1 is the continuous held ink map; 0 to -1 the seamed one, by how far the lens is the dark bar's (LiquidGlass.kt).
+        if (values["uHeldInk"][0] < .5f) values["uHeldInk"] = [0 - DarkLensShare(values)];
         var band = style.TapOpticsFold > 0 && h > 0 ? Math.Clamp(h * style.TapOpticsFold, 0, 1) : folded;
         return new(values, Math.Clamp(band, 0, 1), values["rawShare"][0], values["rawBlur"][0]);
     }

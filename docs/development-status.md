@@ -1,17 +1,128 @@
 # Development status and visual guide
 
-Updated **25 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
+Updated **27 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
+
+## A new front page for this site (27 December)
+
+The front page shows the glass instead of describing it: a lens to drag over Jupiter, a tab bar that rides between five planets as the page
+scrolls, the film from a Pixel 7, and the install line and code for ten stacks, each beside what that stack really draws; HTML and React run in
+the page. The planets turn, drawn by WebGL 2 in a worker, and follow the scroll. Its glass is the published web component. Every page has a new
+header, search field and footer.
+
+- **Verified:** Chrome at 320, 390, 768, 1024 and 1440 px, night and day, and with reduced motion asked for; search, keyboard focus and the strict
+  build. Scrolling the whole page in 8 s on an Intel UHD laptop: half of the frames within 7 ms, 95 % within 14, the longest 68-104 ms (two runs).
+- **Loads:** about 2.5 MB at first, 6.7 MB after scrolling to the end, a 2.3 MB film included (uncompressed local server).
+- **Pictures:** [how each was made, and what in them is not glass](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/README.md).
+- **Not verified:** Firefox, Safari, and a phone's own browser.
+- **Also fixed:** ten pages printed their front matter as text.
+
+## The demo apps show planets (26 December)
+
+The Material 3 showcase is now one app on Android, the desktop and the web: a planet per page, its moons, saved planets, search and
+settings, all from `liquidglass-material3`.
+
+- **Verified:** desktop GPU captures in both themes at phone, landscape, tablet and wide sizes and font scales 1.3 and 2.0; the release build on a
+  Pixel 7 (Android 17) and a Huawei JKM-LX1 (Android 9), every screen in both themes.
+- **Not verified:** a browser, a tablet, TalkBack.
+- **Known:** on the Pixel the first tab change after a start misses about a quarter
+  of its frames; later ones miss about 2 %.
+
+[Pictures, contrast and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/planets-2026-12-26/README.md).
+
+## Glass on Android 12 and older (25 December, #65)
+
+A device without shaders draws a plain surface where the glass would be. A walk through the sample on a Huawei JKM-LX1 (Android 9) found
+it unreadable in places: light glass faded to dark grey, the selected label lay under its selector, a held switch knob was black, a star
+was a rectangle, and merged pieces were missing. The surface is now light or dark as the theme is and has the glass's own shape.
+
+- **Verified:** desktop tests of the same drawing, with text at 4.5:1 or better on every material and on the Material components in both
+  schemes; the release sample on the Huawei in light and dark ([before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-stand-in-2026-12-25/README.md)).
+- **Not verified:** Android 10 to 12, which take the same path. Its colours are authored; iOS has no such surface.
+
+## Increase Contrast (25 December)
+
+Glass under Increase Contrast now turns solid on the side its content is coloured for, in one tone, instead of black or white per pixel from
+the page. Black or white content on plain glass keeps at least 4.5:1 at its worst pixel over light, dark, striped and photographic pages, in
+both themes, in desktop renders. Merged glass follows the setting too; lenses stay lenses.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md), [Accessibility](accessibility.md).
+
+- Seen on a Pixel 7 at contrast levels 0.5 and 1.0, light and dark: one tone per element, tints kept, the held lens clear.
+- **Open:** the ports do not have the change yet.
+
+## Right-to-left layouts (26 December)
+
+Glass elements on the page, Material 3 menus and tooltips, and the selector of a bar with fixed slots are drawn in their place in a
+right-to-left layout. Before, each was drawn away from it; 1.0.0 has the fault. Tests: `GlassRightToLeftPlacementTest` and
+`GlassRightToLeftOverlayTest`, rendered on the desktop test host.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/right-to-left-2026-12-26/README.md).
+
+- **Not verified:** a phone, and `LiquidGlassView`, in a right-to-left layout.
+
+## Four faults seen on a Pixel 7 (26 December)
+
+- Android's Remove animations and the web's three accessibility settings are followed while the app is open.
+- Open search survives a rotation.
+- Dialogs, sheets, menus and cards no longer show a line where a straight edge meets a corner. [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/dialog-corner-seam-2026-12-26/README.md).
+- Quiet text on Material 3 glass panels reads 4.5:1 over dark content, and a dialog's buttons 3:1 over strong art. The accent stays vivid on tabs and buttons
+  ([figures](accessibility.md#coloured-text-on-glass)).
+- In the sample's Phone scene the open search field sits above the keyboard in landscape too; it was behind it.
+- Seen on a Pixel 7, the old and the new build with one script; a light dialog's Cancel over the pink cover went from 2.6:1 to 3.3:1.
+- **Open:** the ports still carry the old corner blend. Accents stay below 4.5:1 over strong or dark art (a selected tab 1.9:1 over a dark
+  cover), and in a dark scheme so does all text over bright art (a dialog's body about 2:1 over the brightest part).
+
+## Pressed and pulled glass (25 December)
+
+A button pulled over a neighbour is drawn over it, was cut off at its edge; and light glass no longer carries a ring of the page from
+where it was laid out. Both seen fixed on a Pixel 7, light and dark.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/pressed-glass-on-top-2026-12-25/README.md).
+
+- The content of a wide button or chip keeps its proportions while the body stretches; it was drawn 1.5 to 1.6 times taller at its normal
+  width. This is authored, not measured: iOS was only recorded pulling a round button. Seen on a Pixel 7.
+- **Open:** inside a dialog, a sheet or a `GlassEffectContainer` a pulled button is still drawn in layout order.
+
+## The search button beside the tab bar (26 December)
+
+- After a few holds the resting search button's outline was wide and soft with a broken line outside it. The cause was adaptive
+  resolution: at a lowered scale the outline was drawn 2.5 layer pixels wide instead of 2.5 screen pixels, and the bar's own copy of the
+  button's outline no longer fell on the button's. The outline now keeps its width at every scale (it looks fainter there, as any picture shrunk
+  and stretched does), and each glass leaves the other's outline to it. 600 ms after the last frame the resting glass is drawn once at the theme's own scale.
+- The rule that lowers the resolution (#250) now reacts to three late frames once a movement is 300 ms old, judged by GPU time against a
+  60 Hz frame. It used Android's own deadline, which on a Pixel 7 stretched to 83 ms while every frame took about 80, so it saw few late frames.
+  It keeps what it learned until the process ends. Thresholds are authored.
+- The held lens painted over the search button up to the end of its own layer: a second dark rim, dashes and a cut icon. It now leaves the
+  button to itself, except where the two join.
+- Pixel 7, planets app: no second rim, dashes or cut icon in any frame of four hold recordings. First tab change after a start 26 ms a frame in
+  light and 37 in dark (median; it was 82-98), later ones 17; dragging a sheet 19 ms in light, 21-26 in dark.
+- **Open:** the resting picture is crisper than the last moving one, and the change can be seen up close.
+  [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/lowered-scale-rim-2026-12-26/README.md).
+
+## Sheets, scrims and glass order (26 December)
+
+- Glass in a `GlassOverlay` shows everything under it: the scrim, glass on the page, an overlay opened before. Page glass stays under every overlay, whenever it is composed.
+  White text on the planets app's dark sheet: 6.1:1, was 3.4.
+- A light theme's filled glass buttons carry 0.9 of their colour (authored), segmented controls take touches on 48 dp, and tab labels fit at a font scale of 2.
+- **Open:** two separate pieces of glass on the page that overlap still both show the bare page. What the extra recording costs on desktop and web is not measured.
+  [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/overlay-sees-under-2026-12-26/README.md).
 
 ## Changing a theme setting (25 December, #250)
 
 A step of the adaptive resolution used to take all glass off the screen for a frame and move the page under the bars for about two more.
 The glass now stays and only its settings change. On a Pixel 7: 0 such frames in three runs of ten seconds, was 3 in each run. The same
-path serves dark mode, also seen on the phone (for one frame the glass keeps its old appearance over the new page), and Reduce
+path serves dark mode, also seen on the phone (there the glass kept its old appearance for one frame; see the next section), and Reduce
 Transparency, covered by a desktop test only.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/theme-step-keeps-glass-2026-12-25/README.md).
+
+## Glass on the frame its page appears (26 December)
+
+Glass is drawn in a layer above the page. That layer was composed before the page was laid out, so glass composed during layout (a lazy
+list, a `BoxWithConstraints`), and any glass new to the screen, reached it one frame late. It is now composed while it is placed, after the
+page. Desktop tests render frame by frame: new glass, a new bar, a new container and a theme change are complete on their first frame.
+On a Pixel 7, eight tab changes read frame by frame: glass was missing for one frame in all eight before, and in none after. A theme change
+was not checked on the phone.
+[Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/same-frame-glass-2026-12-26/README.md).
 
 ## React Native on a phone (25 December, #66)
 
@@ -32,12 +143,31 @@ hundred pixels. Desktop and web keep the one program.
 
 [Numbers, choice of program and limits](performance.md).
 
+## The held tab bar lens against iOS (26 December, #247)
+
+The lens no longer flattens when it is dragged, lands on a middle tab as on an end one, passes its place by 39-41 px after a throw (iOS 31-38),
+and in the dark its crescents, far end and ink take iOS's shape and colours. The bar answers an upward pull as late as iOS's.
+[Figures and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-lens-2026-12-26/README.md).
+
+- **Verified:** desktop GPU and software replays of three iOS recordings and one take with a known finger, and a script model of the motion over sixteen throws and a scrub.
+- **Not verified:** a phone. The ports have the shaders, and the Skia, npm, React Native and .NET selectors the motion.
+- Since then (`p7/landing`, software replays): the lens lands inside the bar on a middle tab, without stripes (it stood 9 px outside for 0.3 s), and its ink is as
+  green at the lower left as at the upper right (.68 and .62 of its blue left over 3-8 px).
+- **Open:** let go at 8 tabs a second over a middle tab it still passes the bar's edge by about 1 px for 0.4 s.
+- **Not decided by the recordings:** how the lens answers a finger below the bar, and how wide a four-tab tap's bubble is (one iOS
+  recording gives 304 px, an older still 330).
+
 ## A tap on the tab bar against iOS (25 December, #247)
 
 Desktop replays of one iPhone recording (21 taps) and one hold; not yet seen on a phone. The icon's stretch into the bubble's rim is back
 (3 px from iOS, was 16-17), the dark bar glows round the tapping finger, and the held lens's rim turns red inward. Known
 differences: the label's stretch at the bottom rim is about 40 % of iOS's on the tap where iOS's bubble hangs below the bar, and the
 glow and the bar's lift fade 20-50 ms before iOS's, which may be the replay's guess of when the finger lifted.
+
+The dark bar's bottom edge (same day, [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-parity-2026-12-25/README.md)): page text is bent away in
+its last ten pixels, as on iOS, instead of running straight through. iOS's resting pill also blurs the page under it more than ours.
+With it: slow releases hardly bounce, the held lens has a bowed crown and iOS's width, and a dark hold starts with coloured fringes.
+The ports have these since 26 December.
 
 The held lens (same day, [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flick-landing-2026-12-25/README.md)):
 it keeps one width between two tabs, lands from a flick with its icon and label drawn out to its rims, and its rim is lit at the lower
@@ -47,6 +177,9 @@ left and the upper right. The label's lowest row after a flick stays 11-18 px ab
 
 - Warm, 0 to 1.6 % of frames are late at 90 and 60 Hz, as on 18 November; the material needs an estimated 20 to 36 % more GPU work, which
   the phone covers with a higher clock. The first frame of nearly every gesture is still late (19 to 34 ms).
+- 26 December: that work is down by 18 to 31 % (estimated the same way) and the first frame takes 15 to 19 ms, was 19 to 21. Drags and holds mostly start on time;
+  17 of 24 taps still do not. On a budget tablet a lens drag at full resolution takes 21 % less a frame. A Galaxy S24+ shows no gain in taps, drags or holds; its first start and first tap after an install
+  are unchanged ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
 - That first frame depends on how the app is compiled. The median first frame of a tap took 24.0 ms side-loaded, 20.9 ms compiled with the
   profiles that other libraries ship, and 19.3 ms compiled with a full profile (24 taps each; 16.6 ms would be on time). A profile of our own
   would save at most 1.6 ms, so none is shipped. It is one late frame at the start of a gesture, not a pause.
@@ -56,7 +189,8 @@ left and the upper right. The label's lowest row after a flick stays 11-18 px ab
 
 - A Material 3 `Switch` held in a glass card, dialog, sheet or menu shows its track and the panel's glass through its knob. It
   showed the sharp page behind the panel.
-- Only `Glass.Lens` looks through the glass it lies on; other glass in glass still samples the page.
+- On the page only `Glass.Lens` looks through the glass it lies on; other glass in glass there still samples the page. In a sheet or a
+  dialog every control does since 26 December ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/glass-on-sheet-2026-12-26/README.md)).
 - Seen on a Pixel 7 in the Material showcase, light. The cost while held is not measured.
 - A lens also finds its glass when that glass is switched on after the lens is there (desktop test).
 - The switch no longer loses its knob for one frame as it is pressed (desktop test, five settings).
@@ -100,7 +234,13 @@ composition but not placement. It now follows both, for `glassEffect`, container
 
 - The light Calm bar's outline is iOS's: outside the glass, within 2 levels of iOS at the ends and along the runs, over white; over grey and blue pages it takes off the same amount, as on iOS.
 - The join to the search button is within 2 px of iOS's height, averaged over 12 held frames (was up to 10 px off). It forms after a touch and parts after a release in mid-bar without a jump.
-- **Open:** the join's line is 16-24 levels paler than iOS's at its arms' darkest pixel and 6 darker at the throat; released on the last tab the join shows under the lens for three frames before it parts, where iOS shows it through the hold; the refracted page line at the top of the held lens is one thin line where iOS smears it over 12 rows (band 4.4 levels over); iOS's darker lens outline where the lens hangs over the page, and its broader rainbow beside the search button, are not reproduced.
+- Since 26 December (software replays, not on a phone; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-rows-2026-12-26/README.md)): the join stays open under a held lens, the held lens has a thin dark line
+  outside the glass, and past the bar's edge it shows iOS's faint grey, rainbow and smeared page lines. The bar at rest mirrors page text along its lower edge.
+- The resting pill blurs page text to 0.34 of its contrast (was 0.81, iOS 0.21), with a faint double image; its frame time on a phone is not measured.
+- **Open:** the join's left arm is 17 levels paler than iOS's at its darkest pixel (right arm 6, throat 0); the lens over the search button is 14 levels
+  too light on the upper of three rows; when the finger lifts the opening over the button closes early in the replay, about a frame of it unexplained by the
+  inferred finger; on the last tab the lens ends between 5 px beyond and 9 px short of iOS's, by the hold; the pill's grey comes back about 50 ms before iOS's.
+- Arriving on the last tab the lens is 359 px long, iOS's 361 (it was 343).
 - Scored on the desktop GPU replay; looked at on a Pixel 7 over white and grey pages ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-outline-2026-12-25/README.md)).
 
 ## Calm taps (25 December, #247)
@@ -232,6 +372,8 @@ composition but not placement. It now follows both, for `glassEffect`, container
   [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-lens-shadow-2026-11-01/README.md).
 - 1 November: the light held-lens outline reads 227 against iOS's 226 with `heldEdgeTone` 217/255 (was 245 at 243/255) (#128).
   [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-held-outline-2026-11-01/README.md).
+- 26 December: that fade is 20/s now (the 12/s below was read with a replay finger that ran behind iOS's lens), and a lens thrown at the bar's
+  end is squashed there and springs back. Desktop replays against docs/2 only, not checked on a phone.
 - 1 November: a thrown lens's formation falls at 12/s once it slows (was 18/s), so it stays milky as it lands as iOS's
   does (#111 item 124). [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/landing-lift-2026-11-01/README.md).
 - 1 November: a travelling held lens sweeps icons round its caps (its rim mirror band 1.0 while it moves; taps keep 0.3)
@@ -353,6 +495,15 @@ composition but not placement. It now follows both, for `glassEffect`, container
   unchanged. Open: on `#material3` the first press of the switch still freezes the page, for 8-13 s (14-25 s before), another early press can for 5-7 s
   (7-9 before), and the selector still links the full program. Not measured: an idle machine, installed Chrome, Firefox, Safari, a phone.
   [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-25/README.md).
+- 25 December, later: the first press of the switch on `#material3` freezes the page for 0.6 s, was 17.2 s in the same session, and the second no longer does (was
+  6.4 s); medians of six cold loads each, same laptop and browser, busy. A clear lens has a small program of its own on desktop and web, and the card behind it
+  reuses its program. The held switch differs on 2 pixels by one level. Atlas Studio loads the small program at the start, 0.4-0.9 s more.
+  [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-switch-first-press-2026-12-25/README.md).
+- 26 December: pressing the segmented row on `#material3` no longer freezes the page. In six cold loads of the old build one of the first presses stopped it for
+  3.4-5.5 s each time (median 4.1); in six of the new one the longest stop was 0.09 s. Same laptop and browser, one or two other builds running. `ready` is not later. Open:
+  frosted bars, and clear or legacy glass, are not covered; Firefox, Safari and a phone were not measured. [Measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-segmented-first-press-2026-12-26/README.md).
+- 26 December: a glass shader no longer fails to compile ("division by zero") when the layer it samples holds nothing. Seen on Windows, 126 errors in 1,200 frames of one app, now
+  none; no visible glass was missing there. Not checked on Android. The generated ports keep the old text until they are regenerated. [Cause and test](https://github.com/shayann07/liquidglass/blob/main/review/atlas/glass-empty-input-2026-12-26/README.md).
 
 ## Scoring tools (7 November, #101)
 

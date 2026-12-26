@@ -145,11 +145,52 @@ public sealed class GlassPainter : IDisposable
         Set(v, "uScale", Math.Clamp((Math.Min(bounds.Width, bounds.Height) / o.Density - 56) / 264, 0, 1));
         Set(v, "uMaterialize", o.Materialize); Set(v, "uFrost", o.ReducedTransparency); Set(v, "uContrast", o.IncreasedContrast);
         TowardLab(v, o);
+        Set(v, "uContrastSolid", ContrastSolid(v["uTint"], v["uLift"][0], o.Dark, o.IncreasedContrast));
         // The colour transfer (#201), always written, zeros included.
         var chroma = ChromaOf(v["uDetailLift"][0]);
         Set(v, "uChromaGain", chroma[0], chroma[1], chroma[2]); Set(v, "uChromaSlope", chroma[3], chroma[4], chroma[5]);
         Set(v, "uChromaWeight", chroma[6]);
         return v;
+    }
+
+    // GlassContrast.kt: uContrastSolid, what glass turns into under Increase Contrast. All numbers are authored there. Strongly tinted
+    // glass keeps its tint, moved toward black or white only as far as content on it needs; other glass goes near-black when `dark`,
+    // near-white when not. A selector is looked through and lies on a bar that is already solid: it leaves the uniform at zero.
+    internal static float[] ContrastSolid(float[] tint, float lift, bool dark, float amount)
+    {
+        var a = Math.Clamp(amount, 0, 1);
+        if (a == 0) return new float[4];
+        var cover = .95f * a * (2 - a);
+        float[] rgb = [tint[0], tint[1], tint[2]];
+        var hue = rgb.Max() - rgb.Min() >= .1f;
+        if (tint[3] >= (hue ? .35f : .6f)) return [.. ReadableTint(rgb, tint[3], lift, cover), cover];
+        float ground = dark ? .02f : .97f, wash = hue ? tint[3] : 0;
+        return [.. rgb.Select(x => ground + (x - ground) * wash), cover];
+    }
+
+    private static float[] ReadableTint(float[] rgb, float alpha, float lift, float cover)
+    {
+        static double Luminance(IEnumerable<float> c)
+        {
+            var l = c.Select(x => SrgbToLinear(Q8(x))).ToArray();
+            return .2126 * l[0] + .7152 * l[1] + .0722 * l[2];
+        }
+        var white = 1.05 / (Luminance(rgb) + .05) >= 3;
+        float toward = white ? 0 : 1, page = white ? 1 : 0, strength = Math.Min(alpha, .95f);
+        var stray = white ? .15f + Math.Max(lift, 0) : -.15f;
+        float Mixed(float v, float k) => Math.Clamp(v + (toward - v) * k, .02f, .97f);
+        bool Readable(float k)
+        {
+            var l = Luminance(rgb.Select(v => Mixed(v, k) * cover + Math.Clamp(page + (v - page) * strength + stray, 0, 1) * (1 - cover))) + .05;
+            return (white ? 1.05 / l : l / .05) >= 4.6;
+        }
+        float k = 0;
+        if (!Readable(0))
+        {
+            float low = 0; k = 1;
+            for (var i = 0; i < 8; i++) { var m = (low + k) / 2; if (Readable(m)) k = m; else low = m; }
+        }
+        return rgb.Select(v => Mixed(v, k)).ToArray();
     }
 
     // GlassMaterial.chromaOf: g0 (R, G, B), g1 (R, G, B) and the weight from GlassStyle.detailLift. The sign picks the
@@ -248,6 +289,7 @@ public sealed class GlassPainter : IDisposable
             : 2;
         var v = ClearUniforms(material, bar.Width, bar.Height, pad, 1);
         Apply(v, CalmSelectorMaterial.Bar(options.Dark, formation, touch, clear, rimPulse), options);
+        Set(v, "uContrastSolid", ContrastSolid(v["uTint"], v["uLift"][0], options.Dark, options.IncreasedContrast));
         Set(v, "uRadii", Enumerable.Repeat(bar.Height / 2, 4).ToArray()); Set(v, "uRefractBand", .6f * bar.Height / 2);
         Set(v, "uFormation", 0); Set(v, "uScale", Math.Clamp((Math.Min(bar.Width, bar.Height) / options.Density - 56) / 264, 0, 1));
         if (fusing) { Set(v, "uFuse", fuse![0], fuse[1], fuse[2], fuse[3]); Set(v, "uFuseShape", fuse[4], fuse[5]); }
@@ -293,6 +335,7 @@ public sealed class GlassPainter : IDisposable
             ? MathF.Ceiling(Math.Max(2, Math.Max(Math.Abs(fuse![0]) + fuse[2] - node.Width / 2, Math.Abs(fuse[1]) + fuse[3] - node.Height / 2)) + fuse[5] / 4 + 2)
             : 2;
         var calm = CalmSelectorMaterial.Selector(options.Dark, formation, transit, heldTravel, formedTap, hold);
+        calm = CalmSelectorMaterial.LimitPillBlur(calm, pose, bar.Height, options.Density);
         var v = ClearUniforms(material, node.Width, node.Height, pad, 1);
         Apply(v, calm, options);
         Set(v, "uFormation", calm.Formation);
@@ -303,6 +346,9 @@ public sealed class GlassPainter : IDisposable
         Set(v, "uRadii", Enumerable.Repeat(Math.Min(node.Width, node.Height) / 2, 4).ToArray());
         var size = Math.Clamp((Math.Min(node.Width, node.Height) / options.Density - 56) / 264, 0, 1);
         Set(v, "uScale", size);
+        // Light Calm's outline outside the lens (#104). What lies there is already on the canvas, the bar's items with it, so
+        // it is black at that share, as Compose's endpoint compositor draws it (uContour), not the backdrop less that share.
+        if (v["uOuterContour"][0] < 0) Set(v, "uOuterContour", -v["uOuterContour"][0], v["uOuterContour"][1]);
         if (fusing) { Set(v, "uFuse", fuse![0], fuse[1], fuse[2], fuse[3]); Set(v, "uFuseShape", fuse[4], fuse[5]); }
         // GlassStyle.contactShadow on the lens: cast by its body, 0.14 strong (glassShadow), on the page under it
         // and, at its inside share, in what it looks through (light Calm's held lens).
@@ -349,6 +395,7 @@ public sealed class GlassPainter : IDisposable
         float mx = bar.Height * .6f, my = bar.Height * .4f;
         var node = SKRect.Create(bar.Left - mx, bar.Top - my, bar.Width + 2 * mx, bar.Height + 2 * my);
         var calm = CalmSelectorMaterial.Selector(options.Dark, formation, transit, heldTravel, formedTap, hold);
+        calm = CalmSelectorMaterial.LimitPillBlur(calm, pose, bar.Height, options.Density);
         var m = ClearUniforms(material, node.Width, node.Height, 2, 1);
         Apply(m, calm, options);
         Set(m, "uFormation", calm.Formation);

@@ -165,8 +165,9 @@ class GlassTabBarTouchFrameTest {
     fun aMovingNodeKeepsTheFingersWorldPointAcrossIntegerPlacements() {
         val geometry = GlassTabBarGeometry(barWidth = barWidth.toFloat(), inset = 6f, count = 5)
         // Shared CI CPU rendering exceeded the default one-minute wall-clock budget.
-        // Keep every coordinate assertion and event; bound this long gesture at three minutes.
-        run(selected = 0, testTimeout = 3.minutes) { node ->
+        // Keep every coordinate assertion and event; this long gesture took 118 s on a hosted runner, and
+        // those vary about twofold, so it is bounded at six minutes.
+        run(selected = 0, testTimeout = 6.minutes) { node ->
             val py = barHeight / 2f
             val start = geometry.centreOf(0)
             var placements = 0

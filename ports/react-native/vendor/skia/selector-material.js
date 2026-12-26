@@ -5,7 +5,7 @@ import {CALM_SELECTOR_MATERIAL_DATA as DATA} from './selector-material-data.js';
 import {chromaOf} from './material.js';
 
 /** Decisions, not quantities: they snap at the midpoint (lerpGlassStyle). */
-const SNAP = new Set(['uProfile', 'uRestMap', 'uHeldInk']);
+const SNAP = new Set(['uProfile', 'uRestMap']);
 /** Lengths that may be unset (-1): an unset end snaps at the midpoint (GlassMorph `d`). */
 const OPTIONAL_DP = new Set(['contactShadowBlur', 'contactShadowOffset']);
 /** Host terms, not shader uniforms. */
@@ -26,11 +26,24 @@ function lerpTint(a, b, t) {
   return [q8(ch(a[0], b[0])), q8(ch(a[1], b[1])), q8(ch(a[2], b[2])), q8(alpha)];
 }
 
+// How far a held lens is the dark tab bar's (Compose's darkLensShare): its outline tone over its formation is .36 there
+// and .97 and more on the light one; 0 without that bar's wide band.
+function darkLensShare({uHeldEdgeTone: tone, uHeldLens: held, bodyBandScale = 1}) {
+  return tone < .001 || held < .0001 || bodyBandScale <= 1 ? 0 : 1 - smoothstep(.55, .85, tone / held);
+}
+
 function lerpStyle(style, t) {
   t = clamp(t, 0, 1);
   const a = style.pill, b = style.lens, out = {};
+  // The outline outside the glass: only the styles that draw one carry it (light Calm's lens, #104).
+  if (a.uOuterContour || b.uOuterContour) {
+    const [from, to] = [a, b].map(s => s.uOuterContour ?? [0, 0]);
+    out.uOuterContour = from.map((x, i) => t <= 0 ? x : t >= 1 ? to[i] : x + (to[i] - x) * t);
+  }
   for (const key of Object.keys(a)) {
+    if (key === 'uOuterContour') continue;
     if (key === 'uTint') out.uTint = lerpTint(a.uTint, b.uTint, t);
+    else if (key === 'uHeldInk') out.uHeldInk = (t < .5 ? a : b).uHeldInk > .5 ? 1 : 0; // the seamed map's share: heldInk
     else if (SNAP.has(key) || (OPTIONAL_DP.has(key) && (a[key] < 0 || b[key] < 0))) out[key] = t < .5 ? a[key] : b[key];
     else if (key.startsWith('uChroma')) continue; // derived below from the blended detail lift
     else out[key] = t <= 0 ? a[key] : t >= 1 ? b[key] : a[key] + (b[key] - a[key]) * t;
@@ -64,8 +77,8 @@ function transitPigmentFade(product) {
  * rim-mirror blend).
  */
 export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, heldTravel = 0, formedTap = false,
-  formedHold = false, holdReleasing = false, flickLanding = false, holdLook = formation, holdRim = formation} = {}) {
-  if (![formation, transit, heldTravel, holdLook, holdRim].every(Number.isFinite)) throw new RangeError('Finite formation, transit, heldTravel, holdLook and holdRim required');
+  formedHold = false, holdReleasing = false, flickLanding = false, holdLook = formation, holdRim = formation, holdFringe = 0} = {}) {
+  if (![formation, transit, heldTravel, holdLook, holdRim, holdFringe].every(Number.isFinite)) throw new RangeError('Finite formation, transit, heldTravel, holdLook, holdRim and holdFringe required');
   const style = DATA.styles[dark ? 'dark' : 'light'];
   // Pigment: the lens/pill blend, its tint faded by the transit (glassTransitStyle).
   // holdLook lets a released hold's fill drain slower than its formation (#103).
@@ -117,6 +130,9 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
     else if (style.tapOpticsFold > 0 && (formation >= .5 || heldTravel > 0 || formedHold || anyClear > 0)) {
       const motionDrive = formedHold ? clamp(heldTravel, 0, 1) : clamp(Math.max(heldTravel, anyClear), 0, 1);
       const motionSplit = DATA.fold.dispersion + (DATA.fold.heldMovingDispersion - DATA.fold.dispersion) * motionDrive;
+      // The glass's rim only: iOS's ink stays clean inside a held lens (#107). Dark glass; light holds were not measured for it.
+      const rimSplit = lightCalm ? motionSplit : DATA.fold.dispersion +
+        (DATA.fold.heldMovingDispersion - DATA.fold.dispersion) * Math.max(motionDrive, clamp(holdFringe, 0, 1));
       // #103: a lens formed by a hold keeps its identity (profile, restMap) and, once releasing, its outline tone through
       // release instead of snapping at 0.5, while its dispersion decays on iOS's faster rim rate (holdRim, 64/s).
       const rimScale = holdReleasing ? Math.max(clamp(holdRim, 0, 1), clamp(heldTravel, 0, 1)) : 1;
@@ -129,7 +145,7 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
           uEdgeShadow: lightCalm ? values.uEdgeShadow * (1 - .25 * lightTapClear) : values.uEdgeShadow} : values;
       values = {...lens, ...mirror,
         uRimMirror: heldTravel > 0 ? (DATA.fold.heldRimMirror ?? DATA.fold.rimMirror) : DATA.fold.rimMirror,
-        uAberration: motionSplit * rimScale, uInkSplit: motionSplit * rimScale * DATA.fold.inkSplitShare};
+        uAberration: rimSplit * rimScale, uInkSplit: motionSplit * rimScale * DATA.fold.inkSplitShare};
     }
   }
   // The ink inside a clear tap bubble bends apart from the glass round it (Compose glassSelectorInkFold, #94): the content
@@ -138,6 +154,8 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
   const inkOut = style.tapOptics > 0 && style.tapOpticsFold > 0 && style.touchLift
     && (formedHold ? flickLanding : transit > (style.bar.uSpecular === 0 ? .04 : .35));
   values = {...values, inkFoldCorners: !inkOut ? values.uFoldCorners : formedHold ? DATA.fold.flickFoldCorners : DATA.fold.transitFoldCorners};
+  // 1 is the continuous held ink map; 0 to -1 the seamed one, by how far the lens is the dark bar's (LiquidGlass.kt).
+  if (values.uHeldInk < .5) values.uHeldInk = 0 - darkLensShare(values);
   const uFormation = style.tapOpticsFold > 0 && heldTravel > 0
     ? clamp(heldTravel * style.tapOpticsFold, 0, 1) : fold;
   return {values, uFormation: clamp(uFormation, 0, 1)};
@@ -158,6 +176,16 @@ export function calmBarMaterial({dark = true, formation = 0, touch = 0, clear = 
   if (style.touchLift && bar.uSpecular > 0 && Math.abs(rimPulse) > 1e-3)
     out.uSpecular = Math.max(bar.uSpecular * (1 + (rimPulse > 0 ? .15 * rimPulse ** 3 : .75 * rimPulse)), 0);
   return out;
+}
+
+/**
+ * The pill's blur (uBlur, dp) with the bar left round it, as Compose's glassPillBlur: all of it on the resting pill, which lies
+ * PILL_INSET inside its bar, and the lens's own reach once the body meets the bar's edge. Heights are device px.
+ */
+const PILL_INSET = 4, LENS_BLUR = .5;
+export function calmPillBlur(blur, pose, barHeight, density = 1) {
+  const height = 2 * (Math.abs(pose.a[2]) * (pose.d[0] + pose.d[1] * pose.d[2]) + Math.abs(pose.a[3]) * pose.d[1]);
+  return blur <= LENS_BLUR ? blur : LENS_BLUR + (blur - LENS_BLUR) * clamp((barHeight - height) / (2 * PILL_INSET * density), 0, 1);
 }
 
 /** Uniform values in device px for a density. */

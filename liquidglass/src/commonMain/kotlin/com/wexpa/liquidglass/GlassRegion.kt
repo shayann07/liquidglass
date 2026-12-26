@@ -9,12 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,14 +37,19 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.SubcomposeMeasureScope
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.modifier.modifierLocalProvider
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntSize
+import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.unit.toSize
 import kotlin.math.roundToInt
 
 /**
@@ -69,7 +72,7 @@ import kotlin.math.roundToInt
  * @param glass what [glassEffect] draws when it is given no [Glass].
  * @param containerSpacing [GlassEffectContainer]'s default merge distance.
  * @param renderScale the fraction of full resolution glass renders at, 0.25 to 1. 1 by default. This is the most the
- *   theme uses: on Android it lowers it by itself, down to 0.25, while frames are being missed, and raises it again
+ *   theme uses: on Android it lowers it by itself, down to 0.25, while the GPU falls behind, and raises it again
  *   afterwards. [LocalGlassAdaptiveQuality] says when, and turns that off.
  * @param reduceTransparency Reduce Transparency, 0 to 1: raises the material's opacity. On the web it
  *   follows `prefers-reduced-transparency` by default; Android and the desktop have no such setting, so
@@ -90,24 +93,22 @@ fun LiquidGlassTheme(
 ) {
     val parent = LocalGlassRegion.current
     // The outermost theme adapts (#118); a nested one takes the same factor onto its own renderScale.
-    val factor = if (parent == null) rememberGlassAdaptiveFactor(LocalGlassAdaptiveQuality.current) else parent.adaptiveFactor
-    // The renderer's floor is 0.25: an adapted scale below it would rebuild the glass for nothing.
-    val scale = if (factor < 1f) (renderScale * factor).coerceIn(0.25f, 1f) else renderScale
-    val defaults = GlassDefaults(dark, glass, containerSpacing, reduceTransparency, increaseContrast, scale)
+    val adaptive = if (parent == null) rememberGlassAdaptiveScale(LocalGlassAdaptiveQuality.current) else null
+    val defaults = GlassDefaults(dark, glass, containerSpacing, reduceTransparency, increaseContrast, renderScale)
     if (parent != null) {
         CompositionLocalProvider(LocalGlassDefaults provides defaults, content = content)
         return
     }
-    val state = rememberLiquidGlassState(background, 0f, reduceTransparency, increaseContrast, scale)
-    // The region outlives a changed setting (an adaptive step, dark mode, contrast): replacing it took every glass element
+    val state = rememberLiquidGlassState(background, 0f, reduceTransparency, increaseContrast, renderScale)
+    state.adaptive = adaptive
+    // The region outlives a changed setting (the render scale, dark mode, contrast): replacing it took every glass element
     // off the screen for a frame and laid the bars out from nothing again.
     val region = remember { GlassRegion(state) }
     region.adopt(state)
-    // Live, not a constructor value: a root already at the renderer's floor keeps its state (and region) through
-    // a step, and its nested themes must still follow the factor.
-    SideEffect { region.adaptiveFactor = factor }
+    // A nested theme's settings view was given the controller there was when it was made.
+    region.views.values.forEach { it.adaptive = adaptive }
     CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults) {
-        Box(Modifier.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
+        Box(Modifier.onPlaced { region.root = it }.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
             Box(Modifier.liquidGlassSource(state) { region.views.values }, propagateMinConstraints = true) { content() }
             GlassOverlay(region, Modifier.matchParentSize())
         }
@@ -127,7 +128,9 @@ fun LiquidGlassTheme(
  *
  * Limits of the current renderer: glass is drawn above content that is not glass, and it does not
  * take an ancestor's alpha. To take glass away, switch it to [Glass.Identity] rather than fading a parent.
- * Glass inside other glass samples the screen behind both, except a [Glass.Lens], which shows the glass it lies on.
+ * Glass inside other glass samples the glass it lies on over the screen; a [Glass.Lens] shows that glass's content too.
+ * Glass in a [GlassOverlay] samples everything under the overlay. Elsewhere glass does not see other glass it merely
+ * covers, such as a card scrolled under a tab bar.
  *
  * @param glass what to draw; [LiquidGlassTheme]'s default when null.
  * @param shape the outline; a capsule by default, as in SwiftUI.
@@ -149,38 +152,40 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val portal = LocalGlassPortal.current
     val inOverlay = region != null && portal != null
     val lens = style.profile == GlassProfile.Lens
-    if (region != null && inOverlay && !lens) {
-        return@composed withMorph.glassInPlace(region.rememberStateFor(defaults), shape, style, resolved.light(defaults.dark),
+    val state = region?.let { rememberStateOnGlass(it.rememberStateFor(defaults), portal) }
+    // One element may turn from a lens into other glass and keeps its state.
+    if (!lens) state?.lens = null
+    if (region != null && state != null && inOverlay && !lens) {
+        return@composed GlassLiesOn(state).then(GlassInside).then(withMorph).glassInPlace(state, shape, style, resolved.light(defaults.dark),
             if (resolved.isInteractive) responseInUse else null, link, morph)
     }
-    if (region == null) {
+    if (region == null || state == null) {
         GlassWarnings.missingRoot()
-        val density = LocalDensity.current
-        val direction = LocalLayoutDirection.current
+        val standIn = GlassStandInSettings(defaults.dark, defaults.reduceTransparency, defaults.increaseContrast)
         return@composed drawWithContent {
-            drawGlassFallback(style, resolved.light(defaults.dark), shape.cornerRadiiPx(size, direction, density), with(density) { style.bevel.toPx() })
+            drawGlassFallback(style, resolved.light(defaults.dark), shape, standIn)
             drawContent()
         }
     }
     val foreground = rememberGraphicsLayer()
-    val entry = remember(region, foreground) { GlassOverlayEntry(foreground) }
-    entry.shape = shape
-    entry.style = style
-    entry.interaction = if (resolved.isInteractive) responseInUse else null
+    val entry = remember(region, foreground) { GlassOverlayEntry(foreground).also { it.region = region } }
     entry.morph = morph
     entry.portal = portal
-    entry.light = resolved.light(defaults.dark)
-    entry.state = region.rememberStateFor(defaults)
-    entry.link = link
+    if (lens) state.lens = entry
+    val changed = entry.show(shape, style, resolved.light(defaults.dark), if (resolved.isInteractive) responseInUse else null,
+        state, defaults, link)
+    if (changed) SideEffect { entry.changed() }
     // In the overlay only a lens lying on other glass is drawn from the registry, over that glass; the rest in place.
     val inPlace = inOverlay && entry.within == null
     DisposableEffect(region, entry, inPlace) {
         entry.disposed = false
         // Read again: a lens finds its glass between the composition above and this effect.
-        if (!inOverlay || entry.within != null) region.layers += entry
-        onDispose { entry.disposed = true; region.layers -= entry }
+        if (!inOverlay || entry.within != null) region.add(entry)
+        onDispose { entry.disposed = true; region.remove(entry) }
     }
-    var modifier = (if (lens) GlassWithin(entry).then(withMorph) else withMorph)
+    // A lens that comes and goes on a sheet must not change the lines the sheet is laid out by: that places the lens before the
+    // sheet is, and it would miss its first frame. The glass under it has told the overlay already.
+    var modifier = (if (lens) GlassWithin(entry) else GlassLiesOn(state)).then(withMorph)
         .tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }
     if (resolved.isInteractive && !inPlace) modifier = modifier.pointerInput(entry) { observePress(entry.press) }
     // The content is drawn over the glass by the overlay, so nothing is drawn here: what is recorded
@@ -188,7 +193,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     modifier = modifier.drawWithContent {
         if (inOverlay && entry.within == null) drawContent() else entry.foreground.record { this@drawWithContent.drawContent() }
     }
-    if (inPlace) modifier.glassInPlace(entry.state ?: region.state, shape, style, entry.light, entry.interaction, link, morph) else modifier
+    if (inPlace) modifier.glassInPlace(state, shape, style, entry.light, entry.interaction, link, morph) else modifier
 }
 
 /**
@@ -207,7 +212,7 @@ private fun Modifier.glassInPlace(state: LiquidGlassState, shape: Shape, style: 
                 drawLayer(captureLayer)
             } else drawContent()
         }
-        .liquidGlass(state, shape, style, light, interaction = interaction, link = link)
+        .liquidGlass(state, shape, style, light, interaction = interaction, link = link, picture = morph)
 }
 
 /** Names [layer] as the recording of [morph]'s element before anything is in it, so a lens's first frame already has it. */
@@ -245,9 +250,6 @@ internal class GlassRegion(state: LiquidGlassState) {
     /** The settings of one view, and the root state it was made from. */
     internal data class ViewKey(val root: LiquidGlassState, val frost: Float, val contrast: Float, val renderScale: Float)
 
-    /** The share of its render scale [LocalGlassAdaptiveQuality] holds this theme at; 1 when nothing is missed or it is off. */
-    var adaptiveFactor by mutableFloatStateOf(1f)
-
     var root: LayoutCoordinates? = null
     /** Only settings with live consumers are mirrored into the shared recording. */
     val views = HashMap<ViewKey, LiquidGlassState>()
@@ -267,6 +269,7 @@ internal class GlassRegion(state: LiquidGlassState) {
         val view = views.getOrPut(key) {
             LiquidGlassState(state.background, 0f, d.reduceTransparency, d.increaseContrast, d.renderScale).also {
                 it.layer = state.layer; it.sourceCoordinates = state.sourceCoordinates; it.sourceSize = state.sourceSize
+                it.adaptive = state.adaptive
             }
         }
         consumers[key] = (consumers[key] ?: 0) + 1
@@ -287,13 +290,22 @@ internal class GlassRegion(state: LiquidGlassState) {
     }
     /**
      * The glass elements ([GlassOverlayEntry]) and portals ([GlassPortalEntry]) in the order they
-     * entered composition, which the overlay draws them in: a later sibling draws over an earlier one,
-     * as in an ordinary layout, and a dialog opened later draws over everything before it.
+     * entered composition, which the overlay draws them in ([stackedOrder]): a later sibling draws over an earlier one,
+     * as in an ordinary layout, and a dialog opened later draws over the ones before it.
      */
     val layers = mutableStateListOf<Any>()
 
+    /** The overlay's own layout: it composes the layers while it is placed, after the page. */
+    val overlay = GlassRelayout()
+
+    fun add(layer: Any) { layers += layer; overlay.placeAgain() }
+    fun remove(layer: Any) { layers -= layer; overlay.placeAgain() }
+
+    /** The glass under a finger or still springing back from one, the last pressed last ([liftedOrder]). */
+    val lifted = mutableStateListOf<GlassOverlayEntry>()
+
     /**
-     * [layers] in the order they draw: composition order, except that a portal with an [GlassPortalEntry.aboveLink]
+     * [layers] in the order they draw: [stackedOrder] with pressed glass on top ([liftedOrder]), except that a portal with an [GlassPortalEntry.aboveLink]
      * draws right after the glass that publishes that link (#107: the tab bar over its own search button, so a held
      * lens leaning past the bar's end draws over the button), and one with a [GlassPortalEntry.belowLink] right before
      * it: the bar itself, which paints the button's outline too, also when it was composed after the button (search mode
@@ -319,7 +331,73 @@ internal class GlassRegion(state: LiquidGlassState) {
         return out
     }
 
+    /**
+     * Composition order, with what is on the page under every dialog, sheet and menu, and what is in one of those right
+     * after it. Composition order alone is not enough: a pager or a lazy list composes its items while it is laid out,
+     * after a sheet that was composed in the same frame, and gains items while a sheet is open.
+     */
+    private fun stackedOrder(): List<Any> {
+        fun over(l: Any): GlassPortalEntry? = when (l) {
+            is GlassPortalEntry -> if (l.fillRoot) l else l.parent?.root
+            is GlassOverlayEntry -> l.portal?.root
+            else -> null
+        }
+        if (layers.none { over(it) != null }) return layers
+        val groups = layers.groupBy(::over)
+        val out = ArrayList<Any>(layers.size)
+        fun draw(portal: GlassPortalEntry?) {
+            val group = groups[portal].orEmpty()
+            if (portal != null) out += portal
+            group.filterTo(out) { it !== portal }
+            for (inner in layers) if (inner is GlassPortalEntry && inner.fillRoot && inner !== portal && inner.parent?.root === portal) draw(inner)
+        }
+        draw(null)
+        // In a portal that is on its way out: it leaves with it.
+        if (out.size < layers.size) layers.filterTo(out) { it !in out }
+        return out
+    }
+
+    /**
+     * [stackedOrder], with each of [lifted] moved over the glass that follows it, or a button pulled off its place would
+     * go under its neighbours. It takes along what lies on it at rest, so the order of two pieces that overlap when nothing
+     * is pressed never changes and the move itself shows nowhere. It stays under a dialog, sheet or menu opened later.
+     */
+    private fun liftedOrder(): List<Any> {
+        val stacked = stackedOrder()
+        if (lifted.isEmpty()) return stacked
+        val out = ArrayList<Any>(stacked)
+        for (entry in lifted) {
+            val at = out.indexOf(entry)
+            // Glass in a portal is ordered by the portal.
+            if (at < 0 || entry.portal != null) continue
+            val end = (at + 1 until out.size).firstOrNull { (out[it] as? GlassPortalEntry)?.fillRoot == true } ?: out.size
+            // A linked bar moves with its button ([linkedOrder]), so what lies on the bar comes along too.
+            val link = entry.link
+            val covered = out.filterTo(ArrayList<Any>()) {
+                it === entry || it is GlassPortalEntry && link != null && (it.aboveLink === link || it.belowLink === link)
+            }.mapTo(ArrayList(), ::restingBounds)
+            val group = arrayListOf<Any>(entry)
+            for (i in at + 1 until end) {
+                val bounds = restingBounds(out[i])
+                if (covered.any { it.overlaps(bounds) }) { group += out[i]; covered += bounds }
+            }
+            out.removeAll(group.toSet())
+            out.addAll(end - group.size, group)
+        }
+        return out
+    }
+
+    /** Where a layer is laid out. Unobserved: the overlay must not be composed again for every scrolled pixel. */
+    private fun restingBounds(layer: Any): Rect = Snapshot.withoutReadObservation {
+        when (layer) {
+            is GlassOverlayEntry -> layer.bounds
+            is GlassPortalEntry -> Rect(layer.position.toOffset(), layer.size.toSize())
+            else -> Rect.Zero
+        }
+    }
+
     private fun linkedOrder(): List<Any> {
+        val layers = liftedOrder()
         val linked = layers.filter { l ->
             l is GlassPortalEntry && layers.any { it is GlassOverlayEntry && it.link != null && (it.link === l.aboveLink || it.link === l.belowLink) }
         }
@@ -364,8 +442,7 @@ internal class GlassViewLease(private val region: GlassRegion, defaults: GlassDe
 internal class GlassOverlayEntry(
     /** The element's content, recorded where it is laid out and drawn by the overlay over the glass. */
     val foreground: GraphicsLayer,
-) : GlassPlaced {
-    override var placed by mutableStateOf(false)
+) : GlassLayer() {
     var bounds by mutableStateOf(Rect.Zero)
     /** The part of [bounds] its ancestors leave visible (a scrolled list clips it). */
     var visible by mutableStateOf(Rect.Zero)
@@ -374,6 +451,8 @@ internal class GlassOverlayEntry(
     var interaction: GlassInteraction? by mutableStateOf(null)
     var light: GlassLight by mutableStateOf(GlassLight.Default)
     var state: LiquidGlassState? by mutableStateOf(null)
+    /** The settings where the element is composed, which a nested theme may have changed; the overlay is outside that theme. */
+    var defaults: GlassDefaults? by mutableStateOf(null)
     var link: GlassAccessoryLink? by mutableStateOf(null)
     val press = GlassPressSource()
     /** The element left composition: its layers may already be released. */
@@ -393,30 +472,125 @@ internal class GlassOverlayEntry(
         return m.translate(-origin)
     }
 
-    fun place(root: LayoutCoordinates?, coordinates: LayoutCoordinates) {
+    /** Takes what the element looks like now; true when any of it is new. Unobserved: the element composes for its own reasons. */
+    fun show(shape: Shape, style: GlassStyle, light: GlassLight, interaction: GlassInteraction?, state: LiquidGlassState,
+             defaults: GlassDefaults, link: GlassAccessoryLink?): Boolean {
+        val same = Snapshot.withoutReadObservation {
+            this.shape == shape && this.style == style && this.light == light && this.interaction == interaction &&
+                this.state === state && this.defaults == defaults && this.link === link
+        }
+        this.shape = shape; this.style = style; this.light = light; this.interaction = interaction
+        this.state = state; this.defaults = defaults; this.link = link
+        return !same
+    }
+
+    override fun place(root: LayoutCoordinates?, coordinates: LayoutCoordinates) {
         if (root == null || !root.isAttached || !coordinates.isAttached) return
         this.root = root
         val origin = root.localPositionOf(coordinates, Offset.Zero)
-        bounds = Rect(origin, Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat()))
+        val now = Rect(origin, Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat()))
+        val before = Snapshot.withoutReadObservation { bounds }
+        bounds = now
         visible = coordinates.boundsInRoot().translate(-root.positionInRoot())
+        if (!laidOut) {
+            laidOut = true
+            region?.overlay?.placeAgain()
+        } else if (now.size != before.size) layout.measureAgain()
+        else if (now != before) layout.placeAgain()
     }
 }
 
+/** What the overlay draws for something laid out on the page: a [glassEffect] element or a portal. */
+internal abstract class GlassLayer : GlassPlaced {
+    private var placedNow by mutableStateOf(false)
+    override var placed: Boolean
+        get() = placedNow
+        set(value) {
+            if (Snapshot.withoutReadObservation { placedNow } == value) return
+            placedNow = value
+            layout.placeAgain()
+        }
+    /** The theme this belongs to; null in a test that builds one by itself. */
+    var region: GlassRegion? = null
+    /** Placed at least once, so there is somewhere to draw it. */
+    var laidOut = false
+        protected set
+    /** The overlay's layout of it. */
+    val layout = GlassRelayout()
+    /** What the overlay draws for it, for a portal over it to look through ([GlassPortalEntry.under]); used while there is one. */
+    var own: GraphicsLayer? = null
+    /** Goes up with everything the overlay composes this from. */
+    var version = 0
+        private set
+    /** What the overlay composed for [version], kept so that a pass in which nothing changed composes nothing. */
+    var composed: Pair<Int, @Composable () -> Unit>? = null
+
+    /** Composed anew: the overlay follows in the frame that is being laid out, not the next. */
+    fun changed() { version++; region?.overlay?.placeAgain() }
+
+    /** [coordinates] of the element, in the theme's [root]. */
+    abstract fun place(root: LayoutCoordinates?, coordinates: LayoutCoordinates)
+
+    override fun placedAt(coordinates: LayoutCoordinates) = place(region?.root, coordinates)
+}
+
+/**
+ * Draws the glass over the page. It composes and measures its layers while it is being placed, which is after the page:
+ * what the page has just gained, moved or restyled is known by then, items a lazy list composed during its own layout
+ * included, and is drawn on the same frame. What changes later in the pass reaches it through [GlassRegion.overlay].
+ */
 @Composable
 private fun GlassOverlay(region: GlassRegion, modifier: Modifier) {
-    Box(modifier) {
-        for (layer in region.drawOrder()) key(layer) {
-            when (layer) {
-                is GlassOverlayEntry -> OverlayGlass(region, layer)
-                is GlassPortalEntry -> PortalContent(region, layer)
+    SubcomposeLayout(modifier.relayoutBy(region.overlay)) { constraints ->
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            val room = constraints.copy(minWidth = 0, minHeight = 0)
+            val placeables = HashMap<Any, List<Placeable>>()
+            // A portal may hold portals of its own, which join the order as it is composed.
+            var order = region.drawOrder()
+            while (true) {
+                val waiting = order.filter { it !in placeables && isReady(it) }
+                if (waiting.isEmpty()) break
+                for (layer in waiting) placeables[layer] = compose(region, layer).map { it.measure(room) }
+                order = region.drawOrder()
+            }
+            val top = order.indexOfLast { it is GlassPortalEntry && it.fillRoot }
+            val drawn = ArrayList<GraphicsLayer>()
+            order.forEachIndexed { i, layer ->
+                if (layer is GlassPortalEntry && layer.fillRoot) layer.liesOver(drawn.toList())
+                val placeable = placeables[layer]?.singleOrNull() ?: return@forEachIndexed
+                val own = (layer as GlassLayer).own.takeIf { i < top }
+                if (own != null) { placeable.placeWithLayer(0, 0, own); drawn += own } else placeable.place(0, 0)
             }
         }
     }
 }
 
+/** Glass in a portal is laid out by the overlay itself, so nothing can wait for its place. */
+private fun isReady(layer: Any): Boolean = layer !is GlassOverlayEntry || layer.laidOut || layer.portal != null
+
+private fun SubcomposeMeasureScope.compose(region: GlassRegion, layer: Any): List<androidx.compose.ui.layout.Measurable> {
+    layer as GlassLayer
+    val version = layer.version
+    val content = layer.composed?.takeIf { it.first == version }?.second ?: composableOf(region, layer, version).also { layer.composed = version to it }
+    return subcompose(layer, content)
+}
+
+private fun composableOf(region: GlassRegion, layer: GlassLayer, version: Int): @Composable () -> Unit = {
+    layer.own = rememberGraphicsLayer()
+    when (layer) {
+        is GlassOverlayEntry -> CompositionLocalProvider(LocalGlassDefaults provides (layer.defaults ?: LocalGlassDefaults.current)) {
+            OverlayGlass(region, layer, version)
+        }
+        is GlassPortalEntry -> PortalContent(region, layer, version)
+    }
+}
+
+/** [version] is only there to change: Compose skips this otherwise. */
+@Suppress("UNUSED_PARAMETER")
 @Composable
-private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry) {
+private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry, version: Int) {
     val captureLayer = rememberGraphicsLayer()
+    val initialSize = remember { Snapshot.withoutReadObservation { entry.drawn.size.roundToIntSize() } }
     PublishDrawn(entry.morph, captureLayer)
     val flashAlpha = remember { Animatable(1f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
@@ -431,17 +605,23 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry) {
             flashAlpha.animateTo(1f, animationSpec = tween(durationMillis = 50, easing = LinearEasing))
         }
     }
+    val lifted = entry.press.isPressed || entry.press.moving
+    DisposableEffect(region, entry, lifted) {
+        if (lifted) region.lifted += entry
+        onDispose { region.lifted -= entry }
+    }
     val currentFlashAlpha = if (isNewPress && flashes) (128f / 255f) else flashAlpha.value
 
 
     Box(
         Modifier
+            .relayoutBy(entry.layout)
             .layout { measurable, _ ->
                 val b = entry.drawn
                 val w = b.width.roundToInt().coerceAtLeast(0)
                 val h = b.height.roundToInt().coerceAtLeast(0)
                 val placeable = measurable.measure(Constraints.fixed(w, h))
-                layout(w, h) { placeable.place(b.left.roundToInt(), b.top.roundToInt()) }
+                layout(w, h) { entry.drawn.let { placeable.place(it.left.roundToInt(), it.top.roundToInt()) } }
             }
             .onGloballyPositioned { entry.morph?.drawn?.sourceCoordinates = it }
             // #107: an accessory whose bar's lens reaches over it keeps its own rendering in a layer the lens reads. So does
@@ -473,7 +653,8 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry) {
                 } else drawContent()
             }
             .liquidGlass(entry.state ?: region.state, entry.shape, entry.style, entry.light, interaction = entry.interaction,
-                pressSource = entry.press, link = entry.link, through = entry.link?.barState ?: entry.within?.drawn)
+                pressSource = entry.press, link = entry.link, through = entry.link?.barState ?: entry.within?.drawn,
+                initialSize = initialSize, picture = entry.morph)
             // A released layer is recycled for other content: drawing it could draw anything, even
             // the recording this overlay sits over, so a departed element's layer is never drawn.
             .drawWithContent {

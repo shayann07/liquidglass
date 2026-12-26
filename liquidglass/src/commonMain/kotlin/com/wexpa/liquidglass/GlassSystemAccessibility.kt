@@ -17,7 +17,8 @@ internal data class GlassSystemAccessibility(
 )
 
 /**
- * The platform's settings, read when this enters the composition:
+ * The platform's settings. Reduce Motion on Android and all three on the web are watched, so a change made while the app is
+ * open arrives at once; Android's contrast level is read again when the configuration changes, which a contrast change causes.
  * - **Android:** animator duration scale 0 (Remove animations) and, from API 34, the system contrast level.
  * - **Web:** `prefers-reduced-motion`, `prefers-reduced-transparency` and `prefers-contrast: more`.
  * - **Desktop JVM:** has no portable setting and reports none.

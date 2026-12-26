@@ -41,7 +41,7 @@ since the suite checks the small WebGL renderer and the production Skia painter 
   density changes and reduced motion. Separate layout movement, press expansion and material strain.
 - Preserve historical public presets unless a breaking change is explicitly proposed. A change that brings
   the material closer to a measured iOS reference ships on by default, listed under "Default look changed"
-  in the CHANGELOG with its numbers (AGENTS.md rule 8); authored looks no measurement backs stay opt-in.
+  in `dev/changelog-2.0-details.md` with its numbers (AGENTS.md rule 8); authored looks no measurement backs stay opt-in.
 - Prefer modifiers for surfaces. A host such as `GlassScene` may own backdrop lifetime and connect
   modifiers; it should not duplicate your app's layout, button semantics or navigation logic.
 - Keep new rendering models independent of Android activities or demo-specific coordinates. A port

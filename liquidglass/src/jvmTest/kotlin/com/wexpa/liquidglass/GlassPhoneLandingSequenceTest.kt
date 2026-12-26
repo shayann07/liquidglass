@@ -1,5 +1,6 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -153,30 +154,42 @@ class GlassPhoneLandingSequenceTest {
 
     /**
      * Calm (2026-10-14, second pass): video2's own first right- and left-wall throws, replayed
-     * from the inferred finger (tools/reference-replay/v2-script.txt, bar-local x = video x - 63),
+     * from a finger fitted so that our held lens runs along iOS's (bar-local x = video x - 63),
      * against the measured consecutive widths **at their own timestamps**, not re-aligned at the
      * narrowest frame. The trailing edge travels on underdamped toward the wall
-     * ([GlassPoseSpec.releaseTrailingInOmega]) and keeps a tenth of its speed at the impact; the
+     * ([GlassPoseSpec.releaseTrailingInOmega]) and keeps a share of its speed at the impact; the
      * earlier critical landing narrowed about 0.15 s early (rms 14.4 / 21.5 px on these series;
-     * now 3.0 / 6.3; pass 12's held travel strain, 3.1 / 6.1). The finger leads the ink by 33 ms
-     * (v2script.py LEAD).
+     * then 3.0 / 6.3; pass 12's held travel strain, 3.1 / 6.1).
+     *
+     * 25 December (#95): the first inferred finger (v2-script.txt) left our lens 110-145 px behind iOS's at 2.20 s and
+     * 100-130 px at 4.20 s; the fitted one keeps it within about 25 px. On it the earlier landing
+     * ([GlassPoseSpec.CalmWallLanding]) scores 5.8 / 8.8 px rms, today's 2.4 / 3.1, so both throws now have the right one's gates.
      */
     @Test fun calmLandsAgainstTheWallAndNarrowsFromBehind() {
         val right = floatArrayOf(241f,241f,242f,244f,247f,250f,253f,257f,261f,264f,267f,
             271f,274f,276f,278f,281f,282f,283f,284f,285f,285f,285f,285f,284f,284f,284f,284f,284f,285f)
         val left = floatArrayOf(239f,241f,242f,245f,248f,251f,255f,258f,262f,265f,269f,
             272f,274f,277f,278f,281f,282f,283f,284f,283f,283f,284f,284f)
-        // (ms, op, video x): down, moves, up as GlassTabBar issues them. The press is held
-        // (past the hold threshold) before it moves, so the drag needs no separate beginDrag.
-        val rightThrow = listOf(Triple(1203,"down",217f), Triple(2124,"move",285.4f), Triple(2140,"move",399.3f),
-            Triple(2157,"move",513.2f), Triple(2174,"move",627.1f), Triple(2190,"move",742f),
-            Triple(2206,"move",884.4f), Triple(2207,"up",884.4f))
-        val leftThrow = listOf(Triple(3386,"down",742f), Triple(4157,"move",681.7f), Triple(4174,"move",586.9f),
-            Triple(4190,"move",492.1f), Triple(4207,"move",397.2f), Triple(4224,"move",248.5f),
-            Triple(4240,"move",217f), Triple(4256,"move",153f), Triple(4257,"up",153f))
+        // Video x of the finger, one move a 60 Hz frame. The press is held (past the hold threshold) before it moves, so
+        // the drag needs no separate beginDrag.
+        fun throwOf(downMs: Int, downX: Float, firstFrame: Int, xs: FloatArray, upMs: Int) =
+            listOf(Triple(downMs, "down", downX)) +
+                xs.mapIndexed { i, x -> Triple(kotlin.math.round((firstFrame + i) * 1000f / 60f).toInt(), "move", x) } +
+                Triple(upMs, "up", xs.last())
+        val rightThrow = throwOf(1186, 217f, 72, floatArrayOf(
+            207.9f,203.7f,199.3f,195.1f,191.2f,197.3f,202.7f,204.3f,204.2f,207.6f,213.5f,218.6f,222.4f,224.9f,
+            226.2f,227.3f,228.0f,228.6f,228.6f,228.5f,228.2f,227.9f,227.6f,227.8f,227.8f,227.2f,227.0f,226.8f,
+            226.9f,227.0f,226.8f,226.9f,227.0f,227.0f,227.1f,227.1f,227.2f,227.2f,227.2f,227.3f,227.3f,227.3f,
+            227.5f,227.4f,227.4f,227.6f,227.7f,227.3f,225.1f,224.1f,226.2f,228.8f,234.9f,249.4f,272.5f,319.1f,
+            398.9f,493.6f,583.7f,649.4f,691.1f,770.1f), 2224)
+        val leftThrow = throwOf(3386, 742f, 204, floatArrayOf(
+            751.3f,755.3f,759.3f,763.2f,766.9f,760.7f,754.8f,753.9f,754.0f,750.7f,744.8f,739.1f,734.5f,731.4f,
+            729.8f,728.8f,728.0f,727.7f,728.1f,728.4f,728.7f,729.2f,729.5f,729.8f,730.3f,730.8f,731.1f,731.2f,
+            731.4f,732.8f,737.5f,740.0f,737.3f,737.1f,740.3f,742.4f,743.9f,744.9f,745.1f,744.8f,741.4f,728.8f,
+            718.6f,716.1f,693.3f,653.1f,588.4f,501.5f,414.4f,342.7f,292.2f,207.9f), 4257)
         val held = phoneBar.height * GlassPoseSpec.Calm.heldHeightRatio
         for ((events, series, start, tolerance) in listOf(
-            Quad(rightThrow, right, 2.523333, 7f), Quad(leftThrow, left, 4.573333, 12f))) {
+            Quad(rightThrow, right, 2.523333, 7f), Quad(leftThrow, left, 4.573333, 7f))) {
             val target = if (series === right) 2 else 0
             val c = GlassPoseController(GlassPoseSpec.Calm)
             c.attach(phoneBar, null, null); c.snapToRest(2 - target)
@@ -219,8 +232,7 @@ class GlassPhoneLandingSequenceTest {
                 squares += (ours - series[i]).toDouble().let { it * it }
             }
             val rms = kotlin.math.sqrt(squares / series.size)
-            // Left: its first frames narrow up to 11.2 px less than iOS.
-            assertTrue(rms < (if (target == 2) 3.5 else 7.0), "target=$target width rms $rms")
+            assertTrue(rms < 3.5, "target=$target width rms $rms")
             assertTrue(widths.filter { it.first > start }.maxOf { it.second } <= 285.5f, "unobserved width rebound")
         }
     }
@@ -340,5 +352,50 @@ class GlassPhoneLandingSequenceTest {
             assertTrue(abs(c.centreX-x1)<2f,"re-grab jumps after its first advance")
             assertFalse(c.solverFailed)
         }
+    }
+
+    /** Heights of the lens from the lift on, every 1/120 s for 0.8 s: dragged off its tab at [slotsPerSecond] and let go 0.4 slots before [target]. */
+    private fun landingHeights(spec: GlassPoseSpec, slotsPerSecond: Float, target: Int): FloatArray {
+        val c = GlassPoseController(spec); val e = GlassPoseExtents(); val dt = 1f / 120f
+        c.attach(phoneBar, null, null); c.snapToRest(target - 1)
+        var x = phoneBar.centreOf(target - 1); val stop = phoneBar.centreOf(target) - .4f * phoneBar.slotWidth
+        c.pointerDown(x, phoneBar.centreY, 0.0, true)
+        var t = 0f
+        while (t < .5f) { t += dt; c.advanceFrameTo(t) }
+        while (x < stop) {
+            x = minOf(stop, x + slotsPerSecond * phoneBar.slotWidth * dt); t += dt
+            c.pointerMove(x, phoneBar.centreY, t.toDouble()); c.advanceFrameTo(t)
+        }
+        c.pointerUp(target)
+        return FloatArray(96) { t += dt; c.advanceFrameTo(t); assertFalse(c.solverFailed); c.extents(e); e.height }
+    }
+
+    /**
+     * iOS's lens let go at 2.5 slots/s onto the middle tab (docs/2 6.79 s, bar 186 px): 181 px tall at the lift, 164 at 0.12 s,
+     * 173 at 0.25-0.33 s, 157-159 from 0.6 s on. Ours stood over the bar for 0.35 s, on an end tab too when it was let go at .5-.65
+     * slots/s. The speeds other than 2.5 have no recording: they are held to the bar's height only.
+     */
+    @Test fun aMovingLensLandsInsideTheBarOnEveryTab() {
+        for (target in 1..2) for (speed in listOf(.55f, .7f, 1f, 1.5f, 2.5f, 4f)) {
+            val h = landingHeights(GlassPoseSpec.Calm, speed, target)
+            val tallest = h.drop(12).max()
+            assertTrue(tallest <= phoneBar.height, "tab $target at $speed slots/s: $tallest px tall after 0.1 s")
+        }
+        val h = landingHeights(GlassPoseSpec.Calm, 2.5f, 1)
+        println("MIDDLE_LANDING " + h.filterIndexed { i, _ -> i % 6 == 5 }.joinToString(" ") { "%.0f".format(it) })
+        assertTrue(h[14] in 164f..180f, "at 0.125 s: ${h[14]}")
+        assertEquals(173f, h.slice(29..39).average().toFloat(), 6f, "the rebound, 0.25-0.33 s")
+        val unsquashed = landingHeights(GlassPoseSpec.Calm.copy(releaseSquashMiddle = 0f), 2.5f, 1)
+        assertTrue(unsquashed.drop(12).max() > phoneBar.height + 10f, "the squash is what keeps it inside")
+    }
+
+    /** The pill's blur is whole on the resting pill and gone, but for the lens's own .5 dp, where the body meets the bar's edge. */
+    @Test fun theRestingPillsBlurEndsAtTheBarsEdge() {
+        val c = GlassPoseController(GlassPoseSpec.Calm); c.attach(phoneBar, null, null); c.snapToRest(1)
+        val rest = GlassPoseExtents().also(c::extents).height
+        assertEquals(5f, glassPillBlur(GlassCalmPillBlur, c.pillRoom(rest)).value, .01f)
+        assertEquals(2.75f, glassPillBlur(GlassCalmPillBlur, c.pillRoom((rest + phoneBar.height) / 2f)).value, .01f)
+        for (height in listOf(phoneBar.height, 220f)) assertEquals(.5f, glassPillBlur(GlassCalmPillBlur, c.pillRoom(height)).value, 1e-4f)
+        assertEquals(.5f, glassPillBlur(.5.dp, 1f).value, 0f)
     }
 }

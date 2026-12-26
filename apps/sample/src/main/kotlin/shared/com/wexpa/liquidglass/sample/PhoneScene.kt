@@ -2,12 +2,12 @@ package com.wexpa.liquidglass.sample
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -52,6 +52,9 @@ data class PhonePalette(
     // How many rows the list draws. The light Contacts page ends at its second divider: IMG_7049 is white below it
     // as far as the bar's shadow reaches (rows 676-700), and a third row would shrink to the room left at the screen's edge.
     val visibleRows: Int = Int.MAX_VALUE,
+    // How much lower a row's detail line is drawn, for lining it up with a recording's page in a measurement (docs/2's
+    // sits 5 dp lower than this scene's). Every scene keeps 0.
+    val detailDrop: Dp = 0.dp,
 ) {
     companion object {
         val Recorded = PhonePalette(
@@ -142,8 +145,9 @@ fun PhoneScene(
     // button opens a text field. Null keeps the two controls below, the scene the replays and scores render.
     searchState: GlassSearchState? = null,
 ) {
-    // The search row draws its own glyphs in the theme's ink, so there the theme follows the page, not the system.
-    val dark = if (searchState != null) palette != PhonePalette.Light else isSystemInDarkTheme()
+    // The theme follows the page, not the system: the search button's glyph is in the page's ink, and under Increase
+    // Contrast glass turns solid on its theme's side.
+    val dark = palette != PhonePalette.Light
     LiquidGlassTheme(dark = dark, background = flatPage ?: palette.page, renderScale = renderScale) {
     Box(modifier.size(PhoneGeometry.width, PhoneGeometry.height).background(flatPage ?: palette.page)) {
         Box(Modifier.fillMaxSize()) {
@@ -155,11 +159,14 @@ fun PhoneScene(
         }
         val barTop = PhoneGeometry.barCentreY - PhoneGeometry.barHeight / 2
         if (searchState != null) {
-            var query by remember { mutableStateOf("") }
+            var query by rememberSaveable { mutableStateOf("") }
             GlassTabBar(
                 3, selected, onSelected, searchState,
                 searchField = { SearchField(query, { query = it }, palette) },
-                modifier = Modifier.offset(PhoneGeometry.barLeft, barTop)
+                // From the bottom edge: in a landscape window the keyboard leaves less than the scene's height, and a row placed
+                // from the top stayed behind the keys.
+                modifier = Modifier.align(Alignment.BottomStart)
+                    .offset(PhoneGeometry.barLeft, barTop + PhoneGeometry.barHeight - PhoneGeometry.height)
                     .width(PhoneGeometry.searchLeft + PhoneGeometry.barHeight - PhoneGeometry.barLeft).testTag("phone-bar"),
                 style = style,
                 gap = PhoneGeometry.searchLeft - PhoneGeometry.barLeft - PhoneGeometry.barWidth,
@@ -262,7 +269,7 @@ private fun CallList(palette: PhonePalette, contacts: Boolean, scroll: Float) {
                     // The second row is a missed call, red, as in the reference.
                     BasicText(Names[i], style = TextStyle(color = if (i == 1 && !contacts) palette.missed else palette.primary,
                         fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
-                    if (!contacts) BasicText(if (i % 2 == 0) "↗ Network Audio" else "↙ Network Audio",
+                    if (!contacts) BasicText(if (i % 2 == 0) "↗ Network Audio" else "↙ Network Audio", Modifier.offset(y = palette.detailDrop),
                         style = TextStyle(color = palette.secondary, fontSize = 16.sp))
                 }
                 if (!contacts) {

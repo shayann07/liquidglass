@@ -1,54 +1,58 @@
 package com.wexpa.liquidglass.sample
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.wexpa.liquidglass.*
-import kotlin.math.cos
-import kotlin.math.floor
+import kotlinx.coroutines.launch
+import kotlin.math.ceil
 import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlin.random.Random
 
-private val Ground = Color(0xFF06080F)
-private val Ink = Color(0xFFF2F5FA)
-private val Muted = Color(0xFFA7B1C2)
-private val Accent = Color(0xFF8FD3FF)
-private val Scenes = listOf("Sky", "Type", "Lines")
+private val Scenes = listOf("Planets", "Type", "Lines")
 private val BarHeight = 62.dp
-// A magnifier being dragged keeps its view: no press glow (it hazes the interior) and no press
-// scale (it resamples it). Authored for the loupe only.
-private val LensDrag = GlassInteraction(pressScale = 1f, illumination = 0f, gel = false, pressLift = 0f, pull = false)
+private val BarBottom = 24.dp
+private val BarGap = 8.dp
 
 /** Normalized canvas coordinates: independent of sidebars, DPI and window resizing. */
 internal fun boundedLens(position: Offset, size: IntSize, radius: Float, margin: Float): Offset {
@@ -60,276 +64,442 @@ internal fun boundedLens(position: Offset, size: IntSize, radius: Float, margin:
 }
 
 /**
- * Atlas Studio, shared by Android and the desktop: one full-bleed scene whose content keeps
- * moving under every piece of glass (a navigation bar fused with a round button, a draggable
- * magnifier, a top control bar and a card). The navigation bar is the only scene switcher.
- * The scenes are illustrative, not instruments. [animateBackdrop] = false freezes the drift
- * (tests, screenshots); Reduce Motion freezes it too. Optional diagnostics report untransformed
- * navigation bounds in root pixels and actual scene-selection callbacks; they do not control the
- * library's input, material or animation.
+ * What the magnifier rests on when nobody has moved it, from the planet's centre in planet radii: the
+ * crater, the spot or the rings that each picture is known by. Read off our own renders.
+ */
+private val Planet.sight: Offset get() = when (this) {
+    Planet.Mercury -> Offset(.03f, -.31f)
+    Planet.Venus -> Offset(-.35f, -.38f)
+    Planet.Earth -> Offset(.10f, -.15f)
+    Planet.Mars -> Offset(-.22f, .38f)
+    Planet.Jupiter -> Offset(0f, .335f)
+    Planet.Saturn -> Offset(-1.10f, .42f)
+    Planet.Uranus -> Offset(-.26f, .17f)
+    Planet.Neptune -> Offset(.28f, -.10f)
+}
+
+/** The three arrangements: text beside the planet in large type, beside it in small type, or above it. */
+internal enum class AtlasShape { Wide, Side, Tall }
+
+/** Where everything goes in a window of [width] x [height] with [scale] times the usual text size. */
+@Immutable
+internal class AtlasLayout(val width: Dp, val height: Dp, val scale: Float, val inset: PaddingValues) {
+    val shape = when {
+        width >= 720.dp && height >= 600.dp && width >= height && scale <= 1.5f -> AtlasShape.Wide
+        width > height * 1.15f -> AtlasShape.Side
+        else -> AtlasShape.Tall
+    }
+    val top = inset.calculateTopPadding()
+    val barTop = height - inset.calculateBottomPadding() - BarBottom - BarHeight
+    val textMargin = if (shape == AtlasShape.Wide) 64.dp else 24.dp
+    val textStart = textMargin + inset.calculateLeftPadding(LayoutDirection.Ltr)
+    /** The name's column. The control rail stands beside it on a tall window. */
+    val textWidth = when (shape) {
+        AtlasShape.Wide -> 352.dp
+        AtlasShape.Side -> (width * .42f).coerceIn(240.dp, 320.dp)
+        AtlasShape.Tall -> (width - 24.dp - 16.dp - 56.dp - 8.dp).coerceAtLeast(120.dp)
+    }
+    val cardWidth = if (shape == AtlasShape.Tall) minOf(width - 32.dp, 420.dp) else minOf(textWidth, 330.dp)
+    /** An estimate, for composing the picture round texts that are measured later. */
+    private fun lines(letters: Int, size: Int, room: Dp) = ceil(letters * .5f * size * scale / room.value)
+    /** The height of the name, the place and the chooser. */
+    private val header = if (shape == AtlasShape.Wide) 260.dp
+        else (44 * 1.12f * minOf(scale, 1.2f) + 16 * 1.35f * scale * lines(20, 16, textWidth) + 48).dp
+    /** The dots of the small chooser: 24 dp for each planet where the control rail leaves them. */
+    val dots = if (textWidth >= 264.dp) 192.dp else 184.dp
+    private val cardLines = barTop - top - 16.dp - header - 12.dp - 32.dp - (18 * 1.35f * scale).dp
+    /** On a short window the card first drops the sentence about itself, then goes. */
+    val cardFits = shape != AtlasShape.Side || cardLines >= (15 * 1.35f * scale + 2).dp
+    val cardExplains = when (shape) {
+        AtlasShape.Wide -> true
+        AtlasShape.Side -> cardLines >= (15 * 1.35f * scale * 3 + 4).dp
+        AtlasShape.Tall -> scale <= 1.5f
+    }
+    private val cardTop = (cardWidth - 48.dp).let { room ->
+        val body = lines(28, 15, room) + if (cardExplains) lines(34, 15, room) else 0f
+        barTop - 16.dp - (36 + 1.35f * scale * (18 * lines(18, 18, room) + 15 * body)).dp
+    }
+    /** Where the page fades to its ground, behind the card on a tall window and behind the bar on the others. */
+    val fade = if (shape == AtlasShape.Tall) minOf(height * .66f, cardTop - 40.dp) to minOf(height * .86f, cardTop + 40.dp) else height * .66f to height * .86f
+    /** Where the page's own text ends: from the start on a wide window, from the top on a tall one. */
+    val textEnd = if (shape == AtlasShape.Tall) top + 16.dp + header else textStart + textWidth
+
+    /** The Type page's letters: as wide as the page, but on a short window low enough to leave the card their sentence. */
+    val letters = ((width - textMargin * 2).coerceAtLeast(1.dp) * .245f).let { if (shape == AtlasShape.Side) minOf(it, height * .30f) else it }
+    val lettersTop = if (shape == AtlasShape.Side) .05f else .14f
+
+    val lens: Dp = minOf(if (shape == AtlasShape.Wide) 224.dp else 200.dp, minOf(width, height) * .42f)
+
+    /** The planet's centre and radius in dp. */
+    fun planet(planet: Planet): Pair<DpOffset, Dp> {
+        val beside = textStart + textWidth
+        if (planet == Planet.Saturn) return when (shape) {
+            // Its rings reach 2.1 radii to each side, and stay clear of the planets' names.
+            AtlasShape.Wide -> minOf(height * .32f, width * .20f).let { DpOffset(maxOf(width * .76f, beside + it * 2.1f), height * .45f) to it }
+            AtlasShape.Side -> (height * .36f).let { DpOffset(maxOf(width * .72f, beside + it * 1.1f), height * .42f) to it }
+            AtlasShape.Tall -> (width * .36f).let { DpOffset(width * .56f, (top + 16.dp + header + cardTop) / 2) to it }
+        }
+        return when (shape) {
+            AtlasShape.Wide -> (height * .55f).let { DpOffset(maxOf(width * .71f, beside + 24.dp + it), height * .57f) to it }
+            AtlasShape.Side -> (height * .72f).let { DpOffset(maxOf(width * .70f, beside + 8.dp + it), height * .60f) to it }
+            AtlasShape.Tall -> (width * .76f).coerceAtMost(height * .5f).let { DpOffset(width * .58f, top + header + 24.dp + it) to it }
+        }
+    }
+
+    val orbits = when (shape) {
+        AtlasShape.Tall -> OrbitPlan(.5f, (textEnd + cardTop) / 2 / height, width * .80f / 30.1f)
+        else -> OrbitPlan(.68f, if (shape == AtlasShape.Wide) .46f else .42f, width * .46f / 30.1f)
+    }
+
+    /** The magnifier's own place in a scene, clear of the bar, the card, the text and the control rail. */
+    fun lensHome(scene: Int, planet: Planet): DpOffset {
+        val at = when (scene) {
+            0 -> planet(planet).let { (centre, r) -> DpOffset(centre.x + r * planet.sight.x, centre.y + r * planet.sight.y) }
+            // On the last letters of a name.
+            1 -> when (shape) {
+                AtlasShape.Tall -> DpOffset(width * .56f, height * .32f)
+                AtlasShape.Side -> DpOffset(textMargin + letters * 2.6f, height * .28f)
+                AtlasShape.Wide -> DpOffset(textMargin + letters * 2.6f, height * .36f)
+            }
+            else -> DpOffset(width * orbits.sunX, height * orbits.sunY)
+        }
+        val r = lens / 2
+        val floor = (if (shape == AtlasShape.Tall) cardTop else barTop) - 12.dp - r
+        val left = if (shape == AtlasShape.Tall || scene == 1) 0.dp else textStart + textWidth
+        return DpOffset(at.x.coerceIn(left + r, maxOf(left + r, width - 72.dp - r)), at.y.coerceAtMost(floor))
+    }
+}
+
+private val OffsetSaver = listSaver<MutableState<Offset?>, Float>({ s -> s.value?.let { listOf(it.x, it.y) } ?: emptyList() },
+    { mutableStateOf(if (it.size == 2) Offset(it[0], it[1]) else null) })
+
+/**
+ * Atlas Studio, shared by Android, the desktop and the web: a planet that fills the window and a clear glass
+ * magnifier to drag across it. The tab bar is the only scene switcher: Planets, Type (the planets' names in
+ * letters as wide as the page) and Lines (their orbits to one scale). The round button puts the magnifier
+ * away, and brings it back over the planet's best-known feature.
+ *
+ * The theme follows the system until it is toggled; [startDark] fixes it for captures. The scenes drift
+ * slowly. [animateBackdrop] = false stops that (tests, screenshots), as does Reduce Motion, and it rests while
+ * the window is hidden. Optional diagnostics report untransformed navigation bounds in root pixels and actual
+ * scene-selection callbacks; they do not control the library's input, material or animation. [onSwitchScreen]
+ * adds a button that leaves for the app's other screen, where there is no system back.
  */
 @Composable
 fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
                 loupeStyle: GlassStyle = GlassStyle.clearLens(1.4f).copy(specular = .55f, bevel = 2.dp, contactShadow = .35f), initialScene: Int = 0,
                 onNavigationLayout: ((Rect) -> Unit)? = null,
                 onSceneObserved: ((Int) -> Unit)? = null,
-                animateBackdrop: Boolean = true) {
-    var scene by remember { mutableIntStateOf(initialScene.coerceIn(0, 2)) }
-    var motion by remember { mutableStateOf(!reduceMotion) }
-    var magnification by remember { mutableFloatStateOf(1.4f) }
-    var lensVisible by remember { mutableStateOf(true) }
-    val selectScene: (Int) -> Unit = { scene = it; onSceneObserved?.invoke(it) }
-    val moving = motion && !reduceMotion
+                animateBackdrop: Boolean = true,
+                startDark: Boolean? = null,
+                initialPlanet: Planet = Planet.Jupiter,
+                onDarkChange: ((Boolean) -> Unit)? = null,
+                onSwitchScreen: (() -> Unit)? = null) {
+    val scope = rememberCoroutineScope()
+    var scene by rememberSaveable { mutableIntStateOf(initialScene.coerceIn(0, 2)) }
+    var motion by rememberSaveable { mutableStateOf(true) }
+    var chosenDark by rememberSaveable { mutableStateOf(startDark) }
+    var magnification by rememberSaveable { mutableFloatStateOf(1.8f) }
+    var lensVisible by rememberSaveable { mutableStateOf(true) }
+    // In shares of the window, so that it survives rotation and resizing; null is the magnifier's own place.
+    var lensAt by rememberSaveable(saver = OffsetSaver) { mutableStateOf<Offset?>(null) }
+    val carousel = rememberSaveable(saver = listSaver({ listOf(it.selected.ordinal) }, { PlanetCarousel(Planet.entries[it[0]]) })) { PlanetCarousel(initialPlanet) }
+    val drift = rememberSaveable(saver = listSaver({ listOf(it.typeAt) }, { AtlasDrift(it[0]) })) { AtlasDrift(initialPlanet.ordinal.toFloat()) }
+
     // Honor later host accessibility changes; the in-app toggle can always reduce further.
-    val interaction = if (moving) GlassInteraction.Calm else GlassInteraction.ReducedMotion
-    // Seconds of drift. Read only while drawing, so the moving backdrop never recomposes.
-    val clock = remember { mutableFloatStateOf(0f) }
-    var pan by remember { mutableStateOf(Offset.Zero) }
-    if (moving && animateBackdrop) LaunchedEffect(Unit) {
-        var last = -1L
-        while (true) withFrameNanos { now ->
-            if (last >= 0) clock.floatValue += ((now - last) / 1e9f).coerceAtMost(.1f)
-            last = now
-        }
-    }
-    val density = LocalDensity.current
-    var viewport by remember { mutableStateOf(IntSize.Zero) }
-    var normalized by remember { mutableStateOf(Offset(.5f, .42f)) }
-    val diameter = with(density) { minOf(200.dp.toPx(), (minOf(viewport.width, viewport.height) * .42f).coerceAtLeast(0f)) }
-    val margin = with(density) { 12.dp.toPx() }
-    val centre = boundedLens(Offset(normalized.x * viewport.width, normalized.y * viewport.height), viewport, diameter / 2, margin)
-    val barStyle = GlassTabBarStyle.Calm().copy(height = BarHeight)
+    val moving = motion && !reduceMotion
+    val dark = chosenDark ?: isSystemInDarkTheme()
+    val ink = remember(dark) { AtlasInk(dark) }
+    val planet = carousel.selected
+    val accent = ink.accent(planet)
+    LaunchedEffect(dark) { onDarkChange?.invoke(dark) }
 
-    LiquidGlassTheme(dark = true, background = Ground) {
-    Box(modifier.fillMaxSize().testTag("atlas-canvas").onSizeChanged { viewport = it }) {
-        AtlasBackdrop(scene, clock, pan, Modifier.fillMaxSize().pointerInput(Unit) {
-            // Drag the page itself: content moves under the glass by hand as well as by drift.
-            detectDragGestures { change, amount -> change.consume(); pan += amount }
-        })
-        val wide = with(density) { viewport.width.toDp() } >= 720.dp
-        val compact = with(density) { viewport.width.toDp() } < 480.dp
-
-        // Top: title and controls, each on its own glass.
-        Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.glassEffect(Glass(GlassStyle.DarkChrome), RoundedCornerShape(26.dp))
-                .heightIn(min = 52.dp).padding(horizontal = 18.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Label("ATLAS", 15, weight = FontWeight.Bold)
-                if (!compact) Label("  Studio · LiquidGlass", 13, Muted)
-            }
-            Spacer(Modifier.weight(1f))
-            Row(Modifier.glassEffect(Glass(GlassStyle.DarkChrome), RoundedCornerShape(26.dp))
-                .padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Action("−", "zoom-out", onClick = { magnification = (magnification - .1f).coerceAtLeast(1f) })
-                Label("${(magnification * 100).roundToInt()}%", 13, Accent, FontWeight.Medium)
-                Action("+", "zoom-in", onClick = { magnification = (magnification + .1f).coerceAtMost(1.6f) })
-                if (!compact) Action(if (moving) "Motion on" else "Motion reduced", "motion", selected = !moving,
-                    onClick = { motion = !motion })
-            }
-        }
-        if (compact) Box(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 76.dp, end = 16.dp)
-            .glassEffect(Glass(GlassStyle.DarkChrome), RoundedCornerShape(22.dp))) {
-            Action(if (moving) "Motion on" else "Motion reduced", "motion", selected = !moving, onClick = { motion = !motion })
-        }
-
-        if (wide) Column(Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(24.dp).widthIn(max = 360.dp)
-            .glassEffect(Glass(GlassStyle.DarkChrome).interactive(response = interaction), RoundedCornerShape(24.dp))
-            .testTag("glass-note").padding(20.dp)) {
-            Label(listOf("Find your perspective.", "Clarity, up close.", "Follow the curve.")[scene], 18, weight = FontWeight.Medium)
-            Label("Hold and pull this card: its surface answers,\nits words and its place stay put.", 12, Ink.copy(alpha = .78f),
-                modifier = Modifier.padding(top = 6.dp))
-        }
-
-        if (lensVisible && diameter > 0f) {
-            Box(Modifier.offset { IntOffset((centre.x - diameter / 2).roundToInt(), (centre.y - diameter / 2).roundToInt()) }
-                .size(with(density) { diameter.toDp() }).testTag("atlas-lens")
-                .semantics { contentDescription = "Magnifier, ${(magnification * 100).roundToInt()} percent" }
-                .glassEffect(Glass(loupeStyle.copy(heldMagnification = 1f - 1f / magnification))
-                    .let { if (moving) it.interactive(response = LensDrag) else it }, CircleShape)
-                .pointerInput(viewport, diameter) {
-                    detectDragGestures { change, amount ->
-                        change.consume()
-                        // Read state on each event; no remembered screen-space offsets.
-                        val current = Offset(normalized.x * viewport.width, normalized.y * viewport.height)
-                        val next = boundedLens(current + amount, viewport, diameter / 2, margin)
-                        normalized = Offset(next.x / viewport.width.coerceAtLeast(1), next.y / viewport.height.coerceAtLeast(1))
+    if (moving && animateBackdrop) {
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(lifecycle) {
+            // A minimised window, a hidden browser tab and an app in the background are all stopped.
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                var last = withFrameNanos { it }
+                while (true) withFrameNanos { now ->
+                    val passed = (now - last) / 1e9f
+                    if (passed >= AtlasMotion.DriftStep) {
+                        last = now
+                        drift.seconds += passed.coerceAtMost(.1f)
+                        if (scene == 1) drift.typeAt += passed.coerceAtMost(.1f) * TypeDrift
                     }
-                })
+                }
+            }
         }
+    }
 
-        // The one scene switcher: Calm navigation fused with a round lens button, as iOS 26's
-        // Phone bar is with its search button.
-        val gap = 8.dp
-        val maxBar = with(density) { viewport.width.toDp() } - 32.dp - BarHeight - gap
-        val barWidth = minOf(300.dp, maxBar).coerceAtLeast(180.dp)
-        Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            GlassTabBar(Scenes.size, scene, selectScene,
-                modifier = Modifier.width(barWidth).testTag("atlas-navigation").onGloballyPositioned { onNavigationLayout?.invoke(it.boundsInRoot()) },
-                style = barStyle, motionEnabled = moving,
-                trailingAccessory = GlassTabBarAccessory(BarHeight, gap = gap, yieldsToLens = true)) { index, selected ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    SceneGlyph(index, if (selected) Accent else Ink)
-                    Label(Scenes[index], 10, if (selected) Accent else Muted, FontWeight.SemiBold)
+    val choose: (Planet) -> Unit = { target ->
+        carousel.choose(target, scope, moving)
+        val from = drift.typeAt
+        // The nearest pass of that planet: the page repeats every eight.
+        val to = target.ordinal + 8f * ((from - target.ordinal) / 8f).roundToInt()
+        if (moving && scene == 1) scope.launch { animate(from, to, animationSpec = AtlasMotion.Arrive) { v, _ -> drift.typeAt = v } }
+        else drift.typeAt = to
+    }
+    val step: (Int) -> Unit = { by -> Planet.entries.getOrNull(planet.ordinal + by)?.let(choose) }
+    val zoom: (Int) -> Unit = { by -> magnification = ((magnification * 10).roundToInt() + by).coerceIn(10, 25) / 10f }
+    val selectScene: (Int) -> Unit = { scene = it; onSceneObserved?.invoke(it) }
+
+    val keyboard = remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val press = remember(ink) { PressShade(ink.ink.copy(alpha = .14f)) }
+    // Around the theme, not in it: glass content is composed in the theme's overlay, and its unused keys come here.
+    // The page is one drawing, with the planet, its features and the magnifier at places of their own: it is not mirrored.
+    CompositionLocalProvider(LocalKeyboardInUse provides keyboard, LocalIndication provides press,
+        LocalLayoutDirection provides LayoutDirection.Ltr) { Box(modifier.fillMaxSize().pointerInput(Unit) {
+        awaitPointerEventScope { while (true) if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) keyboard.value = false }
+    }.onPreviewKeyEvent { keyboard.value = true; false }.onKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+        when (event.key) {
+            Key.DirectionLeft -> step(-1)
+            Key.DirectionRight -> step(1)
+            Key.Plus, Key.Equals, Key.NumPadAdd -> zoom(1)
+            Key.Minus, Key.NumPadSubtract -> zoom(-1)
+            else -> return@onKeyEvent false
+        }
+        true
+    }.focusRequester(focus).focusTarget(), propagateMinConstraints = true) {
+        LiquidGlassTheme(dark = dark, background = ink.ground) {
+            BoxWithConstraints(Modifier.fillMaxSize().testTag("atlas-canvas")) {
+                val density = LocalDensity.current
+                val insets = WindowInsets.safeDrawing.asPaddingValues()
+                val viewport = IntSize(constraints.maxWidth, constraints.maxHeight)
+                val layout = remember(maxWidth, maxHeight, density.fontScale, insets.calculateTopPadding(), insets.calculateBottomPadding()) {
+                    AtlasLayout(maxWidth, maxHeight, density.fontScale, insets)
                 }
-            }
-            Spacer(Modifier.width(gap))
-            Box(Modifier.size(BarHeight).testTag("lens-toggle")
-                .glassEffect(Glass(barStyle.bar, light = barStyle.light), CircleShape)
-                .clip(CircleShape).clickable(role = Role.Switch) { lensVisible = !lensVisible }
-                .semantics { contentDescription = if (lensVisible) "Hide magnifier" else "Show magnifier" },
-                contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(24.dp)) {
-                    val r = size.minDimension * .34f
-                    val c = Offset(size.width * .44f, size.height * .44f)
-                    val tint = if (lensVisible) Accent else Ink
-                    drawCircle(tint, r, c, style = Stroke(2.2.dp.toPx()))
-                    drawLine(tint, c + Offset(r * .72f, r * .72f), Offset(size.width * .9f, size.height * .9f), 2.6.dp.toPx())
+                val release by rememberUpdatedState { projected: Float ->
+                    carousel.release(projected, scope, moving)
+                    // A swipe is a choice like any other, so the Type page follows it.
+                    drift.typeAt = carousel.selected.ordinal.toFloat()
+                }
+                AtlasBackdrop(scene, carousel, drift, ink, layout, Modifier.pageDrag(scene, carousel, drift, viewport) { release(it) })
+                // The page's text is under the magnifier, which shows it enlarged; the card and the controls are over it.
+                val stack = remember { TextStack() }
+                if (scene != 1) AtlasHeader(planet, ink, layout, stack, choose, step)
+                // Under the other glass: a lens shows the page and not the glass it lies on, so over the card it would
+                // cut a hole in it. It stays composed while it is away, because glass is drawn in the order it arrives.
+                Magnifier(loupeStyle, magnification, lensVisible, layout, viewport, ink, at = { lensAt }, home = layout.lensHome(scene, planet),
+                    onMove = { lensAt = it }, onZoom = zoom)
+                AtlasNote(scene, planet, ink, layout, stack, moving)
+                ControlRail(magnification, moving, !reduceMotion, ink,
+                    Modifier.align(if (layout.shape == AtlasShape.Wide) Alignment.CenterEnd else Alignment.TopEnd)
+                        .safeDrawingPadding().padding(if (layout.shape == AtlasShape.Wide) 24.dp else 16.dp),
+                    onZoom = zoom, onMotion = { motion = it }, onDark = { chosenDark = it }, onSwitchScreen = onSwitchScreen)
+
+                // The bar's size and place are measured by the motion capture and the replay: keep them.
+                val barStyle = GlassTabBarStyle.Calm(dark).copy(height = BarHeight)
+                val maxBar = maxWidth - 32.dp - BarHeight - BarGap
+                val barWidth = minOf(300.dp, maxBar).coerceAtLeast(180.dp)
+                Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = BarBottom),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    GlassTabBar(Scenes.size, scene, selectScene,
+                        modifier = Modifier.width(barWidth).testTag("atlas-navigation").onGloballyPositioned { onNavigationLayout?.invoke(it.boundsInRoot()) },
+                        style = barStyle, motionEnabled = moving,
+                        trailingAccessory = GlassTabBarAccessory(BarHeight, gap = BarGap, yieldsToLens = true)) { index, selected ->
+                        // As iOS's do, the labels stop growing where they would leave the bar; a held tab shows itself large.
+                        CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.3f))) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                SceneGlyph(index, if (selected) accent else ink.ink)
+                                Words(Scenes[index], 10, if (selected) accent else ink.ink, weight = FontWeight.SemiBold, leading = 1.4f)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.width(BarGap))
+                    Box(Modifier.size(BarHeight).testTag("lens-toggle")
+                        .glassEffect(Glass(barStyle.bar, light = barStyle.light), CircleShape).keyboardRing(ink.ink)
+                        .clip(CircleShape).clickable(role = Role.Switch) {
+                            // Brought back where there is something to look at, wherever it was left.
+                            if (!lensVisible) { lensAt = null; drift.linesPan = Offset.Zero }
+                            lensVisible = !lensVisible
+                        }
+                        .semantics { contentDescription = if (lensVisible) "Hide magnifier" else "Show magnifier" },
+                        contentAlignment = Alignment.Center) { MagnifierGlyph(if (lensVisible) accent else ink.ink) }
                 }
             }
         }
-    }
-    }
+    } }
 }
 
-@Composable private fun AtlasBackdrop(scene: Int, clock: State<Float>, pan: Offset, modifier: Modifier) {
-    val measurer = rememberTextMeasurer()
-    val stars = remember { val random = Random(271); List(720) { Triple(random.nextFloat(), random.nextFloat(), random.nextFloat()) } }
-    Canvas(modifier) {
-        val t = clock.value
+/** Planets the Type page passes in a second. */
+private const val TypeDrift = .03f
+
+/** Drags the page itself: a swipe between planets, a scroll through the Type page, a push of the Lines drawing. */
+private fun Modifier.pageDrag(scene: Int, carousel: PlanetCarousel, drift: AtlasDrift, viewport: IntSize,
+                              onRelease: (Float) -> Unit): Modifier = pointerInput(scene, viewport) {
+    val page = viewport.width.coerceAtLeast(1) * PageWidth
+    val velocity = VelocityTracker()
+    fun release() { if (scene == 0) onRelease(carousel.shift + velocity.calculateVelocity().x * .18f / page) }
+    detectDragGestures(onDragStart = { velocity.resetTracking() }, onDragEnd = ::release, onDragCancel = ::release) { change, amount ->
+        change.consume()
+        velocity.addPosition(change.uptimeMillis, change.position)
         when (scene) {
-            0 -> sky(t, pan, stars, measurer)
-            1 -> type(t, pan, measurer)
-            else -> lines(t, pan)
-        }
-    }
-}
-
-private fun wrap(value: Float, extent: Float): Float = value - floor(value / extent) * extent
-
-/** A night sky: aurora ribbons, drifting stars, a constellation and a moon. */
-private fun DrawScope.sky(t: Float, pan: Offset, stars: List<Triple<Float, Float, Float>>, measurer: TextMeasurer) {
-    drawRect(Brush.verticalGradient(listOf(Color(0xFF050817), Color(0xFF0E0B2A), Color(0xFF1A0C2C))))
-    val w = size.width; val h = size.height
-    val ribbons = listOf(Color(0xFF19C6A6), Color(0xFF7B5CFF), Color(0xFFE0479E))
-    ribbons.forEachIndexed { i, colour ->
-        val phase = t * (.05f + i * .02f) + i * 2.1f
-        val centre = Offset(w * (.3f + .25f * i + .12f * sin(phase)) + pan.x * .3f, h * (.35f + .1f * cos(phase * 1.3f)) + pan.y * .3f)
-        drawCircle(Brush.radialGradient(listOf(colour.copy(alpha = .55f), Color.Transparent), centre, w * .32f), w * .32f, centre)
-    }
-    val drift = t * 6.dp.toPx()
-    stars.forEach { (x, y, z) ->
-        val p = Offset(wrap(x * w - drift * (.4f + z) + pan.x * (.3f + z * .7f), w), wrap(y * h + pan.y * (.3f + z * .7f), h))
-        if (z > .975f) drawCircle(Brush.radialGradient(listOf(Color(0x66BFE7FF), Color.Transparent), p, 14.dp.toPx()), 14.dp.toPx(), p)
-        drawCircle(Ink.copy(alpha = .25f + z * .7f), (.4f + z * 1.1f).dp.toPx(), p)
-    }
-    val moon = Offset(w * .78f + pan.x * .6f, h * .3f + pan.y * .6f)
-    val mr = minOf(w, h) * .13f
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF4D6), Color(0xFFE8C98F), Color(0xFF9C7A4A)), moon - Offset(mr * .3f, mr * .3f), mr * 1.4f), mr, moon)
-    drawCircle(Color(0x33000000), mr * .18f, moon + Offset(mr * .25f, mr * .1f))
-    drawCircle(Color(0x26000000), mr * .11f, moon + Offset(-mr * .35f, mr * .35f))
-    val points = listOf(Offset(.2f, .3f), Offset(.34f, .44f), Offset(.46f, .36f), Offset(.55f, .58f), Offset(.68f, .52f))
-        .map { Offset(wrap(it.x * w - drift * .9f + pan.x, w), it.y * h + pan.y) }
-    points.zipWithNext { a, b -> if ((a - b).getDistance() < w * .4f) drawLine(Accent.copy(alpha = .5f), a, b, 1.2.dp.toPx()) }
-    points.forEachIndexed { i, p ->
-        drawCircle(Ink, 2.5.dp.toPx(), p)
-        drawCircle(Accent.copy(alpha = .35f), 7.dp.toPx(), p, style = Stroke(1.dp.toPx()))
-        drawText(measurer, listOf("NORTH", "ALTAIR", "VEGA", "DENEB", "EAST")[i], p + Offset(12.dp.toPx(), 4.dp.toPx()),
-            TextStyle(color = Accent, fontSize = 11.sp, letterSpacing = 1.5.sp))
-    }
-}
-
-private val Copy = listOf(
-    "Light" to Color(0xFFFFFFFF), "A little light changes everything." to Color(0xFFFFC27A),
-    "Look closer; there is more to see." to Color(0xFF8FD3FF), "Glass" to Color(0xFFFF8FC8),
-    "Edges bend what lies beneath them." to Color(0xFFE8ECF4), "Clarity, up close." to Color(0xFFA4F0C4),
-    "Depth" to Color(0xFFC6B6FF), "Every surface samples the scene behind it." to Color(0xFFFFE08A),
-)
-
-/** An editorial page that keeps scrolling upward under the glass. */
-private fun DrawScope.type(t: Float, pan: Offset, measurer: TextMeasurer) {
-    drawRect(Brush.linearGradient(listOf(Color(0xFF0B0D16), Color(0xFF141026)), Offset.Zero, Offset(size.width, size.height)))
-    val line = 64.dp.toPx()
-    val scroll = t * 22.dp.toPx() - pan.y
-    val left = maxOf(24.dp.toPx(), size.width * .5f - 300.dp.toPx()) + pan.x
-    var row = floor((scroll - line) / line).toInt()
-    while (true) {
-        val y = row * line - scroll
-        if (y > size.height) break
-        val (text, colour) = Copy[((row % Copy.size) + Copy.size) % Copy.size]
-        val headline = text.length < 8
-        if (headline) drawRect(colour.copy(alpha = .16f), Offset(0f, y + 6.dp.toPx()), Size(size.width, line - 12.dp.toPx()))
-        drawText(measurer, if (headline) text.uppercase() else text, Offset(left, y + if (headline) 2.dp.toPx() else 14.dp.toPx()),
-            TextStyle(color = colour, fontSize = if (headline) 44.sp else 26.sp,
-                fontWeight = if (headline) FontWeight.Black else FontWeight.Normal, letterSpacing = if (headline) 6.sp else 0.sp))
-        row++
-    }
-}
-
-/** Saturated diagonal stripes over a fine grid, sliding sideways. */
-private fun DrawScope.lines(t: Float, pan: Offset) {
-    drawRect(Color(0xFF05060B))
-    val gap = 18.dp.toPx()
-    val shift = wrap(t * 24.dp.toPx() + pan.x, gap * 12f)
-    val span = size.width + size.height
-    var i = -12
-    while (i * gap < span + gap * 12) {
-        val x = i * gap + shift
-        val hue = ((i % 12 + 12) % 12) / 12f
-        val colour = Color.hsv(hue * 360f, .75f, 1f)
-        drawLine(colour.copy(alpha = .85f), Offset(x, 0f), Offset(x - size.height, size.height), 3.dp.toPx())
-        i++
-    }
-    val g = 24.dp.toPx()
-    clipRect {
-        var y = wrap(pan.y, g)
-        while (y < size.height) { drawLine(Color(0x33FFFFFF), Offset(0f, y), Offset(size.width, y), 1.dp.toPx()); y += g }
-    }
-    val c = Offset(size.width * .5f + pan.x * .5f, size.height * .45f + pan.y * .5f)
-    for (k in 1..7) drawCircle(Color.White.copy(alpha = .5f - k * .05f), k * 26.dp.toPx() + 6.dp.toPx() * sin(t * 1.2f + k), c,
-        style = Stroke(2.dp.toPx()))
-}
-
-@Composable private fun Action(text: String, tag: String, selected: Boolean = false, onClick: () -> Unit) {
-    Box(Modifier.testTag(tag).heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(22.dp))
-        .background(if (selected) Color(0x332FA6FF) else Color.Transparent)
-        .clickable(role = Role.Button, onClick = onClick).semantics {
-            this.selected = selected
-            if (tag == "zoom-in") contentDescription = "Increase magnification"
-            if (tag == "zoom-out") contentDescription = "Decrease magnification"
-        }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-        Label(text, 14, if (selected) Accent else Ink)
-    }
-}
-
-/** The scene's tab glyph. Drawn, not typed: the browser build's bundled font has no ✦ or ▦. */
-@Composable private fun SceneGlyph(index: Int, color: Color) {
-    if (index == 1) { Label("Aa", 18, color); return }
-    val line = with(LocalDensity.current) { (18 * 1.4f).sp.toDp() }
-    Canvas(Modifier.size(width = 18.dp, height = line)) {
-        val c = Offset(size.width / 2f, size.height / 2f)
-        val r = 7.dp.toPx()
-        if (index == 0) {
-            // A four-pointed star.
-            val waist = r * .28f
-            val path = androidx.compose.ui.graphics.Path().apply {
-                moveTo(c.x, c.y - r); lineTo(c.x + waist, c.y - waist); lineTo(c.x + r, c.y)
-                lineTo(c.x + waist, c.y + waist); lineTo(c.x, c.y + r); lineTo(c.x - waist, c.y + waist)
-                lineTo(c.x - r, c.y); lineTo(c.x - waist, c.y - waist); close()
+            0 -> carousel.drag(amount.x / page)
+            1 -> drift.typeAt -= amount.y / (viewport.width * .5f)
+            else -> drift.linesPan = (drift.linesPan + amount).let {
+                Offset(it.x.coerceIn(-viewport.width * .4f, viewport.width * .4f), it.y.coerceIn(-viewport.height * .4f, viewport.height * .4f))
             }
-            drawPath(path, color)
-        } else {
-            // A grid of three by three squares.
-            val cell = r * 2f / 3f
-            val gap = cell * .22f
-            for (i in 0 until 3) for (j in 0 until 3) drawRect(color,
-                Offset(c.x - r + i * cell + gap / 2f, c.y - r + j * cell + gap / 2f), Size(cell - gap, cell - gap))
         }
     }
 }
 
-@Composable private fun Label(text: String, size: Int, color: Color = Ink, weight: FontWeight = FontWeight.Normal,
-                              modifier: Modifier = Modifier) {
-    BasicText(text, modifier, style = TextStyle(color = color, fontSize = size.sp, fontWeight = weight, lineHeight = (size * 1.4f).sp))
+@Composable
+private fun AtlasBackdrop(scene: Int, carousel: PlanetCarousel, drift: AtlasDrift, ink: AtlasInk, layout: AtlasLayout, modifier: Modifier) {
+    val planet = carousel.selected
+    Box(modifier.fillMaxSize().semantics { contentDescription = when (scene) {
+        0 -> "${planet.title}, our own render"
+        1 -> "${planet.title}. ${planet.sentence()}"
+        else -> "The orbits of the eight planets, their distances to one scale"
+    } }) {
+        when (scene) {
+            0 -> PlanetsBackdrop(carousel, drift, ink) { p, size ->
+                val (centre, radius) = layout.planet(p)
+                val unit = size.width / layout.width.value
+                Offset(centre.x.value * unit, centre.y.value * unit) to radius.value * unit
+            }
+            1 -> TypeBackdrop(planet, drift, ink, layout.width, layout.textMargin, layout.letters, layout.lettersTop,
+                // Clear of the control rail on a phone.
+                sentence = if (layout.shape == AtlasShape.Tall) layout.textWidth + 8.dp else minOf(layout.width - layout.textMargin * 2, 620.dp))
+            else -> LinesBackdrop(planet, drift, ink, layout.orbits, layout.textEnd, above = layout.shape == AtlasShape.Tall)
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            if (scene == 2) drawClearing(ink, layout.textEnd.toPx(), above = layout.shape == AtlasShape.Tall)
+            // The light ground is close to the light planets, so less of it does, except on a phone, where the card and
+            // the whole bar lie on the planet.
+            val strength = if (scene == 1) .80f else if (ink.dark) .74f else if (layout.shape == AtlasShape.Tall) .60f else .35f
+            drawFade(ink, strength, layout.fade.first.toPx(), layout.fade.second.toPx())
+        }
+    }
+}
+
+/** The heights in px of the header and the card, which stand under one another without being in one column (see [LoupeScreen]). */
+private class TextStack {
+    var header by mutableIntStateOf(0)
+    var card by mutableIntStateOf(0)
+}
+
+private val AtlasLayout.cardGap get() = if (shape == AtlasShape.Wide) 24.dp else 12.dp
+
+/** Where the page's text begins: a wide window centres the header and the card together, the others start at the top. */
+private fun BoxScope.textPlace(layout: AtlasLayout): Modifier = if (layout.shape == AtlasShape.Wide)
+    Modifier.align(Alignment.CenterStart).safeDrawingPadding().padding(start = layout.textMargin, top = 16.dp, bottom = BarBottom)
+else Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(start = layout.textMargin, top = 16.dp)
+
+/** The name and the chooser. The Type scene is made of names already and has neither. */
+@Composable
+private fun BoxScope.AtlasHeader(planet: Planet, ink: AtlasInk, layout: AtlasLayout, stack: TextStack, choose: (Planet) -> Unit, step: (Int) -> Unit) {
+    val wide = layout.shape == AtlasShape.Wide
+    Column(textPlace(layout).offset { IntOffset(0, if (wide) -(layout.cardGap.roundToPx() + stack.card) / 2 else 0) }
+        .onSizeChanged { stack.header = it.height }.width(layout.textWidth)) {
+        PlanetName(planet, if (wide) 92 else 44, ink)
+        PlanetChooser(planet, wide, layout.dots, ink, choose, step)
+    }
+}
+
+/** The card, with what it says in this scene. */
+@Composable
+private fun BoxScope.AtlasNote(scene: Int, planet: Planet, ink: AtlasInk, layout: AtlasLayout, stack: TextStack, moving: Boolean) {
+    if (!layout.cardFits) return
+    val text = when (scene) {
+        0 -> CardText(planet.highlight, planet.detail, "Drag this card and watch its edge.")
+        1 -> CardText("Two kinds of glass", "This card frosts the words behind it.", "The magnifier keeps them sharp.")
+        else -> CardText("Distances to scale", "Ten times Earth's distance from the Sun.", "Drag this card along the lines.")
+    }.let { if (layout.cardExplains) it else CardText(it.title, it.fact, null) }
+    val scale = if (scene == 2) layout.orbits.unit * 10 else null
+    val place = when {
+        layout.shape == AtlasShape.Tall -> Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = BarBottom + BarHeight + 16.dp)
+        scene == 1 -> Modifier.align(Alignment.BottomStart).safeDrawingPadding()
+            .padding(start = layout.textMargin, bottom = if (layout.width >= 1200.dp) BarBottom else BarBottom + BarHeight + 16.dp)
+        else -> textPlace(layout).offset {
+            val below = stack.header + layout.cardGap.roundToPx()
+            IntOffset(0, if (layout.shape == AtlasShape.Wide) below / 2 else below)
+        }
+    }
+    DraggableCard(place.onSizeChanged { stack.card = it.height }, layout, moving) { AtlasCard(text, ink, scale, Modifier.width(layout.cardWidth)) }
+}
+
+/** Moves [content] with the finger, a little behind it: the lag is a pull, and the glass stretches with it. */
+@Composable
+private fun DraggableCard(modifier: Modifier, layout: AtlasLayout, moving: Boolean, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    // In dp from its own place, and bounded where it is drawn, so a rotation cannot lose it.
+    var target by rememberSaveable(saver = OffsetSaver) { mutableStateOf<Offset?>(null) }
+    val drawn = remember { Animatable(target ?: Offset.Zero, Offset.VectorConverter) }
+    var home by remember { mutableStateOf(Rect.Zero) }
+    fun bounded(offset: Offset): Offset = with(density) {
+        if (home.isEmpty) return offset
+        val m = 8.dp.toPx()
+        fun axis(v: Float, low: Float, high: Float) = if (low <= high) v.coerceIn(low, high) else 0f
+        Offset(axis(offset.x.dp.toPx(), m - home.left, layout.width.toPx() - m - home.right).toDp().value,
+            axis(offset.y.dp.toPx(), m + layout.top.toPx() - home.top, layout.barTop.toPx() - m - home.bottom).toDp().value)
+    }
+    Box(modifier.onGloballyPositioned { home = it.boundsInRoot() }) {
+        Box(Modifier.absoluteOffset { bounded(drawn.value).let { IntOffset(it.x.dp.roundToPx(), it.y.dp.roundToPx()) } }.pointerInput(layout, moving) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                while (true) {
+                    // Not consumed: the glass follows the same finger, and gives up its stretch when another node takes it.
+                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+                    val by = change.positionChange()
+                    if (by == Offset.Zero) continue
+                    val next = bounded((target ?: Offset.Zero) + Offset(by.x.toDp().value, by.y.toDp().value))
+                    target = next
+                    scope.launch { if (moving) drawn.animateTo(next, AtlasMotion.Follow) else drawn.snapTo(next) }
+                }
+            }
+        }) { content() }
+    }
+}
+
+@Composable
+private fun BoxScope.Magnifier(style: GlassStyle, magnification: Float, visible: Boolean, layout: AtlasLayout, viewport: IntSize, ink: AtlasInk,
+                               at: () -> Offset?, home: DpOffset, onMove: (Offset) -> Unit, onZoom: (Int) -> Unit) {
+    val density = LocalDensity.current
+    val radius = with(density) { layout.lens.toPx() / 2f }
+    val margin = with(density) { 12.dp.toPx() }
+    val homePx = with(density) { Offset(home.x.toPx(), home.y.toPx()) }
+    fun centre(): Offset = boundedLens(at()?.let { Offset(it.x * viewport.width, it.y * viewport.height) } ?: homePx, viewport, radius, margin)
+    fun move(by: Offset) {
+        val next = boundedLens(centre() + by, viewport, radius, margin)
+        onMove(Offset(next.x / viewport.width.coerceAtLeast(1), next.y / viewport.height.coerceAtLeast(1)))
+    }
+    val moveBy by rememberUpdatedState(::move)
+    val zoomBy by rememberUpdatedState(onZoom)
+    // Not placed while it is away, which takes its glass off the screen. What is composed after the glass may come
+    // and go; a modifier before it that did would make the glass a new one, on top of the others.
+    val use = if (!visible) Modifier else Modifier.testTag("atlas-lens")
+        .semantics { contentDescription = "Magnifier, ${(magnification * 100).roundToInt()} percent" }
+        .onKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+            val s = with(density) { 16.dp.toPx() }
+            when (event.key) {
+                Key.DirectionLeft -> moveBy(Offset(-s, 0f))
+                Key.DirectionRight -> moveBy(Offset(s, 0f))
+                Key.DirectionUp -> moveBy(Offset(0f, -s))
+                Key.DirectionDown -> moveBy(Offset(0f, s))
+                else -> return@onKeyEvent false
+            }
+            true
+        }
+    val touch = if (!visible) Modifier else Modifier.keyboardRing(ink.ink).focusable()
+        .pointerInput(viewport, radius) { detectDragGestures { change, amount -> change.consume(); moveBy(amount) } }
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val turn = if (event.type == PointerEventType.Scroll) event.changes.first().scrollDelta.y else 0f
+                    if (turn != 0f) { zoomBy(if (turn < 0f) 1 else -1); event.changes.forEach { it.consume() } }
+                }
+            }
+        }
+    Box(Modifier.align(AbsoluteAlignment.TopLeft).layout { measurable, constraints ->
+        val lens = measurable.measure(constraints)
+        layout(lens.width, lens.height) { if (visible) centre().let { lens.place((it.x - radius).roundToInt(), (it.y - radius).roundToInt()) } }
+    }.size(layout.lens).then(use).glassEffect(Glass(style.copy(heldMagnification = 1f - 1f / magnification)), CircleShape).then(touch))
 }

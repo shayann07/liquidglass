@@ -1379,7 +1379,7 @@ None of these were found by reading the code.
 
 ## VII. Results
 
-Pixel 7, serial `28121FDH2006ZF`, 1080 × 2400 at density 420, refresh 90.3 Hz. The Phase 3 build the
+Pixel 7 (unit A), 1080 × 2400 at density 420, refresh 90.3 Hz. The Phase 3 build the
 owner rejected is the comparison baseline throughout.
 
 ### VII.1 The gate table

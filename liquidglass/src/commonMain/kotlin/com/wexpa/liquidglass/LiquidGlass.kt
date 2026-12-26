@@ -4,6 +4,7 @@ import kotlin.math.abs
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.SideEffect
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -55,6 +57,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.roundToIntSize
 
 /**
  * Shared state linking a backdrop to the glass panels drawn over it.
@@ -95,9 +98,8 @@ internal class LiquidGlassState(
     /**
      * Increase Contrast, 0 to 1.
      *
-     * Maps to `AccessibilityManager.isHighTextContrastEnabled` on Android, which is about text
-     * rather than materials, so it is an approximation of Apple's setting rather than the same
-     * thing. The material goes predominantly black or white with a contrasting border.
+     * The material goes predominantly black or white with a contrasting border: the side the content on
+     * the glass was coloured for, never the page's ([glassContrastSolid]).
      */
     val contrast: Float,
     /**
@@ -113,10 +115,49 @@ internal class LiquidGlassState(
      * trade away its own signature.
      */
     val renderScale: Float,
+    /** The page's own state, for glass that may lie on other glass ([rememberStateOnGlass]); null for a state that is recorded into. */
+    private val page: LiquidGlassState? = null,
+    /** The portal this state's glass is in, null on the page. */
+    private val portal: GlassPortalEntry? = null,
 ) {
-    internal var layer: GraphicsLayer? by mutableStateOf(null)
-    internal var sourceCoordinates: LayoutCoordinates? by mutableStateOf(null)
-    internal var sourceSize: Size by mutableStateOf(Size.Zero)
+    /** The glass this state's glass lies on ([GlassLiesOn]): its picture stands in for the page's while there is one. */
+    internal var liesOn: GlassMorphHandle? by mutableStateOf(null)
+
+    /** The lens this state is for, if any. */
+    internal var lens: GlassOverlayEntry? = null
+
+    /** What lies under [portal]. [GlassStack] does not know a lens that lies on no glass and may have recorded it there, so such a lens looks at the bare page. */
+    private val ground: GraphicsLayer? get() = if (lens != null && lens?.within == null) null else portal?.backdrop
+
+    private var ownLayer: GraphicsLayer? by mutableStateOf(null)
+    private var ownCoordinates: LayoutCoordinates? by mutableStateOf(null)
+    private var ownSize: Size by mutableStateOf(Size.Zero)
+    private var ownAdaptive: GlassAdaptiveScale? by mutableStateOf(null)
+
+    internal var layer: GraphicsLayer?
+        get() = if (page == null) ownLayer else liesOn?.picture?.takeIf { !it.isReleased } ?: ground ?: page.layer
+        set(value) { ownLayer = value }
+    /** A picture and a portal's ground are recorded in the page's coordinates, so these are the page's either way. */
+    internal var sourceCoordinates: LayoutCoordinates?
+        get() = if (page == null) ownCoordinates else page.sourceCoordinates
+        set(value) { ownCoordinates = value }
+    internal var sourceSize: Size
+        get() = if (page == null) ownSize else page.sourceSize
+        set(value) { ownSize = value }
+
+    /** What the theme adapts its render scale by; null for glass outside a theme, which never adapts. */
+    internal var adaptive: GlassAdaptiveScale?
+        get() = if (page == null) ownAdaptive else page.adaptive
+        set(value) { ownAdaptive = value }
+
+    /**
+     * [renderScale] times the adaptive factor, never below the renderer's floor. Read while drawing: a step only draws the
+     * glass again, where a new state would compose everything that holds one.
+     */
+    internal val drawScale: Float get() {
+        val factor = adaptive?.factor ?: 1f
+        return if (factor < 1f) (renderScale * factor).coerceIn(0.25f, 1f) else renderScale
+    }
 
     /** True once a backdrop has been recorded and panels can sample it. */
     val isReady: Boolean get() = layer != null && sourceSize != Size.Zero
@@ -131,6 +172,16 @@ internal fun rememberLiquidGlassState(
     renderScale: Float = 1f,
 ): LiquidGlassState = remember(background, inversion, frost, contrast, renderScale) {
     LiquidGlassState(background, inversion, frost, contrast, renderScale)
+}
+
+/**
+ * [page]'s settings and recording, for glass that may lie on other glass (a button on a card or a sheet) or in [portal].
+ * It looks through that glass's picture once [GlassLiesOn] has found it, else through what lies under the portal
+ * ([GlassPortalEntry.ground]), else at the bare page. All are read while drawing, so they are used on the first frame.
+ */
+@Composable
+internal fun rememberStateOnGlass(page: LiquidGlassState, portal: GlassPortalEntry?): LiquidGlassState = remember(page, portal) {
+    LiquidGlassState(page.background, page.inversion, page.frost, page.contrast, page.renderScale, page, portal)
 }
 
 /**
@@ -166,8 +217,8 @@ internal fun Modifier.liquidGlassSource(
  *
  * Where the platform can run the shader the panel is a real optical element: the backdrop is
  * blurred, bent through the bevel, tinted against its own brightness, and lit. Where it
- * cannot — see [LiquidGlassSupport] — it degrades to a tinted surface with the same rim
- * lighting, which is a plainer material rather than a broken one.
+ * cannot — see [LiquidGlassSupport] — it degrades to a plain surface with the tint and an
+ * edge, which is a plainer material rather than a broken one.
  */
 // Reads LiquidGlassDiagnostics, which is off by default: with no rig running, debugCoverage is 0 and the
 // pad is the style's own, so this path is exactly the production one.
@@ -261,6 +312,12 @@ internal fun Modifier.liquidGlass(
      * pressed and pulled away. Drawing only.
      */
     link: GlassAccessoryLink? = null,
+    /** See [liquidGlassCore]. */
+    contrastSide: Boolean? = null,
+    /** The size it is about to be laid out at, where the caller knows: an outline drawn from a path has it on the first frame. */
+    initialSize: IntSize = IntSize.Zero,
+    /** Takes a picture of this glass on its page while other glass lies on it ([GlassMorphHandle.picture]). */
+    picture: GlassMorphHandle? = null,
 ): Modifier = liquidGlassCore(
     state = state,
     shape = shape,
@@ -278,6 +335,9 @@ internal fun Modifier.liquidGlass(
     materialDrawing = link?.drawing,
     clipThroughToBounds = through != null && link?.barState === through,
     neckLink = link,
+    contrastSide = contrastSide,
+    initialSize = initialSize,
+    picture = picture,
 )
 
 /**
@@ -312,6 +372,7 @@ internal fun Modifier.liquidGlassCore(
     lensFormation: Float,
     /** The content pass's own [GlassStyle.foldAtCorners]; NaN follows the style (#94). */
     inkFoldCorners: Float = Float.NaN,
+    initialSize: IntSize = IntSize.Zero,
     /** A touch amount the caller holds at [touchGlowAt], apart from the press (#236); the larger of the two is drawn. */
     touchGlow: Float = 0f,
     touchGlowAt: Offset = Offset.Zero,
@@ -348,7 +409,13 @@ internal fun Modifier.liquidGlassCore(
     pressTranslateTrailingShare: Float = 0f,
     /** Sign (+1 LTR, -1 RTL) of the trailing side for [pressTranslateTrailingShare]. */
     pressTranslateTrailingSign: Float = 1f,
+    /** Under Increase Contrast, the side this element's content is coloured for, true for dark, where the caller knows
+     * better than the theme ([glassBarContrastSide]); null asks the style and the theme. */
+    contrastSide: Boolean? = null,
+    /** Takes a picture of this glass on its page while other glass lies on it ([GlassMorphHandle.picture]). */
+    picture: GlassMorphHandle? = null,
 ): Modifier = composed {
+    val pictureLayers = if (picture != null) rememberGlassPicture(picture) else null
     val glassLayer = rememberGraphicsLayer()
     val endpointLayer = rememberGraphicsLayer()
     val contentLayer = rememberGraphicsLayer()
@@ -382,10 +449,10 @@ internal fun Modifier.liquidGlassCore(
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     // The size, for the same reason: reading `coordinates.size` in composition never sees a
     // resize in place, so the field, the band, the pad and the drag policy kept the first size.
-    var layoutSize by remember { mutableStateOf(IntSize.Zero) }
+    var layoutSize by remember { mutableStateOf(initialSize) }
     val density = LocalDensity.current
     // A body's pad, held at its largest (see GlassPadFloor), per render scale and density.
-    val padFloor = remember(state.renderScale, density) { GlassPadFloor() }
+    val padFloors = remember(density) { HashMap<Float, GlassPadFloor>() }
     val (press, pressModifier) = rememberGlassPress(
         enabled = interaction != null,
         source = pressSource,
@@ -395,29 +462,30 @@ internal fun Modifier.liquidGlassCore(
         quickAction = interaction?.quickAction == true,
     )
     val direction = LocalLayoutDirection.current
+    val themeDark = LocalGlassDefaults.current.dark
+    val standIn = GlassStandInSettings(themeDark, state.frost, state.contrast)
     val measured = Size(layoutSize.width.toFloat(), layoutSize.height.toFloat())
     val footprint=rememberGlassFootprint(shape,measured,density,direction,materialDrawing!=null,easedCaps=style.capFold>0f)
     // The field is rasterised at the same origin the layer is recorded at: one pad, computed by
     // one function, so the shader's uPad addresses the field where it was drawn (a field built
     // with ceil(padPx) while the layer used ceil(pad * rs) / rs put the two on different origins:
     // 23 versus 24 full-resolution pixels for a 22.5 px pad at half scale).
-    val padForField = style.recordPad(
-        radii = shape.glassRadii(measured, direction, density),
-        size = measured,
-        fuse = fuse,
-        density = density,
-        renderScale = state.renderScale,
-        bandOverride = body?.let { glassBodyBand(it) },
-    )
     // Measured once per shape and size, never per frame. Null for every shape that has a closed
     // form, which is all of them until someone reaches for a path.
-    val hasShaders = LiquidGlassSupport.hasShaders
+    val hasShaders = glassDrawsWithShaders
     val pathField = if (hasShaders && shape.needsSampledField(measured, direction, density)) {
         rememberGlassPathField(
             shape = shape,
             enabled = hasShaders,
             size = measured,
-            pad = padForField,
+            pad = style.recordPad(
+                radii = shape.glassRadii(measured, direction, density),
+                size = measured,
+                fuse = fuse,
+                density = density,
+                renderScale = state.drawScale,
+                bandOverride = body?.let { glassBodyBand(it) },
+            ),
             band = with(density) { if (style.refractionBand.isSpecified) style.refractionBand.toPx() else 0f },
             density = density,
             layoutDirection = direction,
@@ -534,6 +602,11 @@ internal fun Modifier.liquidGlassCore(
         else if (interaction?.pullShape == GlassPullShape.Free) GlassMotion.FreeRelease else GlassMotion.PullRelease,
         label = "glass_pull_y",
     )
+    if (pressSource != null) {
+        val moving = pressAmount != 0f || pullX != 0f || pullY != 0f
+        SideEffect { pressSource.moving = moving }
+        DisposableEffect(pressSource) { onDispose { pressSource.moving = false } }
+    }
     // [GlassPullShape.Free]: the direction the body was last pulled in, which its landing squashes
     // against ([glassFreeLanding]). Kept after the lift for the whole ring-down.
     var freeAnchor by remember { mutableStateOf(Float.NaN) }
@@ -579,8 +652,10 @@ internal fun Modifier.liquidGlassCore(
 
     // Publish the already animated, viewport-bounded result once. Both ink variants read
     // it during drawing, so they do not run separate springs or transform pointer targets.
-    // [GlassPullShape.Free]: the content travels and stretches with the body.
-    val contentFollows = pullEnabled && interaction?.pullShape == GlassPullShape.Free
+    // [GlassPullShape.Free]: the content travels with the body, and stretches with it where the control is round.
+    val contentPull = if (pullEnabled && interaction?.pullShape == GlassPullShape.Free) {
+        glassContentPull(pullDeformation, pressScaleX, pressScaleY, measured.width, measured.height)
+    } else null
 
     val footprintFuse = if (materialDrawing != null && fuse != null && fuse.anchored && fuse.smoothing > 0.dp &&
         measured.width > 0f && measured.height > 0f) {
@@ -626,7 +701,7 @@ internal fun Modifier.liquidGlassCore(
             @Suppress("UNUSED_EXPRESSION") panelPosition
             val delta = panelOffsetInSource(state.sourceCoordinates, coordinates)
 
-            if (source != null && delta != null && LiquidGlassSupport.hasShaders) {
+            if (source != null && delta != null && glassDrawsWithShaders) {
                 // Apple's material samples "an area larger than itself" — that is what makes it
                 // lens rather than merely blur. Record that margin, or displacement at the rim
                 // clamps against the panel's own edge and the lensing has nothing to bend.
@@ -642,18 +717,19 @@ internal fun Modifier.liquidGlassCore(
                     ?: style.bandPx(radii, size, this)
                 // Coordinate contract: the recorded layer, the shader's pad uniform, the sampled
                 // field and the draw-back translate all use this one pad (see recordPad).
-                val rs = state.renderScale.coerceIn(0.25f, 1f)
+                val renderScale = state.drawScale
+                val rs = renderScale.coerceIn(0.25f, 1f)
                 // A diagnostic pad override is taken as given, never raised by the held floor.
                 // Only the body's own pad is held: a fuse's neck margin grows with the gap to the
                 // neighbour, and holding it would keep a fused-size layer after the fuse lets go.
-                val fusedPad = style.recordPad(radii, size, fuse, this, state.renderScale, bandPx)
+                val fusedPad = style.recordPad(radii, size, fuse, this, renderScale, bandPx)
                 val pad = if ((poseBody != null || body != null) && LiquidGlassDiagnostics.recordPadOverridePx == null) {
-                    val bodyPad = if (fuse == null || fuse.smoothing <= 0.dp) fusedPad else style.recordPad(radii, size, null, this, state.renderScale, bandPx)
-                    padFloor.hold(bodyPad, fusedPad)
+                    val bodyPad = if (fuse == null || fuse.smoothing <= 0.dp) fusedPad else style.recordPad(radii, size, null, this, renderScale, bandPx)
+                    padFloors.getOrPut(renderScale) { GlassPadFloor() }.hold(bodyPad, fusedPad)
                 } else {
                     fusedPad
                 }
-                val useEndpoint = endpointComposite && refractContent && LiquidGlassSupport.hasShaders
+                val useEndpoint = endpointComposite && refractContent && glassDrawsWithShaders
                 val sizeFactor = elementSizeFactor(size, this)
                 val tintDrawing=tintWithinThrough?.drawing
                 val tintOrigin=through?.let { panelOffsetInSource(it.sourceCoordinates,coordinates) }
@@ -668,9 +744,9 @@ internal fun Modifier.liquidGlassCore(
                 val bounds = sampleBounds(pad, effectiveDelta, size, state.sourceSize)
                 if (!hasSampleRegion(bounds)) {
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
-                        drawGlassFallback(style, light, radii, style.bevel.toPx(), body, poseBody)
+                        drawGlassFallback(style, light, shape, standIn, body, poseBody, materialize)
                     }
-                    if (contentFollows) withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
+                    if (contentPull != null) withGlassMaterialPull(contentPull.pull, contentPull.pressX, contentPull.pressY) {
                         this@drawWithContent.drawContent() } else drawContent()
                     return@drawWithContent
                 }
@@ -736,11 +812,12 @@ internal fun Modifier.liquidGlassCore(
                         endpointAlpha = if (useEndpoint) 1f else 0f,
                         edgeFold = style.edgeFold.coerceIn(0f, 2f),
                         inkSplit = if (style.inkDispersion.isNaN()) style.dispersion else style.inkDispersion,
-                        heldInk = if (style.heldInkContinuous) 1f else 0f,
+                        heldInk = if (style.heldInkContinuous) 1f else 0f - style.darkLensShare(),
                         wideKernel = if (style.wideKernel.isSpecified) style.wideKernel.toPx() else 0f,
                         fuse = fusePx?.copyOf(4) ?: EMPTY_FUSE,
                         fuseRadius = fusePx?.get(4) ?: 0f,
                         fuseWidth = fusePx?.get(5) ?: 0f,
+                        fuseAnchored = if (fuse != null && fuse.anchored) 1f else 0f,
                         fineShare = style.fineShare,
                         // The pressed interior lifts as a whole ([GlassInteraction.pressLift]).
                         tintLift = style.tintLift + press.amount * (interaction?.pressLift ?: 0f),
@@ -774,6 +851,10 @@ internal fun Modifier.liquidGlassCore(
                         materialize = materialize.coerceIn(0f, 1f),
                         frost = state.frost,
                         contrast = state.contrast,
+                        contrastSolid = glassContrastSolid(style, state.contrast, themeDark,
+                            flip = if (style.invertsWithBackdrop && sizeFactor < 0.5f) state.inversion else 0f,
+                            lens = refractContent || style.profile == GlassProfile.Held || style.profile == GlassProfile.Lens,
+                            side = contrastSide),
                         debugCoverage = if (LiquidGlassDiagnostics.coverageOnly) 1f else 0f,
                         lightX = light.x,
                         lightY = light.y,
@@ -789,7 +870,12 @@ internal fun Modifier.liquidGlassCore(
                         capEdgeShadow = style.capEdgeShadow,
                         topShade = topShade?.strength?.coerceIn(0f, 1f) ?: 0f,
                         topShadeReach = topShade?.reach?.toPx()?.coerceAtLeast(1f) ?: 1f,
-                        outerContour = style.outerContour,
+                        // The light contour writes the backdrop, minus its share, read where this pixel is laid out. Glass
+                        // drawn away from there would carry a ring of that place's page: it darkens what is under it instead,
+                        // by the same share.
+                        outerContour = if (style.outerContour < 0f &&
+                            glassOutlineShift(pullDeformation, pressScaleX, pressScaleY, pullTrans, size) > 1f
+                        ) -style.outerContour else style.outerContour,
                         outerContourFloor = style.outerContourFloor,
                         rimSoft = style.rimSoftness.toPx(),
                         tintAbsorb = style.tintAbsorption,
@@ -828,9 +914,12 @@ internal fun Modifier.liquidGlassCore(
                 val frostSigmaPx = if (style.backdropSigma.isSpecified && style.backdropSigma.value > 0f) style.backdropSigma.toPx() * rs else 0f
                 val frostRadiusPx = style.backdropBlur.toPx() * rs
                 val frostInRecording = backdropBlurInRecording && (frostSigmaPx > 0f || frostRadiusPx > 0f)
+                // A neighbour that is there before the press and after it (a bar's search button, and that button's bar).
+                val joins = neckLink != null || fuse?.anchored == true
                 val effect = effects.panel(
                     if (frostInRecording) uniforms.copy(backdropSigma = 0f, backdropBlur = 0f) else uniforms,
                     canFuse = fuse != null || neckLink != null,
+                    joins = joins,
                 )
                 if (effect != null) {
                     val fullPadded = IntSize(
@@ -877,7 +966,9 @@ internal fun Modifier.liquidGlassCore(
                             )
                         } else rawCaster
                         val ringWidthPx = shadowRing?.width?.toPx() ?: 0f
-                        shadowLayer.record(size = paddedSize) {
+                        // Recorded again only when it changes: a shadow keeps its picture while its glass moves over the page,
+                        // and Android then keeps the blurred result too instead of blurring it in every frame (#250).
+                        if (effects.shadowChanged(shadowLayer, paddedSize, rs, pad, shadowOffset, contactShadowAlpha, caster, shadowRing, ringWidthPx)) shadowLayer.record(size = paddedSize) {
                             scale(rs, rs, pivot = Offset.Zero) {
                             translate(pad, pad + shadowOffset) {
                                 if (shadowRing != null) {
@@ -981,9 +1072,14 @@ internal fun Modifier.liquidGlassCore(
                             if (blurRaw) {
                                 // Recorded at the padded size in device px: undo this layer's scale.
                                 scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
-                                    drawAdded(rawLayer, 0f, 0f, style.rawShare)
+                                    val localWeight = if (!blurRawLocal) 0f
+                                        else minOf((style.rawShare / 0.5f).coerceIn(0f, 1f), broadContentLift.coerceIn(0f, 1f))
+                                    val broadShare = minOf(0.5f * localWeight, style.rawShare)
+                                    if (style.rawShare > broadShare) drawAdded(rawLayer, 0f, 0f, style.rawShare - broadShare)
                                     if (blurRawLocal) {
-                                        val localWeight = minOf((style.rawShare / 0.5f).coerceIn(0f, 1f), broadContentLift.coerceIn(0f, 1f))
+                                        drawPageShare(rawLayer, null, GlassBroadLiftMidFadeFilter, broadShare)
+                                        drawPageShare(rawLayer, GlassBroadShareColourFilter, GlassBroadShareColourFadeFilter, GlassBroadShareColour * localWeight)
+                                        drawPageShare(rawLayer, GlassBroadShareColourFilter, GlassBroadShareRiseFilter, broadShare)
                                         val barClip = if (through != null) {
                                             val tl = (-effectiveThroughDelta.x + pad) * rs
                                             val tt = (-effectiveThroughDelta.y + pad) * rs
@@ -993,11 +1089,12 @@ internal fun Modifier.liquidGlassCore(
                                                 addRoundRect(RoundRect(tl, tt, tl + tw, tt + th, CornerRadius(th * 0.5f)))
                                             }.also { clip ->
                                                 clipPath(clip) {
-                                                    drawAdded(rawLayer, 0f, 0f, localWeight, GlassBroadLiftFloorFilter, BlendMode.Lighten)
+                                                    drawBroadLift(rawLayer, GlassBroadLiftFloorFilter, rawLayer, GlassBroadLiftFloorFadeFilter, localWeight, BlendMode.Lighten)
                                                 }
                                             }
                                         } else null
-                                        drawAdded(rawLocalLayer, 0f, 0f, GlassBroadContentLiftCeil * localWeight, GlassBroadLiftMidFilter)
+                                        drawBroadLift(rawLocalLayer, GlassBroadLiftMidFilter, rawLayer, GlassBroadLiftMidFadeFilter,
+                                            GlassBroadContentLiftCeil * localWeight, BlendMode.Plus)
                                         if (barClip != null) {
                                             clipPath(barClip) {
                                                 drawLightPageTypeContrast(
@@ -1031,6 +1128,22 @@ internal fun Modifier.liquidGlassCore(
                       }
                     }
                     glassLayer.renderEffect = effect
+                    // Glass lying on this glass looks through it: the material, evaluated once into a layer of its
+                    // own and drawn here and in the picture, on the page as this panel sees it.
+                    val pictured = pictureLayers?.takeIf { picture!!.glassOnIt > 0 }
+                    val material = pictured?.material?.also { m -> m.record(size = paddedSize) { drawLayer(glassLayer) } } ?: glassLayer
+                    if (pictured != null) {
+                        val panel = size
+                        pictured.page.record(size = state.sourceSize.roundToIntSize()) {
+                            drawLayer(source)
+                            translate(effectiveDelta.x, effectiveDelta.y) {
+                                if (style.dimmingLayer > 0f) drawRoundRect(Color.Black.copy(alpha = style.dimmingLayer), size = panel,
+                                    cornerRadius = CornerRadius(radii.getOrElse(0) { 0f }))
+                                scale(1f / rs, 1f / rs, pivot = Offset.Zero) { translate(-pad * rs, -pad * rs) { drawLayer(material) } }
+                            }
+                        }
+                        if (picture!!.picture !== pictured.page) picture.picture = pictured.page
+                    }
                     // The same shadow again, this time on the page, so the panel actually casts
                     // one. The copy inside the recording is what the rim bends; this is what a
                     // viewer sees around the panel. Drawn first, so the material lands on top of
@@ -1087,20 +1200,26 @@ internal fun Modifier.liquidGlassCore(
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
                             translate(-pad * rs, -pad * rs) {
-                                // Once a process, the first resting panel also runs the full program on the four
+                                // In a process's first few draws, a resting or joined panel also runs the full program on the four
                                 // pixels at the corner of its margin, where the material is transparent: nothing
                                 // is drawn, but the GPU pipeline is built now, in the frame that builds the resting
                                 // one, and not about a second into the first screen that needs it (#100, #71).
+                                // They go in the panel's middle, once that is on the screen: a draw outside it is dropped, and
+                                // the margin of a bar near the edge lies there (a first tap of 1.03 s on a Galaxy S24+).
+                                // More than one draw, because a panel that is still transparent drops it too. The clip is what keeps it
+                                // to four pixels: the effect fills all of its clip, so without one it draws the whole panel here.
                                 // The endpoint layer is idle here: a resting panel never composites an endpoint.
-                                if (glassHasRestingProgram && !glassFullProgramWarmed &&
-                                    glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null) == GlassProgram.Resting
+                                if (glassFullProgramWarmUps > 0 && coordinates.showsItsMiddle() &&
+                                    glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null, joins).let {
+                                        it == GlassProgram.Resting || it == GlassProgram.Joined
+                                    }
                                 ) {
-                                    glassFullProgramWarmed = true
+                                    glassFullProgramWarmUps--
                                     endpointLayer.record(size = IntSize(2, 2)) { drawRect(state.background) }
                                     endpointLayer.renderEffect = createGlassRenderEffect(uniforms, GlassProgram.Full)
-                                    drawLayer(endpointLayer)
+                                    translate((pad + size.width / 2f) * rs, (pad + size.height / 2f) * rs) { clipRect(right = 2f, bottom = 2f) { drawLayer(endpointLayer) } }
                                 }
-                                drawLayer(glassLayer)
+                                drawLayer(material)
                             }
                         }
                     }
@@ -1114,7 +1233,7 @@ internal fun Modifier.liquidGlassCore(
                             }
                         }
                     } else {
-                        if (contentFollows) withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
+                        if (contentPull != null) withGlassMaterialPull(contentPull.pull, contentPull.pressX, contentPull.pressY) {
                             this@drawWithContent.drawContent() } else drawContent()
                     }
                     return@drawWithContent
@@ -1122,11 +1241,27 @@ internal fun Modifier.liquidGlassCore(
             }
 
             withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
-                drawGlassFallback(style, light, radii, style.bevel.toPx(), body, poseBody)
+                drawGlassFallback(style, light, shape, standIn, body, poseBody, materialize)
             }
-            if (contentFollows) withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
+            if (contentPull != null) withGlassMaterialPull(contentPull.pull, contentPull.pressX, contentPull.pressY) {
                 this@drawWithContent.drawContent() } else drawContent()
         }
+}
+
+/** The layers [GlassMorphHandle.picture] is made of. Each is drawn from while its element is composed, never after. */
+private class GlassPictureLayers(val material: GraphicsLayer, val page: GraphicsLayer)
+
+@Composable
+private fun rememberGlassPicture(of: GlassMorphHandle): GlassPictureLayers {
+    val material = rememberGraphicsLayer()
+    val page = rememberGraphicsLayer()
+    val layers = remember(material, page) {
+        // Kept as pixels: it is drawn on the screen and into every control on it, and the shader runs once for all of them.
+        material.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+        GlassPictureLayers(material, page)
+    }
+    DisposableEffect(of, page) { onDispose { if (of.picture === page) of.picture = null } }
+    return layers
 }
 
 /**
@@ -1228,7 +1363,7 @@ internal val EMPTY_POSE_E = floatArrayOf(0f, 3f, 0f, 0f)
  * ([GlassStyle.rawShare]).
  */
 /** The shape a panel's contact shadow is cast by, in the panel's own px frame. */
-internal class GlassShadowCaster(val rect: Rect, val radius: Float) {
+internal data class GlassShadowCaster(val rect: Rect, val radius: Float) {
     /**
      * The lower edge of the caster's outline: the bottom run and the lower 40 degrees of each rounded end, as a path
      * to stroke. The sides and top are left out, where the lens hides them or iOS draws no shadow (#104).
@@ -1301,6 +1436,19 @@ private fun DrawScope.drawShare(layer: GraphicsLayer, share: Float) {
  * iOS 65-67 across docs/2 dark cards without over-lifting the bottom band.
  * Pass 2 adds a capped neutral lift (+31/255 across luma 41..53) from an 18 dp Gaussian of the raw page,
  * separating broad dark-page shapes (avatars/cards, #72 curve72) from thin text strokes (hazescore text p90).
+ * Passes 1 and 2 are neutral and measured on dark pages only (`luma(B50) <= 52`). Over a brighter page they covered the
+ * page's colour, and from a luma of about 119 the floor drew solid white. iOS keeps the colour: on a light blue card
+ * (D-parked-dark, page 60/181/246) the bar reads 40/199/255 and the held lens over it 31/248/255. Both passes fade
+ * out linearly from the last measured dark page level, 52, to 72 ([drawBroadLift]).
+ * The share of the page added under them, half of it, was measured on the same dark pages and on white, and brightened a
+ * coloured page by half on every channel. At the same spot without and with the lens iOS reads 31/200/255 -> 31/253/255,
+ * 45/150/208 -> 44/168/237, 42/140/196 -> 43/161/240 and 42/148/208 -> 44/172/243 (bar to lens, D-parked-dark 30-36 s): red
+ * stays, green and blue rise. The 50 dp blur these passes go by also takes in the black above the card, so its luma at those
+ * four spots is only 97, 88, 65 and 78 (estimated from the frame): the lift of the dark pages is already over there. So the
+ * share fades out over the same 52 to 72, and .14 of the page with its colours drawn 1.8 times apart takes its place, which
+ * rises to half between luma 122 and 219 ([drawPageShare]). Authored against those pairs, in arithmetic green within 11
+ * levels at the last three (32 short at the first, whose blue is full), blue within 11, red within 1 but for 14 at the spot
+ * at 65. Greys between 52 and 219 have no reading; they follow the same luma law.
  * Pass 3 ([drawLightPageTypeContrast]) restores dark-type contrast on light pages (`luma(B50) >= 180`) via
  * BlendMode.Darken against `186 + 0.33 * luma(source)` while leaving dark pages (`luma(B50) <= 52`), plain white, and
  * flat-231 grounds untouched.
@@ -1315,6 +1463,49 @@ private val GlassBroadLiftFloorFilter: ColorFilter = run {
         r, g, b, 0f, o,
         r, g, b, 0f, o,
         r, g, b, 0f, o,
+        0f, 0f, 0f, 1f, 0f,
+    )))
+}
+/** 126.6 at luma 52, where the floor stops being measured, falling to the floor's own 26.2 at luma 72. */
+private val GlassBroadLiftFloorFadeFilter: ColorFilter = glassLumaRamp(slope = -5.02f, offset = 387.6f)
+/** Full weight up to luma 52, none from 72. */
+private val GlassBroadLiftMidFadeFilter: ColorFilter = glassLumaRamp(slope = -12.75f, offset = 918f)
+/** No weight up to luma 52, full from 72. */
+private val GlassBroadShareColourFadeFilter: ColorFilter = glassLumaRamp(slope = 12.75f, offset = -663f)
+/** The share of a coloured page's light a held dark lens adds to its bar. */
+private const val GlassBroadShareColour = 0.14f
+/** No weight up to luma 122, full from 219. */
+private val GlassBroadShareRiseFilter: ColorFilter = glassLumaRamp(slope = 2.629f, offset = -320.7f)
+/** The page with its colours 1.8 times as far from its luma. */
+private val GlassBroadShareColourFilter: ColorFilter = run {
+    val c = 1.8f
+    val r = 0.299f * (1f - c); val g = 0.587f * (1f - c); val b = 0.114f * (1f - c)
+    ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        r + c, g, b, 0f, 0f,
+        r, g + c, b, 0f, 0f,
+        r, g, b + c, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f,
+    )))
+}
+
+/**
+ * How far a held lens is the dark tab bar's: its outline tone over its formation is .36 there at every formation and .97 and
+ * more on the light one. 0 on every lens without that bar's wide band. The panel shader makes the same test (`darkLens` in
+ * GlassShaderSource).
+ */
+internal fun GlassStyle.darkLensShare(): Float {
+    if (heldEdgeTone < .001f || heldLens < .0001f || bodyBandScale <= 1f) return 0f
+    val t = ((heldEdgeTone / heldLens - .55f) / .3f).coerceIn(0f, 1f)
+    return 1f - t * t * (3f - 2f * t)
+}
+
+/** A grey of `offset + slope * luma`, 0-255. */
+private fun glassLumaRamp(slope: Float, offset: Float): ColorFilter {
+    val r = 0.299f * slope; val g = 0.587f * slope; val b = 0.114f * slope
+    return ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        r, g, b, 0f, offset,
+        r, g, b, 0f, offset,
+        r, g, b, 0f, offset,
         0f, 0f, 0f, 1f, 0f,
     )))
 }
@@ -1387,6 +1578,42 @@ private fun DrawScope.drawLightPageTypeContrast(
     }
 }
 
+/** Composite [layer] through [lift] with [blendMode] at [share], held under [fade] of the broad page blur [page]. */
+private fun DrawScope.drawBroadLift(
+    layer: GraphicsLayer,
+    lift: ColorFilter,
+    page: GraphicsLayer,
+    fade: ColorFilter,
+    share: Float,
+    blendMode: BlendMode,
+) {
+    drawIntoCanvas { canvas ->
+        val paint = Paint().apply {
+            alpha = share.coerceIn(0f, 1f)
+            this.blendMode = blendMode
+        }
+        canvas.saveLayer(Rect(-1e4f, -1e4f, 1e4f, 1e4f), paint)
+        drawAdded(layer, 0f, 0f, 1f, lift, BlendMode.SrcOver)
+        drawAdded(page, 0f, 0f, 1f, fade, BlendMode.Darken)
+        canvas.restore()
+    }
+}
+
+/** Add [share] of the broad page blur [page], seen through [colour], weighted by [weight] of that same blur. */
+private fun DrawScope.drawPageShare(page: GraphicsLayer, colour: ColorFilter?, weight: ColorFilter, share: Float) {
+    if (share <= 0f) return
+    drawIntoCanvas { canvas ->
+        val paint = Paint().apply {
+            alpha = share.coerceIn(0f, 1f)
+            blendMode = BlendMode.Plus
+        }
+        canvas.saveLayer(Rect(-1e4f, -1e4f, 1e4f, 1e4f), paint)
+        drawAdded(page, 0f, 0f, 1f, colour, BlendMode.SrcOver)
+        drawAdded(page, 0f, 0f, 1f, weight, BlendMode.Modulate)
+        canvas.restore()
+    }
+}
+
 /** Composite a layer with [blendMode] (default BlendMode.Plus) at [share] alpha, optionally through [colorFilter]. */
 private fun DrawScope.drawAdded(
     layer: GraphicsLayer,
@@ -1438,10 +1665,11 @@ internal class GlassPadFloor {
  * image that fills its texture than for one that covers part of it. Glass changes size as it moves, so the first frame
  * to land on a multiple of the grid compiled the whole glass shader again: a 500 ms frame in the middle of the first
  * tap on a Pixel 7 (review/atlas/first-tap-layer-grid-2026-12-25). The extra pixel is margin past the pad.
+ * Desktop and web textures follow another rule, [glassSideFillsTexture] (#78).
  */
 internal fun IntSize.offGrid(grid: Int = glassLayerGrid): IntSize {
-    if (grid <= 0) return this
-    return IntSize(if (width % grid == 0) width + 1 else width, if (height % grid == 0) height + 1 else height)
+    fun fills(side: Int) = if (grid > 0) side % grid == 0 else glassSideFillsTexture(side)
+    return IntSize(if (fills(width)) width + 1 else width, if (fills(height)) height + 1 else height)
 }
 
 /**
@@ -1467,8 +1695,8 @@ internal class GlassEffectCache {
     private var shadowEffect: androidx.compose.ui.graphics.RenderEffect? = null
 
     /** [canFuse]: this surface was given a fuse or an accessory link, so it may join a neighbour at any frame. */
-    fun panel(uniforms: GlassUniforms, canFuse: Boolean = true): androidx.compose.ui.graphics.RenderEffect? {
-        val program = glassProgramFor(uniforms, canFuse)
+    fun panel(uniforms: GlassUniforms, canFuse: Boolean = true, joins: Boolean = false): androidx.compose.ui.graphics.RenderEffect? {
+        val program = glassProgramFor(uniforms, canFuse, joins)
         if (uniforms != panelUniforms || program != panelProgram) {
             panelEffect = createGlassRenderEffect(uniforms, program)
             panelUniforms = uniforms
@@ -1539,6 +1767,14 @@ internal class GlassEffectCache {
         return rawLocalEffect!!
     }
 
+    private var shadowPicture: List<Any?>? = null
+
+    /** Whether the shadow's layer has to be recorded: true the first time and whenever one of the values it is drawn from changed. */
+    fun shadowChanged(vararg drawnFrom: Any?): Boolean {
+        val picture = drawnFrom.asList()
+        return (picture != shadowPicture).also { if (it) shadowPicture = picture }
+    }
+
     fun shadow(blurPx: Float): androidx.compose.ui.graphics.RenderEffect {
         if (blurPx != shadowSigma) {
             // A sigma, like the raw page's: see [raw].
@@ -1578,8 +1814,11 @@ internal expect val supportsGlassEndpointInputs: Boolean
  */
 internal expect val backdropBlurInRecording: Boolean
 
-/** The step, in pixels, the platform rounds a layer's texture up to; 0 where sizes need no care. See [offGrid]. */
+/** The step, in pixels, the platform rounds a layer's texture up to; 0 where [glassSideFillsTexture] decides. See [offGrid]. */
 internal expect val glassLayerGrid: Int
+
+/** Whether a layer [side] pixels long fills its texture exactly, where textures do not follow a [glassLayerGrid]. */
+internal expect fun glassSideFillsTexture(side: Int): Boolean
 
 /**
  * Corner radii in px, in the order the shader expects: TL, TR, BR, BL.
@@ -1664,6 +1903,7 @@ internal fun GlassUniforms.scaledBy(s: Float): GlassUniforms =
             poseD = floatArrayOf(poseD[0] * s, poseD[1] * s, poseD[2], poseD[3] * s),
             fuseRadius = fuseRadius * s,
             fuseWidth = fuseWidth * s,
+            layerScale = layerScale * s,
             backdropSigma = backdropSigma * s,
             bevel = bevel * s,
             backdrop = FloatArray(backdrop.size) { backdrop[it] * s },
@@ -1766,7 +2006,7 @@ internal data class GlassUniforms(
     val edgeFold: Float = 0f,
     /** Per-channel split for semantic ink; 0 takes one sharp sample. */
     val inkSplit: Float = 0f,
-    /** 1 uses the continuous held ink map ([GlassStyle.heldInkContinuous]). */
+    /** 1 uses the continuous held ink map ([GlassStyle.heldInkContinuous]); 0 to -1 the stepped one, by [darkLensShare]. */
     val heldInk: Float = 0f,
     /** Sigma of the wide tone kernel, px; 0 disables it. */
     val wideKernel: Float = 0f,
@@ -1775,6 +2015,10 @@ internal data class GlassUniforms(
     /** That rect's corner radius and the fusion width, px. Width 0 means no fusion. */
     val fuseRadius: Float = 0f,
     val fuseWidth: Float = 0f,
+    /** 1 when the fused neighbour draws itself ([GlassFuse.anchored]): this panel then draws only its own body and the neck. */
+    val fuseAnchored: Float = 0f,
+    /** Layer pixels per screen pixel, for the lines the shader measures in screen pixels; set by [scaledBy]. */
+    val layerScale: Float = 1f,
     /** Layer row where the quarter-scale blurred copy starts; 0 when there is none. */
     val wideStrip: Float = 0f,
     /** Scale of that copy relative to the layer. */
@@ -1815,6 +2059,8 @@ internal data class GlassUniforms(
     val materialize: Float,
     val frost: Float,
     val contrast: Float,
+    /** [glassContrastSolid]: the solid's colour and cover under [contrast]. */
+    val contrastSolid: FloatArray = EMPTY_FUSE,
     /** Diagnostic only (see [LiquidGlassDiagnostics]): 1 renders flat colour times coverage. */
     val debugCoverage: Float = 0f,
     val lightX: Float,
@@ -1859,7 +2105,7 @@ internal data class GlassUniforms(
             touchX == other.touchX &&
             touchY == other.touchY && touchAmount == other.touchAmount && pressGrade == other.pressGrade && pressWhite == other.pressWhite &&
             materialize == other.materialize && frost == other.frost &&
-            contrast == other.contrast && debugCoverage == other.debugCoverage &&
+            contrast == other.contrast && contrastSolid.contentEquals(other.contrastSolid) && debugCoverage == other.debugCoverage &&
             fresnel == other.fresnel && highlightChroma == other.highlightChroma &&
             legibility == other.legibility &&
             background == other.background &&
@@ -1888,7 +2134,7 @@ internal data class GlassUniforms(
             inkSplit == other.inkSplit && heldInk == other.heldInk &&
             wideKernel == other.wideKernel && fineShare == other.fineShare &&
             fuse.contentEquals(other.fuse) && fuseRadius == other.fuseRadius &&
-            fuseWidth == other.fuseWidth &&
+            fuseWidth == other.fuseWidth && fuseAnchored == other.fuseAnchored && layerScale == other.layerScale &&
             wideStrip == other.wideStrip && wideScale == other.wideScale &&
             tintLift == other.tintLift && liftAdapt == other.liftAdapt &&
             backdropSigma == other.backdropSigma
@@ -1898,29 +2144,37 @@ internal data class GlassUniforms(
 
 /**
  * The program a panel is drawn with (#100). [GlassProgram.Resting] only for wide-kernel glass that cannot
- * fuse ([canFuse] false) and whose [GLASS_RESTING_CONSTANTS] are all zero; every other state takes
- * [GlassProgram.Full]. The answer does not depend on anything a press moves, and a surface that may fuse
- * stays on the full program even while apart, so neither a press nor a join compiles a program in mid-gesture
- * (#71). What still changes it: the system's Reduce Transparency or Increase Contrast turning on, and a
- * style or shape swapped for one outside this set.
+ * fuse ([canFuse] false) and whose uniforms all equal the [GLASS_RESTING_CONSTANTS]; every other state takes
+ * [GlassProgram.Full], but glass with a lasting neighbour to join ([joins]: a bar beside its search button, and the button)
+ * takes [GlassProgram.Joined] where the rest of those uniforms are constant (#250). The answer does not depend on anything a
+ * press moves: such glass stays on the joined program while apart, and any other that may fuse on the full one, so neither a
+ * press nor a join compiles a program in mid-gesture (#71). What still changes it: the system's Reduce Transparency or Increase Contrast turning on, and a
+ * style or shape swapped for one outside this set. [GlassProgram.Lens] is the same choice for a clear lens
+ * ([GLASS_LENS_CONSTANTS]), and neither accessibility setting changes that one.
  */
-internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean): GlassProgram =
-    if (!canFuse && uniforms.wideStrip >= 1f && uniforms.wideScale > 0f && GLASS_RESTING_CONSTANTS.all { it.isZero(uniforms) }) {
-        GlassProgram.Resting
-    } else {
-        GlassProgram.Full
-    }
+internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean, joins: Boolean = false): GlassProgram = when {
+    joins && uniforms.wideStrip >= 1f && uniforms.wideScale > 0f && GLASS_JOINED_CONSTANTS.all { it.isConstant(uniforms) } -> GlassProgram.Joined
+    canFuse || joins -> GlassProgram.Full
+    uniforms.wideStrip >= 1f && uniforms.wideScale > 0f && GLASS_RESTING_CONSTANTS.all { it.isConstant(uniforms) } -> GlassProgram.Resting
+    GLASS_LENS_CONSTANTS.all { it.isConstant(uniforms) } -> GlassProgram.Lens
+    else -> GlassProgram.Full
+}
 
 /** True where [createGlassRenderEffect] honours [GlassProgram.Resting], so the full program has to be warmed beside it. */
 internal expect val glassHasRestingProgram: Boolean
 
-/** Whether this process has already run the full program once from a resting panel's draw. */
-private var glassFullProgramWarmed = false
+/** How many more draws of a resting or joined panel this process adds the full program to. Tests set it. */
+internal var glassFullProgramWarmUps = if (glassHasRestingProgram) 8 else 0
+
+/** Whether the middle of this element is inside the window: a sheet still below the edge and a page of a pager beside the one in view are not.
+ *  Glass that a list has scrolled away does not draw at all; glass that a list cuts through its middle passes here, and its draws are lost. */
+private fun LayoutCoordinates?.showsItsMiddle(): Boolean = this != null && isAttached &&
+    boundsInWindow().contains(localToWindow(Offset(size.width / 2f, size.height / 2f)))
 
 /** Test hook: called with each panel's uniforms and chosen program when its effect is built. Null in production. */
 internal var glassProgramProbe: ((GlassUniforms, GlassProgram) -> Unit)? = null
 
-/** [program] is honoured where a second program is worth its compile (Android); elsewhere the full one draws. */
+/** Android honours [GlassProgram.Resting] and [GlassProgram.Joined], and desktop and web [GlassProgram.Lens], where each is worth its compile; the full program draws the rest. */
 internal expect fun createGlassRenderEffect(
     uniforms: GlassUniforms,
     program: GlassProgram = GlassProgram.Full,
@@ -2171,13 +2425,16 @@ object LiquidGlassDiagnostics {
     var tapKeepsFormedLens: Boolean? = null
 
     /**
-     * When set, [LocalGlassAdaptiveQuality] counts a frame as missed once it runs past this fraction of its deadline,
-     * so a rig can drive the governor's steps on a device that meets its deadlines (#118); null in production.
+     * When set, [LocalGlassAdaptiveQuality] counts a frame as late once its GPU time runs past this fraction of the usual
+     * limit, so a rig can drive the governor's steps on a device that keeps up (#118); null in production.
      */
     var adaptiveDeadlineScale: Float? = null
 
-    /** Called with the new factor whenever [LocalGlassAdaptiveQuality] steps the render scale (#118); null in production. */
+    /** Called with the factor in force whenever [LocalGlassAdaptiveQuality] changes it (#118), at rest and back included; null in production. */
     var adaptiveQualityListener: ((Float) -> Unit)? = null
+
+    /** When true, glass draws the stand-in of a device without shaders (Android 12 and older), so it can be tested on one that has them. */
+    var standIn: Boolean = false
 
     /** Back to the production defaults: no pad override, no coverage-only rendering, no split override. */
     fun reset() {
@@ -2192,6 +2449,7 @@ object LiquidGlassDiagnostics {
         tapKeepsFormedLens = null
         adaptiveDeadlineScale = null
         adaptiveQualityListener = null
+        standIn = false
     }
 
     /** Runs [block] with these settings and resets them afterwards, whatever [block] does. */
@@ -2246,6 +2504,21 @@ internal fun glassMaterialPullInverse(
     x = c * u - s * v
     y = s * u + c * v
     return Offset(pivot.x + x / pressX.coerceAtLeast(1e-3f), pivot.y + y / pressY.coerceAtLeast(1e-3f))
+}
+
+/**
+ * How far, in px, the press and the pull draw the outline of glass of this [size] from the place its backdrop is read at,
+ * along the worse axis. [followed] is the part of the pull's travel the backdrop reading already follows.
+ */
+internal fun glassOutlineShift(pull: GlassPullDeformation, pressX: Float, pressY: Float, followed: Offset, size: Size): Float {
+    val a = pull.angleDegrees * (kotlin.math.PI.toFloat() / 180f)
+    val c = kotlin.math.cos(a); val s = kotlin.math.sin(a)
+    val shear = (pull.along - pull.across) * c * s
+    val xx = (pull.along * c * c + pull.across * s * s) * pressX
+    val yy = (pull.along * s * s + pull.across * c * c) * pressY
+    val x = abs(xx - 1f) * size.width / 2f + abs(shear * pressY) * size.height / 2f + abs(pull.translationX - followed.x)
+    val y = abs(shear * pressX) * size.width / 2f + abs(yy - 1f) * size.height / 2f + abs(pull.translationY - followed.y)
+    return maxOf(x, y)
 }
 
 internal inline fun DrawScope.withGlassMaterialPull(

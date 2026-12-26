@@ -19,6 +19,10 @@ const cases = [
   // Tint 0: no lab weight, so the colour transfer (#201) is all zeros, which Qt and Flutter must write, not skip.
   {width: 200, height: 64, radius: 24, density: 1, dark: true, tintAmount: 0, light: [-0.35, -0.94]},
   {width: 200, height: 64, radius: 24, density: 1, dark: false, tintAmount: 0, light: [-0.35, -0.94]},
+  // Increase Contrast (contrastSolid): neutral glass, and a tint that has to darken for its white label.
+  {width: 200, height: 64, radius: 24, density: 1, dark: true, tintAmount: 50, light: [0, -1], increasedContrast: 1},
+  {width: 200, height: 64, radius: 24, density: 1, dark: false, tintAmount: 50, light: [0, -1],
+    tint: [0.04, 0.52, 1, 0.9], increasedContrast: 1},
 ];
 const fixture = cases.map(c => {
   const d = c.density;

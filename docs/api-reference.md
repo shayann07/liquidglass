@@ -63,7 +63,7 @@ Children using the same settings share one view.
 | `containerSpacing` | `GlassEffectContainer`'s default merge distance. |
 | `renderScale` | 0.25 to 1. The fraction of full resolution the glass renders at. See [Performance](performance.md#rendering-at-reduced-resolution). On Android the theme lowers it by itself while frames are missed; see `LocalGlassAdaptiveQuality`. |
 | `reduceTransparency` | 0 to 1. Reduce Transparency: raises the material's opacity. Android has no system setting; drive it from your own. See [Accessibility](accessibility.md). |
-| `increaseContrast` | 0 to 1. Increase Contrast: the material goes predominantly black or white with a contrasting border. |
+| `increaseContrast` | 0 to 1. Increase Contrast: the material goes predominantly white (light theme) or black (dark theme) with a contrasting border; tinted glass keeps its tint. See [Accessibility](accessibility.md#increase-contrast-a-partial-analogue). |
 
 ### `LocalGlassAdaptiveQuality`
 
@@ -71,9 +71,9 @@ Children using the same settings share one view.
 val LocalGlassAdaptiveQuality: ProvidableCompositionLocal<Boolean> // true by default
 ```
 
-While frames are being missed, `LiquidGlassTheme` lowers its `renderScale` by itself: about ×0.75 a step, down to 0.25 of
-full resolution, and back up after 3 s without a missed frame (longer, up to 48 s, once a step up has had to be taken back).
-A step waits until nothing is being drawn and no finger is down on glass. Provide `false` above the outermost theme to turn it
+While the GPU falls behind, `LiquidGlassTheme` lowers its `renderScale` by itself within a few frames: about ×0.75 a step, down to
+0.25 of full resolution, and back up a step after 5 s of drawing without a late frame (longer, up to 80 s, once a step up has had to be
+taken back). At rest the glass is drawn once more at full scale. Provide `false` above the outermost theme to turn it
 off: a nested theme follows its parent's. Android 13 and later; elsewhere the theme keeps its `renderScale`. See
 [Performance](performance.md#letting-the-theme-lower-it-by-itself).
 
@@ -105,8 +105,9 @@ Current limits of the renderer: glass draws above content that is not glass, and
 an ancestor's alpha. Do not fade glass by fading a parent; change its `Glass` instead (for example
 to `Glass.Identity`, or through `animateGlassStyle`).
 
-Where the platform cannot run the shader this degrades to `style.fallbackSurface` with the same
-rim lighting.
+Where the platform cannot run the shader this draws a plain surface in the glass's shape, with its tint and an
+edge: light or dark as the material and the theme are, or `style.fallbackSurface` when you set one. A `Glass.Lens`
+stays clear, without magnifying.
 
 ### `Glass`
 
@@ -310,7 +311,7 @@ one warning. The default style follows the theme's `dark`.
 `trailingAccessory` describes a separate glass control beside the bar's trailing end (iOS 26
 Phone's search button). The bar fuses with it through a liquid neck while held; you lay it out
 and draw it. `yieldsToLens` lets a formed pose selector pressing into that end take the neck's
-place. See [the search button](tab-bar.md#a-neighbouring-control-the-search-button).
+place (light `Calm()` keeps the neck open under it). See [the search button](tab-bar.md#a-neighbouring-control-the-search-button).
 
 A tab bar whose selection indicator is a piece of glass you can pick up: a flat inset at rest, a
 lens while held that stands proud of the bar and looks *through* it, dragged 1:1 and committed on
@@ -508,7 +509,7 @@ data class GlassStyle(
     val fresnel: Float = 0.10f,
     val highlightChroma: Float = 0.7f,
     val innerShadow: Float = 0.07f,
-    val fallbackSurface: Color = Color(0xF2141416),
+    val fallbackSurface: Color = Color.Unspecified,   // derived; see "Below Android 13" in Getting started
     val invertsWithBackdrop: Boolean = true,
     val dimmingLayer: Float = 0f,
     val restMap: GlassRestMap = GlassRestMap.Legacy,
@@ -557,7 +558,7 @@ own radius at bind time, so it means the same blur on Android and the desktop; `
 the legacy radius and is used when `backdropSigma` is unspecified.
 
 **`restMap`** is `GlassRestMap.Legacy` (the constructor's default) or `Measured` (the default of
-`GlassStyle.inApp` and `toolbar` since 26 October): which source map the resting
+`GlassStyle.inApp` and `toolbar` since 26 October, of the dark `Calm()` tab bar since 25 December and the light one since 26 December): which source map the resting
 corner lens of the measured profile uses. `Measured` is the resting-corner table fitted on the
 Photos toolbar's 72 px ends in the closeout; it changes only the resting-corner term and is a scale
 extrapolation at any other radius. Ignored by the legacy profile and by the held family. See
@@ -637,7 +638,8 @@ brightening term.
 
 `outerContour` is iOS 27's version of that line, and it is a different mechanism: it lies
 entirely **outside** the outline (the outermost wholly covered pixel is untouched), a 2.5 px band
-that weighs the first three pixel centres outside 1 : 0.5 : 0 (since 2.0.0; it was 1.5 px), and it
+that weighs the first three pixel centres outside 1 : 0.5 : 0 (since 2.0.0; it was 1.5 px) and is
+darkest 0.8 px out, which keeps the line thin round a curve, and it
 is strongest where the rim is unlit and closed within 20 degrees of the lit poles. Measured on iOS
 27's 44 pt buttons over white, it removes 0.61 of the backdrop at the sides in a dark appearance,
 with no pole share. In a light appearance a negative `outerContour` is a plus-darker blend of its
@@ -1093,7 +1095,7 @@ The `GlassScene` host this section used to open with was removed on 18 October; 
 | `Modifier.glassScrollEdge(...)`, `GlassScrollEdges { Top, Bottom, Both }` | Appended modifier and enum (#207), documented under [`glassScrollEdge`](#glassscrolledge). `GlassScrollEdges` names the edges drawn (default `Top`). Overloads for a raw intensity lambda, `ScrollState` and `LazyListState`, and, in liquidglass-material3, `TopAppBarScrollBehavior`, which drives only the top edge (a `Bottom` or `Both` request leaves the bottom off there; use the scroll-state overloads for a bottom edge) and tracks Material's experimental `overlappedFraction`. Intensity is read in the draw phase. |
 | `GlassStyle(...)` and `copy(...)` before `chromaGain` | Kept as hidden deprecated overloads, as the 1.0 ones are. |
 | `GlassStyle(...)` and `copy(...)` of 1.0 | Kept as hidden deprecated overloads, so the 1.0 binary API is preserved. In the API dump the 1.0 constructor and `copy` stay present: the 1.0 `copy` changes from `public final` to `public final synthetic` (hidden from source, still callable by already-compiled code), and everything else in the dump is an addition. |
-| `GlassPullShape.Free` | Appended enum value. A free-standing button pulled off its place: the body follows the finger by `pullFollow` (resisted by `pullLimit`), stretches along the pull and thins across it, its content moves with it, and on release it squashes against its own resting edge away from the pull before settling (`GlassMotion.FreeRelease`). Drawing only; layout and hit targets stay put. Measured on iOS 26's Phone search button. |
+| `GlassPullShape.Free` | Appended enum value. A free-standing button pulled off its place: the body follows the finger by `pullFollow` (resisted by `pullLimit`), stretches along the pull and thins across it, its content moves with it (a round button's content stretches too, a wide one's keeps its proportions, which is authored), and on release it squashes against its own resting edge away from the pull before settling (`GlassMotion.FreeRelease`). Drawing only; layout and hit targets stay put. Measured on iOS 26's Phone search button. |
 | `GlassInteraction.pullLiftShare` | Appended parameter, default 1. Share of the press glow that remains once the finger has moved more than 4 dp (iOS's search button: 0.65 since 18 October; 0.6 on 17 October, 0.7 before). |
 | `Modifier.glassEffect(..., link: GlassAccessoryLink? = null)`, `rememberGlassAccessoryLink()`, `GlassTabBarAccessory(..., link)` | Opt-in. The accessory's glass publishes its animated press and pull; a tab bar given the same link reaches for where the accessory is drawn, so pressing it joins the two through a neck and pulling it away breaks it. Null keeps the laid-out circle. |
 | `GlassTabBarStyle.Calm(dark: Boolean = true)` | V3 optical roles with calm selector travel, no off-axis selector squeeze, and bounded bar drawing feedback shared with ordinary/selected ink. Its reference-backed 5% press is separate from the restrained drag response. |
@@ -1104,7 +1106,7 @@ The `GlassScene` host this section used to open with was removed on 18 October; 
 | `GlassTabBarStyle.tapTransitFold` | Appended option, default NaN (follows `tapOpticsFold`). The fold of a tapped selector while it travels; 0 shows the held lens's own optics, as a throw does. `Calm()` uses 0. |
 | `GlassTabBarAccessory.lensFusion` | Appended parameter, default 0 dp. With `yieldsToLens`, a formed lens at the accessory's end joins it through a neck of this strength. |
 | `GlassInteraction.pullReleaseDampingX` | Appended parameter, default NaN (the shared `FreeRelease` spring). A free button's release damping along x; `Pullable` uses 0.3. |
-| `GlassStyle.capFold` | Appended parameter, default 0. With the measured profile, the outline's corner arcs lens what lies beyond them at rest, as the held lens's map does; straight runs keep their rest offset. `Calm()`'s bar uses 1. |
+| `GlassStyle.capFold` | Appended parameter, default 0. With the measured profile, the outline's corner arcs lens what lies beyond them at rest, as the held lens's map does; straight runs keep their rest offset. `Calm()`'s bar uses 1. With `GlassRestMap.Measured` (the `Calm()` bar) the arcs keep that map and this shapes only the outline and the rim's light. |
 | `GlassStyle.capEdgeShadow` | Appended parameter, default 0. The edge contour times `1 + capEdgeShadow * nx^2` (nx the outline normal's horizontal component): a capsule's rounded ends darker than its runs. Light `Calm()`'s bar uses 2. |
 | `GlassStyle.bodyBandScale` | Appended parameter, default 1. Scale on a selector body's refraction band (0.6 of its radius). `Calm()`'s lens uses 1.1 (0.3 before 26 October). |
 | `GlassStyle.contactShadowInside`, `contactShadowBlur`, `contactShadowOffset` | Appended parameters, defaults 1, unspecified, unspecified. The share of the contact shadow drawn into the refracted backdrop, and the shadow's blur and downward offset (unspecified: sized from the panel). Light `Calm()`'s lens uses 0.5, 6 dp, 5 dp. |

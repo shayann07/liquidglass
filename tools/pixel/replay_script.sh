@@ -7,7 +7,7 @@
 #   replay_script.sh <script.txt> [out-dir] [--print-events]
 #
 # Environment overrides:
-#   ADB       adb command + flags (default: D:/DevSetup/Android/Sdk/platform-tools/adb.exe -s 29211FDH200FT8)
+#   ADB       adb command + flags (default: D:/DevSetup/Android/Sdk/platform-tools/adb.exe; add -s <serial> when several devices are connected)
 #   PKG       target package/activity guard (default: com.wexpa.liquidglass.sample)
 #   SCALE     device_px / scene_px scale factor (default: 0.875, i.e. 2.625 / 3)
 #   X_OFFSET  added after scaling x in device px (default: 0; PhoneActivity 1080x2400 uses ~28)
@@ -49,7 +49,7 @@ fi
 SCRIPT_BASE="$(basename "$SCRIPT")"
 TAG="${TAG:-${SCRIPT_BASE%.*}}"
 OUT_DIR="${POSITIONAL[1]:-.local/pixel/cap/${TAG}}"
-ADB="${ADB:-D:/DevSetup/Android/Sdk/platform-tools/adb.exe -s 29211FDH200FT8}"
+ADB="${ADB:-D:/DevSetup/Android/Sdk/platform-tools/adb.exe}"
 PKG="${PKG:-com.wexpa.liquidglass.sample}"
 SCALE="${SCALE:-0.875}"
 X_OFFSET="${X_OFFSET:-0}"

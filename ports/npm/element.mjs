@@ -10,6 +10,7 @@ import {parseAttributes, cornerRadius, isDark, detectLensing, detectBackdropFilt
 import {resolveStyle, tintLayer, parseColor} from './material.mjs';
 import {displacementMap, rimMap} from './optics.mjs';
 import {createCalmInteraction} from './vendor/skia/interaction.mjs';
+import {contrastSolid} from './vendor/skia/material.mjs';
 
 /** Filter pad, CSS px (authored): the SVG filter region and its displacement map reach this far
  * beyond the element, so blur and outward refraction (Clear) can read the page around it. The glass
@@ -296,9 +297,10 @@ export class LiquidGlassElement extends Base {
     if (selected.optics === 'flat') alpha = Math.max(alpha, 0.9); // authored: no backdrop blur at all
     const rgb = layer.rgb.map(v => (v * 255).toFixed(2)).join(' ');
     p.tint.style.backgroundColor = `rgb(${rgb} / ${alpha.toFixed(4)})`;
-    // Increase Contrast: the shader mixes toward a near-solid at 0.88 (solid chosen here by scheme).
-    p.tint.style.backgroundImage = contrast
-      ? `linear-gradient(rgb(${dark ? '5 5 5' : '247 247 247'} / 0.88), rgb(${dark ? '5 5 5' : '247 247 247'} / 0.88))` : '';
+    // Increase Contrast: the solid the shader mixes in, black or white by scheme, or a strong tint of its own.
+    const [r, g, b, cover] = contrastSolid(tint ?? style.tint, style.lift, dark, contrast);
+    const solid = `rgb(${[r, g, b].map(v => Math.round(v * 255)).join(' ')} / ${cover})`;
+    p.tint.style.backgroundImage = contrast ? `linear-gradient(${solid}, ${solid})` : '';
 
     const saturation = 'saturate(var(--liquid-glass-saturation, 1))';
     if (selected.optics === 'lens') {

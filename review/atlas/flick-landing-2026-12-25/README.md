@@ -5,7 +5,8 @@ iPhone's own frames show private contacts and stay out of the repository; their 
 
 ![A lens flicked onto the first tab, 11, 45, 78 and 145 ms after it is let go: before above, now below](flick-before-after.png)
 
-*Ours only, dark `Calm()`: above without the change, below with it.*
+*Ours only, dark `Calm()`, frames of a deterministic replay of one finger script in the desktop renderer (Skia, GPU): above the branch before
+the change (4f225888), below with it (bb219a14). The replay's finger is inferred from the iPhone recording, and no phone was used.*
 
 | | iOS (measured) | Before | Now |
 | :-- | --: | --: | --: |

@@ -1,9 +1,9 @@
 /** Apache-2.0. Framework-independent surfaces and lenses using production SkSL. */
 import {compileGlassEffects, clearMaterialUniforms} from './renderer.js';
-import {inAppMaterialUniforms, clearLensUniforms, CLEAR_LENS} from './material.js';
+import {contrastSolid, inAppMaterialUniforms, clearLensUniforms, CLEAR_LENS} from './material.js';
 import {createBackdropSampler} from './backdrop.js';
 import {glassShaderSources} from './shaders.js';
-import {calmSelectorMaterial, calmBarMaterial, calmMaterialUniforms} from './selector-material.js';
+import {calmSelectorMaterial, calmBarMaterial, calmMaterialUniforms, calmPillBlur} from './selector-material.js';
 
 /**
  * Compile once, then draw surfaces and lenses over one caller-owned Skia Image.
@@ -159,6 +159,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       Object.assign(uniforms,{
         uRadii:Array(4).fill(height/2),uRefractBand:.6*height/2,uFormation:0,
         uScale:sizeFactor(width,height,density),uMaterialize:materialize,uFrost:reducedTransparency,uContrast:increasedContrast,
+        uContrastSolid:contrastSolid(uniforms.uTint,uniforms.uLift,dark,increasedContrast),
       });
       if(fusing)Object.assign(uniforms,{uFuse:fuse.slice(0,4),uFuseShape:[fuse[4],fuse[5]]});
       sampler??=createBackdropSampler(kit);
@@ -180,7 +181,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
      * the lens's contact shadow (light Calm's held lens casts one).
      * Labels and selected ink stay with the host.
      */
-    drawSelector(canvas,{x,y,width,height},{pose,formation=0,transit=0,heldTravel=0,formedTap=false,formedHold=false,holdReleasing=false,flickLanding=false,holdLook=formation,holdRim=formation},options={}) {
+    drawSelector(canvas,{x,y,width,height},{pose,formation=0,transit=0,heldTravel=0,formedTap=false,formedHold=false,holdReleasing=false,flickLanding=false,holdLook=formation,holdRim=formation,holdFringe=0},options={}) {
       checkAlive();
       if(!source)throw new Error('Call setSource before drawing glass');
       if(![x,y,width,height,formation,transit,heldTravel].every(Number.isFinite)||width<=0||height<=0)
@@ -196,7 +197,8 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       const fusing=fuse&&fuse[5]>0;
       const pad=fusing?Math.ceil(Math.max(2,Math.abs(fuse[0])+fuse[2]-nodeW/2,Math.abs(fuse[1])+fuse[3]-nodeH/2)+fuse[5]/4+2):2;
       const originX=x-mx-pad,originY=y-my-pad;
-      const {values,uFormation}=calmSelectorMaterial({dark,formation,transit,heldTravel,formedTap,formedHold,holdReleasing,flickLanding,holdLook,holdRim});
+      const {values,uFormation}=calmSelectorMaterial({dark,formation,transit,heldTravel,formedTap,formedHold,holdReleasing,flickLanding,holdLook,holdRim,holdFringe});
+      values.uBlur=calmPillBlur(values.uBlur,pose,height,density);
       const uniforms=clearMaterialUniforms(effects,{width:nodeW,height:nodeH,pad,magnification:1});
       // Pose c is bar-local; the node is centred on the bar, as the shader expects.
       const [cx,cy,bx,by]=pose.c;
@@ -206,8 +208,12 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
         // GlassStyle.bodyBandScale: the lens refracts over this share of the body's own band.
         uPoseC:[cx-width/2,cy-height/2,bx,by],uRefractBand:pose.d[3]*Math.min(Math.max(values.bodyBandScale??1,.25),4),uBandBottom:(values.bodyBandScale??1)>1?.3:0,
         uRadii:Array(4).fill(Math.min(nodeW,nodeH)/2),uScale:sizeFactor(nodeW,nodeH,density),
+        // The selector lies on a bar that is already solid and stays a lens: uContrastSolid is left at zero.
         uMaterialize:materialize,uFrost:reducedTransparency,uContrast:increasedContrast,
       });
+      // Light Calm's outline outside the lens (#104). What lies there is already on the canvas, the bar's items with it, so
+      // it is black at that share, as Compose's endpoint compositor draws it (uContour), not the backdrop less that share.
+      if(uniforms.uOuterContour[0]<0)uniforms.uOuterContour=[-uniforms.uOuterContour[0],uniforms.uOuterContour[1]];
       if(fusing)Object.assign(uniforms,{uFuse:fuse.slice(0,4),uFuseShape:[fuse[4],fuse[5]]});
       // GlassStyle.contactShadow on the lens: cast by its body, 0.14 strong (glassShadow), on the page
       // under it and, at its inside share, in what it looks through (light Calm's held lens).
@@ -250,7 +256,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
      * same body, map and band as `drawSelector`; draw it right after `drawSelector`. Every item may
      * be in the image: the lens shows each in its selected colour as it passes (as Calm does).
      */
-    drawSelectorInk(canvas,{x,y,width,height},{pose,formation=0,transit=0,heldTravel=0,formedTap=false,formedHold=false,holdReleasing=false,flickLanding=false,holdLook=formation,holdRim=formation},ink,options={}) {
+    drawSelectorInk(canvas,{x,y,width,height},{pose,formation=0,transit=0,heldTravel=0,formedTap=false,formedHold=false,holdReleasing=false,flickLanding=false,holdLook=formation,holdRim=formation,holdFringe=0},ink,options={}) {
       checkAlive();
       if(![x,y,width,height,formation,transit,heldTravel].every(Number.isFinite)||width<=0||height<=0)
         throw new RangeError('Selector ink requires a finite bar rect, formation, transit and held travel');
@@ -261,7 +267,8 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       if(!Number.isFinite(density)||density<=0)throw new RangeError('Selector density must be positive');
       const mx=height*.6,my=height*.4,nodeW=width+2*mx,nodeH=height+2*my,pad=2;
       const originX=x-mx-pad,originY=y-my-pad;
-      const {values,uFormation}=calmSelectorMaterial({dark,formation,transit,heldTravel,formedTap,formedHold,holdReleasing,flickLanding,holdLook,holdRim});
+      const {values,uFormation}=calmSelectorMaterial({dark,formation,transit,heldTravel,formedTap,formedHold,holdReleasing,flickLanding,holdLook,holdRim,holdFringe});
+      values.uBlur=calmPillBlur(values.uBlur,pose,height,density);
       const px=calmMaterialUniforms(values,density);
       const material=clearMaterialUniforms(effects,{width:nodeW,height:nodeH,pad,magnification:1});
       const [cx,cy,bx,by]=pose.c;

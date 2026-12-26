@@ -22,7 +22,7 @@ class GlassFallbackBodyTest {
     private fun paint(body: GlassBody?): PixelMap {
         val image = ImageBitmap(600, 200)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(600f, 200f)) {
-            drawGlassFallback(GlassTabBarStyle.Calm().pill, GlassLight.Default, floatArrayOf(100f), 4f, body, null)
+            drawGlassFallback(GlassTabBarStyle.Calm().pill, GlassLight.Default, CapsuleShape, GlassStandInSettings(dark = true), body)
         }
         return image.toPixelMap()
     }

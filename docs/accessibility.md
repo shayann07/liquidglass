@@ -14,8 +14,9 @@ Since 1.1 the library reads what the platform offers by itself (#115):
 
 They are the *defaults* of `LiquidGlassTheme(reduceTransparency, increaseContrast)` and
 `GlassTabBar(motionEnabled)`. Pass your own values, as below, to drive them from your app's settings instead;
-an explicit argument always wins. They are read when the theme or bar enters the composition (on Android
-again after a configuration change), not watched.
+an explicit argument always wins. A change made while the app is open is followed too: Remove animations on Android and all
+three settings on the web are watched while glass is on screen, and Android's contrast level is read again with the
+configuration change it causes. The desktop has no portable setting, so nothing is read there.
 
 ## Reduce Transparency — no Android setting exists
 
@@ -34,6 +35,9 @@ It raises the material's opacity rather than switching it off, which keeps the s
 edge lighting intact for anyone who wants to keep seeing them. It is a slider, not a boolean, if
 you want to offer that.
 
+On Android 12 and older, which draw a plain surface instead of glass, both settings act on that surface: it becomes
+solid, and Increase Contrast adds a border. A `Glass.Lens` stays clear.
+
 ## Increase Contrast — a partial analogue
 
 From Android 14 the system contrast level (`UiModeManager.getContrast()`, Settings → Accessibility →
@@ -49,9 +53,29 @@ LiquidGlassTheme(background = ground, increaseContrast = if (highContrastEnabled
 Both settings apply to every glass element under the theme. A theme nested inside another
 changes them for its subtree only.
 
-At 1 the material goes predominantly black or white — chosen against the backdrop's luminance —
-with a contrasting border. That is Apple's stated behaviour: the effect becomes solid rather
-than disappearing, so the element keeps its shape and its affordance.
+The material goes predominantly black or white with a contrasting border. That is Apple's stated
+behaviour: the effect becomes solid rather than disappearing, so the element keeps its shape and its
+affordance. The library makes one choice for the whole element, on the side its content was coloured for,
+and never from the page behind it:
+
+| Glass | Turns |
+| :-- | :-- |
+| Any glass under `LiquidGlassTheme(dark = false)` | light, with a dark border: use dark content |
+| Any glass under `LiquidGlassTheme(dark = true)` | dark, with a light border: use light content |
+| `Glass.….tint(color)` with a strong tint | the tint itself, opaque; darkened or lightened only if white or black text on it would miss 4.5:1 |
+| Glass made dark in every theme (`GlassStyle.inApp(dark = true)`, a Control Center tile, the dock) | dark |
+| A `GlassTabBar` | the side of its style, so `Calm(dark = false)` stays light in a dark theme |
+| A lens: `Glass.Lens`, a switch's knob, the tab bar's selector | not solid; it only gains the border |
+
+So `dark` has to match the text on the glass. White labels under `dark = false` end up white on white.
+That includes a button you place beside a tab bar: it follows the theme, not the bar's style, so a light bar and button on a dark phone
+need `LiquidGlassTheme(dark = false)` around them. Without a `LiquidGlassTheme`, glass does not react to the setting.
+
+Black or white content on plain glass keeps at least 4.5:1 at 0.5 and at 1, over light, dark, striped and
+photographic pages (desktop renders, worst pixel; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md)).
+On a strong tint the library assumes white text where white reaches 3:1 on the colour, and black text otherwise: white text on a
+light tint such as yellow or iOS's green stays hard to read. `GlassScrollEdge` effects and the cover sheet's edge do not react to this
+setting.
 
 ## Reduce Motion — a real analogue
 
@@ -73,6 +97,21 @@ val materializeSpec = if (reduceMotion) GlassMotion.MaterializeReduced else Glas
 `ReducedMotion` drops the press scale, the bounce and the gel, and halves the glow. The feedback
 survives, the elasticity does not — which is what the setting asks for, rather than removing the
 response altogether.
+
+## Coloured text on glass
+
+On iOS the accent stays vivid on glass, and here too: a selected tab or segment and a glass button's label are drawn in your scheme's
+primary colour, light and dark. Glass takes much of its tone from the page, so no fixed colour reads equally well on all of it. Worst
+cases with Material's default purple in a light scheme, measured on a Pixel 7: 1.9:1 for the selected tab over dark album art.
+
+- Text on a glass panel in the quieter `onSurfaceVariant`, such as a dialog's body, is darkened (paled in a dark scheme) until it reads
+  4.5:1 on panels over dark content.
+- An action on a panel (a dialog's, snackbar's or tooltip's button) is darkened a little in a light scheme, up to 3:1 over a strong pink. It keeps
+  its hue and at least 80 % of its strength; an accent that cannot do both, such as a bright green or blue, is left as it is.
+- Over a black page the same purple action reads about 2.2:1 (calculated).
+
+For more contrast everywhere, pass a darker colour (`contentColor`, or `colors` of the component), and match `dark` to what your screen
+shows behind the glass: over a white page even white text reads only 2.0:1 on a dark panel.
 
 ## Keyboard focus
 

@@ -61,6 +61,58 @@ List<double> _chromaOf(double detailLift) {
 double _clamp01(double x) => x.clamp(0.0, 1.0);
 double _q8(double x) => (_clamp01(x) * 255 + .5).floorToDouble() / 255;
 
+// GlassContrast.kt: uContrastSolid, [r, g, b, cover], what glass turns into at [amount] of Increase Contrast. All numbers are
+// authored there. Strongly tinted glass keeps its tint, moved toward black or white only as far as content on it needs;
+// other glass goes near-black when [dark], near-white when not. The page never decides.
+List<double> _contrastSolid(List<double> tint, double lift, bool dark, double amount) {
+  final a = _clamp01(amount);
+  if (a == 0) return [0, 0, 0, 0];
+  final cover = .95 * a * (2 - a);
+  final rgb = tint.sublist(0, 3), alpha = tint[3];
+  final hue = rgb.reduce(math.max) - rgb.reduce(math.min) >= .1;
+  if (alpha >= (hue ? .35 : .6)) return [..._readableTint(rgb, alpha, lift, cover), cover];
+  final base = dark ? .02 : .97, wash = hue ? alpha : 0.0;
+  return [for (final x in rgb) base + (x - base) * wash, cover];
+}
+
+double _luminance(List<double> c) {
+  double linear(double x) {
+    final v = _q8(x);
+    return v <= .04045 ? v / 12.92 : math.pow((v + .055) / 1.055, 2.4).toDouble();
+  }
+
+  return .2126 * linear(c[0]) + .7152 * linear(c[1]) + .0722 * linear(c[2]);
+}
+
+List<double> _readableTint(List<double> rgb, double alpha, double lift, double cover) {
+  final white = 1.05 / (_luminance(rgb) + .05) >= 3;
+  final toward = white ? 0.0 : 1.0, page = white ? 1.0 : 0.0;
+  final strength = math.min(alpha, .95), stray = white ? .15 + math.max(lift, 0.0) : -.15;
+  double mixed(double v, double k) => (v + (toward - v) * k).clamp(.02, .97);
+  bool readable(double k) {
+    final l = _luminance([
+          for (final v in rgb) mixed(v, k) * cover + _clamp01(page + (v - page) * strength + stray) * (1 - cover)
+        ]) +
+        .05;
+    return (white ? 1.05 / l : l / .05) >= 4.6;
+  }
+
+  var k = 0.0;
+  if (!readable(0)) {
+    var low = 0.0;
+    k = 1;
+    for (var i = 0; i < 8; i++) {
+      final m = (low + k) / 2;
+      if (readable(m)) {
+        k = m;
+      } else {
+        low = m;
+      }
+    }
+  }
+  return [for (final v in rgb) mixed(v, k)];
+}
+
 /// Every material uniform for a surface of [size] device pixels at [density] device pixels per
 /// logical pixel, keyed by its name in liquid_glass.frag.
 Map<String, List<double>> glassMaterialUniforms(GlassMaterial m, Size size, double density) {
@@ -154,6 +206,7 @@ Map<String, List<double>> glassMaterialUniforms(GlassMaterial m, Size size, doub
     double q(double c) => (c * 255).roundToDouble() / 255;
     set('uTint', [q(tint.r), q(tint.g), q(tint.b), q(tint.a)]);
   }
+  set('uContrastSolid', _contrastSolid(values['uTint']!, values['uLift']![0], m.dark, m.increasedContrast));
   // Flutter reads the wide tone from the backdrop directly (see generate_shader.mjs): switch it on.
   set('uWideStrip', [1]);
   return values;

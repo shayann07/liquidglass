@@ -31,6 +31,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,10 +88,16 @@ class GlassSearchState(initiallyExpanded: Boolean = false) {
     fun collapse() { expanded = false }
 }
 
-/** A [GlassSearchState] that survives recomposition. */
+/**
+ * A [GlassSearchState] that survives recomposition and the activity being recreated, such as by a rotation: search that
+ * was open comes back open. The text belongs to your search field, so keep that in `rememberSaveable` too.
+ */
 @Composable
 fun rememberGlassSearchState(initiallyExpanded: Boolean = false): GlassSearchState =
-    remember { GlassSearchState(initiallyExpanded) }
+    rememberSaveable(saver = GlassSearchStateSaver) { GlassSearchState(initiallyExpanded) }
+
+/** Open or closed is all there is to keep; a transition that was under way is over when the state comes back. */
+private val GlassSearchStateSaver = Saver<GlassSearchState, Boolean>(save = { it.expanded }, restore = { GlassSearchState(it) })
 
 /**
  * The motion of the search transition. **Measured** (F-searchmode-dark and -light, iPhone takes at 60 Hz): opening and
