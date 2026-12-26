@@ -88,9 +88,16 @@ class GlassVariantIdentityTest {
                 val b = render(resting, uniforms, scale, GLASS_RESTING_CONSTANT_NAMES)
                 assertTrue(a.any { it ushr 24 == 0xFF } && a.any { it ushr 24 == 0 }, "$case: the panel and its surround must both be drawn")
                 assertContentEquals(a, b, "$case: the resting program must draw the full program's pixels")
+                assertNothingInTheCorner(a, uniforms.scaledBy(scale), case)
             }
         }
         println("GlassVariantIdentityTest: ${distinct.size} distinct uniform sets x 3 states x 2 scales, equal bytes")
+    }
+
+    /** On Android the full program is compiled by drawing these four pixels over the first panels: they must stay invisible (#250). */
+    private fun assertNothingInTheCorner(pixels: IntArray, u: GlassUniforms, case: String) {
+        val w = ceil(u.width + u.pad * 2f).toInt()
+        assertEquals(listOf(0, 0, 0, 0), listOf(pixels[0], pixels[1], pixels[w], pixels[w + 1]), "$case: the margin's corner must be empty")
     }
 
     /** A bar and its search button, apart, at the gap's edge, and joined, from both sides (#250). */
@@ -106,7 +113,9 @@ class GlassVariantIdentityTest {
                 else uniforms.copy(width = uniforms.height, fuse = floatArrayOf(-uniforms.height / 2f - gap - 130f, 0f, 130f, 42f), fuseRadius = 42f, fuseWidth = -12f)
                 val case = "$label, $state, $side, gap $gap"
                 assertEquals(GlassProgram.Joined, glassProgramFor(u, canFuse = true, joins = true), case)
-                assertContentEquals(render(full, u, 1f, emptySet()), render(joined, u, 1f, GLASS_JOINED_CONSTANT_NAMES), case)
+                val wanted = render(full, u, 1f, emptySet())
+                assertContentEquals(wanted, render(joined, u, 1f, GLASS_JOINED_CONSTANT_NAMES), case)
+                assertNothingInTheCorner(wanted, u, case)
                 drawn++
             }
         }

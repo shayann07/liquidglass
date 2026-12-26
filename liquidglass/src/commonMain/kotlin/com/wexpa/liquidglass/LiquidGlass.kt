@@ -1209,19 +1209,20 @@ internal fun Modifier.liquidGlassCore(
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
                             translate(-pad * rs, -pad * rs) {
-                                // Once a process, the first resting or joined panel also runs the full program on the four
+                                // In a process's first few draws, a resting or joined panel also runs the full program on the four
                                 // pixels at the corner of its margin, where the material is transparent: nothing
                                 // is drawn, but the GPU pipeline is built now, in the frame that builds the resting
                                 // one, and not about a second into the first screen that needs it (#100, #71).
                                 // They go in the panel's middle, once that is on the page: a draw outside the screen is dropped,
                                 // and the margin of a bar near the edge lies there (a first tap of 1.03 s on a Galaxy S24+).
+                                // More than one draw, because a panel that is clipped or still transparent drops it too.
                                 // The endpoint layer is idle here: a resting panel never composites an endpoint.
-                                if (glassHasRestingProgram && !glassFullProgramWarmed && Rect(Offset.Zero, state.sourceSize).contains(effectiveDelta + size.center) &&
+                                if (glassHasRestingProgram && glassFullProgramWarmUps > 0 && Rect(Offset.Zero, state.sourceSize).contains(effectiveDelta + size.center) &&
                                     glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null, joins).let {
                                         it == GlassProgram.Resting || it == GlassProgram.Joined
                                     }
                                 ) {
-                                    glassFullProgramWarmed = true
+                                    glassFullProgramWarmUps--
                                     endpointLayer.record(size = IntSize(2, 2)) { drawRect(state.background) }
                                     endpointLayer.renderEffect = createGlassRenderEffect(uniforms, GlassProgram.Full)
                                     translate((pad + size.width / 2f) * rs, (pad + size.height / 2f) * rs) { drawLayer(endpointLayer) }
@@ -2119,7 +2120,7 @@ internal fun glassProgramFor(uniforms: GlassUniforms, canFuse: Boolean, joins: B
 internal expect val glassHasRestingProgram: Boolean
 
 /** Whether this process has already run the full program once from a resting panel's draw. */
-private var glassFullProgramWarmed = false
+private var glassFullProgramWarmUps = 8
 
 /** Test hook: called with each panel's uniforms and chosen program when its effect is built. Null in production. */
 internal var glassProgramProbe: ((GlassUniforms, GlassProgram) -> Unit)? = null

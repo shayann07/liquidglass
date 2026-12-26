@@ -44,14 +44,14 @@ class GlassLensAreaTest {
                 setContent {
                     CompositionLocalProvider(LocalDensity provides Density(1f)) {
                         val state = rememberLiquidGlassState(if (dark) Color.Black else Color.White, renderScale = scale)
-                        Box(Modifier.size(220.dp, 96.dp).testTag("scene")) {
+                        Box(Modifier.size(180.dp, 72.dp).testTag("scene")) {
                             Row(Modifier.fillMaxSize().liquidGlassSource(state)) {
-                                repeat(11) { i -> Box(Modifier.width(20.dp).fillMaxHeight()
+                                repeat(9) { i -> Box(Modifier.width(20.dp).fillMaxHeight()
                                     .background(if (i % 2 == 0) Color(0xff16334c) else Color(0xffd8b070))) }
                             }
-                            GlassTabBar(state, 3, 0, {}, Modifier.align(Alignment.Center).width(190.dp),
-                                style = GlassTabBarStyle.Calm(dark = dark)) { _, _ ->
-                                Box(Modifier.offset(y = (-6).dp).size(22.dp).background(if (dark) Color.White else Color.Black))
+                            GlassTabBar(state, 3, 0, {}, Modifier.align(Alignment.Center).width(150.dp),
+                                style = GlassTabBarStyle.Calm(dark = dark).copy(height = 48.dp)) { _, _ ->
+                                Box(Modifier.offset(y = (-4).dp).size(18.dp).background(if (dark) Color.White else Color.Black))
                             }
                         }
                     }
@@ -61,12 +61,13 @@ class GlassLensAreaTest {
                     mainClock.advanceTimeBy(ms)
                     out += onNodeWithTag("scene").captureToImage().toPixelMap().buffer.copyOf()
                 }
+                mainClock.advanceTimeByFrame()
+                bar.performTouchInput { down(Offset(26f, height / 2f)) }
+                picture(96)
+                bar.performTouchInput { moveTo(Offset(100f, height / 2f + 6f)) }
                 picture(32)
-                bar.performTouchInput { down(Offset(32f, height / 2f)) }
-                picture(48); picture(160)
-                for (x in listOf(95f, 160f)) { bar.performTouchInput { moveTo(Offset(x, height / 2f + 6f)) }; picture(32) }
                 bar.performTouchInput { up() }
-                picture(48)
+                picture(32)
             }
         } finally { glassLensAreaProbe = null }
         return out
