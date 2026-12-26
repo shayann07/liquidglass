@@ -370,9 +370,10 @@ half4 main(float2 coord) {
             // At the upper right and lower left of iOS's dark lens the ink is green along the rim: its blue is short there by
             // about .45 over the outer 8 px and whole again 16 px in (LOLL8185 25.4-27.0 s, green against blue summed along
             // the rim: .57 / .68 / .58 / .78 / .96 of the ink's own ratio at 3 / 5 / 8 / 12 / 16 px, both corners), while the
-            // upper left and lower right keep it. The same two corners as the panel's colour split.
+            // upper left and lower right keep it. The same two corners as the panel's colour split. Its depth is a share of the lens's
+            // whole band: of the narrower one the map has where the rim faces down, it ended at half iOS's depth at the lower left.
             inkBlue = 1.0 - 0.45 * clamp(-uHeldInk, 0.0, 1.0) * held * mat * inkEnds * (1.0 - tapInk) * step(n.x * n.y, 0.0)
-                * smoothstep(0.0, 0.25, abs(n.y)) * smoothstep(0.01, 0.13, abs(n.x)) * (1.0 - smoothstep(0.11 * W, 0.22 * W, depth));
+                * smoothstep(0.0, 0.25, abs(n.y)) * smoothstep(0.01, 0.13, abs(n.x)) * (1.0 - smoothstep(0.11, 0.22, uFull));
             // iOS's lens keeps its dark outline over the ink it draws out (LOLL8185 26.445 s: the tails end about
             // 3 px inside the rim); ours ran the ink to the last pixel. Authored ramp.
             inkRim = mix(1.0, smoothstep(1.0, 4.2, depth) * mix(0.72, 1.0, smoothstep(0.03, 0.24, u)), held * mat * inkEnds);
