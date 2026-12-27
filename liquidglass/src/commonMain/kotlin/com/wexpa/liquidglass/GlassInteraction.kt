@@ -334,6 +334,12 @@ internal object GlassMotion {
     /** Reduce Motion: no spring, no scale, just a short honest fade of the material itself. */
     val MaterializeReduced = tween<Float>(durationMillis = 160)
 
+    /**
+     * The ink on glass changing side ([GlassForeground]). Authored. It passes through grey on its way and is hard to read
+     * there, so it must not take longer.
+     */
+    val Ink = tween<Float>(durationMillis = 180)
+
     const val DEFAULT_STIFFNESS = Spring.StiffnessMedium
 }
 

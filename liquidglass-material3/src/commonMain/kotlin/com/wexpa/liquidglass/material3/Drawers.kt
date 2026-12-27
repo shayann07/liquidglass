@@ -8,12 +8,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItemColors
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -39,7 +37,7 @@ private fun GlassDrawerSheet(
     modifier.windowInsetsPadding(windowInsets).padding(8.dp).fillMaxHeight().widthIn(max = 320.dp)
         .glassEffect(glass, shape).padding(vertical = 12.dp),
 ) {
-    OnGlassPanel { CompositionLocalProvider(LocalContentColor provides contentColor) { content() } }
+    OnGlassPanel { InkInPlace(contentColor) { content() } }
 }
 
 /**
@@ -109,9 +107,9 @@ fun NavigationDrawerItem(
     ),
     interactionSource: MutableInteractionSource? = null,
 ) = GlassComponent {
-    M3NavigationDrawerItem(label = label, selected = selected, onClick = onClick,
+    M3NavigationDrawerItem(label = { InkOnGlass(content = label) }, selected = selected, onClick = onClick,
         modifier = modifier.padding(horizontal = 8.dp).then(if (selected) Modifier.glassEffect(selectedGlass.interactive(), shape) else Modifier),
-        icon = icon, badge = badge, shape = shape, colors = colors, interactionSource = interactionSource)
+        icon = inkOnGlass(true, icon), badge = inkOnGlass(slot = badge), shape = shape, colors = colors, interactionSource = interactionSource)
 }
 
 /** The panel glass, tinted with Material's `drawerContainerColor` when one is given. */

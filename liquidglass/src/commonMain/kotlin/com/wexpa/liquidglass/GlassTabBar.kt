@@ -4,6 +4,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.modifier.modifierLocalProvider
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.draw.drawWithContent
@@ -141,6 +142,9 @@ import kotlinx.coroutines.launch
  *    the item's own click, once; a gesture another node takes over, a vertical scroll, a second
  *    finger or the node going away selects nothing and settles the lens back on the selection.
  *
+ * With [LocalGlassAdaptiveForeground] on, colours an [item] takes from a [GlassForeground] stay readable over the page;
+ * both copies of a tab always get the same answer.
+ *
  * [item] is called for every tab twice on the shader path — `selected = false` for the copy on
  * the bar and `selected = true` for the copy inside the lens — and once, with the real
  * selection, where the shader is unavailable. Render the same geometry either way and change
@@ -261,6 +265,14 @@ internal fun GlassTabBar(
     val lensThroughLayer = if (reachesAccessory) androidx.compose.ui.graphics.rememberGraphicsLayer() else null
     val glassRegion = LocalGlassRegion.current
 
+    // One decision for the ink of every copy of the tabs, on the bar and in the lens alike ([GlassForeground]).
+    val ink = if (LocalGlassAdaptiveForeground.current) remember { GlassMorphHandle(inkOnly = true) } else null
+    if (ink != null) {
+        ink.portal = LocalGlassPortal.current
+        // The bar at rest: its lift under a finger lasts too short to choose another ink for.
+        ink.madeOf(GlassInkGround(style.bar, state, glassBarContrastSide(style.bar) ?: LocalGlassDefaults.current.dark, style.pill))
+    }
+
     // The keyboard focus ring (#117) is drawn over everything the bar draws, the selector included:
     // drawn on the interactive row it sat under the pill or lens of the selected tab.
     val focusRing = remember { GlassFocusRingState() }
@@ -269,7 +281,7 @@ internal fun GlassTabBar(
     // Nothing here clips: the lens stands proud of the bar while it is held.
     BoxWithConstraints(
         modifier = modifier.height(style.height)
-            .onGloballyPositioned { focusRing.bar = it }
+            .onGloballyPositioned { focusRing.bar = it; ink?.place = it }
             // A pointer press anywhere on the bar hides the ring until the next key: the desktop stays in keyboard
             // input mode under touch and synthetic presses, which focus the tab they press (#143 regression in replays).
             .pointerInput(Unit) {
@@ -333,7 +345,7 @@ internal fun GlassTabBar(
             },
     ) {
         val inputs = GlassTabBarInputs(state, itemCount, style, motionEnabled, materialize, trailingAccessory, item, barShape,
-            selectorShape, lensCarriesInk, barState, reachesAccessory, accessoryLink, lensThrough, lensThroughLayer, glassRegion, focusRing)
+            selectorShape, lensCarriesInk, barState, reachesAccessory, accessoryLink, lensThrough, lensThroughLayer, glassRegion, focusRing, ink)
         val layout = GlassTabBarLayout(LocalDensity.current,
             // The accessory's side follows the app's direction, also when the bar is drawn mirrored (#161).
             rtl = mirrored || LocalLayoutDirection.current == LayoutDirection.Rtl,
@@ -414,6 +426,8 @@ private class GlassTabBarInputs(
     val lensThroughLayer: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     val glassRegion: GlassRegion?,
     val focusRing: GlassFocusRingState,
+    /** What a [GlassForeground] in a tab finds as its glass; null while [LocalGlassAdaptiveForeground] is off. */
+    val ink: GlassMorphHandle?,
 )
 
 /** The bar's measured size and the item layout that follows from it. */
@@ -1688,6 +1702,7 @@ private fun BoxScope.GlassTabBarPlateItems(frame: GlassTabBarFrame, look: GlassT
             emphasisIndex = activeIndex,
             emphasis = glassTransitInkScale(style,lift,transitAppearance),
             onMeasured = if (anyHandle) { index, width -> itemInk.widths[index] = width } else null,
+            ink = frame.inputs.ink,
         )
     }
 }
@@ -2158,6 +2173,7 @@ private fun GlassTabBarLensInk(
             emphasisIndex = selActiveIndex,
             emphasis = emphasis,
             allScale = 1f / (1f - selInkZoom),
+            ink = frame.inputs.ink,
         )
     }
 }
@@ -2267,6 +2283,7 @@ private fun BoxScope.GlassTabBarCapsuleSelector(frame: GlassTabBarFrame, look: G
                             item = item,
                             emphasisIndex = activeIndex,
                             emphasis = glassTransitInkScale(style,lift,transitAppearance),
+                            ink = frame.inputs.ink,
                         )
                     }
                 }
@@ -2297,6 +2314,8 @@ private fun ItemRow(
     geometry: GlassTabBarGeometry? = null,
     /** Every item grown by this about its own centre, on top of [emphasis]: the lens's ink zoom, taken per tab. */
     allScale: Float = 1f,
+    /** The bar as the glass the tabs' ink lies on. */
+    ink: GlassMorphHandle? = null,
 ) {
     // The interactive row is the one accessibility sees: a group of tabs. Every other copy
     // (the lens's refracted row, the V3 selected ink) is decoration and is hidden, or a
@@ -2305,6 +2324,7 @@ private fun ItemRow(
     val mirrorCount = LocalGlassTabMirrorCount.current
     val group = Modifier
         .fillMaxSize()
+        .then(if (ink != null) Modifier.modifierLocalProvider(ModifierLocalGlassMorph) { ink } else Modifier)
         .then(if (onClick != null) Modifier.selectableGroup() else Modifier.clearAndSetSemantics {})
         .then(if (onClick != null && mirrorCount > 0) Modifier.semantics { isTraversalGroup = true } else Modifier)
     val fixed = geometry?.takeIf { it.fixed }

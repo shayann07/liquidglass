@@ -9,7 +9,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -49,30 +48,35 @@ fun SearchBar(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).glassEffect(glass, shape).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CompositionLocalProvider(LocalContentColor provides ink.copy(alpha = .7f)) { leadingIcon?.invoke() }
+            leadingIcon?.let { InkOnGlass(ink.copy(alpha = .7f), icon = true, content = it) }
             if (leadingIcon != null) Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                 if (query.isEmpty() && placeholder != null) {
-                    CompositionLocalProvider(LocalContentColor provides ink.copy(alpha = .5f)) {
+                    InkOnGlass(ink.copy(alpha = .5f)) {
                         ProvideTextStyle(MaterialTheme.typography.bodyLarge) { placeholder() }
                     }
                 }
-                BasicTextField(
-                    value = query, onValueChange = onQueryChange, enabled = enabled, singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = ink),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
-                    modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onActiveChange(true) },
-                )
+                InkOnGlass(MaterialTheme.colorScheme.primary, icon = true) {
+                    val cursor = LocalContentColor.current
+                    InkOnGlass(ink) {
+                        BasicTextField(
+                            value = query, onValueChange = onQueryChange, enabled = enabled, singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = LocalContentColor.current),
+                            cursorBrush = SolidColor(cursor),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
+                            modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onActiveChange(true) },
+                        )
+                    }
+                }
             }
             if (trailingIcon != null) Spacer(Modifier.width(8.dp))
-            CompositionLocalProvider(LocalContentColor provides ink.copy(alpha = .7f)) { trailingIcon?.invoke() }
+            trailingIcon?.let { InkOnGlass(ink.copy(alpha = .7f), icon = true, content = it) }
         }
         if (active) {
             Spacer(Modifier.height(8.dp))
             Column(Modifier.fillMaxWidth().glassEffect(panelGlass, RoundedCornerShape(26.dp)).padding(vertical = 8.dp)) {
-                OnGlassPanel { CompositionLocalProvider(LocalContentColor provides ink) { content() } }
+                OnGlassPanel { InkInPlace(ink) { content() } }
             }
         }
     }

@@ -5,6 +5,18 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Readable text on glass (27 December)
+
+Text and icons on glass turn lighter or darker with the page behind it: `LocalGlassAdaptiveForeground`, on by default, for the Material components, and
+`GlassForeground` for an app's own content. The glass itself does not change. [How to use it, and its limits](accessibility.md#text-that-follows-the-page).
+
+- **Verified:** desktop tests on the CPU compare each component's colours with the glass drawn under them, over five flat pages in both schemes. Buttons, chips, bars, cards,
+  snackbars, dialogs, sheets and menus pass. The tests of tabs, segments and tooltips had faults of their own and are to be run again.
+- **On a Pixel 7:** scrolling a list under the tab bar takes no longer with it than without. On a screen crowded with glass its slowest tenth of frames took 1.3 ms
+  longer, over the limit of 1 ms set for it ([figures](performance.md#text-that-follows-the-page)).
+- **Not verified:** dialogs, sheets and menus on a phone, Android 13, a browser, and what it costs on the desktop and the web.
+- **Pictures:** [off beside on](https://github.com/shayann07/liquidglass/blob/main/review/atlas/ink-on-glass-2026-12-27/README.md).
+
 ## A new front page for this site (27 December)
 
 The front page shows the glass instead of describing it: a lens to drag over Jupiter, a tab bar that rides between five planets as the page
