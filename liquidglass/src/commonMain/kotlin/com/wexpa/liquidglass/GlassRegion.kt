@@ -570,7 +570,10 @@ private fun GlassOverlay(region: GlassRegion, modifier: Modifier) {
             val top = order.indexOfLast { it is GlassPortalEntry && it.fillRoot }
             val drawn = ArrayList<GraphicsLayer>()
             order.forEachIndexed { i, layer ->
-                if (layer is GlassPortalEntry && layer.fillRoot) layer.liesOver(drawn.toList())
+                if (layer is GlassPortalEntry && layer.fillRoot) {
+                    layer.liesOver(drawn.toList())
+                    layer.below = order.subList(0, i).mapNotNull { below -> (below as? GlassPortalEntry)?.takeIf { it.fillRoot } }
+                }
                 val placeable = placeables[layer]?.singleOrNull() ?: return@forEachIndexed
                 val own = (layer as GlassLayer).own.takeIf { i < top }
                 if (own != null) { placeable.placeWithLayer(0, 0, own); drawn += own } else placeable.place(0, 0)

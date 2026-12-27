@@ -45,7 +45,13 @@ internal fun GlassStack(entry: GlassPortalEntry, page: LiquidGlassState, content
     val ground = rememberGraphicsLayer()
     val context = LocalGraphicsContext.current
     val plain = remember(context) { GlassStackLayers(context) }
-    DisposableEffect(entry, ground) { onDispose { if (entry.ground === ground) entry.ground = null } }
+    DisposableEffect(entry, ground) {
+        entry.ownScrims = { List(plain.used) { plain[it] } }
+        onDispose {
+            if (entry.ground === ground) entry.ground = null
+            entry.ownScrims = { emptyList() }
+        }
+    }
     Layout(
         content = { GlassStackScope.content() },
         modifier = Modifier.drawWithContent {
