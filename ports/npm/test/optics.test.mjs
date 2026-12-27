@@ -132,6 +132,33 @@ test('rim map: the measured edge light peaks on the lit edge, both edges lit, si
   assert.ok(column[1] > column[0] && column[1] > column[2] && column[2] > column[3], column.join(' '));
 });
 
+test('stepping over the flat middle changes no pixel of either map', () => {
+  const clamp01 = v => Math.min(1, Math.max(0, v));
+  for (const style of [regularStyle(true), regularStyle(false), clearStyle()])
+    for (const [width, height, radius] of [[300, 200, 28], [333.3, 71.4, 35.7], [160, 160, 80], [240, 100, 0], [48, 48, 12]])
+      for (const density of [1, 1.25, 2]) {
+        const label = `${style.variant} ${width} x ${height} r ${radius} at ${density}`;
+        const shape = shapeFor(style, {width, height, radius, density}), pad = 32, scale = 0.73;
+        const map = displacementMap(style, {width, height, radius, density, pad, scale});
+        const rim = rimMap(style, {width, height, radius, density});
+        for (let j = 0; j < map.height; j++) for (let i = 0; i < map.width; i++) {
+          const x = ((i + 0.5) / scale - pad - width / 2) * density, y = ((j + 0.5) / scale - pad - height / 2) * density;
+          const inBox = Math.abs(x) <= shape.hx + 1 && Math.abs(y) <= shape.hy + 1, g = geometryAt(shape, x, y);
+          const [dx, dy] = inBox ? displacementAt(shape, x, y) : [0, 0], k = 4 * (j * map.width + i);
+          // Through 32-bit floats, as the map keeps its offsets.
+          const byte = d => Math.round(255 * (0.5 + Math.fround(d / density) / map.scale));
+          const crisp = style.profile === 'legacy' && inBox && g.d < 0.5 ? Math.round(255 * Math.fround((1 - g.e) ** 2)) : 0;
+          if (map.data[k] !== byte(dx) || map.data[k + 1] !== byte(dy) || map.data[k + 2] !== crisp) assert.fail(`${label}: map ${i}, ${j}`);
+        }
+        for (let j = 0; j < rim.height; j++) for (let i = 0; i < rim.width; i++) {
+          const x = i + 0.5 - rim.width / 2, y = j + 0.5 - rim.height / 2, g = geometryAt(shape, x, y);
+          const light = Math.round(255 * clamp01(highlightAt(shape, x, y, g)) * coverageAt(g.d)), got = rim.data[4 * (j * rim.width + i) + 3];
+          // The map leaves out light too deep to show: less than half a step.
+          if (got !== light && !(got === 0 && light <= 1)) assert.fail(`${label}: rim ${i}, ${j} is ${got}, not ${light}`);
+        }
+      }
+});
+
 test('free button pull stays upright and projects onto the screen axes (continuous, as glassPullDeformation)', () => {
   // #125: the pull no longer snaps to a cardinal angle. The body stays upright (-90) and a diagonal pull is
   // projected continuously onto x and y, so a 45-degree pull stretches both axes alike.
