@@ -1865,10 +1865,10 @@ internal const val GlassHeldBandBottom = 0.3f
  * for light `GlassTabBarStyle.Calm()`'s own bar, so no public style changes and every other glass stays even.
  */
 internal data class GlassTopShade(val strength: Float, val reach: Dp) {
-    /** What the shader takes off along the middle of glass of this size: all of it is above that on a tall bar, not on a low one. */
-    fun atMiddle(width: Dp, height: Dp): Float {
+    /** What the shader takes off [fromTop] below the top of glass of this size. */
+    fun at(fromTop: Dp, width: Dp, height: Dp): Float {
         if (width <= height * 2) return 0f
-        val t = ((height / 2 - reach / 2) / (reach / 2)).coerceIn(0f, 1f)
+        val t = ((fromTop - reach / 2) / (reach / 2)).coerceIn(0f, 1f)
         return strength * (1f - t * t * (3f - 2f * t))
     }
 }
