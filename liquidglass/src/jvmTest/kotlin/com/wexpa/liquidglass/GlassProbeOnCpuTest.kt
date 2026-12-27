@@ -149,7 +149,7 @@ class GlassProbeOnCpuTest {
 
     /** Text over other glass, judged without that glass against with it: black or white must stay so. Accents may shift; they are printed. */
     @Test fun leavingTheGlassOutKeepsTextBlackOrWhite() {
-        // The glass on the CPU takes 15 s a scene.
+        // The glass on the CPU takes about 10 s a scene. 28 December: 404040 and C0C0C0 were run once as well, and left out here for time.
         val pages = listOf(0xFF000000, 0xFF808080, 0xFFFFFFFF, 0xFFD03868).map { Color(it) }
         val changed = mutableListOf<String>(); val sides = mutableListOf<String>()
         var compared = 0
