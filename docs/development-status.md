@@ -20,7 +20,7 @@ Text and icons on glass turn lighter or darker with the page behind it: `LocalGl
 `GlassForeground` for an app's own content. The glass itself does not change. [How to use it, and its limits](accessibility.md#text-that-follows-the-page).
 
 - **Verified:** desktop tests on the CPU compare each component's colours with the glass drawn under them, over five flat pages in both schemes. Tabs, buttons, chips, bars, cards,
-  snackbars, tooltips, dialogs, sheets and menus pass: text reads at least 4.28:1 and icons at least 2.97:1.
+  snackbars, tooltips, dialogs, sheets and menus pass: text reads at least 4.39:1 when a screen appears and 4.28:1 after a scroll, icons at least 2.97:1.
 - **On a Pixel 7:** scrolling a list under the tab bar takes no longer with it than without. On a screen crowded with glass its slowest tenth of frames took 1.3 ms
   longer, over the limit of 1 ms set for it ([figures](performance.md#text-that-follows-the-page)).
 - **Not verified:** dialogs, sheets and menus on a phone, Android 13, a browser, and what it costs on the desktop and the web. Three device tests are
