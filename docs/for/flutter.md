@@ -9,10 +9,10 @@ paints behind it, live, every frame: lists scrolling under it, images, video. It
 from the Compose library's, whose material is measured against iOS recordings. It runs on Impeller,
 Flutter's renderer on Android.
 
-![The Flutter example: a light glass card and a dark glass bar refracting a scrolling list](../assets/flutter-emulator.png)
+<p align="center"><img src="../assets/stacks/flutter.webp" width="300" alt="Neptune behind a glass card and a glass bar, drawn by the Flutter port"></p>
 
-*Our capture: the example on the Android 17 emulator, Impeller, at rest and scrolled. It also runs on a
-Pixel 7 on Impeller's Vulkan backend.*
+*Our capture: a Flutter app on a Pixel 7, Impeller on Vulkan. The pill in the bar is a plain shape; the port has no tab selector.
+[Source and settings](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/README.md).*
 
 ```bash
 flutter pub add liquiglass

@@ -48,7 +48,7 @@ Catalyst are not targets: on iOS 26 the system draws Liquid Glass natively.
 
 ![The MAUI demo on a Pixel 7: a light glass card refracting the page title, a dark glass bar refracting a row](assets/maui-pixel7.png)
 
-*Our capture: `ports/dotnet/MauiDemo` (Release) on a Pixel 7, Android 17, a frame of
+*Our capture from 20 October 2026, before the 2.0.0 glass: `ports/dotnet/MauiDemo` (Release) on a Pixel 7, Android 17, a frame of
 `adb shell screenrecord` mid-scroll, scaled to 50%. The page is 24 rows of native MAUI views.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/maui-2026-10-20/README.md).*
 

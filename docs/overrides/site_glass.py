@@ -1,5 +1,7 @@
 """mkdocs hooks. Serves the web component (ports/npm) and the tab bar's motion (ports/skia) at /glass/, for the home page."""
 
+import posixpath
+import re
 import shutil
 from pathlib import Path
 
@@ -15,6 +17,25 @@ UNSEARCHED = {"research/ios27-measurements-raw.md", "research/the-record.md", "d
 def on_page_markdown(markdown, page, **_):
     if page.file.src_uri in UNSEARCHED:
         page.meta["search"] = {"exclude": True}
+
+
+def on_page_content(html, page, config, **_):
+    """Pictures written as <img src="assets/..."> in a guide work on GitHub; on the site the page sits one folder deeper, so the link is rewritten."""
+
+    def relink(match):
+        source = match.group(2)
+        if re.match(r"[a-z]+:|/|#", source):
+            return match.group(0)
+        docs = Path(config["docs_dir"])
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(page.file.src_uri), source))
+        if (docs / target).is_file():
+            return match.group(1) + posixpath.relpath(target, page.url.rstrip("/") or ".") + '"'
+        built = posixpath.normpath(posixpath.join(page.url, source))
+        if (docs / built).is_file():
+            return match.group(0)
+        raise SystemExit(f"{page.file.src_uri}: no picture at {source}")
+
+    return re.sub(r'(<img\b[^>]*?\bsrc=")([^"]+)"', relink, html)
 
 
 def on_post_build(config, **_):

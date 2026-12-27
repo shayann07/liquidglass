@@ -12,7 +12,7 @@ description: Install LiquidGlass in a Compose Multiplatform or Android app with 
 | Android Gradle Plugin | 9.3.1, the first that [supports 37.1](https://developer.android.com/build/releases/about-agp) | Update it, and Gradle with it. |
 | Android `minSdk` | 24 | Not supported. |
 | Android version on the phone | 13 for the full glass | A plain light or dark surface is drawn instead. |
-| Kotlin | 2.5 recommended | 2.4 may work on Android and the desktop; [not tested](compatibility.md#platforms). |
+| Kotlin | 2.5 recommended | Android and desktop apps also build with 2.4.21. A web app needs 2.5 ([tested](compatibility.md#platforms)). |
 | Compose | nothing to set | Gradle raises it to 1.13 for you. |
 | Desktop | JDK 11 | Not supported. |
 

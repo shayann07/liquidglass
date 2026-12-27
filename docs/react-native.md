@@ -9,11 +9,9 @@ description: "Liquid Glass for React Native on Android and the web: GlassSurface
 shaders: the SkSL the Compose library runs, measured against iOS recordings. It targets Android and
 React Native Web. iOS is not a target; on iOS 26 the system's own glass is the native choice.
 
-![Glass rendered by React Native Skia's headless build: a lens bending the lines, a light and a dark surface](assets/react-native-glass.png)
+<p align="center"><img src="assets/stacks/react-native.webp" width="300" alt="Saturn behind a glass card and a glass tab bar, drawn by the React Native port"></p>
 
-*Our render: React Native Skia 2.14.0 headless (its JSI API over CanvasKit, software), pixel ratio 2.
-The demo app also runs on a Pixel 7 and the Android 17 emulator
-([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/react-native-2026-10-19/README.md)).*
+*Our capture: a React Native app on a Pixel 7, Android 17, release build. [Source and settings](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/README.md).*
 
 ```sh
 npm install @shayxo.dev/liquidglass-react-native @shopify/react-native-skia

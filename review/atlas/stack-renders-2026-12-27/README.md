@@ -5,8 +5,8 @@ the running app. None is retouched; they are scaled down and compressed for the 
 
 | Stack | Picture | Captured from | Library |
 | :-- | :-- | :-- | :-- |
-| Jetpack Compose | [compose.webp](../../../docs/assets/stacks/compose.webp) | the sample app, Pixel 7, Android 17, `screencap`, status bar cropped | 952c3c4b |
-| Material 3 | [material3.webp](../../../docs/assets/stacks/material3.webp) | as above, a sheet open | 952c3c4b |
+| Jetpack Compose | [compose.webp](../../../docs/assets/stacks/compose.webp) | the sample app in the light theme, drawn on the desktop by `PlanetsCapture.kt` | 952c3c4b |
+| Material 3 | [material3.webp](../../../docs/assets/stacks/material3.webp) | the sample app, Pixel 7, Android 17, `screencap`, status bar cropped, a sheet open | 952c3c4b |
 | Android Views | [views.webp](../../../docs/assets/stacks/views.webp) | [an XML layout](views/activity_xml_interop.xml), Pixel 7, Android 17, release build, `screencap` | 3ad2f856 and the scene |
 | .NET | [dotnet.webp](../../../docs/assets/stacks/dotnet.webp) | [a WPF window](dotnet/Program.cs), Windows 11, .NET SDK 10.0.405, SkiaSharp 4.153.1, `PrintWindow` | 3ad2f856 |
 | Qt Quick | [qt.webp](../../../docs/assets/stacks/qt.webp) | [a QML scene](qt/scene.qml), Windows 11, Qt 6.12.1, Direct3D 11, `grabWindow` | 3ad2f856 |

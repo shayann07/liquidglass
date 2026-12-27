@@ -86,9 +86,9 @@ In light appearance it is `Calm()` with a darker resting pill. [Pictures and met
 The bar follows the theme, so a light theme gets `Calm(dark = false)`: a white glass bar with a thin dark outline just outside it, a faint
 shadow, a grey pill and a clear lens.
 
-![Light Calm in three scenes, at rest and held](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/reference-replay-2026-10-13/light-calm.png)
+<p align="center"><img src="assets/planets-uranus-light.jpg" width="300" alt="The sample app in the light theme: Uranus above a white glass tab bar"></p>
 
-*Our renders, desktop GPU, October 2026. The outline and the held lens have been refined since:
+*Our render on the desktop. How it was compared with iOS:
 [outline](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-outline-2026-12-25/README.md),
 [held lens](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-rows-2026-12-26/README.md).*
 

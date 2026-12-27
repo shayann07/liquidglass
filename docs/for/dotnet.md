@@ -8,9 +8,9 @@ The `LiquidGlass` NuGet packages draw iOS 26's Liquid Glass on a SkiaSharp canva
 shaders the Compose library runs. Each framework has an adapter: the glass refracts your own views,
 and the labels on it stay ordinary controls.
 
-![.NET MAUI on a Pixel 7: a light glass card and a dark glass bar over native MAUI views](../assets/maui-pixel7.png)
+<p align="center"><img src="../assets/stacks/dotnet.webp" width="760" alt="Earth behind a glass card and a glass tab bar in a WPF window"></p>
 
-*Our capture: the MAUI demo on a Pixel 7, mid-scroll.*
+*Our capture: a WPF window on Windows 11. [Source and settings](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/README.md). The [.NET guide](../native-dotnet.md) also shows MAUI on a phone.*
 
 | Package | Framework | Runs on |
 | :-- | :-- | :-- |

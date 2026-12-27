@@ -9,9 +9,10 @@ description: "liquiglass, Liquid Glass for Flutter: GlassSurface refracts the li
 images, video. No snapshot is involved. It runs on Impeller, Flutter's renderer on Android. iOS is
 not a target; on iOS 26 the system's own glass is the native choice.
 
-![Flutter on the Android emulator: a light glass card and a dark glass bar refracting a scrolling list, at rest and scrolled](assets/flutter-emulator.png)
+<p align="center"><img src="assets/stacks/flutter.webp" width="300" alt="Neptune behind a glass card and a glass bar, drawn by the Flutter port"></p>
 
-*Our capture: the example on the Android 17 emulator, Impeller (OpenGL ES), at rest and scrolled.*
+*Our capture: a Flutter app on a Pixel 7, Android 17, Impeller on Vulkan. The pill in the bar is a plain shape; the port has no tab selector.
+[Source and settings](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/README.md).*
 
 ```bash
 flutter pub add liquiglass
