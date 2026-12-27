@@ -1,6 +1,6 @@
 name: liquiglass
 description: >-
-  Liquid Glass for Flutter: real refraction and dispersion over the live backdrop, measured against iOS recordings. For Android, desktop and web.
+  Liquid Glass for Flutter on Impeller: real refraction and dispersion over the live backdrop, measured against iOS recordings.
 # Written by .github/scripts/set_version.py from gradle.properties VERSION_NAME (-SNAPSHOT becomes -dev).
 version: 2.0.0
 homepage: https://liquidglass.shayxo.dev/flutter/
