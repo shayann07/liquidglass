@@ -3,6 +3,7 @@ package com.wexpa.liquidglass
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import org.jetbrains.skia.FilterTileMode
+import org.jetbrains.skia.IRect
 import org.jetbrains.skia.ImageFilter
 import org.jetbrains.skia.RuntimeEffect
 import org.jetbrains.skia.RuntimeShaderBuilder
@@ -43,11 +44,15 @@ internal actual fun createGlassLiftEffect(part: GlassLiftPart, key: GlassLiftKey
     val builder = RuntimeShaderBuilder(liftEffect)
     builder.uniform("uPart", part.ordinal.toFloat())
     builder.uniform("uShares", key.plain, key.broad, key.weight)
-    return ImageFilter.makeBlur(key.rawSigma, key.rawSigma, FilterTileMode.CLAMP).closing { raw ->
+    // The layer's own rectangle, said outright: under a shader Skia widens the layer to all that the clip shows, and the blurs would
+    // mix in the emptiness round it instead of repeating its edge.
+    val layer = IRect.makeWH(key.size.width, key.size.height)
+    fun blurred(sigma: Float) = ImageFilter.makeBlur(sigma, sigma, FilterTileMode.CLAMP, null, layer)
+    return blurred(key.rawSigma).closing { raw ->
         // The same filter twice is blurred once.
         if (part != GlassLiftPart.Mid) ImageFilter.makeRuntimeShader(builder, arrayOf("raw", "local"), arrayOf(raw, raw))
-        else ImageFilter.makeBlur(key.localSigma, key.localSigma, FilterTileMode.CLAMP).closing { local ->
+        else blurred(key.localSigma).closing { local ->
             ImageFilter.makeRuntimeShader(builder, arrayOf("raw", "local"), arrayOf(raw, local))
         }
-    }.asComposeRenderEffect()
+    }.keptToLayer(layer.width.toFloat(), layer.height.toFloat(), 0f, strip = false).asComposeRenderEffect()
 }

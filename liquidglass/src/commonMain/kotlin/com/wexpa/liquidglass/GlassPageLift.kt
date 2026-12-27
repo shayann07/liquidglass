@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.platform.LocalGraphicsContext
+import androidx.compose.ui.unit.IntSize
 
 /** What a held lens adds to its bar from the blurred page, one layer each; see [GlassBroadContentLiftBlur] for what they are. */
 internal enum class GlassLiftPart(val blend: BlendMode) {
@@ -19,8 +20,8 @@ internal enum class GlassLiftPart(val blend: BlendMode) {
     TypeGuard(BlendMode.SrcOver),
 }
 
-/** The numbers a [GlassLiftPart] is made with: [rawSigma] and [localSigma] in the pixels of the small copy. */
-internal data class GlassLiftKey(val rawSigma: Float, val localSigma: Float, val plain: Float, val broad: Float, val weight: Float)
+/** The numbers a [GlassLiftPart] is made with: [rawSigma] and [localSigma] in the pixels of the small copy, which is [size]. */
+internal data class GlassLiftKey(val rawSigma: Float, val localSigma: Float, val plain: Float, val broad: Float, val weight: Float, val size: IntSize)
 
 /**
  * The effect that turns a small copy of the page into [part], or null where the platform keeps what a layer with a blur looks like

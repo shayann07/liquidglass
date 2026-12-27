@@ -43,10 +43,12 @@ class GlassPageLiftTest {
     )
 
     /** The bar after 600 ms, with a finger held on its middle while [pressed]. */
-    private fun bar(dark: Boolean, scale: Float, pressed: Boolean = true, page: (Offset, Size) -> Color): IntArray =
-        ImageComposeScene((360 * scale).toInt(), (180 * scale).toInt(), Density(scale)) {
+    private fun bar(dark: Boolean, scale: Float, pressed: Boolean = true, page: (Offset, Size) -> Color): IntArray {
+        // Only the last frames are drawn: a frame of this lens takes the CPU seconds.
+        val frames = DrawnFrames()
+        return ImageComposeScene((360 * scale).toInt(), (180 * scale).toInt(), Density(scale)) {
             LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
-                Box(Modifier.fillMaxSize()) {
+                Box(frames.modifier.fillMaxSize()) {
                     Canvas(Modifier.fillMaxSize()) {
                         val whole = Size(size.width / scale, size.height / scale)
                         for (y in 0 until 180 step 1) { var x = 0; while (x < 360) { drawRect(page(Offset(x + .5f, y + .5f), whole), Offset(x * scale, y * scale), Size(5f * scale, scale)); x += 5 } }
@@ -59,9 +61,11 @@ class GlassPageLiftTest {
             fun step() { t += 16; scene.render(t * 1_000_000L).close() }
             repeat(4) { step() }
             if (pressed) scene.sendPointerEvent(PointerEventType.Press, Offset(180f * scale, 121f * scale), timeMillis = t)
-            repeat(38) { step() }
+            repeat(36) { step() }
+            frames.on = true; repeat(2) { step() }
             GlassLabScene.pixelsOf(scene.render((t + 16) * 1_000_000L))
         }
+    }
 
     @Test fun nothingChangesAtRest() {
         for (dark in listOf(true, false)) for ((name, page) in pages) {
