@@ -5,6 +5,13 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Kotlin 2.5 (27 December)
+
+- **Changed:** the library is built with Kotlin 2.5.0. The ABI dumps lost only the compiler's `ComposableSingletons` classes.
+- **Fixed ahead of Compose 1.13:** nine colour filters were made when the library's file loaded, which Compose 1.13 refuses before
+  a window has opened. They are made on first use now.
+- **Not verified:** an app on Kotlin 2.4.
+
 ## Readable text on glass (27 December)
 
 Text and icons on glass turn lighter or darker with the page behind it: `LocalGlassAdaptiveForeground`, on by default, for the Material components, and

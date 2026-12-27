@@ -8,11 +8,12 @@ description: Moving from LiquidGlass 1.0.0 to 2.0.0 - no Compose code changes, w
 
 **Compose apps need no code changes.** Change the version to `2.0.0` and rebuild.
 
-The library is built with Kotlin 2.5 (1.0 used 2.4). An Android or desktop app needs Kotlin 2.4 or newer, a web app
-Kotlin 2.5.
+The library is built with Kotlin 2.5 (1.0 used 2.4). Move your app to 2.5 too if you can; what older versions can read is in
+[Support and compatibility](compatibility.md#platforms).
 
 The committed ABI dumps of `liquidglass` and `liquidglass-material3` were compared with the `v1.0.0` tag.
-No public declaration was removed. One changed: `GlassStyle` has three new properties at the end
+No public declaration was removed: the `ComposableSingletons` classes missing from the new dumps are the compiler's own, which
+Kotlin 2.5 no longer lists. One changed: `GlassStyle` has three new properties at the end
 (`detailLift`, `toneCurve`, `chromaGain`), so `copy` has a longer signature. The earlier `copy` and
 constructor are kept for code compiled against 1.0.0.
 

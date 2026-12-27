@@ -34,7 +34,7 @@ these entries, with the measurements and every changed default, are in
 - Material 3: the switch, sliders, menus and sheets have iOS 27's sizes and materials.
 - Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
   glass cards 15 ms a frame instead of 25. The very first start after an install takes about 0.25 s longer.
-- Built with Kotlin 2.5. An Android or desktop app needs Kotlin 2.4 or newer, a web app Kotlin 2.5.
+- Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
 - The web demo's first visit is shorter, and in Chrome and Edge on a computer the page no longer freezes for most of it.
 
 ### Fixed
