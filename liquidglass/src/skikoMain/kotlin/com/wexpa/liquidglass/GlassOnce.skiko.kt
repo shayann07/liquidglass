@@ -41,7 +41,10 @@ private var frame = 0
 internal actual class GlassOnce {
     private var layer: GraphicsLayer? = null
     private var size = IntSize.Zero
-    /** All that its users see of it, on whole [GRID]s. Not named `bounds`: inside the drawable that is Skia's own, which asks for this one. */
+    /**
+     * All that its users see of it, on whole [GRID]s. It only grows: a user whose own recording is still good does not say again what it sees.
+     * Not named `bounds`: inside the drawable that is Skia's own, which asks for this one.
+     */
     private var area = Rect.makeWH(0f, 0f)
     private var picture: Picture? = null
     private var paint: Paint? = null
@@ -57,7 +60,7 @@ internal actual class GlassOnce {
     } }
 
     fun draw(scope: DrawScope, of: GraphicsLayer, seen: androidx.compose.ui.geometry.Rect) {
-        if (of !== layer || of.size != size) { taken = -1; area = Rect.makeWH(0f, 0f) }
+        if (of !== layer || of.size != size) taken = -1
         val l = floor(seen.left / GRID) * GRID; val t = floor(seen.top / GRID) * GRID
         val r = ceil(seen.right / GRID) * GRID; val b = ceil(seen.bottom / GRID) * GRID
         if (r <= l || b <= t) return

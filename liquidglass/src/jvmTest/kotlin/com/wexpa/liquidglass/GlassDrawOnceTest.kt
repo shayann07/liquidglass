@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
@@ -74,6 +75,29 @@ class GlassDrawOnceTest {
     @Test fun aHeldLensLooksTheSame() {
         for ((name, page) in pages) assertSame("dark $name", held(true, false, page)[0], held(true, true, page)[0])
         assertSame("light bands", held(false, false, bands)[0], held(false, true, bands)[0])
+    }
+
+    /** The pill looks through the bar as well, and is not recorded again when the bar has found its size. */
+    @Test fun aBarAtRestLooksTheSame() {
+        fun rest(once: Boolean): IntArray {
+            glassDrawnOnce = once
+            val frames = DrawnFrames()
+            return ImageComposeScene(360, 180, Density(1f)) {
+                LiquidGlassTheme(dark = true, background = Color.Black) {
+                    Box(frames.modifier.fillMaxSize()) {
+                        Canvas(Modifier.fillMaxSize()) { for (y in 0 until 180) drawRect(bands(Offset(0f, y + .5f), size), Offset(0f, y.toFloat()), Size(360f, 1f)) }
+                        val link = remember { GlassAccessoryLink() }
+                        GlassTabBar(3, 1, {}, Modifier.offset(10.dp, 90.dp).width(270.dp), GlassTabBarStyle.Calm(true), accessory = GlassTabBarAccessory(56.dp, 8.dp, link = link)) { _, _ -> Box(Modifier.size(20.dp)) }
+                        Box(Modifier.offset(288.dp, 93.dp).size(56.dp).glassEffect(Glass.Regular.interactive(), link = link))
+                    }
+                }
+            }.use { scene ->
+                repeat(8) { scene.render(it * 16_000_000L).close() }
+                frames.on = true
+                GlassLabScene.pixelsOf(scene.render(8 * 16_000_000L))
+            }
+        }
+        assertSame("at rest", rest(false), rest(true))
     }
 
     @Test fun aPageThatMovesInItsOwnLayerIsFollowed() {
