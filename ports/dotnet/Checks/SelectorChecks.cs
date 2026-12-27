@@ -22,7 +22,8 @@ internal static class SelectorChecks
             new CalmSelectorSpec().TapEndWallBulge == 0, "Opt-in defaults");
         double FormationAfter(CalmSelectorSpec spec, double seconds)
         {
-            var c = new CalmSelectorController(spec);
+            // The press is on the selected tab, whose hold starts early (SelectedPressSeconds); off here, to compare the growth alone.
+            var c = new CalmSelectorController(spec with { SelectedPressSeconds = 0 });
             c.Attach(CalmSelectorBar.Create(834, 186, 3, 24, density: 3));
             c.SnapToRest(0); c.PointerDown(155, 93, 0, true); c.Retarget(0);
             for (var f = 1; f <= (int)Math.Round(seconds * 60); f++) c.AdvanceFrameTo(f / 60.0);
