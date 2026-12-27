@@ -177,13 +177,15 @@ class GlassProbeOnCpuTest {
         assertTrue(sides.isEmpty(), sides.joinToString("\n"))
     }
 
-    /** The ink is worked out without that glass. Here it is held against the glass as it is drawn: text has to be readable there. */
+    /** The ink is worked out without that glass. Here it is held against the glass as it is drawn: text and accents have to be readable there. */
     @Test fun textIsReadableOnTheGlassAsDrawn() {
         val black = Color.Black; val white = Color.White
         // Over the page, and where the piece's middle is in the scene.
         val cases = listOf(
             Triple(Over.MenuOnSheet, true to white, 300), Triple(Over.MenuOnSheet, false to black, 300), Triple(Over.DialogOnSheet, true to white, 300),
-            Triple(Over.DialogOnSheet, false to black, 300), Triple(Over.Dialog, true to white, 200), Triple(Over.Menu, true to white, 300),
+            Triple(Over.DialogOnSheet, false to black, 300), Triple(Over.Dialog, true to white, 200), Triple(Over.Dialog, false to black, 200),
+            Triple(Over.Menu, true to white, 300), Triple(Over.Sheet, true to white, 280), Triple(Over.Sheet, false to black, 280),
+            Triple(Over.Search, true to white, 235), Triple(Over.Search, false to black, 235),
         )
         val unread = mutableListOf<String>()
         for ((over, look, y) in cases) {
@@ -197,11 +199,11 @@ class GlassProbeOnCpuTest {
                 assertTrue(near.all { it.alpha == 1f }, "$over was not drawn")
                 ground = Color(near.map { it.red }.average().toFloat(), near.map { it.green }.average().toFloat(), near.map { it.blue }.average().toFloat())
             }) { }
-            for ((name, ink) in inks.filterKeys { !it.startsWith("sheet") }) {
+            for ((name, ink) in inks.filterKeys { (over == Over.Sheet || !it.startsWith("sheet")) && !it.startsWith("search field") }) {
                 val contrast = (maxOf(ink.luminance(), ground.luminance()) + .05f) / (minOf(ink.luminance(), ground.luminance()) + .05f)
                 val line = "$over, ${if (dark) "dark" else "light"}, page ${hex(page)}, $name: ${hex(ink)} on ${hex(ground)}, $contrast to 1"
                 println("DRAWN $line")
-                if (name.endsWith("text") && contrast < 4.5f) unread += line
+                if (contrast < 4.5f) unread += line
             }
         }
         assertTrue(unread.isEmpty(), unread.joinToString("\n"))

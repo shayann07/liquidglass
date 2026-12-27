@@ -98,8 +98,8 @@ private fun toneMap(tint: FloatArray, y: Float, adapt: Float) {
 
 /**
  * The page as [GlassPageProbe] read it: [argb], row by row, one pixel for [step] of the page's. With glass on several of the open dialogs,
- * sheets and menus there are [layers] of them, and more pictures of the same size follow the first, which has every dimming on it. For
- * each layer but the uppermost: the page with the dimming up to that layer, and the next layer's own dimming on black and on white.
+ * sheets and menus there are [layers] of them, and more pictures of the same size follow the first, which has every dimming on it;
+ * the page counts as the lowest layer, without a dimming, where glass of its own lies under them. For each layer but the uppermost: the page with the dimming up to that layer, and the next layer's own dimming on black and on white.
  */
 internal class GlassPagePixels(val argb: IntArray, val width: Int, val height: Int, val step: Float, val layers: Int = 1) {
     /** Which picture glass of [layer] lies on, where no other glass is under it. */
@@ -156,7 +156,7 @@ private fun FloatArray.tenthAndNinetieth(): GlassInkLevels {
  * content is and not on the page, the app's background at the page's edge and the shade along the top, is taken at [place].
  */
 private fun GlassPagePixels.seenThrough(view: GlassInkView, x: Int, y: Int, place: Offset): Color {
-    val under = view.under?.takeIf { it.bounds.contains(Offset((x + .5f) * step, (y + .5f) * step)) }
+    val under = view.under.lastOrNull { it.bounds.contains(Offset((x + .5f) * step, (y + .5f) * step)) }
     val behind = if (under != null) {
         var seen = seenThrough(under, x, y, place)
         // What the layers above that glass dim lies over it, not under it.
