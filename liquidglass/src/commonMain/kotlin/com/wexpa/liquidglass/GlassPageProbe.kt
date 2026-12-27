@@ -12,6 +12,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -235,6 +238,7 @@ private class GlassPageReader(
     private var closed = false
     private var last: IntArray? = null
     private var lastSize = IntSize.Zero
+    private var lastLayers = 1
     private var spare: IntArray? = null
     /** Whether the last sample had the same pixels as the one before. */
     private var same = false
@@ -262,7 +266,7 @@ private class GlassPageReader(
 
     /** Has the glass without an answer judge the page as it was last read. On the main thread: a few pieces, and once each. */
     fun guess() {
-        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep) } ?: return
+        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep, lastLayers) } ?: return
         val beneath = beneath()
         for (host in probe.readers.keys) {
             val dark = host.ground?.dark ?: continue
@@ -276,7 +280,7 @@ private class GlassPageReader(
 
     /** The page as it was last read counts as another sample for the glass that waits for one. */
     fun judgeAgain() {
-        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep) } ?: return
+        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep, lastLayers) } ?: return
         val beneath = beneath()
         for (host in probe.readers.keys) if (host.ink.undecided) {
             val view = host.inkView(region, density, beneath)
@@ -291,9 +295,9 @@ private class GlassPageReader(
         (probe.portal?.backdrop?.takeIf { copier.drawsGlass } ?: region.state.layer)?.takeIf { !closed && !it.isReleased && !layer.isReleased && region.state.sourceSize.minDimension >= 1f }
 
     /** The glass of the dialogs, sheets and menus below this one, lowest first, where the copy leaves it out: it is worked out instead. */
-    private fun beneath(): List<GlassMorphHandle> =
+    private fun beneath(): List<GlassBeneath> =
         if (copier.drawsGlass) emptyList()
-        else probe.portal?.root?.below.orEmpty().flatMap { below -> region.probes.filter { it.portal === below }.flatMap { it.readers.keys } }
+        else probe.portal?.root?.below.orEmpty().flatMapIndexed { layer, below -> region.probes.filter { it.portal === below }.flatMap { it.readers.keys }.map { GlassBeneath(it, layer) } }
 
     private suspend fun copy(page: GraphicsLayer) {
         busy = true
@@ -311,26 +315,45 @@ private class GlassPageReader(
         val background = region.state.background
         val beneath = beneath()
         val views = probe.readers.keys.mapNotNull { host -> host.inkView(region, density, beneath)?.let { host to it } }
-        layer.record(density, direction, small) {
-            drawRect(background)
-            scale(1f / ProbeStep, Offset.Zero) {
-                drawLayer(page)
-                if (!copier.drawsGlass) probe.portal?.scrims()?.forEach { drawLayer(it) }
+        val open = if (beneath.isEmpty()) emptyList() else probe.portal!!.root!!.let { it.below + it }.map { it.scrimsNow() }
+        val layers = open.size.coerceAtLeast(1)
+        val all = IntSize(small.width, small.height * GlassPagePixels.pictures(layers))
+        layer.record(density, direction, all) {
+            fun picture(at: Int, ground: Color, drawn: List<GraphicsLayer>) = translate(0f, (at * small.height).toFloat()) {
+                clipRect(0f, 0f, small.width.toFloat(), small.height.toFloat()) {
+                    drawRect(ground)
+                    scale(1f / ProbeStep, Offset.Zero) { drawn.forEach { drawLayer(it) } }
+                }
+            }
+            if (layers == 1) {
+                drawRect(background)
+                scale(1f / ProbeStep, Offset.Zero) {
+                    drawLayer(page)
+                    if (!copier.drawsGlass) probe.portal?.scrims()?.forEach { drawLayer(it) }
+                }
+            } else {
+                picture(0, background, listOf(page) + open.flatten())
+                for (i in 0 until layers - 1) {
+                    picture(1 + 3 * i, background, listOf(page) + open.subList(0, i + 1).flatten())
+                    picture(2 + 3 * i, Color.Black, open[i + 1])
+                    picture(3 + 3 * i, Color.White, open[i + 1])
+                }
             }
         }
         probe.reads++
         probe.copied = layer
         val levels = try {
-            val buffer = spare?.takeIf { it.size == small.width * small.height } ?: IntArray(small.width * small.height)
-            copier.copy(layer, small, buffer, signal.work)
+            val buffer = spare?.takeIf { it.size == all.width * all.height } ?: IntArray(all.width * all.height)
+            copier.copy(layer, all, buffer, signal.work)
             withContext(signal.work) {
                 same = last?.contentEquals(buffer) == true
-                val pixels = GlassPagePixels(buffer, small.width, small.height, ProbeStep)
+                val pixels = GlassPagePixels(buffer, small.width, small.height, ProbeStep, layers)
                 views.map { (host, view) -> Triple(host, view.ground, pixels.levelsUnder(view)) }
             }.also {
                 spare = last
                 last = buffer
                 lastSize = small
+                lastLayers = layers
             }
         } catch (e: CancellationException) {
             throw e
@@ -342,22 +365,26 @@ private class GlassPageReader(
     }
 }
 
+/** Glass of a dialog, sheet or menu below, and which of them it is in, lowest first. */
+private class GlassBeneath(val host: GlassMorphHandle, val layer: Int)
+
 /**
  * Where this glass is and what it is made of now; null while it is nowhere on the page. [beneath] is the glass of the layers below its
  * own, lowest first, where the page is read without it: this glass lies on the uppermost of it that is under its middle.
  */
-private fun GlassMorphHandle.inkView(region: GlassRegion, density: Density, beneath: List<GlassMorphHandle>): GlassInkView? {
+private fun GlassMorphHandle.inkView(region: GlassRegion, density: Density, beneath: List<GlassBeneath>, layer: Int? = null): GlassInkView? {
     val ground = ground ?: return null
     val bounds = boundsOnPage(region) ?: return null
     if (bounds.isEmpty) return null
     val blur = with(density) { ground.style.toneBlur.toPx() }
     val liesOn = ground.state.liesOn?.takeIf { it !== this }
-    val lower = if (liesOn != null) -1 else beneath.indexOfLast { it.boundsOnPage(region)?.contains(bounds.center) == true }
-    val under = if (lower >= 0) beneath[lower].inkView(region, density, beneath.subList(0, lower)) else liesOn?.inkView(region, density, beneath)
+    val lower = if (liesOn != null) -1 else beneath.indexOfLast { it.host.boundsOnPage(region)?.contains(bounds.center) == true }
+    val under = if (lower >= 0) beneath[lower].host.inkView(region, density, beneath.subList(0, lower), beneath[lower].layer) else liesOn?.inkView(region, density, beneath, layer)
     return GlassInkView(bounds, ground, elementSizeFactor(Size(bounds.width, bounds.height), density), blur, under = under,
         shade = ground.topShade?.let { shade -> { fromTop -> with(density) { shade.at(fromTop.toDp(), bounds.width.toDp(), bounds.height.toDp()) } } },
         edge = GlassPageEdge(bounds, region.state.sourceSize, ground.style.padPx(density)),
-        inset = with(density) { Size(minOf(InkInset.toPx(), bounds.minDimension / 2f), minOf(InkInset.toPx(), bounds.minDimension / 3f)) })
+        inset = with(density) { Size(minOf(InkInset.toPx(), bounds.minDimension / 2f), minOf(InkInset.toPx(), bounds.minDimension / 3f)) },
+        layer = layer)
 }
 
 /**

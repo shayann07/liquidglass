@@ -281,7 +281,9 @@ internal class GlassPortalEntry : GlassLayer() {
     /** The dialogs, sheets and menus below this one, lowest first. */
     var below: List<GlassPortalEntry> = emptyList()
     /** All that lies on the page under this portal's glass, but for other glass. */
-    fun scrims(): List<GraphicsLayer> = root?.let { root -> (root.below + root).flatMap { it.ownScrims() }.filter { !it.isReleased } }.orEmpty()
+    fun scrims(): List<GraphicsLayer> = root?.let { root -> (root.below + root).flatMap { it.scrimsNow() } }.orEmpty()
+    /** This portal's own part of them. */
+    fun scrimsNow(): List<GraphicsLayer> = ownScrims().filter { !it.isReleased }
 
     fun liesOver(layers: List<GraphicsLayer>) {
         if (Snapshot.withoutReadObservation { under } != layers) under = layers

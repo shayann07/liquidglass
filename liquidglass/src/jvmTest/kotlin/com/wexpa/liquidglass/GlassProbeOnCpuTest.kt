@@ -23,9 +23,12 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -72,7 +75,7 @@ class GlassProbeOnCpuTest {
         }
 
     /** A page of 400 x 400 with a card and a tab bar, and [over] open on top of both. Composed and recorded, never drawn: only the probe draws. */
-    private fun scene(over: Over, dark: Boolean, page: Color, block: (GlassRegion) -> Unit) = runComposeUiTest(testTimeout = 20.minutes) {
+    private fun scene(over: Over, dark: Boolean, page: Color, look: (ComposeUiTest.(DrawnFrames) -> Unit)? = null, block: (GlassRegion) -> Unit) = runComposeUiTest(testTimeout = 20.minutes) {
         inks.clear()
         mainClock.autoAdvance = false
         lateinit var region: GlassRegion
@@ -112,6 +115,7 @@ class GlassProbeOnCpuTest {
         val end = mainClock.currentTime + 3000
         while (mainClock.currentTime < end) { mainClock.advanceTimeByFrame(); waitForIdle() }
         runOnIdle { block(region) }
+        look?.invoke(this, undrawn)
     }
 
     /** All that [layer] draws, as Skia writes it down: shaders with their text. */
@@ -171,6 +175,36 @@ class GlassProbeOnCpuTest {
         println("INK $compared compared, ${changed.size} changed")
         changed.forEach { println("INK $it") }
         assertTrue(sides.isEmpty(), sides.joinToString("\n"))
+    }
+
+    /** The ink is worked out without that glass. Here it is held against the glass as it is drawn: text has to be readable there. */
+    @Test fun textIsReadableOnTheGlassAsDrawn() {
+        val black = Color.Black; val white = Color.White
+        // Over the page, and where the piece's middle is in the scene.
+        val cases = listOf(
+            Triple(Over.MenuOnSheet, true to white, 300), Triple(Over.MenuOnSheet, false to black, 300), Triple(Over.DialogOnSheet, true to white, 300),
+            Triple(Over.DialogOnSheet, false to black, 300), Triple(Over.Dialog, true to white, 200), Triple(Over.Menu, true to white, 300),
+        )
+        val unread = mutableListOf<String>()
+        for ((over, look, y) in cases) {
+            val (dark, page) = look
+            var ground = Color.Unspecified
+            scene(over, dark, page, look = { frames ->
+                frames.on = true
+                repeat(2) { mainClock.advanceTimeByFrame(); waitForIdle() }
+                val pixels = onAllNodes(isRoot())[0].captureToImage().toPixelMap()
+                val near = (-3..3).flatMap { dy -> (-3..3).map { dx -> pixels[200 + dx, y + dy] } }
+                assertTrue(near.all { it.alpha == 1f }, "$over was not drawn")
+                ground = Color(near.map { it.red }.average().toFloat(), near.map { it.green }.average().toFloat(), near.map { it.blue }.average().toFloat())
+            }) { }
+            for ((name, ink) in inks.filterKeys { !it.startsWith("sheet") }) {
+                val contrast = (maxOf(ink.luminance(), ground.luminance()) + .05f) / (minOf(ink.luminance(), ground.luminance()) + .05f)
+                val line = "$over, ${if (dark) "dark" else "light"}, page ${hex(page)}, $name: ${hex(ink)} on ${hex(ground)}, $contrast to 1"
+                println("DRAWN $line")
+                if (name.endsWith("text") && contrast < 4.5f) unread += line
+            }
+        }
+        assertTrue(unread.isEmpty(), unread.joinToString("\n"))
     }
 
     private fun hex(c: Color) = (c.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0')
