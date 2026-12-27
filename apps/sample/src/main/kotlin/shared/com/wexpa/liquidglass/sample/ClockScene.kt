@@ -25,16 +25,15 @@ import androidx.compose.ui.unit.sp
 import com.wexpa.liquidglass.*
 
 /**
- * Geometry of a stock four-tab bar in dark appearance over a bare black page (the Clock app, iPhone 13 mini
- * recording T70-third-bar, 1170 px wide, 3 px/pt): tab centres 225 / 465 / 705 / 942 px, so a slot of about
- * 79.7 pt, a bar of 347 x 62 pt on the Phone bar's row. Built to give the tap clock a third tab width (#70);
- * the resting pill width is the Phone bar's, not measured.
+ * Geometry of a stock four-tab bar in dark appearance over a bare black page: the Clock app, measured at rest on the
+ * recording clock-held-dark of 27 December 2026 (iPhone 13, iOS 27.4, 1170 px wide, 3 px/pt). The bar spans x 63-1106 and
+ * the first tab's pill 75-373, tab centres are 224 / 463.5 / 705 / 945 px, the icons 69 px high, the accent 255/153/57.
  */
 object ClockGeometry {
     val barLeft = 21.dp
-    val barWidth = 347.dp
-    val itemInset = 14.17.dp
-    val pillWidth = 95.dp
+    val barWidth = 348.dp
+    val itemInset = 13.8.dp
+    val pillWidth = 99.7.dp
 
     fun style(base: GlassTabBarStyle): GlassTabBarStyle =
         base.copy(height = PhoneGeometry.barHeight, contentPadding = itemInset, pillWidth = pillWidth)
@@ -49,7 +48,7 @@ fun ClockScene(
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
     style: GlassTabBarStyle = ClockGeometry.style(GlassTabBarStyle.Calm()),
-    accent: Color = Color(0xFFFF9F0A),
+    accent: Color = Color(0xFFFF9939),
 ) {
     LiquidGlassTheme(dark = true, background = Color.Black) {
         Box(modifier.size(PhoneGeometry.width, PhoneGeometry.height).background(Color.Black)) {
@@ -61,7 +60,7 @@ fun ClockScene(
             ) { index, isSelected ->
                 val color = if (isSelected) accent else Color.White
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Canvas(Modifier.size(26.dp)) {
+                    Canvas(Modifier.size(25.dp)) {
                         drawCircle(color, size.minDimension * .42f, center, style = Stroke(size.minDimension * .09f))
                         drawLine(color, center, Offset(center.x, center.y - size.minDimension * .25f), size.minDimension * .08f, StrokeCap.Round)
                     }
