@@ -136,6 +136,17 @@ class GlassLevelPredictionTest {
         assertEquals(level(Color.Black), page { _, _ -> Color.Black }.levelsUnder(view(Rect(200f, 100f, 600f, 200f), under = beside))!!.low, .005f)
     }
 
+    /** The light bar's shade ends 28 dp below its top: on a segmented control, 40 dp high, it reaches the labels; on a tab bar it does not. */
+    @Test fun aLowLightBarIsAsDarkAsItsShadeMakesIt() {
+        val shade = assertNotNull(glassBarTopShade(GlassTabBarStyle.Calm(false)))
+        assertEquals(8.7f, shade.atMiddle(360.dp, 40.dp) * 255f, .1f)
+        assertEquals(0f, shade.atMiddle(360.dp, 62.dp))
+        assertEquals(0f, shade.atMiddle(40.dp, 40.dp), "a round button has none")
+        val bar = GlassTabBarStyle.Calm(false).bar
+        val plain = glassLevel(bar, Color.Gray, 0f, 0f, 0f, false)
+        assertEquals(8.7f, (plain.green - glassLevel(bar, Color.Gray, 0f, 0f, 0f, false, shade.atMiddle(360.dp, 40.dp)).green) * 255f, .6f)
+    }
+
     @Test fun glassOffThePageHasNone() = assertNull(page { _, _ -> Color.Black }.levelsUnder(view(Rect(900f, 0f, 1000f, 100f))))
 
     private companion object {

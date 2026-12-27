@@ -18,8 +18,9 @@ Seen in it:
 
 ## Checks
 
-- `GlassForegroundContrastTest` draws each component over five flat pages in both schemes and compares its colours with the glass really under them. Buttons, chips,
-  bars, cards, snackbars, dialogs, sheets and menus pass. Tabs, segments and tooltips are to be run again: their tests had faults of their own.
+- `GlassForegroundContrastTest` draws each component over five flat pages in both schemes and compares its colours with the glass really under them. Tabs, buttons, chips,
+  bars, cards, snackbars, dialogs, sheets and menus pass. Two miss the limit of 4.2:1: a selected segment's label in a light theme (4.05 to 4.13 over dark, pink and grey pages)
+  and a one-line tooltip in a dark theme (4.07 over pink). Their glass is about 8 levels darker than predicted.
 - With the setting off, 16 scenes with every Material component (light and dark) have the same bytes as at a2b326b4, before the components took part.
 - Frame times: [performance](../../../docs/performance.md#text-that-follows-the-page).
 

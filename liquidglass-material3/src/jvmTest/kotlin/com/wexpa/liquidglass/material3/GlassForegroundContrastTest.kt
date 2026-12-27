@@ -169,6 +169,16 @@ class GlassForegroundContrastTest {
         }
     }
 
+    /** White on Material's purple reads 4.7:1 over a white page: the label stays as the app gave it, though the theme is light. */
+    @Test fun aProminentLabelIsKeptWhileItReads() {
+        val seen = Seen()
+        val glass = onPage(Color.White, dark = false, seen) { Column { Button({}) { Spot("label", seen) }; FilterChip(true, {}, { Spot("chosen", seen) }) } }
+        for (tag in listOf("label", "chosen")) {
+            assertTrue(contrast(Color.White, glass.under(tag)) >= 4.5f, "$tag: white does not read on ${glass.under(tag)}, so this shows nothing")
+            assertEquals(Color.White, seen.inks.getValue(tag).values.single(), tag)
+        }
+    }
+
     @Test fun chipsReadOverAnyPage() = everyPage("chip", listOf("assist", "filter", "chosen", "input", "suggestion"), listOf("assist icon")) { seen ->
         Column(Modifier.padding(12.dp), Arrangement.spacedBy(6.dp)) {
             AssistChip({}, { Spot("assist", seen) }, leadingIcon = { Spot("assist icon", seen) })

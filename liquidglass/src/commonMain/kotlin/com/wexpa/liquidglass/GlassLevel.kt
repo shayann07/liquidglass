@@ -13,9 +13,9 @@ import kotlin.math.sqrt
 /**
  * The colour of the interior of glass of [style] over a flat page of colour [page], as the material shader computes it from
  * the style's own fields (`GlassShaderSource`, from the tint to Increase Contrast): no edge, no light and no touch, and
- * nothing a flat page does not have. Lenses are not covered.
+ * nothing a flat page does not have. [shade] is what a [GlassTopShade] takes off there. Lenses are not covered.
  */
-internal fun glassLevel(style: GlassStyle, page: Color, sizeFactor: Float, frost: Float, contrast: Float, themeDark: Boolean): Color {
+internal fun glassLevel(style: GlassStyle, page: Color, sizeFactor: Float, frost: Float, contrast: Float, themeDark: Boolean, shade: Float = 0f): Color {
     val measured = style.profile != GlassProfile.Legacy
     // The shadow this glass casts is part of what it shows ([GlassStyle.contactShadow]), but not of the wide copy that most of
     // the tone comes from.
@@ -41,7 +41,7 @@ internal fun glassLevel(style: GlassStyle, page: Color, sizeFactor: Float, frost
             val d = x[i] - y
             c += chroma[6] * (d * (chroma[i] + chroma[3 + i] * y - (1f - strength)) - style.toneCurve * d * (1f - y - x[i]))
         }
-        c += lift
+        c += lift - shade
         // Even the faintest highlight takes the colour through Oklab, which folds a channel below black back and cuts one off at white.
         if (measured) c += (abs(c).coerceAtMost(1f) - c) * style.highlightChroma.coerceIn(0f, 1f)
         (c + (solid[i] - c) * solid[3]).coerceIn(0f, 1f)
@@ -101,7 +101,7 @@ private fun FloatArray.tenthAndNinetieth(): GlassInkLevels {
 private fun GlassPagePixels.seenThrough(view: GlassInkView, x: Int, y: Int): Color {
     val under = view.under?.takeIf { it.bounds.contains(Offset((x + .5f) * step, (y + .5f) * step)) }
     val behind = if (under != null) seenThrough(under, x, y) else mean(x, y, view.blur / step)
-    return glassLevel(view.ground.style, behind, view.sizeFactor, view.frost, view.contrast, view.ground.dark)
+    return glassLevel(view.ground.style, behind, view.sizeFactor, view.frost, view.contrast, view.ground.dark, view.shade)
 }
 
 /** The page round one place under a blur of [sigma] pixels: the mean of a square that spreads as far as the blur does. */

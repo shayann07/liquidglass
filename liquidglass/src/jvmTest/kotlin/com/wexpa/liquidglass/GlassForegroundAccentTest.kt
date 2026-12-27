@@ -9,6 +9,7 @@ import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -21,6 +22,13 @@ class GlassForegroundAccentTest {
     private fun ratio(c: Color, v: Int) = (max(c.luminance(), level(v)) + .05f) / (min(c.luminance(), level(v)) + .05f)
     private fun Color.on(v: Int, white: Boolean, ratio: Float) = onGlass(white, ratio) { GlassInkLevels(level(v), level(v)).reach(white) }
     private fun Color.lab() = convert(ColorSpaces.Oklab)
+    /**
+     * The hue stays within 2 degrees. Next to white or black, at [end], eight bits hold no hue exactly: there the colour may lie as
+     * far from the right hue as half of what an eye can tell apart, .02 in Oklab.
+     */
+    private fun keepsHue(accent: Color, c: Color, end: Color) = turned(accent, c) <= 2.0 ||
+        abs(c.lab().red - end.lab().red) < .15f && 2 * c.strength() * sin(turned(accent, c) / 2 * PI / 180) < .01
+
     private fun Color.strength() = lab().let { hypot(it.green, it.blue) }
 
     /**
@@ -32,13 +40,13 @@ class GlassForegroundAccentTest {
         val from = hue(a)
         val near = listOf(0f, -.5f / 255f, .5f / 255f)
         fun Float.off(by: Float) = (this + by).coerceIn(0f, 1f)
-        var least = 180.0
-        for (r in near) for (g in near) for (bl in near) {
-            val d = abs(from - hue(Color(b.red.off(r), b.green.off(g), b.blue.off(bl), 1f, ColorSpaces.ExtendedSrgb))) * 180 / PI
-            least = min(least, min(d, 360 - d))
-            if (least <= 1.0) return least
-        }
-        return least
+        // Signed: with one on either side, a colour between them has the hue itself.
+        val turns = near.flatMap { r -> near.flatMap { g -> near.map { bl ->
+            val d = (hue(Color(b.red.off(r), b.green.off(g), b.blue.off(bl), 1f, ColorSpaces.ExtendedSrgb)) - from) * 180 / PI
+            if (d > 180) d - 360 else if (d < -180) d + 360 else d
+        } } }
+        val low = turns.min(); val high = turns.max()
+        return if (low <= 0 && high >= 0 && high - low < 180) 0.0 else min(abs(low), abs(high))
     }
 
     @Test fun itReadsAndKeepsItsHue() {
@@ -47,7 +55,7 @@ class GlassForegroundAccentTest {
             val c = accent.on(v, white, target)
             val at = "$accent on $v, ${if (white) "light" else "dark"}, $target: $c"
             assertTrue(ratio(c, v) >= min(target, ratio(end, v)) * .999f, "$at reads ${ratio(c, v)}")
-            if (c != end) assertTrue(turned(accent, c) <= 2.0, "$at turned ${turned(accent, c)} degrees")
+            if (c != end) assertTrue(keepsHue(accent, c, end), "$at turned ${turned(accent, c)} degrees")
         }
     }
 
@@ -110,7 +118,7 @@ class GlassForegroundAccentTest {
                 val c = accent.on(v, white, target)
                 val at = "$accent on $v, ${if (white) "light" else "dark"}, $target: $c"
                 assertTrue(ratio(c, v) >= min(target, ratio(end, v)) * .999f, "$at reads ${ratio(c, v)}")
-                if (c != end) assertTrue(turned(accent, c) <= 2.0, "$at turned ${turned(accent, c)} degrees")
+                if (c != end) assertTrue(keepsHue(accent, c, end), "$at turned ${turned(accent, c)} degrees")
                 before?.let { b ->
                     val step = abs(b.lab().red - c.lab().red)
                     // The target is met or not at one level: there the ink goes to the end of its side.
