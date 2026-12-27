@@ -13,7 +13,7 @@ at 60 fps, both bars at one screen pixel per pixel (3 px per point), nothing sca
 position and time are logged, so nothing about it is inferred. HDR10, decoded to display sRGB. Only the bar's rows are shown; the page
 behind it is empty and black there in every one of the 612 frames.
 
-**LiquidGlass.** The library at `c477c26c` with the Clock scene's icons drawn, rendered on the desktop GPU (Skia) at a fixed 60 fps from the
+**LiquidGlass.** The library at `c477c26c` (its glass is that of `d2ec25e2`; only the scene and the capture tool differ, and they follow in a later update) with the Clock scene's icons drawn, rendered on the desktop GPU (Skia) at a fixed 60 fps from the
 touch log. The icons and labels are our own drawings in the system font of the PC, so the letters differ from iOS's.
 
 **Limits.** The recording has its own clock. It was laid over the touch log by the moment the lens crosses the same place in fast

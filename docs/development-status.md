@@ -1,9 +1,17 @@
 # Development status and visual guide
 
-Updated **27 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
+Updated **28 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
+
+## Sheets on the web, and the iPhone (28 December)
+
+- **Fixed:** opening a sheet, menu, dialog or the search on the desktop and the web no longer draws glass on the CPU to choose a text colour. In the
+  web demo that stopped the app on an iPhone.
+- **Changed:** on the desktop and the web a panel's shader runs for the panel's own layer, not for the whole window.
+- **Verified:** on an iPhone 13 in Safari, dark theme, with a production build ([steps, colours and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-freeze-2026-12-28/README.md)).
+- **Not smooth yet:** dragging the tab bar's selection on that iPhone shows about 25 pictures a second, and a budget Android phone (Redmi Note 13) about 8.
 
 ## Kotlin 2.5 and Compose 1.13 (27 December)
 
