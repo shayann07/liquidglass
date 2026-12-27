@@ -35,7 +35,8 @@ these entries, with the measurements and every changed default, are in
 - Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
   glass cards 15 ms a frame instead of 25. The very first start after an install takes about 0.25 s longer.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
-- Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1.
+- Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1
+  ([how to set it](docs/getting-started.md#what-your-app-needs)).
 - Web demo: in Chrome and Edge on a computer the page no longer freezes for most of a first visit, and Atlas Studio opens sooner.
 
 ### Fixed
@@ -52,7 +53,8 @@ these entries, with the measurements and every changed default, are in
 
 ### Known problems
 
-- A long list of glass cards still misses frames at 90 Hz on a Pixel 7, and budget tablets are not smooth.
+- A long list of glass cards still misses frames at 90 Hz on a Pixel 7, and budget phones and tablets are slow.
+- Frosted panels blur about four times as far on the desktop and the web as on Android ([#262](https://github.com/shayann07/liquidglass/issues/262)).
 - On the web, a first press on some Material 3 controls can still pause the page while the browser compiles a shader.
 - The tab bar is close to iOS, not identical. [The differences](review/atlas/reference-replay-2026-10-13/README.md#remaining-differences)
 

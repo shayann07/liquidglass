@@ -28,6 +28,7 @@ Icon(Icons.Default.Edit, null,
 Or keep your Material 3 code and change the imports, `androidx.compose.material3.*` to
 `com.wexpa.liquidglass.material3.*`; `./gradlew liquidGlassAdopt` does it for you.
 
+- **To build:** `compileSdk` 37.1 and `minSdk` 24 ([how to set it](../getting-started.md#what-your-app-needs)).
 - **Android 13 and newer:** the full shader (AGSL), checked on a Pixel 7.
 - **Below Android 13:** a plain light or dark surface with the tint and an edge, no refraction.
 - **Desktop and web:** the same shader on Skia. [Try it in your browser](../demo.md).

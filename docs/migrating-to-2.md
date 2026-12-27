@@ -4,9 +4,16 @@ description: Moving from LiquidGlass 1.0.0 to 2.0.0 - no Compose code changes, w
 
 # Migrating from 1.0 to 2.0
 
+## In short
+
+1. On Android, set `compileSdk` to 37.1 with an Android Gradle Plugin from 9.3.1 on ([how](getting-started.md#what-your-app-needs)).
+2. Move to Kotlin 2.5 if you can.
+3. Change the LiquidGlass version to `2.0.0` and rebuild. Your Compose code stays as it is.
+4. Look at your screens. [The glass looks different](#what-looks-different-by-default), and [text and icons on it can change colour](#readable-text-over-any-page).
+
 ## Code
 
-**Compose apps need no code changes.** Change the version to `2.0.0` and rebuild.
+**Compose apps need no code changes.**
 
 The library is built with Kotlin 2.5 (1.0 used 2.4). Move your app to 2.5 too if you can; what older versions can read is in
 [Support and compatibility](compatibility.md#platforms).
@@ -64,8 +71,8 @@ CompositionLocalProvider(LocalGlassAdaptiveForeground provides false) {
 
 ## Android
 
-- Compose is 1.13 now, and it needs `compileSdk` 37.1 in your app: `compileSdk = 37` with `compileSdkMinor = 1`, as the sample
-  has it. The Android Gradle Plugin [supports 37.1 from 9.3.1](https://developer.android.com/build/releases/about-agp).
+- Compose is 1.13 now, and it needs `compileSdk` 37.1 in your app (1.0 needed 37): `compileSdk = 37` with `compileSdkMinor = 1`. Without it the
+  build stops at `checkDebugAarMetadata`. [The whole list, and the multiplatform form](getting-started.md#what-your-app-needs).
 - `minSdk` (24) is unchanged. The full shader still needs Android 13.
 - On Android 12 and older, which have no shaders, glass is a light or dark surface that follows your theme, in the
   glass's own shape; it was near-black under every style. A `fallbackSurface` you set is painted as before.
