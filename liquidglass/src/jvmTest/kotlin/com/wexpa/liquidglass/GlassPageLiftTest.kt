@@ -42,8 +42,8 @@ class GlassPageLiftTest {
         "half and half" to { p, s -> if (p.x > s.width / 2f) Color.White else Color(0xFF101418) },
     )
 
-    /** The bar with a finger held on its middle for 600 ms. */
-    private fun held(dark: Boolean, scale: Float, page: (Offset, Size) -> Color): IntArray =
+    /** The bar after 600 ms, with a finger held on its middle while [pressed]. */
+    private fun bar(dark: Boolean, scale: Float, pressed: Boolean = true, page: (Offset, Size) -> Color): IntArray =
         ImageComposeScene((360 * scale).toInt(), (180 * scale).toInt(), Density(scale)) {
             LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
                 Box(Modifier.fillMaxSize()) {
@@ -58,17 +58,25 @@ class GlassPageLiftTest {
             var t = 0L
             fun step() { t += 16; scene.render(t * 1_000_000L).close() }
             repeat(4) { step() }
-            scene.sendPointerEvent(PointerEventType.Press, Offset(180f * scale, 121f * scale), timeMillis = t)
+            if (pressed) scene.sendPointerEvent(PointerEventType.Press, Offset(180f * scale, 121f * scale), timeMillis = t)
             repeat(38) { step() }
             GlassLabScene.pixelsOf(scene.render((t + 16) * 1_000_000L))
         }
+
+    @Test fun nothingChangesAtRest() {
+        for (dark in listOf(true, false)) for ((name, page) in pages) {
+            glassLiftsAtOnce = false; val before = bar(dark, 2f, pressed = false, page)
+            glassLiftsAtOnce = true; val after = bar(dark, 2f, pressed = false, page)
+            assertTrue(before.contentEquals(after), "${if (dark) "dark" else "light"} $name")
+        }
+    }
 
     @Test fun theHeldLensLooksTheSame() {
         val out = File("build/page-lift").apply { mkdirs() }
         val wrong = mutableListOf<String>()
         for (dark in listOf(true, false)) for (scale in listOf(1f, 2f)) for ((name, page) in pages) {
-            glassLiftsAtOnce = false; val before = held(dark, scale, page)
-            glassLiftsAtOnce = true; val after = held(dark, scale, page)
+            glassLiftsAtOnce = false; val before = bar(dark, scale, page = page)
+            glassLiftsAtOnce = true; val after = bar(dark, scale, page = page)
             val off = before.indices.map { i -> (0..16 step 8).maxOf { abs((before[i] ushr it and 255) - (after[i] ushr it and 255)) } }
             val differ = off.filter { it > 0 }; val most = off.max()
             val high = differ.sorted().let { if (it.isEmpty()) 0 else it[(it.lastIndex * .99f).toInt()] }
