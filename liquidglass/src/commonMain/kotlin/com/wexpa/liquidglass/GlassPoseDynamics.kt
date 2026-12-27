@@ -727,7 +727,7 @@ internal data class GlassPoseSpec(
          * holds with strokes at 120 to 2500 px/s, 3 px rms (8 before); after a stop at 1700-2500 px/s the inner end runs 39-47 px
          * past its place. Finger inferred: video2's scrub (iOS 26), 7.5 px rms where the lens turns ten times and stays
          * 346-368 px wide, and IMG_7049's drag at 2.4-3.2 slots/s, 359-365 px (iOS 361-363). The height a stop adds is
-         * [HELD_RECOIL_RISE]: iOS 13 to 34 px over six stops at an end, 20 on average; ours 19.
+         * [HELD_RECOIL_RISE]: iOS 13 to 34 px over five stops at an end, 20 on average; ours 19.
          *
          * A press on the selected tab (27 December, #247): [selectedPressSeconds] .045, [selectedPressStiffness] 900,
          * [selectedTapSeconds] .225, [selectedTapFormation] .8. Measured on clock-held-dark, its repeat, clock-short-dark, its repeat
