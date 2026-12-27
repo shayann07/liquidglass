@@ -31,7 +31,7 @@ actual object LiquidGlassSupport {
     actual val hasBackdropBlur: Boolean = true
 }
 
-internal actual val backdropBlurInRecording: Boolean = false
+internal actual val backdropBlurInRecording: Boolean = true
 
 internal actual val glassLayerGrid: Int = 0
 
