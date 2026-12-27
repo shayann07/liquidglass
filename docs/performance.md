@@ -329,7 +329,7 @@ The figures are medians of the runs.
 | Main thread held by one reading, median and 90th percentile | | 0.60 and 1.04 ms |
 
 Single runs' 90th percentiles lie between 27 and 36 ms either way, so the difference between the columns is chance, not a gain. 6 of 553 readings took more than 2 ms, the longest
-3.6. The tab bar was the glass whose text changed. The desktop's and the web's cost is not measured.
+3.6. The tab bar was the glass whose text changed.
 
 The same on a screen that is too much for this phone either way: a list of glass cards, each with glass buttons and chips on it, whose texts all change.
 
@@ -341,6 +341,11 @@ The same on a screen that is too much for this phone either way: a list of glass
 
 The 90th percentile is 1.3 ms longer, more than the 1 ms set as the limit before the run. Chance alone gives between -0.2 and +2.3 ms (95 %, resampled runs); an
 earlier build of the same day gave -0.1. Fewer pieces of glass is what makes such a screen fast.
+
+On the desktop only the CPU renderer was measured (27 December, a 260 x 563 px window). There a frame of a still screen takes the same time with the setting on and off, and
+a screen draws two more frames as it opens. Reading a plain page takes 0 to 2 ms. Under an open menu, tooltip, dialog or sheet the page has glass in it, which is
+drawn again for the reading: 5.0 to 5.8 s, where a whole frame takes 9.4 s on that renderer. So such a reading costs a little over half a frame, up to four times a second
+while something changes and once a second while nothing does. A GPU and a browser were not measured.
 
 ## Letting the theme lower it by itself
 

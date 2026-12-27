@@ -30,9 +30,11 @@ Seen in it:
   background and the light bar's top shade are taken where the content is. Until the shade was, a selected tab's label over a black page could keep black at 3.83:1.
 - The first sample takes whichever of light and dark reads better. After that the other side has to be 15 % better (authored), so that text does not flicker: scrolled on to a
   page where both are nearly as good, text keeps the side it had. With that margin on the first sample too, which is the choice the theme's own colours get after a scroll, the same
-  tests pass with text at 4.28:1 at least and icons at 2.97:1.
+  tests pass with text at 4.28:1 at least and icons at 2.97:1 (Compose 1.12). No case failed because of that margin: taking the better side first is a choice, not a correction.
 - With the setting off, 16 scenes with every Material component (light and dark) have the same bytes as at a2b326b4, before the components took part.
 - Frame times: [performance](../../../docs/performance.md#text-that-follows-the-page).
+- Large pictures of the test suite on the CPU renderer, setting on and off: two catalogue pages 596 and 327 s, the showcase 602 and 606 s in light and 549 and 551 s in dark, a slider
+  in a dialog 129 and 127 s. The catalogue pages have menus and tooltips open: two more frames as they open, and the glass behind them drawn again for each reading.
 
 ## Limits
 
