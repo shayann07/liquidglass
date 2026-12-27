@@ -12,6 +12,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -30,7 +32,6 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wexpa.liquidglass.GlassForeground
-import com.wexpa.liquidglass.LiquidGlassTheme
 import com.wexpa.liquidglass.glassEffect
 import com.wexpa.liquidglass.material3.Scaffold
 import java.lang.ref.WeakReference
@@ -80,7 +81,8 @@ class ReadableTextOnDeviceTest {
     }
 
     @androidx.compose.runtime.Composable private fun PageWithGlass() {
-        LiquidGlassTheme(dark = true) {
+        // The Scaffold takes its glass from Material's theme.
+        MaterialTheme(darkColorScheme()) {
             Scaffold { _ ->
                 Box(Modifier.fillMaxSize().background(page)) {
                     Box(Modifier.align(Alignment.Center).onGloballyPositioned { boxAt = it.positionOnScreen() }
@@ -126,6 +128,9 @@ class ReadableTextOnDeviceTest {
         inkTurns(dark = true, "on a white page, after the view came back")
     }
 
+    /** Of its own, so that no register of a test that is still running keeps what was asked about. */
+    private fun isHeld(screen: WeakReference<ComposeView>) = screen.get() != null
+
     /**
      * As a Fragment's screen goes: the view the window is found by is detached before the composition is disposed, so that a listener asked for
      * then is another window's.
@@ -149,12 +154,12 @@ class ReadableTextOnDeviceTest {
         // The last one may still be the window's last focus or touch target.
         val before = screens.dropLast(1)
         for (attempt in 1..20) {
-            if (before.all { it.get() == null }) break
+            if (before.none(::isHeld)) break
             Runtime.getRuntime().gc()
             System.runFinalization()
             SystemClock.sleep(100)
         }
-        assertEquals("screens still held after they were removed", emptyList<Int>(), before.indices.filter { before[it].get() != null })
+        assertEquals("screens still held after they were removed", emptyList<Int>(), before.indices.filter { isHeld(before[it]) })
     }
 
     /**
