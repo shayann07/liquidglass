@@ -88,7 +88,7 @@ async function errorLater(p, stopped) {
     await waitState('ready')(p); await p.waitForTimeout(2000)
     const before = await p.getAttribute('#loader', 'data-alive')
     await p.evaluate(() => setTimeout(() => { throw new Error('Simulated error in the running app') }))
-    if (stopped) await waitState('failed')(p)
+    if (stopped) await waitState('failed')(p).then(() => p.waitForTimeout(600)) // the loader fades in over 0.3 s
     else await p.waitForFunction(b => document.getElementById('loader').dataset.alive !== (b ?? undefined), before, { timeout: 30_000 }).then(() => p.waitForTimeout(3000)).catch(() => {})
     const got = await p.evaluate(() => { const l = document.getElementById('loader'); return { state: l.dataset.state, alive: l.dataset.alive, title: document.getElementById('loader-title').textContent, seen: getComputedStyle(l).visibility !== 'hidden' && getComputedStyle(l).display !== 'none' && getComputedStyle(l).opacity !== '0', reload: [...l.querySelectorAll('a, button')].some(e => e.textContent.trim() === 'Reload' && e.offsetParent) } })
     const ok = stopped ? got.state === 'failed' && got.title === 'The demo has stopped.' && got.seen && got.reload && !got.alive : got.state === 'ready' && !!got.alive && !got.seen
