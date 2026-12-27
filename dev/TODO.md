@@ -12,9 +12,11 @@
   Pixel 7, first pink card under the black app bar: white 3.5:1, black would be 5.2:1. The same card further down is right. Likely cause,
   not tested: `levelsUnder` takes the page through the wide blur only and leaves out the shader's detail term (`fineShare`, `detailLift`), which is sharper.
 - [ ] Readable text: a light dialog's body text over a black page reads 4.45:1 at its worst pixel (4.5 aimed at, from the predicted tone); the fixed colour read 4.5.
-- [ ] Readable text on small glass: a selected segment's label in a light theme reads 4.05-4.13:1 over coloured and grey pages, and a one-line tooltip 4.07:1 over pink in a
-  dark one. The glass is about 8 levels darker there than on the tab bar and than predicted. `GlassForegroundContrastTest.segmentsReadOverAnyPage` and
-  `tooltipsReadOverAnyPage` are red for it, limit 4.2.
+- [x] Readable text on a segmented control in a light theme (4.05-4.13:1): the prediction left out the light bar's top shade, which reaches the
+  labels of a bar 40 dp high (`GlassTopShade.atMiddle`).
+- [ ] Readable text on a one-line tooltip: 4.07:1 over pink in a dark theme (`GlassForegroundContrastTest.tooltipsReadOverAnyPage`, limit 4.2).
+  Frosted panels (`backdropSigma`) are drawn 6-7 levels off the prediction, a 28 dp capsule 13-16, towards the tint in both appearances.
+  Not the edge of the page: counting the app's background beyond it changed nothing.
 - [ ] Readable text on a crowded screen (Pixel 7, 40-odd pieces of glass): p90 frame +1.31 ms, limit +1.0; main thread per frame p90 +0.48 ms. Not explained. First
   suspects: accents are worked out anew in every frame of a fade (`onGlass`), and all pieces change at once.
 - [ ] Readable text does not reach `Text(color = ...)`, `Icon(tint = ...)` and the days of Material's date and time pickers.

@@ -324,5 +324,6 @@ private fun GlassMorphHandle.inkView(region: GlassRegion, density: Density): Gla
     val bounds = boundsOnPage(region) ?: return null
     if (bounds.isEmpty) return null
     return GlassInkView(bounds, ground, elementSizeFactor(Size(bounds.width, bounds.height), density),
-        blur = with(density) { ground.style.toneBlur.toPx() }, under = ground.state.liesOn?.takeIf { it !== this }?.inkView(region, density))
+        blur = with(density) { ground.style.toneBlur.toPx() }, under = ground.state.liesOn?.takeIf { it !== this }?.inkView(region, density),
+        shade = with(density) { ground.topShade?.atMiddle(bounds.width.toDp(), bounds.height.toDp()) } ?: 0f)
 }

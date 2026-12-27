@@ -122,10 +122,11 @@ private data class GlassUnderInk(val seat: GlassInkSeat) : ModifierLocalConsumer
 
 /**
  * What a piece of glass is made of, as far as the ink on it is concerned. [pill] is what lies on part of it and carries the
- * same content, a tab bar's selection: the ink is chosen to be readable on both, wherever the pill is.
+ * same content, a tab bar's selection: the ink is chosen to be readable on both, wherever the pill is. [topShade] darkens the
+ * upper part of it.
  */
 @Immutable
-internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlassState, val dark: Boolean, val pill: GlassStyle? = null) {
+internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlassState, val dark: Boolean, val pill: GlassStyle? = null, val topShade: GlassTopShade? = null) {
     /** False where the ink never depends on the page: under the stand-in, on the solid of full Increase Contrast, on a lens. */
     val followsThePage: Boolean get() = glassDrawsWithShaders && state.contrast < 1f && style.hasInk
 
@@ -211,10 +212,12 @@ internal class GlassInk {
 
 /**
  * Where glass is on the page and what it is made of, read on the main thread for a prediction off it: [blur] is how far it
- * blurs the page, in the page's pixels, and [under] the glass it lies on.
+ * blurs the page, in the page's pixels, [under] the glass it lies on, and [shade] what its [GlassTopShade] takes off along its middle,
+ * where its content is.
  */
 @Immutable
 internal class GlassInkView(
     val bounds: Rect, val ground: GlassInkGround, val sizeFactor: Float, val blur: Float = 0f, val under: GlassInkView? = null,
     val frost: Float = ground.state.frost, val contrast: Float = ground.state.contrast,
+    val shade: Float = 0f,
 )

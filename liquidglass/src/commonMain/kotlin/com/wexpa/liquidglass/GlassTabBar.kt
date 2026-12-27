@@ -270,7 +270,7 @@ internal fun GlassTabBar(
     if (ink != null) {
         ink.portal = LocalGlassPortal.current
         // The bar at rest: its lift under a finger lasts too short to choose another ink for.
-        ink.madeOf(GlassInkGround(style.bar, state, glassBarContrastSide(style.bar) ?: LocalGlassDefaults.current.dark, style.pill))
+        ink.madeOf(GlassInkGround(style.bar, state, glassBarContrastSide(style.bar) ?: LocalGlassDefaults.current.dark, style.pill, glassBarTopShade(style)))
     }
 
     // The keyboard focus ring (#117) is drawn over everything the bar draws, the selector included:
