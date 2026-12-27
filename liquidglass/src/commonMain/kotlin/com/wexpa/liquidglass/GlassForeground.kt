@@ -224,6 +224,8 @@ internal class GlassInkView(
     val bounds: Rect, val ground: GlassInkGround, val sizeFactor: Float, val blur: Float = 0f, val under: GlassInkView? = null,
     val frost: Float = ground.state.frost, val contrast: Float = ground.state.contrast,
     val shade: ((fromTop: Float) -> Float)? = null, val edge: GlassPageEdge? = null, val inset: Size = Size.Zero,
+    /** Which of the open dialogs, sheets and menus this glass is in, lowest first, as in [GlassPagePixels.layers]; null for the uppermost. */
+    val layer: Int? = null,
 ) {
     /** The places of the whole glass drawn in to where its content is. */
     fun contentPlace(x: Float, y: Float) = Offset(drawnIn(x, bounds.left, bounds.right, inset.width), drawnIn(y, bounds.top, bounds.bottom, inset.height))
