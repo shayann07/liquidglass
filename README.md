@@ -94,7 +94,7 @@ is written down, and so is [how it was measured](docs/research/README.md). The c
 
 ## On every stack
 
-One shader draws all of these. Each picture is that stack's own output, and leads to its guide.
+One shader draws all of these. Each picture is that stack's own output ([how each was made](review/atlas/stack-renders-2026-12-27/README.md)) and leads to its guide.
 
 <table align="center">
   <tr>
