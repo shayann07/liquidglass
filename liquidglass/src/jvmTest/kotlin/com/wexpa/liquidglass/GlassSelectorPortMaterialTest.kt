@@ -15,6 +15,8 @@ import kotlin.test.assertEquals
  * -Pliquidglass.exportShaders=true; otherwise the committed fixture must match.
  */
 class GlassSelectorPortMaterialTest {
+    init { startTestGraphics() }
+
     /** The style-derived uniforms exactly as LiquidGlass.kt builds them (lengths left in dp). */
     /** The bar's top shade (#128), strength and reach in dp, as the tab bar passes it; none for other bars. */
     private fun topShade(style: GlassTabBarStyle): Map<String, List<Float>> =

@@ -16,6 +16,8 @@ import kotlin.test.assertEquals
  * for the layer's own corners: a corner that was not recorded reads as transparent.
  */
 class GlassWholeLayerTest {
+    init { startTestGraphics() }
+
     private val w = 120
     private val h = 40
     private val strip = 10

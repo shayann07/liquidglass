@@ -34,6 +34,8 @@ import kotlin.time.Duration.Companion.minutes
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassEffectTest {
+    init { startTestGraphics() }
+
     private val out = File("build/reports/atlas/glass-effect").apply { mkdirs() }
 
     private enum class Placement { TopLevel, UnderLayer, Scrolled }

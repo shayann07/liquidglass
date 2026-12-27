@@ -19,6 +19,8 @@ import kotlin.test.assertTrue
  * back; every expected value below is the measured one, none is fitted to this renderer.
  */
 class GlassControlCenterTileTest {
+    init { startTestGraphics() }
+
     private val failures = mutableListOf<String>()
 
     private fun check(ok: Boolean, message: String) {

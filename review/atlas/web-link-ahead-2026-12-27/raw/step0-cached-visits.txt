@@ -1,0 +1,10 @@
+{"visit":1,"hash":"atlas","ready":25448,"started":248,"links":28,"linkMs":23674,"gaps":[[375,24516],[25041,350],[24924,117],[24891,33]]}
+{"visit":2,"hash":"atlas","ready":1245,"started":219,"links":28,"linkMs":17,"gaps":[[205,733],[971,200],[88,83],[5,33]]}
+{"visit":3,"hash":"atlas","ready":1623,"started":206,"links":28,"linkMs":20,"gaps":[[198,1050],[1315,250],[65,83],[15,33]]}
+{"visit":4,"hash":"atlas","ready":1718,"started":247,"links":28,"linkMs":23,"gaps":[[244,983],[1294,367],[78,100],[177,33]]}
+{"visit":5,"hash":"atlas","ready":1854,"started":392,"links":28,"linkMs":22,"gaps":[[414,1067],[14,217],[1614,183],[248,83]]}
+{"visit":1,"hash":"material3","ready":29557,"started":253,"links":22,"linkMs":27575,"gaps":[[8034,20732],[385,7650],[29000,333],[28800,183]]}
+{"visit":2,"hash":"material3","ready":2177,"started":269,"links":22,"linkMs":18,"gaps":[[258,700],[958,383],[1591,333],[1374,200]]}
+{"visit":3,"hash":"material3","ready":1782,"started":323,"links":24,"linkMs":41,"gaps":[[276,650],[926,333],[1276,183],[1476,150]]}
+{"visit":4,"hash":"material3","ready":1697,"started":259,"links":24,"linkMs":21,"gaps":[[251,617],[868,367],[1384,167],[1251,117]]}
+{"visit":5,"hash":"material3","ready":1896,"started":285,"links":22,"linkMs":20,"gaps":[[287,600],[887,350],[1453,283],[1270,167]]}

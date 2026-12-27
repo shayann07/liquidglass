@@ -5,6 +5,29 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Kotlin 2.5 and Compose 1.13 (27 December)
+
+- **Changed:** the library is built with Kotlin 2.5.0. The ABI dumps lost only the compiler's `ComposableSingletons` classes.
+- **Changed:** Compose Multiplatform and Material 3 are 1.13.0, so an Android app needs `compileSdk` 37.1. `Slider` and
+  `RangeSlider` moved to the calls Material 3 1.13 kept.
+- **Fixed for Compose 1.13:** nine colour filters were made when the library's file loaded, which Compose 1.13 refuses before
+  a window has opened. They are made on first use now.
+- **Not verified:** an app on Kotlin 2.4.
+
+## Readable text on glass (27 December)
+
+Text and icons on glass turn lighter or darker with the page behind it: `LocalGlassAdaptiveForeground`, on by default, for the Material components, and
+`GlassForeground` for an app's own content. The glass itself does not change. [How to use it, and its limits](accessibility.md#text-that-follows-the-page).
+
+- **Verified:** desktop tests on the CPU compare each component's colours with the glass drawn under them, over five flat pages in both schemes. Tabs, buttons, chips, bars, cards,
+  snackbars, tooltips, dialogs, sheets and menus pass: text reads at least 4.39:1 when a screen appears and 4.28:1 after a scroll, icons at least 2.97:1.
+- **On a Pixel 7:** scrolling a list under the tab bar takes no longer with it than without. On a screen crowded with glass its slowest tenth of frames took 1.3 ms
+  longer, over the limit of 1 ms set for it ([figures](performance.md#text-that-follows-the-page)).
+- **Not verified:** dialogs, sheets and menus on a phone, Android 13, a browser, and what it costs on the desktop and the web.
+- On a Redmi Note 13 (Android 15) text follows the page also after its view left the window and came back, a removed screen is let go, and a change just
+  before a reading is drawn (three device tests, run by hand).
+- **Pictures:** [off beside on](https://github.com/shayann07/liquidglass/blob/main/review/atlas/ink-on-glass-2026-12-27/README.md).
+
 ## A new front page for this site (27 December)
 
 The front page shows the glass instead of describing it: a lens to drag over Jupiter, a tab bar that rides between five planets as the page
@@ -145,7 +168,7 @@ hundred pixels. Desktop and web keep the one program.
 
 ## The held tab bar lens against iOS (26 December, #247)
 
-The lens no longer flattens when it is dragged, lands on a middle tab as on an end one, passes its place by 39-41 px after a throw (iOS 31-38),
+The lens no longer flattens when it is dragged, lands on a middle tab as on an end one, passes its place by 39 px after a throw (iOS 44-47, 35-41 after a far flick),
 and in the dark its crescents, far end and ink take iOS's shape and colours. The bar answers an upward pull as late as iOS's.
 [Figures and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-lens-2026-12-26/README.md).
 
@@ -465,6 +488,11 @@ composition but not placement. It now follows both, for `glassEffect`, container
 
 ## Web demo first load (20 October, #78)
 
+- 27 December: Chromium on a computer links the five large glass programs in a hidden context, in the background, before the app starts; the loader counts them.
+  Medians on a busy laptop, first visit: `#material3` 19.9 to 15.3 s, `#atlas` 36.5 to 22.1 s, longest freeze 13.6 to 0.67 s and 35.4 to 1.38 s; repeat visits
+  unchanged. A second measurement on a calmer computer: `#material3` 15.6 to 16.2 s, `#atlas` 15.9 to 10.2 s, longest freeze 11.2 to 0.40 s and 15.3 to 0.60 s.
+  The rule set beforehand was missed both times, by one and then four of ten first visits that opened later than before:
+  [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-link-ahead-2026-12-27/README.md). Other browsers start as before.
 - The demo showed a black page for 7.6 s unthrottled and 30 s on slow 4G on a first visit (a 4.46 MB gzip
   download, three quarters of it Skia's runtime, then about 2 s per opening frame compiling shaders). A
   loader now shows within 0.05-0.2 s; the time to a usable app is unchanged. Missing WebAssembly GC,

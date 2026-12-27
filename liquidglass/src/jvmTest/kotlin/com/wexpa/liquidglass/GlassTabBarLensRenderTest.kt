@@ -20,6 +20,8 @@ import kotlin.test.Test
  * bar's edges, the band, the seam and the tones are.
  */
 class GlassTabBarLensRenderTest {
+    init { startTestGraphics() }
+
 
     @Test
     fun renderTheHeldLensOverThePhoneBar() {

@@ -64,7 +64,7 @@ fun Button(
 ) = GlassComponent {
     M3Button(onClick, modifier.glassButton(glass, shape, enabled), enabled, shape,
         ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = contentColor,
-            disabledContainerColor = Color.Transparent), null, border, contentPadding, interactionSource, content)
+            disabledContainerColor = Color.Transparent), null, border, contentPadding, interactionSource) { InkInPlace { content() } }
 }
 
 /** Material 3's `FilledTonalButton` as glass tinted with the secondary container colour. */
@@ -145,7 +145,7 @@ fun IconButton(
     M3IconButton(onClick, modifier.sizeIn(minWidth = GlassButtonHeight, minHeight = GlassButtonHeight)
         .glassEffect(if (enabled) glass.interactive() else glass, shape), enabled,
         IconButtonDefaults.iconButtonColors(containerColor = Color.Transparent, contentColor = contentColor),
-        interactionSource, shape = shape, content = content)
+        interactionSource, shape = shape) { InkOnGlass(icon = true, content = content) }
 }
 
 /** Material 3's `FilledIconButton` as prominent glass. */
@@ -213,7 +213,7 @@ fun IconToggleButton(
             .glassEffect(if (enabled) g.interactive() else g, shape), enabled,
         IconButtonDefaults.iconToggleButtonColors(containerColor = Color.Transparent, contentColor = ink,
             checkedContainerColor = Color.Transparent, checkedContentColor = ink),
-        interactionSource, shape = shape, content = content)
+        interactionSource, shape = shape) { InkOnGlass(icon = true, content = content) }
 }
 
 /** Material 3's `FilledIconToggleButton`: see [IconToggleButton]. Off is glass tinted with the
@@ -278,7 +278,7 @@ fun FloatingActionButton(
     content: @Composable () -> Unit,
 ) = GlassComponent {
     M3Fab(onClick, modifier.glassEffect(glass.interactive(), shape), shape, Color.Transparent, contentColor,
-        FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp), interactionSource, content)
+        FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp), interactionSource) { InkOnGlass(icon = true, content = content) }
 }
 
 /** Material 3's `SmallFloatingActionButton` as prominent glass. */
@@ -323,7 +323,7 @@ fun ExtendedFloatingActionButton(
     glass: Glass = GlassMaterialDefaults.forContainer(containerColor),
     interactionSource: MutableInteractionSource? = null,
 ) = GlassComponent {
-    M3ExtendedFab(text, icon, onClick, modifier.glassEffect(glass.interactive(), shape), expanded, shape,
+    M3ExtendedFab({ InkOnGlass(content = text) }, { InkOnGlass(icon = true, content = icon) }, onClick, modifier.glassEffect(glass.interactive(), shape), expanded, shape,
         Color.Transparent, contentColor, FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp), interactionSource)
 }
 
@@ -341,7 +341,7 @@ fun Card(
 ) = GlassComponent {
     M3Card(modifier.glassEffect(glass, shape), shape,
         CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = contentColor),
-        CardDefaults.cardElevation(0.dp), border) { OnGlassPanel { content() } }
+        CardDefaults.cardElevation(0.dp), border) { OnGlassPanel { InkInPlace { content() } } }
 }
 
 /** Material 3's clickable `Card` as an interactive glass panel. */
@@ -359,7 +359,7 @@ fun Card(
 ) = GlassComponent {
     M3Card(onClick, modifier.glassEffect(if (enabled) glass.interactive() else glass, shape), enabled, shape,
         CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = contentColor),
-        CardDefaults.cardElevation(0.dp), border, interactionSource) { OnGlassPanel { content() } }
+        CardDefaults.cardElevation(0.dp), border, interactionSource) { OnGlassPanel { InkInPlace { content() } } }
 }
 
 /** Material 3's `ElevatedCard` as a glass panel; glass carries its own depth, so there is no shadow. */

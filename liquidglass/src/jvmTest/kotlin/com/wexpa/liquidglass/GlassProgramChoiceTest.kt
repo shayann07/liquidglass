@@ -9,6 +9,8 @@ import kotlin.test.assertTrue
 
 /** [glassProgramFor] and the generated resting program (#100): what takes it, and that everything else falls back. */
 class GlassProgramChoiceTest {
+    init { startTestGraphics() }
+
     private fun resting() = GlassUniforms(
         width = 128f, height = 64f, pad = 16f, scale = 0.4f, flip = 0f,
         radii = FloatArray(4) { 20f }, refractBand = 12f, refractDepth = 6f, aberration = 0.07f,

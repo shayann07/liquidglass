@@ -52,6 +52,8 @@ import kotlin.time.Duration.Companion.seconds
 /** Search mode (#112): the geometry end states and the state machine around them. */
 @OptIn(ExperimentalTestApi::class)
 class GlassTabBarSearchModeTest {
+    init { startTestGraphics() }
+
     // The 390 dp reference screen's search row: field from 9.8 to 381.9 dp (ios_27_liquid_ui_sample_ref.MP4, 40.5 s).
     private val rowWidth = 372.1f
 

@@ -7,6 +7,8 @@ import kotlin.test.assertFalse
 
 /** A glass layer never fills its texture exactly: see [offGrid]. */
 class GlassLayerGridTest {
+    init { startTestGraphics() }
+
     @Test
     fun aSideOnTheGridGrowsByOnePixel() {
         assertEquals(IntSize(897, 412), IntSize(896, 412).offGrid(64))

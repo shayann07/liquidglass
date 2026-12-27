@@ -5,8 +5,34 @@
   green and blue rise by 1.26-1.29. iOS has no reading for such a page.
 - [ ] .NET: enlarged, the bar's glass shows faint repeats of the page (`review/atlas/stack-renders-2026-12-27`). Cause unknown.
 - [ ] Qt and Flutter: faint steps beside a sharp bright edge under a card; perhaps the thirteen-tap kernel. Same evidence.
-- [ ] Before 2.0.0, owner's decision of 27 December: quick flicks closer to iOS, a faster first visit of the web demo (#78), and ink on glass that
-  follows the backdrop.
+- [ ] Before 2.0.0, owner's decision of 27 December: quick flicks closer to iOS and a faster first visit of the web demo (#78).
+- [x] Ink on glass that follows the backdrop (`p8/ink`), on by default by the owner's decision; accents keep their hue and colour.
+- [ ] Readable text: a new screen shows the theme's ink until its second or third frame (0.17 s on the busy test screen, during the opening), then snaps.
+- [ ] Readable text: the glass's tone beside a much darker area is predicted too dark, so white text can stay where black reads better. Test screen on a
+  Pixel 7, first pink card under the black app bar: white 3.5:1, black would be 5.2:1. The same card further down is right. Likely cause,
+  not tested: `levelsUnder` takes the page through the wide blur only and leaves out the shader's detail term (`fineShare`, `detailLift`), which is sharper.
+  The same shows on stripes: a floating button of the dark catalogue is predicted at .164 to .233 and drawn at .119 to .255, a tie between black and white
+  that was taken for black 15 % better.
+- [ ] Readable text: the side is judged over the whole piece of glass, not under the label. On the dark catalogue's stripes two floating buttons' icons read
+  2.8:1 with it (4.8 and 4.6 without), "Compose" 3.4 and "Tonal" 3.8 (4.2 without); three icons gain, to 4.4-5.0. Keeping the theme's side on a near tie
+  was tried and helped none of the four. The better way, not built: weigh the middle, where the content is.
+- [ ] Readable text: a light dialog's body text over a black page reads 4.45:1 at its worst pixel (4.5 aimed at, from the predicted tone); the fixed colour read 4.5.
+- [x] Readable text on a segmented control in a light theme (4.05-4.13:1): the prediction left out the light bar's top shade, which reaches the
+  labels of a bar 40 dp high (`GlassTopShade.at`).
+- [x] Readable text on a one-line tooltip at the edge of the page (4.07:1 over pink in a dark theme): the glass shows the app's background there,
+  and the prediction left it out (`GlassPageEdge`).
+- [ ] The frost of a panel (`backdropSigma`) reaches four times as far on the desktop and the web as on Android: chained ahead of the material, it blurs the
+  quarter-size wide copy too (`LiquidGlass.skiko.kt`, `backdropBlurInRecording`). 28 dp of glass 12 dp from the page's edge is 16 levels darker in a dark
+  theme than in the middle of the page, 2 without the frost. To make them alike changes how panels look there: the owner's decision.
+  `GlassStyle.toneBlur` counts on the four times and has to change with it. The Android half is read from the code, not measured.
+- [ ] Readable text on a crowded screen (Pixel 7, 40-odd pieces of glass): p90 frame +1.31 ms, limit +1.0; main thread per frame p90 +0.48 ms. Not explained. First
+  suspects: accents are worked out anew in every frame of a fade (`onGlass`), and all pieces change at once.
+- [ ] Readable text on the desktop and the web: a reading under an open menu or dialog takes over half a frame's work (likely the glass behind it, drawn again at full size), four times a second
+  while something changes and once a second at rest. Read the page without its glass there, or remember the last copy while nothing under the menu changed. Not measured on a GPU.
+- [ ] CodeQL reads Kotlin below 2.4.30 only, so its job compiles the source with 2.4.21 (`codeql.yml`). Take that step out when it supports 2.5.
+- [x] Android 14+: a copy of the page made while nothing is drawn (120 ms after the last draw) might take a layer change with it that the window has not drawn yet. Not reproduced on a Redmi Note 13 (Android 15): 61 one-step `graphicsLayer` changes, 8 of them 3 to 11 ms before such a copy, were all drawn (`ReadableTextOnDeviceTest`).
+- [ ] New text shows the app's own colour for its first frames before readable text knows it, for example list items that scroll in over a page of the other tone.
+- [ ] Readable text does not reach `Text(color = ...)`, `Icon(tint = ...)` and the days of Material's date and time pickers.
 - [ ] Site front page: Firefox, Safari, a phone's browser and reduced motion on a real device.
 
 ## Increase Contrast (26 December, `p4/contrast`)
@@ -25,7 +51,11 @@
 - [ ] The dark lens's ink at the upper left goes teal along the rim where iOS's stays blue (blue over green 1.03 at 3-8 px, iOS 1.5-1.7; LOLL8185 26.0 s). Older than this work.
 - [x] Crescents, far-cap colours, the bar's upward pull, letting go in motion on a middle tab, throws at an end
       (31-38 px on iOS, ours 39-41), the lens's shape while dragged: `review/atlas/held-lens-2026-12-26`.
-- [ ] Letting go: quick flicks at docs/2 8.62, 10.99, 15.77 and 24.06 s stay 9-16 px rms off. The finger's height is not in the recording.
+- [x] Letting go: quick flicks at docs/2 8.62, 10.99, 15.77 and 24.06 s, 1-7 px rms off on the same rows (iOS's own far flicks: 7 apart). The replay's finger was wrong, and a
+      lens let go far from an end closed too early (`releaseCarriedWidth`); its height does not matter. `review/atlas/held-lens-2026-12-26`, "Quick flicks".
+- [x] `releaseCarriedWidth` is in the canvas and .NET selectors, held by two far flicks in the port fixture; seen on a Pixel 7.
+- [ ] `tools/reference-replay/v2-script.txt` still has the old fingers.
+- [ ] Far flicks in the first 0.15 s after the lift: iOS's trailing edge is 12-37 px from ours. Needs a recording that shows the finger, for the moment of the lift.
 - [ ] iOS's lens is flatter and wider where it stands below the bar's middle (docs/2 18.89-19.10 s, 6-12 px low). Why it stands low is not
       in the recording; a clip with a known finger height would tell. Ours stays centred by decision.
 - [ ] Ports: regenerate the shader copies and mirror the motion (slow release, throw squash and fade, crown, hold fringe) in the web, React Native and .NET selectors.
@@ -57,7 +87,7 @@
       landscape search above the keyboard in the sample.
 - [x] All four seen on the Pixel 7.
 - [ ] Regenerate the ports' shaders with the next batch.
-- [ ] Accents over dark or strong art (a selected tab 1.9:1) and any text on dark glass over white: needs ink that follows the backdrop.
+- [x] Accents over dark or strong art (a selected tab 1.9:1) and any text on dark glass over white: `p8/ink`, ink that follows the backdrop.
 
 ## #247 light-appearance rows (25 December, `p3/light247`)
 
@@ -459,6 +489,7 @@ description fix alone.
   review/atlas/pathfield-off-composition-2026-10-24.
 - [x] **#89 Material 3 slider RTL (24 Oct).** Tracks draw from the start edge, mirrored right to left;
   two RTL tests red before, green after; material3 22/22; review/atlas/material3-slider-rtl-2026-10-24.
+- [ ] **#78, 27 Dec (p8/web78):** glass linked ahead in Chromium on a computer (`review/atlas/web-link-ahead-2026-12-27`). Left: the first presses still freeze as before; Safari, Firefox and phones unmeasured.
 - [ ] **#78 Web demo first load: loader and on-page failures landed (itsaqeeldev, PR #85, 20 Oct); load time still open.** Measured in headless Chrome
   (tools/measure_web_demo.mjs, cold caches): 4.46 MB gzip (skiko.wasm 3.28 MB), then ~2 s per opening frame
   compiling shaders on a first visit; black page 7.6 s unthrottled, 30 s on slow 4G. Loader from first paint

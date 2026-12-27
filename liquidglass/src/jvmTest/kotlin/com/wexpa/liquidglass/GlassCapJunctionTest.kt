@@ -18,6 +18,8 @@ import kotlin.test.assertTrue
  * the library used to draw sits about 40 rows off the tip there), so the run carries the measured map, not a second one.
  */
 class GlassCapJunctionTest {
+    init { startTestGraphics() }
+
 
     @Test
     fun aCapsuleRestsOnTheMeasuredMapAlongItsRuns() {

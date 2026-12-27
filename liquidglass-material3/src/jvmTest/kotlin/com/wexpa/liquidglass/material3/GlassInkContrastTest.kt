@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.wexpa.liquidglass.LocalGlassAdaptiveForeground
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -34,7 +35,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * Text on a glass panel by default, against the glass really drawn under it. Plain text reads 4.5:1; an action's text is the
+ * Text on a glass panel in the fixed colours, which is what [LocalGlassAdaptiveForeground] turned off gives, against the glass really drawn under it. Plain text reads 4.5:1; an action's text is the
  * scheme's accent first, and moves only as far as 3:1 over the showcase's pink cover (see [actionOnPanel]).
  * Each label is replaced by an empty box that notes its content colour, so the picture holds only glass in its place.
  */
@@ -66,7 +67,7 @@ class GlassInkContrastTest {
         val out = mutableMapOf<String, Float>()
         runDesktopComposeUiTest(390, 420, testTimeout = 6.minutes) {
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassAdaptiveForeground provides false) {
                     MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
                         Scaffold(Modifier.size(390.dp, 420.dp)) { _ ->
                             Box(Modifier.fillMaxSize().background(page)) { content(seen) }

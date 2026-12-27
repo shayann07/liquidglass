@@ -9,6 +9,8 @@ import kotlin.test.assertTrue
 
 /** Uses the production ImageFilter, not a shader with an already complete static input. */
 class GlassWideInputBoundsTest {
+    init { startTestGraphics() }
+
     @Test fun packedImageToneSurvivesViewportClipping() = verifyClippedTone(deferred = false)
 
     @Test fun recordedLayerToneSurvivesViewportClipping() = verifyClippedTone(deferred = true)

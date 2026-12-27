@@ -28,6 +28,8 @@ import kotlin.time.Duration.Companion.minutes
 /** #117: a keyboard user can see which tab has focus; a pointer click does not leave a ring. */
 @OptIn(ExperimentalTestApi::class)
 class GlassTabBarFocusTest {
+    init { startTestGraphics() }
+
     /** Ring-coloured pixels in the scene, or only within [within] (scene px) when given. */
     private fun ComposeUiTest.ringPixels(within: androidx.compose.ui.geometry.Rect? = null): Int {
         val map = onNodeWithTag("scene").captureToImage().toPixelMap()

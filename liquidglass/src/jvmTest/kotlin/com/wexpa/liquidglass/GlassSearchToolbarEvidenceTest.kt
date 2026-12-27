@@ -41,6 +41,8 @@ import kotlin.time.Duration.Companion.minutes
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassSearchToolbarEvidenceTest {
+    init { startTestGraphics() }
+
     private val dir: File? = System.getenv("EVIDENCE_DIR")?.takeIf { it.isNotBlank() }?.let { File(it).apply { mkdirs() } }
 
     private val stripes = Brush.horizontalGradient(listOf(Color(0xFFE35D6A), Color(0xFFF2B33D), Color(0xFF3CC47C), Color(0xFF4C8DF6)))

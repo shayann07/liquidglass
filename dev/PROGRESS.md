@@ -1,3 +1,46 @@
+## 27 December 2026 - dependency updates (Claude, p8/deps)
+
+- Dependabot's TypeScript 7.1.2, Playwright 1.66.1 and Kotlin 2.5.0. Kotlin's ABI check failed only because its dumps no longer
+  list the compiler's `ComposableSingletons` classes; nothing else in the dumps moved.
+- Nine glass colour filters were built when `LiquidGlass.kt` loaded. Compose 1.13 refuses that before a window or a scene has
+  registered its graphics, so they are built on first use now.
+- Compose Multiplatform 1.13.0 and Material 3 1.13.0: the sliders moved to Material's state overloads (the value overloads with
+  a thumb and a track are gone), the Android modules compile against API 37.1, and tests that draw without a scene register the
+  graphics themselves (`startTestGraphics`).
+
+## 27 December 2026 - quick flicks (Claude, p8/flicks)
+
+- Four throws were 9-16 px off, mostly because the replay's inferred finger ran the lens 12-218 px off before the lift. Fitted on frames before the lift only.
+- First idea, rejected: let a lens released far from its place close later, for .11 s. Gated by distance it broke held throws from far (27.14 s, 4 to 24 px);
+  gated by distance over speed it broke 33.20 s (5 to 26 px) when the lift moved half a frame. No threshold parted the two kinds.
+- Second, kept: no gate; the lens keeps its held width until its leading edge meets the bar's end (`releaseCarriedWidth`).
+- 7.69 s was first taken for a press on Keypad. Played as one, our lens is 237 px off before the lift; as a throw, 1 px.
+- Mirrored in the canvas and .NET selectors; two far flicks in the port fixture fail without it. Filmed on a Pixel 7 before and after.
+
+## 27 December 2026 - the web demo links its glass ahead (Claude, p8/web78, #78)
+
+- The build is opened once and its five large programs per page are recorded into a file; a hidden context links them side by side while the loader shows, and the app waits for it, 45 s at most.
+- Kept out: linking the first presses' programs behind the running app. Leaving the page then took 9 to 27 s.
+- A browser that has shown the page in this build starts at once: the wait cost a repeat visit about 90 ms.
+- A missing, late, garbled or outdated file, a lost context or a link that never ends all fall back to the old way; 22 loader states checked.
+- The rule was changed once, after the trial, and is missed as it stands now; both are in the evidence page.
+
+## 27 December 2026 - ink that follows the backdrop (Claude, p8/ink)
+
+- One decision per piece of glass, from the page read back very small and the glass's own tone computed over it. A bar decides over its glass and its pill together.
+- With the setting off every Material component draws the same bytes as before the feature: 16 hashes, light and dark.
+- Found by the tests: quiet greys were left at 2.5:1, because only accents were moved. Found on the phone: a page that came to rest gives one reading, and two were asked for.
+- Mixing an accent with black or white in Oklab takes its colour with its lightness. Only the lightness moves now; the chroma gives way where sRGB ends.
+- A slot wrapped in an extra box changes the spacing of a `Row` or `Column` that spaces its children. Where the parent lays the slot out, an empty sibling finds the glass.
+- The contrast test drew every frame it waited for, over 20 minutes. It now draws only the picture it reads.
+- Two catalogue pictures take 596 s with the setting and 327 without, on the CPU renderer; the showcase and a slider in a dialog take the same. First guess, wrong: the
+  recolouring draws the screen again and again. Timed frame by frame it is two more frames as a screen opens, and each reading under an open menu, which likely draws the glass behind it again.
+
+- Review of the whole pull request found that a ComposeView taken out of a window that stays kept its draw listener there, and with it the screen: the view
+  used to find the window by is detached before the composition is disposed. The listener now goes in and out with the view. Seen on a Redmi Note 13 (Android 15): three of three removed screens held before, none after.
+- Also from the review: a fade stopped half way stayed there; a flick to an end tab 24 dp inside the bar left the pill 65 px too wide (all three selectors).
+- The page is no longer read in a preview. That is a precaution: no preview was seen to fail.
+
 ## 26 December 2026 - the equal-pixels test of a held bar (Claude, p6/heldtest)
 
 - It never finished because every frame of its scene was drawn on the CPU (792 s for the light bar) for uniforms that exist once a frame is recorded.

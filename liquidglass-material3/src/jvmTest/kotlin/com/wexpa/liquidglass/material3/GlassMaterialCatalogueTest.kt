@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -258,7 +259,7 @@ class GlassMaterialCatalogueTest {
         }
     }
 
-    private fun shoot(name: String, content: @Composable () -> Unit) = runDesktopComposeUiTest(780, 1688, testTimeout = 15.minutes) { // railDark takes ~2 min on a fast desktop, 534 s on a loaded laptop (25 Dec)
+    private fun shoot(name: String, limit: Duration = 15.minutes, content: @Composable () -> Unit) = runDesktopComposeUiTest(780, 1688, testTimeout = limit) { // railDark takes ~2 min on a fast desktop, 534 s on a loaded laptop (25 Dec)
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(2f)) {
                 Box(Modifier.size(390.dp, 844.dp).testTag("page")) { content() }
@@ -268,8 +269,9 @@ class GlassMaterialCatalogueTest {
         ImageIO.write(onNodeWithTag("page").captureToImage().toAwtImage(), "png", File(out, "$name.png"))
     }
 
-    @Test fun moreLight() = shoot("catalogue-more-light") { More(dark = false) }
-    @Test fun moreDark() = shoot("catalogue-more-dark") { More(dark = true) }
+    // 6 min on a hosted runner without readable text, 10 on a fast desktop with it, 25 on a slow shared machine.
+    @Test fun moreLight() = shoot("catalogue-more-light", limit = 30.minutes) { More(dark = false) }
+    @Test fun moreDark() = shoot("catalogue-more-dark", limit = 30.minutes) { More(dark = true) }
     @Test fun drawerLight() = shoot("catalogue-drawer-light") { Drawer(dark = false) }
     @Test fun pickerLight() = shoot("catalogue-picker-light") { Picker(dark = false) }
     @Test fun controlsDark() = shoot("catalogue-controls-dark") { Controls(dark = true) }

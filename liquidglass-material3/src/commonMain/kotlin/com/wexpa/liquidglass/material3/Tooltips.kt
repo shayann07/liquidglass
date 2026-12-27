@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.TooltipState
@@ -157,9 +156,7 @@ fun TooltipScope.PlainTooltip(
     glass: Glass = if (containerColor == Color.Unspecified) GlassMaterialDefaults.panel else GlassMaterialDefaults.forContainer(containerColor),
     content: @Composable () -> Unit,
 ) = Box(modifier.widthIn(max = maxWidth).glassEffect(glass, shape).padding(horizontal = 12.dp, vertical = 6.dp)) {
-    CompositionLocalProvider(LocalContentColor provides contentColor) {
-        ProvideTextStyle(MaterialTheme.typography.bodySmall) { content() }
-    }
+    InkOnGlass(contentColor) { ProvideTextStyle(MaterialTheme.typography.bodySmall) { content() } }
 }
 
 /** Material 3's `RichTooltip` as a glass panel: an optional [title], the [text] and an optional [action]. */
@@ -179,11 +176,9 @@ fun TooltipScope.RichTooltip(
 ) = Column(modifier.widthIn(max = maxWidth).glassEffect(glass, shape).padding(16.dp)) {
     OnGlassPanel {
         title?.let {
-            CompositionLocalProvider(LocalContentColor provides titleContentColor) {
-                ProvideTextStyle(MaterialTheme.typography.titleSmall) { Box(Modifier.padding(bottom = 4.dp)) { it() } }
-            }
+            ProvideTextStyle(MaterialTheme.typography.titleSmall) { Box(Modifier.padding(bottom = 4.dp)) { InkOnGlass(titleContentColor, content = it) } }
         }
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
+        InkInPlace(contentColor) {
             ProvideTextStyle(MaterialTheme.typography.bodyMedium) { text() }
         }
         action?.let { Box(Modifier.padding(top = 8.dp)) { it() } }

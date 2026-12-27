@@ -12,6 +12,8 @@ import kotlin.test.*
 /** The footprint mask eases its ends exactly where the shader's `capEase` eases the drawn outline (#247). */
 @OptIn(ExperimentalTestApi::class)
 class GlassFootprintEaseTest {
+    init { startTestGraphics() }
+
     private val size = Size(834f, 186f)
     private fun rounded(size: Size, corner: CornerRadius) = Outline.Rounded(RoundRect(Rect(Offset.Zero, size), corner))
 

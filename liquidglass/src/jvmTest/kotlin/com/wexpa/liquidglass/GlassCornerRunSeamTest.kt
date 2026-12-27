@@ -13,6 +13,8 @@ import kotlin.test.assertTrue
  * glass bends and nothing else.
  */
 class GlassCornerRunSeamTest {
+    init { startTestGraphics() }
+
     private val pad = 8
 
     /** A 312 x 204 dp dialog with the default 34 dp corners at 3 px per dp, as on the Pixel 7 at 480 dpi. */

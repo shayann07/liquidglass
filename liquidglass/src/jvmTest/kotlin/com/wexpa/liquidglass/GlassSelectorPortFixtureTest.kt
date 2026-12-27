@@ -13,6 +13,8 @@ import kotlin.test.assertEquals
  * with -Pliquidglass.exportShaders=true; otherwise the committed fixture must match.
  */
 class GlassSelectorPortFixtureTest {
+    init { startTestGraphics() }
+
     /** The Phone comparison bar at 3 px/dp: 278 x 62 dp, 8 dp item inset, 95 dp pill, 4 dp pill inset. */
     private val bar: GlassSelectorBar = run {
         val width = 834f; val height = 186f; val inset = 24f; val density = 3f
@@ -123,6 +125,23 @@ class GlassSelectorPortFixtureTest {
                 calls += Call(t, "move", listOf(centre(from) + (centre(1) - centre(from)) * u, y))
             }
             calls += Call(t, "up", listOf(1f))
+            list += scenario(name, 1.6, calls)
+        }
+        // A held lens flicked at an end tab and let go halfway there: it is carried whole until it reaches the bar's end
+        // (releaseCarriedWidth), either way.
+        for ((name, from, to) in listOf(Triple("held-flick-far-right", 0, 2), Triple("held-flick-far-left", 2, 0))) {
+            val calls = mutableListOf(Call(.0, "rest", listOf(from.toFloat())),
+                Call(.1, "down", listOf(centre(from), y)), Call(.1, "retarget", listOf(from.toFloat())))
+            var t = .1
+            while (t < .35) { t += .008; calls += Call(t, "move", listOf(centre(from), y)) }
+            calls += Call(t, "drag", listOf(centre(from), y))
+            val start = t
+            while (t < start + .08) {
+                t += .008
+                val u = ((t - start) / .08).coerceIn(0.0, 1.0).toFloat()
+                calls += Call(t, "move", listOf(centre(from) + (centre(to) - centre(from)) * .5f * u, y))
+            }
+            calls += Call(t, "up", listOf(to.toFloat()))
             list += scenario(name, 1.6, calls)
         }
         // A stationary hold on the middle tab, then a lift without dragging.

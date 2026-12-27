@@ -16,6 +16,8 @@ import kotlin.test.assertEquals
  * fixture must match.
  */
 class GlassAccessoryFusePortFixtureTest {
+    init { startTestGraphics() }
+
     private val density = Density(3f)
     // The Phone scene at 3x: a 278 x 62 pt bar, the 62 pt search button 8 pt to its right, fusion 6 pt.
     private val bar = Size(834f, 186f)

@@ -1,15 +1,3 @@
-public final class com/wexpa/liquidglass/ComposableSingletons$GlassEffectContainerKt {
-	public static final field INSTANCE Lcom/wexpa/liquidglass/ComposableSingletons$GlassEffectContainerKt;
-	public fun <init> ()V
-	public final fun getLambda$-1487004178$liquidglass_liquidglass ()Lkotlin/jvm/functions/Function3;
-}
-
-public final class com/wexpa/liquidglass/ComposableSingletons$GlassGalleryKt {
-	public static final field INSTANCE Lcom/wexpa/liquidglass/ComposableSingletons$GlassGalleryKt;
-	public fun <init> ()V
-	public final fun getLambda$-1838197126$liquidglass_liquidglass ()Lkotlin/jvm/functions/Function2;
-}
-
 public final class com/wexpa/liquidglass/Glass {
 	public static final field $stable I
 	public static final field Companion Lcom/wexpa/liquidglass/Glass$Companion;
@@ -54,6 +42,11 @@ public final class com/wexpa/liquidglass/GlassEffectContainerKt {
 	public static final fun GlassOverlay (Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;I)V
 	public static final fun glassEffectID (Landroidx/compose/ui/Modifier;Ljava/lang/Object;Lcom/wexpa/liquidglass/GlassNamespace;)Landroidx/compose/ui/Modifier;
 	public static final fun rememberGlassNamespace (Landroidx/compose/runtime/Composer;I)Lcom/wexpa/liquidglass/GlassNamespace;
+}
+
+public final class com/wexpa/liquidglass/GlassForegroundKt {
+	public static final fun GlassForeground (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
+	public static final fun getLocalGlassAdaptiveForeground ()Landroidx/compose/runtime/ProvidableCompositionLocal;
 }
 
 public final class com/wexpa/liquidglass/GlassFuse {

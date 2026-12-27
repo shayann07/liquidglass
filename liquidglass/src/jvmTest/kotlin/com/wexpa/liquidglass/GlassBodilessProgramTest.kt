@@ -24,6 +24,8 @@ import kotlin.test.assertTrue
  * equal bytes through the production filters, on this machine's CPU backend.
  */
 class GlassBodilessProgramTest {
+    init { startTestGraphics() }
+
     /** The uniforms the production modifier builds for [style] at rest. */
     private fun captured(style: GlassStyle): GlassUniforms {
         var found: GlassUniforms? = null

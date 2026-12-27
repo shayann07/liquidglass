@@ -16,6 +16,8 @@ import kotlin.test.assertTrue
  * its first branch and at its true row.
  */
 class GlassRimBandTest {
+    init { startTestGraphics() }
+
     private val failures = mutableListOf<String>()
 
     private fun check(ok: Boolean, message: String) {

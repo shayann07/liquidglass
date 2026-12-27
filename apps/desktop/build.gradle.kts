@@ -104,7 +104,8 @@ tasks.register<JavaExec>("planetsCapture") {
         providers.gradleProperty("atlas.planets.set").getOrElse("stills"))
 }
 tasks.withType<Test>().configureEach {
-    systemProperty("kotlinx.coroutines.test.default_timeout", "15m")
+    // The smaller of this and a test's own testTimeout applies; the showcase asks for 20 minutes.
+    systemProperty("kotlinx.coroutines.test.default_timeout", "20m")
     // The showcase renders (two phone screens at density 3) run in CI's own showcase job;
     // -Patlas.skipShowcase=true leaves them out of the main build.
     if (providers.gradleProperty("atlas.skipShowcase").getOrElse("false").toBoolean()) {

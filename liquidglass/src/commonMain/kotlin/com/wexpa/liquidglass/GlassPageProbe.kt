@@ -1,0 +1,342 @@
+package com.wexpa.liquidglass
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/*
+ * Reads the page under the glass for [LocalGlassAdaptiveForeground]: a very small copy, once for all the glass on it. There is
+ * a probe only while some [GlassForeground] needs one. Every size and time here is authored.
+ */
+
+/** One pixel of the copy for this many of the page's, along each side: text blurs into its ground, as it does in the glass. */
+private const val ProbeStep = 8f
+
+/** Never two samples closer together than this. */
+internal const val ProbeEveryMillis = 250L
+
+/** The page has come to rest this long after it was last drawn: then it is read once more. */
+internal const val ProbeSettleMillis = 120L
+
+private const val ProbeRetryMillis = 20L
+
+/** Where nothing tells of a draw: how often to look once [ProbeStillSamples] in a row were the same. */
+internal const val ProbeStillMillis = 1000L
+internal const val ProbeStillSamples = 4
+
+/**
+ * When to read the page, on a platform that tells of every draw. Times in milliseconds from any origin; pure.
+ *
+ * A copy has to wait until the thread that renders is free, and holds up the main thread meanwhile. So while something moves it is
+ * taken once a frame has been handed over, and only if the next one has not begun: a device that cannot keep up is not given
+ * more to do, and is read as it comes to rest.
+ */
+internal class GlassProbePace(private val whileDrawing: Boolean = true) {
+    private var readAt = Never
+    private var drawnAt = Never
+    private var frame = 0L
+
+    private fun due(now: Long) = readAt == Never || now - readAt >= ProbeEveryMillis
+
+    /** Something is about to be drawn at [now]. Returns its number for [onHandedOver] when the page should be read after it, else null. */
+    fun onDraw(now: Long): Long? {
+        drawnAt = now
+        frame++
+        return if (whileDrawing && due(now)) frame else null
+    }
+
+    /** The render thread is done with [number]. True to read the page now. */
+    fun onHandedOver(number: Long, now: Long): Boolean = number == frame && due(now)
+
+    fun onRead(now: Long) { readAt = now }
+
+    /** How long from [now] until the page must be read without a draw: 0 for at once, null when what was read is still true. */
+    fun settlesIn(now: Long): Long? {
+        if (drawnAt == Never || readAt != Never && readAt > drawnAt) return null
+        val due = maxOf(drawnAt + ProbeSettleMillis, if (readAt == Never) Never else readAt + ProbeEveryMillis)
+        return (due - now).coerceAtLeast(0L)
+    }
+
+    private companion object { const val Never = Long.MIN_VALUE }
+}
+
+/** Reads a small layer into an array. One for each probe, used by one copy at a time and closed with the probe. */
+internal interface GlassPageCopier {
+    /** False where a copy holds up the main thread for too long to be made between two frames. */
+    val whileDrawing: Boolean get() = true
+    /** Called on the main thread, which it holds only while [layer] is handed over; the pixels are taken on [work]. */
+    suspend fun copy(layer: GraphicsLayer, size: IntSize, into: IntArray, work: CoroutineDispatcher)
+    fun close() {}
+}
+
+/** [GraphicsLayer.toImageBitmap]: on the main thread throughout, but for the pixels. */
+internal open class GlassBitmapCopier : GlassPageCopier {
+    override suspend fun copy(layer: GraphicsLayer, size: IntSize, into: IntArray, work: CoroutineDispatcher) {
+        val image = layer.toImageBitmap()
+        withContext(work) { image.toPixelMap(buffer = into) }
+    }
+}
+
+/** The best way this platform has. */
+internal expect fun glassPageCopier(): GlassPageCopier
+
+/** How the platform tells of draws, the time and the thread for the pixels; replaced in tests. */
+internal interface GlassDrawSignal {
+    /** Milliseconds from any origin. */
+    fun now(): Long
+    /**
+     * Calls [onDraw] just before each frame is drawn while this stays in the composition, and what it returns once the
+     * render thread is done with that frame. False where nothing can tell.
+     */
+    @Composable fun watch(onDraw: () -> (() -> Unit)?): Boolean
+    /** Where the pixels are copied and judged. */
+    val work: CoroutineDispatcher get() = Dispatchers.Default
+}
+
+private object PlatformDrawSignal : GlassDrawSignal {
+    override fun now(): Long = glassClockNanos() / 1_000_000L
+    @Composable override fun watch(onDraw: () -> (() -> Unit)?): Boolean = glassTellsOfDraws(onDraw)
+}
+
+internal val LocalGlassDrawSignal = staticCompositionLocalOf<GlassDrawSignal> { PlatformDrawSignal }
+
+/** [GlassDrawSignal.watch] on this platform. */
+@Composable
+internal expect fun glassTellsOfDraws(onDraw: () -> (() -> Unit)?): Boolean
+
+/** The reader of one recording: the page, or what lies under [portal], an open dialog, sheet or menu. */
+internal class GlassPageProbe(val portal: GlassPortalEntry?) {
+    /** The glass whose content asks, each with how many [GlassForeground]s do. */
+    val readers = LinkedHashMap<GlassMorphHandle, Int>()
+    /** Told when a [GlassMorphHandle] joins the [readers]. */
+    val arrivals = Channel<Unit>(Channel.CONFLATED)
+    /** Copies made; for tests. */
+    var reads = 0
+}
+
+/** Has the page under [host] read until the returned function is called. */
+internal fun GlassRegion.probeFor(host: GlassMorphHandle): () -> Unit {
+    val under = host.portal?.root
+    val probe = probes.firstOrNull { it.portal === under } ?: GlassPageProbe(under).also { probes += it }
+    if (host !in probe.readers) probe.arrivals.trySend(Unit)
+    probe.readers[host] = (probe.readers[host] ?: 0) + 1
+    return {
+        val left = probe.readers.getValue(host) - 1
+        if (left > 0) probe.readers[host] = left else probe.readers -= host
+        if (probe.readers.isEmpty()) probes -= probe
+    }
+}
+
+/** Runs [region]'s probes; composes nothing while there is none. */
+@Composable
+internal fun GlassPageProbes(region: GlassRegion) {
+    // A preview has no renderer to read the page back from.
+    if (LocalInspectionMode.current) return
+    for (probe in region.probes) key(probe) { RunProbe(region, probe) }
+}
+
+@Composable
+private fun RunProbe(region: GlassRegion, probe: GlassPageProbe) {
+    val signal = LocalGlassDrawSignal.current
+    val scope = rememberCoroutineScope()
+    val layer = rememberGraphicsLayer()
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val reduceMotion = rememberUpdatedState(rememberGlassSystemAccessibility().reduceMotion)
+    val reader = remember(probe, layer, density, direction, signal) {
+        GlassPageReader(region, probe, layer, density, direction, signal, scope) { reduceMotion.value }
+    }
+    DisposableEffect(reader) { onDispose { reader.close() } }
+    val pace = remember(reader) { GlassProbePace(reader.whileDrawing) }
+    val draws = remember(reader) { Channel<Unit>(Channel.CONFLATED) }
+    val told = signal.watch {
+        val number = pace.onDraw(signal.now())
+        draws.trySend(Unit)
+        if (number == null) null else { ->
+            val now = signal.now()
+            if (pace.onHandedOver(number, now) && reader.read()) pace.onRead(now)
+        }
+    }
+    LaunchedEffect(reader) {
+        // It has its place by the next frame.
+        for (arrival in probe.arrivals) { withFrameNanos { }; reader.guess() }
+    }
+    LaunchedEffect(reader, told) {
+        if (!told) return@LaunchedEffect reader.poll()
+        // What is on the screen already, which may never be drawn again.
+        if (reader.read()) pace.onRead(signal.now())
+        while (true) {
+            draws.receive()
+            // A delay requests no frame, so an idle screen stays idle.
+            while (true) {
+                val wait = pace.settlesIn(signal.now()) ?: break
+                if (wait > 0) delay(wait)
+                else if (reader.read()) pace.onRead(signal.now())
+                // The last copy is still on its way; with nothing to copy, the next draw brings something.
+                else if (reader.busy) delay(ProbeRetryMillis) else break
+            }
+            // A change of side takes two samples. A page at rest is read only once, and then looks the same in the next one.
+            while (reader.busy || reader.undecided) {
+                delay(if (reader.busy) ProbeRetryMillis else ProbeEveryMillis)
+                if (pace.settlesIn(signal.now()) != null) break
+                if (!reader.busy) reader.judgeAgain()
+            }
+        }
+    }
+}
+
+/** Makes the copy and has each piece of glass judge its own part of it. Main thread, but for the pixels. */
+private class GlassPageReader(
+    private val region: GlassRegion, private val probe: GlassPageProbe, private val layer: GraphicsLayer,
+    private val density: Density, private val direction: LayoutDirection, private val signal: GlassDrawSignal,
+    private val scope: CoroutineScope, private val reduceMotion: () -> Boolean,
+) {
+    var busy = false
+        private set
+    private val copier = glassPageCopier()
+    val whileDrawing: Boolean get() = copier.whileDrawing
+    private var closed = false
+    private var last: IntArray? = null
+    private var lastSize = IntSize.Zero
+    private var spare: IntArray? = null
+    /** Whether the last sample had the same pixels as the one before. */
+    private var same = false
+
+    fun close() { closed = true; if (!busy) copier.close() }
+
+    /** Starts a copy; false when there is nothing to copy yet or one is still on its way. */
+    fun read(): Boolean {
+        val page = source() ?: return false
+        if (busy) return false
+        // Undispatched: the copy is taken now, while the render thread is free.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { copy(page) }
+        return true
+    }
+
+    /** Where nothing tells of a draw. */
+    suspend fun poll() {
+        var still = 0
+        while (true) {
+            val page = source()
+            if (page != null) { copy(page); still = if (same) still + 1 else 0 }
+            delay(if (still >= ProbeStillSamples) ProbeStillMillis else ProbeEveryMillis)
+        }
+    }
+
+    /** Has the glass without an answer judge the page as it was last read. On the main thread: a few pieces, and once each. */
+    fun guess() {
+        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep) } ?: return
+        for (host in probe.readers.keys) {
+            val dark = host.ground?.dark ?: continue
+            if (host.ink.isMadeFor(dark)) continue
+            val view = host.inkView(region, density) ?: continue
+            pixels.levelsUnder(view)?.let { host.ink.guess(it, view.ground, scope) }
+        }
+    }
+
+    val undecided: Boolean get() = probe.readers.keys.any { it.ink.undecided }
+
+    /** The page as it was last read counts as another sample for the glass that waits for one. */
+    fun judgeAgain() {
+        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep) } ?: return
+        for (host in probe.readers.keys) if (host.ink.undecided) {
+            val view = host.inkView(region, density)
+            val levels = view?.let(pixels::levelsUnder)
+            if (view == null || levels == null) host.ink.drop() else host.ink.judge(levels, view.ground.dark, signal.now(), scope, fade(), view.ground.startsLight)
+        }
+    }
+
+    private fun fade() = if (reduceMotion()) GlassMotion.MaterializeReduced else GlassMotion.Ink
+
+    private fun source(): GraphicsLayer? =
+        (probe.portal?.backdrop ?: region.state.layer)?.takeIf { !closed && !it.isReleased && !layer.isReleased && region.state.sourceSize.minDimension >= 1f }
+
+    private suspend fun copy(page: GraphicsLayer) {
+        busy = true
+        try { read(page) } finally {
+            busy = false
+            if (closed) copier.close()
+        }
+    }
+
+    private suspend fun read(page: GraphicsLayer) {
+        val at = signal.now()
+        val full = region.state.sourceSize
+        // Whole pixels of the page only: a last row that is half page is half app background, which a bar at the bottom would take for light.
+        val small = IntSize((full.width / ProbeStep).toInt().coerceAtLeast(1), (full.height / ProbeStep).toInt().coerceAtLeast(1))
+        val background = region.state.background
+        val views = probe.readers.keys.mapNotNull { host -> host.inkView(region, density)?.let { host to it } }
+        layer.record(density, direction, small) {
+            drawRect(background)
+            scale(1f / ProbeStep, Offset.Zero) { drawLayer(page) }
+        }
+        probe.reads++
+        val levels = try {
+            val buffer = spare?.takeIf { it.size == small.width * small.height } ?: IntArray(small.width * small.height)
+            copier.copy(layer, small, buffer, signal.work)
+            withContext(signal.work) {
+                same = last?.contentEquals(buffer) == true
+                val pixels = GlassPagePixels(buffer, small.width, small.height, ProbeStep)
+                views.map { (host, view) -> Triple(host, view.ground, pixels.levelsUnder(view)) }
+            }.also {
+                spare = last
+                last = buffer
+                lastSize = small
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A platform that refuses to read a layer back: the ink stays as it is.
+            return
+        }
+        for ((host, ground, level) in levels) if (level != null) host.ink.judge(level, ground.dark, at, scope, fade(), ground.startsLight)
+    }
+}
+
+/** Where this glass is and what it is made of now; null while it is nowhere on the page. */
+private fun GlassMorphHandle.inkView(region: GlassRegion, density: Density): GlassInkView? {
+    val ground = ground ?: return null
+    val bounds = boundsOnPage(region) ?: return null
+    if (bounds.isEmpty) return null
+    val blur = with(density) { ground.style.toneBlur.toPx() }
+    return GlassInkView(bounds, ground, elementSizeFactor(Size(bounds.width, bounds.height), density), blur, under = ground.state.liesOn?.takeIf { it !== this }?.inkView(region, density),
+        shade = ground.topShade?.let { shade -> { fromTop -> with(density) { shade.at(fromTop.toDp(), bounds.width.toDp(), bounds.height.toDp()) } } },
+        edge = GlassPageEdge(bounds, region.state.sourceSize, ground.style.padPx(density)),
+        inset = with(density) { Size(minOf(InkInset.toPx(), bounds.minDimension / 2f), minOf(InkInset.toPx(), bounds.minDimension / 3f)) })
+}
+
+/**
+ * How far the middle of a line of text or of an icon is from the edge of its glass at least: 12 dp of padding and half a line of 16 dp.
+ * A tab bar's labels are 18 dp from its bottom, a level or so nearer the page's edge than this says. On small glass
+ * it is half the smaller side from the round ends and a third of it from the top and bottom. Authored.
+ */
+private val InkInset = 20.dp

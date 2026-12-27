@@ -9,6 +9,8 @@ import kotlin.math.sin
 
 /** A dark inset belongs to its substrate, not to the raised lens's whole silhouette. */
 class GlassInsetMaterialTest {
+    init { startTestGraphics() }
+
     @Test fun substrateMaskUsesTheSamePullAndPressCoordinatesAsTheBar() {
         for(angle in listOf(-140f,-45f,0f,30f,90f)) {
             val frame=GlassMaterialDrawing(GlassPullDeformation(1.07f,.94f,angle,3f,-7f),

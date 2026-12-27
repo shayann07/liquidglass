@@ -8,8 +8,12 @@ description: Moving from LiquidGlass 1.0.0 to 2.0.0 - no Compose code changes, w
 
 **Compose apps need no code changes.** Change the version to `2.0.0` and rebuild.
 
+The library is built with Kotlin 2.5 (1.0 used 2.4). Move your app to 2.5 too if you can; what older versions can read is in
+[Support and compatibility](compatibility.md#platforms).
+
 The committed ABI dumps of `liquidglass` and `liquidglass-material3` were compared with the `v1.0.0` tag.
-No public declaration was removed. One changed: `GlassStyle` has three new properties at the end
+No public declaration was removed: the `ComposableSingletons` classes missing from the new dumps are the compiler's own, which
+Kotlin 2.5 no longer lists. One changed: `GlassStyle` has three new properties at the end
 (`detailLift`, `toneCurve`, `chromaGain`), so `copy` has a longer signature. The earlier `copy` and
 constructor are kept for code compiled against 1.0.0.
 
@@ -26,6 +30,7 @@ exactly, stay on `1.0.0`. The full list is in the
 | `Glass.interactive()` | presses and pulls like iOS 27's search button and follows Reduce Motion; surfaces from 160 dp stay anchored | `interactive(response = GlassInteraction.Calm)` for the press |
 | `Calm` tab bar | new tap motion, held lens, rim and light outline; selection haptics | no switch for the look; provide your own `LocalHapticFeedback` to silence the haptics |
 | Accessibility | follows the platform's motion, transparency and contrast settings | pass the values yourself |
+| Text and icons on Material components | lighter or darker with the page behind the glass | `LocalGlassAdaptiveForeground provides false` |
 | `Switch` | 63 x 28 dp, iOS's green and grey tracks, a larger clear lens while held | `colors` for the colours |
 | `Slider`, `RangeSlider` | a 37 x 24 dp white thumb that stays opaque while dragged (was a glass lens) | no switch |
 | `DropdownMenu` | menu material, 34 dp corners (was 24) | `glass = GlassMaterialDefaults.panel` for the material |
@@ -45,9 +50,23 @@ CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
 }
 ```
 
+## Readable text over any page
+
+Text and icons on the Material 3 components now turn lighter or darker with the page behind the glass, and so do colours you pass to them
+([how it works](accessibility.md#text-that-follows-the-page)). Glass you draw yourself changes nothing until you use `GlassForeground`.
+To keep every colour as you gave it, provide this above the outermost theme:
+
+```kotlin
+CompositionLocalProvider(LocalGlassAdaptiveForeground provides false) {
+    LiquidGlassTheme { App() }
+}
+```
+
 ## Android
 
-- `minSdk` (24) and `compileSdk` are unchanged. The full shader still needs Android 13.
+- Compose is 1.13 now, and it needs `compileSdk` 37.1 in your app: `compileSdk = 37` with `compileSdkMinor = 1`, as the sample
+  has it. The Android Gradle Plugin [supports 37.1 from 9.3.1](https://developer.android.com/build/releases/about-agp).
+- `minSdk` (24) is unchanged. The full shader still needs Android 13.
 - On Android 12 and older, which have no shaders, glass is a light or dark surface that follows your theme, in the
   glass's own shape; it was near-black under every style. A `fallbackSurface` you set is painted as before.
   The tab bar's selector there is the right size and lies under the labels.

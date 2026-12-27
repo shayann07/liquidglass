@@ -16,6 +16,8 @@ import kotlin.test.Test
  * `library/v3_lens_d<dispersion>_b<blur>.png` for every variant plus the lifted bar.
  */
 class GlassTabBarLensVariantsRenderTest {
+    init { startTestGraphics() }
+
 
     @Test
     fun renderTheV3LensRimVariantsOverThePhoneBar() {

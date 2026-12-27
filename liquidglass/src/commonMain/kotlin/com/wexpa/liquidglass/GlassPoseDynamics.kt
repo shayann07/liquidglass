@@ -357,6 +357,10 @@ internal data class GlassPoseSpec(
      * (within 0.3 bar heights of it): the impact takes the rest ([releaseTrailingEdge]). One carries
      * all of it (the historical landing); authored. */
     val releaseTrailingCarry: Float = 1f,
+    /** On an end tab, until the leading edge meets the bar's end ([RELEASE_IMPACT_REACH]): how much wider than the resting pill
+     * the released lens is carried, in bar heights, by [centreOmega]. Only then does the trailing edge close in. 0 (default) is
+     * off: it closes from the lift on. See [Calm]. */
+    val releaseCarriedWidth: Float = 0f,
     /** How fast the trailing edge may pass its rest after the impact, in slots per second ([releaseTrailingInOmega] only);
      * it may go [RELEASE_TRAIL_CAP_RISE] faster per resting width it is still behind. A lens let go slowly is also
      * damped more. So a throw lands as far past its rest however stretched it was, and a slow one hardly passes it.
@@ -700,14 +704,20 @@ internal data class GlassPoseSpec(
          * between two tabs no longer widens the lens over both. Measured on LOLL8185 24.1-25.1, 26.5-27.0 and 31.0-32.1 s and
          * IMG_6756 42.5-43.0, 44.9-45.9 and 46.7-47.0 s: iOS's lens keeps one width there, the part standing over the bar
          * 199-207 px, where ours went to 280-288. The .15 came from two five-tab clips read as about 1.73 slots between
-         * tabs, a width a lens of iOS's one size already has on five tabs. */
+         * tabs, a width a lens of iOS's one size already has on five tabs.
+         *
+         * A lens let go far from an end tab is carried there whole (27 December): [releaseCarriedWidth] .35, was off. Authored
+         * inside a measurement: iOS's held lens is 336-364 px wide as nine throws of docs/2 are let go (mean 353), its pill 285, so
+         * .27-.42 bar heights wider. Of .20, .36 and .50, .36 suited 8.62 and 10.99 s best. After the lifts at 8.62,
+         * 10.99, 14.86, 15.77 and 16.74 s iOS's lens stays 365-407 px wide for about 0.1 s; ours closed at once, to 280-350,
+         * its trailing edge 20-80 px ahead. That it lasts until the leading edge meets the end is authored. */
         val Calm = CalmWallLanding.copy(maxAccommodationSlots = 0f,
             heldReferenceSpeed = 8f, heldShapeReferenceSpeed = 4f, heldShapeSpeedPower = 2f, heldShapeGateOnly = true,
             squeeze = .14f, elongationSlots = .097f, heldElongationSpeed = 3.1f, spineOmega = 18f, spineZeta = 1f,
             heldHeightOmega = 18f, heldHeightZeta = .4f,
             heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
             endTravelCapRatio = .40f, heldEndWallReach = .20f,
-            releaseTrailingCap = 1.75f, releaseTrailingCarry = .67f, releaseTrailingInOmega = 7.4f, releaseTrailingInZeta = .34f,
+            releaseTrailingCap = 1.75f, releaseTrailingCarry = .67f, releaseCarriedWidth = .35f, releaseTrailingInOmega = 7.4f, releaseTrailingInZeta = .34f,
             releaseRecoveryOmega = 13.8f, releaseMiddleLanding = true, pressureFallOmega = 9.7f, heldRimFringe = .4f,
             releaseSquash = 15f, releaseSquashHeld = 7.2f, releaseSquashMiddle = 4f, releaseSquashOmega = 12.6f, releaseSquashZeta = .55f,
             formFromMovement = 1f, formRiseOmega = 75f,
@@ -2158,7 +2168,16 @@ internal class GlassPoseController(
                     releaseSquashed = true
                     releaseSquash.velocity -= spec.releaseSquashMiddle
                 }
-                if (spec.releaseTrailingInOmega > 0f && endpointDirection * releaseTrail.velocity > 0f) {
+                // Tabs far inside the bar never bring the edge to its end: nothing would take the width off again.
+                val meetsEnd = (restIndex == 0 || restIndex == bar.count - 1) &&
+                    endpointDirection * (releaseEdge.target - end) > -RELEASE_IMPACT_REACH * bar.height
+                if (spec.releaseCarriedWidth > 0f && !releaseTrailImpact && meetsEnd) {
+                    // Not at the end yet: the lens travels whole, so its trailing edge keeps the held width behind the pill's.
+                    val rest = releaseTrail.target
+                    releaseTrail.target = rest - endpointDirection * spec.releaseCarriedWidth * bar.height
+                    releaseTrail.step(dt, spec.centreOmega, spec.centreZeta)
+                    releaseTrail.target = rest
+                } else if (spec.releaseTrailingInOmega > 0f && endpointDirection * releaseTrail.velocity > 0f) {
                     val behind = (-endpointDirection * (releaseTrail.value - releaseTrail.target)).coerceAtLeast(0f) /
                         max(reference.width, 1f)
                     val capped = spec.releaseTrailingCap > 0f
