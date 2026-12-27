@@ -87,7 +87,7 @@ class GlassDrawOnceTest {
                     Box(frames.modifier.fillMaxSize()) {
                         Canvas(Modifier.fillMaxSize()) { for (y in 0 until 180) drawRect(bands(Offset(0f, y + .5f), size), Offset(0f, y.toFloat()), Size(360f, 1f)) }
                         val link = remember { GlassAccessoryLink() }
-                        GlassTabBar(3, 1, {}, Modifier.offset(10.dp, 90.dp).width(270.dp), GlassTabBarStyle.Calm(true), accessory = GlassTabBarAccessory(56.dp, 8.dp, link = link)) { _, _ -> Box(Modifier.size(20.dp)) }
+                        GlassTabBar(3, 1, {}, Modifier.offset(10.dp, 90.dp).width(270.dp), GlassTabBarStyle.Calm(true), trailingAccessory = GlassTabBarAccessory(56.dp, 8.dp, link = link)) { _, _ -> Box(Modifier.size(20.dp)) }
                         Box(Modifier.offset(288.dp, 93.dp).size(56.dp).glassEffect(Glass.Regular.interactive(), link = link))
                     }
                 }
