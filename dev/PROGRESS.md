@@ -1,3 +1,12 @@
+## 27 December 2026 - ink that follows the backdrop (Claude, p8/ink)
+
+- One decision per piece of glass, from the page read back very small and the glass's own tone computed over it. A bar decides over its glass and its pill together.
+- With the setting off every Material component draws the same bytes as before the feature: 16 hashes, light and dark.
+- Found by the tests: quiet greys were left at 2.5:1, because only accents were moved. Found on the phone: a page that came to rest gives one reading, and two were asked for.
+- Mixing an accent with black or white in Oklab takes its colour with its lightness. Only the lightness moves now; the chroma gives way where sRGB ends.
+- A slot wrapped in an extra box changes the spacing of a `Row` or `Column` that spaces its children. Where the parent lays the slot out, an empty sibling finds the glass.
+- The contrast test drew every frame it waited for, over 20 minutes. It now draws only the picture it reads.
+
 ## 26 December 2026 - the equal-pixels test of a held bar (Claude, p6/heldtest)
 
 - It never finished because every frame of its scene was drawn on the CPU (792 s for the light bar) for uniforms that exist once a frame is recorded.

@@ -5,8 +5,12 @@
   green and blue rise by 1.26-1.29. iOS has no reading for such a page.
 - [ ] .NET: enlarged, the bar's glass shows faint repeats of the page (`review/atlas/stack-renders-2026-12-27`). Cause unknown.
 - [ ] Qt and Flutter: faint steps beside a sharp bright edge under a card; perhaps the thirteen-tap kernel. Same evidence.
-- [ ] Before 2.0.0, owner's decision of 27 December: quick flicks closer to iOS, a faster first visit of the web demo (#78), and ink on glass that
-  follows the backdrop.
+- [ ] Before 2.0.0, owner's decision of 27 December: quick flicks closer to iOS and a faster first visit of the web demo (#78).
+- [x] Ink on glass that follows the backdrop (`p8/ink`), on by default by the owner's decision; accents keep their hue and colour.
+- [ ] Readable text: a new screen shows the theme's ink until its second or third frame (0.17 s on the busy test screen, during the opening), then snaps.
+- [ ] Readable text: the glass's tone beside a much darker area is predicted too dark, so white text can stay where black reads better. Test screen on a
+  Pixel 7, first pink card under the black app bar: white 3.5:1, black would be 5.2:1. The same card further down is right.
+- [ ] Readable text does not reach `Text(color = ...)`, `Icon(tint = ...)` and the days of Material's date and time pickers.
 - [ ] Site front page: Firefox, Safari, a phone's browser and reduced motion on a real device.
 
 ## Increase Contrast (26 December, `p4/contrast`)
@@ -57,7 +61,7 @@
       landscape search above the keyboard in the sample.
 - [x] All four seen on the Pixel 7.
 - [ ] Regenerate the ports' shaders with the next batch.
-- [ ] Accents over dark or strong art (a selected tab 1.9:1) and any text on dark glass over white: needs ink that follows the backdrop.
+- [x] Accents over dark or strong art (a selected tab 1.9:1) and any text on dark glass over white: `p8/ink`, ink that follows the backdrop.
 
 ## #247 light-appearance rows (25 December, `p3/light247`)
 

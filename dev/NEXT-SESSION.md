@@ -1,3 +1,10 @@
+## 27 December: readable text on glass (`p8/ink`, committed locally, not pushed)
+
+- `LocalGlassAdaptiveForeground` is on by default; every Material component takes part. How it works and its limits: `docs/accessibility.md`, "Text that follows the page".
+- `GlassForeground` has one new optional parameter, `icon`. API dumps of both modules are current.
+- Tests that pin old bytes set the setting to false: `GlassForegroundOffTest`, `GlassForegroundTabBarTest`. New tests that compare colours on glass must do so too.
+- Open rows: `dev/TODO.md`, "Release walk". Evidence: `review/atlas/ink-on-glass-2026-12-27`.
+
 ## 26 December: the held dark lens (`p5/dark`, committed locally, not pushed)
 
 - Done and written up in `review/atlas/held-lens-2026-12-26`: crescents, far-cap colours, corner ink, the lens's shape in motion, landings, the

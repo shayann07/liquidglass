@@ -135,6 +135,7 @@ Box(Modifier.glassEffect()) {
 - On mid-grey glass neither black nor white is much better. The ink then keeps its side, so that it does not flicker, and reads 4.2:1 or more.
 - On glass of about that grey no version of a colour reaches 4.5:1. A label gets the best its side has, which is close to black or white.
 - The change comes up to half a second after the page's, then fades in 0.18 s.
+- A new screen starts with the theme's colours and changes where it must as soon as the page can be read: after 0.17 s on a very busy screen on a Pixel 7.
 
 It is on by default. To turn it off and draw every colour as it was given, provide this above the theme:
 
