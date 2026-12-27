@@ -54,16 +54,17 @@ class GlassForegroundChoiceTest {
         assertTrue(GlassInkChoice(themeDark = false).judge(flat(30), 0))
     }
 
-    /** With nothing to flicker from, the first sample takes the better ink however little better it is; a later one does not. */
-    @Test fun theFirstSampleTakesTheBetterInk() {
+    /** Where both are nearly as good the app's own side stays, on the first sample as on a later one: a screen looks the same opened and scrolled to. */
+    @Test fun aNearTieKeepsTheSideOfTheAppsColours() {
         for (dark in listOf(true, false)) for (level in 0..255) {
-            val choice = GlassInkChoice(dark)
-            val white = choice.judge(flat(level), 0)
-            assertTrue(flat(level).reach(white) >= minOf(flat(level).reach(!white), 4.5f), "level $level, dark $dark")
+            val white = GlassInkChoice(dark).judge(flat(level), 0)
+            assertTrue(flat(level).reach(white) >= minOf(flat(level).reach(!white) / 1.15f, 4.5f), "level $level, dark $dark")
+            if (white != dark) assertTrue(flat(level).reach(white) >= flat(level).reach(!white) * 1.15f, "level $level, dark $dark: turned for too little")
         }
-        val choice = GlassInkChoice(themeDark = false)
-        choice.judge(flat(130), 0)
-        repeat(4) { assertFalse(choice.judge(flat(115), 1000L * (it + 1)), "115 is inside the band") }
+        for (dark in listOf(true, false)) {
+            val choice = GlassInkChoice(dark)
+            repeat(4) { assertEquals(dark, choice.judge(flat(115), 1000L * it), "115 is inside the band") }
+        }
     }
 
     @Test fun laterItTakesTwoInARow() {

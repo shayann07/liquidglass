@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.background
@@ -148,20 +149,23 @@ class ReadableTextOnDeviceTest {
         assertEquals("screens still held after they were removed", 0, before.count { it.get() != null })
     }
 
-    /** The page is read 120 ms after the last draw. A layer that changes in one step just before must still be drawn by the window. */
+    /**
+     * The page is read as a frame is handed over, and again 250 ms later if another was drawn in between. A layer that changes in one step just
+     * before that second reading, which no frame of the window goes with, must still be drawn by the window.
+     */
     @Test fun aChangeJustBeforeAReadIsDrawn() {
         scenario.add { activity -> screen(activity) }
         inkTurns(dark = false, "on a black page")
         val main = Handler(Looper.getMainLooper())
         val lost = mutableListOf<String>()
-        for (round in 0 until 60) {
-            val wait = 96L + round % 20 * 2
-            // Draws one frame, then changes the layer once around the time of the read that follows it.
+        // The second reading comes 250 ms after the first frame was drawn, which takes up to two frames from here.
+        for (wait in 240L..300L) {
             instrumentation.runOnMainSync {
                 shownAlpha = if (shownAlpha == 1f) .5f else 1f
-                main.postDelayed({ moved = !moved }, wait)
+                main.postDelayed({ shownAlpha = if (shownAlpha == 1f) .5f else 1f }, 80)
+                main.postDelayed({ moved = !moved; Log.d("ReadableText", "changed at ${SystemClock.uptimeMillis()}") }, wait)
             }
-            SystemClock.sleep(wait + 250)
+            SystemClock.sleep(wait + 350)
             val shot = instrumentation.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
             val x = boxAt.x.toInt() + 20
             val y = boxAt.y.toInt() + 20
