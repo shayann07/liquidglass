@@ -41,29 +41,29 @@ private var frame = 0
 internal actual class GlassOnce {
     private var layer: GraphicsLayer? = null
     private var size = IntSize.Zero
-    /** All that its users see of it, on whole [GRID]s. */
-    private var bounds = Rect.makeWH(0f, 0f)
+    /** All that its users see of it, on whole [GRID]s. Not named `bounds`: inside the drawable that is Skia's own, which asks for this one. */
+    private var area = Rect.makeWH(0f, 0f)
     private var picture: Picture? = null
     private var paint: Paint? = null
     private var taken = -1
 
     private val drawable by lazy { object : Drawable() {
-        override fun onGetBounds(): Rect = bounds
+        override fun onGetBounds(): Rect = area
         override fun onDraw(canvas: Canvas?) {
             val from = layer?.takeIf { !it.isReleased } ?: return
             if (taken != frame || paint == null) take(from)
-            canvas?.drawRect(bounds, paint!!)
+            canvas?.drawRect(area, paint!!)
         }
     } }
 
     fun draw(scope: DrawScope, of: GraphicsLayer, seen: androidx.compose.ui.geometry.Rect) {
-        if (of !== layer || of.size != size) { taken = -1; bounds = Rect.makeWH(0f, 0f) }
+        if (of !== layer || of.size != size) { taken = -1; area = Rect.makeWH(0f, 0f) }
         val l = floor(seen.left / GRID) * GRID; val t = floor(seen.top / GRID) * GRID
         val r = ceil(seen.right / GRID) * GRID; val b = ceil(seen.bottom / GRID) * GRID
         if (r <= l || b <= t) return
-        val was = bounds
+        val was = area
         val all = if (was.width <= 0f) Rect.makeLTRB(l, t, r, b) else Rect.makeLTRB(min(l, was.left), min(t, was.top), max(r, was.right), max(b, was.bottom))
-        if (all != was) { bounds = all; taken = -1 }
+        if (all != was) { area = all; taken = -1 }
         layer = of; size = of.size
         drawable.notifyDrawingChanged()
         scope.drawIntoCanvas { it.nativeCanvas.drawDrawable(drawable) }
@@ -71,15 +71,15 @@ internal actual class GlassOnce {
 
     private fun take(from: GraphicsLayer) {
         PictureRecorder().closing { recorder ->
-            val canvas = recorder.beginRecording(bounds).asComposeCanvas()
+            val canvas = recorder.beginRecording(area).asComposeCanvas()
             // A finished layer asks for neither density nor direction, and within `record` a DrawScope's density is the scope itself:
             // reading it there never ends.
             CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(size.width.toFloat(), size.height.toFloat())) { drawLayer(from) }
             // What was recorded with the last picture holds on to it by itself.
             paint?.close(); picture?.close()
-            picture = recorder.finishRecordingAsPicture(bounds)
+            picture = recorder.finishRecordingAsPicture(area)
         }
-        paint = Paint().also { p -> picture!!.makeShader(FilterTileMode.DECAL, FilterTileMode.DECAL, FilterMode.LINEAR, null, bounds).closing { p.shader = it } }
+        paint = Paint().also { p -> picture!!.makeShader(FilterTileMode.DECAL, FilterTileMode.DECAL, FilterMode.LINEAR, null, area).closing { p.shader = it } }
         taken = frame
     }
 }
