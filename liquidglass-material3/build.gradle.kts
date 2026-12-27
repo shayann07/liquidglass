@@ -67,6 +67,6 @@ mavenPublishing {
 
 tasks.matching { it.name == "checkComposeUiTestConfigurationForWasmJs" }.configureEach { enabled = false }
 
-// runDesktopComposeUiTest (Compose 1.12.1) wraps the test in runTest with the default 60 s timeout and
-// ignores its own testTimeout; phone-sized glass renders need longer (CI runners about 3x local).
+// The smaller of this and a test's own testTimeout applies (Compose 1.12 and 1.13). Every test here sets its own; the two
+// largest catalogue pictures ask for 30 minutes.
 tasks.withType<Test>().configureEach { systemProperty("kotlinx.coroutines.test.default_timeout", "30m") }
