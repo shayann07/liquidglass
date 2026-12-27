@@ -32,13 +32,13 @@ class GlassForegroundAccentTest {
         val from = hue(a)
         val near = listOf(0f, -.5f / 255f, .5f / 255f)
         fun Float.off(by: Float) = (this + by).coerceIn(0f, 1f)
-        var least = 180.0
-        for (r in near) for (g in near) for (bl in near) {
-            val d = abs(from - hue(Color(b.red.off(r), b.green.off(g), b.blue.off(bl), 1f, ColorSpaces.ExtendedSrgb))) * 180 / PI
-            least = min(least, min(d, 360 - d))
-            if (least <= 1.0) return least
-        }
-        return least
+        // Signed: with one on either side, a colour between them has the hue itself.
+        val turns = near.flatMap { r -> near.flatMap { g -> near.map { bl ->
+            val d = (hue(Color(b.red.off(r), b.green.off(g), b.blue.off(bl), 1f, ColorSpaces.ExtendedSrgb)) - from) * 180 / PI
+            if (d > 180) d - 360 else if (d < -180) d + 360 else d
+        } } }
+        val low = turns.min(); val high = turns.max()
+        return if (low <= 0 && high >= 0 && high - low < 180) 0.0 else min(abs(low), abs(high))
     }
 
     @Test fun itReadsAndKeepsItsHue() {
