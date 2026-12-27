@@ -1,6 +1,6 @@
 // web_demo_states.mjs <dist> <outdir>: forces each of the web demo's loader states in Playwright's Chromium
 // and screenshots it (#78): loading, no WebAssembly GC (`WebAssembly.validate` stubbed), a failed download
-// (every .wasm request aborted), an uncaught error while starting and after it, with an app that goes on and one that has stopped, a lost WebGL context, and a slow start
+// (every .wasm request aborted), an uncaught error while starting and after it, with an app that goes on and one that has stopped, a lost WebGL context, a tab in the background, and a slow start
 // before the app has started (atlas.js held for 20 s: the loader's notice says it is still downloading, not compiling)
 // and after it (the same hold with the loader marked started, as Main.kt does: "still compiling"). Prints the
 // loader's state and text and how many .wasm requests each made (none, for a browser that cannot run it).
@@ -95,6 +95,26 @@ async function errorLater(p, stopped) {
     if (!ok) process.exitCode = 1
     return ok ? 'ok' : `WRONG: ${JSON.stringify(got)}`
 }
+// A tab in the background gives back the textures of its last pictures (44 to 17 MB when written); shown again and touched, it draws.
+await scenario('hidden-tab', p => p.addInitScript(() => {
+    const P = WebGL2RenderingContext.prototype, sizes = new Map(), bound = {}; let unit = 0; window.__draws = 0
+    const before = (name, f) => { const o = P[name]; P[name] = function (...a) { f(...a); return o.apply(this, a) } }
+    before('activeTexture', u => { unit = u }); before('bindTexture', (t, q) => { bound[unit] = q }); before('deleteTexture', q => sizes.delete(q))
+    before('texStorage2D', (t, l, f, w, h) => sizes.set(bound[unit], w * h * 4)); before('texImage2D', (...a) => { if (a.length > 6) sizes.set(bound[unit], a[3] * a[4] * 4) })
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) before(name, () => { window.__draws++ })
+    window.__megabytes = () => Math.round([...sizes.values()].reduce((a, b) => a + b, 0) / 1e6)
+}), async p => {
+    await waitState('ready')(p)
+    const drag = async () => { await p.mouse.move(400, 556); await p.mouse.down(); for (let i = 0; i < 40; i++) { await p.mouse.move(400 + i * 4, 556); await p.waitForTimeout(16) } await p.mouse.up(); await p.waitForTimeout(2000) }
+    const read = () => p.evaluate(() => ({ megabytes: window.__megabytes(), draws: window.__draws }))
+    const show = hidden => p.evaluate(hidden => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden }); document.dispatchEvent(new Event('visibilitychange')) }, hidden)
+    await drag(); const used = await read()
+    await show(true); await p.waitForTimeout(1000); const hidden = await read()
+    await show(false); await drag(); const again = await read()
+    const ok = hidden.megabytes * 2 < used.megabytes && hidden.draws === used.draws && again.draws > hidden.draws
+    if (!ok) process.exitCode = 1
+    return `${ok ? 'ok' : 'WRONG'} ${JSON.stringify({ used, hidden, again })}`
+})
 await scenario('error-app-goes-on', null, p => errorLater(p, false))
 await scenario('error-app-stopped', p => p.addInitScript(() => addEventListener('liquidglass-ask', e => e.stopImmediatePropagation())), p => errorLater(p, true))
 

@@ -166,6 +166,31 @@
             }
             return getContext.apply(this, arguments);
         };
+        // A hidden tab draws nothing, but Skia keeps the textures of its last pictures, up to 256 MB a tab, and the tabs of a phone share
+        // one graphics card. So they are given back while the page is hidden; what the next picture needs is made anew. Compose keeps
+        // Skia's context to itself: it is noted here when Skiko makes it. Without those two functions everything stays as it was.
+        var makes = 'org_jetbrains_skia_DirectContext__1nMakeGL', limits = 'org_jetbrains_skia_DirectContext__1nSetResourceCacheLimit';
+        function noteContext(imports) {
+            var noted = {};
+            Object.keys(imports || {}).forEach(function (name) {
+                var from = noted[name] = imports[name];
+                if (!from || typeof from[makes] !== 'function' || typeof from[limits] !== 'function') return;
+                noted[name] = Object.assign({}, from);
+                noted[name][makes] = function () {
+                    var context = from[makes].apply(null, arguments);
+                    document.addEventListener('visibilitychange', function () {
+                        // 256 MB is Skia's own limit.
+                        try { from[limits](context, BigInt(document.hidden ? 0 : 256 << 20)); } catch (e) { console.warn('Graphics memory not given back', e); }
+                    });
+                    return context;
+                };
+            });
+            return noted;
+        }
+        ['instantiate', 'instantiateStreaming'].forEach(function (name) {
+            var original = WebAssembly[name];
+            if (original) WebAssembly[name] = function (source, imports, options) { return original.call(WebAssembly, source, imports && noteContext(imports), options); };
+        });
         // Links the large glass programs before the app needs them (#78). Skia links a program on the main thread when it
         // first draws with it, one after another: that is most of a first visit, and the page stands still meanwhile.
         // Chrome links side by side in the background and shares linked programs between a page's contexts, so a hidden
