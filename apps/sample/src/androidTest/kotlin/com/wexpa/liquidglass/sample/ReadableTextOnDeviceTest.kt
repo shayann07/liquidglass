@@ -34,6 +34,8 @@ import com.wexpa.liquidglass.LiquidGlassTheme
 import com.wexpa.liquidglass.glassEffect
 import com.wexpa.liquidglass.material3.Scaffold
 import java.lang.ref.WeakReference
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -57,10 +59,16 @@ class ReadableTextOnDeviceTest {
     /** White as [GlassForeground] hands it on. */
     private var ink by mutableStateOf(Color.Unspecified)
     private var boxAt = Offset.Zero
+    /** Stays in the window while screens come and go in it, as a Fragment's container does: Compose stops for good with the window's own child. */
+    private lateinit var container: FrameLayout
 
     @Before fun launch() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
         scenario = ActivityScenario.launch(XmlInteropActivity::class.java)
+        scenario.onActivity {
+            container = FrameLayout(it)
+            it.findViewById<FrameLayout>(android.R.id.content).addView(container, fill())
+        }
     }
 
     @After fun close() { if (::scenario.isInitialized) scenario.close() }
@@ -87,12 +95,12 @@ class ReadableTextOnDeviceTest {
     }
 
     private fun ActivityScenario<XmlInteropActivity>.add(view: (XmlInteropActivity) -> ComposeView) = onActivity {
-        it.findViewById<FrameLayout>(android.R.id.content).addView(view(it),
-            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        container.addView(view(it), fill())
     }
 
-    private fun ActivityScenario<XmlInteropActivity>.remove(view: ComposeView) =
-        onActivity { it.findViewById<FrameLayout>(android.R.id.content).removeView(view) }
+    private fun ActivityScenario<XmlInteropActivity>.remove(view: ComposeView) = onActivity { container.removeView(view) }
+
+    private fun fill() = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 
     private fun inkTurns(dark: Boolean, what: String) {
         val until = SystemClock.uptimeMillis() + 5000
@@ -129,7 +137,7 @@ class ReadableTextOnDeviceTest {
             scenario.add { activity -> ComposeView(activity).apply { setContent { PageWithGlass() } }.also { held = WeakReference(it) } }
             instrumentation.waitForIdleSync()
             SystemClock.sleep(700)
-            scenario.onActivity { it.findViewById<FrameLayout>(android.R.id.content).removeView(held.get()) }
+            scenario.onActivity { container.removeView(held.get()) }
             instrumentation.waitForIdleSync()
             held
         }
@@ -146,7 +154,7 @@ class ReadableTextOnDeviceTest {
             System.runFinalization()
             SystemClock.sleep(100)
         }
-        assertEquals("screens still held after they were removed", 0, before.count { it.get() != null })
+        assertEquals("screens still held after they were removed", emptyList<Int>(), before.indices.filter { before[it].get() != null })
     }
 
     /**
@@ -160,12 +168,15 @@ class ReadableTextOnDeviceTest {
         val lost = mutableListOf<String>()
         // The second reading comes 250 ms after the first frame was drawn, which takes up to two frames from here.
         for (wait in 240L..300L) {
+            val changed = CountDownLatch(1)
             instrumentation.runOnMainSync {
                 shownAlpha = if (shownAlpha == 1f) .5f else 1f
                 main.postDelayed({ shownAlpha = if (shownAlpha == 1f) .5f else 1f }, 80)
-                main.postDelayed({ moved = !moved; Log.d("ReadableText", "changed at ${SystemClock.uptimeMillis()}") }, wait)
+                main.postDelayed({ moved = !moved; Log.d("ReadableText", "changed at ${SystemClock.uptimeMillis()}"); changed.countDown() }, wait)
             }
-            SystemClock.sleep(wait + 350)
+            // A slow phone may change it later than asked.
+            assertTrue(changed.await(5, TimeUnit.SECONDS))
+            SystemClock.sleep(350)
             val shot = instrumentation.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
             val x = boxAt.x.toInt() + 20
             val y = boxAt.y.toInt() + 20
