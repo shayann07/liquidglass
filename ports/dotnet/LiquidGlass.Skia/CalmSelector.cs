@@ -1234,7 +1234,10 @@ public sealed class CalmSelectorController
                     releaseSquashed = true;
                     releaseSquash.Velocity -= s.ReleaseSquashMiddle;
                 }
-                if (s.ReleaseCarriedWidth > 0 && !trailImpact && (RestIndex == 0 || RestIndex == b.Count - 1))
+                // Tabs far inside the bar never bring the edge to its end: nothing would take the width off again.
+                var meetsEnd = (RestIndex == 0 || RestIndex == b.Count - 1) &&
+                    dir * (releaseEdge.Target - (dir > 0 ? b.Width : 0)) > -ReleaseImpactReach * b.Height;
+                if (s.ReleaseCarriedWidth > 0 && !trailImpact && meetsEnd)
                 {
                     // Not at the end yet: the lens travels whole, so its trailing edge keeps the held width behind the pill's.
                     var rest = releaseTrail.Target;

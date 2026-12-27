@@ -41,6 +41,18 @@ sample's planets app (a bar, a search button, a card and a round button), with t
 (a build from before that day's last changes; [figures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)). That is usable, not smooth. The two screens above, which are full of glass, have not
 been measured again. Use fewer pieces of glass on a screen that must run on such hardware.
 
+On a Galaxy A51 (Exynos 9611, Mali-G72, Android 13, 60 Hz) a reader measured the release sample on 27 December, two runs each
+([their report](https://github.com/shayann07/liquidglass/issues/65#issuecomment-8119697505)). Nothing crashed in 19 cold starts and the glass is drawn
+by the shaders, but it is slow, also with the automatic lower resolution. Median time from a frame's start to the screen (`gfxinfo`, not the cost of a frame):
+
+| Screen | Full resolution | Lowered by itself (the default) |
+| :-- | --: | --: |
+| Phone tab bar, dark | 150 ms | 65 ms |
+| Phone tab bar, light | not run | 89 ms |
+| Glass gallery, scrolling | 300 ms | 125-133 ms |
+| Material list, scrolling | 200 ms | 101-113 ms |
+| Showcase | not run | 101-105 ms |
+
 ## There is no system backdrop — every element pays for its own
 
 Apple's material is composited by the OS. Android has no equivalent, so `LiquidGlassTheme`

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -158,6 +159,8 @@ internal fun GlassRegion.probeFor(host: GlassMorphHandle): () -> Unit {
 /** Runs [region]'s probes; composes nothing while there is none. */
 @Composable
 internal fun GlassPageProbes(region: GlassRegion) {
+    // A preview has no renderer to read the page back from.
+    if (LocalInspectionMode.current) return
     for (probe in region.probes) key(probe) { RunProbe(region, probe) }
 }
 

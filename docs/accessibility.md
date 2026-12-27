@@ -132,11 +132,13 @@ Box(Modifier.glassEffect()) {
 - What sets a colour of its own is left alone: a `Text` with a `color`, a `tint` on an `Icon`, and the days and hours of Material's date and time pickers.
 - The glass itself does not change. Switches, sliders and lenses are left alone, and so are pictures and badges with colours of their own.
 - A label on strongly tinted glass, such as a prominent button's, starts from the tint and not from the theme: white on purple stays white while it reads 4.5:1.
-- One piece of glass has one answer. A bar that lies half over black and half over white can stay below 4.5:1.
+- One piece of glass has one answer. A bar that lies half over black and half over white can stay below 4.5:1, and over strong stripes a label can
+  read worse than in your own colour: 2.8:1 where that had 4.8, in one of our test pictures.
 - On mid-grey glass neither black nor white is much better. The ink then keeps its side, so that it does not flicker, and reads 4.2:1 or more.
 - On glass of about that grey no version of a colour reaches 4.5:1. A label gets the best its side has, which is close to black or white.
 - The change comes up to half a second after the page's, then fades in 0.18 s.
 - A new screen starts with the theme's colours and changes where it must as soon as the page can be read: after 0.17 s on a very busy screen on a Pixel 7.
+- An Android Studio preview shows the colours as they were given: nothing reads the page there.
 
 It is on by default. To turn it off and draw every colour as it was given, provide this above the theme:
 

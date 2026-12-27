@@ -2168,7 +2168,10 @@ internal class GlassPoseController(
                     releaseSquashed = true
                     releaseSquash.velocity -= spec.releaseSquashMiddle
                 }
-                if (spec.releaseCarriedWidth > 0f && !releaseTrailImpact && (restIndex == 0 || restIndex == bar.count - 1)) {
+                // Tabs far inside the bar never bring the edge to its end: nothing would take the width off again.
+                val meetsEnd = (restIndex == 0 || restIndex == bar.count - 1) &&
+                    endpointDirection * (releaseEdge.target - end) > -RELEASE_IMPACT_REACH * bar.height
+                if (spec.releaseCarriedWidth > 0f && !releaseTrailImpact && meetsEnd) {
                     // Not at the end yet: the lens travels whole, so its trailing edge keeps the held width behind the pill's.
                     val rest = releaseTrail.target
                     releaseTrail.target = rest - endpointDirection * spec.releaseCarriedWidth * bar.height

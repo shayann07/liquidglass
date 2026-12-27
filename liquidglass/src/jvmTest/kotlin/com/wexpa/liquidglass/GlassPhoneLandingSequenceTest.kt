@@ -472,6 +472,31 @@ class GlassPhoneLandingSequenceTest {
         return FloatArray(96) { t += dt; c.advanceFrameTo(t); assertFalse(c.solverFailed); c.extents(e); e.height }
     }
 
+    /** Tabs 24 dp inside the bar never bring the lens near the bar's end: it closes to the resting pill all the same. */
+    @Test fun aFlickClosesWhereTheTabsAreFarInsideTheBar() {
+        val inset = 72f; val width = 1200f; val height = 186f; val slot = (width - inset * 2f) / 3f
+        val bar = GlassSelectorBar(width, height, inset, 3, height / 2f, slot / 2f, height / 2f - 12f, height / 2f - 3f,
+            height / 2f - 12f, slot / 2f, 3f, width)
+        for (target in listOf(0, 2)) {
+            val c = GlassPoseController(GlassPoseSpec.Calm); val e = GlassPoseExtents(); val dt = 1f / 120f
+            c.attach(bar, null, null); c.snapToRest(target); c.extents(e)
+            val rest = e.right - e.left
+            c.snapToRest(1)
+            var x = bar.centreOf(1); var t = 0f
+            val stop = (x + bar.centreOf(target)) / 2f
+            c.pointerDown(x, bar.centreY, 0.0, true)
+            while (t < .5f) { t += dt; c.advanceFrameTo(t) }
+            while (x != stop) {
+                x = if (stop > x) minOf(stop, x + 4f * slot * dt) else maxOf(stop, x - 4f * slot * dt); t += dt
+                c.pointerMove(x, bar.centreY, t.toDouble()); c.advanceFrameTo(t)
+            }
+            c.pointerUp(target)
+            repeat(360) { t += dt; c.advanceFrameTo(t) }
+            assertFalse(c.solverFailed); c.extents(e)
+            assertEquals(rest, e.right - e.left, 1f, "tab $target: the pill 3 s after the flick")
+        }
+    }
+
     /**
      * iOS's lens let go at 2.5 slots/s onto the middle tab (docs/2 6.79 s, bar 186 px): 181 px tall at the lift, 164 at 0.12 s,
      * 173 at 0.25-0.33 s, 157-159 from 0.6 s on. Ours stood over the bar for 0.35 s, on an end tab too when it was let go at .5-.65

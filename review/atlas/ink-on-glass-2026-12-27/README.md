@@ -40,5 +40,9 @@ Seen in it:
 ## Limits
 
 - The test computes glass on the CPU over flat pages; pictures behind the glass are not in it.
-- One phone, one Android version. Not checked: Android 13, a browser, the desktop on a GPU, other phones.
+- One piece of glass has one answer, judged over all of it. On the striped page of the dark catalogue picture that is worse than the theme's own colour for four of seven, measured
+  against the glass right round the ink: two floating buttons' icons 4.8 and 4.6 to 2.8:1, "Compose" 4.2 to 3.4, "Tonal" 4.2 to 3.8. Three icons gain: 3.3 to 4.6, 3.0 to 4.4, 2.6 to 5.0.
+- Pictures and frame times are from one phone, a Pixel 7. `ReadableTextOnDeviceTest` also ran on a Redmi Note 13 (Android 15, 27 December, twice): text follows the page also after its
+  view left the window and came back, a removed screen is let go (the version before held three of three), and a change just before a reading is drawn.
+- Not checked: Android 13, a browser, the desktop on a GPU, other phones.
 - A `Text` with a colour of its own, a tinted `Icon` and the days of Material's date and time pickers are not reached.

@@ -6,6 +6,7 @@ import android.graphics.HardwareBufferRenderer
 import android.graphics.RenderNode
 import android.hardware.HardwareBuffer
 import android.os.Build
+import android.view.View
 import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
@@ -20,7 +21,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -30,20 +30,45 @@ internal actual fun glassTellsOfDraws(onDraw: () -> (() -> Unit)?): Boolean {
     val view = LocalView.current
     val latest = rememberUpdatedState(onDraw)
     DisposableEffect(view) {
-        var here = true
-        val beforeDraw = ViewTreeObserver.OnPreDrawListener {
-            val after = latest.value()
-            // API 29; the page is not read below 33. It is called on the main thread, before anything else waiting there.
-            if (after != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) view.viewTreeObserver.registerFrameCommitCallback { if (here) after() }
-            true
-        }
-        view.viewTreeObserver.addOnPreDrawListener(beforeDraw)
+        val beforeDraw = DrawWatch(view) { latest.value() }
+        view.addOnAttachStateChangeListener(beforeDraw)
+        beforeDraw.listen()
         onDispose {
-            here = false
-            view.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(beforeDraw)
+            view.removeOnAttachStateChangeListener(beforeDraw)
+            beforeDraw.stop()
         }
     }
     return true
+}
+
+/**
+ * Listens to the window [view] is in, for as long as it is in it. A ComposeView that leaves a window detaches this view before it
+ * disposes its composition, and by then [View.getViewTreeObserver] is another, empty one: the window's own is kept from the start, and let go
+ * of while this view still knows it.
+ */
+private class DrawWatch(private val view: View, private val onDraw: () -> (() -> Unit)?) : ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+    private var window: ViewTreeObserver? = null
+
+    fun listen() {
+        if (window != null || !view.isAttachedToWindow) return
+        window = view.viewTreeObserver.also { it.addOnPreDrawListener(this) }
+    }
+
+    fun stop() {
+        window?.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
+        window = null
+    }
+
+    override fun onPreDraw(): Boolean {
+        val from = window ?: return true
+        val after = onDraw()
+        // API 29; the page is not read below 33. It is called on the main thread, before anything else waiting there.
+        if (after != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) from.registerFrameCommitCallback { if (window === from) after() }
+        return true
+    }
+
+    override fun onViewAttachedToWindow(v: View) = listen()
+    override fun onViewDetachedFromWindow(v: View) = stop()
 }
 
 internal actual fun glassPageCopier(): GlassPageCopier =
@@ -81,7 +106,7 @@ private class GlassHardwareCopier : GlassPageCopier {
             node.endRecording()
         }
         val result = suspendCancellableCoroutine { waiting ->
-            renderer!!.obtainRenderRequest().draw(Runnable::run) { waiting.resume(it) }
+            renderer!!.obtainRenderRequest().draw(Runnable::run) { waiting.resume(it) { _, unread, _ -> unread.fence.close() } }
         }
         withContext(work) {
             val done = result.fence

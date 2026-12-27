@@ -197,6 +197,23 @@ test('hold growth: Calm forms a hold at 40/s and its body follows at 120/s; zero
   assert.ok(Math.abs(calm[60].p - old[60].p) < 5e-3 && Math.abs(calm[60].p - hold({heldGrowthOmega: 0})[60].p) < 5e-3, 'same height at rest');
 });
 
+test('a flick closes to the resting pill where the tabs are far inside the bar', () => {
+  const wide = calmSelectorBar({width: 1200, height: 186, count: 3, inset: 72, pillInset: 12, density: 3});
+  for (const target of [0, 2]) {
+    const c = new CalmSelectorController(); c.attach(wide);
+    c.snapToRest(target); const rest = c.extents().right - c.extents().left;
+    c.snapToRest(1);
+    const from = 600, stop = target ? 776 : 424;
+    c.pointerDown(from, 93, 0, true);
+    for (let f = 1; f <= 60; f++) c.advanceFrameTo(f / 120);
+    for (let f = 1; f <= 15; f++) { c.pointerMove(from + (stop - from) * f / 15, 93, .5 + f / 120); c.advanceFrameTo(.5 + f / 120); }
+    c.pointerUp(target);
+    for (let f = 1; f <= 360; f++) c.advanceFrameTo(.625 + f / 120);
+    const e = c.extents();
+    assert.ok(Math.abs(e.right - e.left - rest) < 1, `tab ${target}: ${e.right - e.left} px wide, resting ${rest}`);
+  }
+});
+
 test('tap end wall bulge (#70 row 70.2): .20 swells the wall-compressed body; zero keeps the constant-area wall', () => {
   assert.equal(CALM_SELECTOR_SPEC.tapEndWallBulge, .20);
   assert.equal(CALM_SELECTOR_SPEC.tapEndWallReach, .068);

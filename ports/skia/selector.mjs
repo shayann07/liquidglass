@@ -1146,7 +1146,10 @@ export class CalmSelectorController {
           this.releaseSquashed = true;
           this.releaseSquash.velocity -= s.releaseSquashMiddle;
         }
-        if (s.releaseCarriedWidth > 0 && !this.trailImpact && (this.restIndex === 0 || this.restIndex === bar.count - 1)) {
+        // Tabs far inside the bar never bring the edge to its end: nothing would take the width off again.
+        const meetsEnd = (this.restIndex === 0 || this.restIndex === bar.count - 1) &&
+          dir * (this.releaseEdge.target - (dir > 0 ? bar.width : 0)) > -RELEASE_IMPACT_REACH * bar.height;
+        if (s.releaseCarriedWidth > 0 && !this.trailImpact && meetsEnd) {
           // Not at the end yet: the lens travels whole, so its trailing edge keeps the held width behind the pill's.
           const rest = this.releaseTrail.target;
           this.releaseTrail.target = rest - dir * s.releaseCarriedWidth * bar.height;
