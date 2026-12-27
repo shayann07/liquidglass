@@ -137,15 +137,21 @@ class GlassLevelPredictionTest {
         assertEquals(level(Color.Black), page { _, _ -> Color.Black }.levelsUnder(view(Rect(200f, 100f, 600f, 200f), under = beside))!!.low, .005f)
     }
 
-    /** The light bar's shade ends 28 dp below its top: on a segmented control, 40 dp high, it reaches the labels; on a tab bar it does not. */
+    /** The light bar's shade ends 28 dp below its top: on a segmented control, 40 dp high, it reaches the labels; on a tab bar only the icons. */
     @Test fun aLowLightBarIsAsDarkAsItsShadeMakesIt() {
         val shade = assertNotNull(glassBarTopShade(GlassTabBarStyle.Calm(false)))
-        assertEquals(8.7f, shade.atMiddle(360.dp, 40.dp) * 255f, .1f)
-        assertEquals(0f, shade.atMiddle(360.dp, 62.dp))
-        assertEquals(0f, shade.atMiddle(40.dp, 40.dp), "a round button has none")
+        assertEquals(8.7f, shade.at(20.dp, 360.dp, 40.dp) * 255f, .1f)
+        assertEquals(7.1f, shade.at(21.dp, 360.dp, 62.dp) * 255f, .1f)
+        assertEquals(0f, shade.at(31.dp, 360.dp, 62.dp))
+        assertEquals(0f, shade.at(20.dp, 40.dp, 40.dp), "a round button has none")
         val bar = GlassTabBarStyle.Calm(false).bar
         val plain = glassLevel(bar, Color.Gray, 0f, 0f, 0f, false)
-        assertEquals(8.7f, (plain.green - glassLevel(bar, Color.Gray, 0f, 0f, 0f, false, shade.atMiddle(360.dp, 40.dp)).green) * 255f, .6f)
+        assertEquals(8.7f, (plain.green - glassLevel(bar, Color.Gray, 0f, 0f, 0f, false, shade.at(20.dp, 360.dp, 40.dp)).green) * 255f, .6f)
+        val bounds = Rect(20f, 100f, 780f, 162f)
+        val ground = GlassInkGround(bar, LiquidGlassState(Color.Gray, 0f, 0f, 0f, 1f), false)
+        val seen = page { _, _ -> Color.Gray }.levelsUnder(GlassInkView(bounds, ground, 0f, shade = { shade.at(it.dp, 760.dp, 62.dp) }, inset = Size(20f, 20f)))!!
+        assertEquals(plain.luminance(), seen.high, .005f)
+        assertTrue(seen.low < seen.high - .01f, "the icons' row is in the shade: $seen")
     }
 
     /** At the edge of the page a frosted panel shows the app's background, black here, in its middle too. */
@@ -159,8 +165,8 @@ class GlassLevelPredictionTest {
                 val ground = GlassInkGround(panel, LiquidGlassState(Color.Black, 0f, 0f, 0f, 1f), dark)
                 val grey = GlassPagePixels(IntArray(140 * 132) { Color.Gray.toArgb() }, 140, 132, 2f)
                 // Its middle alone, which is where the picture is looked at.
-                val edge = GlassPageEdge(bounds, Size(280f, 264f), panel.padPx(Density(1f)), inset = Size(100f, 100f))
-                val said = grey.levelsUnder(GlassInkView(bounds, ground, factor, blur, edge = edge))!!.low
+                val edge = GlassPageEdge(bounds, Size(280f, 264f), panel.padPx(Density(1f)))
+                val said = grey.levelsUnder(GlassInkView(bounds, ground, factor, blur, edge = edge, inset = Size(100f, 100f)))!!.low
                 val drawn = ImageComposeScene(280, 264, Density(1f)) {
                     CompositionLocalProvider(LocalGlassDefaults provides GlassDefaults(dark, Glass.Regular, 20.dp)) {
                         val glass = rememberLiquidGlassState(background = Color.Black)
@@ -179,6 +185,17 @@ class GlassLevelPredictionTest {
                 assertTrue(off <= Limit, "dark=$dark $w x $h at $top: said ${grey(said)}, drawn ${grey(drawn.luminance())}")
             }
         }
+    }
+
+    /** A bar by the bottom of the page is judged by what is under all of it, its labels' low places too. */
+    @Test fun aBandUnderABarAtTheEdgeCounts() {
+        val bounds = Rect(20f, 330f, 780f, 392f)
+        val glass = view(bounds)
+        val edge = GlassPageEdge(bounds, Size(800f, 400f), margin = 23f)
+        val nearTheEdge = GlassInkView(bounds, glass.ground, 0f, edge = edge, inset = Size(20f, 20f))
+        val page = page { _, y -> if (y >= 47) Color.Black else Color.White }
+        assertEquals(page.levelsUnder(glass)!!.low, page.levelsUnder(nearTheEdge)!!.low, .005f)
+        assertEquals(level(Color.Black), page.levelsUnder(nearTheEdge)!!.low, .005f)
     }
 
     @Test fun glassOffThePageHasNone() = assertNull(page { _, _ -> Color.Black }.levelsUnder(view(Rect(900f, 0f, 1000f, 100f))))
