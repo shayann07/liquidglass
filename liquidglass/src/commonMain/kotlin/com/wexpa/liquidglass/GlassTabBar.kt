@@ -3795,6 +3795,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.recordLensThrough(
     } else barLayer.size
     val barW = barLayer.size.width.toFloat()
     val barH = barLayer.size.height.toFloat()
+    // All that the clips below let through of it.
+    val barSeen = androidx.compose.ui.geometry.Rect(-barH, -barH, recordSize.width + barH, recordSize.height + barH)
     val d = barDrawing?.drawing
     val barRight = if (d != null && d.centre.x > 0f) {
         d.centre.x + (barW - d.centre.x) * d.pressX + d.pull.translationX
@@ -3826,17 +3828,17 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.recordLensThrough(
             val clipRight = maxOf(barRight, origin.x + overlapPx)
             val sx = clipRight / barRight
             clipRect(-barW, -barH, clipRight, recordSize.height.toFloat() + barH) {
-                scale(sx, 1f, pivot = Offset.Zero) { drawLayer(barLayer) }
+                scale(sx, 1f, pivot = Offset.Zero) { drawOnce(barLayer, bar.once, barSeen) }
             }
         } else if (bridgeLight) {
             drawButtonLayer(button!!, origin!!, darkenAccessory)
             val clipRight = origin.x + overlapPx
             val sx = clipRight / barRight
             clipRect(-barW, -barH, clipRight, recordSize.height.toFloat() + barH) {
-                scale(sx, 1f, pivot = Offset.Zero) { drawLayer(barLayer) }
+                scale(sx, 1f, pivot = Offset.Zero) { drawOnce(barLayer, bar.once, barSeen) }
             }
         } else {
-            drawLayer(barLayer)
+            drawOnce(barLayer, bar.once, barSeen)
             if (button != null && origin != null) {
                 drawButtonLayer(button, origin, darkenAccessory)
             }

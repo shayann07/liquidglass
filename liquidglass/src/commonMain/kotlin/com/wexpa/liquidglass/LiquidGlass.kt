@@ -159,6 +159,9 @@ internal class LiquidGlassState(
         return if (factor < 1f) (renderScale * factor).coerceIn(0.25f, 1f) else renderScale
     }
 
+    /** The recording as glass on this glass draws it: a lens and the button beside a bar look through the same one. */
+    internal val once = GlassOnce()
+
     /** True once a backdrop has been recorded and panels can sample it. */
     val isReady: Boolean get() = layer != null && sourceSize != Size.Zero
 }
@@ -994,6 +997,8 @@ internal fun Modifier.liquidGlassCore(
                     val effectiveThroughDelta = if (throughDelta != null && interaction?.pullShape == GlassPullShape.Free) {
                         throughDelta + pullTrans
                     } else throughDelta
+                    // The part of [through] that this panel's layer covers.
+                    val throughSeen = effectiveThroughDelta?.let { Rect(it.x - pad, it.y - pad, it.x - pad + paddedSize.width / rs, it.y - pad + paddedSize.height / rs) } ?: Rect.Zero
                     val rawBlurPx = style.rawBlur.toPx()
                     val blurRaw = style.rawShare > 0.001f && rawBlurPx > 0.01f && throughLayer != null && effectiveThroughDelta != null
                     val blurRawLocal = blurRaw && broadContentLift > 0.001f
@@ -1005,7 +1010,7 @@ internal fun Modifier.liquidGlassCore(
                             }
                         }
                         rawLayer.renderEffect = effects.raw(rawBlurPx * rs)
-                        if (glassDrawsOnce) rawOnceLayer.record(size = paddedSize) { drawOnce(rawLayer, rawOnce) }
+                        if (glassDrawsOnce) rawOnceLayer.record(size = paddedSize) { drawOnce(rawLayer, rawOnce, Rect(0f, 0f, paddedSize.width.toFloat(), paddedSize.height.toFloat())) }
                     }
                     if (blurRawLocal) {
                         rawLocalLayer.record(size = paddedSize) {
@@ -1027,9 +1032,9 @@ internal fun Modifier.liquidGlassCore(
                                         // its own bounds. Do not feed that copy back into the accessory.
                                         if (clipThroughToBounds && through != null) {
                                             clipRect(0f, 0f, through.sourceSize.width.toFloat(), through.sourceSize.height.toFloat()) {
-                                                drawLayer(throughLayer)
+                                                drawOnce(throughLayer, through.once, throughSeen)
                                             }
-                                        } else drawLayer(throughLayer)
+                                        } else drawOnce(throughLayer, through.once, throughSeen)
                                     }
                                 }
                             }
@@ -1070,9 +1075,9 @@ internal fun Modifier.liquidGlassCore(
                                         // its own bounds. Do not feed that copy back into the accessory.
                                         if (clipThroughToBounds && through != null) {
                                             clipRect(0f, 0f, through.sourceSize.width.toFloat(), through.sourceSize.height.toFloat()) {
-                                                drawLayer(throughLayer)
+                                                drawOnce(throughLayer, through.once, throughSeen)
                                             }
-                                        } else drawLayer(throughLayer)
+                                        } else drawOnce(throughLayer, through.once, throughSeen)
                                     }
                             // And a share of the raw backdrop again, added on top (rawShare).
                             if (blurRaw) {
