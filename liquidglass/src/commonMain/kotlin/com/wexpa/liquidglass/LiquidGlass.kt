@@ -429,7 +429,6 @@ internal fun Modifier.liquidGlassCore(
     val rawLayer = rememberGraphicsLayer()
     // Medium-scale raw backdrop copy (18 dp sigma) for #72/#192 broad-content & light-page lift.
     val rawLocalLayer = rememberGraphicsLayer()
-    val liftLayers = rememberGlassLiftLayers()
     // The backdrop composite blurred on its own, where the platform cannot chain the frost ahead of
     // the shader (see backdropBlurInRecording).
     val frostLayer = rememberGraphicsLayer()
@@ -994,32 +993,7 @@ internal fun Modifier.liquidGlassCore(
                     val rawBlurPx = style.rawBlur.toPx()
                     val blurRaw = style.rawShare > 0.001f && rawBlurPx > 0.01f && throughLayer != null && effectiveThroughDelta != null
                     val blurRawLocal = blurRaw && broadContentLift > 0.001f
-                    val localWeight = if (!blurRawLocal) 0f
-                        else minOf((style.rawShare / 0.5f).coerceIn(0f, 1f), broadContentLift.coerceIn(0f, 1f))
-                    val broadShare = minOf(0.5f * localWeight, style.rawShare)
-                    val liftSize = IntSize(kotlin.math.ceil(paddedSize.width * GlassLiftScale).toInt().coerceAtLeast(1), kotlin.math.ceil(paddedSize.height * GlassLiftScale).toInt().coerceAtLeast(1))
-                    // The copy fills its layer to the last pixel: the blurs repeat that edge.
-                    val liftX = paddedSize.width.toFloat() / liftSize.width; val liftY = paddedSize.height.toFloat() / liftSize.height
-                    val liftKey = GlassLiftKey(rawBlurPx * rs * GlassLiftScale, GlassBroadContentLiftBlur.toPx() * rs * GlassLiftScale,
-                        style.rawShare - broadShare, broadShare, localWeight, liftSize)
-                    // What the lens adds from the blurred page, each part from a small copy of its own; null to draw it from the full-size blurs.
-                    // A blur of a pixel or two would show the copy's size.
-                    fun lift(part: GlassLiftPart, share: Float): GraphicsLayer? {
-                        if (!blurRaw || minOf(liftKey.rawSigma, liftKey.localSigma) < 1.5f) return null
-                        return liftLayers.of(part, liftKey, share)?.also { layer ->
-                            layer.record(size = liftSize) {
-                                drawRect(state.background)
-                                scale(rs / liftX, rs / liftY, pivot = Offset.Zero) {
-                                    translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(source) }
-                                }
-                            }
-                        }
-                    }
-                    val sharesLift = lift(GlassLiftPart.Shares, 1f)
-                    val floorLift = if (blurRawLocal && sharesLift != null) lift(GlassLiftPart.Floor, localWeight) else null
-                    val midLift = if (blurRawLocal && sharesLift != null) lift(GlassLiftPart.Mid, GlassBroadContentLiftCeil * localWeight) else null
-                    val typeGuard = if (blurRawLocal && sharesLift != null) lift(GlassLiftPart.TypeGuard, 1f) else null
-                    if (blurRaw && sharesLift == null) {
+                    if (blurRaw) {
                         rawLayer.record(size = paddedSize) {
                             drawRect(state.background)
                             scale(rs, rs, pivot = Offset.Zero) {
@@ -1028,7 +1002,7 @@ internal fun Modifier.liquidGlassCore(
                         }
                         rawLayer.renderEffect = effects.raw(rawBlurPx * rs)
                     }
-                    if (blurRawLocal && sharesLift == null) {
+                    if (blurRawLocal) {
                         rawLocalLayer.record(size = paddedSize) {
                             drawRect(state.background)
                             scale(rs, rs, pivot = Offset.Zero) {
@@ -1098,14 +1072,14 @@ internal fun Modifier.liquidGlassCore(
                             if (blurRaw) {
                                 // Recorded at the padded size in device px: undo this layer's scale.
                                 scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
-                                    if (sharesLift != null) drawLift(sharesLift, liftX, liftY)
-                                    else if (style.rawShare > broadShare) drawAdded(rawLayer, 0f, 0f, style.rawShare - broadShare)
+                                    val localWeight = if (!blurRawLocal) 0f
+                                        else minOf((style.rawShare / 0.5f).coerceIn(0f, 1f), broadContentLift.coerceIn(0f, 1f))
+                                    val broadShare = minOf(0.5f * localWeight, style.rawShare)
+                                    if (style.rawShare > broadShare) drawAdded(rawLayer, 0f, 0f, style.rawShare - broadShare)
                                     if (blurRawLocal) {
-                                        if (sharesLift == null) {
-                                            drawPageShare(rawLayer, null, GlassBroadLiftMidFadeFilter, broadShare)
-                                            drawPageShare(rawLayer, GlassBroadShareColourFilter, GlassBroadShareColourFadeFilter, GlassBroadShareColour * localWeight)
-                                            drawPageShare(rawLayer, GlassBroadShareColourFilter, GlassBroadShareRiseFilter, broadShare)
-                                        }
+                                        drawPageShare(rawLayer, null, GlassBroadLiftMidFadeFilter, broadShare)
+                                        drawPageShare(rawLayer, GlassBroadShareColourFilter, GlassBroadShareColourFadeFilter, GlassBroadShareColour * localWeight)
+                                        drawPageShare(rawLayer, GlassBroadShareColourFilter, GlassBroadShareRiseFilter, broadShare)
                                         val barClip = if (through != null) {
                                             val tl = (-effectiveThroughDelta.x + pad) * rs
                                             val tt = (-effectiveThroughDelta.y + pad) * rs
@@ -1115,19 +1089,16 @@ internal fun Modifier.liquidGlassCore(
                                                 addRoundRect(RoundRect(tl, tt, tl + tw, tt + th, CornerRadius(th * 0.5f)))
                                             }.also { clip ->
                                                 clipPath(clip) {
-                                                    if (floorLift != null) drawLift(floorLift, liftX, liftY)
-                                                    else drawBroadLift(rawLayer, GlassBroadLiftFloorFilter, rawLayer, GlassBroadLiftFloorFadeFilter, localWeight, BlendMode.Lighten)
+                                                    drawBroadLift(rawLayer, GlassBroadLiftFloorFilter, rawLayer, GlassBroadLiftFloorFadeFilter, localWeight, BlendMode.Lighten)
                                                 }
                                             }
                                         } else null
-                                        if (midLift != null) drawLift(midLift, liftX, liftY)
-                                        else drawBroadLift(rawLocalLayer, GlassBroadLiftMidFilter, rawLayer, GlassBroadLiftMidFadeFilter,
+                                        drawBroadLift(rawLocalLayer, GlassBroadLiftMidFilter, rawLayer, GlassBroadLiftMidFadeFilter,
                                             GlassBroadContentLiftCeil * localWeight, BlendMode.Plus)
                                         if (barClip != null) {
                                             clipPath(barClip) {
                                                 drawLightPageTypeContrast(
                                                     rawLayer = rawLayer,
-                                                    guard = typeGuard?.let { layer -> { drawLift(layer, liftX, liftY) } },
                                                     source = source,
                                                     rs = rs,
                                                     sourceDx = -effectiveDelta.x + pad,
@@ -1587,7 +1558,6 @@ private val GlassBroadLiftMidFilter: ColorFilter by lazy {
  */
 private fun DrawScope.drawLightPageTypeContrast(
     rawLayer: GraphicsLayer,
-    guard: (DrawScope.() -> Unit)?,
     source: GraphicsLayer,
     rs: Float,
     sourceDx: Float,
@@ -1601,16 +1571,13 @@ private fun DrawScope.drawLightPageTypeContrast(
         }
         val bounds = Rect(-1e4f, -1e4f, 1e4f, 1e4f)
         canvas.saveLayer(bounds, outerPaint)
-        if (guard != null) guard() else drawAdded(rawLayer, 0f, 0f, 1f, GlassBroadLiftDarkPageGuardFilter, BlendMode.SrcOver)
+        drawAdded(rawLayer, 0f, 0f, 1f, GlassBroadLiftDarkPageGuardFilter, BlendMode.SrcOver)
         scale(rs, rs, pivot = Offset.Zero) {
             drawAdded(source, sourceDx, sourceDy, 1f, GlassBroadLiftLightTypeFilter, BlendMode.Plus)
         }
         canvas.restore()
     }
 }
-
-/** Draw a [GlassLiftPart]'s small [layer] at the size of the lens's own, [x] by [y] times its own; it brings its blend and its share along. */
-private fun DrawScope.drawLift(layer: GraphicsLayer, x: Float, y: Float) = scale(x, y, pivot = Offset.Zero) { drawLayer(layer) }
 
 /** Composite [layer] through [lift] with [blendMode] at [share], held under [fade] of the broad page blur [page]. */
 private fun DrawScope.drawBroadLift(
