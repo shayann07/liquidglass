@@ -91,8 +91,8 @@ jobs:
     runs-on: ubuntu-24.04
     # Nine phone-sized glass renders and interaction checks: about 12 min locally, 22 min on the
     # first hosted run (39147674357). 1.1.0's material costs the CPU rasteriser about a quarter
-    # more: 36 min on one hosted run, past 45 on the next.
-    timeout-minutes: 75
+    # more: 36 min on one hosted run, past 45 on the next. 56 min on 26 December; the contrast tests add about 8.
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0

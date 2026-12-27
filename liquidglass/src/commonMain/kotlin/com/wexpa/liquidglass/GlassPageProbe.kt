@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.ceil
 import kotlinx.coroutines.CoroutineDispatcher
@@ -323,7 +324,15 @@ private fun GlassMorphHandle.inkView(region: GlassRegion, density: Density): Gla
     val ground = ground ?: return null
     val bounds = boundsOnPage(region) ?: return null
     if (bounds.isEmpty) return null
-    return GlassInkView(bounds, ground, elementSizeFactor(Size(bounds.width, bounds.height), density),
-        blur = with(density) { ground.style.toneBlur.toPx() }, under = ground.state.liesOn?.takeIf { it !== this }?.inkView(region, density),
-        shade = with(density) { ground.topShade?.atMiddle(bounds.width.toDp(), bounds.height.toDp()) } ?: 0f)
+    val blur = with(density) { ground.style.toneBlur.toPx() }
+    return GlassInkView(bounds, ground, elementSizeFactor(Size(bounds.width, bounds.height), density), blur, under = ground.state.liesOn?.takeIf { it !== this }?.inkView(region, density),
+        shade = with(density) { ground.topShade?.atMiddle(bounds.width.toDp(), bounds.height.toDp()) } ?: 0f,
+        edge = GlassPageEdge(bounds, region.state.sourceSize, ground.style.padPx(density),
+            inset = with(density) { Size(minOf(InkInset.toPx(), bounds.minDimension / 2f), minOf(InkInset.toPx(), bounds.minDimension / 3f)) }))
 }
+
+/**
+ * No line of text and no icon has its middle closer to the edge of its glass: 12 dp of padding and half a line of 16 dp. On small glass
+ * it is half the smaller side from the round ends and a third of it from the top and bottom. Authored.
+ */
+private val InkInset = 20.dp

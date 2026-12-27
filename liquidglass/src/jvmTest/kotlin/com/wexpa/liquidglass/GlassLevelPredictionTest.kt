@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -145,6 +146,39 @@ class GlassLevelPredictionTest {
         val bar = GlassTabBarStyle.Calm(false).bar
         val plain = glassLevel(bar, Color.Gray, 0f, 0f, 0f, false)
         assertEquals(8.7f, (plain.green - glassLevel(bar, Color.Gray, 0f, 0f, 0f, false, shade.atMiddle(360.dp, 40.dp)).green) * 255f, .6f)
+    }
+
+    /** At the edge of the page a frosted panel shows the app's background, black here, in its middle too. */
+    @Test fun frostedGlassAtTheEdgeIsPredictedAsItIsDrawn() {
+        for (dark in listOf(true, false)) {
+            val panel = GlassStyle.inApp(dark).copy(backdropSigma = 7.7.dp)
+            val blur = panel.toneBlur.value
+            for ((w, h) in listOf(44 to 28, 200 to 28, 44 to 44, 200 to 60, 200 to 120)) for (top in listOf(12, 80)) {
+                val bounds = Rect(30f, top.toFloat(), 30f + w, top.toFloat() + h)
+                val factor = elementSizeFactor(bounds.size, Density(1f))
+                val ground = GlassInkGround(panel, LiquidGlassState(Color.Black, 0f, 0f, 0f, 1f), dark)
+                val grey = GlassPagePixels(IntArray(140 * 132) { Color.Gray.toArgb() }, 140, 132, 2f)
+                // Its middle alone, which is where the picture is looked at.
+                val edge = GlassPageEdge(bounds, Size(280f, 264f), panel.padPx(Density(1f)), inset = Size(100f, 100f))
+                val said = grey.levelsUnder(GlassInkView(bounds, ground, factor, blur, edge = edge))!!.low
+                val drawn = ImageComposeScene(280, 264, Density(1f)) {
+                    CompositionLocalProvider(LocalGlassDefaults provides GlassDefaults(dark, Glass.Regular, 20.dp)) {
+                        val glass = rememberLiquidGlassState(background = Color.Black)
+                        Box(Modifier.fillMaxSize()) {
+                            Box(Modifier.fillMaxSize().liquidGlassSource(glass).background(Color.Gray))
+                            Box(Modifier.offset(30.dp, top.dp).size(w.dp, h.dp).liquidGlass(glass, RoundedCornerShape(minOf(h / 2, 20).dp), panel))
+                        }
+                    }
+                }.use { scene ->
+                    repeat(3) { scene.render(it * 16_000_000L) }
+                    Color(GlassLabScene.pixelsOf(scene.render(48_000_000L))[(top + h / 2) * 280 + 30 + w / 2])
+                }
+                fun grey(luminance: Float) = 255f * Color(luminance, luminance, luminance, 1f, ColorSpaces.LinearSrgb).convert(ColorSpaces.Srgb).green
+                val off = abs(grey(said) - grey(drawn.luminance()))
+                println("EDGE dark=$dark $w x $h at $top: said ${grey(said)}, drawn ${grey(drawn.luminance())}")
+                assertTrue(off <= Limit, "dark=$dark $w x $h at $top: said ${grey(said)}, drawn ${grey(drawn.luminance())}")
+            }
+        }
     }
 
     @Test fun glassOffThePageHasNone() = assertNull(page { _, _ -> Color.Black }.levelsUnder(view(Rect(900f, 0f, 1000f, 100f))))
