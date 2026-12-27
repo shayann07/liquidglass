@@ -58,7 +58,8 @@ jobs:
     # The library's render suite (682 tests, all on the CPU rasteriser) took 163 min on one hosted runner on
     # 25 December, and the job around it ran into its 180 min limit with every test passed. In four parts, by
     # that run's times: 32, 33, 58 and 40 min. Hosted runners vary about 2x in speed.
-    timeout-minutes: 150
+    # Part 3 took 112 and 86 min and part 1 took 61 and 38 on two hosted runs of the same code (26 and 27 December).
+    timeout-minutes: 210
     strategy:
       fail-fast: false
       matrix:
