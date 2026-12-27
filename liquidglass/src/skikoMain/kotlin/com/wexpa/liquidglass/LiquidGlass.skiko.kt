@@ -165,7 +165,9 @@ internal fun glassMaterialFilter(uniforms: GlassUniforms, bodiless: Boolean, len
     }
     if (useWideInput) return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared, blurred = prepared != null,
         extent = glassLayerExtent(uniforms.width, uniforms.pad, uniforms.wideStrip, uniforms.wideScale))
+        .keptToLayer(uniforms.width, uniforms.height, uniforms.pad, strip = prepared == null)
     return ImageFilter.makeRuntimeShader(runtimeShaderBuilder = builder, shaderName = "content", input = prepared)
+        .keptToLayer(uniforms.width, uniforms.height, uniforms.pad, strip = false)
 }
 
 /** No less than either side of the layer a panel is recorded in, with its margin and the strip below it. */
@@ -391,7 +393,7 @@ internal actual fun createGlassContentRenderEffect(
         runtimeShaderBuilder = builder,
         shaderName = "content",
         input = null,
-    ).asComposeRenderEffect()
+    ).keptToLayer(uniforms.width, uniforms.height, uniforms.pad, strip = false).asComposeRenderEffect()
 }
 
 private val endpointEffect: RuntimeEffect? by lazy {
@@ -445,7 +447,8 @@ internal actual fun createGlassEndpointRenderEffect(
     builder.uniform("uPoseC", uniforms.poseC[0], uniforms.poseC[1], uniforms.poseC[2], uniforms.poseC[3])
     builder.uniform("uPoseD", uniforms.poseD[0], uniforms.poseD[1], uniforms.poseD[2], uniforms.poseD[3])
     builder.uniform("uPoseE", uniforms.poseE[0], uniforms.poseE[1], uniforms.poseE[2], uniforms.poseE[3])
-    return glassEndpointInputFilter(builder, uniforms.inkStrip).asComposeRenderEffect()
+    return glassEndpointInputFilter(builder, uniforms.inkStrip)
+        .keptToLayer(uniforms.width, uniforms.height, uniforms.pad, strip = false).asComposeRenderEffect()
 }
 
 /** Shared by the actual render effect and the clipped-surface regression. Caller owns the filter. */
@@ -573,11 +576,12 @@ internal actual fun createGlassContainerRenderEffect(
     }
     if (useWideInput) {
         return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared,
-            extent = glassLayerExtent(uniforms.width, uniforms.pad, uniforms.wideStrip, uniforms.wideScale)).asComposeRenderEffect()
+            extent = glassLayerExtent(uniforms.width, uniforms.pad, uniforms.wideStrip, uniforms.wideScale))
+            .keptToLayer(uniforms.width, uniforms.height, uniforms.pad, strip = prepared == null).asComposeRenderEffect()
     }
     return ImageFilter.makeRuntimeShader(
         runtimeShaderBuilder = builder,
         shaderName = "content",
         input = prepared,
-    ).asComposeRenderEffect()
+    ).keptToLayer(uniforms.width, uniforms.height, uniforms.pad, strip = false).asComposeRenderEffect()
 }
