@@ -11,6 +11,11 @@
 - [ ] Readable text: the glass's tone beside a much darker area is predicted too dark, so white text can stay where black reads better. Test screen on a
   Pixel 7, first pink card under the black app bar: white 3.5:1, black would be 5.2:1. The same card further down is right. Likely cause,
   not tested: `levelsUnder` takes the page through the wide blur only and leaves out the shader's detail term (`fineShare`, `detailLift`), which is sharper.
+  The same shows on stripes: a floating button of the dark catalogue is predicted at .164 to .233 and drawn at .119 to .255, a tie between black and white
+  that was taken for black 15 % better.
+- [ ] Readable text: the side is judged over the whole piece of glass, not under the label. On the dark catalogue's stripes two floating buttons' icons read
+  2.8:1 with it (4.8 and 4.6 without), "Compose" 3.4 and "Tonal" 3.8 (4.2 without); three icons gain, to 4.4-5.0. Keeping the theme's side on a near tie
+  was tried and helped none of the four. The better way, not built: weigh the middle, where the content is.
 - [ ] Readable text: a light dialog's body text over a black page reads 4.45:1 at its worst pixel (4.5 aimed at, from the predicted tone); the fixed colour read 4.5.
 - [x] Readable text on a segmented control in a light theme (4.05-4.13:1): the prediction left out the light bar's top shade, which reaches the
   labels of a bar 40 dp high (`GlassTopShade.at`).
@@ -25,7 +30,7 @@
 - [ ] Readable text on the desktop and the web: a reading under an open menu or dialog takes over half a frame's work (likely the glass behind it, drawn again at full size), four times a second
   while something changes and once a second at rest. Read the page without its glass there, or remember the last copy while nothing under the menu changed. Not measured on a GPU.
 - [ ] CodeQL reads Kotlin below 2.4.30 only, so its job compiles the source with 2.4.21 (`codeql.yml`). Take that step out when it supports 2.5.
-- [ ] Android 14+: a copy of the page made while nothing is drawn (120 ms after the last draw) might take a layer change with it that the window has not drawn yet, which would then show only at the next draw. Suspected from the platform's sources, never seen; try a one-step `graphicsLayer` change on a phone.
+- [x] Android 14+: a copy of the page made while nothing is drawn (120 ms after the last draw) might take a layer change with it that the window has not drawn yet. Not reproduced on a Redmi Note 13 (Android 15): 61 one-step `graphicsLayer` changes, 8 of them 3 to 11 ms before such a copy, were all drawn (`ReadableTextOnDeviceTest`).
 - [ ] New text shows the app's own colour for its first frames before readable text knows it, for example list items that scroll in over a page of the other tone.
 - [ ] Readable text does not reach `Text(color = ...)`, `Icon(tint = ...)` and the days of Material's date and time pickers.
 - [ ] Site front page: Firefox, Safari, a phone's browser and reduced motion on a real device.

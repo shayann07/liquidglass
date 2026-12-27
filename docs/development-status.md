@@ -23,9 +23,9 @@ Text and icons on glass turn lighter or darker with the page behind it: `LocalGl
   snackbars, tooltips, dialogs, sheets and menus pass: text reads at least 4.39:1 when a screen appears and 4.28:1 after a scroll, icons at least 2.97:1.
 - **On a Pixel 7:** scrolling a list under the tab bar takes no longer with it than without. On a screen crowded with glass its slowest tenth of frames took 1.3 ms
   longer, over the limit of 1 ms set for it ([figures](performance.md#text-that-follows-the-page)).
-- **Not verified:** dialogs, sheets and menus on a phone, Android 13, a browser, and what it costs on the desktop and the web. Three device tests are
-  written and have not run yet: text follows the page also after its view left the window and came back, a removed screen is let go, and a change just
-  before the page is read still reaches the screen.
+- **Not verified:** dialogs, sheets and menus on a phone, Android 13, a browser, and what it costs on the desktop and the web.
+- On a Redmi Note 13 (Android 15) text follows the page also after its view left the window and came back, a removed screen is let go, and a change just
+  before a reading is drawn (three device tests, run by hand).
 - **Pictures:** [off beside on](https://github.com/shayann07/liquidglass/blob/main/review/atlas/ink-on-glass-2026-12-27/README.md).
 
 ## A new front page for this site (27 December)
