@@ -41,6 +41,13 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.language == 'java-kotlin' && 'manual' || 'none' }}
+      # CodeQL 2.27.7 stops at a Kotlin compiler of 2.4.30 or newer, and the build uses 2.5. The same source is compiled with
+      # the last version it reads, here only. Delete this step when CodeQL supports the version in the catalog.
+      - name: Compile with a Kotlin that CodeQL reads
+        if: matrix.language == 'java-kotlin'
+        run: |
+          sed -i -E 's/^kotlin = "[^"]*"/kotlin = "2.4.21"/' gradle/libs.versions.toml
+          grep -qx 'kotlin = "2.4.21"' gradle/libs.versions.toml
       - name: Compile JVM source for analysis
         if: matrix.language == 'java-kotlin'
         run: .github/scripts/gradle-retry.sh ./gradlew :desktop:compileKotlinDesktop --no-build-cache --rerun-tasks --no-configuration-cache
