@@ -6,6 +6,8 @@ import kotlin.test.assertTrue
 
 /** IMG_6756 T01: the raised rim is visible over black, separately from the inset bar edge. */
 class GlassHeldRimReferenceTest {
+    init { startTestGraphics() }
+
     @Test fun theHeldRimRemainsVisibleOverBlackWithoutLiftingTheWholeInterior() {
         // Source frame0050, x745..805: outer top at184..187 (peak~94), then~10
         // at189, ~3 at196 and~1 at202. The second chromatic bar edge is at208..211.

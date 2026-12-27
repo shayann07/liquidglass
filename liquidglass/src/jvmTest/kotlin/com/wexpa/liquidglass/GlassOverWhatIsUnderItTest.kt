@@ -36,6 +36,8 @@ import kotlin.test.assertTrue
  * Found in the planets app (26 December): text on the search panel read 1.9:1 because the panel showed the page undimmed.
  */
 class GlassOverWhatIsUnderItTest {
+    init { startTestGraphics() }
+
     private val out = File("build/held-colour/under").apply { mkdirs() }
     private val pale = Color(0xFFE8D8A0)
     private val red = Color(0xFFB02020)

@@ -32,6 +32,8 @@ import kotlin.test.assertTrue
  * picture test sees it.
  */
 class GlassEmptyInputTest {
+    init { startTestGraphics() }
+
     /** Every program this library compiles, by the name of its source. [GlassProgram] and the wide input each make more. */
     private val programs: Map<String, String> = linkedMapOf(
         "GLASS_SHADER_SOURCE" to GLASS_SHADER_SOURCE,

@@ -41,6 +41,8 @@ import kotlin.time.Duration.Companion.minutes
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassQuickActionPressTest {
+    init { startTestGraphics() }
+
     private val failures = mutableListOf<String>()
 
     private fun check(ok: Boolean, message: String) {

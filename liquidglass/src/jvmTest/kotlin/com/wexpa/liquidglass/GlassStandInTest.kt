@@ -44,6 +44,8 @@ import kotlin.test.assertTrue
  */
 @OptIn(LiquidGlassDiagnosticApi::class)
 class GlassStandInTest {
+    init { startTestGraphics() }
+
     @BeforeTest fun withoutShaders() { LiquidGlassDiagnostics.standIn = true }
     @AfterTest fun reset() = LiquidGlassDiagnostics.reset()
 

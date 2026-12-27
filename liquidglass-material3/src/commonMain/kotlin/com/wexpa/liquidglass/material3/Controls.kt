@@ -124,13 +124,14 @@ fun Slider(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    // The value overload with custom thumb and track: the same call on Material 3 1.9 and later.
+    // As Material's own value overload does it: only the state overload takes a thumb and a track since Material 3 1.13.
+    val state = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
+    state.value = value
     M3Slider(
-        value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled,
-        onValueChangeFinished = onValueChangeFinished, colors = colors, interactionSource = source, steps = steps,
+        state = state, onValueChange = onValueChange, modifier = modifier, enabled = enabled,
+        onValueChangeFinished = onValueChangeFinished, colors = colors, interactionSource = source,
         thumb = { SliderThumb(enabled) },
         track = { GlassSliderTrack(it, valueRange, colors, enabled) },
-        valueRange = valueRange,
     )
 }
 
@@ -152,14 +153,16 @@ fun RangeSlider(
 ) {
     val start = remember { MutableInteractionSource() }
     val end = remember { MutableInteractionSource() }
+    val state = remember(steps, valueRange) { RangeSliderState(value.start, value.endInclusive, steps, valueRange) }
+    state.startValue = value.start
+    state.endValue = value.endInclusive
     M3RangeSlider(
-        value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled,
-        valueRange = valueRange, onValueChangeFinished = onValueChangeFinished, colors = colors,
-        startInteractionSource = start, endInteractionSource = end,
+        state = state, onValueChange = onValueChange, modifier = modifier, enabled = enabled,
+        onValueChangeFinished = onValueChangeFinished, colors = colors,
+        startThumbInteractionSource = start, endThumbInteractionSource = end,
         startThumb = { SliderThumb(enabled) },
         endThumb = { SliderThumb(enabled) },
         track = { GlassRangeTrack(it, colors, enabled) },
-        steps = steps,
     )
 }
 
@@ -169,11 +172,11 @@ fun RangeSlider(
 private fun GlassRangeTrack(state: RangeSliderState, colors: SliderColors, enabled: Boolean) {
     val active = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor
     val inactive = if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
-    val range = state.valueRange
+    val range = state.trackRange
     fun fraction(v: Float) = if (range.endInclusive > range.start)
         ((v - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f) else 0f
-    val from = fraction(state.activeRangeStart)
-    val to = fraction(state.activeRangeEnd)
+    val from = fraction(state.startValue)
+    val to = fraction(state.endValue)
     Canvas(Modifier.fillMaxWidth().height(KnobSpec.SliderTrackHeight)) {
         val r = CornerRadius(size.height / 2f)
         val overhang = KnobSpec.SliderThumbWidth.toPx() / 2f

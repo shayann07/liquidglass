@@ -49,7 +49,7 @@ about 5 px wider than iOS's on each side, and the bar's end line crosses the nec
 | Height after a stroke, LOLL8185 21.4-22.1 s | 207, 225, 219 | flat | peak 221 | model |
 
 - The older rule, a lens that flattens with speed, came from one frame whose lens stands 6-12 px below the bar's middle (below).
-- Three quick throws (docs/2 8.62, 10.99 and 24.06 s) and 15.77 s stay 9-16 px rms off.
+- Three quick throws (docs/2 8.62, 10.99 and 24.06 s) and 15.77 s were 9-16 px rms off here; see "Quick flicks" below.
 - Of the four releases named for the middle tab only docs/2 6.79 s is one: at JGEY2190 13.39 s the page changes under it, at 24.40 s the lens goes
   on to the left end, and at IMG_6756 50.36 s it is still held.
 
@@ -79,6 +79,59 @@ At 8 slots/s it still passes the bar's edge by about 1 px on each side until 375
 
 *Top `e600645f`, bottom `p7/landing`: 6.85, 6.95 and 7.05 s (frames 1458, 1464 and 1470), the bar's top edge over the middle tab, twice the size, levels times
 two. The cyan mark at 6.85 s is the selected icon's ink at the rim; iOS shows a fainter one there for a frame.*
+
+### Quick flicks (27 December)
+
+Most of that error was the replay's finger, not the model. The finger is not visible and was inferred; before the lift it ran our lens 12-218 px away from
+iOS's. For all 17 throws it is now fitted to the lens's centre on frames **before** the lift only, and the lens is scored after it. The finger's height does
+not matter: 446 to 800 px give the same figures.
+
+What was left was common to the flicks let go far from an end tab. iOS's lens is carried there whole, 365-407 px wide for about 0.1 s after the lift; ours
+closed from the lift on, 280-350 px wide. Now the released lens keeps the held width until its leading edge meets the bar's end, then closes as before.
+
+- The width, .35 bar heights over the resting pill, is **authored** inside a **measurement**: iOS's held lens is 336-364 px wide as nine throws are let go (mean
+  353) and its pill 285, .27-.42 bar heights more. Tried on 8.62 and 10.99 s, .36 did better than .20 and .50. "Until the leading edge is there" is **authored**.
+- 15.77, 24.06, 14.86, 16.74 and 7.69 s and the ten held throws took no part in that choice.
+
+Trailing edge against iOS's from 0.1 s after the page change until iOS's rests (0.52-0.80 s), px rms (script port of the motion, lens's middle rows). The lift is
+not in the recording: the page change is the latest it can be, and four flicks start to be squashed 9-58 ms before it. Both datings are given.
+
+| docs/2, s | Old finger | New finger, lift at the page change: closing at once > carried | New finger, lift at the first squash: closing at once > carried |
+| :-- | --: | --: | --: |
+| 8.62 | 25.3 | 13.0 > 13.0 | 22.3 > 9.0 |
+| 10.99 | 27.2 | 27.7 > 11.2 | no squash before the page change |
+| 15.77 | 30.9 | 10.8 > 9.7 | 15.3 > 8.8 |
+| 24.06 | 29.0 | 5.6 > 4.9 | no squash before the page change |
+| 14.86 | 10.8 | 10.7 > 9.7 | 38.5 > 15.9 |
+| 16.74 | 16.6 | 19.0 > 19.0 | 19.0 > 7.3 |
+| Eleven other throws, mean (worst) | 7.8 (29.4) | 5.7 (9.6) > 5.4 (9.6) | |
+
+The same flicks at rows 484-512, where the older figures (9-16 px) were read, new finger and carried: 8.62 s 3.4 to 5.0, 10.99 s 6.8, 15.77 s 4.2 to 4.8 and 24.06 s 1.4.
+
+- **iOS's own spread**, same rows, window and alignment (medians of the pairs, largest in brackets): its five far flicks differ from each other by 10.5 px rms
+  (22.3), at rows 484-512 by 7.2 (18.5); its other throws by 4.2 (14.3) and 2.6 (6.1). At rows 484-512 all four flicks are inside it. At the middle rows 15.77 and
+  24.06 s are, 10.99 s is 0.7 px over, and 8.62 s is in or out with the lift's moment.
+- Rows 484-512 are the shoulder of a squashed lens. At the middle rows iOS passes its rest by 44-47 px after most throws and by 35-41 after far flicks, not 31-38;
+  ours passes it by 39.
+- 7.69 s, let go over the middle tab, reads 7 px on the old finger, was 3. That finger lifts 50 ms after iOS has changed the page. Fitted like the others it goes
+  from 12.7 to 6.5.
+- **Worse:** just after the lift the lens of the two held throws from far away (27.14 and 31.64 s) is 24 and 22 px off in width, was 14 and 12; its trailing
+  edge is not. At rows 484-512 two flicks lose 1-2 px: 15.77 s (3.7 to 4.2, or 3.0 to 4.8) and 16.74 s (6.3 to 8.6). The new finger alone makes 17.82 s worse, 5.2 to 9.6.
+- **Left:** in the first 0.15 s the trailing edge is 12-37 px off on these six, and the lens after a lift from far is up to 65 px narrower than iOS's (14.86 s).
+  A recording that shows the finger would settle the lift.
+- Not checked: bars with other than three tabs.
+- `tools/reference-replay/v2-script.txt` still has the old fingers.
+
+`GlassPhoneLandingSequenceTest.calmCarriesAFarFlickToTheEndBeforeItCloses` holds 8.62, 10.99, 16.74 and 27.14 s in the Kotlin
+controller: 5.5, 12.3, 7.4 and 4.0 px to 0.62 s, against 25.0, 30.6, 19.2 and 4.5 with the change off.
+
+![The planets app's bar during a quick flick to the last tab, before and after, eight moments](quick-flick-pixel.png)
+
+*Pixel 7, planets app, dark, screen recording: the lens on the first tab is held for 0.25 s, flicked half the way in 75 ms and let go moving. Left the build before this change, right
+`375fb766`; the time is from the first visible change. Before, the lens closed in flight and landed narrow; now it keeps its width and closes at the bar's end. The flick to the first tab looks the same way
+round. The touches are scripted, so this shows our motion only, not a comparison with iOS.*
+
+The canvas and .NET ports carry the change as well. Two flicks let go half-way were added to the port fixture; without the change in the port both fail, with it they pass.
 
 ### Why the 19.0 s frame is no longer the reference
 

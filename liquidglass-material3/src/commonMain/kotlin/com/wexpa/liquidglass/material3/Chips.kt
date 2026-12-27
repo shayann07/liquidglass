@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.CapsuleShape
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.glassEffect
+import com.wexpa.liquidglass.LocalGlassAdaptiveForeground
 import androidx.compose.material3.AssistChip as M3AssistChip
 import androidx.compose.material3.FilterChip as M3FilterChip
 import androidx.compose.material3.InputChip as M3InputChip
@@ -51,8 +51,8 @@ fun AssistChip(
     labelColor: Color = MaterialTheme.colorScheme.onSurface,
     interactionSource: MutableInteractionSource? = null,
 ) = GlassComponent {
-    M3AssistChip(onClick = onClick, label = label, modifier = modifier.glassEffect(if (enabled) glass.interactive() else glass, shape),
-        enabled = enabled, leadingIcon = leadingIcon, trailingIcon = trailingIcon, shape = shape,
+    M3AssistChip(onClick = onClick, label = { InkOnGlass(content = label) }, modifier = modifier.glassEffect(if (enabled) glass.interactive() else glass, shape),
+        enabled = enabled, leadingIcon = inkOnGlass(true, leadingIcon), trailingIcon = inkOnGlass(true, trailingIcon), shape = shape,
         colors = AssistChipDefaults.assistChipColors(containerColor = Color.Transparent, labelColor = labelColor,
             leadingIconContentColor = labelColor, trailingIconContentColor = labelColor),
         elevation = null, border = null, interactionSource = interactionSource)
@@ -73,9 +73,9 @@ fun FilterChip(
     labelColor: Color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
     interactionSource: MutableInteractionSource? = null,
 ) = GlassComponent {
-    M3FilterChip(selected = selected, onClick = onClick, label = label,
+    M3FilterChip(selected = selected, onClick = onClick, label = { InkOnGlass(content = label) },
         modifier = modifier.glassEffect(if (enabled) glass.interactive() else glass, shape), enabled = enabled,
-        leadingIcon = leadingIcon, trailingIcon = trailingIcon, shape = shape,
+        leadingIcon = inkOnGlass(true, leadingIcon), trailingIcon = inkOnGlass(true, trailingIcon), shape = shape,
         colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, selectedContainerColor = Color.Transparent,
             labelColor = labelColor, selectedLabelColor = labelColor, iconColor = labelColor,
             selectedLeadingIconColor = labelColor, selectedTrailingIconColor = labelColor),
@@ -98,9 +98,9 @@ fun InputChip(
     labelColor: Color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
     interactionSource: MutableInteractionSource? = null,
 ) = GlassComponent {
-    M3InputChip(selected = selected, onClick = onClick, label = label,
+    M3InputChip(selected = selected, onClick = onClick, label = { InkOnGlass(content = label) },
         modifier = modifier.glassEffect(if (enabled) glass.interactive() else glass, shape), enabled = enabled,
-        leadingIcon = leadingIcon, avatar = avatar, trailingIcon = trailingIcon, shape = shape,
+        leadingIcon = inkOnGlass(true, leadingIcon), avatar = avatar, trailingIcon = inkOnGlass(true, trailingIcon), shape = shape,
         colors = InputChipDefaults.inputChipColors(containerColor = Color.Transparent, selectedContainerColor = Color.Transparent,
             labelColor = labelColor, selectedLabelColor = labelColor),
         elevation = null, border = null, interactionSource = interactionSource)
@@ -119,8 +119,8 @@ fun SuggestionChip(
     labelColor: Color = MaterialTheme.colorScheme.onSurface,
     interactionSource: MutableInteractionSource? = null,
 ) = GlassComponent {
-    M3SuggestionChip(onClick = onClick, label = label,
-        modifier = modifier.glassEffect(if (enabled) glass.interactive() else glass, shape), enabled = enabled, icon = icon,
+    M3SuggestionChip(onClick = onClick, label = { InkOnGlass(content = label) },
+        modifier = modifier.glassEffect(if (enabled) glass.interactive() else glass, shape), enabled = enabled, icon = inkOnGlass(true, icon),
         shape = shape, colors = SuggestionChipDefaults.suggestionChipColors(containerColor = Color.Transparent, labelColor = labelColor),
         elevation = null, border = null, interactionSource = interactionSource)
 }
@@ -191,16 +191,14 @@ fun Snackbar(
 ) {
     val message = @Composable {
         Box(Modifier.padding(vertical = 14.dp)) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
-                ProvideTextStyle(MaterialTheme.typography.bodyMedium) { content() }
-            }
+            InkOnGlass(contentColor) { ProvideTextStyle(MaterialTheme.typography.bodyMedium) { content() } }
         }
     }
     val actions = @Composable {
-        if (action != null) CompositionLocalProvider(LocalContentColor provides actionContentColor) {
+        if (action != null) InkInPlace(actionContentColor) {
             ProvideTextStyle(MaterialTheme.typography.labelLarge) { action() }
         }
-        if (dismissAction != null) CompositionLocalProvider(LocalContentColor provides dismissActionContentColor) { dismissAction() }
+        if (dismissAction != null) InkInPlace(dismissActionContentColor, icon = true) { dismissAction() }
     }
     val box = modifier.widthIn(max = 600.dp).fillMaxWidth().heightIn(min = 48.dp).glassEffect(glass, shape)
         .padding(start = 16.dp, end = 8.dp)
@@ -255,6 +253,12 @@ private fun CloseGlyph() {
 
 // ---- Navigation rail -------------------------------------------------------------------------------
 
+/** Material's rail spaces its children 4 dp apart, so the header gets a column of its own instead of [InkInPlace]'s extra element. */
+private fun railHeader(header: @Composable ColumnScope.() -> Unit): @Composable ColumnScope.() -> Unit = {
+    if (!LocalGlassAdaptiveForeground.current) header()
+    else InkOnGlass { Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), content = header) }
+}
+
 /** Material 3's `NavigationRail` on a floating glass panel (iPadOS's sidebar material). */
 @Composable
 fun NavigationRail(
@@ -265,7 +269,7 @@ fun NavigationRail(
     windowInsets: WindowInsets = NavigationRailDefaults.windowInsets,
     content: @Composable ColumnScope.() -> Unit,
 ) = M3NavigationRail(modifier = modifier.glassEffect(glass, androidx.compose.foundation.shape.RoundedCornerShape(28.dp)),
-    containerColor = Color.Transparent, contentColor = contentColor, header = header, windowInsets = windowInsets,
+    containerColor = Color.Transparent, contentColor = contentColor, header = header?.let(::railHeader), windowInsets = windowInsets,
     content = content)
 
 /** Material 3's `NavigationRailItem` in a glass rail: the selection is tinted glass. */
@@ -282,5 +286,5 @@ fun NavigationRailItem(
         selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary,
         indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = .14f)),
     interactionSource: MutableInteractionSource? = null,
-) = M3NavigationRailItem(selected = selected, onClick = onClick, icon = icon, modifier = modifier, enabled = enabled,
-    label = label, alwaysShowLabel = alwaysShowLabel, colors = colors, interactionSource = interactionSource)
+) = M3NavigationRailItem(selected = selected, onClick = onClick, icon = { InkOnGlass(icon = true, content = icon) }, modifier = modifier, enabled = enabled,
+    label = inkOnGlass(slot = label), alwaysShowLabel = alwaysShowLabel, colors = colors, interactionSource = interactionSource)

@@ -21,6 +21,8 @@ import kotlin.test.assertEquals
  * -Pliquidglass.exportShaders=true.
  */
 class GlassFluidPortFixtureTest {
+    init { startTestGraphics() }
+
     private val density = 3f
     private val interaction = GlassInteraction.Fluid
 

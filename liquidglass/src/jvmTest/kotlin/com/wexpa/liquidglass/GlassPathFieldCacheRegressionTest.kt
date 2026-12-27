@@ -14,6 +14,8 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class GlassPathFieldCacheRegressionTest {
+    init { startTestGraphics() }
+
     /** Unsupported backends must skip even outline construction, not merely discard its field. */
     @Test fun disabledBackendDoesNotCreateAnOutline() = runComposeUiTest(testTimeout = 4.minutes) {
         val shape = object : Shape {

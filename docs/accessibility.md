@@ -100,6 +100,8 @@ response altogether.
 
 ## Coloured text on glass
 
+This is what the Material components do with [text that follows the page](#text-that-follows-the-page) turned off.
+
 On iOS the accent stays vivid on glass, and here too: a selected tab or segment and a glass button's label are drawn in your scheme's
 primary colour, light and dark. Glass takes much of its tone from the page, so no fixed colour reads equally well on all of it. Worst
 cases with Material's default purple in a light scheme, measured on a Pixel 7: 1.9:1 for the selected tab over dark album art.
@@ -112,6 +114,39 @@ cases with Material's default purple in a light scheme, measured on a Pixel 7: 1
 
 For more contrast everywhere, pass a darker colour (`contentColor`, or `colors` of the component), and match `dark` to what your screen
 shows behind the glass: over a white page even white text reads only 2.0:1 on a dark panel.
+
+## Text that follows the page
+
+From 2.0.0 the text and icons on glass follow what is behind it. The Material components do it by themselves: tabs, buttons, chips, bars, menus,
+dialogs, sheets, cards, snackbars and tooltips. For your own content on glass, use [`GlassForeground`](api-reference.md#glassforeground):
+
+```kotlin
+Box(Modifier.glassEffect()) {
+    GlassForeground { readable -> BasicText("Edit", color = { readable(Color.White) }) }
+}
+```
+
+- White, black and grey ink turns light or dark with the glass. Greys and colours are made only as much lighter or darker as they need, and a
+  colour keeps its hue.
+- Text aims at 4.5:1 and icons at 3:1, so an icon keeps more of its colour. Colours you pass to a component are adjusted too; how see-through they are is kept.
+- What sets a colour of its own is left alone: a `Text` with a `color`, a `tint` on an `Icon`, and the days and hours of Material's date and time pickers.
+- The glass itself does not change. Switches, sliders and lenses are left alone, and so are pictures and badges with colours of their own.
+- A label on strongly tinted glass, such as a prominent button's, starts from the tint and not from the theme: white on purple stays white while it reads 4.5:1.
+- One piece of glass has one answer. A bar that lies half over black and half over white can stay below 4.5:1.
+- On mid-grey glass neither black nor white is much better. The ink then keeps its side, so that it does not flicker, and reads 4.2:1 or more.
+- On glass of about that grey no version of a colour reaches 4.5:1. A label gets the best its side has, which is close to black or white.
+- The change comes up to half a second after the page's, then fades in 0.18 s.
+- A new screen starts with the theme's colours and changes where it must as soon as the page can be read: after 0.17 s on a very busy screen on a Pixel 7.
+
+It is on by default. To turn it off and draw every colour as it was given, provide this above the theme:
+
+```kotlin
+CompositionLocalProvider(LocalGlassAdaptiveForeground provides false) {
+    LiquidGlassTheme { App() }
+}
+```
+
+Choose once. Changing it while the app runs starts the content of the glass components afresh, so what they remember is lost.
 
 ## Keyboard focus
 
@@ -142,9 +177,9 @@ renderer.
 
 Compose has no equivalent, and a fragment shader drawn *behind* content cannot touch that
 content. The nearest available approach is one light/dark decision per element (see
-[Adaptation](adaptation.md)) handed to both the glass and whatever draws the labels; today that
-decision is the app's, through `LiquidGlassTheme(dark = …)`, since backdrop-driven inversion became
-internal on 18 October. It works, and it is coarser: one decision per element per frame, not per glyph. A label straddling a
+[Adaptation](adaptation.md)). The library makes it for the content from the page
+behind the glass ([Text that follows the page](#text-that-follows-the-page)); with that turned off it is the app's, through
+`LiquidGlassTheme(dark = …)`. Both are coarser: one decision per piece of glass, not per glyph. A label straddling a
 light/dark boundary in the backdrop will not track it the way Apple's vibrancy does.
 
 Design around it. Do not put small text over glass that sits on a high-contrast backdrop and

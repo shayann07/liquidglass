@@ -49,6 +49,8 @@ import kotlin.time.Duration.Companion.minutes
  * on this machine's CPU backend. A phone's GPU rounds in its own precision; that is checked on a device.
  */
 class GlassVariantIdentityTest {
+    init { startTestGraphics() }
+
     private val full: RuntimeEffect by lazy { RuntimeEffect.makeForShader(GLASS_SHADER_SOURCE) }
     private val resting: RuntimeEffect by lazy { RuntimeEffect.makeForShader(GLASS_RESTING_SHADER_SOURCE) }
     private val joined: RuntimeEffect by lazy { RuntimeEffect.makeForShader(GLASS_JOINED_SHADER_SOURCE) }

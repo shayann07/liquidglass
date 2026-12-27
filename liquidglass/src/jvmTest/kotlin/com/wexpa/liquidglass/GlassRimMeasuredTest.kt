@@ -20,6 +20,8 @@ import kotlin.test.assertTrue
  *   75 deg / 90 deg = 0.64, 45 deg / 90 deg = 0.28 of the excess over the interior). The bands are authored.
  */
 class GlassRimMeasuredTest {
+    init { startTestGraphics() }
+
     private val overhead = GlassLight(0f, -1f)
 
     // liquidglass-material3's Ios27Rim (GlassMaterialTheme.kt), copied: this module cannot depend on material3.

@@ -25,6 +25,8 @@ import kotlin.time.Duration.Companion.minutes
 /** [GlassToolbarGroup]: one capsule behind a row of actions, at least 44 dp tall, with the authored item padding. */
 @OptIn(ExperimentalTestApi::class)
 class GlassToolbarGroupTest {
+    init { startTestGraphics() }
+
     @Test fun theGroupIsOneCapsuleAroundItsActions() = runComposeUiTest(testTimeout = 4.minutes) {
         var density = 1f
         setContent {

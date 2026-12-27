@@ -37,6 +37,8 @@ import kotlin.test.assertTrue
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassTabBarInkTest {
+    init { startTestGraphics() }
+
 
     private val barWidth = 500
     private val barHeight = 64

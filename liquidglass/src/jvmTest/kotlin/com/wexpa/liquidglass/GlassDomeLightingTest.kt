@@ -13,6 +13,8 @@ import kotlin.test.assertTrue
  * backdrop refraction cannot show, so every difference there is lighting; over stripes the refraction must differ.
  */
 class GlassDomeLightingTest {
+    init { startTestGraphics() }
+
 
     /** The shipped shader with the aspect term of the dome weight multiplied by zero: no dome, nothing else changed. */
     private val domeOff = GLASS_SHADER_SOURCE.replace(

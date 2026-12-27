@@ -23,6 +23,8 @@ import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalTestApi::class)
 class GlassPressFlashRenderTest {
+    init { startTestGraphics() }
+
     /** #125: a Free (search) button dims its foreground for a frame on press, then recovers to the
      * level a held press without the flash shows. The flash marker is observable state, so it must
      * not stay dim (the intArray marker did). An AreaPreserving button is the no-flash control.

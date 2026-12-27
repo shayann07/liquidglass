@@ -1,0 +1,231 @@
+package com.wexpa.liquidglass
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.isUnspecified
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.modifier.ModifierLocalConsumer
+import androidx.compose.ui.modifier.ModifierLocalReadScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
+
+/**
+ * Text and icons on glass take a colour that can be read over what is behind the glass: in a [GlassForeground] and
+ * in what is built on it, the Material components among them. **On by default.** To turn it off, provide `false` above the theme:
+ *
+ * ```kotlin
+ * CompositionLocalProvider(LocalGlassAdaptiveForeground provides false) {
+ *     LiquidGlassTheme { App() }
+ * }
+ * ```
+ *
+ * The glass itself never changes: only what is drawn on it does. The page is read back very small and at most four times
+ * a second, once for all the glass on it, and not at all while nothing moves (once a second on the desktop and the web). A
+ * change of colour comes up to half a second after the page's; on Android 13, and on a device that cannot keep up with what
+ * moves, it comes when the page rests. The stand-in of older versions and the solid of full Increase Contrast look the same
+ * over any page, so nothing is read there.
+ */
+val LocalGlassAdaptiveForeground: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { true }
+
+/**
+ * Text or icons on a [glassEffect] that stay readable over any page: [content] gets a function that returns a readable
+ * version of a colour.
+ *
+ * ```kotlin
+ * Box(Modifier.glassEffect()) {
+ *     GlassForeground { readable -> BasicText("Edit", color = { readable(Color.White) }) }
+ * }
+ * ```
+ *
+ * White, black and greys become light or dark with the glass. A grey or a colour gets as much lighter or darker as a contrast of
+ * 4.5:1 takes, or 3:1 for an [icon], and keeps its hue; see-through text stays as see-through as it was. Where glass lies half over a
+ * black page and half over a white one, no colour reaches that everywhere.
+ *
+ * The function returns its colour unchanged while [LocalGlassAdaptiveForeground] is off, and where there is no glass
+ * under this element. All the elements on one piece of glass change together. Call the function where the colour is used,
+ * so that only that part is composed or drawn again while a colour changes.
+ *
+ * @param icon true for an icon or another graphic, which can be recognised at less contrast than text and so keeps more of
+ *   its colour. Give text and icons a [GlassForeground] each.
+ */
+@Composable
+fun GlassForeground(modifier: Modifier = Modifier, icon: Boolean = false, content: @Composable (readable: (Color) -> Color) -> Unit) {
+    val seat = if (LocalGlassAdaptiveForeground.current) rememberGlassInkSeat() else null
+    Box(if (seat == null) modifier else modifier.then(GlassUnderInk(seat)), propagateMinConstraints = true) {
+        content(if (seat == null) Unchanged else if (icon) seat.readableIcon else seat.readable)
+    }
+}
+
+private val Unchanged: (Color) -> Color = { it }
+
+/** One [GlassForeground]: finds the glass it lies on and keeps that glass's page read while it is on screen. */
+@Composable
+private fun rememberGlassInkSeat(): GlassInkSeat {
+    val seat = remember { GlassInkSeat() }
+    val host = seat.host
+    val region = LocalGlassRegion.current
+    val follows = host?.ground?.followsThePage == true
+    DisposableEffect(region, host, follows) {
+        if (region == null || host == null || !follows) return@DisposableEffect onDispose { }
+        val leave = region.probeFor(host)
+        onDispose { leave() }
+    }
+    return seat
+}
+
+@Stable
+internal class GlassInkSeat {
+    var host: GlassMorphHandle? by mutableStateOf(null)
+    /** One object each for the seat's life: whoever calls it reads the states behind it, and is composed or drawn again with them. */
+    val readable: (Color) -> Color = { colour -> readable(colour, GlassInkChoice.Readable) }
+    val readableIcon: (Color) -> Color = { colour -> readable(colour, GlassInkChoice.ReadableIcon) }
+
+    /** [colour] brought to a contrast of [ratio] on this glass, as far as it can be. */
+    fun readable(colour: Color, ratio: Float): Color {
+        val host = host
+        val ground = host?.ground ?: return colour
+        if (colour.isUnspecified) return colour
+        if (ground.followsThePage && host.ink.isMadeFor(ground.dark)) return host.ink.readable(colour, ground.dark, ratio)
+        // Before the page was read: as if there were only the app's background under the glass.
+        val levels = ground.fixedLevels() ?: return colour
+        val choice = GlassInkChoice(ground.dark, ground.startsLight)
+        val white = choice.judge(levels, 0L)
+        return colour.onGlass(white, ratio) { if (white) choice.whiteReach else choice.blackReach }
+    }
+}
+
+/** Finds the [glassEffect] that [seat]'s content lies on, as [GlassWithin] does for a lens. */
+private data class GlassUnderInk(val seat: GlassInkSeat) : ModifierLocalConsumer {
+    override fun onModifierLocalsUpdated(scope: ModifierLocalReadScope) {
+        val host = with(scope) { ModifierLocalGlassMorph.current }
+        Snapshot.withoutReadObservation { if (seat.host !== host) seat.host = host }
+    }
+}
+
+/**
+ * What a piece of glass is made of, as far as the ink on it is concerned. [pill] is what lies on part of it and carries the
+ * same content, a tab bar's selection: the ink is chosen to be readable on both, wherever the pill is. [topShade] darkens the
+ * upper part of it.
+ */
+@Immutable
+internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlassState, val dark: Boolean, val pill: GlassStyle? = null, val topShade: GlassTopShade? = null) {
+    /** False where the ink never depends on the page: under the stand-in, on the solid of full Increase Contrast, on a lens. */
+    val followsThePage: Boolean get() = glassDrawsWithShaders && state.contrast < 1f && style.hasInk
+
+    /** What glass looks like that looks the same over any page, and other glass over the app's background; null on a lens. */
+    fun fixedLevels(): GlassInkLevels? {
+        if (!style.hasInk) return null
+        val own = if (glassDrawsWithShaders) glassLevel(style, state.background, 0f, state.frost, 1f, dark)
+            else glassStandInSurface(style, GlassStandInSettings(dark, state.frost, state.contrast)).copy(alpha = 1f)
+        val level = own.luminance()
+        val onPill = (if (glassDrawsWithShaders) onPill(own, state.frost)
+            else pill?.let { glassSelectorStandIn(it, style, dark, shaders = false).fallbackSurface.compositeOver(own) })?.luminance() ?: level
+        return GlassInkLevels(minOf(level, onPill), maxOf(level, onPill))
+    }
+
+    /** The colour of [pill] where this glass has the colour [own]; null without one. Increase Contrast puts no solid on it. */
+    fun onPill(own: Color, frost: Float): Color? = pill?.let { glassLevel(it, own, 0f, frost, 0f, dark) }
+
+    /**
+     * The side the content starts on. A strong tint says it: an app's purple button has a white label in a light theme too, and
+     * keeps it for as long as it can be read.
+     */
+    val startsLight: Boolean get() = if (style.tint.alpha >= StrongTint) style.tint.luminance() < .179f else dark
+
+    private val GlassStyle.hasInk get() = profile != GlassProfile.Lens
+}
+
+/** From this opacity a tint is the glass's own colour rather than its frost: the weakest tint of a prominent button. Authored. */
+private const val StrongTint = .6f
+
+/** The one decision all the content on a piece of glass shares. */
+@Stable
+internal class GlassInk {
+    /** The appearance the decision was made for, null before there is one. In the other one the app hands over other colours. */
+    private var madeFor: Boolean? by mutableStateOf(null)
+    private var choice: GlassInkChoice? = null
+    /** 1 for light content. */
+    private val white = Animatable(1f)
+    private val whiteReach = Animatable(0f)
+    private val blackReach = Animatable(0f)
+    /** Whether an accent was asked for: nothing else shows the reaches, and then they need no frames to fade in. */
+    private var accents = false
+
+    fun isMadeFor(themeDark: Boolean) = madeFor == themeDark
+    val undecided: Boolean get() = choice?.undecided == true
+    /** Glass that is nowhere on the page waits for nothing: it starts again when it is back. */
+    fun drop() { choice = null; madeFor = null }
+
+    /** Glass that has just come takes the page as it was last read, until the next sample decides as the first one does. */
+    fun guess(levels: GlassInkLevels, ground: GlassInkGround, scope: CoroutineScope) {
+        if (madeFor == ground.dark) return
+        judge(levels, ground.dark, 0L, scope, GlassMotion.Ink, ground.startsLight)
+        choice = null
+    }
+
+    /** Takes what the glass over the page was predicted to look like at [now], in milliseconds. */
+    fun judge(levels: GlassInkLevels, themeDark: Boolean, now: Long, scope: CoroutineScope, fadeWith: FiniteAnimationSpec<Float>, startsLight: Boolean = themeDark) {
+        val known = choice?.takeIf { it.themeDark == themeDark }
+        val next = known ?: GlassInkChoice(themeDark, startsLight).also { choice = it }
+        next.judge(levels, now)
+        fun Animatable<Float, *>.follow(target: Float, fades: Boolean = known != null) {
+            // Undispatched: the first answer is there at once.
+            if (targetValue != target) scope.launch(start = CoroutineStart.UNDISPATCHED) { if (fades) animateTo(target, fadeWith) else snapTo(target) }
+        }
+        white.follow(if (next.white) 1f else 0f)
+        whiteReach.follow(next.whiteReach, known != null && accents)
+        blackReach.follow(next.blackReach, known != null && accents)
+        madeFor = themeDark
+    }
+
+    fun readable(colour: Color, themeDark: Boolean, ratio: Float): Color {
+        if (madeFor != themeDark) return colour
+        val w = white.value
+        val pale = { accents = true; whiteReach.value }
+        val dark = { accents = true; blackReach.value }
+        // A reach is read only where it shows: white text composes and draws nothing again when only the reach has changed.
+        return when (w) {
+            1f -> colour.onGlass(true, ratio, pale)
+            0f -> colour.onGlass(false, ratio, dark)
+            else -> lerp(colour.onGlass(false, ratio, dark), colour.onGlass(true, ratio, pale), w)
+        }
+    }
+}
+
+/**
+ * Where glass is on the page and what it is made of, read on the main thread for a prediction off it: [blur] is how far it
+ * blurs the page, in the page's pixels, [under] the glass it lies on, [shade] what its [GlassTopShade] takes off so many pixels
+ * below its top, and [edge] the page's edge near it. [inset] is how far in the middle of its content is at least, from the sides and
+ * from the top and bottom.
+ */
+@Immutable
+internal class GlassInkView(
+    val bounds: Rect, val ground: GlassInkGround, val sizeFactor: Float, val blur: Float = 0f, val under: GlassInkView? = null,
+    val frost: Float = ground.state.frost, val contrast: Float = ground.state.contrast,
+    val shade: ((fromTop: Float) -> Float)? = null, val edge: GlassPageEdge? = null, val inset: Size = Size.Zero,
+) {
+    /** The places of the whole glass drawn in to where its content is. */
+    fun contentPlace(x: Float, y: Float) = Offset(drawnIn(x, bounds.left, bounds.right, inset.width), drawnIn(y, bounds.top, bounds.bottom, inset.height))
+
+    private fun drawnIn(at: Float, from: Float, to: Float, by: Float) = (from + to) / 2f + (at - (from + to) / 2f) * (1f - 2f * by / (to - from)).coerceAtLeast(0f)
+}

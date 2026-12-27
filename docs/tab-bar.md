@@ -568,6 +568,21 @@ Below Android 13 the lens is a film under the tabs, lighter than a dark bar and 
 `fallbackSurface` you set on the style's `pill` and `lens`. The items colour themselves — `item` is called once per
 tab with the real selection — and everything about the gesture still works.
 
+## Readable tabs over any page
+
+Unless `LocalGlassAdaptiveForeground` is off ([Accessibility](accessibility.md#text-that-follows-the-page)), `GlassTabBar` decides once for the bar and its
+pill together, so a tab has the same colour on the bar and inside the lens. `NavigationBar` uses it by itself. In your own `item`, wrap the parts:
+
+```kotlin
+GlassTabBar(itemCount = items.size, selectedIndex = selected, onSelected = { selected = it }) { index, isSelected ->
+    val color = if (isSelected) accent else Color.White
+    GlassForeground(icon = true) { readable -> Icon(items[index].icon, null, tint = readable(color)) }
+    GlassForeground { readable -> Text(items[index].label, color = readable(color)) }
+}
+```
+
+The colour must read on the pill and on the bar, so a selected tab can change a little more than the pill alone would ask.
+
 ## Right-to-left layouts
 
 In a right-to-left layout, the first item is drawn on the right, and the selector, press, drag and fling follow the

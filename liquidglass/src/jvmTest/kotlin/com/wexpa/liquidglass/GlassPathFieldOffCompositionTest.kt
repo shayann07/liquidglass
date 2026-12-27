@@ -22,6 +22,8 @@ import kotlinx.coroutines.Runnable
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassPathFieldOffCompositionTest {
+    init { startTestGraphics() }
+
     /** Queues builds until [runAll], so a test can look at composition while a build is pending. */
     private class HeldDispatcher : CoroutineDispatcher() {
         val queue = ArrayDeque<Runnable>()

@@ -20,6 +20,8 @@ import kotlin.test.assertTrue
  * them here rather than looking at screenshots.
  */
 class GlassSampleBoundsTest {
+    init { startTestGraphics() }
+
 
     @Test
     fun testBoundsAreNeverInverted() {
@@ -52,6 +54,8 @@ class GlassSampleBoundsTest {
 }
 
 class GlassPathFieldTest {
+    init { startTestGraphics() }
+
 
     @Test
     fun testTheDistanceFieldIsSignedAndZeroOnTheOutline() {
@@ -112,6 +116,8 @@ class GlassPathFieldTest {
 }
 
 class GlassStyleMorphTest {
+    init { startTestGraphics() }
+
 
     @Test
     fun testInterpolationHitsBothEnds() {
@@ -143,6 +149,8 @@ class GlassStyleMorphTest {
 }
 
 class GlassShadowTest {
+    init { startTestGraphics() }
+
 
     @Test
     fun testShadowDeepensWithSizeAndWithBusyContent() {

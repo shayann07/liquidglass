@@ -49,6 +49,8 @@ import kotlin.time.Duration.Companion.minutes
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassScrollEdgeTest {
+    init { startTestGraphics() }
+
     private val red = Color(255, 44, 85)
 
     private fun scene(widthPx: Int = 90, heightPx: Int = 420, block: SkikoComposeUiTest.() -> Unit) =

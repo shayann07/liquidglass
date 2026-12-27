@@ -19,6 +19,8 @@ import kotlin.test.assertTrue
  * JKM-LX1, Android 9).
  */
 class GlassFallbackBodyTest {
+    init { startTestGraphics() }
+
     private fun paint(body: GlassBody?): PixelMap {
         val image = ImageBitmap(600, 200)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(600f, 200f)) {

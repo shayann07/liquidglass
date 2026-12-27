@@ -13,6 +13,7 @@ these entries, with the measurements and every changed default, are in
 
 - `LiquidGlassView`, for Android screens built from Views and XML.
 - Search in the tab bar: a button that opens into a field (`searchState`, `searchField`).
+- `GlassForeground`: your own text and icons on glass stay readable over any page.
 - `Modifier.glassScrollEdge`, the blur and fade where a list runs under a bar.
 - `GlassToolbarGroup`, one capsule behind a row of actions.
 - `GlassStyle.menu`, sheet materials and a Control Center tile.
@@ -28,10 +29,14 @@ these entries, with the measurements and every changed default, are in
 - On Android the theme lowers the glass's resolution while the GPU falls behind, then raises it again.
   `LocalGlassAdaptiveQuality provides false` turns that off.
 - Glass follows the system's reduced motion, reduced transparency and contrast settings unless you set them yourself.
+- Material 3: text and icons on glass turn lighter or darker with the page behind it, so that they stay readable.
+  `LocalGlassAdaptiveForeground provides false` keeps the colours as given.
 - Material 3: the switch, sliders, menus and sheets have iOS 27's sizes and materials.
 - Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
   glass cards 15 ms a frame instead of 25. The very first start after an install takes about 0.25 s longer.
-- The web demo opens in 16 to 17 s on a laptop GPU, down from 22 to 28.
+- Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
+- Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1.
+- Web demo: in Chrome and Edge on a computer the page no longer freezes for most of a first visit, and Atlas Studio opens sooner.
 
 ### Fixed
 
@@ -43,6 +48,7 @@ these entries, with the measurements and every changed default, are in
 - Text stays readable with Increase Contrast on, and on light filled buttons and dialogs.
 - Web: the first press of a switch or a segmented control no longer freezes the page for seconds.
 - Desktop: a shader that failed to compile with "division by zero".
+- Material 3 1.13 removed the slider calls that `Slider` and `RangeSlider` were built on.
 
 ### Known problems
 

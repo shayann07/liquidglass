@@ -84,7 +84,7 @@ fun GlassEffectContainer(
         } else {
             LiquidGlassContainer(state, style = style, light = resolved.light(defaults.dark), mergeDistance = merge) {
                 val scope = this
-                CompositionLocalProvider(LocalGlassMembership provides GlassMembership { shape, morph -> with(scope) { Modifier.glassMember(shape, morph) } }) {
+                CompositionLocalProvider(LocalGlassMembership provides GlassMembership(GlassInkGround(style, state, defaults.dark)) { shape, morph -> with(scope) { Modifier.glassMember(shape, morph) } }) {
                     content()
                 }
             }
@@ -127,8 +127,8 @@ fun rememberGlassNamespace(): GlassNamespace = remember { GlassNamespace() }
 
 // ---- Internals ------------------------------------------------------------------------------------
 
-/** Inside a container, [glassEffect] registers a member of the merged body instead of drawing its own glass. */
-internal fun interface GlassMembership { fun member(shape: Shape, morph: GlassMorphHandle): Modifier }
+/** Inside a container, [glassEffect] registers a [member] of the merged body, made of [ground], instead of drawing its own glass. */
+internal class GlassMembership(val ground: GlassInkGround, val member: (shape: Shape, morph: GlassMorphHandle) -> Modifier)
 internal val LocalGlassMembership = staticCompositionLocalOf<GlassMembership?> { null }
 
 /**
@@ -136,7 +136,10 @@ internal val LocalGlassMembership = staticCompositionLocalOf<GlassMembership?> {
  * names it, and by a lens lying on it, which looks through it ([GlassWithin]).
  */
 @Stable
-internal class GlassMorphHandle {
+internal class GlassMorphHandle(
+    /** A tab bar's: only the ink on it asks for it ([GlassForeground]); glass and lenses in its tabs find none. */
+    val inkOnly: Boolean = false,
+) {
     var tracker: MorphTracker? by mutableStateOf(null)
     /**
      * This element as it is drawn, its glass and the content on it: what a lens inside it looks through. A lens draws
@@ -152,6 +155,28 @@ internal class GlassMorphHandle {
     var picture: androidx.compose.ui.graphics.layer.GraphicsLayer? by mutableStateOf(null)
     /** How many glass elements lie on this one now, lenses apart. */
     var glassOnIt by mutableIntStateOf(0)
+
+    /** What the ink on this glass is judged by ([GlassForeground]); null on glass that is none, such as a lens in a container. */
+    var ground: GlassInkGround? by mutableStateOf(null)
+        private set
+    /** The registered element that is drawn by the overlay; null for glass drawn in place. */
+    var entry: GlassOverlayEntry? = null
+    var portal: GlassPortalEntry? = null
+    /** Where a member of a container or a tab bar is, which has neither [entry] nor a place in [drawn]; kept only for [LocalGlassAdaptiveForeground]. */
+    var place: LayoutCoordinates? = null
+    /** The colours of the content on it, one decision for all of it; made when the first [GlassForeground] asks. */
+    val ink: GlassInk by lazy(LazyThreadSafetyMode.NONE) { GlassInk() }
+
+    /** Unobserved: the element composes for its own reasons. */
+    fun madeOf(next: GlassInkGround?) = Snapshot.withoutReadObservation { if (ground != next) ground = next }
+
+    /** Where it is drawn, in the page's coordinates; null before it is laid out. */
+    fun boundsOnPage(region: GlassRegion): Rect? {
+        entry?.let { return if (it.laidOut && it.placed && !it.disposed) it.drawn else null }
+        val root = region.root?.takeIf { it.isAttached } ?: return null
+        val own = (place ?: drawn.sourceCoordinates)?.takeIf { it.isAttached } ?: return null
+        return root.localBoundingBoxOf(own, clipBounds = false)
+    }
 }
 internal val ModifierLocalGlassMorph = androidx.compose.ui.modifier.modifierLocalOf<GlassMorphHandle?> { null }
 

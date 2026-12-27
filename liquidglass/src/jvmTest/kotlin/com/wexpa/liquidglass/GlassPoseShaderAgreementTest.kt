@@ -26,6 +26,8 @@ import kotlin.test.assertTrue
  * Kotlin; if they drift apart, this fails.
  */
 class GlassPoseShaderAgreementTest {
+    init { startTestGraphics() }
+
 
     private val width = 240
     private val height = 160

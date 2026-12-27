@@ -23,6 +23,8 @@ import kotlin.test.assertTrue
  * and the pixel of margin a frosted panel's backdrop is sampled with. Both against what they replace, on the CPU backend.
  */
 class GlassLensProgramTest {
+    init { startTestGraphics() }
+
     private fun captured(style: GlassStyle, w: Int = 57, h: Int = 38): GlassUniforms {
         var found: GlassUniforms? = null
         glassProgramProbe = { uniforms, _ -> found = uniforms }

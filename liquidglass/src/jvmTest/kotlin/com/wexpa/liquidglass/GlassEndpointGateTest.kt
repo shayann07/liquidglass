@@ -45,6 +45,8 @@ import kotlin.test.assertTrue
  * outputs, and everything after them is computed here in double precision.
  */
 class GlassEndpointGateTest {
+    init { startTestGraphics() }
+
 
     private fun a(p: Int) = (p ushr 24) and 0xFF
     private fun channel(p: Int, c: Int): Int = when (c) {

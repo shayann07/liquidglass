@@ -10,6 +10,8 @@ import kotlin.test.assertTrue
  * (d = 0.5, 1.5, 2.5). The tolerance (2 levels) is authored: the fit's worst error is 1.1 levels, plus 8-bit rounding.
  */
 class GlassContourFitTest {
+    init { startTestGraphics() }
+
     private val pad = 8
     private val size = 132
     private val lw = size + pad * 2

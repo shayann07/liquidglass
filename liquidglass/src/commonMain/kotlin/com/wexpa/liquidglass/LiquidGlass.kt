@@ -1455,7 +1455,8 @@ private fun DrawScope.drawShare(layer: GraphicsLayer, share: Float) {
  */
 private val GlassBroadContentLiftBlur = 18.dp
 private const val GlassBroadContentLiftCeil = 31f / 255f
-private val GlassBroadLiftFloorFilter: ColorFilter = run {
+// The filters below are made on first use: Compose 1.13 refuses any before a window or a scene has registered its graphics.
+private val GlassBroadLiftFloorFilter: ColorFilter by lazy {
     val s = 1.93f
     val o = 26.2f
     val r = 0.299f * s; val g = 0.587f * s; val b = 0.114f * s
@@ -1467,17 +1468,17 @@ private val GlassBroadLiftFloorFilter: ColorFilter = run {
     )))
 }
 /** 126.6 at luma 52, where the floor stops being measured, falling to the floor's own 26.2 at luma 72. */
-private val GlassBroadLiftFloorFadeFilter: ColorFilter = glassLumaRamp(slope = -5.02f, offset = 387.6f)
+private val GlassBroadLiftFloorFadeFilter: ColorFilter by lazy { glassLumaRamp(slope = -5.02f, offset = 387.6f) }
 /** Full weight up to luma 52, none from 72. */
-private val GlassBroadLiftMidFadeFilter: ColorFilter = glassLumaRamp(slope = -12.75f, offset = 918f)
+private val GlassBroadLiftMidFadeFilter: ColorFilter by lazy { glassLumaRamp(slope = -12.75f, offset = 918f) }
 /** No weight up to luma 52, full from 72. */
-private val GlassBroadShareColourFadeFilter: ColorFilter = glassLumaRamp(slope = 12.75f, offset = -663f)
+private val GlassBroadShareColourFadeFilter: ColorFilter by lazy { glassLumaRamp(slope = 12.75f, offset = -663f) }
 /** The share of a coloured page's light a held dark lens adds to its bar. */
 private const val GlassBroadShareColour = 0.14f
 /** No weight up to luma 122, full from 219. */
-private val GlassBroadShareRiseFilter: ColorFilter = glassLumaRamp(slope = 2.629f, offset = -320.7f)
+private val GlassBroadShareRiseFilter: ColorFilter by lazy { glassLumaRamp(slope = 2.629f, offset = -320.7f) }
 /** The page with its colours 1.8 times as far from its luma. */
-private val GlassBroadShareColourFilter: ColorFilter = run {
+private val GlassBroadShareColourFilter: ColorFilter by lazy {
     val c = 1.8f
     val r = 0.299f * (1f - c); val g = 0.587f * (1f - c); val b = 0.114f * (1f - c)
     ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
@@ -1509,7 +1510,7 @@ private fun glassLumaRamp(slope: Float, offset: Float): ColorFilter {
         0f, 0f, 0f, 1f, 0f,
     )))
 }
-private val GlassBroadLiftDarkPageGuardFilter: ColorFilter = run {
+private val GlassBroadLiftDarkPageGuardFilter: ColorFilter by lazy {
     val s = -2.0f
     val o = 360f
     val r = 0.299f * s; val g = 0.587f * s; val b = 0.114f * s
@@ -1520,7 +1521,7 @@ private val GlassBroadLiftDarkPageGuardFilter: ColorFilter = run {
         0f, 0f, 0f, 1f, 0f,
     )))
 }
-private val GlassBroadLiftLightTypeFilter: ColorFilter = run {
+private val GlassBroadLiftLightTypeFilter: ColorFilter by lazy {
     val s = 0.33f
     val o = 186f
     val r = 0.299f * s; val g = 0.587f * s; val b = 0.114f * s
@@ -1531,7 +1532,7 @@ private val GlassBroadLiftLightTypeFilter: ColorFilter = run {
         0f, 0f, 0f, 1f, 0f,
     )))
 }
-private val GlassBroadLiftMidFilter: ColorFilter = run {
+private val GlassBroadLiftMidFilter: ColorFilter by lazy {
     val s = 255f / 12f
     val o = -41f * s
     val r = 0.299f * s; val g = 0.587f * s; val b = 0.114f * s
@@ -1864,7 +1865,14 @@ internal const val GlassHeldBandBottom = 0.3f
  * part of it is spent above white. Long shapes only (wider than twice their height). Internal: the tab bar passes it
  * for light `GlassTabBarStyle.Calm()`'s own bar, so no public style changes and every other glass stays even.
  */
-internal data class GlassTopShade(val strength: Float, val reach: Dp)
+internal data class GlassTopShade(val strength: Float, val reach: Dp) {
+    /** What the shader takes off [fromTop] below the top of glass of this size. */
+    fun at(fromTop: Dp, width: Dp, height: Dp): Float {
+        if (width <= height * 2) return 0f
+        val t = ((fromTop - reach / 2) / (reach / 2)).coerceIn(0f, 1f)
+        return strength * (1f - t * t * (3f - 2f * t))
+    }
+}
 
 /**
  * The same panel described in a smaller coordinate space.

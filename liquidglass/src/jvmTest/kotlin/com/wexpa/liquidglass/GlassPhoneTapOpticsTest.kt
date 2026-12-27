@@ -8,6 +8,8 @@ import kotlin.math.abs
 
 /** Original native material patches, not an inferred hidden page or finger timestamp. */
 class GlassPhoneTapOpticsTest {
+    init { startTestGraphics() }
+
     /** The pill material these interior patches were calibrated with (V3: black .5, lift -10).
      * The 13 October resting measurement over both recordings reads the inset at .57-.69 of
      * the bar, not this law; the two disagree early in transit (frame6: 14 observed, 22 with

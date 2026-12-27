@@ -29,7 +29,8 @@ kotlin {
 
     android {
         namespace = "com.wexpa.liquidglass"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        // Compose 1.13 needs API 37.1 to compile against.
+        compileSdk { version = release(libs.versions.android.compileSdk.get().toInt()) { minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt() } }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         // LiquidGlassView's XML attributes (src/androidMain/res/values/liquidglass_attrs.xml).

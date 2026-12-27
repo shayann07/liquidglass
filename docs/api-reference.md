@@ -77,6 +77,36 @@ taken back). At rest the glass is drawn once more at full scale. Provide `false`
 off: a nested theme follows its parent's. Android 13 and later; elsewhere the theme keeps its `renderScale`. See
 [Performance](performance.md#letting-the-theme-lower-it-by-itself).
 
+### `LocalGlassAdaptiveForeground`
+
+```kotlin
+val LocalGlassAdaptiveForeground: ProvidableCompositionLocal<Boolean> // true by default
+```
+
+Text and icons on glass become lighter or darker with the page behind it: in every Material component, and wherever you use `GlassForeground`.
+Provide `false` above the theme to turn it off: then nothing is read and nothing is added to the layout. See
+[Accessibility](accessibility.md#text-that-follows-the-page) for what it does and its limits, and
+[Performance](performance.md#text-that-follows-the-page) for what it costs.
+
+### `GlassForeground`
+
+```kotlin
+@Composable
+fun GlassForeground(
+    modifier: Modifier = Modifier,
+    icon: Boolean = false,
+    content: @Composable (readable: (Color) -> Color) -> Unit,
+)
+```
+
+A layout for content on a `glassEffect`. `readable` returns a version of a colour that can be read on that glass. Call it where the colour is used, so that
+only that part is composed again while a colour changes.
+
+| Parameter | |
+| :--- | :--- |
+| `icon` | `true` for an icon or another graphic: it aims at 3:1 instead of the 4.5:1 of text, and so keeps more of its colour. Give text and icons a `GlassForeground` each. |
+| `content` | Gets `readable`. It returns its colour unchanged while the setting is off, or where there is no glass under this element. |
+
 ### `Modifier.glassEffect`
 
 ```kotlin
@@ -892,8 +922,7 @@ Springs and timings, kept together so the press channels cannot drift apart:
 
 ## Adaptation
 
-Backdrop-driven inversion (`rememberBackdropInversion`) is internal since 18 October and has no
-public replacement yet. Choose the appearance with `LiquidGlassTheme(dark = …)`; see
+Backdrop-driven inversion (`rememberBackdropInversion`) was removed; the glass itself never inverts by its backdrop. Choose the appearance with `LiquidGlassTheme(dark = …)`; see
 [Adaptation](adaptation.md).
 
 ### `glassShadow` / `glassShadowAlpha`

@@ -18,6 +18,8 @@ import kotlin.test.assertTrue
  * and are verified by the device comparison.
  */
 class GlassFieldPadConsumerTest {
+    init { startTestGraphics() }
+
     private val width = 300
     private val height = 120
     private val r = 60f

@@ -7,6 +7,8 @@ import kotlin.test.assertTrue
 
 /** Exercise the production filter graph when the ink strip is outside the destination clip. */
 class GlassEndpointInputBoundsTest {
+    init { startTestGraphics() }
+
     @Test fun offscreenInkSurvivesClippingAtEveryViewportEdge() {
         val w = 128
         val h = 64

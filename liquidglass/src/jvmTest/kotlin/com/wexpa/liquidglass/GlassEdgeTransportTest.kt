@@ -22,6 +22,8 @@ import kotlin.test.assertTrue
  * not measurements taken from Apple's stills.
  */
 class GlassEdgeTransportTest {
+    init { startTestGraphics() }
+
 
     private val a = 0.8f
     private val uFold = 1f - 1f / sqrt(3f * a)

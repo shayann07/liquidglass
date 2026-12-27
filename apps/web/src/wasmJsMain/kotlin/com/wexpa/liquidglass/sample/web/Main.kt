@@ -6,6 +6,10 @@ import androidx.compose.ui.window.ComposeViewport
 import com.wexpa.liquidglass.sample.LocalPlanetPictures
 import com.wexpa.liquidglass.sample.LoupeScreen
 import com.wexpa.liquidglass.sample.MaterialShowcase
+import kotlin.js.ExperimentalWasmJsInterop
+import kotlin.js.JsAny
+import kotlin.js.Promise
+import kotlin.js.js
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.events.Event
@@ -14,12 +18,22 @@ import org.w3c.dom.events.Event
  * The live demo: the planets app, built from `liquidglass-material3` (also at `#material3`, its address
  * before it opened first), or Atlas Studio at `#atlas`. Each links to the other. index.html shows a loader until [awaitSettledFrames] returns.
  */
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalWasmJsInterop::class)
 fun main() {
     // The Wasm has downloaded and started; what is left is the first frames.
     document.getElementById("loader-title")?.textContent = "Preparing the glass"
     // The loader's long-wait notice reads this: before it, the wait is the download, after it the shader compile (#78).
     document.getElementById("loader")?.setAttribute("data-stage", "started")
+    // Skia's runtime goes on loading meanwhile. An error in there reaches the loader as an unhandled rejection.
+    glassReady().then<JsAny?> { showApp(); null }
+}
+
+/** index.html's promise that the large glass programs are linked, or that the wait for them is over. It never rejects (#78). */
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun glassReady(): Promise<JsAny?> = js("window.glassReady || Promise.resolve()")
+
+@OptIn(ExperimentalComposeUiApi::class)
+private fun showApp() {
     // Not the body: Compose replaces its container's children, and the loader must outlive the first frames.
     ComposeViewport(document.getElementById("app")!!) {
         LaunchedEffect(Unit) {

@@ -34,7 +34,7 @@ const DEFAULT_SPEC = Object.freeze({
   tapAreaOmega: 42, tapAreaReferenceSpeed: 2.4, tapBodyElongation: .15, tapSpineFallOmega: 12,
   tapAreaSpineOmega: 40, tapAreaSpineZeta: .38, tapAreaBodySpeed: 10.2, releaseImpactGain: 0,
   releaseEdgeAnchor: false, releaseRecoveryOmega: 0, releaseRecoveryZeta: 1,
-  releaseTrailingEdge: false, releaseTrailingInOmega: 0, releaseTrailingInZeta: 1, releaseTrailingCarry: 1, releaseWallGive: 0,
+  releaseTrailingEdge: false, releaseTrailingInOmega: 0, releaseTrailingInZeta: 1, releaseTrailingCarry: 1, releaseCarriedWidth: 0, releaseWallGive: 0,
   releaseTrailingStiffening: 0, releaseTrailingCap: 0, releaseMiddleLanding: false,
   releaseSquash: 0, releaseSquashHeld: 0, releaseSquashMiddle: 0, releaseSquashOmega: 14, releaseSquashZeta: .4,
   tapShortTripRate: 1, tapAppearanceArea: 0, tapAppearanceSpine: 0,
@@ -63,7 +63,7 @@ export const CALM_SELECTOR_SPEC = Object.freeze({
   tapAppearanceSpine: .13, tapAppearanceFallOmega: 33, releaseFormationSpeed: 3,
   graspOmega: 120, heldFormRiseOmega: 40, heldGrowthOmega: 120, pressFormation: 0, holdThresholdSeconds: .11,
   releaseTrailingEdge: true, releaseRecoveryOmega: 13.8, releaseMiddleLanding: true,
-  releaseTrailingInOmega: 7.4, releaseTrailingInZeta: .34, releaseTrailingCap: 1.75, releaseTrailingCarry: .67, releaseWallGive: .35,
+  releaseTrailingInOmega: 7.4, releaseTrailingInZeta: .34, releaseTrailingCap: 1.75, releaseTrailingCarry: .67, releaseCarriedWidth: .35, releaseWallGive: .35,
   releaseSquash: 15, releaseSquashHeld: 7.2, releaseSquashMiddle: 4, releaseSquashOmega: 12.6, releaseSquashZeta: .55,
   releaseTrailingStiffening: .5, releaseStillHoldSeconds: 0, releaseStillFadeOmega: 36, releaseMovingFadeOmega: 20,
   tapLongTripRate: 1.2, tapFarTripRate: 1.1, tapClockSlotDp: 262 / 3,
@@ -1146,7 +1146,13 @@ export class CalmSelectorController {
           this.releaseSquashed = true;
           this.releaseSquash.velocity -= s.releaseSquashMiddle;
         }
-        if (s.releaseTrailingInOmega > 0 && dir * this.releaseTrail.velocity > 0) {
+        if (s.releaseCarriedWidth > 0 && !this.trailImpact && (this.restIndex === 0 || this.restIndex === bar.count - 1)) {
+          // Not at the end yet: the lens travels whole, so its trailing edge keeps the held width behind the pill's.
+          const rest = this.releaseTrail.target;
+          this.releaseTrail.target = rest - dir * s.releaseCarriedWidth * bar.height;
+          this.releaseTrail.step(dt, s.centreOmega, s.centreZeta);
+          this.releaseTrail.target = rest;
+        } else if (s.releaseTrailingInOmega > 0 && dir * this.releaseTrail.velocity > 0) {
           const behind = Math.max(0, -dir * (this.releaseTrail.value - this.releaseTrail.target)) / Math.max(this.reference.width, 1);
           const capped = s.releaseTrailingCap > 0;
           const zeta = !capped ? s.releaseTrailingInZeta : RELEASE_TRAIL_SLOW_ZETA + (s.releaseTrailingInZeta - RELEASE_TRAIL_SLOW_ZETA) *
