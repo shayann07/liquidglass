@@ -53,10 +53,15 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
 .lg-lens.moved span { opacity: 0; }
 
 /* See warm() in home.mjs: glass without its colour and light, over black. */
-.lg-warm { position: absolute; left: 0; top: 3rem; z-index: 1; display: flex; gap: 2px; pointer-events: none; }
-.lg-warm > * { position: relative; width: 24px; height: 16px; }
-.lg-warm > i:first-child { backdrop-filter: blur(18px) saturate(1.7); -webkit-backdrop-filter: blur(18px) saturate(1.7); }
-.lg-warm > .lg-drop > canvas, .lg-warm > liquid-glass::part(rim), .lg-warm > liquid-glass::part(tint) { visibility: hidden !important; }
+.lg-warm { position: absolute; left: 60px; top: 30%; width: 200px; z-index: 1; display: flex; flex-wrap: wrap; gap: 2px; pointer-events: none; }
+.lg-warm > div { translate: .3px .4px; display: flex; gap: 2px; border-radius: 4px; overflow: clip; isolation: isolate; will-change: transform; }
+.lg-warm :is(i, b, liquid-glass) { position: relative; width: 90px; height: 40px; }
+.lg-warm :is(b, liquid-glass) { translate: .37px .21px; }
+.lg-warm b + b { opacity: .5; transform: scale(1.07, .96); }
+.lg-warm > .lg-half { opacity: .5; }
+.lg-warm > .lg-tilt { transform: perspective(20rem) rotateX(20deg); }
+.lg-warm > i { background: rgb(0 0 6 / .5); backdrop-filter: blur(18px) saturate(1.7); -webkit-backdrop-filter: blur(18px) saturate(1.7); }
+.lg-warm canvas, .lg-warm liquid-glass::part(rim), .lg-warm liquid-glass::part(tint) { visibility: hidden !important; }
 
 /* The ride: the stage stays while the section scrolls past, and each stop selects the next tab.
    home.mjs moves the planets and their names with the tab bar's lens. */
@@ -121,7 +126,8 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
 .lg-stacks { position: relative; isolation: isolate; overflow: clip; padding: 5.5rem 1.2rem 6rem; }
 .lg-stacks > :not(.lg-sky) { max-width: 60rem; margin-inline: auto; }
 .lg-venus { width: min(46rem, 110vw); right: -15rem; top: 18%; }
-.lg-pick { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: 3.5rem; align-items: center; margin-top: 1.6rem !important; }
+.lg-pick { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: 3.5rem; align-items: start; margin-top: 1.6rem !important; }
+.lg-side { min-height: 33rem; display: flex; flex-direction: column; justify-content: center; } /* As tall as most pictures: a taller one must not push the names away from the pointer. */
 .lg-list { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin-left: -.9rem; user-select: none; }
 .lg-list > .lg-drop { background: color-mix(in srgb, var(--ink) 9%, transparent); }
 .lg-list > button { height: 2.4rem; flex: none; padding: 0 .9rem; border: 0; background: none; color: var(--quiet); font: 700 1.15rem "Red Hat Display", var(--md-text-font-family); letter-spacing: -.015em; white-space: nowrap; cursor: pointer; border-radius: 2rem; transition: color var(--normal) ease-out; }
@@ -134,7 +140,7 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
 .lg-shots { flex: none; position: relative; width: 14.2rem; transform-origin: 50% 100%; }
 .lg-shot { width: auto; max-width: none; margin: 0; }
 .lg-shot[hidden]:not(.lg-leaving) { display: none !important; }
-.lg-shot.lg-leaving { position: absolute; pointer-events: none; }
+.lg-shot.lg-leaving { display: block; position: absolute; pointer-events: none; }
 .lg-shot > img, .lg-page { display: block; width: 100%; height: auto; box-sizing: border-box; border-radius: 1.7rem; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent), 0 1.6rem 4rem rgb(0 0 0 / var(--shade, .5)); }
 .lg-day-on .lg-show { --shade: .16; }
 .lg-home .lg-shot figcaption { max-width: none; width: fit-content; margin: .7rem 0 0; padding: .25rem .7rem; border-radius: 1rem; font-size: .7rem; font-style: normal; line-height: 1.4; text-align: left; color: var(--ink); background: rgb(0 0 6 / .72); } /* It can lie over the planet. */
@@ -142,9 +148,9 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
 .lg-show .lg-code { position: relative; flex: 1; min-width: 0; margin-left: -1.3rem; }
 .lg-show[data-kind=window] { flex-direction: column; justify-content: center; align-items: stretch; }
 .lg-show[data-kind=window] .lg-shots { width: min(29rem, 100%); }
-.lg-show[data-kind=window] .lg-shot > :is(img, .lg-page) { border-radius: .8rem; }
-.lg-show[data-kind=window] .lg-shot { display: flex; flex-direction: column-reverse; }
-.lg-home .lg-show[data-kind=window] figcaption { margin: 0 0 .7rem; }
+.lg-shot[data-kind=window] > :is(img, .lg-page) { border-radius: .8rem; }
+.lg-shot[data-kind=window], .lg-shot[data-kind=window].lg-leaving { display: flex; flex-direction: column-reverse; }
+.lg-home .lg-shot[data-kind=window] figcaption { margin: 0 0 .7rem; }
 .lg-show[data-kind=window] .lg-code { flex: none; margin: -1.6rem 0 0 6rem; }
 .lg-show[data-kind=none] .lg-code { margin-left: 0; }
 /* A small browser window with the element running in it. */
@@ -161,6 +167,10 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
 .lg-code [role=tabpanel] { grid-area: 1 / 1; min-width: 0; min-height: 15.5rem; display: flex; flex-direction: column; }
 .lg-code [role=tabpanel][hidden]:not(.lg-leaving) { display: none; }
 .lg-code .lg-leaving { position: absolute; inset: 1.4rem 1.5rem auto; pointer-events: none; }
+@media (min-width: 47.001rem) { /* One height for every stack: the card must not grow and shrink from name to name. */
+  .lg-code [role=tabpanel][hidden]:not(.lg-leaving) { display: flex; visibility: hidden; }
+}
+.lg-twin { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
 @media (scripting: none) { .lg-code [role=tabpanel][hidden] { display: flex; grid-area: auto; } }
 .lg-code p { margin: 0 0 1.1rem; font-size: .95rem; font-weight: 700; line-height: 1.4; }
 .lg-install { display: flex; align-items: center; gap: .6rem; padding: .25rem .3rem .25rem 1rem; border-radius: 2rem; background: rgb(0 0 6 / .5); }
@@ -242,8 +252,8 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
   .lg-show, .lg-show[data-kind=window] { flex-direction: column; align-items: center; min-height: 0; }
   .lg-shots { width: min(14.5rem, 70vw); }
   .lg-show[data-kind=none] .lg-shots { display: none; }
-  .lg-home .lg-shot figcaption, .lg-home .lg-show[data-kind=window] figcaption { margin: 0 auto .7rem; text-align: center; }
-  .lg-shot { display: flex; flex-direction: column-reverse; }
+  .lg-home .lg-shot figcaption, .lg-home .lg-shot[data-kind=window] figcaption { margin: 0 auto .7rem; text-align: center; }
+  .lg-shot, .lg-shot.lg-leaving { display: flex; flex-direction: column-reverse; }
   .lg-show .lg-code, .lg-show[data-kind=window] .lg-code { flex: none; align-self: stretch; margin: -.9rem 0 0; }
   .lg-show[data-kind=none] .lg-code { margin: 0; }
   .lg-code [role=tabpanel] { min-height: 0; }

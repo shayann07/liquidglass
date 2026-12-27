@@ -18,9 +18,9 @@ const PLANETS = {
 };
 const DAY = .42;
 const PULL = .0011; // radians a planet is turned by one pixel of scrolling
-// Milliseconds between two pictures. On its own a planet's middle moves about 20 px a second, so 30 pictures show every
-// pixel of it; pulled by the page it needs 60. Everything behind glass is bent again with each picture.
-const CALM = 30, PULLED = 12;
+// Milliseconds between two pictures. On its own a planet's middle moves about 20 px a second, so 30 to 36 pictures show
+// every pixel of it; pulled by the page it needs 60. Everything behind glass is bent again with each picture.
+const CALM = 24, PULLED = 12;
 
 const VERTEX = `#version 300 es
 in vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }`;

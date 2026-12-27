@@ -254,6 +254,17 @@ function stacks(root, turn) {
   const at = {x: 0, y: 0, w: 0}, speed = {x: 0, y: 0, w: 0}, goal = {x: 0, y: 0, w: 0}, cuts = new Map();
   const [pull, drag] = token('spring').split(' ').map(Number);
   let selected = 0, moving = 0, last = 0, worn = null, leaving = [];
+  /** The card's glass in each of its three shapes, worked out before a click needs it: the element keeps it for a card of that size. */
+  const prepare = kind => {
+    const now = show.dataset.kind;
+    show.dataset.kind = kind;
+    const {width, height} = card.getBoundingClientRect();
+    show.dataset.kind = now;
+    const twin = card.cloneNode();
+    twin.className = 'lg-twin'; twin.style.cssText = `width:${width}px;height:${height}px`;
+    show.append(twin);
+    setTimeout(() => twin.remove(), 500);
+  };
   const cut = name => {
     const key = `${name.offsetWidth}|${name.offsetHeight}`;
     if (!cuts.has(key)) cuts.set(key, cutLens(name.offsetWidth, name.offsetHeight, 1));
@@ -328,8 +339,8 @@ function stacks(root, turn) {
   new IntersectionObserver(([entry], watch) => {
     if (!entry.isIntersecting) return;
     watch.disconnect();
-    const wait = globalThis.requestIdleCallback ?? (run => setTimeout(run, 50)), left = [...names];
-    const next = () => { if (left.length && list.isConnected) { cut(left.shift()); wait(next); } };
+    const wait = globalThis.requestIdleCallback ?? (run => setTimeout(run, 50)), left = [...names.map(name => () => cut(name)), ...['phone', 'window', 'none'].map(kind => () => prepare(kind))];
+    const next = () => { if (left.length && list.isConnected) { left.shift()(); wait(next); } };
     wait(next);
     for (const image of root.querySelectorAll('.lg-shot img')) image.loading = 'eager';
   }, {rootMargin: '150% 0%'}).observe(root);
@@ -391,18 +402,18 @@ function film(video) {
 
 /**
  * The first time the browser draws a kind of glass it has to build the GPU program for it: 50 to 230 ms on a laptop's own
- * graphics, and nothing moves meanwhile. So each kind is drawn once, a few pixels large and black on black in the corner,
- * while the page still stands at its top.
+ * graphics, and nothing moves meanwhile. So each kind is drawn once, small and black on black left of the planet, while
+ * the page still stands at its top. The programs differ for glass between two pixels, half faded or tilted, so those are there too.
  */
 function warm(page) {
-  const box = document.createElement('div'), glasses = ['regular', 'clear'].map(variant => {
-    const glass = document.createElement('liquid-glass');
-    glass.setAttribute('variant', variant); glass.setAttribute('scheme', 'dark');
-    return glass;
-  }), header = document.createElement('i'), lens = document.createElement('i');
-  box.className = 'lg-warm'; box.setAttribute('aria-hidden', 'true'); lens.className = 'lg-drop';
-  wearLens(lens, cutLens(24, 16, 1));
-  box.append(header, ...glasses, lens); page.append(box);
+  if (!LiquidGlassElement.lensingSupported || innerWidth < 1000) return; // The others blur, and a phone's planet leaves no black.
+  const box = document.createElement('div');
+  box.className = 'lg-warm'; box.setAttribute('aria-hidden', 'true');
+  const pane = '<liquid-glass variant="regular" scheme="dark"></liquid-glass><liquid-glass variant="clear" scheme="dark"></liquid-glass>';
+  // The header; both glasses, the lens; then all of them half faded, as while a picture changes, and tilted, as while one arrives.
+  box.innerHTML = `<i></i>${pane}<b class="lg-drop"></b><b class="lg-drop"></b><div class="lg-half">${pane}</div><div class="lg-tilt">${pane}</div>`;
+  for (const lens of box.querySelectorAll('.lg-drop')) wearLens(lens, cutLens(60, 40, 1));
+  page.append(box);
   setTimeout(() => box.remove(), 400);
 }
 
