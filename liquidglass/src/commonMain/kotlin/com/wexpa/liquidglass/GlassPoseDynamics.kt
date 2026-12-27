@@ -510,6 +510,17 @@ internal data class GlassPoseSpec(
      * interaction's own). iOS's bar rises in about 80 ms. Authored. */
     val barPressStiffness: Float = 0f,
     /**
+     * A press on the tab that is already selected: the lens starts to form this long after the touch instead of after
+     * [holdThresholdSeconds], and the bar's swell starts with the touch at [selectedPressStiffness]. iOS does not wait to
+     * tell a tap from a hold there. Zero (the default) is off. See [Calm].
+     */
+    val selectedPressSeconds: Float = 0f,
+    val selectedPressStiffness: Float = 0f,
+    /** With [selectedPressSeconds]: a finger that lifts earlier than this, from the touch, lets the lens go only then, and
+     * until then the lens forms to [selectedTapFormation]. */
+    val selectedTapSeconds: Float = 0f,
+    val selectedTapFormation: Float = 1f,
+    /**
      * Opt-in, with [releaseStillHoldSeconds]: the rate at which a still-released lens's formation
      * falls once its hold expires. Zero uses [formOmega]. Authored against IMG_6756 (iOS 27).
      */
@@ -716,6 +727,13 @@ internal data class GlassPoseSpec(
          * narrower 0.3 s after it stops (357 -> 312); a slow drag's stop takes 4-7 px off it. One linear law gives all of
          * these, at an end and between tabs, so it is not the bar's wall. The passes of clock-held-dark-again were not fitted.
          *
+         * A press on the selected tab (27 December, #247): [selectedPressSeconds] .045, [selectedPressStiffness] 900,
+         * [selectedTapSeconds] .225, [selectedTapFormation] .8. Measured on clock-held-dark, its repeat, clock-short-dark, its repeat
+         * and phone-drag-light: the bar is half swollen 78-107 ms after the touch (ours 162-170), the lens half as bright at
+         * 78-103 (ours 125). A 61 ms tap gets a lens too: .75-.8 of a hold's brightness, 10-12 px over each edge of the bar
+         * where a hold has 17, from about 0.1 to 0.27 s. How the phone's clock lies on the touch log is known to about 15 ms, and
+         * a constant delay from touch to screen not at all.
+         *
          * A lens let go far from an end tab is carried there whole (27 December): [releaseCarriedWidth] .35, was off. Authored
          * inside a measurement: iOS's held lens is 336-364 px wide as nine throws of docs/2 are let go (mean 353), its pill 285, so
          * .27-.42 bar heights wider. Of .20, .36 and .50, .36 suited 8.62 and 10.99 s best. After the lifts at 8.62,
@@ -733,7 +751,7 @@ internal data class GlassPoseSpec(
             formFromMovement = 1f, formRiseOmega = 75f,
             pressFormation = 0f, holdThresholdSeconds = .110f, heldFormRiseOmega = 40f, heldGrowthOmega = 120f,
             tapAreaGain = .60f, tapAppearanceArea = .53f, tapAppearanceFallOmega = 33f, tapDistanceLaw = true,
-            releaseStillHoldSeconds = 0f, releaseStillFadeOmega = 36f, releaseMovingFadeOmega = 20f, tapLongTripRate = 1.2f, tapFarTripRate = 1.1f, tapClockSlotDp = 262f / 3f, tapEndWallReach = .068f, tapEndWallKnee = .015f, tapEndWallBulge = .20f, tapSpineFallOmega = 15f, tapRecoilGain = 1.9f, tapKeepsFormedLens = true, barPressDelaySeconds = .075f, barPressStiffness = 1700f, heldInkLift = 22f / 255f, selectionHaptics = true, hoverScale = 1.06f)
+            releaseStillHoldSeconds = 0f, releaseStillFadeOmega = 36f, releaseMovingFadeOmega = 20f, tapLongTripRate = 1.2f, tapFarTripRate = 1.1f, tapClockSlotDp = 262f / 3f, tapEndWallReach = .068f, tapEndWallKnee = .015f, tapEndWallBulge = .20f, tapSpineFallOmega = 15f, tapRecoilGain = 1.9f, tapKeepsFormedLens = true, barPressDelaySeconds = .075f, barPressStiffness = 1700f, selectedPressSeconds = .045f, selectedPressStiffness = 900f, selectedTapSeconds = .225f, selectedTapFormation = .8f, heldInkLift = 22f / 255f, selectionHaptics = true, hoverScale = 1.06f)
     }
 }
 
@@ -882,6 +900,16 @@ internal class GlassPoseController(
     private val heldFollow = GlassSpring()
     private var heldFollowing = false
     private var heldSide = 0f
+    /** The finger went down on the selected tab, with the lens at rest there ([GlassPoseSpec.selectedPressSeconds]). */
+    private var selectedPress = false
+    /** The tab a short tap on the selected tab lets go to once [GlassPoseSpec.selectedTapSeconds] is over; -1 for none. */
+    private var lateRelease = -1
+    /** How long a still finger waits here before it is a hold. */
+    val holdAfterSeconds: Float
+        get() = if (selectedPress && spec.selectedPressSeconds > 0f) spec.selectedPressSeconds else spec.holdThresholdSeconds
+    /** [GlassPoseSpec.barPressDelaySeconds] and [GlassPoseSpec.barPressStiffness] for the press under way. */
+    val barPressDelay: Float get() = if (selectedPress && spec.selectedPressSeconds > 0f) 0f else spec.barPressDelaySeconds
+    val barPressRate: Float get() = if (selectedPress && spec.selectedPressSeconds > 0f) spec.selectedPressStiffness else spec.barPressStiffness
     /** [GlassPoseSpec.tapRecoilGain]'s spring, in px; what of it the last step applied to the pose, given back before the
      * next one so the tap's springs only see the free pose; and the direction of the trip it belongs to. */
     private val tapRecoil = GlassSpring()
@@ -1112,6 +1140,7 @@ internal class GlassPoseController(
 
     /** Put the body at rest on [index] with no motion. */
     fun snapToRest(index: Int) {
+        lateRelease = -1
         stepDebt = 0f
         releaseEdgeActive = false
         tapAreaActive = false
@@ -1171,6 +1200,10 @@ internal class GlassPoseController(
 
     /** Aim the resting body at [index] without disturbing what it is doing. */
     fun retarget(index: Int) {
+        if (index != requestedIndex) {
+            selectedPress = false
+            finishLateRelease()
+        }
         if (index != requestedIndex && mode != GlassPoseMode.Held && mode != GlassPoseMode.Released) {
             val targetIdx = index.coerceIn(0, max(bar.count - 1, 0))
             absorbTapRecoil()
@@ -1192,6 +1225,7 @@ internal class GlassPoseController(
     }
 
     private fun clearOwnership() {
+        lateRelease = -1
         releaseEdgeActive = false
         releaseImpactActive = false
         accommodationValid = false
@@ -1215,6 +1249,10 @@ internal class GlassPoseController(
      * owner-repair pass and is the reason velocity here is worth measuring at all.
      */
     fun pointerDown(x: Float, y: Float, eventSeconds: Double, eligible: Boolean) {
+        val tapLens = lateRelease >= 0
+        finishLateRelease()
+        val home = bar.centreOf(restIndex)
+        selectedPress = eligible && abs(x - home) <= bar.slotWidth / 2f && abs(pose.cx - home) < bar.slotWidth * .1f
         releaseEdgeActive = false
         releaseImpactActive = false
         pressStart = now
@@ -1236,7 +1274,7 @@ internal class GlassPoseController(
         lastSampleAt = now
         quietSteps = 0
         val regrab = mode == GlassPoseMode.Released && eligible && motionEnabled &&
-            form.value > REGRAB_FORMATION
+            form.value > REGRAB_FORMATION && (!tapLens || downOnBody)
         mode = GlassPoseMode.PressPending
         // A press clears the latch; like a retarget, it may set it again only on a fresh rise through half (#70).
         tapFormedLatch = false
@@ -1311,6 +1349,26 @@ internal class GlassPoseController(
      * body recovers translation and shape together from wherever it actually is.
      */
     fun pointerUp(restIndex: Int) {
+        if (selectedPress && pointerDownActive && motionEnabled && restIndex == this.restIndex &&
+            now - pressStart < spec.selectedTapSeconds &&
+            (mode == GlassPoseMode.Held || mode == GlassPoseMode.PressPending)) {
+            tapPressSeconds = now - pressStart
+            lateRelease = restIndex
+            return
+        }
+        release(restIndex)
+    }
+
+    /** The lens a short tap on the selected tab raised goes now. */
+    private fun finishLateRelease() {
+        if (lateRelease < 0) return
+        val index = lateRelease; val pressed = tapPressSeconds
+        lateRelease = -1
+        release(index)
+        tapPressSeconds = pressed
+    }
+
+    private fun release(restIndex: Int) {
         if (pointerDownActive) tapPressSeconds = now - pressStart
         quietSteps = 0
         interactionId++
@@ -1474,6 +1532,7 @@ internal class GlassPoseController(
     }
 
     private fun substep(dt: Float) {
+        if (lateRelease >= 0 && now - pressStart >= spec.selectedTapSeconds) finishLateRelease()
         if (!motionEnabled && (mode == GlassPoseMode.Held || mode == GlassPoseMode.PressPending)) {
             interactionId++
             clearOwnership()
@@ -1495,7 +1554,7 @@ internal class GlassPoseController(
         val heldNow = motionEnabled && (
             mode == GlassPoseMode.Held ||
                 (mode == GlassPoseMode.PressPending && pressEligible &&
-                    now - pressStart >= spec.holdThresholdSeconds)
+                    now - pressStart >= holdAfterSeconds)
             )
         val slot = max(bar.slotWidth, 1f)
         // The speed that drives deformation: the finger's while held, the body's own while a tap
@@ -1635,7 +1694,7 @@ internal class GlassPoseController(
         // proud lens height on time (+133 ms) without affecting quick <=60 ms taps.
         val pressElapsed = now - pressStart
         val pressResponse = when {
-            heldNow -> 1f
+            heldNow -> if (lateRelease >= 0) spec.selectedTapFormation else 1f
             spec.tapDistanceLaw && mode == GlassPoseMode.PressPending && pressEligible && !downOnBody && tapDistance > 0.25f ->
                 0.95f * smoothstep(0.035f, 0.090f, pressElapsed)
             pointerDownActive && pressEligible -> spec.pressFormation

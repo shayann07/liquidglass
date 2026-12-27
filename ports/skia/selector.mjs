@@ -43,7 +43,7 @@ const DEFAULT_SPEC = Object.freeze({
   releaseMovingFadeOmega: 0, tapLongTripRate: 1, tapFarTripRate: 1, tapClockSlotDp: 0,
   tapEndWallReach: -1, tapEndWallKnee: .025, tapEndWallOneSided: false, tapEndWallBulge: 0,
   tapRecoilGain: 0, tapRecoilFrom: .81, tapRecoilOmega: 7.4, tapRecoilZeta: .9,
-  heldEndWallReach: -1, heldEndWallKnee: .02, heldRecoilGain: 0, heldRecoilOmega: 14.3, heldRecoilZeta: .58, heldRecoilFollow: 6.9,
+  heldEndWallReach: -1, heldEndWallKnee: .02, selectedPressSeconds: 0, selectedTapSeconds: 0, selectedTapFormation: 1, heldRecoilGain: 0, heldRecoilOmega: 14.3, heldRecoilZeta: .58, heldRecoilFollow: 6.9,
   tapKeepsFormedLens: false, tapDistanceLaw: false,
   heldSquircle: 0, squircleExponent: 3, heldSpineGrow: 0, heldRimFringe: 0,
 });
@@ -69,6 +69,7 @@ export const CALM_SELECTOR_SPEC = Object.freeze({
   tapLongTripRate: 1.2, tapFarTripRate: 1.1, tapClockSlotDp: 262 / 3,
   tapEndWallReach: .068, tapEndWallKnee: .015, tapEndWallBulge: .20, tapSpineFallOmega: 15, tapRecoilGain: 1.9,
   heldEndWallReach: .20, heldEndWallKnee: .02,
+  selectedPressSeconds: .045, selectedTapSeconds: .225, selectedTapFormation: .8,
   heldRecoilGain: 2.3, heldRecoilOmega: 14.3, heldRecoilZeta: .58, heldRecoilFollow: 6.9,
   tapKeepsFormedLens: true, tapDistanceLaw: true,
   heldSquircle: .4, squircleExponent: 2.7, heldSpineGrow: .019, heldRimFringe: .4,
@@ -424,6 +425,7 @@ export class CalmSelectorController {
   }
 
   snapToRest(index) {
+    this.lateRelease = -1;
     this._stepDebt = 0;
     this.releaseEdgeActive = false; this.tapAreaActive = false; this.tapWallEngaged = false; this.tapFormedLatch = false; this.tapFormedArmed = false; this.tapDistance = 0; this.tapClearFloor = 0; this.holdCatchUpDist = 0; this.releaseImpactActive = false;
     this.holdFormedLatch = false; this.holdLookSpring.snapTo(0); this.holdRimSpring.snapTo(0);
@@ -457,7 +459,11 @@ export class CalmSelectorController {
     this.pose.p += q.value; this.velocity.p += q.velocity;
   }
 
+  // GlassPoseController.holdAfterSeconds: on the selected tab the lens does not wait to tell a tap from a hold.
+  get holdAfterSeconds() { return this.selectedPress && this.spec.selectedPressSeconds > 0 ? this.spec.selectedPressSeconds : this.spec.holdThresholdSeconds; }
+
   retarget(index) {
+    if (index !== this.requestedIndex) { this.selectedPress = false; this.finishLateRelease(); }
     const n = Math.max(this.bar.count - 1, 0);
     if (index !== this.requestedIndex && this.mode !== MODE.Held && this.mode !== MODE.Released) {
       this.absorbTapRecoil(); this.tapPressed = this.pointerDownActive;
@@ -474,6 +480,7 @@ export class CalmSelectorController {
   }
 
   clearOwnership() {
+    this.lateRelease = -1;
     this.releaseEdgeActive = false; this.releaseImpactActive = false; this.accommodationValid = false;
     this.pressEligible = false; this.pointerDownActive = false; this.hasGrasp = false; this.holdCatchUpDist = 0;
     this.clearHeldRecoil(false);
@@ -481,6 +488,9 @@ export class CalmSelectorController {
   }
 
   pointerDown(x, y, eventSeconds, eligible) {
+    const tapLens = this.lateRelease >= 0, home = centreOf(this.bar, this.restIndex);
+    this.finishLateRelease();
+    this.selectedPress = eligible && Math.abs(x - home) <= this.bar.slotWidth / 2 && Math.abs(this.pose.cx - home) < this.bar.slotWidth * .1;
     this.releaseEdgeActive = false; this.releaseImpactActive = false;
     this.pressStart = this.now; this.pressEligible = eligible; this.pointerDownActive = true;
     this.downX = x; this.downY = y;
@@ -490,7 +500,7 @@ export class CalmSelectorController {
     this.lastPointerTime = eventSeconds; this.pointerClockOrigin = eventSeconds; this.pointerSimulationOrigin = this.now;
     this.hasPointerTime = true; this.pointerVx = 0; this.pointerVy = 0; this.accelX = 0; this.accelY = 0;
     this.lastVx = 0; this.lastVy = 0; this.lastSampleAt = this.now; this.quietSteps = 0;
-    const regrab = this.mode === MODE.Released && eligible && this.motionEnabled && this.form.value > REGRAB_FORMATION;
+    const regrab = this.mode === MODE.Released && eligible && this.motionEnabled && this.form.value > REGRAB_FORMATION && (!tapLens || this.downOnBody);
     this.mode = MODE.PressPending; this.tapFormedLatch = false; this.tapFormedArmed = this.formation < .5;
     if (regrab) { this.acquireGrasp(x, y, this.downOnBody); this.mode = MODE.Held; }
   }
@@ -529,6 +539,19 @@ export class CalmSelectorController {
   }
 
   pointerUp(restIndex) {
+    if (this.selectedPress && this.pointerDownActive && this.motionEnabled && restIndex === this.restIndex &&
+      this.now - this.pressStart < this.spec.selectedTapSeconds && (this.mode === MODE.Held || this.mode === MODE.PressPending)) {
+      this.tapPressSeconds = this.now - this.pressStart; this.lateRelease = restIndex; return;
+    }
+    this.release(restIndex);
+  }
+  // The lens a short tap on the selected tab raised goes now.
+  finishLateRelease() {
+    if (!(this.lateRelease >= 0)) return;
+    const index = this.lateRelease, pressed = this.tapPressSeconds;
+    this.lateRelease = -1; this.release(index); this.tapPressSeconds = pressed;
+  }
+  release(restIndex) {
     if (this.pointerDownActive) this.tapPressSeconds = this.now - this.pressStart;
     this.quietSteps = 0; this.interactionId++; this.requestedIndex = restIndex;
     this.restIndex = clamp(restIndex, 0, Math.max(this.bar.count - 1, 0));
@@ -760,6 +783,7 @@ export class CalmSelectorController {
   }
 
   substep(dt) {
+    if (this.lateRelease >= 0 && this.now - this.pressStart >= this.spec.selectedTapSeconds) this.finishLateRelease();
     const s = this.spec, pose = this.pose, vel = this.velocity, eq = this.equilibrium, bar = this.bar, ref = this.reference;
     if (!this.motionEnabled && (this.mode === MODE.Held || this.mode === MODE.PressPending)) {
       this.interactionId++; this.clearOwnership(); this.mode = MODE.Rest;
@@ -772,7 +796,7 @@ export class CalmSelectorController {
       pose.cx -= this.tapRecoilSide * .5 * this.tapRecoilTake; pose.dx += .5 * this.tapRecoilTake; this.tapRecoilTake = 0;
     } else if (this.tapRecoilTake > 0) this.absorbTapRecoil();
     const heldNow = this.motionEnabled && (this.mode === MODE.Held ||
-      (this.mode === MODE.PressPending && this.pressEligible && this.now - this.pressStart >= s.holdThresholdSeconds));
+      (this.mode === MODE.PressPending && this.pressEligible && this.now - this.pressStart >= this.holdAfterSeconds));
     const slot = Math.max(bar.slotWidth, 1);
     let vx, vy;
     if (this.mode === MODE.Held) {
@@ -849,7 +873,7 @@ export class CalmSelectorController {
     this.travel.step(dt, 60, 1);
     if (Math.abs(this.travel.value) < 1e-4 && Math.abs(this.travel.velocity) < .002 && this.travel.target === 0) this.travel.snapTo(0);
     const pressElapsed = this.now - this.pressStart;
-    const pressResponse = heldNow ? 1
+    const pressResponse = heldNow ? (this.lateRelease >= 0 ? s.selectedTapFormation : 1)
       : (s.tapDistanceLaw && this.mode === MODE.PressPending && this.pressEligible && !this.downOnBody && this.tapDistance > .25
         ? .95 * smoothstep(.035, .090, pressElapsed)
         : (this.pointerDownActive && this.pressEligible ? s.pressFormation : 0));

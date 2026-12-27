@@ -672,7 +672,7 @@ private fun GlassTabBarLargeContent(frame: GlassTabBarFrame, held: Boolean) {
         viewerReady = false
         if (!wantsViewer) return@LaunchedEffect
         // Counted from the press: a controller raises `held` only after its own hold threshold.
-        val threshold = poseHandle?.controller?.spec?.holdThresholdSeconds ?: handle?.controller?.spec?.holdThresholdSeconds ?: 0f
+        val threshold = poseHandle?.controller?.holdAfterSeconds ?: handle?.controller?.spec?.holdThresholdSeconds ?: 0f
         val wait = ((GlassLargeContentHoldSeconds - threshold).coerceAtLeast(0f) * 1e9f).toLong()
         val start = withFrameNanos { it }
         while (withFrameNanos { it } - start < wait) Unit
@@ -711,17 +711,18 @@ private fun GlassTabBarPoseEffects(frame: GlassTabBarFrame) {
         poseHandle.wake()
     }
     LaunchedEffect(poseHandle, geometry, motionEnabled) { poseHandle.wake() }
-    barPress.downStiffness = poseHandle.controller.spec.barPressStiffness
+    barPress.downStiffness = poseHandle.controller.barPressRate
     // GlassPoseSpec.barPressDelaySeconds: a still press reaches the bar after the delay.
     val barPending = pendingBarPress != null
     LaunchedEffect(poseHandle, barPending) {
         if (!barPending) return@LaunchedEffect
         // On the frame clock, not wall time: a replay renders frames slower than real time.
-        val wait = (poseHandle.controller.spec.barPressDelaySeconds * 1e9f).toLong()
+        val wait = (poseHandle.controller.barPressDelay * 1e9f).toLong()
         val start = withFrameNanos { it }
-        while (withFrameNanos { it } - start < wait) Unit
+        if (wait > 0L) while (withFrameNanos { it } - start < wait) Unit
         pendingBarPress?.let { p ->
             pendingBarPress = null
+            barPress.downStiffness = poseHandle.controller.barPressRate
             barPress.press(p, p - barDown)
         }
     }
