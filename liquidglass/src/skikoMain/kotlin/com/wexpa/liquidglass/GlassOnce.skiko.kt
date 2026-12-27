@@ -37,8 +37,6 @@ private var frame = 0
 internal actual class GlassOnce {
     private var layer: GraphicsLayer? = null
     private var size = IntSize.Zero
-    private var density = Density(1f)
-    private var direction = LayoutDirection.Ltr
     private var picture: Picture? = null
     private var paint: Paint? = null
     private var taken = -1
@@ -54,7 +52,7 @@ internal actual class GlassOnce {
 
     fun draw(scope: DrawScope, of: GraphicsLayer) {
         if (of !== layer || of.size != size) taken = -1
-        layer = of; size = of.size; density = Density(scope.density, scope.fontScale); direction = scope.layoutDirection
+        layer = of; size = of.size
         drawable.notifyDrawingChanged()
         scope.drawIntoCanvas { it.nativeCanvas.drawDrawable(drawable) }
     }
@@ -63,7 +61,9 @@ internal actual class GlassOnce {
         val bounds = Rect.makeWH(size.width.toFloat(), size.height.toFloat())
         PictureRecorder().closing { recorder ->
             val canvas = recorder.beginRecording(bounds).asComposeCanvas()
-            CanvasDrawScope().draw(density, direction, canvas, Size(bounds.width, bounds.height)) { drawLayer(from) }
+            // A finished layer asks for neither density nor direction, and within `record` a DrawScope's density is the scope itself:
+            // reading it there never ends.
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(bounds.width, bounds.height)) { drawLayer(from) }
             // What was recorded with the last picture holds on to it by itself.
             paint?.close(); picture?.close()
             picture = recorder.finishRecordingAsPicture(bounds)
