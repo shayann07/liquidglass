@@ -52,7 +52,7 @@ class GlassHeldRecoilTest {
             assertTrue(inner(deepest) in 36f..52f, "$a to $b: the inner end runs ${inner(deepest)} px past its place; iOS 39-47")
             assertTrue(deepest.t in .22..42e-2, "$a to $b: deepest at ${deepest.t} s; iOS 0.30-0.35")
             assertTrue(after.filter { it.t > .15 }.all { abs(outer(it)) < 6f }, "$a to $b: the outer end stays; iOS within 4 px")
-            assertTrue(after.maxOf { it.height } - rest.height in 24f..46f, "$a to $b: taller by ${after.maxOf { it.height } - rest.height}; iOS 34")
+            assertTrue(after.maxOf { it.height } - rest.height in 10f..34f, "$a to $b: taller by ${after.maxOf { it.height } - rest.height}; iOS 13 to 34")
             assertTrue(s.filter { it.t in -.1..0.05 }.maxOf { it.width } - rest.width in 38f..62f, "$a to $b: wider in the stroke; iOS 45-57")
         }
     }

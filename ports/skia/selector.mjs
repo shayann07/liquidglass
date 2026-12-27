@@ -43,7 +43,9 @@ const DEFAULT_SPEC = Object.freeze({
   releaseMovingFadeOmega: 0, tapLongTripRate: 1, tapFarTripRate: 1, tapClockSlotDp: 0,
   tapEndWallReach: -1, tapEndWallKnee: .025, tapEndWallOneSided: false, tapEndWallBulge: 0,
   tapRecoilGain: 0, tapRecoilFrom: .81, tapRecoilOmega: 7.4, tapRecoilZeta: .9,
-  heldEndWallReach: -1, heldEndWallKnee: .02, selectedPressSeconds: 0, selectedTapSeconds: 0, selectedTapFormation: 1, heldRecoilGain: 0, heldRecoilOmega: 14.3, heldRecoilZeta: .58, heldRecoilFollow: 6.9,
+  heldEndWallReach: -1, heldEndWallKnee: .02,
+  selectedPressSeconds: 0, selectedTapSeconds: 0, selectedTapFormation: 1,
+  heldRecoilGain: 0, heldRecoilOmega: 13.7, heldRecoilZeta: .65, heldRecoilFollow: 8.5,
   tapKeepsFormedLens: false, tapDistanceLaw: false,
   heldSquircle: 0, squircleExponent: 3, heldSpineGrow: 0, heldRimFringe: 0,
 });
@@ -55,8 +57,8 @@ export const CALM_SELECTOR_SPEC = Object.freeze({
   tapElongationSlots: .36, tapReferenceSpeed: 10, spineReleaseOmega: 22, pressureOmega: 22,
   pressureFallOmega: 9.7, formRiseOmega: 75, formFromMovement: 1, tapPressureOmega: 45, heldHeightRatio: 1.183,
   heldReferenceSpeed: 8, heldShapeReferenceSpeed: 4, heldShapeSpeedPower: 2, heldShapeGateOnly: true,
-  heldElongationSpeed: 3.1, heldHeightOmega: 18, heldHeightZeta: .4,
-  elongationSlots: .097, squeeze: .14, pullStrainPerDp: 0,
+  heldElongationSpeed: 2.5, heldHeightOmega: 18, heldHeightZeta: .4,
+  elongationSlots: .053, squeeze: .14, pullStrainPerDp: 0,
   pullPressurePerDp: 0, pullFollow: 0, endTravelCapRatio: .08, maxAccommodationSlots: 0,
   travelOnly: true, releaseTravel: true, tapRecoilArea: true, heldTravelPressureOmega: 60,
   tapSpineLimitSlots: .45, tapAreaGain: .60, tapShortTripRate: .75, tapAppearanceArea: .53,
@@ -70,7 +72,7 @@ export const CALM_SELECTOR_SPEC = Object.freeze({
   tapEndWallReach: .068, tapEndWallKnee: .015, tapEndWallBulge: .20, tapSpineFallOmega: 15, tapRecoilGain: 1.9,
   heldEndWallReach: .20, heldEndWallKnee: .02,
   selectedPressSeconds: .045, selectedTapSeconds: .225, selectedTapFormation: .8,
-  heldRecoilGain: 2.3, heldRecoilOmega: 14.3, heldRecoilZeta: .58, heldRecoilFollow: 6.9,
+  heldRecoilGain: 1.45, heldRecoilOmega: 13.7, heldRecoilZeta: .65, heldRecoilFollow: 8.5,
   tapKeepsFormedLens: true, tapDistanceLaw: true,
   heldSquircle: .4, squircleExponent: 2.7, heldSpineGrow: .019, heldRimFringe: .4,
 });
@@ -83,7 +85,8 @@ const ACCOMMODATION_RESOLVE_PRESSURE = .01, COVERAGE_EPSILON = .5, CONTACT_REGAI
 // #103: critical fall rates (per second) of a released hold's fill/lean/reach, chromatic rim and still-release outline pressure (IMG_6756: 21/s, 64/s, 46/s).
 const HOLD_LOOK_FALL_OMEGA = 23, HOLD_RIM_FALL_OMEGA = 64, STILL_PRESSURE_FALL_OMEGA = 46;
 const WALL_CUSHION_SCALE = .18, WALL_CUSHION_OMEGA = 32, WALL_CUSHION_SQUIRCLE = .85, WALL_CUSHION_EXPONENT = 3.4;
-const HELD_SIDE_SLOTS = .2, HELD_SIDE_OMEGA = 40, HELD_RECOIL_RISE = .8;
+const HELD_SIDE_SLOTS = .2, HELD_SIDE_OMEGA = 40, HELD_RECOIL_RISE = .46;
+const HELD_TURN_SLOTS = 2.6, HELD_RUN_SECONDS = .19, HELD_TURN_SECONDS = .27, HELD_TURN_OMEGA = 7;
 const WALL_REBOUND_HELD_DECAY = 2.6, WALL_REBOUND_DECAY = 14, WALL_REBOUND_PRESSURE = .020, WALL_REBOUND_RELEASE_SPAN = .35;
 const REGRAB_FORMATION = .15, GEOMETRY_EPSILON = 1e-3, BEVEL_RATIO = .6, WALL_PULL_HEIGHTS = 20, RELEASE_IMPACT_REACH = .3, RELEASE_STILL_SLOTS = .5;
 // A throw's landing (#95): the trailing edge's cap and damping by lift speed, and touch to lift for the squash.
@@ -320,7 +323,7 @@ export class CalmSelectorController {
     this.strainDrive = new Spring(); this.heldTravelDirection = 0; this.reversalInterval = 1;
     this.tapAreaActive = false; this.tapStartX = 0; this.tapDistance = 0; this.tapClearFloor = 0; this.holdCatchUpDist = 0; this.releaseImpactActive = false;
     this.tapFreeDx = 0; this.tapFreeDxVelocity = 0; this.tapWallEngaged = false; this.tapFormedLatch = false; this.tapFormedArmed = false;
-    this.heldWallCx = 0; this.heldWallDx = 0; this.heldWallP = 0; this.heldRecoil = new Spring(); this.heldFollow = new Spring(); this.heldFollowing = false; this.heldSide = 0; this.tapRecoil = new Spring(); this.tapRecoilTake = 0; this.tapRecoilSide = 1;
+    this.heldWallCx = 0; this.heldWallDx = 0; this.heldWallP = 0; this.heldRecoil = new Spring(); this.heldFollow = new Spring(); this.heldFollowing = false; this.heldSide = 0; this.heldRun = 0; this.heldTurning = 0; this.tapRecoil = new Spring(); this.tapRecoilTake = 0; this.tapRecoilSide = 1;
     this.tapPressed = false; this.tapPressSeconds = 0;
     this.wallCushion = new Spring(); this.wallCushionLast = 0; this.wallRebound = 0; this.wallCompression = 0;
     this.releaseEdge = new Spring(); this.releaseTrail = new Spring(); this.releaseEdgeActive = false; this.trailImpact = false;
@@ -726,16 +729,24 @@ export class CalmSelectorController {
     if (!(s.heldRecoilGain > 0) || this.mode !== MODE.Held || !this.hasGrasp || !this.motionEnabled) return;
     const finger = this.anchoredCentre(this.pointerX - this.graspQx);
     if (!this.heldFollowing) { this.heldFollow.snapTo(finger); this.heldFollowing = true; }
+    // A finger that turns round without stopping: the recoil fades, and the next stroke starts little of it.
+    const run = this.pointerVx / Math.max(this.bar.slotWidth, 1), turns = this.heldRun * run < 0;
+    if (turns) this.heldTurning = Math.max(this.heldTurning, clamp(Math.min(Math.abs(run), Math.abs(this.heldRun)) / HELD_TURN_SLOTS, 0, 1));
+    if (Math.abs(run) >= Math.abs(this.heldRun) || turns && Math.abs(run) > .2 * HELD_TURN_SLOTS) this.heldRun = run;
+    else this.heldRun *= Math.exp(-dt / HELD_RUN_SECONDS);
+    this.heldTurning *= Math.exp(-dt / HELD_TURN_SECONDS);
+    const keep = Math.exp(-dt * HELD_TURN_OMEGA * this.heldTurning);
+    this.heldRecoil.value *= keep; this.heldRecoil.velocity *= keep;
     const before = this.heldFollow.velocity;
     this.heldFollow.target = finger; this.heldFollow.step(dt, s.heldRecoilFollow, 1);
-    this.heldRecoil.velocity += s.heldRecoilGain * (this.heldFollow.velocity - before);
+    this.heldRecoil.velocity += s.heldRecoilGain * (1 - this.heldTurning) * (this.heldFollow.velocity - before);
     this.heldRecoil.step(dt, s.heldRecoilOmega, s.heldRecoilZeta);
     const speed = clamp(this.heldFollow.velocity / Math.max(this.bar.slotWidth, 1) / HELD_SIDE_SLOTS, -1, 1);
     this.heldSide += (Math.sign(speed) - this.heldSide) * (1 - Math.exp(-dt * HELD_SIDE_OMEGA * Math.abs(speed)));
   }
   clearHeldRecoil(carry) {
     if (carry && this.heldFollowing) { this.velocity.cx -= .5 * this.heldRecoil.velocity; this.velocity.dx += .5 * this.heldSide * this.heldRecoil.velocity; }
-    this.heldRecoil.snapTo(0); this.heldFollow.snapTo(0); this.heldFollowing = false; this.heldSide = 0;
+    this.heldRecoil.snapTo(0); this.heldFollow.snapTo(0); this.heldFollowing = false; this.heldSide = 0; this.heldRun = 0; this.heldTurning = 0;
   }
   // Takes `take` off the capsule's width; the radius rises to keep its area, or `rise` of that.
   narrow(take, rise) {
@@ -1038,7 +1049,7 @@ export class CalmSelectorController {
       const t = this.mode === MODE.Held && s.heldShapeGateOnly ? speed2 / (s.heldElongationSpeed * s.heldElongationSpeed + speed2)
         : this.mode === MODE.Held && s.heldTravelPressureOmega > 0 ? along * (2 - along) : along;
       const holdBrake = s.tapDistanceLaw && this.mode === MODE.Held ? (1 - .65 * smoothstep(.45, .85, this.wallCompression)) * clamp(1 - .85 * this.wallRebound, .25, 1) : 1;
-      ex += (maturingHold ? .16 : (tapMotion ? s.tapElongationSlots : s.heldRecoilGain > 0 ? 0 : s.elongationSlots * holdBrake)) * slot * t;
+      ex += (maturingHold ? .16 : (tapMotion ? s.tapElongationSlots : s.elongationSlots * holdBrake)) * slot * t;
     }
     if (this.mode === MODE.Held && this.motionEnabled) ex += s.heldSpineGrow * bar.height * this.formation;
     eq.dx = ex; eq.dy = 0;
@@ -1586,7 +1597,7 @@ export function createCalmNavigation({bar, selected = 0, onSelect = () => {}, sp
       controller.pointerMove(x, y, time);
       if (!g.dragging) {
         if (!controller.motionEnabled) return;
-        const dx = x - g.x0, dy = y - g.y0, held = time - g.t0 >= controller.spec.holdThresholdSeconds;
+        const dx = x - g.x0, dy = y - g.y0, held = time - g.t0 >= controller.holdAfterSeconds;
         const crossed = held ? Math.hypot(dx, dy) > touchSlop : Math.abs(dx) > touchSlop;
         // As GlassTabBar: the drag begins from the down, then the crossing move is applied again,
         // or beginDrag would leave the pointer at the down until the next move.
