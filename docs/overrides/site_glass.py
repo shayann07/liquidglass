@@ -19,6 +19,13 @@ def on_page_markdown(markdown, page, **_):
         page.meta["search"] = {"exclude": True}
 
 
+def on_page_context(context, page, **_):
+    """The front page draws its own sections, so the menu must not list the headings of the text it replaces."""
+    if page.is_homepage:
+        page.toc.items = []
+    return context
+
+
 def on_page_content(html, page, config, **_):
     """Pictures written as <img src="assets/..."> in a guide work on GitHub; on the site the page sits one folder deeper, so the link is rewritten."""
 

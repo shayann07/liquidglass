@@ -9,11 +9,9 @@ for example through `expo-glass-effect`.
 npm install @shayxo.dev/liquidglass-react-native @shopify/react-native-skia
 ```
 
-![Glass rendered by React Native Skia's headless build: a lens bending the lines, a light and a dark surface](../../review/atlas/react-native-2026-10-19/react-native-glass.png)
+<img src="https://raw.githubusercontent.com/shayann07/liquidglass/main/docs/assets/stacks/react-native.webp" width="300" alt="Saturn behind a glass card and a glass tab bar, drawn by this package">
 
-*Our render: `npm run example`, React Native Skia 2.14.0 headless (its JSI API over CanvasKit 0.41,
-software), 960 × 640 at pixel ratio 2. On Android: the demo app on a Pixel 7 and the Android 17 emulator
-([evidence](../../review/atlas/react-native-2026-10-19/README.md)).*
+*Our capture: a React Native app on a Pixel 7, Android 17, release build. [Source and settings](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/README.md).*
 
 ## Use
 

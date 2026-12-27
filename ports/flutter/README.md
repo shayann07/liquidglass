@@ -6,7 +6,7 @@ behind it, live, every frame. Lists scroll under it and video plays under it, wi
 needs Impeller, Flutter's renderer on Android. Elsewhere it draws a frosted stand-in. iOS is not a
 target: on iOS 26 the system's own glass is the native choice.
 
-![A light glass card and a dark glass bar refracting a scrolling list on a Pixel 7](https://raw.githubusercontent.com/shayann07/liquidglass/main/ports/flutter/doc/pixel7.png)
+![Neptune behind a glass card and a glass bar on a Pixel 7](https://raw.githubusercontent.com/shayann07/liquidglass/main/ports/flutter/doc/pixel7.png)
 
 *Our capture: the example on a Pixel 7 (Android 17), Impeller on Vulkan.*
 

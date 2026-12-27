@@ -114,7 +114,16 @@ class GlassMaterial {
       other.increasedContrast == increasedContrast;
 
   @override
-  int get hashCode => Object.hash(radius, dark, tintAmount, tint, light, materialize, reducedTransparency, increasedContrast);
+  int get hashCode => Object.hash(
+    radius,
+    dark,
+    tintAmount,
+    tint,
+    light,
+    materialize,
+    reducedTransparency,
+    increasedContrast,
+  );
 }
 
 /// Loads the compiled shader once. [GlassSurface] draws a stand-in until it is ready.
@@ -138,20 +147,32 @@ class LiquidGlass {
   static Future<void> _load() async {
     try {
       // An app reads a package's assets under packages/<name>/; the package's own tests read them bare.
-      _program = await ui.FragmentProgram.fromAsset('packages/liquiglass/shaders/liquid_glass.frag')
-          .catchError((Object _) => ui.FragmentProgram.fromAsset('shaders/liquid_glass.frag'));
+      _program =
+          await ui.FragmentProgram.fromAsset(
+            'packages/liquiglass/shaders/liquid_glass.frag',
+          ).catchError(
+            (Object _) =>
+                ui.FragmentProgram.fromAsset('shaders/liquid_glass.frag'),
+          );
     } catch (error) {
       _loadError = error;
       return;
     }
     final recorder = ui.PictureRecorder();
-    ui.Canvas(recorder).drawRect(const Rect.fromLTWH(0, 0, 1, 1), Paint()..color = const Color(0xFF000000));
+    ui.Canvas(recorder).drawRect(
+      const Rect.fromLTWH(0, 0, 1, 1),
+      Paint()..color = const Color(0xFF000000),
+    );
     _placeholderField = recorder.endRecording().toImageSync(1, 1);
   }
 }
 
 class _GlassSurface extends SingleChildRenderObjectWidget {
-  const _GlassSurface({required this.material, required this.devicePixelRatio, super.child});
+  const _GlassSurface({
+    required this.material,
+    required this.devicePixelRatio,
+    super.child,
+  });
   final GlassMaterial material;
   final double devicePixelRatio;
 
@@ -160,7 +181,10 @@ class _GlassSurface extends SingleChildRenderObjectWidget {
       _RenderGlassSurface(material, devicePixelRatio);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderGlassSurface renderObject) {
+  void updateRenderObject(
+    BuildContext context,
+    _RenderGlassSurface renderObject,
+  ) {
     renderObject
       ..material = material
       ..devicePixelRatio = devicePixelRatio;
@@ -191,7 +215,8 @@ class _RenderGlassSurface extends RenderProxyBox {
   }
 
   ui.FragmentShader? _shader;
-  final LayerHandle<BackdropFilterLayer> _backdrop = LayerHandle<BackdropFilterLayer>();
+  final LayerHandle<BackdropFilterLayer> _backdrop =
+      LayerHandle<BackdropFilterLayer>();
   final LayerHandle<ClipRRectLayer> _clip = LayerHandle<ClipRRectLayer>();
 
   @override
@@ -236,7 +261,11 @@ class _RenderGlassSurface extends RenderProxyBox {
   }
 
   void _setUniforms(ui.FragmentShader shader, double ratio, Offset origin) {
-    final values = glassMaterialUniforms(_material, Size(size.width * ratio, size.height * ratio), ratio);
+    final values = glassMaterialUniforms(
+      _material,
+      Size(size.width * ratio, size.height * ratio),
+      ratio,
+    );
     var index = 0;
     void put(List<double> components) {
       for (final c in components) {
@@ -250,7 +279,9 @@ class _RenderGlassSurface extends RenderProxyBox {
     for (final (name, length) in _materialUniforms) {
       final v = values[name];
       if (v == null || v.length != length) {
-        throw StateError('liquidglass: uniform $name needs $length values, got ${v?.length}');
+        throw StateError(
+          'liquidglass: uniform $name needs $length values, got ${v?.length}',
+        );
       }
       put(v);
     }
@@ -259,19 +290,35 @@ class _RenderGlassSurface extends RenderProxyBox {
 
   /// Before the shader loads, and where Impeller is unavailable: a frosted, rim-lit panel.
   void _paintStandIn(PaintingContext context, Offset offset) {
-    final rrect = RRect.fromRectAndRadius(offset & size, Radius.circular(_material.radius));
-    _clip.layer = context.pushClipRRect(needsCompositing, Offset.zero, offset & size, rrect, (context, _) {
-      _backdrop.layer ??= BackdropFilterLayer();
-      _backdrop.layer!.filter = ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12);
-      context.pushLayer(_backdrop.layer!, (context, offset) {}, Offset.zero);
-      context.canvas.drawRRect(rrect,
-          Paint()..color = _material.dark ? const Color(0x66202020) : const Color(0x88F2F2F2));
-    }, oldLayer: _clip.layer);
+    final rrect = RRect.fromRectAndRadius(
+      offset & size,
+      Radius.circular(_material.radius),
+    );
+    _clip.layer = context.pushClipRRect(
+      needsCompositing,
+      Offset.zero,
+      offset & size,
+      rrect,
+      (context, _) {
+        _backdrop.layer ??= BackdropFilterLayer();
+        _backdrop.layer!.filter = ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12);
+        context.pushLayer(_backdrop.layer!, (context, offset) {}, Offset.zero);
+        context.canvas.drawRRect(
+          rrect,
+          Paint()
+            ..color = _material.dark
+                ? const Color(0x66202020)
+                : const Color(0x88F2F2F2),
+        );
+      },
+      oldLayer: _clip.layer,
+    );
     context.canvas.drawRRect(
-        rrect.deflate(0.5),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = const Color(0x40FFFFFF));
+      rrect.deflate(0.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = const Color(0x40FFFFFF),
+    );
   }
 }

@@ -20,10 +20,10 @@ npm install @shayxo.dev/liquidglass
 > stamps the version and publishes with provenance. To run it from a checkout, see
 > [From a checkout](#from-a-checkout). Apache-2.0; LICENSE and NOTICE are the repository's copies.
 
-![The example in Chromium, light: HTML engine over live HTML (top), canvas engine over a canvas (bottom)](../../review/web-component-2026-10-18/light.png)
+![A glass toolbar with two buttons over Mars, drawn by the web component in Chromium](https://raw.githubusercontent.com/shayann07/liquidglass/main/docs/assets/stacks/web.webp)
 
-*Our render: `index.html` in Playwright's Chromium 156 headless shell, 1100 px wide, light scheme.
-More captures and their limits: [review/web-component-2026-10-18](../../review/web-component-2026-10-18/README.md).*
+*Our capture: the element on the [front page](https://liquidglass.shayxo.dev/#stacks) in headless Chromium, at 2 device pixels per CSS pixel. Not compared with iOS.
+More captures and their limits: [October's record](https://github.com/shayann07/liquidglass/blob/main/review/web-component-2026-10-18/README.md).*
 
 ## Two engines
 

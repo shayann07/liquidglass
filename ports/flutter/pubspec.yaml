@@ -1,7 +1,6 @@
 name: liquiglass
 description: >-
-  Liquid Glass for Flutter, measured against iOS recordings: refraction, dispersion and the iOS
-  material over the live backdrop, on Impeller. iOS is not a target.
+  Liquid Glass for Flutter: real refraction and dispersion over the live backdrop, measured against iOS recordings. For Android, desktop and web.
 # Written by .github/scripts/set_version.py from gradle.properties VERSION_NAME (-SNAPSHOT becomes -dev).
 version: 2.0.0
 homepage: https://liquidglass.shayxo.dev/flutter/
@@ -15,7 +14,7 @@ topics:
   - blur
   - ui
 screenshots:
-  - description: A light glass card and a dark glass bar refracting a scrolling list on a Pixel 7 (Impeller, Vulkan).
+  - description: Neptune behind a glass card and a glass bar on a Pixel 7 (Impeller, Vulkan).
     path: doc/pixel7.png
 
 environment:

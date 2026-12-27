@@ -7,9 +7,9 @@ description: Liquid Glass for the web, React, Vue, Svelte and plain HTML. One cu
 `<liquid-glass>` is one custom element, so it works in any framework or none. What you put inside stays
 ordinary HTML: focusable, selectable, read by assistive technology. The glass is drawn behind it.
 
-![The web component in Chromium: the HTML engine over live HTML, the canvas engine over a canvas](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/web-component-2026-10-18/light.png)
+![A glass toolbar with two buttons over Mars, drawn by the web component in Chromium](../assets/stacks/web.webp)
 
-*Our render: the example in headless Chromium, light scheme.*
+*Our capture: the element on the front page in headless Chromium.*
 
 ```bash
 npm install @shayxo.dev/liquidglass

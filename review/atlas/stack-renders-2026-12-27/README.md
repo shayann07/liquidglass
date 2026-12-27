@@ -12,7 +12,7 @@ the running app. None is retouched; they are scaled down and compressed for the 
 | Qt Quick | [qt.webp](../../../docs/assets/stacks/qt.webp) | [a QML scene](qt/scene.qml), Windows 11, Qt 6.12.1, Direct3D 11, `grabWindow` | 3ad2f856 |
 | Flutter | [flutter.webp](../../../docs/assets/stacks/flutter.webp) | [a Flutter app](flutter/main.dart), Pixel 7, Android 17, Flutter 3.50.4, Impeller on Vulkan, release build, `screencap` | 3ad2f856 |
 | React Native | [react-native.webp](../../../docs/assets/stacks/react-native.webp) | [a React Native app](react-native), Pixel 7, Android 17, release build, `screencap` | 3ad2f856 |
-| HTML, React | none | the element itself runs in the page | the page's own build |
+| HTML, React | [web.webp](../../../docs/assets/stacks/web.webp), used in the guides; the front page runs the element itself | the front page's HTML card in Chromium's headless shell, 2 device pixels per CSS pixel | 23afb55d |
 
 Unity has no picture: the port has not run inside Unity yet.
 
