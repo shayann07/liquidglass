@@ -328,7 +328,8 @@ data class GlassStyle(
      * Measured on iOS 27's 44 pt navigation buttons over a white page
      * (`docs/research/ios27-measurements-raw.md`, "The dark contour"). The contour lies entirely
      * outside the outline: the outermost wholly covered pixel matches the body. It is 2.5 px deep:
-     * its three outermost pixel centres weigh 1 : 0.5 : 0 (both appearances, sides and poles). The
+     * its three outermost pixel centres weigh 1 : 0.5 : 0 (both appearances, sides and poles), and between them it rises to
+     * 1.2 at 0.8 px and is gone by 2.25 (a 48 pt round button, both appearances), so a curve is a thin dark line. The
      * dark appearance darkens what is behind it by 0.61 at the sides, multiplicatively, so a positive
      * value draws black at this opacity. The light appearance is additive, a plus-darker blend that
      * removes 0.30 of full scale whatever the backdrop (76 levels over 128 and over 255), so a
@@ -425,13 +426,13 @@ data class GlassStyle(
     /** Strength of the dark inner line that reads as the thickness of the glass. */
     val innerShadow: Float = 0.07f,
     /**
-     * The surface painted under the material when there is no backdrop to sample.
+     * The surface painted under the material where there is no backdrop to sample: Android 12 and older, or no theme.
      *
-     * A panel carrying labels has to stay legible. With a backdrop the tint alone is enough;
-     * without one, a 10% tint over live content leaves the labels unreadable. Supply the colour
-     * that suits the app's ground — the default suits a dark one.
+     * Unspecified, the default, derives it: a light or a dark surface, whichever this material and the theme are, solid
+     * enough for the labels on it. Set it to use the app's own colour, which is then painted as given, under the tint
+     * and the rim. [Color.Transparent] paints none, for glass whose content must show through.
      */
-    val fallbackSurface: Color = Color(0xF2141416),
+    val fallbackSurface: Color = Color.Unspecified,
     /**
      * Whether this element may invert light/dark with its backdrop.
      *
@@ -513,7 +514,8 @@ data class GlassStyle(
      * their shallow rest offset. Zero, the default, leaves the arcs on the rest map. iOS 26's tab bar
      * bends the page under its rounded ends, an icon's edge outside the bar showing ~30 px inside its cap
      * (the owner's Contacts recording, IMG_7049, 18 October); a fold along the straight runs garbles
-     * text, so `Calm()` uses this instead of [edgeFold].
+     * text, so `Calm()` uses this instead of [edgeFold]. With [GlassRestMap.Measured] the arcs keep that map, which
+     * already shows them as iOS does (#247), and this shapes only the outline and the rim's light there.
      */
     val capFold: Float = 0f,
     /**
@@ -611,7 +613,7 @@ data class GlassStyle(
         contactShadowBlur: Dp = Dp.Unspecified,
         contactShadowOffset: Dp = Dp.Unspecified,
         innerShadow: Float = 0.07f,
-        fallbackSurface: Color = Color(0xF2141416),
+        fallbackSurface: Color = Color.Unspecified,
         invertsWithBackdrop: Boolean = true,
         dimmingLayer: Float = 0f,
         restMap: GlassRestMap = GlassRestMap.Legacy,
@@ -869,7 +871,7 @@ data class GlassStyle(
         contactShadowBlur: Dp = Dp.Unspecified,
         contactShadowOffset: Dp = Dp.Unspecified,
         innerShadow: Float = 0.07f,
-        fallbackSurface: Color = Color(0xF2141416),
+        fallbackSurface: Color = Color.Unspecified,
         invertsWithBackdrop: Boolean = true,
         dimmingLayer: Float = 0f,
         restMap: GlassRestMap = GlassRestMap.Legacy,
@@ -1071,6 +1073,9 @@ data class GlassStyle(
         toneCurve = toneCurve,
     )
     companion object {
+        /** Without a backdrop: the surface of shell glass, which is dark whatever the appearance. */
+        private val ShellSurface = Color(0xF2141416)
+
         /** Clear standalone lens. [magnification] is the centre zoom, gradually returning to
          * identity at the boundary. No internal fold/seam and no separate foreground zoom.
          * Authored, not an Apple calibration. Supported range: 1x to 2.5x. */
@@ -1354,6 +1359,8 @@ data class GlassStyle(
             innerShadow = 0f,
             edgeShadow = 0f,
             outerContour = 1f,
+            // Its tint is too faint to say so, but a tile is dark in both appearances.
+            fallbackSurface = if (active) Color.Unspecified else ShellSurface,
             invertsWithBackdrop = false,
         )
 
@@ -1368,6 +1375,7 @@ data class GlassStyle(
             fineShare = 1f,
             tint = Color.Black.copy(alpha = 0.15f),
             tintLift = 13f / 255f,
+            fallbackSurface = ShellSurface,
             bevel = 1.dp,
             specular = 0.12f,
             counterLight = 1f,
@@ -1394,6 +1402,8 @@ data class GlassStyle(
             edgeShadow = 0.10f,
             innerShadow = 0.04f,
             contactShadow = 0f,
+            // The glass lies over the sheet's own content, which a surface would cover.
+            fallbackSurface = Color.Transparent,
             invertsWithBackdrop = false,
         )
 

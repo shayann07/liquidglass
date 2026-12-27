@@ -1,6 +1,6 @@
 # Pixel refinement performance
 
-Same physical Pixel 7 28121FDH2006ZF. Debug builds, live telemetry, mode-1 events. All raw snapshots retained. These results must not be combined with Samsung captures.
+Same physical Pixel 7 (unit A). Debug builds, live telemetry, mode-1 events. All raw snapshots retained. These results must not be combined with Samsung captures.
 
 | Trial | Build | Frames | Median ms | p95 ms | >20ms | Deadline misses | Submission median ms | Battery before/after |
 |---|---|---:|---:|---:|---:|---:|---:|---|

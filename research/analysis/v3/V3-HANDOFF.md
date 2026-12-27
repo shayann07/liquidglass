@@ -109,7 +109,7 @@ None of these were found by reading the code.
 
 ## 5. Device evidence
 
-Pixel 7, USB serial `28121FDH2006ZF`, 1080 x 2400 at density 420, refresh 90.3 Hz.
+Pixel 7 (unit A), 1080 x 2400 at density 420, refresh 90.3 Hz.
 
 Stills and **playable real-time videos** for every owner scenario are in
 `D:\Work\AndroidStudioProjects\SideProjects\kmp\liquidglass\research\datasets\device-captures\v3\v3\`: short tap, long tap, held drag both directions, hard
@@ -227,7 +227,7 @@ did not re-enumerate. It returned on its wireless transport and the run above is
 pulled back off the device is byte-identical to `apk/vitals-v3.apk`
 (`51e84d4c5d83425d395ca3dd61558093`, saved as `apk/installed_vitals.apk`). No timing baseline is
 left installed. The device is reachable on its wireless transport
-(`adb-28121FDH2006ZF-L0CEKY._adb-tls-connect._tcp`); its USB transport dropped during this pass and
+(the wireless debugging address); its USB transport dropped during this pass and
 had not returned.
 
 ## 9. What remains visibly different, and what is not modelled

@@ -9,9 +9,9 @@ whose selection becomes a lens you can drag and throw, and a glass version of ev
 component. The same code runs on desktop and on the web through Compose Multiplatform. The material
 and the motion are fitted to iOS screen recordings and scored against them.
 
-![A Material 3 app in glass, dark scheme: top bar, buttons, chips, a frosted mini player and the floating tab bar](../assets/material3-dark.png)
+![The planets app in glass, dark theme: Jupiter under a card, a round heart button and the tab bar with its search button](../assets/material3-planets-dark.webp)
 
-*Our render: the Material 3 showcase, desktop Skia, the same shader as Android's AGSL path.*
+*Our render: the demo app, desktop Skia, the same shader as Android's AGSL path.*
 
 ```kotlin
 // build.gradle.kts
@@ -29,7 +29,7 @@ Or keep your Material 3 code and change the imports, `androidx.compose.material3
 `com.wexpa.liquidglass.material3.*`; `./gradlew liquidGlassAdopt` does it for you.
 
 - **Android 13 and newer:** the full shader (AGSL), checked on a Pixel 7.
-- **Below Android 13:** a tinted fallback with rim lighting, no refraction.
+- **Below Android 13:** a plain light or dark surface with the tint and an edge, no refraction.
 - **Desktop and web:** the same shader on Skia. [Try it in your browser](../demo.md).
 
 ## Screens built from Views (XML)

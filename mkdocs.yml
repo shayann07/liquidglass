@@ -8,9 +8,8 @@
 site_name: LiquidGlass
 site_url: https://liquidglass.shayxo.dev/
 site_description: >-
-  Liquid Glass for every stack, measured against iOS: Apple's iOS 26 glass for Android, Jetpack
-  Compose, desktop, web, React Native, Flutter and .NET. Refraction, dispersion and touch response
-  fitted to iOS screen recordings.
+  Apple's Liquid Glass for Android, desktop and the web in Compose Multiplatform, with ports for
+  plain HTML, React Native, Flutter and .NET. Real refraction, drawn live.
 site_author: Shayan Khan
 copyright: Apache-2.0. Not affiliated with, endorsed by, or derived from Apple.
 
@@ -33,6 +32,9 @@ theme:
   # Link previews (OpenGraph and Twitter cards) and per-page meta descriptions; see main.html.
   custom_dir: docs/overrides
   language: en
+  font:
+    text: Red Hat Text
+    code: Red Hat Mono
   icon:
     repo: fontawesome/brands/github
   features:
@@ -54,7 +56,7 @@ theme:
         name: Follow the system
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: indigo
+      primary: black
       accent: indigo
       toggle:
         icon: material/brightness-7
@@ -66,6 +68,14 @@ theme:
       toggle:
         icon: material/brightness-4
         name: Switch to light
+
+# The header, the search and the footer of every page.
+extra_css:
+  - assets/site.css
+
+# Serves ports/npm at /glass/ for the home page's glass.
+hooks:
+  - docs/overrides/site_glass.py
 
 plugins:
   - search
@@ -93,6 +103,7 @@ markdown_extensions:
   - pymdownx.smartsymbols
 
 extra:
+  published: 1.0.0 # What the registries have. Delete this line on release day.
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/shayann07/liquidglass

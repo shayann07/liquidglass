@@ -220,23 +220,31 @@ test('tap end wall bulge (#70 row 70.2): .20 swells the wall-compressed body; ze
   assert.ok(Math.max(...own.map((f, i) => Math.abs(f.p - ownFlat[i].p))) < .005, "Calm's own tap barely meets the wall");
 });
 
-test('held shape gate: Calm gates strain and squeeze by speed, a slow drag barely reshapes the lens, travel is untouched', () => {
-  assert.equal(CALM_SELECTOR_SPEC.heldShapeReferenceSpeed, 2);
-  assert.equal(CALM_SELECTOR_SPEC.heldShapeSpeedPower, 4);
+test('held shape gate: it gates strain and squeeze by speed, a slow drag barely reshapes the lens, travel is untouched', () => {
+  assert.equal(CALM_SELECTOR_SPEC.heldShapeReferenceSpeed, 4);
+  assert.equal(CALM_SELECTOR_SPEC.heldShapeSpeedPower, 2);
   const drag = spec => selectorRun(spec, c => {
     c.pointerDown(155, 93, 0, true); c.retarget(0);
     let x = 155;
     for (let f = 1; f <= 144; f++) { const time = f / 120; if (time > .3) { x += 1; c.pointerMove(x, 93, time); } c.advanceFrameTo(time); }
     return {u: c.pose.u, p: c.pose.p, travel: c.travel.value, drive: c.strainDrive.value};
   });
-  const ungated = drag({heldShapeReferenceSpeed: 0}), gated = drag({});
+  // Calm's own lens has no travel strain to gate and answers the gate alone.
+  assert.equal(CALM_SELECTOR_SPEC.heldTravelStrain, 0);
+  assert.equal(CALM_SELECTOR_SPEC.heldShapeGateOnly, true);
+  assert.equal(drag({}).drive, 0);
+  assert.ok(Math.abs(drag({}).u) < 1e-6 && drag({}).travel > 1e-3, 'a drag never strains it');
+  // The gate under the strain and squeeze it was first fitted with (24 November).
+  const strained = {heldTravelStrain: .6, heldShapeGateOnly: false, heldShapeReferenceSpeed: 2, heldShapeSpeedPower: 4, squeeze: .47,
+    heldHeightOmega: 0};
+  const ungated = drag({...strained, heldShapeReferenceSpeed: 0}), gated = drag(strained);
   assert.ok(ungated.travel > 1e-3 && ungated.drive > 1e-3, 'the ungated slow drag strains the lens');
   assert.ok(gated.drive < ungated.drive / 10, 'the gate leaves a slow drag almost unstrained');
   assert.ok(gated.p > ungated.p, 'and almost unsqueezed');
   assert.equal(gated.travel, ungated.travel, 'travel keeps the ungated speed term');
-  const open = drag({heldShapeReferenceSpeed: 1e-3});
+  const open = drag({...strained, heldShapeReferenceSpeed: 1e-3});
   assert.ok(Math.abs(open.drive - ungated.drive) < 1e-6 && Math.abs(open.p - ungated.p) < 1e-6, 'a gate far below the drag speed is no gate');
-  assert.ok(drag({heldShapeReferenceSpeed: 2, heldShapeSpeedPower: 2}).drive > gated.drive, 'a lower exponent opens the gate sooner');
+  assert.ok(drag({...strained, heldShapeReferenceSpeed: 2, heldShapeSpeedPower: 2}).drive > gated.drive, 'a lower exponent opens the gate sooner');
 });
 
 // ---- material: the Compose Calm selector's own uniforms (GlassSelectorPortMaterialTest)
@@ -271,6 +279,20 @@ test('held-lens release: formation, rim and fill fall on their own curves (#103)
   assert.ok(!c.holdFormed && !c.holdReleasing && c.holdLook === 0 && c.holdRim === 0 && c.isIdle, 'settles and sleeps');
 });
 
+test('material: the ink reaches the rim after a flick, never after a still release (#111)', () => {
+  const at = extra => calmSelectorMaterial({dark: true, formation: .9, formedHold: true, holdReleasing: true, heldTravel: .5, ...extra}).values;
+  assert.ok(at({flickLanding: true}).inkFoldCorners < 1);
+  assert.equal(at({flickLanding: false}).inkFoldCorners, at({}).uFoldCorners);
+  assert.equal(at({flickLanding: true}).uFoldCorners, at({}).uFoldCorners, 'the glass itself is unchanged');
+});
+
+test('material: a new hold colours the rim of a still dark lens, never its ink (#107)', () => {
+  const at = (dark, holdFringe) => calmSelectorMaterial({dark, formation: 1, formedHold: true, holdFringe}).values;
+  assert.ok(at(true, .6).uAberration > at(true, 0).uAberration * 1.05);
+  assert.equal(at(true, .6).uInkSplit, at(true, 0).uInkSplit);
+  assert.equal(at(false, .6).uAberration, at(false, 0).uAberration);
+});
+
 test('material: a hold-formed lens keeps its outline tone and sheds its rim on holdRim (#103)', () => {
   const rest = calmSelectorMaterial({dark: true, formation: .4}).values;
   const held = calmSelectorMaterial({dark: true, formation: .4, formedHold: true, holdReleasing: true, holdLook: .7, holdRim: .5}).values;
@@ -300,6 +322,8 @@ test('material: every Kotlin-computed selector material is reproduced', () => {
       a.forEach((x, i) => { const e = Math.abs(x - b[i]); worst = Math.max(worst, e);
         assert.ok(e <= 1e-5, `${key} at f=${s.formation} t=${s.transit} dark=${s.dark}: ${b[i]} vs ${x}`); });
     }
+    // The export leaves an outline of strength 0 out; ours must be 0 there too.
+    if (!s.values.uOuterContour) assert.equal(ours.values.uOuterContour?.[0] ?? 0, 0);
   }
   assert.ok(material.samples.length >= 96 && worst <= 1e-5);
 });
@@ -443,6 +467,28 @@ test('light held lens: its shadow lies below it, none above', async () => {
     assert.ok(lum(lit, x, below) < lum(plain, x, below) - 5, `no shadow below the lens: ${lum(lit, x, below)} / ${lum(plain, x, below)}`);
     assert.ok(Math.abs(lum(lit, x, above) - lum(plain, x, above)) <= 1, 'the shadow reached above the lens');
     assert.throws(() => draw({fuse: [1, 2, 3]}), RangeError);
+  } finally { painter.dispose(); image.delete(); surface.delete(); }
+});
+
+test("light held lens: its outline darkens what is on the canvas, the bar's items with it (#104)", async () => {
+  const kit = await CanvasKitInit();
+  const w = 420, h = 200, surface = kit.MakeSurface(w, h), canvas = surface.getCanvas();
+  const image = kit.MakeImage({width: w, height: h, alphaType: kit.AlphaType.Unpremul, colorType: kit.ColorType.RGBA_8888,
+    colorSpace: kit.ColorSpace.SRGB}, new Uint8Array(w * h * 4).fill(255), w * 4);
+  const painter = createGlassPainter(kit), c = heldLens(300, 1), rect = {x: 60, y: 70, width: 300, height: 62};
+  try {
+    painter.setSource(image);
+    // A green item reaches out from under the lens: the canvas is green where the backdrop is white.
+    canvas.clear(kit.Color(0, 200, 0, 1));
+    painter.drawSelector(canvas, rect, {pose: c.render(), formation: c.formation}, {dark: false, shadow: false});
+    const p = canvas.readPixels(0, 0, {width: w, height: h, colorType: kit.ColorType.RGBA_8888,
+      alphaType: kit.AlphaType.Premul, colorSpace: kit.ColorSpace.SRGB});
+    const y = Math.round(rect.y + rect.height / 2), row = Array.from({length: w}, (_, x) => [...p.slice((y * w + x) * 4, (y * w + x) * 4 + 3)]);
+    const edge = row.findIndex(([r]) => r > 20); // the first pixel the glass itself reaches
+    assert.ok(edge > 4, 'the lens is not on this row');
+    const outside = row.slice(edge - 3, edge);
+    assert.ok(outside.every(([r, , b]) => r <= 20 && b <= 20), `the backdrop shows in the outline: ${JSON.stringify(outside)}`);
+    assert.ok(Math.min(...outside.map(([, g]) => g)) < 170, `no outline outside the lens: ${JSON.stringify(outside)}`);
   } finally { painter.dispose(); image.delete(); surface.delete(); }
 });
 

@@ -138,7 +138,8 @@ with it: `accessoryFuse({bar: {width, height, pressX, pressY}, button: {x, y, wi
 transform: freeButton.sample(t), smoothing})` gives `drawCalmBar(..., {fuse})` the rect the bar's
 outline reaches for (button rect bar-local, device px), so pressing the button closes the gap through a
 neck and pulling it away breaks it. Multiply `smoothing` by `1 - accessoryYield(formation, lensEdge,
-barWidth, barHeight)` so the neck gives way as a formed lens arrives at that end. Checked against a
+barWidth, barHeight)` on dark glass so the neck gives way as a formed lens arrives at that end; light Calm keeps its neck
+under the lens, as Compose's does. Checked against a
 Kotlin-exported fixture (`fixtures/accessory-fuse.json`).
 
 The motion is a line-by-line port of the Compose pose controller (`selector.mjs`:
@@ -182,9 +183,9 @@ drawNavigation(CanvasKit, painter, canvas, { bounds: bar.bounds, pixelRatio: 2, 
 `bakeNavigation(bar, events, {step = 1/240, duration})` runs the scene's own navigation (the same driver, `createCalmNavigation`
 and the bar's press feedback) one step at a time and stores every step; the selection a gesture commits is applied as the
 host's `onSelect` + `select` would. `track.sample(t)` is exact at a step and, between steps, interpolates linearly (the pose's
-inverse is recomputed from the interpolated matrix; `held`, `tapFormed`, `holdFormed`, `holdReleasing`, `selected` and `active` keep the earlier step's value);
+inverse is recomputed from the interpolated matrix; `held`, `tapFormed`, `holdFormed`, `holdReleasing`, `flickLanding`, `selected` and `active` keep the earlier step's value);
 before 0 and after the last step it clamps. `track.toJSON()` is plain data and `navigationTrack(json)` rebuilds it, so a worker
-or another process can share one baked track (tracks saved at version 1, before the hold terms, or version 2, before the tap-commit rim pulse, still load and play as they did). `drawNavigation(kit, painter, canvas, {bounds, pixelRatio, source}, sample,
+or another process can share one baked track (tracks saved at version 1, before the hold terms, or version 2, before the tap-commit rim pulse and the flick landing, still load and play as they did). `drawNavigation(kit, painter, canvas, {bounds, pixelRatio, source}, sample,
 {material, ink})` is the scene's own bar, selector and ink drawing with no clock: `scene.draw` calls it, and `{selector:
 layer.selector, feedback: layer.feedback}` of a live layer draws the same way. The scene itself gets no second drawing method.
 

@@ -13,8 +13,8 @@ import kotlin.test.*
 
 @OptIn(ExperimentalTestApi::class)
 class GlassRegionLifecycleTest {
-    /** Replacing root settings disposes old leases and attaches nested consumers to the new recording. */
-    @Test fun rootSettingsReplacementReleasesOldRegionWithNestedConsumersAlive() = runComposeUiTest(testTimeout = 4.minutes) {
+    /** Replacing root settings releases old leases and attaches nested consumers to the new recording. */
+    @Test fun rootSettingsReplacementReleasesOldViewsWithNestedConsumersAlive() = runComposeUiTest(testTimeout = 4.minutes) {
         var rootLevel by mutableFloatStateOf(0f)
         var show by mutableStateOf(true)
         lateinit var root: GlassRegion
@@ -28,12 +28,12 @@ class GlassRegionLifecycleTest {
             }
         }
         waitForIdle()
-        val old = root
-        val oldView = old.views.values.single()
+        val region = root
+        val oldView = region.views.values.single()
         runOnIdle { rootLevel = .25f }; waitForIdle()
-        assertNotSame(old, root)
-        assertTrue(old.views.isEmpty(), "Replacing the root must release every old lease")
-        assertTrue(old.layers.isEmpty())
+        assertSame(region, root, "A changed setting keeps the region, so its glass stays on screen")
+        assertEquals(2, root.layers.size)
+        // single(): the old settings' view must have been released.
         val replacement = root.views.values.single()
         assertNotSame(oldView, replacement)
         assertSame(root.state.layer, replacement.layer)
@@ -41,6 +41,29 @@ class GlassRegionLifecycleTest {
         runOnIdle { show = false }; waitForIdle()
         assertTrue(root.views.isEmpty())
         assertTrue(root.layers.isEmpty())
+    }
+
+    /** A nested theme with settings of its own follows [LocalGlassAdaptiveQuality] when it is switched while on screen. */
+    @Test fun aNestedThemeFollowsTheAdaptiveQualitySwitch() = runComposeUiTest(testTimeout = 4.minutes) {
+        var adapts by mutableStateOf(true)
+        lateinit var region: GlassRegion
+        setContent {
+            CompositionLocalProvider(LocalGlassAdaptiveQuality provides adapts) {
+                LiquidGlassTheme(dark = true) {
+                    region = LocalGlassRegion.current!!
+                    LiquidGlassTheme(increaseContrast = 1f) { Box(Modifier.size(12.dp).glassEffect()) }
+                }
+            }
+        }
+        waitForIdle()
+        val view = region.views.values.single()
+        val before = view.adaptive
+        for (on in listOf(false, true)) {
+            runOnIdle { adapts = on }; waitForIdle()
+            assertSame(view, region.views.values.single())
+            assertSame(region.state.adaptive, view.adaptive, "adaptive quality switched to $on")
+            assertNotSame(before, view.adaptive)
+        }
     }
 
     /** Matching consumers share a live view whose recording follows root size changes. */

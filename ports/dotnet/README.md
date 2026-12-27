@@ -265,7 +265,8 @@ the lens. Blurs follow Compose's radius-to-sigma conversion (`0.577 r + 0.5`).
 A free button beside the bar (Compose's `GlassTabBarAccessory.link`) fuses with it:
 `AccessoryFuse.Compute(barWidth, barHeight, new RectD(x, y, w, h), button.Sample(t), smoothing, barPressX,
 barPressY)` gives `DrawCalmBar(..., fuse:)` the rect the bar's outline reaches for; scale `smoothing` by
-`1 - AccessoryFuse.Yield(formation, lensEdge, barWidth, barHeight)` as a lens arrives. Checked against the
+`1 - AccessoryFuse.Yield(formation, lensEdge, barWidth, barHeight)` on dark glass as a lens arrives; light Calm keeps
+its neck under the lens, as Compose's does. Checked against the
 Kotlin-exported `accessory-fuse.json`.
 
 `DrawCalmBar` and `DrawSelector` use the Compose Calm bar and selector material itself
@@ -295,9 +296,9 @@ var data = track.ToData();  // plain numbers: serialize it, then NavigationTrack
 ```
 
 The bake steps the motion, never jumps; a selection a gesture commits is applied as an `onSelect` handler would. `Sample` is exact
-at a step and interpolates linearly between steps (the pose's inverse is recomputed; `Held`, `TapFormed`, `Hold.Formed`, `Hold.Releasing`, `Selected` and `Active`
+at a step and interpolates linearly between steps (the pose's inverse is recomputed; `Held`, `TapFormed`, `Hold.Formed`, `Hold.Releasing`, `Hold.FlickLanding`, `Selected` and `Active`
 keep the earlier step's value), and clamps before 0 and after the last step. A live run at another frame cadence differs
-slightly, as any two live runs do. Tracks saved at version 1 (before the hold terms) or version 2 (before the tap-commit rim pulse) still load and play as they did. The painter's draw methods are already stateless, so there is no separate draw call.
+slightly, as any two live runs do. Tracks saved at version 1 (before the hold terms) or version 2 (before the tap-commit rim pulse and the flick landing) still load and play as they did. The painter's draw methods are already stateless, so there is no separate draw call.
 
 ## Geometry, options and lifetime
 

@@ -84,8 +84,8 @@ Rediscover connectivity. Ports and transports change. Do not use the separately 
 
 Tools:
 - adb: D:\DevSetup\Android\Sdk\platform-tools\adb.exe
-- Python: C:\Users\shaya\AppData\Local\Programs\Python\Python312\python.exe
-- ffmpeg: C:\Users\shaya\AppData\Local\Programs\Stremio\ffmpeg.exe
+- Python: python (3.12)
+- ffmpeg: ffmpeg
 - JDK: C:\Program Files\Microsoft\jdk-21.0.12.101-hotspot
 - GRADLE_USER_HOME: D:\DevSetup\.gradle
 - Vitals module: :androidApp

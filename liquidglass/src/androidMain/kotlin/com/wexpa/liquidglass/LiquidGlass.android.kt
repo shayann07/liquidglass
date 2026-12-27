@@ -30,6 +30,8 @@ internal actual val backdropBlurInRecording: Boolean = true
 // HWUI rounds layer textures up to 64 px a side (LAYER_SIZE in its SkiaGpuPipeline).
 internal actual val glassLayerGrid: Int = 64
 
+internal actual fun glassSideFillsTexture(side: Int): Boolean = false // The grid above decides.
+
 internal actual val glassHasRestingProgram: Boolean = true
 
 internal actual val supportsGlassEndpointInputs: Boolean = false
@@ -74,6 +76,14 @@ private val restingRuntimeShader: RuntimeShader? by lazy {
         .getOrNull()
 }
 
+/** The joined program (#250), as [restingRuntimeShader]. */
+private val joinedRuntimeShader: RuntimeShader? by lazy {
+    if (!LiquidGlassSupport.hasShaders) null
+    else runCatching { RuntimeShader(GLASS_JOINED_SHADER_SOURCE) }
+        .onFailure { android.util.Log.w("LiquidGlass", "joined glass program failed to compile; using the full program", it) }
+        .getOrNull()
+}
+
 /**
  * Sets a program's uniforms by name, leaving out the names that program declares as constants:
  * `RuntimeShader.setFloatUniform` throws for a name the shader does not declare. Only built on API 33+.
@@ -92,10 +102,18 @@ internal actual fun createGlassRenderEffect(
     program: GlassProgram,
 ): androidx.compose.ui.graphics.RenderEffect? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-    val resting = if (program == GlassProgram.Resting) restingRuntimeShader else null
-    val runtime = resting ?: runtimeShader ?: return null
+    val small = when (program) {
+        GlassProgram.Resting -> restingRuntimeShader
+        GlassProgram.Joined -> joinedRuntimeShader
+        else -> null
+    }
+    val runtime = small ?: runtimeShader ?: return null
     if (uniforms.width <= 0f || uniforms.height <= 0f) return null
-    val shader = GlassProgramUniforms(runtime, if (resting != null) GLASS_RESTING_CONSTANT_NAMES else emptySet())
+    val shader = GlassProgramUniforms(runtime, when {
+        small == null -> emptySet()
+        program == GlassProgram.Joined -> GLASS_JOINED_CONSTANT_NAMES
+        else -> GLASS_RESTING_CONSTANT_NAMES
+    })
 
     shader.setFloatUniform("uSize", uniforms.width, uniforms.height)
     shader.setFloatUniform(
@@ -113,6 +131,7 @@ internal actual fun createGlassRenderEffect(
         uniforms.fuse.getOrElse(3) { 0f },
     )
     shader.setFloatUniform("uFuseShape", uniforms.fuseRadius, uniforms.fuseWidth)
+    shader.setFloatUniform("uLayer", uniforms.layerScale, uniforms.fuseAnchored)
     shader.setFloatUniform("uRefractBand", uniforms.refractBand)
     shader.setFloatUniform("uBandBottom", uniforms.bandBottom)
     shader.setFloatUniform("uAberration", uniforms.aberration)
@@ -132,6 +151,7 @@ internal actual fun createGlassRenderEffect(
     shader.setFloatUniform("uMaterialize", uniforms.materialize)
     shader.setFloatUniform("uFrost", uniforms.frost)
     shader.setFloatUniform("uContrast", uniforms.contrast)
+    shader.setFloatUniform("uContrastSolid", uniforms.contrastSolid[0], uniforms.contrastSolid[1], uniforms.contrastSolid[2], uniforms.contrastSolid[3])
     shader.setFloatUniform("uDebugCoverage", uniforms.debugCoverage)
     shader.setFloatUniform("uMirror", uniforms.mirror)
     shader.setFloatUniform("uFresnel", uniforms.fresnel)
@@ -300,7 +320,7 @@ internal actual fun createGlassContentRenderEffect(
     shader.setFloatUniform("uTouchAmt", uniforms.touchAmount)
     shader.setFloatUniform("uProfile", uniforms.profile)
     shader.setFloatUniform("uFormation", uniforms.formation)
-    shader.setFloatUniform("uFoldCorners", uniforms.foldCorners)
+    shader.setFloatUniform("uFoldCorners", uniforms.contentFoldCorners)
     shader.setFloatUniform("uRimMirror", uniforms.rimMirror)
     shader.setFloatUniform("uRimMirrorGain", uniforms.rimMirrorGain)
     shader.setFloatUniform("uHeldLens", uniforms.heldLens)
@@ -338,6 +358,7 @@ internal actual fun createGlassEndpointRenderEffect(
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
     val shader = endpointRuntimeShader ?: return null
     if (uniforms.width <= 0f || uniforms.height <= 0f) return null
+    shader.setFloatUniform("uContour", uniforms.outerContour, uniforms.outerContourFloor, uniforms.lightX, uniforms.lightY)
 
     shader.setFloatUniform("uSize", uniforms.width, uniforms.height)
     shader.setFloatUniform("uPad", uniforms.pad)
@@ -358,6 +379,7 @@ internal actual fun createGlassEndpointRenderEffect(
         uniforms.fuse.getOrElse(3) { 0f },
     )
     shader.setFloatUniform("uFuseShape", uniforms.fuseRadius, uniforms.fuseWidth)
+    shader.setFloatUniform("uLayer", uniforms.layerScale, uniforms.fuseAnchored)
     shader.setFloatUniform("uCornerPower", uniforms.cornerPower)
     shader.setFloatUniform("uShapeKind", uniforms.shapeKind)
     shader.setFloatUniform("uFieldRange", uniforms.fieldRange)
@@ -476,6 +498,8 @@ internal actual fun createGlassContainerRenderEffect(
     shader.setFloatUniform("uChromaGain", uniforms.chroma[0], uniforms.chroma[1], uniforms.chroma[2])
     shader.setFloatUniform("uChromaSlope", uniforms.chroma[3], uniforms.chroma[4], uniforms.chroma[5])
     shader.setFloatUniform("uChromaWeight", uniforms.chroma[6])
+    shader.setFloatUniform("uContrast", uniforms.contrast)
+    shader.setFloatUniform("uContrastSolid", uniforms.contrastSolid[0], uniforms.contrastSolid[1], uniforms.contrastSolid[2], uniforms.contrastSolid[3])
 
     // The interior blur is NOT chained ahead of the shader: pre-blurring destroys exactly the
     // detail the rim is supposed to bend. backdropBlur is the opt-in that does pre-blur, for

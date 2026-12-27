@@ -17,7 +17,7 @@ constructor are kept for code compiled against 1.0.0.
 
 A 2.0 app does not look the same as a 1.0 app. There is no single switch back. To keep the 1.0 look
 exactly, stay on `1.0.0`. The full list is in the
-[changelog](https://github.com/shayann07/liquidglass/blob/main/CHANGELOG.md).
+[detailed notes](https://github.com/shayann07/liquidglass/blob/main/dev/changelog-2.0-details.md).
 
 | What | 2.0 | To keep the earlier behaviour |
 | :-- | :-- | :-- |
@@ -35,7 +35,7 @@ exactly, stay on `1.0.0`. The full list is in the
 
 ## Adaptive resolution is on
 
-On Android 13 and later, `LiquidGlassTheme` now lowers its `renderScale` while frames are being missed,
+On Android 13 and later, `LiquidGlassTheme` now lowers its `renderScale` while the GPU falls behind,
 and raises it again. The rim gets softer at the lower steps. To keep the resolution fixed, provide this
 above the outermost theme ([rule](performance.md#letting-the-theme-lower-it-by-itself)):
 
@@ -48,7 +48,9 @@ CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
 ## Android
 
 - `minSdk` (24) and `compileSdk` are unchanged. The full shader still needs Android 13.
-- On Android 12 and older, the tab bar's selector is now the right size.
+- On Android 12 and older, which have no shaders, glass is a light or dark surface that follows your theme, in the
+  glass's own shape; it was near-black under every style. A `fallbackSurface` you set is painted as before.
+  The tab bar's selector there is the right size and lies under the labels.
 - `LiquidGlassView` is new, for screens built from Views. The Android artifact now carries resources.
 - The library no longer ships a baseline profile. It showed no measurable gain.
 - A list of glass cards can still miss 90 Hz at full resolution. See [Performance](performance.md).

@@ -35,6 +35,17 @@ internal actual val backdropBlurInRecording: Boolean = false
 
 internal actual val glassLayerGrid: Int = 0
 
+/**
+ * Skia adds a transparent pixel on each side of a filtered layer and rounds its texture up to a power of two, or halfway
+ * to the next one above 1024. Read off the first presses of the web demo (#78): a 58 px lens with its 2 px pads made a
+ * layer of 62, filled a 64 px texture and linked the material again.
+ */
+internal actual fun glassSideFillsTexture(side: Int): Boolean {
+    val texture = side + 2
+    val power = texture.takeHighestOneBit()
+    return texture >= 16 && (texture == power || power >= 1024 && texture == power + power / 2)
+}
+
 internal actual val glassHasRestingProgram: Boolean = false
 
 internal actual val supportsGlassEndpointInputs: Boolean = true
@@ -59,14 +70,17 @@ private val placeholderFieldShader: org.jetbrains.skia.Shader by lazy {
 
 /**
  * The uniforms only a selector sets: its body, the endpoint it is composited to and the tint footprint under
- * it. The bodiless program declares them as constants, taken from the list Android's resting program uses.
+ * it. The bodiless program declares them as constants, taken from the list Android's resting program uses. Lazy: that
+ * list's file loads this one while it is itself still loading, when it is the first of the library to be touched
+ * (`GlassClassLoadTest`).
  */
-internal val GLASS_BODY_CONSTANTS: List<GlassShaderConstant> =
+internal val GLASS_BODY_CONSTANTS: List<GlassShaderConstant> by lazy {
     setOf("uBodyKind", "uBody", "uBodyY", "uEndpointAlpha", "uTintMaskX", "uTintMaskY").let { names ->
         GLASS_RESTING_CONSTANTS.filter { it.name in names }.also { check(it.size == names.size) { "Glass body uniforms changed" } }
     }
+}
 
-private val GLASS_BODY_CONSTANT_NAMES: Set<String> = GLASS_BODY_CONSTANTS.mapTo(HashSet()) { it.name }
+private val GLASS_BODY_CONSTANT_NAMES: Set<String> by lazy { GLASS_BODY_CONSTANTS.mapTo(HashSet()) { it.name } }
 
 /**
  * [GLASS_SHADER_SOURCE] for glass without a body (#78): every panel, bar, button and loupe. Direct3D links it in
@@ -79,7 +93,7 @@ internal val GLASS_BODILESS_SHADER_SOURCE: String by lazy { glassShaderWithConst
  * and no other surface ever has a body or an endpoint, so nothing a press, a fuse, a held lens, a custom shape or an accessibility mode moves changes the answer: a
  * second link in the middle of a gesture would freeze a web page for seconds.
  */
-internal fun glassIsBodiless(uniforms: GlassUniforms): Boolean = GLASS_BODY_CONSTANTS.all { it.isZero(uniforms) }
+internal fun glassIsBodiless(uniforms: GlassUniforms): Boolean = GLASS_BODY_CONSTANTS.all { it.isConstant(uniforms) }
 
 private val runtimeEffect: RuntimeEffect? by lazy {
     runCatching { RuntimeEffect.makeForShader(GLASS_SHADER_SOURCE) }.getOrNull()
@@ -87,6 +101,10 @@ private val runtimeEffect: RuntimeEffect? by lazy {
 
 private val bodilessRuntimeEffect: RuntimeEffect? by lazy {
     runCatching { RuntimeEffect.makeForShader(GLASS_BODILESS_SHADER_SOURCE) }.getOrNull()
+}
+
+private val lensRuntimeEffect: RuntimeEffect? by lazy {
+    runCatching { RuntimeEffect.makeForShader(GLASS_LENS_SHADER_SOURCE) }.getOrNull()
 }
 
 private val wideRuntimeEffect: RuntimeEffect by lazy {
@@ -110,25 +128,31 @@ private class GlassProgramUniforms(private val builder: RuntimeShaderBuilder, pr
 }
 
 /**
- * [program] is Android's choice and is not used here. The web links each distinct program for seconds (#78), and
- * resting glass shares its program with bars that fuse and lenses that are held, so the resting program would be one
- * more link, not a cheaper one. What splits the panels without adding a link is whether they have a body.
+ * [GlassProgram.Resting] is Android's choice and is not used here. The web links each distinct program for seconds (#78),
+ * and resting glass shares its program with bars that fuse, so the resting program would be one more link, not a cheaper
+ * one. What splits the panels without adding a link is whether they have a body. A clear lens is worth a further link: its
+ * program is small, and without one a switch's lens linked a whole material under the finger that first held it.
  */
 internal actual fun createGlassRenderEffect(
     uniforms: GlassUniforms,
     program: GlassProgram,
 ): androidx.compose.ui.graphics.RenderEffect? =
-    glassMaterialFilter(uniforms, bodiless = glassIsBodiless(uniforms))?.asComposeRenderEffect()
+    glassMaterialFilter(uniforms, bodiless = glassIsBodiless(uniforms), lens = program == GlassProgram.Lens)?.asComposeRenderEffect()
 
-/** The material's filter with the program named by [bodiless]; the test draws one panel with both. Caller owns the filter. */
-internal fun glassMaterialFilter(uniforms: GlassUniforms, bodiless: Boolean): ImageFilter? {
+/** The material's filter with the program named by [bodiless] or [lens]; the tests draw one panel with both. Caller owns the filter. */
+internal fun glassMaterialFilter(uniforms: GlassUniforms, bodiless: Boolean, lens: Boolean = false): ImageFilter? {
     val useWideInput = uniforms.wideStrip >= 1f && uniforms.wideScale > 0f
     val effect = when {
+        lens -> lensRuntimeEffect
         useWideInput -> if (bodiless) wideBodilessRuntimeEffect else wideRuntimeEffect
         else -> if (bodiless) bodilessRuntimeEffect else runtimeEffect
     } ?: return null
     if (uniforms.width <= 0f || uniforms.height <= 0f) return null
-    val builder = glassShaderBuilder(effect, uniforms, useWideInput, if (bodiless) GLASS_BODY_CONSTANT_NAMES else emptySet())
+    val builder = glassShaderBuilder(effect, uniforms, useWideInput, when {
+        lens -> GLASS_LENS_CONSTANT_NAMES
+        bodiless -> GLASS_BODY_CONSTANT_NAMES
+        else -> emptySet()
+    })
 
     // See the Android actual: only backdropBlur pre-blurs; the interior blur lives in the
     // shader so the rim keeps its detail. Skia's blur takes a sigma directly, so a named sigma
@@ -139,9 +163,14 @@ internal fun glassMaterialFilter(uniforms: GlassUniforms, bodiless: Boolean): Im
     } else {
         null
     }
-    if (useWideInput) return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared)
+    if (useWideInput) return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared, blurred = prepared != null,
+        extent = glassLayerExtent(uniforms.width, uniforms.pad, uniforms.wideStrip, uniforms.wideScale))
     return ImageFilter.makeRuntimeShader(runtimeShaderBuilder = builder, shaderName = "content", input = prepared)
 }
+
+/** No less than either side of the layer a panel is recorded in, with its margin and the strip below it. */
+private fun glassLayerExtent(width: Float, pad: Float, strip: Float, scale: Float): Float =
+    maxOf(width + 2f * pad, strip * (1f + scale)) + 8f
 
 /**
  * [effect] with every uniform of the material set from [uniforms], except the names in [constants], which that
@@ -172,6 +201,7 @@ internal fun glassShaderBuilder(
         uniforms.fuse.getOrElse(3) { 0f },
     )
     builder.uniform("uFuseShape", uniforms.fuseRadius, uniforms.fuseWidth)
+    builder.uniform("uLayer", uniforms.layerScale, uniforms.fuseAnchored)
     builder.uniform("uRefractBand", uniforms.refractBand)
     builder.uniform("uBandBottom", uniforms.bandBottom)
     builder.uniform("uAberration", uniforms.aberration)
@@ -190,6 +220,7 @@ internal fun glassShaderBuilder(
     builder.uniform("uMaterialize", uniforms.materialize)
     builder.uniform("uFrost", uniforms.frost)
     builder.uniform("uContrast", uniforms.contrast)
+    builder.uniform("uContrastSolid", uniforms.contrastSolid[0], uniforms.contrastSolid[1], uniforms.contrastSolid[2], uniforms.contrastSolid[3])
     builder.uniform("uMirror", uniforms.mirror)
     builder.uniform("uFresnel", uniforms.fresnel)
     builder.uniform("uHiChroma", uniforms.highlightChroma)
@@ -332,7 +363,7 @@ internal actual fun createGlassContentRenderEffect(
     builder.uniform("uTouchAmt", uniforms.touchAmount)
     builder.uniform("uProfile", uniforms.profile)
     builder.uniform("uFormation", uniforms.formation)
-    builder.uniform("uFoldCorners", uniforms.foldCorners)
+    builder.uniform("uFoldCorners", uniforms.contentFoldCorners)
     builder.uniform("uRimMirror", uniforms.rimMirror)
     builder.uniform("uRimMirrorGain", uniforms.rimMirrorGain)
     builder.uniform("uHeldLens", uniforms.heldLens)
@@ -374,6 +405,7 @@ internal actual fun createGlassEndpointRenderEffect(
     if (uniforms.width <= 0f || uniforms.height <= 0f) return null
 
     val builder = RuntimeShaderBuilder(effect)
+    builder.uniform("uContour", uniforms.outerContour, uniforms.outerContourFloor, uniforms.lightX, uniforms.lightY)
     builder.uniform("uSize", uniforms.width, uniforms.height)
     builder.uniform("uPad", uniforms.pad)
     builder.uniform("uInkStrip", uniforms.inkStrip)
@@ -393,6 +425,7 @@ internal actual fun createGlassEndpointRenderEffect(
         uniforms.fuse.getOrElse(3) { 0f },
     )
     builder.uniform("uFuseShape", uniforms.fuseRadius, uniforms.fuseWidth)
+    builder.uniform("uLayer", uniforms.layerScale, uniforms.fuseAnchored)
     builder.uniform("uCornerPower", uniforms.cornerPower)
     builder.uniform("uShapeKind", uniforms.shapeKind)
     builder.uniform("uFieldRange", uniforms.fieldRange)
@@ -527,6 +560,8 @@ internal actual fun createGlassContainerRenderEffect(
     builder.uniform("uChromaGain", uniforms.chroma[0], uniforms.chroma[1], uniforms.chroma[2])
     builder.uniform("uChromaSlope", uniforms.chroma[3], uniforms.chroma[4], uniforms.chroma[5])
     builder.uniform("uChromaWeight", uniforms.chroma[6])
+    builder.uniform("uContrast", uniforms.contrast)
+    builder.uniform("uContrastSolid", uniforms.contrastSolid[0], uniforms.contrastSolid[1], uniforms.contrastSolid[2], uniforms.contrastSolid[3])
 
     // See the Android actual: only backdropBlur pre-blurs; the interior blur lives in the
     // shader so the rim keeps its detail.
@@ -537,7 +572,8 @@ internal actual fun createGlassContainerRenderEffect(
         null
     }
     if (useWideInput) {
-        return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared).asComposeRenderEffect()
+        return glassWideInputFilter(builder, uniforms.wideStrip, uniforms.wideScale, prepared,
+            extent = glassLayerExtent(uniforms.width, uniforms.pad, uniforms.wideStrip, uniforms.wideScale)).asComposeRenderEffect()
     }
     return ImageFilter.makeRuntimeShader(
         runtimeShaderBuilder = builder,

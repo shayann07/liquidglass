@@ -202,7 +202,9 @@ pixel-identical to that build; the Material showcase differs on 714 pixels, each
 resolution still misses 90 Hz.
 Desktop and web split the material differently (#78, 25 December): glass without a selector's body (every panel, bar, button and loupe) draws with a program
 that leaves the body's code out, and a tab bar's or segmented row's selector with the full one. The resting program is not used there: a resting bar
-already carries a fuse and shares its program with resting panels, so it would be one more program to link. **Measured** on the web demo, cold first visits on an RTX 3050 laptop through Direct3D 11,
+already carries a fuse and shares its program with resting panels, so it would be one more program to link. A clear lens (the knob of a held switch, a loupe) has a third, small one, linked in under a second, because it often first appears
+under a finger ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-switch-first-press-2026-12-25/README.md)). A bar drawn again behind its own selector is recorded whole, so that
+its size, and with it the program, stays the same while the selector moves ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-segmented-first-press-2026-12-26/README.md)). **Measured** on the web demo, cold first visits on an RTX 3050 laptop through Direct3D 11,
 machine busy, five interleaved loads each: ready in 17.1 s instead of 27.9 (medians, Atlas Studio) and 16.3 instead of 22.1 (`#material3`)
 ([method and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-cold-load-2026-12-25/README.md)).
 The cost is a second program to compile, once per install (Android keeps compiled pipelines). **Measured** with app data cleared: the card
@@ -234,6 +236,22 @@ So `renderScale` defaults to 1, and it should stay 1 unless a screen is actually
 0.7 is the value to try first: it halves the pixel count, and on a busy screen the rim detail it
 gives up is competing with everything else for attention anyway. Below about 0.5 the rim stops
 reading as a lens at all.
+
+## A tab bar beside a search button (26 December)
+
+Most of a lens drag's cost on a weak GPU was not the lens but the resting glass around it: the bar carries the lens's light and the button its
+neck, so both are drawn again on every frame, and both used the full program. On Android they now have a program of their own, with the parts they never use compiled
+away. Pixel 7, 90 Hz, medians, two rounds after the change:
+
+| | First frame, before | now | GPU clock, before | now |
+| :-- | --: | --: | --: | --: |
+| Tap | 21.3 ms | 18.0-18.6 | 351 MHz | 251 |
+| Drag across the bar | 18.6 | 15.5-16.0 | 400 | 302 |
+| Still hold | 19.9 | 15.3-15.8 | 351 | 302 |
+
+On the tablet the joined program takes 21 % off a lens drag at full resolution (208 to 164 ms); at a quarter no change is proven. The GPU time of the later frames stays near 9 to 10 ms because the phone lowers its clock to fit; the clock is where the saving shows.
+A Galaxy S24+ shows no gain in taps, drags or holds.
+[Method, single steps and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md).
 
 ## Two phones, six measured panels
 
@@ -297,7 +315,7 @@ exists today is `renderScale`.
 
 ## Letting the theme lower it by itself
 
-On Android 13 and later the theme lowers its own `renderScale` while frames are being missed. This is on by default
+On Android 13 and later the theme lowers its own `renderScale` while the GPU falls behind. This is on by default
 from 2.0.0; 1.0.0 does not have it. `renderScale` is the most it uses. To keep that value whatever the frame rate, turn it off above the outermost theme (a nested one follows its parent's, so a provider between the two changes nothing):
 
 ```kotlin
@@ -309,28 +327,27 @@ CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
 | | Rule (authored, not fitted to a device) |
 | :-- | :-- |
 | Resolution | `renderScale` × 0.75, 0.5625, 0.42, 0.32, 0.25, never below 0.25 of full resolution |
-| One step down | More than a quarter of the recent frames missed their deadline, judged on 20 frames within a second or on one second of drawing with at least three late frames, whichever fills first |
-| One step up | 3 s without a missed frame, a screen at rest included. The wait doubles each time a step up has to be taken back, to 48 s at most |
-| When a step lands | Once nothing has been drawn for 300 ms, or for twice the last frame's duration if that is longer, and once no finger is down on glass, however long it rests there |
+| A late frame | The GPU worked on it for longer than a 60 Hz frame lasts (16.7 ms), whatever the display's own rate. Where Android reports no GPU time: it held the screen up for more than 25 ms. The first 300 ms of a movement do not count, because a GPU raises its clocks only then, nor do the first 100 ms after a step |
+| Down | At once, when three of the last five frames were late: one step, or two if one would not be enough. One step when more than a quarter of the last twenty were late |
+| Up | One step after five seconds of drawing without a late frame, if the GPU time leaves room for the larger picture. It lands at the next rest. Time at rest never counts. The wait doubles each time a step up has to be taken back, to 80 s at most |
+| Memory | What was learned holds for the life of the process, through pauses and new screens |
+| At rest | 600 ms after the last frame, with no finger on glass, the glass is drawn once more at the theme's own `renderScale`. The first frame of whatever moves next is back at the learned scale. Where that one sharp frame takes over 250 ms it is not repeated |
 
-The second way of judging is for slow devices, down to about one frame every five seconds (it needs three late ones within ten):
-one that draws a frame every 750 ms never has 20 frames in a second, and
-the first version of this rule (2 November) needed them, so it did nothing below about 20 frames a second. A single slow frame never
-steps: the first frame of a tap, while the GPU clock rises, is not counted there. Each step rebuilds the glass layers
-once (4 frames on a Pixel 7), which is why it waits for the glass to be still: a rebuild under a finger would cancel the
-gesture. Nothing is sampled while the screen is idle.
+Android's own frame deadline is not used, because it moves with the backlog: on a Pixel 7 that was drawing every frame in about 80 ms
+the reported deadline was 83 ms, so nearly all of them counted as on time, and the rule before 26 December, which asked for the
+deadline, needed seconds to react or did not react at all.
 
-What the lower steps look like: the outline, position and colour stay, and the compressed image at the rim gets softer.
-Below about 0.5 the rim stops reading as a lens; the steps under 0.5625 have not been captured on a device. That is the trade: a
-device that gets there was missing its frames at every step above.
+What the lower steps look like while the glass moves: the outline, its width, the position and colour stay, and the compressed image at the
+rim gets softer. Below about 0.5 the rim stops reading as a lens.
 
-The theme cannot tell why a frame was late. An app whose own work misses deadlines lowers its glass too; if you see that,
-fix the slow work or turn the adaptation off. The desktop and web do not adapt: they have no frame deadline to read, so
+The theme cannot tell what the GPU was busy with. An app whose own drawing is too heavy lowers its glass too; if you see that,
+lighten the drawing or turn the adaptation off. The desktop and web do not adapt: they have no frame times to read, so
 their rendering stays deterministic. [Pixel 7 check of the mechanism, 2 November](https://github.com/shayann07/liquidglass/blob/main/review/atlas/adaptive-quality-2026-11-02/README.md),
-with the earlier rule.
+with an earlier rule.
 
 It is on by default by the project owner's decision, after a budget tablet was measured at 700-750 ms a frame
-([Weak GPUs](limitations.md#weak-gpus)). What the steps bring on such a device has not been measured yet.
+([Weak GPUs](limitations.md#weak-gpus)). On that tablet (Mali-G57) a drag of the tab bar's lens takes 213 ms a frame at full resolution and about 43 at a quarter
+(26 December, fixed scales, before that day's program for joined glass). With the rule choosing, a build of that day, not its last, took 37 to 41 ms in the later drags of a sitting and 72 in the first ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
 
 On a Pixel 7 they were ([25 December, method and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/adaptive-default-2026-12-25/README.md)):
 
@@ -341,6 +358,9 @@ On a Pixel 7 they were ([25 December, method and limits](https://github.com/shay
 
 It went to 0.5625 in two steps within about eight seconds, always between swipes, and was back at full resolution 5.5 s after the
 last one. On the tab bar (36 taps, 4 drags and a hold, twice) it never stepped: 1.1-1.5 % of frames were late, with it on or off.
+
+These figures were taken with the rule of that day, which judged frames by how late they reached the screen and was slower to
+step. The rule in the table above replaced it on 26 December; these two scripts have not been run again since.
 
 ![The Material list at full resolution and at 0.5625 of it](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/adaptive-default-2026-12-25/full-and-0.5625.png)
 

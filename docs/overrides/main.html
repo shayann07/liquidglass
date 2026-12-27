@@ -2,6 +2,11 @@
     `description:` becomes its meta description and preview text; otherwise the site's is used. -#}
 {% extends "base.html" %}
 
+{#- Set extra.published in mkdocs.yml while the docs are ahead of what the registries have; delete it on release day. -#}
+{% if config.extra.published %}
+{% block announce %}These pages describe 2.0.0, which is not published yet. Until it is, install {{ config.extra.published }}.{% endblock %}
+{% endif %}
+
 {% block extrahead %}
   {% set title = page.title ~ " · " ~ config.site_name if page and page.title and not page.is_homepage else config.site_name ~ ": Liquid Glass for every stack" %}
   {% set description = page.meta.description if page and page.meta and page.meta.description else config.site_description %}

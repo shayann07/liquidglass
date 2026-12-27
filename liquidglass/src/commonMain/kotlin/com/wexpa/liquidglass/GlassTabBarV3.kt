@@ -329,10 +329,14 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
     var holdFormed: Boolean by mutableStateOf(false)
     /** [GlassPoseController.holdReleasing] (#103). */
     var holdReleasing: Boolean by mutableStateOf(false)
+    /** [GlassPoseController.flickLanding] (#111). */
+    var flickLanding: Boolean by mutableStateOf(false)
     /** [GlassPoseController.holdLook] (#103). */
     var holdLook: Float by mutableFloatStateOf(0f)
     /** [GlassPoseController.holdRim] (#103). */
     var holdRim: Float by mutableFloatStateOf(0f)
+    /** [GlassPoseController.holdFringe] (#107). */
+    var holdFringe: Float by mutableFloatStateOf(0f)
     /** [GlassPoseController.holdLean]: the hold's look, 0 for a tap (#72). */
     var holdLean: Float by mutableFloatStateOf(0f)
     var heldTravel: Float by mutableFloatStateOf(0f)
@@ -341,6 +345,8 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
     var centreY: Float by mutableFloatStateOf(0f)
     var left: Float by mutableFloatStateOf(0f)
     var right: Float by mutableFloatStateOf(0f)
+    /** [GlassPoseController.pillRoom] of the drawn body. */
+    var pillRoom: Float by mutableFloatStateOf(1f)
     /** Signed end asymmetry: the pose body's taper along the travel axis. */
     var taper: Float by mutableFloatStateOf(0f)
     var epoch: Int by mutableIntStateOf(0)
@@ -393,13 +399,16 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
         centreY = controller.centreY
         left = extents.left + barShiftX
         right = extents.right + barShiftX
+        pillRoom = controller.pillRoom(extents.height)
         formation = controller.formation
         transitAppearance = controller.transitAppearance
         tapFormed = controller.tapFormed
         holdFormed = controller.holdFormed
         holdReleasing = controller.holdReleasing
+        flickLanding = controller.flickLanding
         holdLook = controller.holdLook
         holdRim = controller.holdRim
+        holdFringe = controller.holdFringe
         holdLean = controller.holdLean
         heldTravel = controller.heldTravel
         held = controller.isHeld

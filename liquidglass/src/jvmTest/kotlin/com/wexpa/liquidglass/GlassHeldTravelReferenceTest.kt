@@ -8,10 +8,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Spatial envelope only: IMG6735 has no recorded input timestamps. Since pass 12 (14 October) the
- * current Calm follows the owner's timed video2 instead, whose travelling lens flattens further
- * ([calmHeldTravelWidensAndFlattensLikeVideo2]); the IMG6735 envelope is kept on the retained
- * [GlassPoseSpec.CalmWallLanding].
+ * Spatial envelope only: IMG6735 has no recorded input timestamps. The current Calm follows the
+ * owner's timed video2 instead, whose lens keeps its shape while it travels
+ * ([calmHeldLensKeepsItsShapeWhileItTravelsLikeVideo2]); the IMG6735 envelope is kept on the
+ * retained [GlassPoseSpec.CalmWallLanding].
  */
 class GlassHeldTravelReferenceTest {
     private fun referenceBar() = GlassSelectorBar(1044f, 186f, 27f, 5, 93f, 115f, 81f, 90f,
@@ -123,14 +123,34 @@ class GlassHeldTravelReferenceTest {
     }
 
     /**
-     * Video2's fast held reversal (18.58-19.05 s, the inferred finger in
-     * tools/reference-replay/v2-script.txt, bar-local x = video x - 63) on the Phone bar: iOS's
-     * travelling lens is 458 x 145 px at 19.0 s on a 192 px bar, 0.755 of its height, from a held
-     * still lens of about 340 x 215. The held travel strain widens and flattens it at about
-     * constant area; a still hold and an ordinary press are unchanged, and the first throw's quick
-     * flick releases before the strain has built.
+     * iOS's lens during video2's scrub, `time, width, height` in px at 3 px/dp on its pressed bar: its outline fitted
+     * on the frames where the fit is clean. It runs at up to 5 px/ms there and turns around ten times.
+     *
+     * All 22 lenses stand with their middle at row 544-546, the bar's own (545.5). Width 356.5 +- 7.2 px (346-368), height
+     * 198.2 +- 7.0 (188-210): mean and standard deviation.
+     *
+     * Until 26 December the reference was one frame, 458 x 145 px at 19.0 s. That lens is not level with the bar: from 18.89 to
+     * 19.10 s its crown is at row 481-489 (then 468-473) and its foot at 622-634, the middle at 551-557, while the bar stays at 448-643.
+     * Nor is speed what flattens it: at the turn there (18.90-18.95 s, at most 1 px/ms) it is 131-146 px tall, at six
+     * later turns as slow it is level and 201-206. Our lens is kept level by decision, and the script has one finger height, so that
+     * frame and these 22 cannot both be met. What lowers iOS's lens is not in the recording; a finger below the bar is a guess.
      */
-    @Test fun calmHeldTravelWidensAndFlattensLikeVideo2() {
+    private val video2Scrub = listOf(
+        Triple(19.437, 352f, 205f), Triple(19.487, 364f, 193f), Triple(19.537, 363f, 194f),
+        Triple(19.653, 367f, 188f), Triple(19.703, 357f, 197f), Triple(19.887, 351f, 204f),
+        Triple(19.987, 368f, 188f), Triple(20.270, 365f, 189f), Triple(20.370, 352f, 201f),
+        Triple(20.437, 364f, 190f), Triple(20.487, 350f, 204f), Triple(20.537, 359f, 195f),
+        Triple(20.587, 365f, 190f), Triple(20.655, 349f, 204f), Triple(20.805, 350f, 204f),
+        Triple(21.088, 346f, 210f), Triple(21.238, 352f, 204f), Triple(21.422, 350f, 204f),
+        Triple(21.572, 350f, 203f), Triple(21.638, 357f, 197f), Triple(21.688, 348f, 206f),
+        Triple(21.922, 363f, 191f),
+    )
+
+    /**
+     * The held lens keeps its shape while it is dragged along the bar, however fast: [video2Scrub] against the same
+     * scrub with the inferred finger of tools/reference-replay/v2-script.txt (bar-local x = video x - 63).
+     */
+    @Test fun calmHeldLensKeepsItsShapeWhileItTravelsLikeVideo2() {
         val bar = run {
             val width = 834f; val height = 186f; val inset = 24f; val density = 3f
             val slot = (width - inset * 2f) / 3f
@@ -165,29 +185,25 @@ class GlassHeldTravelReferenceTest {
                 frame++
             }
         }
-        val e = GlassPoseExtents()
-        var travelling: Pair<Float, Float>? = null
-        var still: Pair<Float, Float>? = null
-        // The held still lens: video2's first hold, at 1.8 s.
-        run(GlassPoseSpec.Calm, 1203, 1800, 0) { t, c ->
-            if (abs(t - 1.8) < 1e-3) { c.extents(e); still = e.width to e.height }
+        fun errors(spec: GlassPoseSpec): Pair<Float, Float> {
+            val times = ArrayList<Double>(); val sizes = ArrayList<Pair<Float, Float>>()
+            val e = GlassPoseExtents()
+            run(spec, 18580, 22000, 0) { t, c -> c.extents(e); times += t; sizes += e.width to e.height }
+            var width = 0f; var height = 0f
+            for ((t, w, h) in video2Scrub) {
+                val i = times.indexOfFirst { it >= t }
+                val k = ((t - times[i - 1]) / (times[i] - times[i - 1])).toFloat()
+                val dw = sizes[i - 1].first + (sizes[i].first - sizes[i - 1].first) * k - w
+                val dh = sizes[i - 1].second + (sizes[i].second - sizes[i - 1].second) * k - h
+                width += dw * dw; height += dh * dh
+            }
+            return kotlin.math.sqrt(width / video2Scrub.size) to kotlin.math.sqrt(height / video2Scrub.size)
         }
-        run(GlassPoseSpec.Calm, 18580, 19000, 0) { t, c ->
-            if (abs(t - 19.0) < 1e-3) { c.extents(e); travelling = e.width to e.height }
-        }
-        val (w0, h0) = still!!
-        val (w1, h1) = travelling!!
-        println("VIDEO2_REVERSAL still=${w0}x$h0 travelling=${w1}x$h1")
-        // Probe-scale targets: iOS 458 x 145 on its 192 px bar is 444 x 140 on this 186 px bar.
-        assertEquals(.755f, h1 / bar.height, .05f, "travelling lens height against the bar")
-        assertTrue(w1 >= 410f, "travelling lens width $w1")
-        // Bounding-box area against the held still lens: iOS (458 x 145) / (340 x 215) = 0.91;
-        // ours 444 x 145 / 346 x 223 = 0.83 (pass 13; our still lens is 2-4 % larger than iOS's).
-        assertEquals(.91f, w1 * h1 / (w0 * h0), .12f, "travelling lens area against the held still lens")
-        // Without the strain the same reversal stays nearly full height (the pass 11 Calm: 368 x 185).
-        run(GlassPoseSpec.CalmWallLanding, 18580, 19000, 0) { t, c ->
-            if (abs(t - 19.0) < 1e-3) { c.extents(e); assertTrue(e.height > h1 + 25f, "previous Calm already flattened") }
-        }
+        val (width, height) = errors(GlassPoseSpec.Calm)
+        println("VIDEO2_SCRUB rms width=$width height=$height")
+        // A lens of iOS's mean size throughout would score its spread, 7.2 / 7.0 px: 1.5 and 1.3 times that. October's scored 43 / 43.
+        assertTrue(width <= 10.8f, "travelling lens width, px rms against iOS: $width")
+        assertTrue(height <= 9f, "travelling lens height, px rms against iOS: $height")
     }
 
     @Test fun fastScrubRetainsLensHeightAndDoesNotOvershoot() {
@@ -233,24 +249,25 @@ class GlassHeldTravelReferenceTest {
         var minHTime = 0.0
         run(GlassPoseSpec.Calm, 18580, 22000, 0) { t, c ->
             c.extents(e)
-            if (e.height < minH) { minH = e.height; minHTime = t }
+            if (t > 18.8 && e.height < minH) { minH = e.height; minHTime = t }
             if (e.height > maxH) maxH = e.height
             if (e.width < minW) minW = e.width
             if (e.width > maxW) maxW = e.width
             if (abs(t - 19.0) < 1e-3) { at19W = e.width; at19H = e.height }
             if (abs(t - 20.0) < 1e-3) { at20W = e.width; at20H = e.height }
         }
-        // At 19.0s initial swipe reversal, the lens matches video 2's measured travel flattening
-        assertEquals(.755f, at19H / bar.height, .05f, "travelling lens height at 19.0s")
-        assertTrue(at19W >= 410f, "travelling lens width at 19.0s: $at19W")
+        // iOS's 22 level lenses, mean -+ 3 standard deviations: at least 198.2 - 21 px high, at most 356.5 + 21.6 px wide.
+        // The first reversal is held to them too (see video2Scrub for the 458 x 145 px frame it used to be held to).
+        assertTrue(at19H >= 177f, "travelling lens height at 19.0s: $at19H")
+        assertTrue(at19W <= 378f, "travelling lens width at 19.0s: $at19W")
 
         // Issue #119 / audit item 139: during docs/2 fast scrub (18.7-22.0s), main collapsed
         // down to 102.2 px height and ballooned to 588.6 px width (trace 590x103 at 20.0s).
-        // iOS stays about 370x186 px full height. The strain must not overshoot and stay on.
-        assertTrue(at20H >= 150f, "height at 20.0s should recover towards full height, was $at20H")
-        assertTrue(at20W <= 420f, "width at 20.0s should not balloon to 590px, was $at20W")
-        assertTrue(minH >= 135f, "minimum scrub height should remain bounded, was $minH at $minHTime")
-        assertTrue(maxW <= 480f, "maximum scrub width should remain bounded, was $maxW")
+        // iOS stays about 370x186 px.
+        assertTrue(at20H >= 177f, "height at 20.0s should recover towards full height, was $at20H")
+        assertTrue(at20W <= 378f, "width at 20.0s should not balloon to 590px, was $at20W")
+        assertTrue(minH >= 177f, "minimum scrub height should remain bounded, was $minH at $minHTime")
+        assertTrue(maxW <= 378f, "maximum scrub width should remain bounded, was $maxW")
     }
 
     @Test fun rapidScrubJitterAndReversalsNeverGoNegativeOrExceedStrainLimit() {
@@ -272,6 +289,31 @@ class GlassHeldTravelReferenceTest {
             c.extents(ext)
             assertTrue(ext.height >= 135f, "height collapsed during jitter: ${ext.height}")
             assertTrue(ext.width <= 480f, "width ballooned during jitter: ${ext.width}")
+        }
+    }
+
+    /**
+     * A drag along the bar at 2.4-3.2 slots/s: iOS's light lens is 361-363 px wide and 208-211 tall there (IMG_7049 37.2-37.5 s, the lens
+     * measured, 351 x 220 at rest). Ours was 342-348 x 196-205: the squeeze came in ahead of the elongation.
+     */
+    @Test fun aDragAtTwoToThreeSlotsPerSecondKeepsIosLength() {
+        val density = 3f; val inset = 24f; val rest = 285f / 2f; val half = 186f / 2f - 12f
+        val bar = GlassSelectorBar(834f, 186f, inset, 3, 93f, rest, half, 90f, half, rest, density, 834f)
+        val e = GlassPoseExtents()
+        for (speed in listOf(2.4f, 2.8f, 3.2f)) {
+            val c = GlassPoseController(GlassPoseSpec.Calm); c.attach(bar, null, null); c.snapToRest(0)
+            var x = bar.centreOf(0); var t = 0f
+            c.pointerDown(x, bar.centreY, 0.0, true)
+            while (t < .8f) { t += 1f / 60f; c.advanceFrameTo(t) }
+            val widths = ArrayList<Float>(); val heights = ArrayList<Float>()
+            while (x < bar.centreOf(2)) {
+                x += speed * bar.slotWidth / 60f; t += 1f / 60f
+                c.pointerMove(x, bar.centreY, t.toDouble()); c.advanceFrameTo(t); c.extents(e)
+                if (x in bar.centreOf(1)..bar.centreOf(2) - .1f * bar.slotWidth) { widths += e.width; heights += e.height }
+            }
+            println("DRAG $speed slots/s ${widths.average()} x ${heights.average()}")
+            assertEquals(362.0, widths.average(), 4.0, "width at $speed slots/s")
+            assertEquals(209.5, heights.average(), 4.0, "height at $speed slots/s")
         }
     }
 }

@@ -20,7 +20,7 @@ class GlassSelectorPortMaterialTest {
     private fun topShade(style: GlassTabBarStyle): Map<String, List<Float>> =
         glassBarTopShade(style)?.let { mapOf("uTopShade" to listOf(it.strength, it.reach.value)) } ?: emptyMap()
 
-    /** Light Calm's bar draws its outline outside the glass (#239); no selector style does, so only the bars carry it. */
+    /** Light Calm's bar (#239) and held lens (#104) draw their outline outside the glass; the other styles do not carry it. */
     private fun outline(s: GlassStyle): Map<String, List<Float>> =
         if (s.outerContour == 0f) emptyMap() else mapOf("uOuterContour" to listOf(s.outerContour, s.outerContourFloor))
 
@@ -49,7 +49,7 @@ class GlassSelectorPortMaterialTest {
         "uRestMap" to listOf(s.restMap.uniform),
         "uEdgeFold" to listOf(s.edgeFold.coerceIn(0f, 2f)),
         "uInkSplit" to listOf(if (s.inkDispersion.isNaN()) s.dispersion else s.inkDispersion),
-        "uHeldInk" to listOf(if (s.heldInkContinuous) 1f else 0f),
+        "uHeldInk" to listOf(if (s.heldInkContinuous) 1f else 0f - s.darkLensShare()),
         "uWideKernel" to listOf(if (s.wideKernel.isSpecified) s.wideKernel.value else 0f),
         "uFineShare" to listOf(s.fineShare),
         "uLift" to listOf(s.tintLift),
@@ -88,6 +88,12 @@ class GlassSelectorPortMaterialTest {
         "contactShadowOffset" to listOf(if (s.contactShadowOffset.isSpecified) s.contactShadowOffset.value else -1f),
     )
 
+    /** The content pass's own uFoldCorners (#94): the bend of the ink inside a clear tap bubble, else the glass's. */
+    private fun inkFold(style: GlassTabBarStyle, transit: Float, material: GlassStyle): Map<String, List<Float>> {
+        val ink = glassSelectorInkFold(style, transit, formedHold = false)
+        return mapOf("inkFoldCorners" to if (ink.isNaN()) uniforms(material).getValue("uFoldCorners") else listOf(ink))
+    }
+
     private val dpFields = listOf("uRefractDepth", "uHeldGlowReach", "uHeldEdgeRecovery", "uWideKernel", "uBevel", "uBlur", "uRimSoft")
 
     private fun json(map: Map<String, List<Float>>): String = map.entries.joinToString(",", "{", "}") { (k, v) ->
@@ -100,7 +106,7 @@ class GlassSelectorPortMaterialTest {
         for (dark in listOf(true, false)) {
             val style = GlassTabBarStyle.Calm(dark)
             if (styles.isNotEmpty()) styles.append(",\n")
-            styles.append("\"${if (dark) "dark" else "light"}\":{\"pill\":${json(uniforms(style.pill))},\"lens\":${json(uniforms(style.lens))}," +
+            styles.append("\"${if (dark) "dark" else "light"}\":{\"pill\":${json(uniforms(style.pill))},\"lens\":${json(uniforms(style.lens) + outline(style.lens))}," +
                 "\"bar\":${json(uniforms(style.bar) + outline(style.bar) + topShade(style))},\"clearBar\":${json(uniforms(GlassTabBarStyle.CalmClear(dark).bar) + outline(GlassTabBarStyle.CalmClear(dark).bar) + topShade(GlassTabBarStyle.CalmClear(dark)))},\"heldLift\":${style.heldLift},\"touchLift\":${style.touchLift}," +
                 "\"pillInkFollows\":${style.pill.inkDispersion.isNaN()},\"lensInkFollows\":${style.lens.inkDispersion.isNaN()}," +
                 "\"tapOptics\":${style.tapOptics},\"tapOpticsFold\":${style.tapOpticsFold},\"tapTransitFold\":${if (style.tapTransitFold.isNaN()) style.tapOpticsFold else style.tapTransitFold},\"tapTintFade\":${style.tapTintFade}}")
@@ -108,21 +114,21 @@ class GlassSelectorPortMaterialTest {
                 val material = glassSelectorMaterial(style, formation, transit, travel)
                 val lensFormation = glassSelectorFormation(style, formation, transit, travel)
                 samples += "{\"dark\":$dark,\"formation\":$formation,\"transit\":$transit,\"heldTravel\":$travel," +
-                    "\"uFormation\":${lensFormation.coerceIn(0f, 1f)},\"values\":${json(uniforms(material))}}"
+                    "\"uFormation\":${lensFormation.coerceIn(0f, 1f)},\"values\":${json(uniforms(material) + outline(material) + inkFold(style, transit, material))}}"
             }
             // A tap that formed the selector past half, settling below it (#70).
             for (formation in listOf(.2f, .49f)) for (transit in listOf(.3f, .8f)) for (travel in listOf(0f, .6f)) {
                 val material = glassSelectorMaterial(style, formation, transit, travel, formedTap = true)
                 val lensFormation = glassSelectorFormation(style, formation, transit, travel)
                 samples += "{\"dark\":$dark,\"formation\":$formation,\"transit\":$transit,\"heldTravel\":$travel,\"formedTap\":true," +
-                    "\"uFormation\":${lensFormation.coerceIn(0f, 1f)},\"values\":${json(uniforms(material))}}"
+                    "\"uFormation\":${lensFormation.coerceIn(0f, 1f)},\"values\":${json(uniforms(material) + outline(material) + inkFold(style, transit, material))}}"
             }
         }
         val fold = GlassStyle().copy(profile = GlassProfile.Measured)
         val text = "{\"dpFields\":${dpFields.joinToString(",", "[", "]") { "\"$it\"" }},\n" +
-            "\"fold\":{\"measuredProfile\":${fold.profile.uniform},\"foldCorners\":1.0,\"transitFoldCorners\":$GlassSelectorTransitFoldCorners,\"rimMirror\":$GlassSelectorRimMirror,\"heldRimMirror\":$GlassSelectorHeldRimMirror," +
+            "\"fold\":{\"measuredProfile\":${fold.profile.uniform},\"foldCorners\":1.0,\"transitFoldCorners\":$GlassSelectorTransitFoldCorners,\"flickFoldCorners\":$GlassSelectorFlickFoldCorners,\"rimMirror\":$GlassSelectorRimMirror,\"heldRimMirror\":$GlassSelectorHeldRimMirror," +
             "\"rimMirrorGain\":$GlassSelectorRimGain,\"dispersion\":$GlassSelectorRimDispersion,\"movingDispersion\":$GlassSelectorRimFringeMoving," +
-            "\"heldMovingDispersion\":$GlassSelectorHeldFringeMoving,\"inkSplitShare\":$GlassSelectorInkSplitShare,\"transitInkSplitShare\":$GlassSelectorTransitInkSplitShare},\n" +
+            "\"heldMovingDispersion\":$GlassSelectorHeldFringeMoving,\"inkSplitShare\":$GlassSelectorInkSplitShare,\"transitInkSplitShare\":$GlassSelectorTransitInkSplitShare,\"tapZoomCut\":$GlassSelectorTapZoomCut},\n" +
             "\"styles\":{\n$styles},\n\"samples\":[\n${samples.joinToString(",\n")}]}\n"
         val file = File("../ports/skia/fixtures/selector-material.json")
         if (System.getProperty("liquidglass.exportShaders") == "true") { file.parentFile.mkdirs(); file.writeText(text) }

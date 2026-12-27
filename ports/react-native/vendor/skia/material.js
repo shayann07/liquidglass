@@ -77,6 +77,41 @@ function lerpColor(a,b,w) {
   return [...rgb.map(q8),q8(Math.floor(clamp01(a[3]+(b[3]-a[3])*w)*1023)/1023)];
 }
 
+// GlassContrast.kt: which solid an element turns into under Increase Contrast. All numbers are authored there.
+const CONTRAST_COVER=.95,LIGHT_SOLID=.97,DARK_SOLID=.02,STRONG_TINT=.6,STRONG_HUE=.35,HUE_SPREAD=.1,
+  READABLE_RATIO=4.6,TINT_CAP=.95,GLASS_STRAY=.15;
+const luminance=c=>{const[r,g,b]=c.map(x=>srgbToLinear(q8(x)));return .2126*r+.7152*g+.0722*b;};
+/**
+ * `uContrastSolid` (glassContrastSolid): [r, g, b, cover], what glass turns into at `amount` (0..1) of Increase Contrast.
+ * Strongly tinted glass keeps its tint, moved toward black or white only as far as content on it needs; other glass
+ * goes near-black when `dark`, near-white when not. The page never decides. Glass that is looked through (a lens, a
+ * selector) is covered by nothing: leave the uniform at zero.
+ */
+export function contrastSolid(tint,lift,dark,amount) {
+  const a=clamp01(amount);
+  if(a===0)return [0,0,0,0];
+  const cover=CONTRAST_COVER*a*(2-a),[r,g,b,alpha]=tint,rgb=[r,g,b];
+  const hue=Math.max(...rgb)-Math.min(...rgb)>=HUE_SPREAD;
+  if(alpha>=(hue?STRONG_HUE:STRONG_TINT))return [...readableTint(rgb,alpha,lift,cover),cover];
+  const base=dark?DARK_SOLID:LIGHT_SOLID,wash=hue?alpha:0;
+  return [...rgb.map(x=>base+(x-base)*wash),cover];
+}
+function readableTint(rgb,alpha,lift,cover) {
+  const white=1.05/(luminance(rgb)+.05)>=3,toward=white?0:1,page=white?1:0;
+  const strength=Math.min(alpha,TINT_CAP),stray=white?GLASS_STRAY+Math.max(lift,0):-GLASS_STRAY;
+  const mixed=(v,k)=>Math.min(LIGHT_SOLID,Math.max(DARK_SOLID,v+(toward-v)*k));
+  const readable=k=>{
+    const l=luminance(rgb.map(v=>mixed(v,k)*cover+clamp01(page+(v-page)*strength+stray)*(1-cover)))+.05;
+    return (white?1.05/l:l/.05)>=READABLE_RATIO;
+  };
+  let k=0;
+  if(!readable(0)) {
+    let low=0;k=1;
+    for(let i=0;i<8;i++) {const m=(low+k)/2;if(readable(m))k=m;else low=m;}
+  }
+  return rgb.map(v=>mixed(v,k));
+}
+
 /** Lengths are device pixels; density converts the measured dp material constants only.
  * `tint` ([r, g, b, a], sRGB 0..1) is Compose's `Glass.tint(color)`: it replaces the tint colour and
  * its opacity, quantized to 8 bits per channel as Compose's sRGB Color is; the dark lift stays.
@@ -130,6 +165,7 @@ export function inAppMaterialUniforms(effects, {width,height,pad=2,radius=20,den
   const chroma=chromaOf(values.uDetailLift??0);
   Object.assign(values,{uChromaGain:chroma.slice(0,3),uChromaSlope:chroma.slice(3,6),uChromaWeight:chroma[6]});
   if(tintColor)values.uTint=tintColor.map(x=>Math.round(x*255)/255);
+  values.uContrastSolid=contrastSolid(values.uTint,values.uLift,dark,increasedContrast);
   return values;
 }
 

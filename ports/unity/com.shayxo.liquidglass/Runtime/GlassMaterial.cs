@@ -44,6 +44,51 @@ namespace LiquidGlass
 
         static double Clamp01(double v) => Math.Min(1, Math.Max(0, v));
 
+        // GlassContrast.kt: uContrastSolid, what glass turns into under Increase Contrast. All numbers are authored there.
+        // Strongly tinted glass keeps its tint, moved toward black or white only as far as content on it needs; other glass
+        // goes near-black when dark, near-white when not. The page never decides.
+        static double[] ContrastSolid(double[] tint, double lift, bool dark, double amount)
+        {
+            double a = Clamp01(amount);
+            if (a == 0) return new double[4];
+            double cover = .95 * a * (2 - a), r = tint[0], g = tint[1], b = tint[2], alpha = tint[3];
+            bool hue = Math.Max(r, Math.Max(g, b)) - Math.Min(r, Math.Min(g, b)) >= .1;
+            if (alpha >= (hue ? .35 : .6))
+            {
+                double k = Readable(r, g, b, alpha, lift, cover, out double toward);
+                return new[] { Mixed(r, toward, k), Mixed(g, toward, k), Mixed(b, toward, k), cover };
+            }
+            double ground = dark ? .02 : .97, wash = hue ? alpha : 0;
+            return new[] { ground + (r - ground) * wash, ground + (g - ground) * wash, ground + (b - ground) * wash, cover };
+        }
+
+        static double Mixed(double v, double toward, double k) => Math.Min(.97, Math.Max(.02, v + (toward - v) * k));
+
+        static double Luminance(double r, double g, double b)
+        {
+            double Linear(double x) { double v = Q8(x); return v <= .04045 ? v / 12.92 : Math.Pow((v + .055) / 1.055, 2.4); }
+            return .2126 * Linear(r) + .7152 * Linear(g) + .0722 * Linear(b);
+        }
+
+        // The least share of the way to black or white (toward 0 or 1) at which content reads 4.5:1 over the worst page.
+        static double Readable(double r, double g, double b, double alpha, double lift, double cover, out double toward)
+        {
+            bool white = 1.05 / (Luminance(r, g, b) + .05) >= 3;
+            double goal = white ? 0 : 1, page = white ? 1 : 0, strength = Math.Min(alpha, .95);
+            double stray = white ? .15 + Math.Max(lift, 0) : -.15;
+            toward = goal;
+            double Shown(double v, double k) => Mixed(v, goal, k) * cover + Clamp01(page + (v - page) * strength + stray) * (1 - cover);
+            bool Enough(double k)
+            {
+                double l = Luminance(Shown(r, k), Shown(g, k), Shown(b, k)) + .05;
+                return (white ? 1.05 / l : l / .05) >= 4.6;
+            }
+            if (Enough(0)) return 0;
+            double low = 0, high = 1;
+            for (int i = 0; i < 8; i++) { double m = (low + high) / 2; if (Enough(m)) high = m; else low = m; }
+            return high;
+        }
+
         // GlassStyle.towardLab: the lab material at a Tint Amount. Measured at Tint 50 in the Safari lab (#199, #200)
         // and at Tint 0 and 100 on the Photos chrome (#208); piecewise-linear between those three nodes (authored). The
         // constants are GlassMaterial.lab* (Tint 50) and the node values below (GlassMaterial.measured*) in the Compose library.
@@ -223,6 +268,7 @@ namespace LiquidGlass
                 double Q(double c) => Math.Round(c * 255.0, MidpointRounding.AwayFromZero) / 255;
                 v["uTint"] = new[] { Q(m.TintR), Q(m.TintG), Q(m.TintB), Q(m.TintA) };
             }
+            v["uContrastSolid"] = ContrastSolid(v["uTint"], v["uLift"][0], m.Dark, m.IncreasedContrast);
             // Unity reads the wide tone from the backdrop directly (tool/generate_shader.mjs): switch it on.
             v["uWideStrip"] = new[] { 1.0 };
             return v;

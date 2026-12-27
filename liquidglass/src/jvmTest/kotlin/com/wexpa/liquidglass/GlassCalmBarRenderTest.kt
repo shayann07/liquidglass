@@ -153,12 +153,70 @@ class GlassCalmBarRenderTest {
         assertEquals(rest,glyph("released"),"visible ink must recover exactly after release")
     }
 
+    /**
+     * A dark bar over the lower half of a page that is black above it, as in the iOS recording D-parked-dark (App Store,
+     * a light blue card, 60/181/246): the bar reads 40/199/255 and the held lens 31/248/255. The lens keeps the hue.
+     */
+    @Test fun aHeldDarkLensKeepsTheColourOfABrightPage() = runComposeUiTest(testTimeout = 6.minutes) {
+        var page by mutableStateOf(Color(60, 181, 246))
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(3f)) {
+                // Flat pages: a quarter scale reads the same colours in a fraction of the time.
+                val state = rememberLiquidGlassState(Color.Black, renderScale = 0.25f)
+                Box(Modifier.size(350.dp, 140.dp).testTag("bright-page")) {
+                    Box(Modifier.fillMaxSize().liquidGlassSource(state).background(Color.Black)) {
+                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(101.dp).background(page))
+                    }
+                    GlassTabBar(
+                        state, 3, 0, {},
+                        Modifier.align(Alignment.Center).width(278.dp),
+                        style = GlassTabBarStyle.Calm(dark = true),
+                    ) { _, _ -> Box(Modifier.size(1.dp)) }
+                }
+            }
+        }
+        val out = File("build/held-colour").apply { mkdirs() }
+        fun median(image: BufferedImage, xs: IntRange, ys: IntRange): List<Int> = listOf(16, 8, 0).map { shift ->
+            buildList { for (y in ys) for (x in xs) add(image.getRGB(x, y) ushr shift and 255) }.sorted().let { it[it.size / 2] }
+        }
+        val node = onNodeWithTag(GlassTabBarSemantics.TAG, useUnmergedTree = true)
+        // One hold for every page: pressing anew for each took most of the test's time.
+        node.performTouchInput { down(Offset(139f, 93f)); advanceEventTime(500); moveTo(Offset(139f, 93f)) }
+        waitForIdle()
+        val read = listOf("blue" to Color(60, 181, 246), "swirl" to Color(40, 110, 190), "grey" to Color(120, 120, 120),
+            "skin" to Color(190, 160, 135)).associate { (name, colour) ->
+            page = colour; waitForIdle()
+            val held = onNodeWithTag("bright-page").captureToImage().toAwtImage()
+            ImageIO.write(held, "png", File(out, "$name.png"))
+            val lens = median(held, 200..310, 185..245); val bar = median(held, 520..600, 185..245)
+            println("HELD-COLOUR $name bar=$bar lens=$lens")
+            name to (bar to lens)
+        }
+        node.performTouchInput { up() }
+        val (bar, lens) = read.getValue("blue")
+        assertTrue(lens[0] <= 90, "red under the held lens on a blue page: $lens (iOS 31, bar $bar)")
+        // iOS's blue goes up by 1.14 to 1.22 times where the bar leaves it room (208 -> 237, 208 -> 243, 196 -> 240).
+        assertTrue(lens[1] >= bar[1] && lens[2] >= 1.14f * bar[2], "the held lens brightens a blue page: $lens, bar $bar")
+        // iOS's lens is 1.12 to 1.23 times as bright as its bar over the blue card, its darker parts included.
+        fun luma(c: List<Int>) = .299 * c[0] + .587 * c[1] + .114 * c[2]
+        for (name in listOf("blue", "swirl", "grey", "skin")) {
+            val (under, over) = read.getValue(name)
+            assertTrue(luma(over) / luma(under) in 1.02..1.3, "the held lens over $name: $over, bar $under")
+        }
+        for ((name, seen) in read) if (name != "grey") {
+            assertTrue(seen.second.max() - seen.second.min() >= 25, "the held lens keeps the hue of $name: ${seen.second}")
+        }
+    }
+
     @Test fun darkCalmBarAndLensMatchSpec192OverLightAndDarkPages() = runComposeUiTest(testTimeout = 6.minutes) {
         var pageMode by mutableIntStateOf(0) // 0 = white, 1 = light text (~231 mean w/ black bars), 2 = black
+        // The held lens over type is captured at full scale, as the recordings are. At a quarter scale a 1 dp stripe is
+        // under a pixel wide, and the lens's p10 moves between 224 and 248 with a one-pixel shift of the page.
+        var fullScale by mutableStateOf(false)
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(3f)) {
                 val bg = if (pageMode == 2) Color.Black else Color.White
-                val state = rememberLiquidGlassState(bg, renderScale = 0.25f)
+                val state = rememberLiquidGlassState(bg, renderScale = if (fullScale) 1f else 0.25f)
                 Box(Modifier.size(350.dp, 140.dp).testTag("spec192-scene")) {
                     Box(Modifier.fillMaxSize().liquidGlassSource(state).background(bg)) {
                         if (pageMode == 1) {
@@ -213,7 +271,9 @@ class GlassCalmBarRenderTest {
         val textPill = pct(patch(textRest, pillX, midY), 0.5)
         node.performTouchInput { down(Offset(139f, 93f)); advanceEventTime(500); moveTo(Offset(139f, 93f)) }
         waitForIdle()
+        fullScale = true; waitForIdle()
         val textHeld = onNodeWithTag("spec192-scene").captureToImage().toAwtImage()
+        fullScale = false; waitForIdle()
         val textHeldPatch = patch(textHeld, pillX, midY)
         val textHeldLensP10 = pct(textHeldPatch, 0.1)
         val textHeldLensP25 = pct(textHeldPatch, 0.25)

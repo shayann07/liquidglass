@@ -1,9 +1,188 @@
+## 26 December 2026 - the equal-pixels test of a held bar (Claude, p6/heldtest)
+
+- It never finished because every frame of its scene was drawn on the CPU (792 s for the light bar) for uniforms that exist once a frame is recorded.
+  Shader compiles take under 0.1 s. Recorded frames carry the same uniforms as drawn ones (light bar, to 120 ms into a hold); only their order within a frame can differ.
+- No smaller program differed from the full one. Broken on purpose, the neck, the detail, the colour split's shortcut and the program choice each turned it red.
+- Since 58b17883 the shader's test `beyond` is `pastBand`; the test still asked for the old name.
+
+## 26 December 2026 - the held lens against the iPhone (Claude, p5/dark)
+
+- The travelling lens's flattening was fitted to one frame (docs/2 19.0 s) whose lens stands 6-12 px below the bar's middle, turning or not. Over 22 clean
+  frames of the same scrub iOS's lens keeps its shape; the travel strain is off. That one mistake also made the throws too long.
+- The rise after leaving the end (#238) is not stored in the wall: iOS's height dips and rises after any stroke, also mid-bar.
+- The crescents ended in cuts because the lens's source depth ran on outside its outline; it now levels off 2 px inside. Levelled along the
+  top and bottom only, a second dark patch opened for two frames as the lens reached the bar's end; it is levelled all the way round.
+- The far cap's colours were first mixed into the crisp copy, which fades out inward: a third of iOS's strength. They go on the finished image.
+- Shader edits can be tried without Gradle: patch the diff onto `ports/skia/shaders/material.sksl` in a scratch copy and draw `scene.mjs` with
+  CanvasKit on the CPU (75 s a frame on a busy PC). It uses the ports' older selector, so it checks shading, not motion.
+- The added page share made coloured pages half as bright again. The new curve fits four bar-to-lens pairs of D-parked-dark; between luma 52 and
+  219 greys have no reading. A first curve used the page's own luma: the filters see the 50 dp blur, which takes in the black above the card.
+- The first landing fit broke three older limits (flick squash, height peak, landing width). Refitted with them as conditions, the trailing
+  edge passes its rest by 39-41 px, not 36-38.
+
+## 26 December 2026 - Four rows the join had left in the held lens (Claude, p7/landing)
+
+- Middle landing, drag length and lower left ink fixed; figures in the two evidence pages. The slower height fall was right for throws at an end: the middle landing lacked a squash.
+- Failed twice on the light join before looking at the frames beside iOS's: slowing its press had no effect (its width is the default whatever the press), and stretching it
+  met the heights with a neck iOS does not have. The opening is the lens itself; the inferred finger explains most of it.
+- `GlassLightHeldLensTest` failed before this work too: it took the darkest row for the outline, which is fainter than the grey beside it. Limits unchanged.
+- Not checked: a phone, a GPU, the C# build.
+
+## 26 December 2026 - Pictures of the held lens and the light rows on the joined tip (Claude, p6/pictures)
+
+- Our renders only, in `review/atlas/held-lens-2026-12-26` and `review/atlas/light-rows-2026-12-26`; the light figures are read again on the joined tip.
+- Found: a landing on a middle tab leaves the bar by 9 px, striped by the resting pill's blur; `GlassHeldInkCornerTest` fails and reads beside the corner. Both in
+  `dev/TODO.md`. No code and no test changed. Not checked: a phone.
+
+## 26 December 2026 - light Calm against iOS (Claude, p5/light)
+
+- The lens's outline was drawn inside the glass because the held lens is drawn by the endpoint compositor, which had no contour. It has one now.
+- The rainbow and the grey past the bar are fitted to three frames over a white page; over a dark page they scale to nothing (authored).
+- The toolbar cap's error was the test scene's geometry, found by shifting the old render until it matched. Item 59 was a moving frame.
+- Tried and left: the join's left arm. Its line is wide and pale where iOS's is narrow and dark, at the same total darkness.
+- `77f7b39d` and `0f1886af` do not compile on their own; `c585cbc7` repairs them.
+
+## 26 December 2026 - sheets over scrims, and what the bar costs a weak GPU (Claude, p5/phone)
+
+- Glass in an overlay samples a recording of what lies under it (`GlassStack`, `GlassPortalEntry.ground`), and overlays always lie over page glass (`stackedOrder`).
+- `GlassStack` finds its first glass child by an alignment line. A lens must not provide that line: a switch's knob then missed the first frame of a press in a sheet
+  or a menu, because reading a line places the child ahead of its parent.
+- Weak GPU: leaving parts out showed that the lens was 16 of 213 ms; the resting bar and search button were the rest. Tried without gain on the tablet: a cheaper outline
+  function, an analytic normal, the lens's clip and smaller backdrop.
+- The lens's clip is out although the phones gained from it: a clipped effect is another GPU pipeline of the same program (Galaxy S24+: first start +0.55 s, first tap +0.2 s after an
+  install). A clip kept 4 px inside the layer moved the compile into the first tap (1.02 s) instead of removing it.
+- A runtime shader effect fills its whole clip, not its layer: the hidden draw that warms the full program painted a pane of glass until it was clipped. A draw off the screen is dropped,
+  so it now waits for a panel in view (`GlassWarmUpTest`).
+- The third program costs the Galaxy's first start nothing measurable (1.69-1.71 s with it, 1.68-1.70 without). The tablet's extra second was measured with the clip in.
+
+## 26 December 2026 - the segmented row's freeze and an uncompiled shader (Claude, p4/webshader)
+
+- The row drawn behind its own selector is recorded only where the selector shows it, so its width sweeps; at 512 px it filled a texture and Skia linked the
+  material again. No size rule can hold there, so the filter asks for the whole layer. Two versions failed first: a far offset lost the
+  draw where a layer has no bounds, and a stray copy of the layer made a second large program while loading.
+- "Division by zero" is Skia's compiler, not ANGLE: an input with nothing recorded becomes a constant 0.
+
+## 25 December 2026 - #247 remaining iPhone rows (Claude, p4/rows247b)
+
+- Dark Calm rests on the measured map. Tried first: only a softer blur at the rim; it left the text upright.
+- #95: the "13-44 px too far" was mostly the replay's inferred finger. Refitted so our lens runs along iOS's while held, three of nine
+  throws were already right; the slow release (7.69 s) was not, and is fixed in the trailing edge's spring.
+- #238: crown and width are closer. The swing is not done: a spring on the speed squeeze was built and removed (rms 3.28-3.35 px, 3.29 without; 3.11 before the crown). iOS's lens
+  is 207-210 px at 1.8 slots/s after leaving the wall and 216 at the same speed towards it, so the wall probably stores it.
+- #107: the rim's split was held back until the lens moved. A hold now opens at .6 of the moving split and settles at .4.
+- Letting go (26 December): side-by-side strips showed what the edge score did not: iOS's thrown lens is squashed and one body, ours kept its
+  outline round a dark patch. Squash spring at the wall and fade 12 -> 20/s; 12 had been read on the old, lagging finger.
+- Numbers, method and limits: `review/atlas/iphone-parity-2026-12-25`.
+
+## 25 December 2026 - glass blinked on every resolution step (Claude)
+
+- Found on the Pixel 7 in the 2.0.0 candidate: all glass gone for a frame, then two frames with bars laid out from a height of 0. The theme
+  remembered its region by its state, so any changed setting replaced both. The region now stays and adopts the new state.
+- Why not animate over it or step less often: the settings also change for dark mode and accessibility, which an app cannot delay.
+- `review/atlas/theme-step-keeps-glass-2026-12-25/`. A baseline profile was measured again (first frame of a tap 20.9 against 19.3 ms) and left out.
+- Review of #256: the lens's rim light and hue were measured from the node's centre, which in the ports is the bar's; now from the lens's.
+
+## 25-26 December 2026 - the demo apps open on planets (Claude, `p4/planets`)
+
+- The album showcase is replaced by the planets app on Android, desktop and web. The two planets of a swipe are drawn whole behind the pager and
+  travel by just enough that neither overlaps nor is cut (`planetTravel`); on a wide window the text stands left, the planet right.
+- Glass lies in the order it was composed, and a pager composes its glass during layout: a sheet opened together with its page lay under
+  that page's card. The app composes sheet and search a frame later (`PlanetsApp`, `under`).
+- Contrast is measured on GPU captures with the real ink (`:desktop:planetsCapture`, set `contrast`): it asked for a veil behind the pale
+  theme's tab bar, darker accents and more accent in the pale theme's filled buttons. A deeper scrim did not help the dark sheet: glass in the
+  overlay does not see it, so the app darkens its page under the sheet's outline and under the search. Worst text now 4.57:1 of 1704.
+- Phones found what captures did not: a sheet half raised in landscape, rows washed out above the bar, a tooltip on the status bar, a title
+  half covered in search. The arrow keys did nothing before a click (focus asked for before the pager was composed); a test found that.
+- Tab change on a Pixel 7: the planet is not the cost, the glass is. Figures in `review/atlas/planets-2026-12-26`.
+- Behaviour tests use `LiquidGlassDiagnostics.standIn`: 19 tests in 24 s; with the real glass on the CPU some ran past six minutes.
+- Library faults found, not fixed here: see TODO, "Found by the planets app".
+
+## 25 December 2026 - the stand-in without shaders (Claude, p4/standin)
+
+- `fallbackSurface` defaulted to near-black for every style, so light tints faded into it. Unspecified now means derived
+  (`glassStandInSurface`); why not compare with the old default: an app may have set exactly that colour.
+- Whether the surface is dark comes from the material's own grey tint, else from the theme; for a style that may invert (`Regular`) from the
+  theme first, or the sample's white text on `GlassStyle.Regular` in a dark theme could not be read. Shell glass
+  (Control Center tile, dock) names its dark surface.
+- `LiquidGlassDiagnostics.standIn` turns the shaders off in a test, which is the only way to run the tab bar's path without them on a desktop.
+- Evidence: `review/atlas/android-stand-in-2026-12-25`.
+
+## 25 December 2026 - Increase Contrast takes one side per element (Claude, p4/contrast)
+
+- The shader picked black or white per pixel from the backdrop's luma, while the text on the glass was coloured for the theme. The host now
+  decides (`GlassContrast.kt`) from the theme the glass is composed in, and passes the colour and cover in `uContrastSolid`.
+- Why the theme and not the tint: one light style under a dark theme with white labels is common (our own samples do it).
+- The container program had no contrast term at all and now has one. The port shaders and their setters are not regenerated here.
+- Pixel 7, contrast levels 0.5 and 1.0: good, except the sample's light Phone scene, which declared the system's dark theme and so got a black search
+  button under a dark glyph. The scene's theme now follows its palette.
+
+## 26 December 2026 - right-to-left placement (Claude, p4/feel)
+
+- A position measured from the left was given to a start-aligned node, so in right-to-left layouts it counted twice. In the overlay since
+  18 October (1.0.0 has it); the same in `DropdownMenu`, `TooltipBox`, the fixed-slot tab bar selector and the sample's magnifier.
+- Tests: `GlassRightToLeftPlacementTest`, `GlassRightToLeftOverlayTest`, and one in `AtlasDesktopTest`.
+- Left: the sample's recreated iOS scenes and calibration fixtures place by start offsets, so they mirror whole in such a locale.
+- Not done: a phone check, and `LiquidGlassView` right to left.
+
+## 26 December 2026 - four faults from the Pixel 7 robustness walk (Claude, p4/robust)
+
+- Remove animations was read on entry and on a configuration change only. `GlassWatchedSetting` keeps one platform subscription for all readers;
+  Android uses a `ContentObserver`, the web `matchMedia` change events.
+- `rememberGlassSearchState` is `rememberSaveable`; the state holds only open or closed.
+- Dialog seam: geometry, not light. `cornerWeight` hands the measured map over in 0.2 R, set for the legacy map; at the rim the two sides are
+  0.85 R apart, so the page sheared 5 px per px. `restRunIn` takes one radius and weighs all four corners. Measured map only.
+- Text on glass: the inks were ours (scheme primary, onSurfaceVariant), the glass tone is measured. A first pass darkened every accent to
+  4.5:1; on the Pixel the selected tab then looked like the others, so accents went back. Only panels' quiet text (4.5:1) and actions (3:1, hue kept) move.
+- Seen on a Pixel 7 with one script on the old and the new build. Ports not regenerated yet.
+- Landscape search was behind the keyboard: the sample's scene placed the bar 151 dp below the top of a 234 dp box, and the keyboard leaves 137 dp.
+  It is now placed from the bottom. The library's bar needs only `imePadding()` from its host (`SearchAboveKeyboardTest`).
+
+## 26 December 2026 - the search button beside the bar, late glass, glass on a sheet (Claude, p4/latelayer)
+
+- Resting outline wide and broken after holds: the contour was 2.5 layer px at any scale, and the bar painted the button's fused outline
+  on its own pixel grid. `outerContourBand` box-averages the line; `fusedOwnKeep` leaves each fused body its own part.
+  New internal uniform `uLayer`: the ports' hosts must set it when their shaders are next generated (0 reads as before).
+- A first version drew every rest at full scale and started each movement there: the sheet drag on the Pixel 7 went from 18 to 42 ms
+  (median, light). Replaced: one refined frame after a 600 ms pause, and an `OnPreDrawListener` puts the learned scale back before the next
+  frame is drawn.
+- The governor read `FrameMetrics.DEADLINE`, which stretches with the backlog. It now reads `GPU_DURATION` against 16.7 ms, steps at three
+  late frames of five, and lives in the process (`GlassQualityMemory`). Pinned scales on the Pixel 7, first tab change after a
+  start: 81-99 ms median at 1, 22-32 at 0.5625, 26 at 0.42. So the cost is the pixels, not shader compilation.
+- Its first run on the phone fell to 0.25: a Pixel 7's GPU raises its clocks only 250 to 300 ms after a rest, and frames read three to five
+  times too long until then. The first 300 ms of a movement and the first 100 ms after a step no longer count; it then settles at 0.32 to 0.42.
+- The held lens (drawn above the button) had no such mask at all in its endpoint program: same function there.
+- `fusedOwnKeep` first took a level from a neck one layer pixel wide (scale 0.25, `theNeckPartsPromptlyAfterLift`: 12, before it 13); whole at
+  half the bulge the mute takes, it reads 13 again.
+- Two of the new tests were first run against the fix today and had to be corrected. The rim test wanted 85-115 % of the full-scale line at every scale, which
+  even the full-scale picture misses once shrunk; it now compares with that shrunk picture, same tolerance. The sheet test counted the
+  edge of the bar's selector as a stripe; it now measures right of it. Both are red on the unfixed shader.
+
+## 26 December 2026 - glass on the frame its page appears (Claude, p4/lateglass)
+
+- Ragged rim of a control on a sheet: all glass sampled the page's recording. Overlay glass now keeps its finished material as pixels while
+  something lies on it, and those controls sample page plus material (`GlassMorphHandle.picture`, found by a modifier local as a lens is).
+- Late glass: the overlay registered entries in effects and composed them on the next frame. `GlassOverlay` is now a `SubcomposeLayout`
+  that composes its layers in its placement block, one slot each, recomposed only when the entry's version changes.
+- Pixel 7, planets app, eight tab changes frame by frame: glass missing for one frame in 8 of 8 before, in none after.
+
+## 26 December 2026 - pressed and pulled glass (Claude, p4/feel)
+
+- A pressed button was drawn under its later neighbours: the overlay draws in composition order. `GlassRegion.liftedOrder()` now moves it,
+  with what rests on it, above them until its release has settled.
+- A pulled light button carried a ring of its laid-out page: the light outer contour writes the page it read there. Past 1 px of
+  displacement `LiquidGlass.kt` now passes the contour as a dark share instead. No shader and no public API changed.
+- A wide button's label keeps its proportions in a pull (`glassContentPull`): the smaller of the body's two scales, blended by
+  `glassAreaPreservingRoundness`. Authored. The .NET port's free button is round in use and is unchanged.
+- All three seen on a Pixel 7, before and after: `review/atlas/pressed-glass-on-top-2026-12-25/`.
+
 ## 25 December 2026 - 2.0.0 prepared, and CI in parallel parts (Claude)
 
 - The build job reached 180 min with every library test passed, so the suite is split by a hash of the class name (`-Pliquidglass.shard`).
 - `AtlasDesktopTest` ran out of 20 min on a slow runner. Suspected our own slowdown; timed the old and the new code on one PC, and it is not.
 - The plugin's TestKit builds failed once with the reason hidden; the log now prints it, so a failed download is retried.
 - #78: glass without a selector body has its own smaller program on Skiko and the web, `review/atlas/web-cold-load-2026-12-25`.
+- #78, the switch's first press: the freeze was Skia linking the material again for the lens, for the card drawn behind it (soft border on a blur that ends at a small
+  layer's edge) and for a 62 px layer that fills a 64 px texture. Lens program, one pixel of margin, off-grid layers. `review/atlas/web-switch-first-press-2026-12-25`.
 
 ## 25 December 2026 - glass left behind by its layout, and a glass list's GPU cost (Claude)
 
@@ -16,6 +195,7 @@
 - #71 again: a mid-tap pipeline compile when a glass layer is a multiple of 64 px a side. `offGrid` adds a pixel, Android only
   (`review/atlas/first-tap-layer-grid-2026-12-25`).
 - GPU time a frame on the Pixel 7 by build and stage: `review/atlas/card-list-gpu-2026-12-25`.
+
 ## 25 December 2026 - #247 light-appearance rows (Claude, p3/light247)
 
 - Cause of the paler, higher arms at the join (#239): our outline was drawn 1.5 px inside the glass, iOS's lies outside it. With iOS's
@@ -31,6 +211,7 @@
   remembers keep the captures they had, and the parts are non-restartable, so recomposition scopes are the same.
 - D8 fault: one register used as a float and a boolean. Reproduced on Android 9, 14 and 17, not only 14.
 - Evidence `review/atlas/tab-bar-verify-error-2026-12-24`; guard `GlassTabBarMethodSizeTest`.
+
 ## 25 December 2026 - #247 tap rows (Claude, p3/taps247)
 
 - Calm's trip law: one clock, trailing-end landing recoil, press-length height, four-tab width, earlier turn back to the pill.
@@ -53,10 +234,12 @@
   out (the ancestors' cached display lists hold it), and a software capture cannot draw hardware bitmaps.
 - Device: G-Tab C30, Android 14, eight tests in `apps/sample/src/androidTest` pass; evidence `review/atlas/android-xml-views-2026-12-22`.
 - Not done: an emulator job in CI, Android 12 and older, right-to-left, a Fragment host.
+
 ## #192 dark held lens over light pages (22 December, `p3/lens192`)
 
 Dark-type pass refitted on real type (`186 + 0.33`, was `114 + 0.65`): stroke cores 189-190 against iOS 185-190 (was 121-123).
 Three focused JVM classes pass (21 tests); flat-page scorer all PASS. Evidence `review/atlas/lens-dark-type-2026-12-22/`.
+
 ## 22 December 2026 - #66 Flutter frame timing (Claude, p3/flutter66)
 
 - G-Tab C30 (Unisoc T606, Mali-G57, Android 14), Impeller Vulkan, profile: glass on 14.4-16.5 fps, raster p50
@@ -78,6 +261,7 @@ Three focused JVM classes pass (21 tests); flat-page scorer all PASS. Evidence `
   40 -> 60 min, press flash 3 -> 6 min, fluid evidence 4 -> 8 min). No assertion changed. GPU cost not measured.
 - Failed or left: the vertical lean (not implemented, owner decision); the fast-drag position error is the replay's (finger derived from iOS's
   lens), not changed. Desktop GPU replay only; no device capture.
+
 ## 19 November 2026 - #196 interactive glass presses like the search button (Claude, p3/114)
 
 - `GlassInteraction.Fluid` (additive) is the default of `Glass.interactive()`; `glassSizeMix` and `glassFreeSizeBlend` make it fall with size
@@ -85,14 +269,17 @@ Three focused JVM classes pass (21 tests); flat-page scorer all PASS. Evidence `
   interactive `glassEffect` follows Reduce Motion. Search button: render `c196` equals baseline `m114` to the printed digit
   (`searchscore.py IMG_6756`). Ports: Skia/web/npm free button takes width/height/radius and has `cancel()`, .NET `FreeButton` likewise,
   `fixtures/free-button-sizes.json` (circle, pill, card, each with a cancel) matches Kotlin to 0.006 px / 2e-3. Not device-checked.
+
 ## 18 November 2026 - #102 item 91 toolbar grouping (Claude, Sonnet)
 
 - `p3/91`: new `GlassToolbarGroup` (one `Glass.Toolbar` capsule behind a row of actions); Material 3 `BottomAppBar` and the top bars'
   action capsules now use it, with their earlier heights and paddings, so the layout is identical by construction (not pixel-compared). Geometry is authored (44 dp, 4 dp). The alert
   dialog stays authored (no recording; a system alert may be an opaque card). Tests: `GlassToolbarGroupTest`.
+
 ## 18 November 2026 - #112 search mode (Claude, Sonnet builder, branch `p3/112`, not pushed)
 
 - `GlassSearch.kt`: `GlassSearchState`, `rememberGlassSearchState`, `GlassTabBar(..., searchState, searchField)` overload, `glassSearchRects` geometry. End state measured on frame 40.5 s of the iOS 27 sample reference (field 47.7 dp, close 47.1 dp, gap 9.2 dp; no collapsed circle in the end state); transition authored. Tests: `GlassTabBarSearchModeTest`. Open: sample wiring, IME inset, Android back, Material 3 wrapper, ports, a 60 fps scoring.
+
 ## 18 November 2026 - phase 2 on `p2/selector`: scoring tools (#101) (Claude)
 
 - Tools only: `--rim-exclude` three-row page-edge split, `measure_light_hold.py --geometry`, `tools/pixel/replay_script.sh`,
@@ -209,7 +396,7 @@ Three focused JVM classes pass (21 tests); flat-page scorer all PASS. Evidence `
 
 ## 7 November 2026 — Pixel 7 session (Claude, Sonnet)
 
-The owner connected a Pixel 7 for part of the day (serial 29211FDH200FT8; the 2 November unit was 28121FDH2006ZF). Release builds of
+The owner connected a Pixel 7 for part of the day (unit B; the 2 November unit was unit A). Release builds of
 old main `13ec13b` and current main `06a33aa`, throwaway #81 harness (not committed), captures local under `.local/pixel/`. Evidence and
 raw outputs: `review/atlas/pixel7-checks-2026-11-07`.
 
@@ -499,7 +686,6 @@ Android assembly succeeds; all43native phases/static inspected. The original run
 Exact369-case inventory and source hashes match. All queues terminal. Fullparity and the long-tap
 opacity error remain open; controlled NVIDIA comparison found about3ms additional median submission cost.
 
-
 **Latest handoff:** [NEXT-SESSION.md](NEXT-SESSION.md) contains the exact dirty-source state,
 saved failures and resume commands; [TODO.md](TODO.md) preserves the complete delivery checklist.
 The new JVM wide-input correction passes13 focused cases and removes the seam in all inspected
@@ -601,7 +787,6 @@ declared spatial gates, alongside older five-slot midpoint/recoil gates. These a
 spatial calibrations, not measured Apple rates. Read the live log's final entries for all failures
 and the current validation state. Exact3180cec all seven hosted checks passed; library/Atlas
 FROM-CACHE of verified0e5c1d6, build53s. That is the research baseline, not the new implementation.
-
 
 **Diagnostics:** forced redraw re-entered the Compose playback coroutine, causing duplicate input
 and a failed selection assertion. Static and motion diagnostics now use the plain Swing dispatcher

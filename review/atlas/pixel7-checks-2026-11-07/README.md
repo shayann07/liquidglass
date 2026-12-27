@@ -1,7 +1,7 @@
 # Pixel 7 checks owed from the 1.1.0 pass — 7 November 2026
 
-Every number here is **Pixel 7, serial 29211FDH200FT8 (Android 17, API 37, 90 Hz), release builds of our sample, desktop
-frames only where stated**. This is **not** the unit of the 2 November night (serial 28121FDH2006ZF), so a difference of a
+Every number here is **Pixel 7, unit B (Android 17, API 37, 90 Hz), release builds of our sample, desktop
+frames only where stated**. This is **not** the unit of the 2 November night (unit A), so a difference of a
 few percent against that night's numbers is not evidence of a change. Builds: old main `13ec13b` and current main `06a33aa`
 (the merged #180, #181, #182 and #183; #175 and #176 were already in `13ec13b`). Raw outputs are in `raw/`; the phone
 captures themselves stay local (the dark one shows the phone's own status-bar icons), and the two images below are crops

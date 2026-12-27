@@ -132,3 +132,33 @@ test('a scene lens takes the same options as the painter and scales them by the 
     lens.setMaterial({lighting: true}); assert(same(read(0.2), preset), 'setMaterial back to the preset');
   } finally { scene.dispose(); f.close(); }
 });
+
+test('a held dark lens has the same rim wherever it stands along the bar, lit along one diagonal (#92, #111)', t => {
+  // The node is the whole bar here (Compose's follows the lens): the rim's hue and light were measured from the bar's centre.
+  const w = 440, h = 116, f = flat(w, h, 0), painter = createGlassPainter(kit), bar = {x: 40, y: 23, width: 360, height: 70};
+  const halfW = 65, halfH = 41, cy = bar.height / 2;
+  try {
+    painter.setSource(f.image);
+    const lens = cx => {
+      f.canvas.clear(kit.TRANSPARENT); f.canvas.drawImage(f.image, 0, 0);
+      painter.drawSelector(f.canvas, bar, {pose: {a: [1, 0, 0, 1], aInv: [1, 0, 0, 1], c: [cx, cy, 0, 0], d: [halfW - halfH, halfH, 1, halfH]},
+        formation: 1, formedHold: true}, {dark: true, density: 1.5, shadow: false});
+      return f.read();
+    };
+    const spots = [70, 180, 290], shots = spots.map(lens);
+    const px = (shot, i, dx, dy, k) => shots[shot][((bar.y + cy + dy) * w + bar.x + spots[i] + dx) * 4 + k];
+    let worst = 0, lit = 0;
+    for (let dy = -halfH - 3; dy <= halfH + 3; dy++) for (let dx = -halfW - 3; dx <= halfW + 3; dx++) for (let k = 0; k < 3; k++) {
+      const middle = px(1, 1, dx, dy, k); lit = Math.max(lit, middle);
+      worst = Math.max(worst, Math.abs(px(0, 0, dx, dy, k) - middle), Math.abs(px(2, 2, dx, dy, k) - middle));
+    }
+    assert(lit > 30, `the lens has a rim: ${lit}`);
+    assert(worst <= 1, `the lens differs by ${worst} levels between places on the bar`);
+    const peak = (dx, side) => { let m = 0; for (let d = halfH - 8; d <= halfH + 2; d++) m = Math.max(m, px(1, 1, dx, side * d, 1)); return m; };
+    // iOS's lit diagonal is 1.2-1.45 times the other one (IMG_6756, five holds).
+    const low = peak(-30, 1) / peak(30, 1), high = peak(30, -1) / peak(-30, -1);
+    t.diagnostic(`worst ${worst}; lower left/right ${peak(-30, 1)}/${peak(30, 1)}, upper right/left ${peak(30, -1)}/${peak(-30, -1)}`);
+    assert(low >= 1.15, `lower left is ${low} times lower right`);
+    assert(high >= 1.15, `upper right is ${high} times upper left`);
+  } finally { painter.dispose(); f.close(); }
+});

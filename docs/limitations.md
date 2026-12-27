@@ -1,5 +1,5 @@
 ---
-description: What LiquidGlass does not do yet, platform by platform: the honest list of gaps between it and iOS 26's Liquid Glass.
+description: "What LiquidGlass does not do yet, platform by platform: the honest list of gaps between it and iOS 26's Liquid Glass."
 ---
 
 # Limitations
@@ -20,9 +20,12 @@ on the actual host, not only a successful shader compilation.
 ## Android 13+ for the real material
 
 `RuntimeShader` is API 33. Below that there is no optical path at all — the material degrades to
-a tinted surface with the same rim lighting. It does not provide shader refraction.
+a plain light or dark surface in the glass's shape, with its tint and an edge. It does not refract, blur, magnify
+or join neighbouring pieces, and a tab bar's selector is a film under the labels ([on Android 9](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-stand-in-2026-12-25/README.md)).
 
-Supply a `fallbackSurface` whenever the glass carries labels, or they will be unreadable there.
+Give the glass your theme's text colours. The surface follows the theme for every glass variant, for `GlassStyle.Regular`
+and for your copies of it. A style made for one appearance, such as `GlassStyle.menu(dark = true)`, keeps that one.
+`fallbackSurface` sets a colour of your own.
 Check `LiquidGlassSupport.hasShaders` if you want to change the design rather than the colour.
 
 ## Weak GPUs
@@ -33,9 +36,10 @@ sample's gallery and 700 ms on its Material list, every frame late
 ([#250](https://github.com/shayann07/liquidglass/issues/250)).
 
 On such a device the theme lowers the glass's resolution by itself, down to a quarter
-([how](performance.md#letting-the-theme-lower-it-by-itself)). Expect softer rims there. Whether that brings these two
-screens to a usable rate has not been measured on a device: resolution only cuts the per-pixel work, not the layers, blurs and
-recordings each piece needs. Use fewer pieces of glass on a screen that must run on such hardware.
+([how](performance.md#letting-the-theme-lower-it-by-itself)). Expect softer rims there. Measured on that tablet on 26 December, in the
+sample's planets app (a bar, a search button, a card and a round button), with the theme choosing the resolution: 37 to 41 ms a frame while the bar's lens is dragged and 53 while a sheet is
+(a build from before that day's last changes; [figures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)). That is usable, not smooth. The two screens above, which are full of glass, have not
+been measured again. Use fewer pieces of glass on a screen that must run on such hardware.
 
 ## There is no system backdrop — every element pays for its own
 
@@ -45,9 +49,10 @@ Apple's material is composited by the OS. Android has no equivalent, so `LiquidG
 - An extra full-screen layer for the recording, and a `RenderEffect` per glass element.
 - Glass can only sample **what your app drew** inside the theme. Never the wallpaper, never
   another app, never the system UI beneath. A "translucent" status bar is not available to you.
-- Glass does not see other glass. The recording holds no glass, so a glass element over another
-  refracts the content beneath both. `GlassTabBar` composes its lens over its own bar internally;
-  arbitrary stacked glass does not reproduce that appearance.
+- Glass on the page does not see other glass beside or behind it: the recording holds none, so two glass elements that overlap there
+  both refract the content beneath them. Glass inside a glass element refracts that element. Glass in a `GlassOverlay` (a sheet,
+  a dialog, a menu) refracts everything the overlay lies on: the page with its glass, an overlay opened before it, and what the
+  overlay itself draws beside and before its glass, such as a scrim. A scrim that wraps the glass, or is drawn after it, is not seen.
 
 ## Glass draws above content that is not glass
 
@@ -174,7 +179,7 @@ and in [the calibration study](research/ios27-calibration-study.md).
 ## The rest lens is measured at one size, and selected per style
 
 The corner lens of chrome at rest has two source maps, selected by `GlassStyle.restMap`.
-`GlassRestMap.Legacy`, the constructor's default (and the tab bar's), is the map that shipped: the ring 0.55 W inside mapped onto
+`GlassRestMap.Legacy`, the constructor's default, is the map that shipped: the ring 0.55 W inside mapped onto
 the outer band. `GlassRestMap.Measured` is the resting-corner table fitted in the closeout on
 190 display-to-source landmark pairs read off the Photos toolbar's 72 px ends (24 pt on the phone, the library's 24 dp design unit by convention) in both
 appearances over both calibration targets; against the same pairs the shipping map is 6-7 px
@@ -194,7 +199,7 @@ width of the blend between an arc and a straight run cannot be seen over vertica
 the legacy map the library blends over 0.2 R along the edge. Since 2.0.0 the measured map holds
 along a capsule's straight runs too, as the Safari lab pill's horizontal stripes show (16 November
 stills); that is one element at one radius (R = 71.5 px). Cards and other shapes with smaller
-corners keep the corner-only lens, because the dock's and a resting sheet's straight edges were
+corners keep the corner-only lens, blended over one radius (authored), because the dock's and a resting sheet's straight edges were
 measured in place; no non-capsule panel has been measured at rest over lines. Larger arcs (the dock's 126 px ends) did not measure
 through the Home Screen wallpaper's warped reference. All three are on the capture list.
 

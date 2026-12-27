@@ -1,5 +1,6 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlin.test.Test
@@ -20,5 +21,21 @@ class GlassPortableMaterialSpecTest {
         if (System.getProperty("liquidglass.exportShaders") == "true") file.writeText(cases)
         assertEquals(cases, file.readText().replace("\r\n", "\n"),
             "Regenerate in-app parameters with -Pliquidglass.exportShaders=true")
+    }
+
+    /** What [glassContrastSolid] makes of neutral and tinted glass, for the ports' own copies of the rule. */
+    @Test fun portableContrastSolidsFollowTheProductionRule() {
+        val tints = listOf(null, Color(.04f, .52f, 1f, .9f), Color(1f, .84f, .04f, .9f), Color(.2f, .4f, .9f, .2f), Color(.5f, .5f, .5f, .7f))
+        val cases = buildList {
+            for (dark in listOf(false, true)) for (tint in tints) for (amount in listOf(0f, .5f, 1f)) {
+                val s = GlassStyle.inApp(dark, 50f).let { if (tint == null) it else it.copy(tint = tint) }
+                add("""{"dark":$dark,"amount":$amount,"tint":[${s.tint.red},${s.tint.green},${s.tint.blue},${s.tint.alpha}],"lift":${s.tintLift},""" +
+                    """"solid":[${glassContrastSolid(s, amount, dark).joinToString(",")}]}""")
+            }
+        }.joinToString(",\n", "[\n", "\n]\n")
+        val file = File("../ports/skia/fixtures/contrast-solid.json")
+        if (System.getProperty("liquidglass.exportShaders") == "true") file.writeText(cases)
+        assertEquals(cases, file.readText().replace("\r\n", "\n"),
+            "Regenerate contrast solids with -Pliquidglass.exportShaders=true")
     }
 }

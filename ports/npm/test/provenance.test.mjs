@@ -82,7 +82,7 @@ test('host and shader terms the HTML engine reproduces match the Kotlin source',
   assert.match(shader, /\+ clamp\(uFrost, 0\.0, 1\.0\) \* 0\.35;/);
   assert.match(shader, /strength = clamp\(strength \* mat, 0\.0, 0\.95\);/);
   assert.match(shader, /half3 blended = mix\(bg, tinted, half\(strength\)\);/);
-  assert.match(shader, /col = mix\(col, solid, half\(contrastBoost \* 0\.88\)\);/);
+  assert.match(shader, /col = mix\(col, solid, half\(uContrastSolid\.a \* mat\)\);/);
   assert.match(shader, /col \+= half3\(half\(touchFall \* 0\.06 \* mat\)\);/);
   assert.match(shader, /float touchSigma = max\(min\(uSize\.x, uSize\.y\), 1\.0\);/);
   assert.match(shader, /mix\(0\.05, 0\.063, heldAmt\)/, 'measured rim glow');

@@ -21,7 +21,7 @@ import kotlin.time.Duration.Companion.minutes
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassThemeRebuildGestureTest {
-    @Test fun aHoldStillWorksAfterTheThemeRebuildsItsGlass() = runComposeUiTest(testTimeout = 4.minutes) {
+    @Test fun aHoldStillWorksAfterTheThemeRebuildsItsGlass() = runComposeUiTest(testTimeout = 10.minutes) {
         var scale by mutableFloatStateOf(0.25f)
         var selected by mutableIntStateOf(0)
         val calls = ArrayList<Int>()

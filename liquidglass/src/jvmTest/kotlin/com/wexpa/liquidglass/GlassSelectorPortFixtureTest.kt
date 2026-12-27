@@ -108,6 +108,23 @@ class GlassSelectorPortFixtureTest {
             calls += Call(t, "up", listOf(0f))
             list += scenario("held-reversals", 2.0, calls)
         }
+        // A held lens let go in motion onto the middle tab, from either side: it lands with two edges as well
+        // (releaseMiddleLanding), leading the way it moves.
+        for ((name, from) in listOf("held-throw-middle-right" to 0, "held-throw-middle-left" to 2)) {
+            val calls = mutableListOf(Call(.0, "rest", listOf(from.toFloat())),
+                Call(.1, "down", listOf(centre(from), y)), Call(.1, "retarget", listOf(from.toFloat())))
+            var t = .1
+            while (t < .35) { t += .008; calls += Call(t, "move", listOf(centre(from), y)) }
+            calls += Call(t, "drag", listOf(centre(from), y))
+            val start = t
+            while (t < start + .2) {
+                t += .008
+                val u = ((t - start) / .2).coerceIn(0.0, 1.0).toFloat()
+                calls += Call(t, "move", listOf(centre(from) + (centre(1) - centre(from)) * u, y))
+            }
+            calls += Call(t, "up", listOf(1f))
+            list += scenario(name, 1.6, calls)
+        }
         // A stationary hold on the middle tab, then a lift without dragging.
         list += scenario("stationary-hold", 1.4, listOf(Call(.0, "rest", listOf(1f)),
             Call(.1, "down", listOf(centre(1), y)), Call(.1, "retarget", listOf(1f)), Call(.6, "up", listOf(1f))))

@@ -67,6 +67,7 @@ ShaderEffect {
     property point uTopShade
     property real uCapEdgeShadow
     property point uOuterContour
+    property point uLayer
     property real uRimSoft
     property real uTintAbsorb
     property real uFresnel
@@ -86,6 +87,7 @@ ShaderEffect {
     property real uMaterialize
     property real uFrost
     property real uContrast
+    property vector4d uContrastSolid
     property real uDebugCoverage
     property vector4d uBody
     property real uBodyY
@@ -157,6 +159,7 @@ ShaderEffect {
         v = values.uTopShade; if (v) uTopShade = Qt.point(v[0], v[1])
         v = values.uCapEdgeShadow; if (v) uCapEdgeShadow = v[0]
         v = values.uOuterContour; if (v) uOuterContour = Qt.point(v[0], v[1])
+        v = values.uLayer; if (v) uLayer = Qt.point(v[0], v[1])
         v = values.uRimSoft; if (v) uRimSoft = v[0]
         v = values.uTintAbsorb; if (v) uTintAbsorb = v[0]
         v = values.uFresnel; if (v) uFresnel = v[0]
@@ -176,6 +179,7 @@ ShaderEffect {
         v = values.uMaterialize; if (v) uMaterialize = v[0]
         v = values.uFrost; if (v) uFrost = v[0]
         v = values.uContrast; if (v) uContrast = v[0]
+        v = values.uContrastSolid; if (v) uContrastSolid = Qt.vector4d(v[0], v[1], v[2], v[3])
         v = values.uDebugCoverage; if (v) uDebugCoverage = v[0]
         v = values.uBody; if (v) uBody = Qt.vector4d(v[0], v[1], v[2], v[3])
         v = values.uBodyY; if (v) uBodyY = v[0]

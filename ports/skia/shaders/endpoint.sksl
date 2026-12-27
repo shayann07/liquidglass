@@ -9,6 +9,7 @@ uniform float   uInkStrip;     // 0 = composed C1; positive = B1 above a separat
 uniform float4  uRadii;
 uniform float4  uFuse;
 uniform float2  uFuseShape;
+uniform float2  uLayer;        // y: 1 when the body uFuse names draws itself
 uniform float   uCornerPower;
 uniform float   uShapeKind;
 uniform float   uFieldRange;
@@ -20,7 +21,8 @@ uniform float4  uPoseA;        // the 2x2 pose matrix A, row major
 uniform float4  uPoseAInv;     // its inverse
 uniform float4  uPoseC;        // (cx, cy) reference centre, (bx, by) = k / R
 uniform float4  uPoseD;        // (spine, radius, scaleX, band)
-uniform float4  uPoseE;        // (squircle, exponent, 0, 0): the superellipse blend (#93)
+uniform float4  uPoseE;        // (squircle, exponent, wall, 0): the superellipse blend (#93), the end wall's press (#238)
+uniform float4  uContour;      // the pose body's light outer contour (GlassStyle.outerContour below 0): strength, share at the lit poles, light x, y
 
 
 // The Ln norm. At n = 2 this is `length`, so the rounded rect below is bit-identical to a
@@ -301,6 +303,28 @@ float sdShape(float2 p, float2 halfSize) {
     return (stored - 0.5) * 2.0 * uFieldRange;
 }
 
+// What this body draws of its joined outline when the neighbour draws itself (uLayer.y): its own body and the neck, never
+// a second copy of the neighbour. The neck is where the join bulges past the neighbour's own outline, other - d; it ends
+// where the bulge does. It is whole at half the bulge the rim's mute takes, or a neck one layer pixel wide loses its joint.
+float fusedOwnKeep(float2 p, float2 halfSize, float d) {
+    if (uLayer.y < 0.5 || uFuseShape.y <= 0.0 || uShapeKind > 0.5) return 1.0;
+    float own = (uBodyKind > 1.5) ? poseQuery(p, uPoseA, uPoseAInv, uPoseC, uPoseD).x
+        : ((uBodyKind > 0.5) ? bodyQuery(p, uBody, uBodyY).x : sdRoundRect(p, halfSize, uRadii));
+    float other = sdRoundRect(p - uFuse.xy, uFuse.zw, float4(uFuseShape.x));
+    float k = uFuseShape.y;
+    return max(clamp(0.5 - own, 0.0, 1.0), smoothstep(0.015 * k + 0.01, 0.05 * k + 0.02, other - d));
+}
+
+// GlassShaderSource's outerContourLine and outerContourAlpha for the pose body, as black: what lies outside the aperture is
+// already on the canvas, so the light appearance's plus-darker blend is not available here. Over white the two are the same.
+float poseContour(float2 p, float d) {
+    float band = max(min(0.67 + 0.66 * d, max(2.3 - 1.2 * d, 1.35 - 0.6 * d)), 0.0);
+    if (band <= 0.0) return 0.0;
+    float2 n = poseQuery(p, uPoseA, uPoseAInv, uPoseC, uPoseD).yz;
+    float side = pow(max(1.0 - abs(dot(n, uContour.zw)), 0.0), 0.75);
+    return clamp(band * -uContour.x * mix(uContour.y, 1.0, side), 0.0, 1.0);
+}
+
 half4 main(float2 coord) {
     // A packed input stores ink below the visible material. Storage is never visible output.
     if (uInkStrip > 0.0 && coord.y >= uInkStrip) return half4(0.0);
@@ -311,9 +335,12 @@ half4 main(float2 coord) {
     // A one-pixel box ramp across the outline: iOS 27 covers its outermost pixel fully and its AA spans 1.00 px
     // (Safari lab circles and capsules, m202c, 0.017 rms). The earlier 1.5 px smoothstep let 2/27 of the backdrop
     // into the outermost pixel, dimming the rim there and tying it to the backdrop.
-    float coverage = clamp(0.5 - d, 0.0, 1.0);
+    float keep = fusedOwnKeep(p, halfSize, d);
+    float coverage = clamp(0.5 - d, 0.0, 1.0) * keep;
+    // The line follows the joined outline as well: round the neighbour it is the neighbour's own.
+    float contour = (uContour.x < 0.0 && uBodyKind > 1.5) ? poseContour(p, d) * keep * (1.0 - coverage) : 0.0;
     if (coverage <= 0.0) {
-        return half4(0.0);
+        return half4(0.0, 0.0, 0.0, half(contour));
     }
     // The endpoint layer is opaque wherever coverage is non-zero, so this is (m * C1, m): a
     // premultiplied colour whose ordinary source-over completes the coverage equation.
@@ -321,8 +348,8 @@ half4 main(float2 coord) {
         float4 material = float4(endpoint.eval(coord));
         float4 selected = float4(ink.eval(coord));
         // Compose and mask before the single output write, avoiding a rounded C1 intermediate.
-        return half4((selected + (1.0 - selected.a) * material) * coverage);
+        return half4((selected + (1.0 - selected.a) * material) * coverage + float4(0.0, 0.0, 0.0, contour));
     }
     half4 c = endpoint.eval(coord);
-    return c * half(coverage);
+    return c * half(coverage) + half4(0.0, 0.0, 0.0, half(contour));
 }

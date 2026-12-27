@@ -22,7 +22,7 @@ ratios are effective fits, not identified path weights. Repairs and new cards be
 
 Devices: the S24+ (the plan's transport 4) is absent. Astra assigned the **Pixel 7** for E1's
 
-device leg (serial 28121FDH2006ZF; 1080×2400, density 420 = 2.625, Android 17, 60/90 Hz). The
+device leg (unit A; 1080×2400, density 420 = 2.625, Android 17, 60/90 Hz). The
 
 Huawei JKM-LX1 is fallback-renderer regression only. No commits, no shader changes.
 

@@ -212,13 +212,14 @@ class GlassMaterialComponentsTest {
         onNodeWithTag("anchor").performClick(); waitForIdle()
         assertEquals(1, clicks, "the tooltip's anchor lost its click")
         onNodeWithTag("anchor").performTouchInput { longClick() }
-        waitUntil(timeoutMillis = 10_000) { tip.isVisible }
+        waitUntil(timeoutMillis = 60_000) { tip.isVisible }
         onNodeWithTag("tip", useUnmergedTree = true).assertExists()
         waitForIdle()
         assertEquals(1, clicks, "a long press for the tooltip must not also click its anchor")
     }
 
-    @Test fun backDismissesOverlaysAndATallSheetStopsHalfway() = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {
+    // The waits are in real time: 20 s ran out on a slow two-core machine, with this code and with the code before it.
+    @Test fun backDismissesOverlaysAndATallSheetStopsHalfway() = runDesktopComposeUiTest(390, 700, testTimeout = 10.minutes) {
         val dispatcher = androidx.navigationevent.NavigationEventDispatcher()
         val back = androidx.navigationevent.DirectNavigationEventInput()
         dispatcher.addInput(back)
@@ -264,13 +265,13 @@ class GlassMaterialComponentsTest {
         assertTrue(!menu, "back did not dismiss the menu")
 
         sheet = true
-        waitUntil(timeoutMillis = 20_000) { sheetState.targetValue != androidx.compose.material3.SheetValue.Hidden && !sheetState.progress.isRunning }
+        waitUntil(timeoutMillis = 120_000) { sheetState.targetValue != androidx.compose.material3.SheetValue.Hidden && !sheetState.progress.isRunning }
         assertEquals(androidx.compose.material3.SheetValue.PartiallyExpanded, sheetState.currentValue,
             "a sheet taller than half the window must open at its partial stop")
         val top = onNodeWithTag("tall", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
         assertTrue(top in 300f..400f, "the partial stop shows half the window; the sheet's top is at $top")
         back.backCompleted()
-        waitUntil(timeoutMillis = 20_000) { !sheet }
+        waitUntil(timeoutMillis = 120_000) { !sheet }
     }
 
     @Test fun aMenuAtTheWindowsEdgeStaysInside() = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {

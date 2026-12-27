@@ -1,5 +1,5 @@
 ---
-description: The iOS 26 tab bar in Compose: a selection that becomes a lens you can drag and throw, with motion fitted to iOS recordings.
+description: "The iOS 26 tab bar in Compose: a selection that becomes a lens you can drag and throw, with motion fitted to iOS recordings."
 ---
 
 # Tab bar
@@ -61,21 +61,20 @@ for the field contract and [current research](research/atlas-stabilization.md) f
 comparisons, authored choices and remaining limitations.
 
 Since 13 October, dark Calm's moving selector also shows the lens optics (`tapOptics`) while its
-pigment keeps its measured fade, a thrown lens stays formed until it settles, and wall landings
-stay flat against the end. Since 14 October a fast landing presses into the bar's end and the
+pigment keeps its measured fade, a thrown lens stays formed until it reaches its place (it turns into the pill within
+about 0.27 s since 26 December), and wall landings stay flat against the end. Since 14 October a fast landing presses into the bar's end and the
 pill narrows briefly from behind before widening back, as in iOS: after the lift its trailing edge
-travels on for about 0.3 s and passes its rest by about 40 px, scored on every wall landing of the
+travels on for about 0.3 s and passes its rest by about 40 px (since 25 December a slow release, 4 slots per second or less,
+passes it by about 10), scored on every wall landing of the
 reference recording, and a still-formed lens presses past the bar's end. The moving lens draws the
 content under its caps out toward the rim (`GlassStyle.rimMirrorGain`). A tapped selector mirrors a narrow band
 (rim mirror 0.3), which keeps its label; a held lens that travels mirrors its whole band (1.0), so it
 sweeps the icons it passes round its caps as iOS's does (#121, 1 November; LOLL8185 21.4 s by eye;
 [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-cap-mirror-2026-11-01/README.md)).
-A still held lens is unchanged. Since pass 12 a held
-lens dragged quickly widens and flattens at constant area (`GlassPoseSpec.heldTravelStrain`),
-reaching about 0.75 of the bar's height at iOS's initial reversals; under sustained fast scrubbing
-(rapid reversals within 250–280 ms), accumulated strain decays and the target is suppressed so the
-lens relaxes toward its travelling capsule shape (~370 × 186 px full height) without collapsing to half
-height; a quick flick releases before the strain has built, so wall landings keep their shape. Its outline is a thin grey line
+A still held lens is unchanged. A held lens keeps
+its shape while it travels, as iOS's does: about 350 px wide on a 285 px pill and the bar's height or a little more at any
+speed of the finger (3 px per dp; [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/held-lens-2026-12-26/README.md)). Earlier
+versions flattened it at speed. After a stroke its height dips and rises once before it rests. Its outline is a thin grey line
 (`GlassStyle.heldEdgeTone`) rather than a white ring, and a tapped selector's fold also bends what
 lies under its straight top and bottom. Since pass 13 a held lens sits where the bar's press puts
 its tab, as iOS's does, and its inward glow shows only over darker ground (`GlassStyle.heldGlowFloor`). See the
@@ -121,6 +120,16 @@ Six notes from a check on a phone, each compared with the iOS recordings and cha
 - **Text under the bar's ends.** iOS's rounded ends lens what lies beyond them: an icon's edge outside
   the bar shows ~30 px inside its cap. Calm's bar now does the same at its ends only
   (`GlassStyle.capFold`), leaving the straight runs alone, where a fold garbled text.
+- **A held lens's outline and colours.** Since 25 December its crown is slightly bowed instead of flat, and a dark hold starts
+  with warm and cool fringes that fade to fainter ones within 0.4 s.
+- **Throwing the lens at the bar's end.** Since 26 December a thrown lens is squashed as it meets the end, springs a little taller than the
+  pill and settles, and turns dark in about 0.27 s, as iOS's does. One let go in motion on a middle tab lands the same way,
+  without the squash. One let go while still just settles.
+- **Pulling the bar.** A finger that leaves a held bar upwards draws it up slowly: 3 px at a 360 px pull, 14 px at most. The lens inside
+  stays centred and keeps its size.
+- **Text at the dark bar's bottom edge.** Since 25 December the dark bar rests on the measured map (`GlassRestMap.Measured`): its last
+  ten pixels, and its ends, show the page from up to 79 px further in, upside down and soft, as iOS's does. The picture below is
+  from before that; [the comparison](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-parity-2026-12-25/README.md) shows both.
 
 ![The bar's left end over an avatar, before and with its cap lens, dark and light](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/reference-replay-2026-10-13/bar-ends.png)
 
@@ -217,7 +226,7 @@ Photos screenshots measured (0.42 plus 140). Its rim is a dark line just outside
 resting pill is clear glass below the bar, by an amount that differs per app: Phone 245 over white
 (`Calm`, 10/255), WhatsApp 236 (`CalmClear`, 19/255), the App Store's invisible over white (its scene
 sets 0; over its cards it reads the card's own level). The held lens is clear glass over the bar with a
-light outline (243/255), where dark Calm's is a 65-level line, and it casts a tight shadow offset down
+thin line outside it, 222-249 over a white page near its top (iOS 218-240) and 173-200 at its ends (iOS 178-200), where dark Calm's is a 65-level line, and it casts a tight shadow offset down
 (`contactShadowBlur` 6 dp, `contactShadowOffset` 5 dp, `contactShadow` 0.45, half of it inside the lens):
 none above the lens, 242 for ~15 px below it, as iOS's. The bar lifts for any touch, and the tap optics and motion are dark Calm's.
 `CalmRecordedSpace(dark = false)` keeps the light preset this replaced.
@@ -236,6 +245,14 @@ runs. While the bar is pressed it joins the search button through a neck 58 px t
 *Our renders only: desktop GPU replay at 3x, branch `p3/light247`; top before, bottom after. From the left: the join to the
 search button while held, the bar's left end over an avatar, over grey 128 and over blue, and the held lens.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-outline-2026-12-25/README.md).*
+
+Since 26 December the held lens has that kind of outline too, and past the bar's edge it shows what iOS's does: a faint grey, a rainbow
+round its ends and the page's lines smeared over about twelve rows, as on iOS. The bar at rest mirrors the page's text along its lower edge.
+
+![Light Calm's held lens and join, before and after](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/light-rows-2026-12-26/light-rows.png)
+
+*Our renders only: desktop software replay at 3x, before `733d1000`, after `11fb03d7`; top before, bottom after. From the left: held on the last tab, held on the
+middle tab, and the last tab after a longer hold. [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/light-rows-2026-12-26/README.md).*
 
 Light iOS also shades the bar's top: it reads 240-241 across the top ~45 px and eases to the body's 245 by ~55 px down.
 Light `Calm()`'s bar does the same (a top shade of 0.056 over 28 dp, internal to the preset, 1 November; 0.85 levels rms
@@ -345,7 +362,8 @@ a `fusion` under twice the `gap` keeps them apart at rest. Reduced motion disabl
 
 With `GlassTabBarAccessory(..., yieldsToLens = true)` a formed selector pressing into the
 accessory's end takes the neck's place, so the bar and the button part as the lens arrives rather
-than when the finger lifts, as on iOS. It is off by default; the Phone comparison scene and Atlas
+than when the finger lifts, as on iOS. Light `Calm()` keeps the join open under the lens until after the
+lift, because iOS does (IMG_7048). It is off by default; the Phone comparison scene and Atlas
 Studio use it. The held lens on the tab beside such an accessory also leans toward it (5.7 dp) and
 grows into it (10.7 dp at that end), as iOS 27's does, instead of stopping short of the bar's end
 (#107, measured on IMG_6756 35.5 s). The accessory stays drawn above the lens: iOS shows the button
@@ -360,6 +378,7 @@ bar gives way and a round close button comes out of the field's end. The close b
 reverses it from wherever the transition is, and the selected tab is untouched.
 
 ```kotlin
+var query by rememberSaveable { mutableStateOf("") }
 val search = rememberGlassSearchState()
 GlassTabBar(3, selected, { selected = it }, search,
     searchField = { BasicTextField(query, { query = it }) },
@@ -371,6 +390,12 @@ It is on by default for a bar given a `searchState`; a bar without one is unchan
 has opened and gives it up when search closes. The keyboard is the system's. Keeping the row above it is the host's, like
 any bottom bar (`Modifier.imePadding()`), and so is closing search on Android's system back (`BackHandler`). Reduce
 Motion swaps the two states with no travel.
+
+A bar anchored to the bottom of the window with `imePadding()` stays above the keyboard, in landscape too. One placed from the top of a layout
+taller than the room left (about 140 dp in a phone's landscape window) stays behind the keys.
+
+Search that is open stays open when Android recreates the activity, as a rotation does. The text is your field's, so keep it in
+`rememberSaveable`, as above.
 
 The open row has two layouts. With the keyboard up it is the field and the close button. With the keyboard away (dragged
 down) the selected tab also stays, as a circle before the field, and tapping it closes search. The bar reads the keyboard
@@ -539,9 +564,9 @@ slider whose default is its midpoint, so there is no longer a single correct opa
 
 ## Where the shader is unavailable
 
-Below Android 13 the lens is a plain surface (`fallbackSurface`), the items colour themselves —
-`item` is called once per tab with the real selection — and everything about the gesture still
-works.
+Below Android 13 the lens is a film under the tabs, lighter than a dark bar and darker than a light one, or the
+`fallbackSurface` you set on the style's `pill` and `lens`. The items colour themselves — `item` is called once per
+tab with the real selection — and everything about the gesture still works.
 
 ## Right-to-left layouts
 

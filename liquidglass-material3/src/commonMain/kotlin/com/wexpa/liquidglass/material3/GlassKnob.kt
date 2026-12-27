@@ -30,6 +30,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.wexpa.liquidglass.CapsuleShape
 import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.GlassStyle
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
+import com.wexpa.liquidglass.LiquidGlassDiagnostics
+import com.wexpa.liquidglass.LiquidGlassSupport
 import com.wexpa.liquidglass.glassEffect
 
 /**
@@ -129,6 +133,13 @@ internal object KnobSpec {
     val DisabledKnob = Color(0xFFE5E5EA)
 }
 
+/** The held knob's lens. Where glass cannot refract it stays the white knob: a clear film would leave nothing to see. */
+private val HeldKnob = Glass(GlassStyle.clearLens(KnobSpec.LensStrength).copy(fallbackSurface = Color.White))
+
+/** Whether the held knob is drawn as a lens; the diagnostic lets a desktop test draw it as a device without shaders does. */
+@OptIn(LiquidGlassDiagnosticApi::class)
+private val knobIsLens: Boolean get() = LiquidGlassSupport.hasShaders && !LiquidGlassDiagnostics.standIn
+
 /** Test tag of the knob's own node, so tests read its real, current size and position. */
 internal const val GlassKnobTestTag = "liquidglass:knob"
 internal const val SliderThumbTestTag = "liquidglass:sliderThumb"
@@ -153,7 +164,7 @@ internal fun GlassKnob(held: Boolean, enabled: Boolean) {
         val look = if (lens) {
             Modifier.drawBehind {
                 if (!lensDrawn) drawOutline(CapsuleShape.createOutline(size, layoutDirection, this), Color.White)
-            }.glassEffect(Glass.Lens(KnobSpec.LensStrength), CapsuleShape)
+            }.then(if (knobIsLens) Modifier else Modifier.knobShadow()).glassEffect(HeldKnob, CapsuleShape)
         } else {
             Modifier.background(if (enabled) Color.White else KnobSpec.DisabledKnob, CapsuleShape)
         }
@@ -169,20 +180,23 @@ internal fun GlassKnob(held: Boolean, enabled: Boolean) {
     }
 }
 
+/** The slider thumb's shadow. The held switch knob has it too where it is a white pill: it outgrows the track, onto a page that may be white. */
+private fun Modifier.knobShadow(): Modifier = dropShadow(
+    CapsuleShape,
+    Shadow(
+        radius = KnobSpec.SliderThumbShadowRadius,
+        color = Color.Black,
+        offset = DpOffset(0.dp, KnobSpec.SliderThumbShadowOffset),
+        alpha = KnobSpec.SliderThumbShadowAlpha,
+    ),
+)
+
 /** The slider thumb: a 37 x 24 dp opaque white pill with a faint shadow. No lens and no press scale: none was measured. */
 @Composable
 internal fun SliderThumb(enabled: Boolean) {
     Box(
         Modifier.size(KnobSpec.SliderThumbWidth, KnobSpec.SliderThumbHeight).testTag(SliderThumbTestTag)
-            .dropShadow(
-                CapsuleShape,
-                Shadow(
-                    radius = KnobSpec.SliderThumbShadowRadius,
-                    color = Color.Black,
-                    offset = DpOffset(0.dp, KnobSpec.SliderThumbShadowOffset),
-                    alpha = KnobSpec.SliderThumbShadowAlpha,
-                ),
-            )
+            .knobShadow()
             .background(if (enabled) Color.White else KnobSpec.DisabledKnob, CapsuleShape),
     )
 }

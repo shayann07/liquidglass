@@ -1,5 +1,5 @@
 ---
-description: Using LiquidGlass outside Compose: the web component, CanvasKit, React Native, Flutter, .NET, and the renderer contract for other stacks.
+description: "Using LiquidGlass outside Compose: the web component, CanvasKit, React Native, Flutter, .NET, and the renderer contract for other stacks."
 ---
 
 # Porting LiquidGlass
@@ -139,6 +139,11 @@ opaque `B1` and `ink` supplies unmasked premultiplied ink at the **same coordina
 and coverage happen in float before one output write. `uInkStrip` also gives the visible padded
 height; rows at or below it return transparent. A host with separate image shaders can bind them
 directly without building a packed texture.
+
+`uContour` is light glass's outline just outside a pose body: `(uOuterContour.x, uOuterContour.y, uLight.x, uLight.y)`
+of the same frame. Below 0 the shader returns black there, at that share, because what lies outside the aperture is
+already on the canvas; at 0 or above it draws none, so a host without such glass sets four zeros. The CanvasKit and
+.NET painters draw their selector in the material pass alone and hand it the same outline as black.
 
 Compose Desktop packs these inputs into two vertical strips in one recording. Its image-filter
 graph offsets the ink input by the negative padded height. That offset must be declared in the

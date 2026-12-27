@@ -1,5 +1,5 @@
 ---
-description: The <liquid-glass> web component: Liquid Glass for any web page or framework, refracting the live page in Chromium or drawing the production shaders.
+description: "The <liquid-glass> web component: Liquid Glass for any web page or framework, refracting the live page in Chromium or drawing the production shaders."
 ---
 
 # Web component
@@ -84,7 +84,7 @@ render in those headless builds, so the frosted look there is unverified.
 The HTML engine **inherits** its numbers from the Kotlin library (`GlassStyle.inApp`, `GlassStyle.Clear`,
 `GlassMaterial`, the shader's lighting and source-map functions) and says which of them Kotlin
 measured and which it authored. A few values are **authored** here for CSS: 1 CSS px = 1 dp, the 32 px
-filter pad, the frosted path, `saturate(1)`, the Increase Contrast solid chosen by scheme. A unit test
+filter pad, the frosted path and `saturate(1)`. A unit test
 parses the Kotlin sources and fails if an inherited value drifts. The canvas engine sets none of these;
 the production shader does. The table is in the
 [package guide](https://github.com/shayann07/liquidglass/blob/main/ports/npm/README.md#where-the-numbers-come-from).

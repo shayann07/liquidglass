@@ -20,6 +20,7 @@ import com.wexpa.liquidglass.sample.ClockGeometry
 import com.wexpa.liquidglass.sample.ClockScene
 import com.wexpa.liquidglass.sample.WhatsAppGeometry
 import com.wexpa.liquidglass.sample.WhatsAppScene
+import com.wexpa.liquidglass.sample.LocalPlanetPictures
 import com.wexpa.liquidglass.sample.LoupeScreen
 import com.wexpa.liquidglass.sample.PhoneGeometry
 import com.wexpa.liquidglass.sample.PhonePalette
@@ -46,6 +47,9 @@ import kotlin.math.roundToLong
  *
  * Usage: `PhoneReplay <script> <outDir> [calm|v3|calm-natural]`. Script lines: `<ms> down|move|up <x> <y>`
  * in scene pixels at 3px/pt, optional `select <index>`, and `end <ms>`.
+ *
+ * `-Datlas.replay.raster=true` draws on the CPU instead, for machines without a screen or a graphics card. It is slow, so
+ * `-Datlas.replay.frames=118,222-230` names the frames to draw and write; the others still run, without being painted.
  */
 fun main(args: Array<String>) {
     try { replay(args) } catch (e: Throwable) {
@@ -206,11 +210,17 @@ private fun replay(args: Array<String>) {
         val pill = variant.substringAfter("+pill=", "").substringBefore('+').split(',').mapNotNull { it.toFloatOrNull() }
         if (pill.size < 2) base else base.copy(pill = base.pill.copy(
             tint = androidx.compose.ui.graphics.Color(0f, 0f, 0f, pill[0]), tintLift = pill[1] / 255f))
+    }.let { base ->
+        // "+pillblur=<dp>": the resting pill's own blur of the bar it lies on (#247).
+        val blur = variant.substringAfter("+pillblur=", "").substringBefore('+').toFloatOrNull()
+        if (blur == null) base else base.copy(pill = base.pill.copy(blurRadius = androidx.compose.ui.unit.Dp(blur), softDetail = 1f))
     }
     // Display colours measured on the correctly decoded recordings; "-recorded" reproduces the
     // passes that compared against the recordings decoded as sRGB (2026-10-15).
     val palette = if (baseVariant.endsWith("recorded")) PhonePalette.Recorded
         else if ("light" in baseVariant) PhonePalette.Light else PhonePalette.Natural
+    // "+page=<up dp>[,<detail line down dp>]": the list moved under the bar, to line its text up with a recording's page (#247).
+    val page = variant.substringAfter("+page=", "").substringBefore('+').split(',').mapNotNull { it.toFloatOrNull() }
 
     // "+flat=<levels>[+flatstep=<ms>]": a flat page under the real bar (PhoneScene.flatPage). <levels> is one or more
     // colours separated by ';', each a grey "128" or "r,g,b"; colour n shows from n * flatstep ms (default 500) of the
@@ -227,11 +237,20 @@ private fun replay(args: Array<String>) {
     var nanos = 0L
     var captured: Bitmap? = null
     var armed = false
-    val layer = SkiaLayer()
-    val frame = JFrame("LiquidGlass reference replay")
+    val raster = if (System.getProperty("atlas.replay.raster") == "true") Surface.makeRasterN32Premul(sceneWidth, sceneHeight) else null
+    val unpainted = if (raster != null) Surface.makeNull(sceneWidth, sceneHeight) else null
+    val wanted = System.getProperty("atlas.replay.frames")?.takeIf { raster != null }?.split(',')?.flatMap { part ->
+        val ends = part.trim().split('-').map { it.toInt() }
+        ends.first()..ends.last()
+    }?.toSet()
+    val gpuLayer = if (raster == null) SkiaLayer() else null
+    val gpuFrame = if (raster == null) JFrame("LiquidGlass reference replay") else null
     SwingUtilities.invokeAndWait {
         scene = ImageComposeScene(sceneWidth, sceneHeight, Density(if (atlas) 1.5f else 3f), Dispatchers.Unconfined) {
-            if (atlas) LoupeScreen(initialScene = initial)
+            // Dark whatever this machine's theme is, so that replays of different days compare.
+            if (atlas) CompositionLocalProvider(LocalPlanetPictures provides remember { resourcePlanetPictures() }) {
+                LoupeScreen(initialScene = initial, startDark = "light" !in variant)
+            }
             else {
                 var selected by remember { mutableIntStateOf(initial) }
                 // "+passive": the search button without press and pull, as rendered before 15 October.
@@ -243,7 +262,8 @@ private fun replay(args: Array<String>) {
                 else if (variant.startsWith("clock")) ClockScene(selected, { selected = it }, style = ClockGeometry.style(style))
                 else if (variant.startsWith("whatsapp")) WhatsAppScene(selected, { selected = it },
                     style = WhatsAppGeometry.style(style), card = "+plain" !in variant, light = "light" in variant)
-                else PhoneScene(selected, { selected = it }, palette = palette, style = style,
+                else PhoneScene(selected, { selected = it }, style = style, scroll = page.getOrElse(0) { 0f },
+                    palette = palette.copy(detailDrop = androidx.compose.ui.unit.Dp(page.getOrElse(1) { palette.detailDrop.value })),
                     callsBadge = if ("+badge" in variant) 2 else 0,
                     flatPage = flatLevels.getOrNull(flatIndex.intValue),
                     lensFusion = androidx.compose.ui.unit.Dp(variant.substringAfter("+lfuse=", "").substringBefore('+').toFloatOrNull() ?: 0f),
@@ -262,6 +282,8 @@ private fun replay(args: Array<String>) {
             .get(scene) as ComposeScene
         recomposer = ImageComposeScene::class.java.getDeclaredField("frameRecomposer").apply { isAccessible = true }
             .get(scene) as FrameRecomposer
+        val layer = gpuLayer ?: return@invokeAndWait
+        val frame = checkNotNull(gpuFrame)
         layer.renderDelegate = object : SkikoRenderDelegate {
             var target: Surface? = null
             override fun onRender(canvas: Canvas, width: Int, height: Int, nanoTime: Long) {
@@ -296,7 +318,7 @@ private fun replay(args: Array<String>) {
         frame.pack()
     }
     Thread.sleep(500)
-    println("REPLAY renderer ${layer.renderApi} ${layer.renderInfo.lines().firstOrNull { "Video card" in it } ?: ""}")
+    println("REPLAY renderer " + (gpuLayer?.let { layer -> "${layer.renderApi} ${layer.renderInfo.lines().firstOrNull { "Video card" in it } ?: ""}" } ?: "raster"))
     val trace = File(out, "trace.csv").bufferedWriter()
     val flatTrace = if (flatLevels.isEmpty()) null else File(out, "flat.csv").bufferedWriter().apply { write("frame,level,r,g,b\n") }
     trace.write("frame,ms,selectorX,bodyWidth,held,formation,protrusion,dragIndex,transit,heldTravel\n")
@@ -326,14 +348,28 @@ private fun replay(args: Array<String>) {
                 flatTrace!!.write("$index,$level,${Math.round(c.red * 255)},${Math.round(c.green * 255)},${Math.round(c.blue * 255)}\n")
             }
             val t0 = System.nanoTime()
-            layer.renderImmediately()
+            if (raster != null) {
+                val paint = wanted == null || index in wanted
+                val surface = if (paint) raster else checkNotNull(unpainted)
+                surface.canvas.clear(Color.BLACK)
+                recomposer.performFrame(nanos)
+                composeScene.measureAndLayout()
+                composeScene.draw(surface.canvas.asComposeCanvas())
+                if (paint) captured = Bitmap().apply {
+                    allocPixels(ImageInfo.makeN32Premul(sceneWidth, sceneHeight))
+                    check(surface.readPixels(this, 0, 0)) { "Readback failed" }
+                }
+            } else checkNotNull(gpuLayer).renderImmediately()
             val t1 = System.nanoTime()
-            val bitmap = checkNotNull(captured).also { captured = null }
+            val bitmap = captured.also { captured = null }
+            check(bitmap != null || wanted != null) { "Frame $index was not drawn" }
             val t2 = System.nanoTime()
-            Image.makeFromBitmap(bitmap).use { image ->
-                File(out, "f%05d.png".format(index)).writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            if (bitmap != null) {
+                Image.makeFromBitmap(bitmap).use { image ->
+                    File(out, "f%05d.png".format(index)).writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                }
+                bitmap.close()
             }
-            bitmap.close()
             val t3 = System.nanoTime()
             if (index % 600 == 0) println("REPLAY cost render=${(t1 - t0) / 1e6} readback=${(t2 - t1) / 1e6} encode=${(t3 - t2) / 1e6}")
             val owner = scene.semanticsOwners.first()
@@ -352,7 +388,7 @@ private fun replay(args: Array<String>) {
     }
     trace.close()
     flatTrace?.close()
-    SwingUtilities.invokeAndWait { frame.dispose(); scene.close() }
+    SwingUtilities.invokeAndWait { gpuFrame?.dispose(); scene.close() }
     println("REPLAY done $frames frames in ${(System.nanoTime() - started) / 1_000_000} ms")
     kotlin.system.exitProcess(0)
 }

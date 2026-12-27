@@ -99,8 +99,12 @@ class GlassPhoneMaterialReferenceTest {
         assertEquals(-10f / 255f, light.pill.tintLift, 1e-6f)
         assertEquals(0f, light.lens.tint.alpha)
         assertEquals(0f, light.lens.rawShare)
-        // #128 (1 November): the held outline as dark as iOS's (top rim 227 against 226; 243 read 245).
-        assertEquals(248f / 255f, light.lens.heldEdgeTone, 1e-6f)
+        // #104 (26 December): the held outline is a line outside a white crown, as iOS's is (IMG_7049 37.6 s: 218-240 over
+        // the page 10-40 degrees off the crown, white inside it). Until then the crown itself was toned, 248/255.
+        assertEquals(1f, light.lens.heldEdgeTone, 1e-6f)
+        assertEquals(-0.27f, light.lens.outerContour, 1e-6f)
+        assertEquals(0.08f, light.lens.outerContourFloor, 1e-6f)
+        assertEquals(0f, light.lens.edgeShadow)
         // #104 (1 November): no inner thickness line, and a lower, softer shadow outside the lens only.
         assertEquals(0f, light.lens.innerShadow)
         assertEquals(0.35f, light.lens.contactShadow)
