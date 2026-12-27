@@ -402,13 +402,9 @@ internal fun Modifier.liquidGlassCore(
      * internal. The tab bar passes how far a hold has formed its selector, so a tap in transit, whose lens also takes
      * part of the held style, keeps the tone it had before the lift (docs/1 taps read 8-22 levels over iOS with it). */
     broadContentLift: Float = 0f,
-    /** Share of the touch's offset from the element's horizontal centre by which a pressed bar and its content
-     * translate horizontally toward the finger (#237); internal, 0 (off) for every other glass. */
+    /** Share of the finger's horizontal travel since the touch by which a pressed bar's content moves with it, its
+     * outline by half as much (#237, #247); internal, 0 (off) for every other glass. */
     pressTranslateShare: Float = 0f,
-    /** Trailing-side horizontal share when a linked accessory gives the bar freer shift toward it (#237); 0 uses [pressTranslateShare]. */
-    pressTranslateTrailingShare: Float = 0f,
-    /** Sign (+1 LTR, -1 RTL) of the trailing side for [pressTranslateTrailingShare]. */
-    pressTranslateTrailingSign: Float = 1f,
     /** Under Increase Contrast, the side this element's content is coloured for, true for dark, where the caller knows
      * better than the theme ([glassBarContrastSide]); null asks the style and the theme. */
     contrastSide: Boolean? = null,
@@ -541,25 +537,16 @@ internal fun Modifier.liquidGlassCore(
         // pressAmount already settles to the drag share; multiplying by it again squared the share
         // and stepped the reach up on the release frame, when `dragging` clears (2026-10-15 review).
         ?.let { it.pressReach * pressAmount * ((press.x - measured.width / 2f) / (measured.width / 2f)).coerceIn(-1f, 1f) } ?: 0f
-    // #237: a pressed Calm bar and its content translate horizontally toward the finger (ZERO vertical offset),
-    // with slightly freer shift toward a linked trailing accessory (-5.6 px at left end, +9.2 px at right end on JGEY2190).
-    val hasPressTranslate = interaction?.pull == true && (pressTranslateShare > 0f || pressTranslateTrailingShare > 0f)
-    val smoothedPressOffset = if (hasPressTranslate) {
-        val lastPressOffset = remember { FloatArray(1) }
-        if (pressDown && press.x > -1e4f && measured.width > 0f) {
-            lastPressOffset[0] = (press.x - measured.width / 2f).coerceIn(-measured.width / 2f, measured.width / 2f)
-        }
-        animateFloatAsState(
-            targetValue = lastPressOffset[0],
+    // #237, #247: a pressed Calm bar and its content move with the finger's horizontal travel, never vertically.
+    // A finger that rests where it went down does not move them, wherever that is.
+    val pressTranslate = if (interaction?.pull == true && pressTranslateShare > 0f) {
+        val lastTravel = remember { FloatArray(1) }
+        if (pressDown) lastTravel[0] = press.pullX.coerceIn(-measured.width.toFloat(), measured.width.toFloat())
+        pressTranslateShare * pressAmount * animateFloatAsState(
+            targetValue = lastTravel[0],
             animationSpec = GlassMotion.CalmFollow,
-            label = "glass_press_offset",
+            label = "glass_press_travel",
         ).value
-    } else 0f
-    val effectiveTranslateShare = if (pressTranslateTrailingShare > 0f && smoothedPressOffset * pressTranslateTrailingSign > 0f) {
-        pressTranslateTrailingShare
-    } else pressTranslateShare
-    val pressTranslate = if (interaction?.pull == true && effectiveTranslateShare > 0f) {
-        effectiveTranslateShare * pressAmount * smoothedPressOffset
     } else 0f
     val animatedPressX = 1f + (balloonX - 1f) * pressAmount + abs(reach)
     val animatedPressY = 1f + (balloonY - 1f) * pressAmount
