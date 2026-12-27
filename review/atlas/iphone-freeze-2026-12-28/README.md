@@ -20,6 +20,8 @@ also runs for the panel's own layer now, not for the whole window. Android reads
 **Desktop browser** (RTX 3050 laptop, busy, revision `770ac251`): the longest gap after the first sheet is 350 ms, after opening the search 133 ms.
 
 **What it changes in colour.** `GlassProbeOnCpuTest` compares 144 text and accent colours on sheets, menus, dialogs and search with those the old
-reading gave. Nine accents differ, at most 1.17 to 1 apart, and no text colour does. On the glass as drawn, text reads at least 4.75:1 and accents at least 4.5:1.
+reading gave; once, on 28 December, 216 with two more greys as the page. Of the 216, twelve accents differ, at most 1.17 to 1 apart, and no text colour does. On the glass as drawn, text reads at least 4.75:1 and accents at least 4.5:1.
+
+**On Android** the reading is unchanged. The sample at `5f09892b` was run on a Redmi Note 13 in the dark theme: sheet, menu, dialog and search work, as fast as before.
 
 **Limits.** Dark theme only on the phone. The pictures are frames of an HDR screen recording, turned into sRGB, cut to the page and scaled down.
