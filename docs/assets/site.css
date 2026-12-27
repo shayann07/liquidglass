@@ -25,7 +25,7 @@
 @media screen and (min-width: 60em) {
   .lg-links { display: flex; }
   .md-search__inner { width: 9.5rem; }
-  [data-md-toggle=search]:checked ~ .md-header .md-search__inner { width: 30rem; }
+  [data-md-toggle=search]:checked ~ .md-header .md-search__inner { width: min(30rem, 100vw - 27.5rem); } /* The room right of the links. */
   .md-search__form { height: 1.8rem; border-radius: 1rem; background: var(--lg-field, rgb(255 255 255 / .1)); box-shadow: inset 0 0 0 1px var(--lg-field, rgb(255 255 255 / .1)); }
   [data-md-toggle=search]:checked ~ .md-header .md-search__inner { --lg-ink: #f6efe6; --lg-quiet: #b9aea2; }
   .md-search__input { font-size: .75rem; padding-left: 2.1rem; color: var(--lg-ink); border-radius: 1rem; }

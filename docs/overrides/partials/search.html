@@ -1,9 +1,10 @@
-{#- The theme's search with the first places to look instead of "Type to start searching". Keeps its data-md-component hooks. -#}
+{#- The theme's search with the first places to look instead of "Type to start searching". Keeps its data-md-component hooks.
+    The theme listens for keyup only; oninput tells it about pasted and dictated words too. -#}
 <div class="md-search" data-md-component="search" role="dialog">
   <label class="md-search__overlay" for="__search"></label>
   <div class="md-search__inner" role="search">
     <form class="md-search__form" name="search">
-      <input type="text" class="md-search__input" name="query" aria-label="{{ lang.t('search.placeholder') }}" placeholder="{{ lang.t('search.placeholder') }}" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <input type="text" class="md-search__input" name="query" aria-label="{{ lang.t('search.placeholder') }}" placeholder="{{ lang.t('search.placeholder') }}" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" oninput="this.dispatchEvent(new Event('keyup'))" required>
       <label class="md-search__icon md-icon" for="__search">
         {% set icon = config.theme.icon.search or "material/magnify" %}
         {% include ".icons/" ~ icon ~ ".svg" %}
@@ -30,9 +31,7 @@
           <a href="{{ 'limitations/' | url }}">What it cannot do</a>
         </nav>
         <div class="md-search-result" data-md-component="search-result">
-          <div class="md-search-result__meta">
-            {{ lang.t("search.result.initializer") }}
-          </div>
+          <div class="md-search-result__meta"></div>
           <ol class="md-search-result__list" role="presentation"></ol>
         </div>
       </div>

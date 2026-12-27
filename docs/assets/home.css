@@ -118,13 +118,14 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
 @keyframes lg-in { from { opacity: 0; translate: 1.6rem 0; } }
 .lg-shot > img, .lg-page { display: block; width: 100%; height: auto; box-sizing: border-box; border-radius: 1.7rem; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent), 0 1.6rem 4rem rgb(0 0 0 / var(--shade, .5)); }
 .lg-day-on .lg-show { --shade: .16; }
-.lg-home .lg-shot figcaption { max-width: none; margin: .8rem .4rem 0; font-size: .7rem; font-style: normal; line-height: 1.4; text-align: left; color: var(--quiet); }
+.lg-home .lg-shot figcaption { max-width: none; width: fit-content; margin: .7rem 0 0; padding: .25rem .7rem; border-radius: 1rem; font-size: .7rem; font-style: normal; line-height: 1.4; text-align: left; color: var(--ink); background: rgb(0 0 6 / .72); } /* It can lie over the planet. */
+.lg-day-on .lg-home .lg-shot figcaption, .lg-home.lg-day-on .lg-shot figcaption { background: rgb(255 255 255 / .8); }
 .lg-show .lg-code { position: relative; flex: 1; min-width: 0; margin-left: -1.3rem; }
 .lg-show[data-kind=window] { flex-direction: column; justify-content: center; align-items: stretch; }
 .lg-show[data-kind=window] .lg-shots { width: min(29rem, 100%); }
 .lg-show[data-kind=window] .lg-shot > :is(img, .lg-page) { border-radius: .8rem; }
 .lg-show[data-kind=window] .lg-shot { display: flex; flex-direction: column-reverse; }
-.lg-home .lg-show[data-kind=window] figcaption { margin: 0 .4rem .7rem; }
+.lg-home .lg-show[data-kind=window] figcaption { margin: 0 0 .7rem; }
 .lg-show[data-kind=window] .lg-code { flex: none; margin: -1.6rem 0 0 6rem; }
 .lg-show[data-kind=none] .lg-code { margin-left: 0; }
 /* A small browser window with the element running in it. */
@@ -191,7 +192,7 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
   .lg-show, .lg-show[data-kind=window] { flex-direction: column; align-items: center; min-height: 0; }
   .lg-shots { width: min(14.5rem, 70vw); }
   .lg-show[data-kind=none] .lg-shots { display: none; }
-  .lg-home .lg-shot figcaption, .lg-home .lg-show[data-kind=window] figcaption { margin: 0 0 .7rem; text-align: center; }
+  .lg-home .lg-shot figcaption, .lg-home .lg-show[data-kind=window] figcaption { margin: 0 auto .7rem; text-align: center; }
   .lg-shot { display: flex; flex-direction: column-reverse; }
   .lg-show .lg-code, .lg-show[data-kind=window] .lg-code { flex: none; align-self: stretch; margin: -.9rem 0 0; }
   .lg-show[data-kind=none] .lg-code { margin: 0; }
