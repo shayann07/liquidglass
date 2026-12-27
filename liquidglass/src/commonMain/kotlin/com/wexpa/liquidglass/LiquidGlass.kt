@@ -411,6 +411,8 @@ internal fun Modifier.liquidGlassCore(
     pressTranslateShare: Float = 0f,
     /** Trailing-side horizontal share when a linked accessory gives the bar freer shift toward it (#237); 0 uses [pressTranslateShare]. */
     pressTranslateTrailingShare: Float = 0f,
+    /** A tab bar's lens: its resolution while it travels. */
+    motion: GlassLensMotion? = null,
     /** Sign (+1 LTR, -1 RTL) of the trailing side for [pressTranslateTrailingShare]. */
     pressTranslateTrailingSign: Float = 1f,
     /** Under Increase Contrast, the side this element's content is coloured for, true for dark, where the caller knows
@@ -724,7 +726,7 @@ internal fun Modifier.liquidGlassCore(
                     ?: style.bandPx(radii, size, this)
                 // Coordinate contract: the recorded layer, the shader's pad uniform, the sampled
                 // field and the draw-back translate all use this one pad (see recordPad).
-                val renderScale = state.drawScale
+                val renderScale = motion?.scale?.takeIf { it < 1f }?.let { (state.drawScale * it).coerceAtLeast(0.25f) } ?: state.drawScale
                 val rs = renderScale.coerceIn(0.25f, 1f)
                 // A diagnostic pad override is taken as given, never raised by the held floor.
                 // Only the body's own pad is held: a fuse's neck margin grows with the gap to the

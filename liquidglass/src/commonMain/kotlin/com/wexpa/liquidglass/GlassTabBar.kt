@@ -1980,6 +1980,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
     val selActiveIndex = if (dragIndex >= 0) dragIndex else selected
     val selNodeLeftPx = handle?.nodeLeft() ?: poseHandle!!.nodeLeft()
     val selNodeTopPx = poseHandle?.nodeTop() ?: -overflowTopPx
+    val motion = rememberGlassLensMotion(selNodeLeftPx)
     val selLensAccessoryFuse = glassLensAccessoryFuse(frame, accessoryFuse, selLift, selNodeLeftPx, selNodeTopPx)
     Box(
         modifier = Modifier
@@ -2022,6 +2023,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
                 inkFoldCorners = glassSelectorInkFold(style, selTransit, poseHandle?.holdFormed ?: false, poseHandle?.flickLanding ?: false),
                 body = handle?.body?.movedInto(selNodeLeftPx.toFloat(), overflowTopPx.toFloat()),
                 poseBody = poseHandle?.render,
+                motion = motion,
                 endpointComposite = lensCarriesInk,
                 packedEndpoint = supportsGlassEndpointInputs && spec?.response == GlassResponse.Calm,
                 tintWithinThrough = if (spec?.response == GlassResponse.Calm) barDrawing else null,
