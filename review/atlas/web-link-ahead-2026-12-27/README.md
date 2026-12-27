@@ -1,7 +1,8 @@
 # Web demo: linking the glass programs ahead (#78) - 27 December 2026
 
-**The finished change is much faster on a first visit, and it misses its own rule:** one of ten first visits opened later than the one before it, and one of ten
-repeat visits on each page was later than every repeat visit of today's build. Figures below.
+**The finished change ends the long freeze of a first visit in every measurement. It does not always open sooner, and it misses its own rule:** in the first measurement
+one of ten first visits opened later than today's, in the second, on a calmer computer, four of ten. There Atlas Studio still opened 5.7 s sooner and `#material3` 0.6 s
+later, by the medians. Figures below.
 
 Skia links a program on the main thread the first time it draws with it, one after another, and the page freezes meanwhile. Chrome can link in the
 background and shares linked programs between all WebGL contexts of the browser. So a hidden context can link the same texts first, side by side, and Skia then finds them ready.
@@ -53,6 +54,25 @@ It stands as written all the same.
 **A second measurement, declared on 27 December before it ran:** the same two builds, commands, number of visits and rule, once, on the same computer when the engine build has ended and nothing of this
 repository runs beside it. It does not replace the first; both are published, whatever it shows.
 
+## The second measurement
+
+27 December, 06:32 to 06:42, nothing of this repository running beside it. The processor was still 25 to 73 % busy during the cold pairs (median 41), against 69 to 99 % in the first.
+Medians, seconds:
+
+| | `#material3`, today | linked ahead | `#atlas`, today | linked ahead |
+| :-- | --: | --: | --: | --: |
+| First visit, `ready` | 15.6 | 16.2 | 15.9 | 10.2 |
+| First visit, longest freeze | 11.2 | 0.40 | 15.3 | 0.60 |
+| Repeat visit, `ready` | 1.04 | 0.87 | 0.96 | 0.89 |
+
+1. `ready` not later, every cold pair: **missed in four of ten.** `#material3` was 1.7, 2.1 and 1.5 s later in three pairs and 2.0 and 6.1 s earlier in two; `#atlas` was
+   0.7 s later in one and 2.7 to 8.9 s earlier in four.
+2. Longest freeze at least 80 % shorter, every cold pair: met, 94.4 to 97.2 %.
+3. Warm `ready` within today's spread: **missed by one visit of ten on `#material3`,** by 5 ms (1.532 s against 0.844-1.527); met on `#atlas`.
+
+So the gain that holds is the freeze: the page answers while it waits. How long the wait is changes little on `#material3`.
+Both builds use Compose Multiplatform 1.12; a build on 1.13 was not timed.
+
 ![The loader over Jupiter: "Your graphics card is compiling the glass: 3 of 5 parts ready"](loader.webp)
 
 *The loader during the wait, dark theme, 960 x 600, Chromium.*
@@ -71,5 +91,5 @@ text does not match, the visitor waits for both: linked ahead at 16.4 s in that 
 **The picture is the same.** `#material3` is identical to the pixel in all five cold pairs. `#atlas` moves by itself: its pairs differ by at most 47 levels, two visits of
 the same build by up to 55.
 
-Raw output: `raw/cold-pairs.txt`, `raw/warm-visits.txt`; for the trial `raw/step0-*.txt`. Method: Playwright's Chromium headless shell (build 1248), ANGLE on Direct3D 11, NVIDIA GeForce RTX 3050 laptop, Windows 11,
-1280 x 800, a new browser for each cold visit, page served from localhost. The processor was 69 to 99 % busy with other work.
+Raw output: `raw/cold-pairs.txt`, `raw/warm-visits.txt`, for the second measurement `raw/quiet-cold-pairs.txt`, `raw/quiet-warm-visits.txt`; for the trial `raw/step0-*.txt`. Method: Playwright's Chromium headless shell (build 1248), ANGLE on Direct3D 11, NVIDIA GeForce RTX 3050 laptop, Windows 11,
+1280 x 800, a new browser for each cold visit, page served from localhost. The processor was 69 to 99 % busy with other work in the first measurement.
