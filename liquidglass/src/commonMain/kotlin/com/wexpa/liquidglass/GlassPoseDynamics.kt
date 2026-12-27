@@ -426,6 +426,15 @@ internal data class GlassPoseSpec(
     val heldEndWallReach: Float = -1f,
     /** The held end wall's soft knee in bar heights: the excess is taken as `e^2 / (e + k)` (C1 at the limit). */
     val heldEndWallKnee: Float = .02f,
+    /** The held lens's trailing end answers the finger's change of speed: its offset along the bar is a spring
+     * ([heldRecoilOmega], [heldRecoilZeta]) driven by this gain times the acceleration of the finger, itself smoothed by a
+     * critical follower ([heldRecoilFollow], per second). Speeding up leaves the end behind, so the lens is wider; slowing
+     * down carries it past its place, so the lens is narrower and taller for a moment. The leading end stays with the
+     * finger. Replaces [elongationSlots] while held. Zero (the default) is off. Fitted for [Calm], see there. */
+    val heldRecoilGain: Float = 0f,
+    val heldRecoilOmega: Float = 14.3f,
+    val heldRecoilZeta: Float = .58f,
+    val heldRecoilFollow: Float = 6.9f,
     /** A coupled tap whose movement formed the selector past half (#70: Calm's two-slot taps reach about 0.76, one-slot
      * taps about 0.29) keeps the formed lens's family in its transit fold until it settles, instead of switching to the
      * measured map in the frame its formation falls below half. A trip qualifies on its own formation: one started by a
@@ -706,6 +715,13 @@ internal data class GlassPoseSpec(
          * 199-207 px, where ours went to 280-288. The .15 came from two five-tab clips read as about 1.73 slots between
          * tabs, a width a lens of iOS's one size already has on five tabs.
          *
+         * Width of a held lens under a moving finger (27 December, #247): [heldRecoilGain] 2.3, [heldRecoilOmega] 14.3,
+         * [heldRecoilZeta] .58, [heldRecoilFollow] 6.9, in place of [elongationSlots] while held. Fitted to the lens's width over
+         * seven whole holds with a recorded finger (iPhone 13, iOS 27.4: clock-held-dark and phone-drag-light, 190-2550 px/s):
+         * 2.8 px rms, 8.0 before. iOS's lens is 40-55 px wider than at rest in a 0.3 s stroke across the bar and 40-47 px
+         * narrower 0.3 s after it stops (357 -> 312); a slow drag's stop takes 4-7 px off it. One linear law gives all of
+         * these, at an end and between tabs, so it is not the bar's wall. The passes of clock-held-dark-again were not fitted.
+         *
          * A lens let go far from an end tab is carried there whole (27 December): [releaseCarriedWidth] .35, was off. Authored
          * inside a measurement: iOS's held lens is 336-364 px wide as nine throws of docs/2 are let go (mean 353), its pill 285, so
          * .27-.42 bar heights wider. Of .20, .36 and .50, .36 suited 8.62 and 10.99 s best. After the lifts at 8.62,
@@ -716,7 +732,7 @@ internal data class GlassPoseSpec(
             squeeze = .14f, elongationSlots = .097f, heldElongationSpeed = 3.1f, spineOmega = 18f, spineZeta = 1f,
             heldHeightOmega = 18f, heldHeightZeta = .4f,
             heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
-            endTravelCapRatio = .40f, heldEndWallReach = .20f,
+            endTravelCapRatio = .40f, heldEndWallReach = .20f, heldRecoilGain = 2.3f,
             releaseTrailingCap = 1.75f, releaseTrailingCarry = .67f, releaseCarriedWidth = .35f, releaseTrailingInOmega = 7.4f, releaseTrailingInZeta = .34f,
             releaseRecoveryOmega = 13.8f, releaseMiddleLanding = true, pressureFallOmega = 9.7f, heldRimFringe = .4f,
             releaseSquash = 15f, releaseSquashHeld = 7.2f, releaseSquashMiddle = 4f, releaseSquashOmega = 12.6f, releaseSquashZeta = .55f,
@@ -866,6 +882,12 @@ internal class GlassPoseController(
     private var heldWallCx = 0f
     private var heldWallDx = 0f
     private var heldWallP = 0f
+    /** [GlassPoseSpec.heldRecoilGain]: the trailing end's offset along the bar, the smoothed finger that drives it, and the
+     * way the lens moves (-1..1), which tells a wider lens from a narrower one. */
+    private val heldRecoil = GlassSpring()
+    private val heldFollow = GlassSpring()
+    private var heldFollowing = false
+    private var heldSide = 0f
     /** [GlassPoseSpec.tapRecoilGain]'s spring, in px; what of it the last step applied to the pose, given back before the
      * next one so the tap's springs only see the free pose; and the direction of the trip it belongs to. */
     private val tapRecoil = GlassSpring()
@@ -1108,6 +1130,7 @@ internal class GlassPoseController(
         heldWallCx = 0f
         heldWallDx = 0f
         heldWallP = 0f
+        clearHeldRecoil(carry = false)
         releaseSquash.snapTo(0f)
         releaseSquashP = 0f; releaseSquashV = 0f
         tapRecoil.snapTo(0f)
@@ -1181,6 +1204,7 @@ internal class GlassPoseController(
         pressEligible = false
         pointerDownActive = false
         hasGrasp = false
+        clearHeldRecoil(carry = false)
         holdCatchUpDist = 0f
         pointerVx = 0f; pointerVy = 0f
         accelX = 0f; accelY = 0f
@@ -1300,6 +1324,7 @@ internal class GlassPoseController(
         this.restIndex = restIndex.coerceIn(0, max(bar.count - 1, 0))
         // A body released from a hold is outside the bar and regains contact later; a pill
         // released from a mere press never left it and keeps its contact throughout.
+        clearHeldRecoil(carry = true)
         releasedFromHold = mode == GlassPoseMode.Held
         releasedAt = now
         releasedStill = abs(velocity.cx) < RELEASE_STILL_SLOTS * max(bar.slotWidth, 1f)
@@ -1910,7 +1935,7 @@ internal class GlassPoseController(
             val holdBrake = if (spec.tapDistanceLaw && mode == GlassPoseMode.Held) {
                 (1f - 0.65f * smoothstep(0.45f, 0.85f, wallCompression)) * (1f - 0.85f * wallRebound).coerceIn(0.25f, 1f)
             } else 1f
-            ex += (if (maturingHold) 0.16f else if (tapMotion) spec.tapElongationSlots else spec.elongationSlots * holdBrake) * slot * travel
+            ex += (if (maturingHold) 0.16f else if (tapMotion) spec.tapElongationSlots else if (spec.heldRecoilGain > 0f) 0f else spec.elongationSlots * holdBrake) * slot * travel
         }
         if (mode == GlassPoseMode.Held && motionEnabled) ex += spec.heldSpineGrow * bar.height * formation
         equilibrium.dx = ex
@@ -2272,6 +2297,7 @@ internal class GlassPoseController(
             solverFailed = false
         }
 
+        stepHeldRecoil(dt)
         wallCompression = applyHeldEndWall()
         wallCushion.target = wallCompression
         wallCushion.step(dt, WALL_CUSHION_OMEGA, 1f)
@@ -2462,14 +2488,85 @@ internal class GlassPoseController(
         pose.p += releaseSquashP; velocity.p += releaseSquashV
     }
 
+    /** [GlassPoseSpec.heldRecoilGain], stepped on the finger as the lens may follow it (bounded past the end tabs). */
+    private fun stepHeldRecoil(dt: Float) {
+        if (!(spec.heldRecoilGain > 0f) || mode != GlassPoseMode.Held || !hasGrasp || !motionEnabled) return
+        val finger = anchoredCentre(pointerX - graspQx)
+        if (!heldFollowing) { heldFollow.snapTo(finger); heldFollowing = true }
+        val before = heldFollow.velocity
+        heldFollow.target = finger
+        heldFollow.step(dt, spec.heldRecoilFollow, 1f)
+        heldRecoil.velocity += spec.heldRecoilGain * (heldFollow.velocity - before)
+        heldRecoil.step(dt, spec.heldRecoilOmega, spec.heldRecoilZeta)
+        // The side turns only while the finger moves, so a lens that has stopped still knows which end was behind.
+        val speed = (heldFollow.velocity / max(bar.slotWidth, 1f) / HELD_SIDE_SLOTS).coerceIn(-1f, 1f)
+        heldSide += ((if (speed > 0f) 1f else if (speed < 0f) -1f else 0f) - heldSide) *
+            (1f - exp(-dt * HELD_SIDE_OMEGA * abs(speed)))
+    }
+
+    /** The hold is over. With [carry] the end's speed joins the pose's own, which already has its place. */
+    private fun clearHeldRecoil(carry: Boolean) {
+        if (carry && heldFollowing) {
+            velocity.cx -= .5f * heldRecoil.velocity
+            velocity.dx += .5f * heldSide * heldRecoil.velocity
+        }
+        heldRecoil.snapTo(0f)
+        heldFollow.snapTo(0f)
+        heldFollowing = false
+        heldSide = 0f
+    }
+
+    /**
+     * Takes [take] px off the lens's width. Its radius rises to keep the capsule's area (`pi r^2 + 4 s r`), or [rise] of
+     * that. False if no lens would be left.
+     */
+    private fun narrow(take: Float, rise: Float): Boolean {
+        val eu = strainScale()
+        val r = reference.r * exp(pose.p)
+        val acc = max(pose.acc, 0f)
+        val s = pose.dx + acc
+        val half = (r + s) - .5f * take / eu
+        if (half <= 1f) return false
+        val pi = kotlin.math.PI.toFloat()
+        val wallGain = 0.42f + 0.36f * (take / (0.18f * max(bar.height, 1f))).coerceIn(0f, 1f)
+        val takenSp = min(s, (1f - wallGain) * 0.5f * take / eu)
+        val area = pi * r * r + 4f * (s - takenSp) * r
+        val disc = 4f * half * half - (4f - pi) * area
+        // No room left for a spine: the lens is a circle of the width it has.
+        val kept = if (disc > 0f) min((2f * half - sqrt(disc)) / (4f - pi), half) else half
+        val radius = if (rise == 1f) kept else r + rise * (kept - r)
+        // Retain a subpixel positive spine above GlassPoseFrame.update's 1e-3f unset-spine sentinel so
+        // releasing a wall-compressed throw never jumps from the sentinel back to reference.a.
+        pose.dx = max(half - radius - acc, 0.002f)
+        pose.p = kotlin.math.ln(radius / reference.r)
+        return true
+    }
+
+    /**
+     * What a held lens's shape gives to motion and to the bar's end, on top of its free pose: [GlassPoseSpec.heldRecoilGain],
+     * then [pressHeldEndWall]. A pure function of the free pose and the recoil: what it changes is stored and given back at
+     * the start of the next step.
+     */
+    private fun applyHeldEndWall(): Float {
+        val cx = pose.cx; val dx = pose.dx; val p = pose.p
+        if (mode == GlassPoseMode.Held && heldRecoil.value != 0f) {
+            val wider = heldSide * heldRecoil.value
+            if (wider >= 0f) {
+                pose.dx += .5f * wider / strainScale()
+                pose.cx -= .5f * heldRecoil.value
+            } else if (narrow(-wider, HELD_RECOIL_RISE)) pose.cx -= .5f * heldRecoil.value
+        }
+        val share = pressHeldEndWall()
+        heldWallCx = pose.cx - cx; heldWallDx = pose.dx - dx; heldWallP = pose.p - p
+        return share
+    }
+
     /**
      * [GlassPoseSpec.heldEndWallReach]: a held lens whose end has passed the reach beyond the bar's resting end gives
      * the excess back through a soft knee (`e^2 / (e + k)`). The end facing the bar's middle stays where the finger
-     * put it, so the lens narrows by the take and its centre moves in by half of it, and its radius rises to keep
-     * the capsule's area (`pi r^2 + 4 s r`). A pure function of the free pose: what it takes is stored and given
-     * back at the start of the next step.
+     * put it, so the lens narrows by the take and its centre moves in by half of it ([narrow]).
      */
-    private fun applyHeldEndWall(): Float {
+    private fun pressHeldEndWall(): Float {
         @OptIn(LiquidGlassDiagnosticApi::class)
         val knob = LiquidGlassDiagnostics.heldEndWall
         val reach = knob?.getOrNull(1) ?: spec.heldEndWallReach
@@ -2477,28 +2574,14 @@ internal class GlassPoseController(
         val side = if (pose.cx > bar.width / 2f) 1f else -1f
         val eu = strainScale()
         val r = reference.r * exp(pose.p)
-        val acc = max(pose.acc, 0f)
-        val s = pose.dx + acc
+        val s = pose.dx + max(pose.acc, 0f)
         val wall = (if (side > 0f) bar.width else 0f) + side * reach * bar.height
         val excess = side * (pose.cx + side * (r + s) * eu - wall)
         if (excess <= 0f) return 0f
         val knee = ((knob?.getOrNull(2) ?: spec.heldEndWallKnee) * bar.height).coerceAtLeast(1e-3f)
         val take = excess * excess / (excess + knee)
-        val half = (r + s) - .5f * take / eu
-        if (half <= 1f) return 0f
-        val pi = kotlin.math.PI.toFloat()
-        val wallGain = 0.42f + 0.36f * (take / (0.18f * max(bar.height, 1f))).coerceIn(0f, 1f)
-        val takenSp = min(s, (1f - wallGain) * 0.5f * take / eu)
-        val area = pi * r * r + 4f * (s - takenSp) * r
-        val disc = 4f * half * half - (4f - pi) * area
-        // No room left for a spine: the lens is a circle of the width it has.
-        val radius = if (disc > 0f) min((2f * half - sqrt(disc)) / (4f - pi), half) else half
-        heldWallCx = -side * .5f * take
-        // Retain a subpixel positive spine above GlassPoseFrame.update's 1e-3f unset-spine sentinel so
-        // releasing a wall-compressed throw never jumps from the sentinel back to reference.a.
-        heldWallDx = max(half - radius - acc, 0.002f) - pose.dx
-        heldWallP = kotlin.math.ln(radius / reference.r) - pose.p
-        pose.cx += heldWallCx; pose.dx += heldWallDx; pose.p += heldWallP
+        if (!narrow(take, 1f)) return 0f
+        pose.cx -= side * .5f * take
         return (take / (WALL_CUSHION_SCALE * max(bar.height, 1f))).coerceIn(0f, 1f)
     }
 
@@ -3099,6 +3182,13 @@ internal class GlassPoseController(
         const val RELEASE_HOLD_SECONDS = .47f
         /** How close to the bar's end, in bar heights, the leading edge counts as meeting it. */
         const val RELEASE_IMPACT_REACH = .3f
+        /** The way a held lens moves ([GlassPoseSpec.heldRecoilGain]) is settled above this speed, in slots per second, at this
+         * rate. Authored: iOS's narrowing shows at 0.6 slots per second, the slowest drag recorded. */
+        const val HELD_SIDE_SLOTS = .2f
+        const val HELD_SIDE_OMEGA = 40f
+        /** How much of a kept area a stopping lens turns into height. iOS's is 249-254 px tall at 310-315 wide, 216-220 at
+         * 357; the whole area gave 266. Fitted to those. */
+        const val HELD_RECOIL_RISE = .8f
         /** Below this centre speed, in slots per second, a release counts as still. */
         const val RELEASE_STILL_SLOTS = .5f
         /** A body still this formed when a finger lands on it is re-grabbed, not pressed anew. */
