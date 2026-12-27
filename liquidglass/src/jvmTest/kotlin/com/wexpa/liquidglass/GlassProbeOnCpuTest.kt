@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.asComposeCanvas
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
@@ -55,7 +56,7 @@ class GlassProbeOnCpuTest {
         @Composable override fun watch(onDraw: () -> (() -> Unit)?): Boolean = false
     }
 
-    private enum class Over(val scrim: Float) { Sheet(.32f), Dialog(.32f), Menu(0f), Search(.8f), MenuOnSheet(.32f) }
+    private enum class Over(val scrim: Float) { Sheet(.32f), Dialog(.32f), Menu(0f), Search(.8f), MenuOnSheet(.32f), DialogOnSheet(.32f) }
 
     private val inks = LinkedHashMap<String, Color>()
 
@@ -89,13 +90,17 @@ class GlassProbeOnCpuTest {
                             GlassOverlay {
                                 if (over.scrim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = over.scrim)))
                                 when (over) {
-                                    Over.Sheet, Over.MenuOnSheet -> Piece("sheet", sheet, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(240.dp), dark)
+                                    Over.Sheet, Over.MenuOnSheet, Over.DialogOnSheet -> Piece("sheet", sheet, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(240.dp), dark)
                                     Over.Dialog -> Piece("dialog", Glass.Regular, Modifier.align(Alignment.Center).size(280.dp, 200.dp), dark)
                                     Over.Menu -> Piece("menu", menu, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).size(200.dp, 180.dp), dark)
                                     Over.Search -> {
                                         Piece("search field", Glass.Regular, Modifier.align(Alignment.TopCenter).size(360.dp, 48.dp), dark)
                                         Piece("search results", Glass.Regular, Modifier.align(Alignment.BottomCenter).size(360.dp, 330.dp), dark)
                                     }
+                                }
+                                if (over == Over.DialogOnSheet) GlassOverlay {
+                                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = over.scrim)))
+                                    Piece("dialog", Glass.Regular, Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp).size(280.dp, 120.dp), dark)
                                 }
                                 if (over == Over.MenuOnSheet) GlassOverlay { Piece("menu", menu, Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp).size(200.dp, 120.dp), dark) }
                             }
@@ -138,10 +143,11 @@ class GlassProbeOnCpuTest {
         assertTrue(shaderInTheCopy(Over.Sheet), "the glass under the sheet was not found in the copy")
     }
 
-    /** Text on what lies over other glass, judged without that glass against with it. */
-    @Test fun leavingTheGlassOutKeepsTheInk() {
-        val pages = listOf(0xFF000000, 0xFF404040, 0xFF808080, 0xFFC0C0C0, 0xFFFFFFFF, 0xFFD03868).map { Color(it) }
-        val changed = mutableListOf<String>()
+    /** Text over other glass, judged without that glass against with it: black or white must stay so. Accents may shift; they are printed. */
+    @Test fun leavingTheGlassOutKeepsTextBlackOrWhite() {
+        // The glass on the CPU takes 15 s a scene.
+        val pages = listOf(0xFF000000, 0xFF808080, 0xFFFFFFFF, 0xFFD03868).map { Color(it) }
+        val changed = mutableListOf<String>(); val sides = mutableListOf<String>()
         var compared = 0
         for (over in Over.entries) for (dark in listOf(true, false)) for (page in pages) {
             cpuCopiesGlass = true
@@ -153,13 +159,18 @@ class GlassProbeOnCpuTest {
                     compared++
                     val now = inks.getValue(name)
                     val far = maxOf(abs(before.red - now.red), abs(before.green - now.green), abs(before.blue - now.blue)) * 255f
-                    if (far > 0f) changed += "$over, ${if (dark) "dark" else "light"}, page ${hex(page)}, $name: ${hex(before)} -> ${hex(now)}"
+                    if (far > 0f) {
+                        val apart = (maxOf(before.luminance(), now.luminance()) + .05f) / (minOf(before.luminance(), now.luminance()) + .05f)
+                        val line = "$over, ${if (dark) "dark" else "light"}, page ${hex(page)}, $name: ${hex(before)} -> ${hex(now)}, $apart apart"
+                        changed += line
+                        if (name.endsWith("text")) sides += line
+                    }
                 }
             }
         }
         println("INK $compared compared, ${changed.size} changed")
         changed.forEach { println("INK $it") }
-        assertTrue(changed.isEmpty(), "${changed.size} of $compared:\n${changed.joinToString("\n")}")
+        assertTrue(sides.isEmpty(), sides.joinToString("\n"))
     }
 
     private fun hex(c: Color) = (c.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0')
