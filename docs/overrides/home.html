@@ -17,6 +17,7 @@
 
 {% macro planet(id, name, line, note) %}
 <article class="lg-world" data-world="{{ id }}">
+  <i class="lg-glow"></i>
   <div class="lg-ball" data-planet="{{ id }}"><img class="lg-night" src="{{ ('assets/planets/' ~ id ~ '-dark.webp') | url }}" alt="" loading="lazy" decoding="async" draggable="false"><img class="lg-day" src="{{ ('assets/planets/' ~ id ~ '-light.webp') | url }}" alt="" loading="lazy" decoding="async" draggable="false"></div>
   <div class="lg-title"><h3>{{ name }}</h3><p>{{ line }}<br>{{ note }}</p></div>
 </article>

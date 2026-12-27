@@ -6,9 +6,10 @@
 
 const MOST = 1200; // Pixels on a side.
 
-/** Turns every [data-planet] under [page]. [isDay] tells which light to use. Returns a function to call when that changes. */
+/** Turns every [data-planet] under [page]. [isDay] tells which light to use. Returns a function to call when that changes,
+ *  with turn(holder, angle): a planet glides on to that angle, in radians, beside its own slow turn. */
 export function planets(page, isDay) {
-  if (!HTMLCanvasElement.prototype.transferControlToOffscreen || typeof Worker === 'undefined') return () => {};
+  if (!HTMLCanvasElement.prototype.transferControlToOffscreen || typeof Worker === 'undefined') return Object.assign(() => {}, {turn() {}});
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const holders = [...page.querySelectorAll('[data-planet]')], canvases = new Map();
   const worker = new Worker(new URL('./planets-worker.mjs', import.meta.url), {type: 'module'});
@@ -50,5 +51,5 @@ export function planets(page, isDay) {
   };
   if (document.readyState === 'complete') start(); else addEventListener('load', () => setTimeout(start, 200), {once: true});
   still.addEventListener('change', tell);
-  return tell;
+  return Object.assign(tell, {turn: (holder, angle) => worker.postMessage({index: holders.indexOf(holder), set: {turn: angle}})});
 }
