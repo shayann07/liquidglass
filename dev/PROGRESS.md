@@ -37,7 +37,7 @@
   recolouring draws the screen again and again. Timed frame by frame it is two more frames as a screen opens, and each reading under an open menu, which likely draws the glass behind it again.
 
 - Review of the whole pull request found that a ComposeView taken out of a window that stays kept its draw listener there, and with it the screen: the view
-  used to find the window by is detached before the composition is disposed. The listener now goes in and out with the view. Read in the sources, not yet seen on a phone.
+  used to find the window by is detached before the composition is disposed. The listener now goes in and out with the view. Seen on a Redmi Note 13 (Android 15): three of three removed screens held before, none after.
 - Also from the review: a fade stopped half way stayed there; a flick to an end tab 24 dp inside the bar left the pill 65 px too wide (all three selectors).
 - The page is no longer read in a preview. That is a precaution: no preview was seen to fail.
 
