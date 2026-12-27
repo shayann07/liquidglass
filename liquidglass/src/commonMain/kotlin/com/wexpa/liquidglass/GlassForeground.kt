@@ -213,11 +213,11 @@ internal class GlassInk {
 /**
  * Where glass is on the page and what it is made of, read on the main thread for a prediction off it: [blur] is how far it
  * blurs the page, in the page's pixels, [under] the glass it lies on, and [shade] what its [GlassTopShade] takes off along its middle,
- * where its content is.
+ * where its content is; [edge] is the page's edge near it.
  */
 @Immutable
 internal class GlassInkView(
     val bounds: Rect, val ground: GlassInkGround, val sizeFactor: Float, val blur: Float = 0f, val under: GlassInkView? = null,
     val frost: Float = ground.state.frost, val contrast: Float = ground.state.contrast,
-    val shade: Float = 0f,
+    val shade: Float = 0f, val edge: GlassPageEdge? = null,
 )

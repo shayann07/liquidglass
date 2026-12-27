@@ -1,12 +1,17 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -49,10 +54,37 @@ internal fun glassLevel(style: GlassStyle, page: Color, sizeFactor: Float, frost
     return Color(out[0], out[1], out[2])
 }
 
-/** How far this glass blurs the page where its tone is concerned. */
-internal val GlassStyle.toneBlur: Dp get() = if (profile != GlassProfile.Legacy && hasWideKernel) maxOf(wideKernel, blurRadius) else blurRadius
+/**
+ * How far this glass blurs the page where its tone is concerned. Where the frost is chained ahead of the material it blurs the wide
+ * copy too, and that one is a quarter of the size: there it reaches four times as far.
+ */
+internal val GlassStyle.toneBlur: Dp get() {
+    if (profile == GlassProfile.Legacy || !hasWideKernel) return blurRadius
+    val wide = maxOf(wideKernel, blurRadius)
+    return if (backdropBlurInRecording || !backdropSigma.isSpecified) wide else hypot(wide.value, backdropSigma.value * 4f).dp
+}
 
 private val GlassStyle.hasWideKernel: Boolean get() = wideKernel.isSpecified && wideKernel > 0.dp
+
+/**
+ * The page's edge near a piece of glass, all in the page's pixels: there the glass blurs in the app's background. [margin] is how much
+ * of the page round itself the glass records, so a side further away than that is not seen, and [inset] how far in
+ * the middle of its content is at least, from the sides and from the top and bottom.
+ */
+@Immutable
+internal class GlassPageEdge(private val glass: Rect, private val page: Size, private val margin: Float, val inset: Size) {
+    val seen: Boolean = glass.left < margin || glass.top < margin || page.width - glass.right < margin || page.height - glass.bottom < margin
+
+    /** The share of the app's background in a blur of [blur] round one place. */
+    fun beyond(x: Float, y: Float, blur: Float): Float {
+        if (!seen || blur <= 0f) return 0f
+        /** The normal distribution, to a hundredth. */
+        fun within(side: Float, distance: Float) = if (side >= margin) 1f else 1f / (1f + exp(-1.702f * distance / blur))
+        val across = within(glass.left, x) + within(page.width - glass.right, page.width - x) - 1f
+        val down = within(glass.top, y) + within(page.height - glass.bottom, page.height - y) - 1f
+        return (1f - across * down).coerceIn(0f, 1f)
+    }
+}
 
 /** The weights of the shader's `luma`. */
 private fun luma(c: FloatArray) = .2126f * c[0] + .7152f * c[1] + .0722f * c[2]
@@ -71,12 +103,28 @@ internal class GlassPagePixels(val argb: IntArray, val width: Int, val height: I
 /** How many places under one piece of glass are looked at. */
 private const val MostSamples = 256
 
-/** What [view]'s glass looks like over this page; null while none of it is on it. */
+/**
+ * What [view]'s glass looks like over this page; null while none of it is on it. By the page's edge only the places where its content
+ * can be count, for the app's background shows most at the very rim.
+ */
 internal fun GlassPagePixels.levelsUnder(view: GlassInkView): GlassInkLevels? {
     val b = view.bounds
     val left = (b.left / step).roundToInt().coerceIn(0, width); val right = (b.right / step).roundToInt().coerceIn(0, width)
     val top = (b.top / step).roundToInt().coerceIn(0, height); val bottom = (b.bottom / step).roundToInt().coerceIn(0, height)
     if (left >= right || top >= bottom) return null
+    val inset = view.edge?.takeIf { it.seen }?.inset ?: Size.Zero
+    return levelsIn(view, inner(b.left + inset.width, b.right - inset.width, left, right), inner(b.top + inset.height, b.bottom - inset.height, top, bottom))
+}
+
+/** The pixels between two places of the page, within [first] until [end]; the middle one where there are none. */
+private fun GlassPagePixels.inner(from: Float, to: Float, first: Int, end: Int): IntRange {
+    val a = (from / step).roundToInt().coerceAtLeast(first)
+    val b = (to / step).roundToInt().coerceAtMost(end)
+    return if (a < b) a until b else ((first + end) / 2).coerceIn(first, end - 1).let { it..it }
+}
+
+private fun GlassPagePixels.levelsIn(view: GlassInkView, across: IntRange, down: IntRange): GlassInkLevels {
+    val left = across.first; val right = across.last + 1; val top = down.first; val bottom = down.last + 1
     // Percentiles need no more than a few hundred of them.
     val every = sqrt((right - left) * (bottom - top) / MostSamples.toFloat()).toInt() + 1
     val levels = FloatArray(((right - left - 1) / every + 1) * ((bottom - top - 1) / every + 1))
@@ -100,19 +148,35 @@ private fun FloatArray.tenthAndNinetieth(): GlassInkLevels {
 /** The colour of [view]'s glass at one place, over the glass it lies on if there is any there. */
 private fun GlassPagePixels.seenThrough(view: GlassInkView, x: Int, y: Int): Color {
     val under = view.under?.takeIf { it.bounds.contains(Offset((x + .5f) * step, (y + .5f) * step)) }
-    val behind = if (under != null) seenThrough(under, x, y) else mean(x, y, view.blur / step)
+    val behind = if (under != null) seenThrough(under, x, y)
+        else mean(x, y, view.blur / step, view.ground, view.edge?.beyond((x + .5f) * step, (y + .5f) * step, view.blur) ?: 0f)
     return glassLevel(view.ground.style, behind, view.sizeFactor, view.frost, view.contrast, view.ground.dark, view.shade)
 }
 
-/** The page round one place under a blur of [sigma] pixels: the mean of a square that spreads as far as the blur does. */
-private fun GlassPagePixels.mean(x: Int, y: Int, sigma: Float): Color {
+/**
+ * The page round one place under a blur of [sigma] pixels: the mean of a square that spreads as far as the blur does,
+ * with a share of [beyond] of the app's background in the wide copy of [ground]'s glass. The detail it adds to that is of the page alone.
+ */
+private fun GlassPagePixels.mean(x: Int, y: Int, sigma: Float, ground: GlassInkGround, beyond: Float): Color {
     // A box of half-width r spreads by r / sqrt(3).
     val r = (sigma * 1.732f).roundToInt()
+    // A few hundred pixels are enough for a mean.
+    val every = r / 10 + 1
     var red = 0; var green = 0; var blue = 0; var n = 0
-    for (j in maxOf(y - r, 0)..minOf(y + r, height - 1)) for (i in maxOf(x - r, 0)..minOf(x + r, width - 1)) {
+    for (j in maxOf(y - r, 0)..minOf(y + r, height - 1) step every) for (i in maxOf(x - r, 0)..minOf(x + r, width - 1) step every) {
         val c = argb[j * width + i]
         red += c shr 16 and 255; green += c shr 8 and 255; blue += c and 255; n++
     }
     val whole = n * 255f
-    return Color(red / whole, green / whole, blue / whole)
+    val style = ground.style
+    val detailed = style.profile != GlassProfile.Legacy && style.hasWideKernel
+    val share = if (detailed) style.fineShare.coerceIn(0f, 1f) else 0f
+    val lift = if (detailed) style.detailLift.coerceIn(-1f, 1f) else 0f
+    // The shader's own: wide + detail * share + abs(detail) * lift.
+    fun mixed(sum: Int, other: Float): Float {
+        val shift = (other - sum / whole) * beyond
+        return (sum / whole + shift * (1f - share) + abs(shift) * lift).coerceIn(0f, 1f)
+    }
+    val background = ground.state.background
+    return Color(mixed(red, background.red), mixed(green, background.green), mixed(blue, background.blue))
 }
