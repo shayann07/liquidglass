@@ -7,7 +7,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SegmentedButtonColors
@@ -83,11 +82,9 @@ private fun GlassSegmentedControl(modifier: Modifier, height: Dp, content: @Comp
             isSelected -> slot.selectedColor ?: MaterialTheme.colorScheme.primary
             else -> slot.unselectedColor ?: MaterialTheme.colorScheme.onSurface
         }
-        CompositionLocalProvider(LocalContentColor provides color) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                slot.icon?.let { Box(Modifier.size(18.dp), Alignment.Center) { it() }; Spacer(Modifier.width(6.dp)) }
-                slot.label?.let { ProvideTextStyle(MaterialTheme.typography.labelLarge) { TabLabel(it) } }
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            slot.icon?.let { InkOnGlass(color, icon = true) { Box(Modifier.size(18.dp), Alignment.Center) { it() } }; Spacer(Modifier.width(6.dp)) }
+            slot.label?.let { InkOnGlass(color) { ProvideTextStyle(MaterialTheme.typography.labelLarge) { TabLabel(it) } } }
         }
     }
 }
@@ -319,7 +316,7 @@ fun Tab(
     interactionSource: MutableInteractionSource? = null,
 ) {
     if (LocalTabsScrollable.current) {
-        M3Tab(selected = selected, onClick = onClick, modifier = modifier, enabled = enabled, text = text, icon = icon,
+        M3Tab(selected = selected, onClick = onClick, modifier = modifier, enabled = enabled, text = inkOnGlass(slot = text), icon = inkOnGlass(true, icon),
             selectedContentColor = selectedContentColor, unselectedContentColor = unselectedContentColor,
             interactionSource = interactionSource)
     } else {

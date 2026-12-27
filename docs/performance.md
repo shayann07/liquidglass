@@ -313,6 +313,35 @@ the per-panel layer records, the blur pass on each strip and the render-effect p
 CPU and driver time rather than fill rate. That is the next thing to profile; the knob that
 exists today is `renderScale`.
 
+## Text that follows the page
+
+`LocalGlassAdaptiveForeground` ([what it does](accessibility.md#text-that-follows-the-page)) is on by default. The page is read back very
+small, at most four times a second and once for all the glass on it. Nothing is read while the page rests on Android; the desktop and the web look once a second.
+Turned off, and on screens without such text, it costs nothing.
+
+Pixel 7, 27 December, release build of the demo app: a list with coloured bands scrolled under the tab bar, 24 swipes a run, ten runs without and ten with, in turn.
+The figures are medians of the runs.
+
+| | Off | On |
+| :-- | --: | --: |
+| Frame, 90th percentile | 32.7 ms | 30.2 ms |
+| Frame, median | 14.1 ms | 14.3 ms |
+| Main thread held by one reading, median and 90th percentile | | 0.60 and 1.04 ms |
+
+Single runs' 90th percentiles lie between 27 and 36 ms either way, so the difference between the columns is chance, not a gain. 6 of 553 readings took more than 2 ms, the longest
+3.6. The tab bar was the glass whose text changed. The desktop's and the web's cost is not measured.
+
+The same on a screen that is too much for this phone either way: a list of glass cards, each with glass buttons and chips on it, whose texts all change.
+
+| | Off | On |
+| :-- | --: | --: |
+| Frame, 90th percentile | 76.5 ms | 77.8 ms |
+| Frame, median | 63.5 ms | 62.8 ms |
+| Main thread held by one reading, median and 90th percentile | | 0.65 and 1.09 ms |
+
+The 90th percentile is 1.3 ms longer, more than the 1 ms set as the limit before the run. Chance alone gives between -0.2 and +2.3 ms (95 %, resampled runs); an
+earlier build of the same day gave -0.1. Fewer pieces of glass is what makes such a screen fast.
+
 ## Letting the theme lower it by itself
 
 On Android 13 and later the theme lowers its own `renderScale` while the GPU falls behind. This is on by default

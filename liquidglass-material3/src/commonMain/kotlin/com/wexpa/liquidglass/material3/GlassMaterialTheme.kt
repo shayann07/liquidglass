@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.GlassLight
 import com.wexpa.liquidglass.GlassStyle
+import com.wexpa.liquidglass.LocalGlassAdaptiveForeground
 import kotlin.math.sqrt
 
 /**
@@ -151,6 +152,8 @@ private fun Ios27Rim(style: GlassStyle, dark: Boolean): GlassStyle = style.copy(
 internal val actionOnGlass: Color
     @Composable get() {
         val scheme = MaterialTheme.colorScheme
+        // The glass under it decides then, not the worst case ([InkOnGlass]).
+        if (LocalGlassAdaptiveForeground.current) return scheme.primary
         val (primary, title, dark) = Triple(scheme.primary, scheme.onSurface, scheme.isDark)
         return remember(primary, title, dark) { if (dark) primary else actionOnPanel(primary, title) }
     }
@@ -159,6 +162,7 @@ internal val actionOnGlass: Color
 internal val quietOnGlass: Color
     @Composable get() {
         val color = MaterialTheme.colorScheme.onSurfaceVariant
+        if (LocalGlassAdaptiveForeground.current) return color
         val dark = MaterialTheme.colorScheme.isDark
         return remember(color, dark) { quietOnPanel(color, dark) }
     }

@@ -1,0 +1,30 @@
+# Text on glass that follows the page - 27 December 2026
+
+`LocalGlassAdaptiveForeground` (on by default) and `GlassForeground`: the text and icons on a piece of glass turn lighter or darker with the page
+behind it, so that text reads at 4.5:1 and icons at 3:1. The glass is the same with it and without.
+
+## On a phone
+
+![Two phone screens side by side: cards over pink, black and white bands. Left, white and lilac text fades into the light grey cards; right, it is black and dark purple there](phone-off-on.png)
+
+*Off on the left, on on the right. Pixel 7, release build of the demo app at 52af5c71 with a test screen that is not part of the repository: a dark
+Material theme, 60 glass cards with buttons and chips over bands of five colours, an app bar and a tab bar. Last frames of two screen recordings, the status
+bar cut off, 0.6 of the original size. The accent is Material's lilac; over the light bands it becomes a dark purple.*
+
+Seen in it:
+
+- The first pink card keeps white text at 3.5:1 where black would read 5.2:1, the second one is right. Its tone beside the black app bar is predicted too dark.
+- When the screen opens, the text has the theme's colours for its first 0.17 s, during the opening, and then changes at once.
+
+## Checks
+
+- `GlassForegroundContrastTest` draws each component over five flat pages in both schemes and compares its colours with the glass really under them. Buttons, chips,
+  bars, cards, snackbars, dialogs, sheets and menus pass. Tabs, segments and tooltips are to be run again: their tests had faults of their own.
+- With the setting off, 16 scenes with every Material component (light and dark) have the same bytes as at a2b326b4, before the components took part.
+- Frame times: [performance](../../../docs/performance.md#text-that-follows-the-page).
+
+## Limits
+
+- The test computes glass on the CPU over flat pages; pictures behind the glass are not in it.
+- One phone, one Android version. Not checked: Android 13, a browser, the desktop on a GPU, other phones.
+- A `Text` with a colour of its own, a tinted `Icon` and the days of Material's date and time pickers are not reached.
