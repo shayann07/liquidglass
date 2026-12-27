@@ -25,6 +25,8 @@
 - [ ] Readable text on the desktop and the web: a reading under an open menu or dialog takes over half a frame's work (likely the glass behind it, drawn again at full size), four times a second
   while something changes and once a second at rest. Read the page without its glass there, or remember the last copy while nothing under the menu changed. Not measured on a GPU.
 - [ ] CodeQL reads Kotlin below 2.4.30 only, so its job compiles the source with 2.4.21 (`codeql.yml`). Take that step out when it supports 2.5.
+- [ ] Android 14+: a copy of the page made while nothing is drawn (120 ms after the last draw) might take a layer change with it that the window has not drawn yet, which would then show only at the next draw. Suspected from the platform's sources, never seen; try a one-step `graphicsLayer` change on a phone.
+- [ ] New text shows the app's own colour for its first frames before readable text knows it, for example list items that scroll in over a page of the other tone.
 - [ ] Readable text does not reach `Text(color = ...)`, `Icon(tint = ...)` and the days of Material's date and time pickers.
 - [ ] Site front page: Firefox, Safari, a phone's browser and reduced motion on a real device.
 

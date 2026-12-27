@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 
 /** How the ink on a piece of glass changes ([GlassInk]). */
 @OptIn(ExperimentalTestApi::class)
@@ -34,6 +35,27 @@ class GlassForegroundFadeTest {
             mainClock.advanceTimeBy(80)
             runOnIdle { assertEquals(Color.White, shown(), "slower than $millis ms") }
         }
+    }
+
+    /** The probe that runs a fade goes with the last text that asked for it; the next probe must not leave the ink half way. */
+    @Test fun aFadeThatWasStoppedIsTakenOn() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        lateinit var scope: CoroutineScope
+        setContent { scope = rememberCoroutineScope() }
+        val ink = GlassInk()
+        fun shown() = ink.readable(Color.White, themeDark = true, ratio = GlassInkChoice.Readable)
+        val first = Job()
+        val firstProbe = CoroutineScope(scope.coroutineContext + first)
+        runOnIdle { ink.judge(bright, true, 0, firstProbe, GlassMotion.Ink) }
+        runOnIdle { ink.judge(dark, true, 1000, firstProbe, GlassMotion.Ink); ink.judge(dark, true, 1250, firstProbe, GlassMotion.Ink) }
+        mainClock.advanceTimeByFrame()
+        mainClock.advanceTimeBy(80)
+        runOnIdle { assertNotEquals(Color.White, shown()); assertNotEquals(Color.Black, shown()); first.cancel() }
+        mainClock.advanceTimeBy(400)
+        runOnIdle { assertNotEquals(Color.White, shown(), "the fade went on without its probe") }
+        runOnIdle { ink.judge(dark, true, 1500, scope, GlassMotion.Ink) }
+        mainClock.advanceTimeBy(400)
+        runOnIdle { assertEquals(Color.White, shown(), "left between the two sides") }
     }
 
     /** In the other appearance the app hands over other colours: nothing is said about them until the page was read for it. */

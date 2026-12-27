@@ -190,7 +190,8 @@ internal class GlassInk {
         next.judge(levels, now)
         fun Animatable<Float, *>.follow(target: Float, fades: Boolean = known != null) {
             // Undispatched: the first answer is there at once.
-            if (targetValue != target) scope.launch(start = CoroutineStart.UNDISPATCHED) { if (fades) animateTo(target, fadeWith) else snapTo(target) }
+            // A fade stops where it is when the probe that ran it goes: the next one takes it on.
+            if (targetValue != target || !isRunning && value != target) scope.launch(start = CoroutineStart.UNDISPATCHED) { if (fades) animateTo(target, fadeWith) else snapTo(target) }
         }
         white.follow(if (next.white) 1f else 0f)
         whiteReach.follow(next.whiteReach, known != null && accents)
