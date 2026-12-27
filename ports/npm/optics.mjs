@@ -144,8 +144,7 @@ export function geometryAt(shape, px, py) {
  * it samples base + push). Measured: inward only, from the rest map. Legacy: the Snell bevel,
  * outward, pulling the surroundings in. Dispersion and the legacy mirrored echo are not included.
  */
-export function displacementAt(shape, px, py) {
-  const g = geometryAt(shape, px, py);
+export function displacementAt(shape, px, py, g = geometryAt(shape, px, py)) {
   if (g.d >= 0.5) return [0, 0]; // outside coverage
   const {style, band, density} = shape;
   if (style.profile === 'measured') {
@@ -197,6 +196,14 @@ export function highlightAt(shape, px, py, g = geometryAt(shape, px, py)) {
     fresnel * s.fresnel * bevelBand + glow;
 }
 
+/**
+ * How far from the centre the flat middle of a shape reaches, device px: every point inside |x| <= x, |y| <= y is
+ * deeper than `reach`. Past a corner's radius the depth is the plain distance to the nearest side.
+ */
+function flatMiddle(shape, reach) {
+  return {x: shape.hx - Math.max(shape.r, reach) - 1, y: shape.hy - reach - 1};
+}
+
 /** Coverage of the outline at signed distance d (the shader's one-pixel box ramp, #202). */
 export const coverageAt = d => Math.min(1, Math.max(0, 0.5 - d));
 
@@ -213,21 +220,24 @@ export function displacementMap(style, {width, height, radius, density = 1, pad 
   const mh = Math.max(1, Math.round((height + 2 * pad) * scale));
   const offsets = new Float32Array(mw * mh * 2), crisp = new Float32Array(mw * mh);
   let maxShift = 0;
+  // Nothing bends deeper than the band, and most of a large surface is deeper: those columns are stepped over.
+  const domed = geometryAt(shape, 0, 0).domeWeight > 0.001, flat = flatMiddle(shape, Math.max(shape.band, 0.001));
+  const past = Math.floor((flat.x / density + pad + width / 2) * scale - 0.5);
   for (let j = 0; j < mh; j++) {
+    const cy = ((j + 0.5) / scale - pad - height / 2) * density;
+    const skips = !domed && flat.x > 0 && Math.abs(cy) <= flat.y;
     for (let i = 0; i < mw; i++) {
       // Map pixel centre -> CSS px relative to the element's centre -> device px.
       const cx = ((i + 0.5) / scale - pad - width / 2) * density;
-      const cy = ((j + 0.5) / scale - pad - height / 2) * density;
+      if (skips && Math.abs(cx) <= flat.x) { i = Math.max(i, past); continue; }
       const k = j * mw + i;
       if (Math.abs(cx) > shape.hx + 1 || Math.abs(cy) > shape.hy + 1) continue;
-      const [dx, dy] = displacementAt(shape, cx, cy);
+      const g = geometryAt(shape, cx, cy);
+      const [dx, dy] = displacementAt(shape, cx, cy, g);
       const ox = dx / density, oy = dy / density; // back to CSS px
       offsets[2 * k] = ox; offsets[2 * k + 1] = oy;
       maxShift = Math.max(maxShift, Math.abs(ox), Math.abs(oy));
-      if (style.profile === 'legacy') {
-        const g = geometryAt(shape, cx, cy);
-        crisp[k] = g.d < 0.5 ? (1 - g.e) * (1 - g.e) : 0;
-      }
+      if (style.profile === 'legacy') crisp[k] = g.d < 0.5 ? (1 - g.e) * (1 - g.e) : 0;
     }
   }
   // An exact zero is not representable in 8 bits (127.5); scale bounds the residual to scale/510.
@@ -259,9 +269,12 @@ export function rimMap(style, {width, height, radius, density = 1}) {
   const data = new Uint8ClampedArray(w * h * 4);
   const bevel = style.bevel * density, reach = Math.max(bevel, 1);
   const limit = Math.max(2.2 * bevel, 2, style.glow > 0 ? 0.67 * bevel + 8 * reach : 0) + 2;
+  const flat = flatMiddle(shape, limit), past = Math.floor(flat.x + w / 2 - 0.5);
   for (let j = 0; j < h; j++) {
+    const py = j + 0.5 - h / 2, skips = flat.x > 0 && Math.abs(py) <= flat.y;
     for (let i = 0; i < w; i++) {
-      const px = i + 0.5 - w / 2, py = j + 0.5 - h / 2;
+      const px = i + 0.5 - w / 2;
+      if (skips && Math.abs(px) <= flat.x) { i = Math.max(i, past); continue; }
       const d = sdRoundRect(px, py, shape.hx, shape.hy, shape.r);
       if (d > 0.5 || -d > limit) continue;
       const g = geometryAt(shape, px, py);
