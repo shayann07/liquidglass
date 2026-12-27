@@ -343,9 +343,9 @@ The 90th percentile is 1.3 ms longer, more than the 1 ms set as the limit before
 earlier build of the same day gave -0.1. Fewer pieces of glass is what makes such a screen fast.
 
 On the desktop only the CPU renderer was measured (27 December, a 260 x 563 px window). There a frame of a still screen takes the same time with the setting on and off, and
-a screen draws two more frames as it opens. Reading a plain page takes 0 to 2 ms. Under an open menu, tooltip, dialog or sheet the page has glass in it, which is
-drawn again for the reading: 5.0 to 5.8 s, where a whole frame takes 9.4 s on that renderer. So such a reading costs a little over half a frame, up to four times a second
-while something changes and once a second while nothing does. A GPU and a browser were not measured.
+a screen draws two more frames as it opens. Reading a plain page takes 0 to 2 ms. Under an open menu, tooltip, dialog or sheet it takes 5.0 to 5.8 s, likely because the page
+there has glass in it that is drawn again; a whole frame takes 9.4 s on that renderer. So such a reading costs a little over half a frame, up to four times a second
+while something changes and once a second while nothing does. A GPU, a browser, and a reading under an open menu or dialog on a phone were not measured.
 
 ## Letting the theme lower it by itself
 

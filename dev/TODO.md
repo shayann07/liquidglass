@@ -22,8 +22,9 @@
   `GlassStyle.toneBlur` counts on the four times and has to change with it. The Android half is read from the code, not measured.
 - [ ] Readable text on a crowded screen (Pixel 7, 40-odd pieces of glass): p90 frame +1.31 ms, limit +1.0; main thread per frame p90 +0.48 ms. Not explained. First
   suspects: accents are worked out anew in every frame of a fade (`onGlass`), and all pieces change at once.
-- [ ] Readable text on the desktop and the web: a reading under an open menu or dialog draws the glass behind it again at full size, over half a frame's work, four times a second
+- [ ] Readable text on the desktop and the web: a reading under an open menu or dialog takes over half a frame's work (likely the glass behind it, drawn again at full size), four times a second
   while something changes and once a second at rest. Read the page without its glass there, or remember the last copy while nothing under the menu changed. Not measured on a GPU.
+- [ ] `MaterialShowcaseRenderTest` asks for 20 minutes, but the build's default of 15 (`kotlinx.coroutines.test.default_timeout`) wins.
 - [ ] The catalogue's `moreLight` and `moreDark` take 596 s here and may pass their 15 minutes on a slow hosted runner. Their limit is the maintainer's decision.
 - [ ] Readable text does not reach `Text(color = ...)`, `Icon(tint = ...)` and the days of Material's date and time pickers.
 - [ ] Site front page: Firefox, Safari, a phone's browser and reduced motion on a real device.

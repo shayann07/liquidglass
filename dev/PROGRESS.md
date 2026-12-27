@@ -34,7 +34,7 @@
 - A slot wrapped in an extra box changes the spacing of a `Row` or `Column` that spaces its children. Where the parent lays the slot out, an empty sibling finds the glass.
 - The contrast test drew every frame it waited for, over 20 minutes. It now draws only the picture it reads.
 - Two catalogue pictures take 596 s with the setting and 327 without, on the CPU renderer; the showcase and a slider in a dialog take the same. First guess, wrong: the
-  recolouring draws the screen again and again. Timed frame by frame it is two more frames as a screen opens, and each reading under an open menu, which draws the glass behind it again.
+  recolouring draws the screen again and again. Timed frame by frame it is two more frames as a screen opens, and each reading under an open menu, which likely draws the glass behind it again.
 
 ## 26 December 2026 - the equal-pixels test of a held bar (Claude, p6/heldtest)
 

@@ -34,7 +34,8 @@ Seen in it:
 - With the setting off, 16 scenes with every Material component (light and dark) have the same bytes as at a2b326b4, before the components took part.
 - Frame times: [performance](../../../docs/performance.md#text-that-follows-the-page).
 - Large pictures of the test suite on the CPU renderer, setting on and off: two catalogue pages 596 and 327 s, the showcase 602 and 606 s in light and 549 and 551 s in dark, a slider
-  in a dialog 129 and 127 s. The catalogue pages have menus and tooltips open: two more frames as they open, and the glass behind them drawn again for each reading.
+  in a dialog 129 and 127 s. The catalogue pages draw two more frames as they open, and have menus and tooltips open, where each reading takes over half a frame
+  (likely the glass behind them, drawn again). Judged by the ratio to other tests on two machines, seven more tests of the component suite are 1.3 to 1.7 times slower.
 
 ## Limits
 

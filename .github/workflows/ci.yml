@@ -92,9 +92,9 @@ jobs:
     # Nine phone-sized glass renders and interaction checks: about 12 min locally, 22 min on the
     # first hosted run (39147674357). 1.1.0's material costs the CPU rasteriser about a quarter
     # more: 36 min on one hosted run, past 45 on the next. 56 min on 26 December, and on a runner
-    # half as slow again the same code was cut off at 75 (run 52032161390); it needed about 83. The contrast tests
-    # add 8 to 12.
-    timeout-minutes: 150
+    # half as slow again the same code was cut off at 75 (run 52032161390); it needed about 83. Text that follows
+    # the page and its contrast tests bring it to about 82, or 125 on such a runner (estimated from the same tests elsewhere).
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
