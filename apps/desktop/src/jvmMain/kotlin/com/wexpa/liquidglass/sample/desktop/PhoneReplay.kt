@@ -392,18 +392,3 @@ private fun replay(args: Array<String>) {
     println("REPLAY done $frames frames in ${(System.nanoTime() - started) / 1_000_000} ms")
     kotlin.system.exitProcess(0)
 }
-
-/** The DirectContext behind [layer]'s current redrawer. Skiko does not expose it publicly. */
-private fun gpuContext(layer: SkiaLayer): DirectContext? {
-    val redrawer = checkNotNull(layer.javaClass.getMethod("getRedrawer\$skiko").invoke(layer)) { "No redrawer" }
-    val handler = redrawer.javaClass.getDeclaredField("contextHandler").apply { isAccessible = true }.get(redrawer)
-    var type: Class<*>? = handler.javaClass
-    while (type != null) {
-        type.declaredFields.firstOrNull { it.name == "context" }?.let {
-            it.isAccessible = true
-            return it.get(handler) as DirectContext?
-        }
-        type = type.superclass
-    }
-    error("No DirectContext on ${handler.javaClass.name}")
-}
