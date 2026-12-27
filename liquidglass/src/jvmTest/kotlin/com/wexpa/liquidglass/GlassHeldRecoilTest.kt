@@ -19,14 +19,14 @@ class GlassHeldRecoilTest {
 
     private class Shape(val t: Double, val left: Float, val right: Float, val height: Float) { val width get() = right - left }
 
-    /** Holds [from] for 0.7 s, drags to [to] in [seconds], and stays for 1 s; time from the finger's stop. */
-    private fun stroke(from: Float, to: Float, seconds: Double, hz: Int = 60): List<Shape> {
+    /** Holds [from] for 0.7 s, drags to [to] in [seconds], and stays for [stay] seconds; time from the finger's stop. */
+    private fun stroke(from: Float, to: Float, seconds: Double, hz: Int = 60, stay: Double = 1.0): List<Shape> {
         val c = GlassPoseController(GlassPoseSpec.Calm)
         c.attach(bar, null, null); c.snapToRest(bar.nearestTabTo(from))
         c.pointerDown(from, bar.centreY, 0.0, true)
         val out = mutableListOf<Shape>(); val e = GlassPoseExtents(); val start = .7; val stop = start + seconds
         var event = 1; var dragging = false
-        for (frame in 1..((stop + 1.0) * hz).toInt()) {
+        for (frame in 1..((stop + stay) * hz).toInt()) {
             val now = frame / hz.toDouble()
             while (event / 120.0 <= now) {
                 val t = event++ / 120.0
@@ -54,6 +54,23 @@ class GlassHeldRecoilTest {
             assertTrue(after.filter { it.t > .15 }.all { abs(outer(it)) < 6f }, "$a to $b: the outer end stays; iOS within 4 px")
             assertTrue(after.maxOf { it.height } - rest.height in 24f..46f, "$a to $b: taller by ${after.maxOf { it.height } - rest.height}; iOS 34")
             assertTrue(s.filter { it.t in -.1..0.05 }.maxOf { it.width } - rest.width in 38f..62f, "$a to $b: wider in the stroke; iOS 45-57")
+        }
+    }
+
+    @Test fun aLensHeldFarPastAnEndIsWholeAgainAndCoversItsTab() {
+        // Clock-throws-dark, finger 145 px past either end: 356 px wide 0.8 s after the stop, the lens 15 px further out than on
+        // the tab. 40 and 250 px are not in the recordings; they hold because the travel past the tab is bounded.
+        for (end in listOf(0, 3)) for (past in listOf(40f, 110f, 250f)) {
+            val out = if (end == 0) -1f else 1f; val tab = bar.centreOf(end)
+            val on = stroke(bar.centreOf(1 + end / 3), tab, .3, stay = 2.0).last()
+            val s = stroke(bar.centreOf(1 + end / 3), tab + out * past, .3, stay = 2.0); val rest = s.last()
+            assertTrue(abs(rest.width - on.width) < 1f, "tab $end, $past px past: ${rest.width} px wide against ${on.width} on the tab")
+            assertTrue(s.filter { it.t > 1.0 }.all { abs(it.width - on.width) < 3f }, "tab $end, $past px past: whole a second after the stop")
+            val moved = out * ((rest.left + rest.right) - (on.left + on.right)) / 2f
+            assertTrue(moved in 5f..17f, "tab $end, $past px past: the lens stands $moved px further out; iOS 15")
+            // The resting pill holds the label with room to spare: iOS's lens leaves its inner 9 px bare at most.
+            val pill = tab - out * 149.5f; val inner = if (out > 0) rest.left else rest.right
+            assertTrue(out * (inner - pill) < 14f, "tab $end, $past px past: the inner end is ${out * (inner - pill)} px inside the pill")
         }
     }
 

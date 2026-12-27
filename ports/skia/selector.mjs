@@ -57,7 +57,7 @@ export const CALM_SELECTOR_SPEC = Object.freeze({
   heldReferenceSpeed: 8, heldShapeReferenceSpeed: 4, heldShapeSpeedPower: 2, heldShapeGateOnly: true,
   heldElongationSpeed: 3.1, heldHeightOmega: 18, heldHeightZeta: .4,
   elongationSlots: .097, squeeze: .14, pullStrainPerDp: 0,
-  pullPressurePerDp: 0, pullFollow: 0, endTravelCapRatio: .40, maxAccommodationSlots: 0,
+  pullPressurePerDp: 0, pullFollow: 0, endTravelCapRatio: .08, maxAccommodationSlots: 0,
   travelOnly: true, releaseTravel: true, tapRecoilArea: true, heldTravelPressureOmega: 60,
   tapSpineLimitSlots: .45, tapAreaGain: .60, tapShortTripRate: .75, tapAppearanceArea: .53,
   tapAppearanceSpine: .13, tapAppearanceFallOmega: 33, releaseFormationSpeed: 3,
@@ -729,12 +729,13 @@ export class CalmSelectorController {
   }
   applyHeldEndWall() {
     const pose = this.pose, cx = pose.cx, dx = pose.dx, p = pose.p;
+    let recoil = 0;
     if (this.mode === MODE.Held && this.heldRecoil.value !== 0) {
       const wider = this.heldSide * this.heldRecoil.value;
       if (wider >= 0) { pose.dx += .5 * wider / this.strainScale(); pose.cx -= .5 * this.heldRecoil.value; }
-      else if (this.narrow(-wider, HELD_RECOIL_RISE)) pose.cx -= .5 * this.heldRecoil.value;
+      else if (this.narrow(-wider, HELD_RECOIL_RISE)) { pose.cx -= .5 * this.heldRecoil.value; recoil = -wider; }
     }
-    const share = this.pressHeldEndWall();
+    const share = Math.max(this.pressHeldEndWall(), clamp(recoil / (WALL_CUSHION_SCALE * Math.max(this.bar.height, 1)), 0, 1));
     this.heldWallCx = pose.cx - cx; this.heldWallDx = pose.dx - dx; this.heldWallP = pose.p - p;
     return share;
   }

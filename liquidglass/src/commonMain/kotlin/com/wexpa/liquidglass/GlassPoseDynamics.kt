@@ -695,19 +695,13 @@ internal data class GlassPoseSpec(
          * Those are the outline's own figures; rendered at LOLL8185 24.4 s the flat run is 148 px (was 163) and the width 347
          * (was 339), iOS's 137 and 349.
          *
-         * End wall for a held lens (24 November): [heldEndWallReach] .20, [heldEndWallKnee] .02, and the finger may
-         * carry the lens's centre .40 bar heights past an end tab ([endTravelCapRatio], was .08). Measured on
-         * JGEY2190 11.4-11.9 s (bar 63..896 x 453..638 px at rest, lens 350 x 220): as the lens is pushed past the
-         * first tab its outer end stops about 12 px from the screen's edge, 51 px past the bar's resting end, its
-         * inner end goes on (350 / 338 / 333 px at 11.50 / 11.55 / 11.60 s, from 392 at rest) and the lens rises:
-         * top-to-bottom 227 / 240 / 246 px at those three inner ends. A wall at 51 px with a 4 px knee and the
-         * capsule's area kept gives 228 / 240 / 246. On the way back iOS stays about 5 px taller than that for
-         * 0.15 s (not modelled). The same lens at the last tab (12.45 s) reads 315-334 x 246-249 px, its end 49 px
-         * past the bar's. Those are drawn px: the lens is drawn where the pressed bar's content is (the bar grown
-         * 1.05 about its middle carries a lens at the end tab 14 px outward), so the reach on the bar's own scale is
-         * 37 px, .20 of its height. The travel
-         * past the tab is authored: the recordings do not show the finger, only that the lens's inner end went 59
-         * and 67 px past its resting place; .40 lets it. Ours stopped 13 px past the tab and stood 363 x 208 px.
+         * End wall for a held lens (27 December): [endTravelCapRatio] .08, was .40. Measured with a recorded finger held 145 px
+         * past either end tab of the Clock bar and 110 px past the Phone bar's last: iOS's lens stands about 15 px further out
+         * than on the tab, .08 of the bar's height, and 0.7 s after the finger stops it is as wide as in any hold (356-359 px
+         * of 357, 347 of 346). It is narrower only while it stops, 305-315 px, which is [heldRecoilGain]. The .40 and
+         * a wall that took the excess off the width were fitted on 24 November to JGEY2190 11.4-12.5 s, whose finger is not
+         * known: that clip shows the squeeze of a stop (333 x 246 px), and ours held it for as long as the finger stayed, cutting
+         * the selected label. [heldEndWallReach] .20, [heldEndWallKnee] .02 stay as a limit; a resting lens does not reach it.
          *
          * No widening between tabs (25 December, #247 row of #95): [maxAccommodationSlots] 0, was .15. A finger that slows
          * between two tabs no longer widens the lens over both. Measured on LOLL8185 24.1-25.1, 26.5-27.0 and 31.0-32.1 s and
@@ -732,7 +726,7 @@ internal data class GlassPoseSpec(
             squeeze = .14f, elongationSlots = .097f, heldElongationSpeed = 3.1f, spineOmega = 18f, spineZeta = 1f,
             heldHeightOmega = 18f, heldHeightZeta = .4f,
             heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
-            endTravelCapRatio = .40f, heldEndWallReach = .20f, heldRecoilGain = 2.3f,
+            endTravelCapRatio = .08f, heldEndWallReach = .20f, heldRecoilGain = 2.3f,
             releaseTrailingCap = 1.75f, releaseTrailingCarry = .67f, releaseCarriedWidth = .35f, releaseTrailingInOmega = 7.4f, releaseTrailingInZeta = .34f,
             releaseRecoveryOmega = 13.8f, releaseMiddleLanding = true, pressureFallOmega = 9.7f, heldRimFringe = .4f,
             releaseSquash = 15f, releaseSquashHeld = 7.2f, releaseSquashMiddle = 4f, releaseSquashOmega = 12.6f, releaseSquashZeta = .55f,
@@ -2549,14 +2543,19 @@ internal class GlassPoseController(
      */
     private fun applyHeldEndWall(): Float {
         val cx = pose.cx; val dx = pose.dx; val p = pose.p
+        var recoil = 0f
         if (mode == GlassPoseMode.Held && heldRecoil.value != 0f) {
             val wider = heldSide * heldRecoil.value
             if (wider >= 0f) {
                 pose.dx += .5f * wider / strainScale()
                 pose.cx -= .5f * heldRecoil.value
-            } else if (narrow(-wider, HELD_RECOIL_RISE)) pose.cx -= .5f * heldRecoil.value
+            } else if (narrow(-wider, HELD_RECOIL_RISE)) {
+                pose.cx -= .5f * heldRecoil.value
+                recoil = -wider
+            }
         }
-        val share = pressHeldEndWall()
+        // The outline of a pressed lens was measured on a stop at the end, so a stop gets it as well.
+        val share = max(pressHeldEndWall(), (recoil / (WALL_CUSHION_SCALE * max(bar.height, 1f))).coerceIn(0f, 1f))
         heldWallCx = pose.cx - cx; heldWallDx = pose.dx - dx; heldWallP = pose.p - p
         return share
     }
