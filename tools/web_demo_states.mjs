@@ -1,6 +1,6 @@
 // web_demo_states.mjs <dist> <outdir>: forces each of the web demo's loader states in Playwright's Chromium
 // and screenshots it (#78): loading, no WebAssembly GC (`WebAssembly.validate` stubbed), a failed download
-// (every .wasm request aborted), an uncaught error while starting, a lost WebGL context, and a slow start
+// (every .wasm request aborted), an uncaught error while starting and after it, with an app that goes on and one that has stopped, a lost WebGL context, and a slow start
 // before the app has started (atlas.js held for 20 s: the loader's notice says it is still downloading, not compiling)
 // and after it (the same hold with the loader marked started, as Main.kt does: "still compiling"). Prints the
 // loader's state and text and how many .wasm requests each made (none, for a browser that cannot run it).
@@ -82,6 +82,21 @@ await scenario('context-lost', null, async p => {
     })
     return waitState('failed')(p)
 })
+
+// An uncaught error after the app is ready. An app that still answers index.html's question goes on; one that does not is reported, with a Reload.
+async function errorLater(p, stopped) {
+    await waitState('ready')(p); await p.waitForTimeout(2000)
+    const before = await p.getAttribute('#loader', 'data-alive')
+    await p.evaluate(() => setTimeout(() => { throw new Error('Simulated error in the running app') }))
+    if (stopped) await waitState('failed')(p)
+    else await p.waitForFunction(b => document.getElementById('loader').dataset.alive !== (b ?? undefined), before, { timeout: 30_000 }).then(() => p.waitForTimeout(3000)).catch(() => {})
+    const got = await p.evaluate(() => { const l = document.getElementById('loader'); return { state: l.dataset.state, alive: l.dataset.alive, title: document.getElementById('loader-title').textContent, seen: getComputedStyle(l).visibility !== 'hidden' && getComputedStyle(l).display !== 'none' && getComputedStyle(l).opacity !== '0', reload: [...l.querySelectorAll('a, button')].some(e => e.textContent.trim() === 'Reload' && e.offsetParent) } })
+    const ok = stopped ? got.state === 'failed' && got.title === 'The demo has stopped.' && got.seen && got.reload && !got.alive : got.state === 'ready' && !!got.alive && !got.seen
+    if (!ok) process.exitCode = 1
+    return ok ? 'ok' : `WRONG: ${JSON.stringify(got)}`
+}
+await scenario('error-app-goes-on', null, p => errorLater(p, false))
+await scenario('error-app-stopped', p => p.addInitScript(() => addEventListener('liquidglass-ask', e => e.stopImmediatePropagation())), p => errorLater(p, true))
 
 // Linking ahead. `expected` is what data-glass must say; `most` and `least` bound how long the page may hold the app, in seconds.
 const recorded = fs.readdirSync(dist).find(f => /^programs-[0-9a-f]+\.json$/.test(f))
