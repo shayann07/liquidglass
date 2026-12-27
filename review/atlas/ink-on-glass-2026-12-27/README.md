@@ -29,7 +29,8 @@ Seen in it:
 - Which places count is authored: at least 20 dp in, the middle of a line of text or an icon. The page behind the glass counts up to its rim; the app's
   background and the light bar's top shade are taken where the content is. Until the shade was, a selected tab's label over a black page could keep black at 3.83:1.
 - The first sample takes whichever of light and dark reads better. After that the other side has to be 15 % better (authored), so that text does not flicker: scrolled on to a
-  page where both are nearly as good, text keeps the side it had.
+  page where both are nearly as good, text keeps the side it had. With that margin on the first sample too, which is the choice the theme's own colours get after a scroll, the same
+  tests pass with text at 4.28:1 at least and icons at 2.97:1.
 - With the setting off, 16 scenes with every Material component (light and dark) have the same bytes as at a2b326b4, before the components took part.
 - Frame times: [performance](../../../docs/performance.md#text-that-follows-the-page).
 
