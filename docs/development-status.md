@@ -488,7 +488,8 @@ composition but not placement. It now follows both, for `glassEffect`, container
 
 - 27 December: Chromium on a computer links the five large glass programs in a hidden context, in the background, before the app starts; the loader counts them.
   Medians on a busy laptop, first visit: `#material3` 19.9 to 15.3 s, `#atlas` 36.5 to 22.1 s, longest freeze 13.6 to 0.67 s and 35.4 to 1.38 s; repeat visits
-  unchanged. The rule set beforehand was missed by one of ten first visits and by one repeat visit in ten on each page:
+  unchanged. A second measurement on a calmer computer: `#material3` 15.6 to 16.2 s, `#atlas` 15.9 to 10.2 s, longest freeze 11.2 to 0.40 s and 15.3 to 0.60 s.
+  The rule set beforehand was missed both times, by one and then four of ten first visits that opened later than before:
   [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-link-ahead-2026-12-27/README.md). Other browsers start as before.
 - The demo showed a black page for 7.6 s unthrottled and 30 s on slow 4G on a first visit (a 4.46 MB gzip
   download, three quarters of it Skia's runtime, then about 2 s per opening frame compiling shaders). A

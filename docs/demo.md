@@ -26,8 +26,8 @@ WebAssembly garbage collection (current Chrome, Edge, Firefox and Safari 18.2 or
 
 A first visit downloads about 4.5 MB (gzip), three quarters of it Skia's WebAssembly runtime, and then
 compiles the glass shaders for your graphics card. In Chrome and Edge on a computer that now happens in the background while the
-loader counts the parts, so the page keeps responding: on one busy laptop the Material 3 demo opened in 15 s instead of 20 and Atlas Studio in 22 s
-instead of 36 ([measurements, and where they miss their own rule](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-link-ahead-2026-12-27/README.md)). A repeat visit takes 1 to 3 s. Firefox gains nothing from
+loader counts the parts, so the page keeps responding: the longest freeze fell from 11-35 s to 0.4-1.4 s on one laptop. The wait itself was 10 to 22 s there, shorter
+than before for Atlas Studio and about the same for the Material 3 demo ([measurements, and where they miss their own rule](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-link-ahead-2026-12-27/README.md)). A repeat visit takes 1 to 3 s. Firefox gains nothing from
 this, and Safari and phones still compile as the page starts; they were not measured. A browser without WebAssembly garbage collection,
 a failed download or a lost graphics context is reported on the page instead of leaving it black. The
 two demos above load lazily, as each approaches the viewport (`loading="lazy"`, a hint the browser

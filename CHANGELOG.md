@@ -36,7 +36,7 @@ these entries, with the measurements and every changed default, are in
   glass cards 15 ms a frame instead of 25. The very first start after an install takes about 0.25 s longer.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
 - Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1.
-- The web demo's first visit is shorter, and in Chrome and Edge on a computer the page no longer freezes for most of it.
+- Web demo: in Chrome and Edge on a computer the page no longer freezes for most of a first visit, and Atlas Studio opens sooner.
 
 ### Fixed
 
