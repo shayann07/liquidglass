@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
@@ -126,15 +127,22 @@ class GlassForegroundContrastTest {
 
     private fun done() = assertTrue(misses.isEmpty(), "\n$misses")
 
-    @Test fun tabsAndTheAccessoryReadOverAnyPage() {
+    @Test fun tabsAndTheAccessoryReadOverAnyPage() = tabs(atBottom = false)
+
+    /** Where apps have it: the page's edge is under the labels, and the bar's top shade over the icons. */
+    @Test fun aBarAtTheBottomReadsOverAnyPage() = tabs(atBottom = true)
+
+    private fun tabs(atBottom: Boolean) {
         for (dark in listOf(false, true)) for ((name, page) in pages) {
             val seen = Seen()
             val glass = onPage(page, dark, seen) {
-                NavigationBar(accessory = { Spot("accessory", seen) }) {
-                    repeat(3) { i -> NavigationBarItem(i == 0, {}, { Spot("icon $i", seen) }, label = { Spot("label $i", seen) }) }
+                Box(Modifier.fillMaxSize(), if (atBottom) Alignment.BottomCenter else Alignment.TopStart) {
+                    NavigationBar(accessory = { Spot("accessory", seen) }) {
+                        repeat(3) { i -> NavigationBarItem(i == 0, {}, { Spot("icon $i", seen) }, label = { Spot("label $i", seen) }) }
+                    }
                 }
             }
-            val on = "${if (dark) "dark" else "light"}, $name"
+            val on = "${if (dark) "dark" else "light"}, $name${if (atBottom) ", at the bottom" else ""}"
             for (what in listOf("icon", "label")) {
                 val least = if (what == "icon") 3f else 4.5f
                 // The selected tab is on the pill, in the accent; the others are on the bar, in a grey.

@@ -38,7 +38,7 @@ internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark
     /** Feeds one sample taken at [now], in milliseconds; returns [white]. The first one decides at once. */
     fun judge(levels: GlassInkLevels, now: Long): Boolean {
         val mine = levels.reach(white)
-        val wants = mine < Readable && levels.reach(!white) >= mine * Margin
+        val wants = mine < Readable && levels.reach(!white) > mine * (if (judged) Margin else 1f)
         wanted = if (wants) wanted + 1 else 0
         if (wants && (!judged || wanted >= Samples && (changedAt == Never || now - changedAt >= HoldMillis))) {
             white = !white
@@ -69,7 +69,7 @@ internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark
         const val Readable = 4.5f
         /** WCAG AA for icons and other graphics. */
         const val ReadableIcon = 3f
-        /** How much better the other ink must be. Asking 4.5 of both leaves a band two grey levels wide, too narrow to stop flicker. */
+        /** How much better the other ink must be once there is one. Asking 4.5 of both leaves a band two grey levels wide, too narrow to stop flicker. */
         const val Margin = 1.15f
         const val Samples = 2
         const val HoldMillis = 600L

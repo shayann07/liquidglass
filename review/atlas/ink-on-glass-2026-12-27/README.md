@@ -19,13 +19,17 @@ Seen in it:
 ## Checks
 
 - `GlassForegroundContrastTest` draws each component over five flat pages in both schemes and compares its colours with the glass really under them. Tabs, buttons, chips,
-  bars, cards, snackbars, tooltips, dialogs, sheets and menus pass: text reads at least 4.28:1 (limit 4.2) and icons at least 2.97:1 (limit 2.91). Two missed at first, a
-  selected segment's label (4.05) and a one-line tooltip (4.07): the prediction left out the light bar's top shade and the app's background at the page's edge.
-  Both corrections were checked on the CPU only, after the pictures above and the Pixel's figures.
+  bars, cards, snackbars, tooltips, dialogs, sheets and menus pass: text reads at least 4.39:1 (limit 4.2) and icons at least 2.97:1 (limit 2.91), the tab bar
+  at the top and at the bottom of the page. Three missed at first: a
+  selected segment's label (4.05), a one-line tooltip (4.07) and a selected tab's label in a bar at the bottom of a black page (4.18). The prediction left out the light bar's
+  top shade and the app's background at the page's edge, and read a last row of the page that was half app background.
+  The corrections were checked on the CPU only, after the pictures above and the Pixel's figures.
 - At the page's edge the predicted tone is within 4 levels of 255 of the drawn one: Regular glass with and without a panel's frost, 28, 62 and 120 dp high, 0 and 12 dp from the
   top and the bottom, over a grey page with a black and a white background, both schemes, three rows of each (96 cases, desktop renderer; Android blurs the frost otherwise and was not measured).
 - Which places count is authored: at least 20 dp in, the middle of a line of text or an icon. The page behind the glass counts up to its rim; the app's
   background and the light bar's top shade are taken where the content is. Until the shade was, a selected tab's label over a black page could keep black at 3.83:1.
+- The first sample takes whichever of light and dark reads better. After that the other side has to be 15 % better (authored), so that text does not flicker: scrolled on to a
+  page where both are nearly as good, text keeps the side it had.
 - With the setting off, 16 scenes with every Material component (light and dark) have the same bytes as at a2b326b4, before the components took part.
 - Frame times: [performance](../../../docs/performance.md#text-that-follows-the-page).
 
