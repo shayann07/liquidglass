@@ -122,6 +122,9 @@ try {
         attributes ??= app[0].attributes
         if (JSON.stringify(attributes) !== JSON.stringify(app[0].attributes)) fail('the app makes its context in more than one way')
         enabledFrom(app[0].extensions).forEach(e => extensions.add(e))
+        // Skiko 0.156 hides one of its own list from itself (WEBGL_polygon_mode): what this browser has and the app does not ask for stays off.
+        const here = await supported(page)
+        listed[0].filter(e => here.includes(e) && !app[0].extensions.includes(e)).forEach(e => extensions.delete(e))
         const keys = note(app[0].programs)
         always[route] = always[route]?.filter(k => keys.includes(k)) ?? keys
     })
