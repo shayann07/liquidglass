@@ -24,7 +24,7 @@
   suspects: accents are worked out anew in every frame of a fade (`onGlass`), and all pieces change at once.
 - [ ] Readable text on the desktop and the web: a reading under an open menu or dialog takes over half a frame's work (likely the glass behind it, drawn again at full size), four times a second
   while something changes and once a second at rest. Read the page without its glass there, or remember the last copy while nothing under the menu changed. Not measured on a GPU.
-- [ ] `MaterialShowcaseRenderTest` asks for 20 minutes, but the build's default of 15 (`kotlinx.coroutines.test.default_timeout`) wins.
+- [ ] `MaterialShowcaseRenderTest` asks for 20 minutes, but the smaller of that and the build's default of 15 (`kotlinx.coroutines.test.default_timeout`) applies.
 - [ ] The catalogue's `moreLight` and `moreDark` take 596 s here and may pass their 15 minutes on a slow hosted runner. Their limit is the maintainer's decision.
 - [ ] Readable text does not reach `Text(color = ...)`, `Icon(tint = ...)` and the days of Material's date and time pickers.
 - [ ] Site front page: Firefox, Safari, a phone's browser and reduced motion on a real device.
