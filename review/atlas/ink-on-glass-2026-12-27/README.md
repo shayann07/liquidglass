@@ -22,6 +22,9 @@ Seen in it:
   bars, cards, snackbars, tooltips, dialogs, sheets and menus pass: text reads at least 4.28:1 (limit 4.2) and icons at least 2.93:1 (limit 2.91). Two missed at first, a
   selected segment's label (4.05) and a one-line tooltip (4.07): the prediction left out the light bar's top shade and the app's background at the page's edge.
   Both corrections were checked on the CPU only, after the pictures above and the Pixel's figures.
+- At the page's edge the predicted tone is within 4 levels of 255 of the drawn one: Regular glass with and without a panel's frost, 28, 62 and 120 dp high, 0 and 12 dp from the
+  top and the bottom, over a grey page with a black and a white background, both schemes, three rows of each (96 cases, desktop renderer; Android blurs the frost otherwise and was not measured).
+- Which places count is authored: at least 20 dp in, the middle of a line of text or an icon. At 12 dp a selected tab's label over a black page kept black at 3.83:1.
 - With the setting off, 16 scenes with every Material component (light and dark) have the same bytes as at a2b326b4, before the components took part.
 - Frame times: [performance](../../../docs/performance.md#text-that-follows-the-page).
 

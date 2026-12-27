@@ -19,6 +19,7 @@
 - [ ] The frost of a panel (`backdropSigma`) reaches four times as far on the desktop and the web as on Android: chained ahead of the material, it blurs the
   quarter-size wide copy too (`LiquidGlass.skiko.kt`, `backdropBlurInRecording`). 28 dp of glass 12 dp from the page's edge is 16 levels darker in a dark
   theme than in the middle of the page, 2 without the frost. To make them alike changes how panels look there: the owner's decision.
+  `GlassStyle.toneBlur` counts on the four times and has to change with it. The Android half is read from the code, not measured.
 - [ ] Readable text on a crowded screen (Pixel 7, 40-odd pieces of glass): p90 frame +1.31 ms, limit +1.0; main thread per frame p90 +0.48 ms. Not explained. First
   suspects: accents are worked out anew in every frame of a fade (`onGlass`), and all pieces change at once.
 - [ ] Readable text does not reach `Text(color = ...)`, `Icon(tint = ...)` and the days of Material's date and time pickers.
