@@ -106,19 +106,35 @@
             again.onclick = function (e) { e.preventDefault(); location.reload(); };
             small.appendChild(again);
         }
-        // True until the app is ready or has failed: errors after that are not the loader's to report.
+        // True until the app is ready or has failed.
         function starting() { return loader.dataset.state !== 'ready' && loader.dataset.state !== 'failed'; }
         if (!wasmGc) {
             fail('This browser cannot run the demo.',
                 'It needs WebAssembly garbage collection: current Chrome, Edge or Firefox, or Safari 18.2 or later.');
             return;
         }
+        // An uncaught error once the app is running may have ended it: Compose then never draws again, and the page looks alive but answers
+        // nothing. It may as well be harmless, so the app is asked for a sign of life (Main.kt answers in a frame of its own), and only
+        // silence counts. Frames of this page are counted, not seconds: a hidden tab draws none, and a frozen one answers late.
+        var asked = false;
+        function check(message) {
+            if (asked || loader.dataset.state !== 'ready') return;
+            asked = true;
+            var before = loader.dataset.alive, frames = 0;
+            dispatchEvent(new Event('liquidglass-ask'));
+            requestAnimationFrame(function wait() {
+                if (loader.dataset.alive !== before) { asked = false; return; }
+                if (++frames < 90) requestAnimationFrame(wait);
+                else if (loader.dataset.state === 'ready') fail('The demo has stopped.', message + '.');
+            });
+        }
         addEventListener('error', function (e) {
-            if (starting()) fail('The demo stopped while starting.', String(e.message || e.error || 'Unknown error') + '.');
+            var message = String(e.message || e.error || 'Unknown error');
+            if (starting()) fail('The demo stopped while starting.', message + '.'); else check(message);
         });
         addEventListener('unhandledrejection', function (e) {
-            var r = e.reason;
-            if (starting()) fail('The demo stopped while starting.', String((r && r.message) || r || 'Unknown error') + '.');
+            var r = e.reason, message = String((r && r.message) || r || 'Unknown error');
+            if (starting()) fail('The demo stopped while starting.', message + '.'); else check(message);
         });
         // A first visit compiles the glass shaders on the main thread, three programs taking most of it: 36 to 66 s
         // for the whole first load on an RTX 3050 laptop through ANGLE/Direct3D 11 while other builds ran

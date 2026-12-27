@@ -98,6 +98,30 @@ private fun wholeLayerInput(blur: ImageFilter?, extent: Float): ImageFilter {
 /** Authored: the texture side that WebGL 2 devices of today have at least, in pixels. */
 internal const val WHOLE_LAYER_LIMIT = 4096f
 
+/** False draws as before [keptToLayer], over all that the clip shows; the tests compare the two. */
+internal var glassKeptToLayer = true
+
+/**
+ * This filter, drawing no further than the layer of a panel [width] x [height] with [pad] pixels round it. Takes over the receiver.
+ *
+ * A runtime shader may draw anywhere, so Skia ran it for all that the clip shows: the whole material over the whole window for every
+ * button. It also asked whether the page's copy and its strip reach that far, and linked the material anew for each answer. The web demo's
+ * first sheet, which draws the page's glass again into its own small layer, linked it four times, for 2 to 12 s each on a laptop. Inside
+ * the layer both always do, wherever the clip is.
+ *
+ * [strip]: the page's strip is drawn four times its size, and its outermost texel fades out over half of that. The layer's edge lies
+ * two pixels inside its own margin there, where no panel draws.
+ */
+internal fun ImageFilter.keptToLayer(width: Float, height: Float, pad: Float, strip: Boolean): ImageFilter {
+    if (!glassKeptToLayer) return this
+    val inset = if (strip) minOf(STRIP_EDGE, pad.toInt()) else 0
+    val layer = IRect.makeLTRB(inset, inset, maxOf((width + 2f * pad).toInt() - inset, inset + 1), maxOf((height + 2f * pad).toInt() - inset, inset + 1))
+    return closing { ImageFilter.makeOffset(0f, 0f, it, layer) }
+}
+
+/** Half a texel of the quarter-size strip in the layer's pixels, and one for Skia's rounding. */
+private const val STRIP_EDGE = 3
+
 /** `use` for Skia objects on every Skiko target: Wasm's Skia objects are not `AutoCloseable`. */
 internal inline fun <T : org.jetbrains.skia.impl.Managed, R> T.closing(block: (T) -> R): R =
     try { block(this) } finally { close() }

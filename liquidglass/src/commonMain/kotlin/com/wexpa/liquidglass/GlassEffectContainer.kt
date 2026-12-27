@@ -276,6 +276,13 @@ internal class GlassPortalEntry : GlassLayer() {
     /** What glass in this portal looks through instead of the bare page. */
     val backdrop: GraphicsLayer? get() = root?.ground?.takeIf { !it.isReleased }
 
+    /** What this portal draws before its first glass: its scrim. Empty while it draws none. */
+    var ownScrims: () -> List<GraphicsLayer> = { emptyList() }
+    /** The dialogs, sheets and menus below this one, lowest first. */
+    var below: List<GlassPortalEntry> = emptyList()
+    /** All that lies on the page under this portal's glass, but for other glass. */
+    fun scrims(): List<GraphicsLayer> = root?.let { root -> (root.below + root).flatMap { it.ownScrims() }.filter { !it.isReleased } }.orEmpty()
+
     fun liesOver(layers: List<GraphicsLayer>) {
         if (Snapshot.withoutReadObservation { under } != layers) under = layers
     }
