@@ -55,7 +55,8 @@ internal actual class GlassOnce {
         override fun onDraw(canvas: Canvas?) {
             val from = layer?.takeIf { !it.isReleased } ?: return
             if (taken != frame || paint == null) take(from)
-            canvas?.drawRect(area, paint!!)
+            // The picture begins at 0, 0, where a shader puts the corner of its tile.
+            canvas?.run { save(); translate(area.left, area.top); drawRect(Rect.makeWH(area.width, area.height), paint!!); restore() }
         }
     } }
 
@@ -73,16 +74,17 @@ internal actual class GlassOnce {
     }
 
     private fun take(from: GraphicsLayer) {
+        val own = Rect.makeWH(area.width, area.height)
         PictureRecorder().closing { recorder ->
-            val canvas = recorder.beginRecording(area).asComposeCanvas()
+            val canvas = recorder.beginRecording(own).also { it.translate(-area.left, -area.top) }.asComposeCanvas()
             // A finished layer asks for neither density nor direction, and within `record` a DrawScope's density is the scope itself:
             // reading it there never ends.
             CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(size.width.toFloat(), size.height.toFloat())) { drawLayer(from) }
             // What was recorded with the last picture holds on to it by itself.
             paint?.close(); picture?.close()
-            picture = recorder.finishRecordingAsPicture(area)
+            picture = recorder.finishRecordingAsPicture(own)
         }
-        paint = Paint().also { p -> picture!!.makeShader(FilterTileMode.DECAL, FilterTileMode.DECAL, FilterMode.LINEAR, null, area).closing { p.shader = it } }
+        paint = Paint().also { p -> picture!!.makeShader(FilterTileMode.DECAL, FilterTileMode.DECAL, FilterMode.LINEAR, null, own).closing { p.shader = it } }
         taken = frame
     }
 }
