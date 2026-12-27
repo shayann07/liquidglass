@@ -11,6 +11,7 @@
 - [ ] Readable text: the glass's tone beside a much darker area is predicted too dark, so white text can stay where black reads better. Test screen on a
   Pixel 7, first pink card under the black app bar: white 3.5:1, black would be 5.2:1. The same card further down is right. Likely cause,
   not tested: `levelsUnder` takes the page through the wide blur only and leaves out the shader's detail term (`fineShare`, `detailLift`), which is sharper.
+- [ ] Readable text: a light dialog's body text over a black page reads 4.45:1 at its worst pixel (4.5 aimed at, from the predicted tone); the fixed colour read 4.5.
 - [ ] Readable text on a crowded screen (Pixel 7, 40-odd pieces of glass): p90 frame +1.31 ms, limit +1.0; main thread per frame p90 +0.48 ms. Not explained. First
   suspects: accents are worked out anew in every frame of a fade (`onGlass`), and all pieces change at once.
 - [ ] Readable text does not reach `Text(color = ...)`, `Icon(tint = ...)` and the days of Material's date and time pickers.

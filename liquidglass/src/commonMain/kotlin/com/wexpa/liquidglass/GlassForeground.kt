@@ -106,7 +106,7 @@ internal class GlassInkSeat {
         if (ground.followsThePage && host.ink.isMadeFor(ground.dark)) return host.ink.readable(colour, ground.dark, ratio)
         // Before the page was read: as if there were only the app's background under the glass.
         val levels = ground.fixedLevels() ?: return colour
-        val choice = GlassInkChoice(ground.dark)
+        val choice = GlassInkChoice(ground.dark, ground.startsLight)
         val white = choice.judge(levels, 0L)
         return colour.onGlass(white, ratio) { if (white) choice.whiteReach else choice.blackReach }
     }
@@ -143,8 +143,17 @@ internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlass
     /** The colour of [pill] where this glass has the colour [own]; null without one. Increase Contrast puts no solid on it. */
     fun onPill(own: Color, frost: Float): Color? = pill?.let { glassLevel(it, own, 0f, frost, 0f, dark) }
 
+    /**
+     * The side the content starts on. A strong tint says it: an app's purple button has a white label in a light theme too, and
+     * keeps it for as long as it can be read.
+     */
+    val startsLight: Boolean get() = if (style.tint.alpha >= StrongTint) style.tint.luminance() < .179f else dark
+
     private val GlassStyle.hasInk get() = profile != GlassProfile.Lens
 }
+
+/** From this opacity a tint is the glass's own colour rather than its frost: the weakest tint of a prominent button. Authored. */
+private const val StrongTint = .6f
 
 /** The one decision all the content on a piece of glass shares. */
 @Stable
@@ -165,16 +174,16 @@ internal class GlassInk {
     fun drop() { choice = null; madeFor = null }
 
     /** Glass that has just come takes the page as it was last read, until the next sample decides as the first one does. */
-    fun guess(levels: GlassInkLevels, themeDark: Boolean, scope: CoroutineScope) {
-        if (madeFor == themeDark) return
-        judge(levels, themeDark, 0L, scope, GlassMotion.Ink)
+    fun guess(levels: GlassInkLevels, ground: GlassInkGround, scope: CoroutineScope) {
+        if (madeFor == ground.dark) return
+        judge(levels, ground.dark, 0L, scope, GlassMotion.Ink, ground.startsLight)
         choice = null
     }
 
     /** Takes what the glass over the page was predicted to look like at [now], in milliseconds. */
-    fun judge(levels: GlassInkLevels, themeDark: Boolean, now: Long, scope: CoroutineScope, fadeWith: FiniteAnimationSpec<Float>) {
+    fun judge(levels: GlassInkLevels, themeDark: Boolean, now: Long, scope: CoroutineScope, fadeWith: FiniteAnimationSpec<Float>, startsLight: Boolean = themeDark) {
         val known = choice?.takeIf { it.themeDark == themeDark }
-        val next = known ?: GlassInkChoice(themeDark).also { choice = it }
+        val next = known ?: GlassInkChoice(themeDark, startsLight).also { choice = it }
         next.judge(levels, now)
         fun Animatable<Float, *>.follow(target: Float, fades: Boolean = known != null) {
             // Undispatched: the first answer is there at once.

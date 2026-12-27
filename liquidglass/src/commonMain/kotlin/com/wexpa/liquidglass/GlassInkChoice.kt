@@ -16,12 +16,12 @@ internal data class GlassInkLevels(val low: Float, val high: Float) {
 }
 
 /**
- * Whether the content on a piece of glass is light or dark: at first as the theme has it, and then whichever can be read.
+ * Whether the content on a piece of glass is light or dark: at first as the theme has it, or as [light] says, and then whichever can be read.
  * Pure: the same levels at the same times give the same answers. Every threshold is authored.
  */
-internal class GlassInkChoice(val themeDark: Boolean) {
+internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark) {
     /** Light content. */
-    var white = themeDark
+    var white = light
         private set
     /** What colours of either side are moved for ([onGlass]): the contrast black and white have here. */
     val blackReach: Float get() = black.value
