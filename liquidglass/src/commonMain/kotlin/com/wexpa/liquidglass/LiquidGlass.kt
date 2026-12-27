@@ -208,6 +208,7 @@ internal fun Modifier.liquidGlassSource(
             layer.record { this@drawWithContent.drawContent() }
             state.layer = layer
             for (m in mirrors()) m.layer = layer
+            beginGlassFrame()
             drawLayer(layer)
         }
 }
@@ -427,6 +428,9 @@ internal fun Modifier.liquidGlassCore(
     val shadowLayer = rememberGraphicsLayer()
     // The raw backdrop that GlassStyle.rawShare adds, blurred by GlassStyle.rawBlur.
     val rawLayer = rememberGraphicsLayer()
+    // The same picture, worked out once however often the lens adds it.
+    val rawOnceLayer = rememberGraphicsLayer()
+    val rawOnce = remember { GlassOnce() }
     // Medium-scale raw backdrop copy (18 dp sigma) for #72/#192 broad-content & light-page lift.
     val rawLocalLayer = rememberGraphicsLayer()
     // The backdrop composite blurred on its own, where the platform cannot chain the frost ahead of
@@ -1001,6 +1005,7 @@ internal fun Modifier.liquidGlassCore(
                             }
                         }
                         rawLayer.renderEffect = effects.raw(rawBlurPx * rs)
+                        if (glassDrawsOnce) rawOnceLayer.record(size = paddedSize) { drawOnce(rawLayer, rawOnce) }
                     }
                     if (blurRawLocal) {
                         rawLocalLayer.record(size = paddedSize) {
@@ -1031,6 +1036,7 @@ internal fun Modifier.liquidGlassCore(
                         }
                         wideLayer.renderEffect = effects.wide(uniforms.wideKernel * wideScale)
                     }
+                    val rawPage = if (glassDrawsOnce) rawOnceLayer else rawLayer
                     // The backdrop composite: the ground, the slice under the panel, its shadow and
                     // whatever sits between. Drawn straight into the panel's layer, or into the frost
                     // layer first where the frost is baked in (frostInRecording).
@@ -1075,11 +1081,11 @@ internal fun Modifier.liquidGlassCore(
                                     val localWeight = if (!blurRawLocal) 0f
                                         else minOf((style.rawShare / 0.5f).coerceIn(0f, 1f), broadContentLift.coerceIn(0f, 1f))
                                     val broadShare = minOf(0.5f * localWeight, style.rawShare)
-                                    if (style.rawShare > broadShare) drawAdded(rawLayer, 0f, 0f, style.rawShare - broadShare)
+                                    if (style.rawShare > broadShare) drawAdded(rawPage, 0f, 0f, style.rawShare - broadShare)
                                     if (blurRawLocal) {
-                                        drawPageShare(rawLayer, null, GlassBroadLiftMidFadeFilter, broadShare)
-                                        drawPageShare(rawLayer, GlassBroadShareColourFilter, GlassBroadShareColourFadeFilter, GlassBroadShareColour * localWeight)
-                                        drawPageShare(rawLayer, GlassBroadShareColourFilter, GlassBroadShareRiseFilter, broadShare)
+                                        drawPageShare(rawPage, null, GlassBroadLiftMidFadeFilter, broadShare)
+                                        drawPageShare(rawPage, GlassBroadShareColourFilter, GlassBroadShareColourFadeFilter, GlassBroadShareColour * localWeight)
+                                        drawPageShare(rawPage, GlassBroadShareColourFilter, GlassBroadShareRiseFilter, broadShare)
                                         val barClip = if (through != null) {
                                             val tl = (-effectiveThroughDelta.x + pad) * rs
                                             val tt = (-effectiveThroughDelta.y + pad) * rs
@@ -1089,16 +1095,16 @@ internal fun Modifier.liquidGlassCore(
                                                 addRoundRect(RoundRect(tl, tt, tl + tw, tt + th, CornerRadius(th * 0.5f)))
                                             }.also { clip ->
                                                 clipPath(clip) {
-                                                    drawBroadLift(rawLayer, GlassBroadLiftFloorFilter, rawLayer, GlassBroadLiftFloorFadeFilter, localWeight, BlendMode.Lighten)
+                                                    drawBroadLift(rawPage, GlassBroadLiftFloorFilter, rawPage, GlassBroadLiftFloorFadeFilter, localWeight, BlendMode.Lighten)
                                                 }
                                             }
                                         } else null
-                                        drawBroadLift(rawLocalLayer, GlassBroadLiftMidFilter, rawLayer, GlassBroadLiftMidFadeFilter,
+                                        drawBroadLift(rawLocalLayer, GlassBroadLiftMidFilter, rawPage, GlassBroadLiftMidFadeFilter,
                                             GlassBroadContentLiftCeil * localWeight, BlendMode.Plus)
                                         if (barClip != null) {
                                             clipPath(barClip) {
                                                 drawLightPageTypeContrast(
-                                                    rawLayer = rawLayer,
+                                                    rawLayer = rawPage,
                                                     source = source,
                                                     rs = rs,
                                                     sourceDx = -effectiveDelta.x + pad,
