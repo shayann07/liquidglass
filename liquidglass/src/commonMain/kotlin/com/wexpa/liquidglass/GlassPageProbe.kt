@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.math.ceil
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -289,7 +288,8 @@ private class GlassPageReader(
     private suspend fun read(page: GraphicsLayer) {
         val at = signal.now()
         val full = region.state.sourceSize
-        val small = IntSize(ceil(full.width / ProbeStep).toInt(), ceil(full.height / ProbeStep).toInt())
+        // Whole pixels of the page only: a last row that is half page is half app background, which a bar at the bottom would take for light.
+        val small = IntSize((full.width / ProbeStep).toInt().coerceAtLeast(1), (full.height / ProbeStep).toInt().coerceAtLeast(1))
         val background = region.state.background
         val views = probe.readers.keys.mapNotNull { host -> host.inkView(region, density)?.let { host to it } }
         layer.record(density, direction, small) {
@@ -332,7 +332,8 @@ private fun GlassMorphHandle.inkView(region: GlassRegion, density: Density): Gla
 }
 
 /**
- * No line of text and no icon has its middle closer to the edge of its glass: 12 dp of padding and half a line of 16 dp. On small glass
+ * How far the middle of a line of text or of an icon is from the edge of its glass at least: 12 dp of padding and half a line of 16 dp.
+ * A tab bar's labels are 18 dp from its bottom, a level or so nearer the page's edge than this says. On small glass
  * it is half the smaller side from the round ends and a third of it from the top and bottom. Authored.
  */
 private val InkInset = 20.dp

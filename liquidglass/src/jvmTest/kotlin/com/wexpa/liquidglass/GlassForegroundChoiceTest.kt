@@ -54,6 +54,18 @@ class GlassForegroundChoiceTest {
         assertTrue(GlassInkChoice(themeDark = false).judge(flat(30), 0))
     }
 
+    /** With nothing to flicker from, the first sample takes the better ink however little better it is; a later one does not. */
+    @Test fun theFirstSampleTakesTheBetterInk() {
+        for (dark in listOf(true, false)) for (level in 0..255) {
+            val choice = GlassInkChoice(dark)
+            val white = choice.judge(flat(level), 0)
+            assertTrue(flat(level).reach(white) >= minOf(flat(level).reach(!white), 4.5f), "level $level, dark $dark")
+        }
+        val choice = GlassInkChoice(themeDark = false)
+        choice.judge(flat(130), 0)
+        repeat(4) { assertFalse(choice.judge(flat(115), 1000L * (it + 1)), "115 is inside the band") }
+    }
+
     @Test fun laterItTakesTwoInARow() {
         val choice = GlassInkChoice(themeDark = true)
         assertTrue(choice.judge(flat(30), 0))
