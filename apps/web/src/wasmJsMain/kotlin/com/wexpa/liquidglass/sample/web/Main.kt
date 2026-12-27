@@ -12,6 +12,7 @@ import kotlin.js.Promise
 import kotlin.js.js
 import kotlinx.browser.document
 import kotlinx.browser.window
+import kotlinx.coroutines.channels.Channel
 import org.w3c.dom.events.Event
 
 /**
@@ -42,6 +43,7 @@ private fun showApp() {
             val loader = document.getElementById("loader")
             if (loader?.getAttribute("data-state") != "failed") loader?.setAttribute("data-state", "ready")
         }
+        AnswerWhenAsked()
         val pictures = remember { fetchedPlanetPictures() }
         var atlas by remember { mutableStateOf(window.location.hash == "#atlas") }
         // The browser's Back button moves between the two apps as well.
@@ -56,6 +58,18 @@ private fun showApp() {
                 onThemeShown = { dark -> document.documentElement?.setAttribute("data-theme", if (dark) "dark" else "light") })
         }
     }
+}
+
+/** index.html asks after an uncaught error whether the app still runs. It says so in a frame of its own: a Compose that has stopped has none. */
+@Composable
+private fun AnswerWhenAsked() = LaunchedEffect(Unit) {
+    val asked = Channel<Unit>(Channel.CONFLATED)
+    val ask: (Event) -> Unit = { asked.trySend(Unit) }
+    window.addEventListener("liquidglass-ask", ask)
+    try {
+        var answers = 0
+        for (question in asked) { withFrameNanos { }; document.getElementById("loader")?.setAttribute("data-alive", "${++answers}") }
+    } finally { window.removeEventListener("liquidglass-ask", ask) }
 }
 
 private const val SettleFrameCap = 60
