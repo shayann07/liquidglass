@@ -31,10 +31,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.LocalGlassAdaptiveForeground
 import kotlin.math.hypot
@@ -57,9 +58,9 @@ class GlassForegroundContrastTest {
     /** The colours each tag was drawn in, by copy: a tab is composed twice. */
     private class Seen { val inks = LinkedHashMap<String, MutableMap<Any, Color>>() }
 
-    @Composable private fun Spot(tag: String, seen: Seen) {
+    @Composable private fun Spot(tag: String, seen: Seen, height: Dp = 10.dp) {
         seen.inks.getOrPut(tag) { LinkedHashMap() }[remember { Any() }] = LocalContentColor.current
-        Box(Modifier.size(20.dp, 10.dp).testTag(tag))
+        Box(Modifier.size(20.dp, height).testTag(tag))
     }
 
     private fun contrast(a: Color, b: Color): Float {
@@ -100,9 +101,9 @@ class GlassForegroundContrastTest {
             }
             // The page is read on a timer, and judged on another thread.
             repeat(10) { mainClock.advanceTimeBy(100); waitForIdle(); Thread.sleep(20) }
-            // A tab's copy in the lens has no semantics, so each tag is found once.
+            // The lens holds a copy of every tab, which comes after the bar's own.
             val boxes = seen.inks.keys.associateWith { tag ->
-                onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.let { intArrayOf(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
+                onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot.let { intArrayOf(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
             }
             frames.drawn = true
             mainClock.advanceTimeByFrame()
@@ -248,7 +249,8 @@ class GlassForegroundContrastTest {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 MaterialTheme(colorScheme = darkColorScheme()) {
-                    Scaffold(Modifier.size(390.dp, 200.dp).onlyWhen(remember { Frames() })) { _ ->
+                    // Outside the scaffold: what is clipped away inside it is not on the page that is read.
+                    Box(Modifier.onlyWhen(remember { Frames() })) { Scaffold(Modifier.size(390.dp, 200.dp)) { _ ->
                         Box(Modifier.fillMaxSize().background(page)) {
                             Surface(Modifier.size(300.dp, 100.dp)) {
                                 for (c in colours) for (icon in listOf(false, true)) {
@@ -259,7 +261,7 @@ class GlassForegroundContrastTest {
                                 }
                             }
                         }
-                    }
+                    } }
                 }
             }
         }
@@ -296,7 +298,8 @@ class GlassForegroundContrastTest {
     @Test fun tooltipsReadOverAnyPage() = everyPage("tooltip", listOf("plain", "rich title", "rich text"), emptyList()) { seen ->
         Column(Modifier.padding(12.dp), Arrangement.spacedBy(8.dp)) {
             with(Tips) {
-                PlainTooltip { Spot("plain", seen) }
+                // As high as its line of text: the edges shade much of glass any lower.
+                PlainTooltip { Spot("plain", seen, 16.dp) }
                 RichTooltip(title = { Spot("rich title", seen) }) { Spot("rich text", seen) }
             }
         }

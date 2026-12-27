@@ -23,11 +23,22 @@ class GlassForegroundAccentTest {
     private fun Color.lab() = convert(ColorSpaces.Oklab)
     private fun Color.strength() = lab().let { hypot(it.green, it.blue) }
 
-    /** How far apart two hues are, in degrees; 0 where one has hardly any colour left to tell a hue by. */
+    /**
+     * How far the hue of [b] is from [a]'s, in degrees: that of the nearest colour that is stored as [b], since eight bits a channel
+     * cannot hold the hue of a very dark or very pale colour.
+     */
     private fun turned(a: Color, b: Color): Double {
-        if (min(a.strength(), b.strength()) < .03f) return 0.0
-        val d = abs(atan2(a.lab().blue, a.lab().green) - atan2(b.lab().blue, b.lab().green)) * 180 / PI
-        return min(d, 360 - d)
+        fun hue(c: Color) = c.lab().let { atan2(it.blue, it.green) }
+        val from = hue(a)
+        val near = listOf(0f, -.5f / 255f, .5f / 255f)
+        fun Float.off(by: Float) = (this + by).coerceIn(0f, 1f)
+        var least = 180.0
+        for (r in near) for (g in near) for (bl in near) {
+            val d = abs(from - hue(Color(b.red.off(r), b.green.off(g), b.blue.off(bl), 1f, ColorSpaces.ExtendedSrgb))) * 180 / PI
+            least = min(least, min(d, 360 - d))
+            if (least <= 1.0) return least
+        }
+        return least
     }
 
     @Test fun itReadsAndKeepsItsHue() {
@@ -36,7 +47,7 @@ class GlassForegroundAccentTest {
             val c = accent.on(v, white, target)
             val at = "$accent on $v, ${if (white) "light" else "dark"}, $target: $c"
             assertTrue(ratio(c, v) >= min(target, ratio(end, v)) * .999f, "$at reads ${ratio(c, v)}")
-            assertTrue(turned(accent, c) <= 5.0, "$at turned ${turned(accent, c)} degrees")
+            if (c != end) assertTrue(turned(accent, c) <= 2.0, "$at turned ${turned(accent, c)} degrees")
         }
     }
 
@@ -99,8 +110,7 @@ class GlassForegroundAccentTest {
                 val c = accent.on(v, white, target)
                 val at = "$accent on $v, ${if (white) "light" else "dark"}, $target: $c"
                 assertTrue(ratio(c, v) >= min(target, ratio(end, v)) * .999f, "$at reads ${ratio(c, v)}")
-                // Eight bits a channel cannot hold a hue to two degrees where there is little colour.
-                if (c.strength() >= .06f) assertTrue(turned(accent, c) <= 2.0, "$at turned ${turned(accent, c)} degrees")
+                if (c != end) assertTrue(turned(accent, c) <= 2.0, "$at turned ${turned(accent, c)} degrees")
                 before?.let { b ->
                     val step = abs(b.lab().red - c.lab().red)
                     // The target is met or not at one level: there the ink goes to the end of its side.
@@ -122,7 +132,9 @@ class GlassForegroundAccentTest {
         for (grey in listOf(0xFF49454F, 0xFFCAC4D0, 0xFFE6E0E9, 0xFF1D1B20, 0xFF808080).map { Color(it) }) for (v in 0..255 step 3) for (white in listOf(true, false)) for (target in listOf(3f, 4.5f)) {
             val best = ratio(if (white) Color.White else Color.Black, v)
             val c = grey.on(v, white, target)
-            assertTrue(ratio(c, v) >= min(target, best) * .999f, "$grey on $v, $target: $c reads ${ratio(c, v)}")
+            // What is as good as black or white is left as it is: of a luminance of .001 or less, or .999 or more, which reads up to 2 % less.
+            assertTrue(ratio(c, v) >= min(target, best) * .98f, "$grey on $v, $target: $c reads ${ratio(c, v)}")
+            if (c.luminance() in 0.002f..0.998f) assertTrue(ratio(c, v) >= min(target, best) * .999f, "$grey on $v, $target: $c reads ${ratio(c, v)}")
             // Once more changes nothing that can be seen: a colour is not corrected twice.
             val again = c.on(v, white, target)
             assertTrue(max(max(abs(again.red - c.red), abs(again.green - c.green)), abs(again.blue - c.blue)) <= 3f / 255f, "$grey on $v, $target: $c, then $again")
