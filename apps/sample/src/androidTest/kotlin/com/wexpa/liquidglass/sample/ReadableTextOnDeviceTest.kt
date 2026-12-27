@@ -68,10 +68,10 @@ class ReadableTextOnDeviceTest {
     /** A page of one colour with a red square on it, and glass whose content asks for readable white. */
     private fun screen(activity: XmlInteropActivity) = ComposeView(activity).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(activity.lifecycle))
-        setContent { Content() }
+        setContent { PageWithGlass() }
     }
 
-    @androidx.compose.runtime.Composable private fun Content() {
+    @androidx.compose.runtime.Composable private fun PageWithGlass() {
         LiquidGlassTheme(dark = true) {
             Scaffold { _ ->
                 Box(Modifier.fillMaxSize().background(page)) {
@@ -126,7 +126,7 @@ class ReadableTextOnDeviceTest {
         val screens = List(4) {
             lateinit var held: WeakReference<ComposeView>
             // Disposed as it leaves the window, which is what a ComposeView does unless told otherwise.
-            scenario.add { activity -> ComposeView(activity).apply { setContent { Content() } }.also { held = WeakReference(it) } }
+            scenario.add { activity -> ComposeView(activity).apply { setContent { PageWithGlass() } }.also { held = WeakReference(it) } }
             instrumentation.waitForIdleSync()
             SystemClock.sleep(700)
             scenario.onActivity { it.findViewById<FrameLayout>(android.R.id.content).removeView(held.get()) }
