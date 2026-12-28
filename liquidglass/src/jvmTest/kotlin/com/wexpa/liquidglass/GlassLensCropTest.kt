@@ -49,7 +49,7 @@ class GlassLensCropTest {
     }
 
     /** The bar with its search button: held, dragged, past its end, pulled off its place, thrown and at rest again. */
-    private fun film(style: GlassTabBarStyle, dark: Boolean, wholeFrame: Boolean): List<Pair<String, BufferedImage>> {
+    private fun film(style: GlassTabBarStyle, dark: Boolean, linked: Boolean, wholeFrame: Boolean): List<Pair<String, BufferedImage>> {
         val pictures = mutableListOf<Pair<String, BufferedImage>>()
         val drawn = DrawnFrames()
         LiquidGlassDiagnostics.wholeLensFrame = wholeFrame
@@ -66,12 +66,12 @@ class GlassLensCropTest {
                                 Box(Modifier.fillMaxSize().liquidGlassSource(state)
                                     .ruled(ground, if (dark) Color(0xFF7088C0) else Color(0xFFC05070), 23f))
                                 GlassTabBar(state, 4, 0, {}, Modifier.offset(16.dp, 80.dp).width(290.dp), style = barStyle,
-                                    trailingAccessory = GlassTabBarAccessory(62.dp, gap = 8.dp, yieldsToLens = true, lensFusion = 12.dp,
-                                        link = link)) { _, selected ->
+                                    trailingAccessory = if (linked) GlassTabBarAccessory(62.dp, gap = 8.dp, yieldsToLens = true,
+                                        lensFusion = 12.dp, link = link) else GlassTabBarAccessory(62.dp, gap = 8.dp)) { _, selected ->
                                     Box(Modifier.size(52.dp, 50.dp).ruled(Color.Transparent,
                                         if (selected) Color(0xFF0A84FF) else if (dark) Color.White else Color.Black, 9f))
                                 }
-                                Box(Modifier.offset(314.dp, 80.dp).size(62.dp).liquidGlass(state, CircleShape, barStyle.bar, link = link))
+                                Box(Modifier.offset(314.dp, 80.dp).size(62.dp).liquidGlass(state, CircleShape, barStyle.bar, link = if (linked) link else null))
                             }
                         }
                     }
@@ -108,9 +108,9 @@ class GlassLensCropTest {
         return pictures
     }
 
-    private fun samePictures(of: String, style: GlassTabBarStyle, dark: Boolean) {
-        val whole = film(style, dark, wholeFrame = true)
-        val cropped = film(style, dark, wholeFrame = false)
+    private fun samePictures(of: String, style: GlassTabBarStyle, dark: Boolean, linked: Boolean) {
+        val whole = film(style, dark, linked, wholeFrame = true)
+        val cropped = film(style, dark, linked, wholeFrame = false)
         var moved = 0
         val wrong = mutableListOf<String>()
         for ((a, b) in whole zip cropped) {
@@ -118,29 +118,33 @@ class GlassLensCropTest {
             var worst = 0
             var off = 0
             var where = ""
+            val rows = sortedMapOf<Int, Int>()
             for (y in 0 until a.second.height) for (x in 0 until a.second.width) {
                 val p = a.second.getRGB(x, y)
                 val q = b.second.getRGB(x, y)
                 val difference = maxOf(abs((p shr 16 and 255) - (q shr 16 and 255)), abs((p shr 8 and 255) - (q shr 8 and 255)), abs((p and 255) - (q and 255)))
-                if (difference > 1) off++
+                if (difference > 1) { off++; rows[y] = (rows[y] ?: 0) + 1 }
                 if (difference > worst) { worst = difference; where = "$x, $y" }
                 if (p != whole[0].second.getRGB(x, y)) moved++
             }
             println("LENS_CROP $name worst=$worst at $where, off by more than 1: $off")
             ImageIO.write(b.second, "png", File(out, "$name.png"))
             if (worst > 1) ImageIO.write(a.second, "png", File(out, "$name-whole.png"))
-            if (worst > 1) wrong += "$name differs by $worst at $where ($off px)"
+            if (worst > 1) wrong += "$name differs by $worst at $where ($off px, by row $rows)"
         }
         assertTrue(wrong.isEmpty(), "the cropped lens is another picture: $wrong")
         assertTrue(moved > 20_000, "the lens never showed: $moved px differ from rest")
     }
 
-    @Test fun theDarkBarsLensIsTheSamePicture() = samePictures("dark", GlassTabBarStyle.Calm(true), dark = true)
+    /** A bar whose held lens joins its search button, and one whose lens has nothing to join. */
+    @Test fun aLensJoinedToItsButtonIsTheSamePicture() = samePictures("dark-linked", GlassTabBarStyle.Calm(true), dark = true, linked = true)
 
-    @Test fun theLightBarsLensIsTheSamePicture() = samePictures("light", GlassTabBarStyle.Calm(false), dark = false)
+    @Test fun aLensByItselfIsTheSamePicture() = samePictures("light", GlassTabBarStyle.Calm(false), dark = false, linked = false)
 
     /** Without the packed ink strip, the only way Android draws the lens. */
-    @Test fun anUnpackedLensIsTheSamePicture() = samePictures("unpacked", GlassTabBarStyle.V3(dark = true), dark = true)
+    @Test fun anUnpackedLensIsTheSamePicture() = samePictures("unpacked", GlassTabBarStyle.V3(dark = true), dark = true, linked = false)
+
+    @Test fun anUnpackedJoinedLensIsTheSamePicture() = samePictures("unpacked-linked", GlassTabBarStyle.V3(dark = true), dark = true, linked = true)
 
     /** The measured case: a phone's lens of 190 x 130 px in a frame of 644 x 471. */
     @Test fun theCropIsAFractionOfTheFrame() {
