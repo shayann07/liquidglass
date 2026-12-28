@@ -63,6 +63,7 @@ these entries, with the measurements and every changed default, are in
 - Material 3: back and Escape close an active `SearchBar`, as in Material. In a browser Escape did nothing while the field had the focus.
 - Material 3: a `DropdownMenu` and a tooltip appear in their place, not for one frame in the window's corner, and a bottom sheet no longer jumps the last pixels.
 - A lens on glass in a menu, dialog or sheet no longer shows the page for its first frame: a pressed switch had a hole there.
+- An open menu, dialog or sheet follows a changed theme in the same frame, not one frame later.
 - Avalonia: the projects build with the .NET 8 SDK. Qt Quick: the example draws its glass with OpenGL on macOS too.
 
 ### Known problems

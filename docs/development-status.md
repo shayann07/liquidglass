@@ -24,8 +24,10 @@ research remains available; this page identifies which later changes supersede i
 
 - **Fixed:** a `DropdownMenu` and a tooltip stood in the window's corner for their first frame, a bottom sheet jumped its last pixels (6 px on a
   sheet of 780 dp), and a switch pressed inside a menu showed the page through a hole for one frame. Seen on the desktop, frame by frame, in the
-  README's clips. Each has a test that fails without its fix.
-- **Open:** when the theme changes under an open menu, the menu is a flat grey for one frame. Seen only in recorded clips so far.
+  README's clips. The first two have tests that fail without their fixes. The switch's cause was confirmed in the clip's log on a Mac; its test
+  passes without the fix too, so it only guards the result.
+- **Fixed:** when the theme changed under an open menu, the menu kept the old theme's glass for one frame, a flat grey. Compose skipped it, because
+  the overlay's version number was a parameter its body did not use. Traced and confirmed on a Mac, in the clip's frames.
 
 ## Kotlin 2.5 and Compose 1.13 (27 December)
 
