@@ -890,7 +890,7 @@ float measuredSource(float u, float formation, float corner) {
 // ever decides the material's tone, never its detail.
 vec3 wideTap(vec2 p, float level) {
     vec4 c = sampleBlurred(clamp(p, uBackdrop.xy, uBackdrop.zw), level);
-    return (c.a > float(0.004)) ? c.rgb / max(c.a, float(0.004)) : vec3(uBase);
+    return c.rgb + (1.0 - c.a) * vec3(uBase);  // averaged with what is transparent around it
 }
 
 vec3 wideAt(vec2 p) {

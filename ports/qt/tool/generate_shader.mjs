@@ -36,7 +36,7 @@ body = replaceOnce(body, /^uniform shader content;.*\n/m, '', 'the content child
 body = replaceOnce(body, /^uniform shader field;.*\n/m, '', 'the field child');
 body = replaceOnce(body, /half3 wideAt\(float2 p\) \{\n(?:.*\n)*?\}\n/m, `half3 wideTap(float2 p, float level) {
     half4 c = sampleBlurred(clamp(p, uBackdrop.xy, uBackdrop.zw), level);
-    return (c.a > half(0.004)) ? c.rgb / max(c.a, half(0.004)) : half3(uBase);
+    return c.rgb + (1.0 - c.a) * half3(uBase);  // averaged with what is transparent around it
 }
 
 half3 wideAt(float2 p) {

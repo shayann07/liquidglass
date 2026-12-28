@@ -110,6 +110,8 @@ def main() -> int:
                 check(diff > 3, f"{name} changes the pixels under it (mean difference {diff:.1f} levels)")
                 mean, sd = region_stats(shots["glass"], *r)
                 check(sd > 2, f"{name} is not a flat fill (grey {mean:.0f}, spread {sd:.1f})")
+            # Text on a transparent page is a little black in much that is clear: the bar's tone stays the page's.
+            check(region_stats(shots["glass"], *regions["bar"])[1] < 30, "the bar's tone is even over text")
             # The dark bar darkens a light page; the light card stays light.
             check(region_stats(shots["glass"], *regions["bar"])[0] < region_stats(shots["bare"], *regions["bar"])[0] - 10,
                   "the dark bar is darker than the page under it")
