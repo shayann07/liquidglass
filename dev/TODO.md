@@ -5,7 +5,7 @@ Before 2.0.0 (28 December):
 - [ ] The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December).
 - [ ] The same cuts on Android, measured on a budget phone (Redmi Note 13: about 8 a second).
 - [ ] The remaining differences from iOS (#247; its rows are in the sections below).
-- [ ] Frosted panels blur what is behind them on the desktop and the web (#262).
+- [x] Frosted panels blur what is behind them as far on the desktop and the web as on Android (#262).
 - [ ] The web demo's first visit shows the app before the glass is compiled (#78).
 - [ ] README: nine short clips of what the glass does.
 - [ ] A web demo tab in the background draws nothing: four of them made a sheet on the front one take 3 s instead of 0.7.
@@ -39,10 +39,8 @@ of October and November further down are the record of their day: check one agai
   labels of a bar 40 dp high (`GlassTopShade.at`).
 - [x] Readable text on a one-line tooltip at the edge of the page (4.07:1 over pink in a dark theme): the glass shows the app's background there,
   and the prediction left it out (`GlassPageEdge`).
-- [ ] The frost of a panel (`backdropSigma`) reaches four times as far on the desktop and the web as on Android: chained ahead of the material, it blurs the
-  quarter-size wide copy too (`LiquidGlass.skiko.kt`, `backdropBlurInRecording`). 28 dp of glass 12 dp from the page's edge is 16 levels darker in a dark
-  theme than in the middle of the page, 2 without the frost. To make them alike changes how panels look there: after 2.0.0, by the owner's decision (#262).
-  `GlassStyle.toneBlur` counts on the four times and has to change with it. The Android half is read from the code, not measured.
+- [x] The frost of a panel (`backdropSigma`) reached four times as far on the desktop and the web as on Android: chained ahead of the material, it
+  blurred the quarter-size wide copy too. It is baked into the recording of the page on every platform, for merged glass as well (#262).
 - [ ] Readable text on a crowded screen (Pixel 7, 40-odd pieces of glass): p90 frame +1.31 ms, limit +1.0; main thread per frame p90 +0.48 ms. Not explained. First
   suspects: accents are worked out anew in every frame of a fade (`onGlass`), and all pieces change at once.
 - [ ] Readable text on the desktop and the web: a reading under an open menu or dialog takes over half a frame's work (likely the glass behind it, drawn again at full size), four times a second

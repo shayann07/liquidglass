@@ -477,8 +477,7 @@ internal fun Modifier.liquidGlassCore(
     val keptOf = remember { GlassKeptOf() }
     // Medium-scale raw backdrop copy (18 dp sigma) for #72/#192 broad-content & light-page lift.
     val rawLocalLayer = rememberGraphicsLayer()
-    // The backdrop composite blurred on its own, where the platform cannot chain the frost ahead of
-    // the shader (see backdropBlurInRecording).
+    // The backdrop composite, frosted.
     val frostLayer = rememberGraphicsLayer()
     // Effects are rebuilt only when their inputs change: building one binds some fifty
     // uniforms and allocates, per panel, and on a scrolling screen the inputs are the same
@@ -938,14 +937,14 @@ internal fun Modifier.liquidGlassCore(
                     wideStrip = if (useWide) paddedSize.height.toFloat() else 0f,
                     wideScale = wideScale,
                 )
-                // The frost (backdropSigma, or the legacy backdropBlur radius). Where the platform
-                // evaluates a blur chained ahead of the shader only inside the window, a panel whose
-                // strip of wide tone lies off-screen (a tall sheet at the bottom of the screen) loses
-                // the rows the shader samples there; there the frost is baked into the recording
-                // instead and the panel's own effect carries no blur.
+                // The frost (backdropSigma, or the legacy backdropBlur radius) is baked into the recording of
+                // the page, and the panel's own effect carries no blur. Chained ahead of the shader it blurred
+                // the strip of wide tone too, a quarter of the size, so there it reached four times as far (#262);
+                // and Android evaluates such a blur only inside the window, so a panel whose strip lies off-screen
+                // (a tall sheet at the bottom of the screen) lost the rows the shader samples there.
                 val frostSigmaPx = if (style.backdropSigma.isSpecified && style.backdropSigma.value > 0f) style.backdropSigma.toPx() * rs else 0f
                 val frostRadiusPx = style.backdropBlur.toPx() * rs
-                val frostInRecording = backdropBlurInRecording && (frostSigmaPx > 0f || frostRadiusPx > 0f)
+                val frostInRecording = frostSigmaPx > 0f || frostRadiusPx > 0f
                 // A neighbour that is there before the press and after it (a bar's search button, and that button's bar).
                 val joins = neckLink != null || fuse?.anchored == true
                 val effect = effects.panel(
@@ -1098,7 +1097,7 @@ internal fun Modifier.liquidGlassCore(
                     val rawPage = if (glassDrawsOnce) rawOnceLayer else rawLayer
                     // The backdrop composite: the ground, the slice under the panel, its shadow and
                     // whatever sits between. Drawn straight into the panel's layer, or into the frost
-                    // layer first where the frost is baked in (frostInRecording).
+                    // layer first where the glass is frosted (frostInRecording).
                     val backdropComposite: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
                       scale(rs, rs, pivot = Offset.Zero) {
                     // Fill with the ground first. The padded slice reaches past the backdrop
@@ -1928,13 +1927,6 @@ expect object LiquidGlassSupport {
 
 /** The host can bind separately transformed material and ink inputs to one aperture effect. */
 internal expect val supportsGlassEndpointInputs: Boolean
-
-/**
- * True where a blur chained ahead of the glass shader is evaluated only inside the window (Android's
- * RenderEffect chain), so the frost has to be baked into the recording instead. Skia's image-filter
- * graph on desktop and the web blurs the backdrop as a separate input and keeps the chain.
- */
-internal expect val backdropBlurInRecording: Boolean
 
 /** The step, in pixels, the platform rounds a layer's texture up to; 0 where [glassSideFillsTexture] decides. See [offGrid]. */
 internal expect val glassLayerGrid: Int

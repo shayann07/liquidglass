@@ -23,10 +23,6 @@ actual object LiquidGlassSupport {
     actual val hasBackdropBlur: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 }
 
-// Java RenderEffect exposes only one dynamic RuntimeShader input. Keep the verified composed
-// endpoint until a multi-input backend exists; never enable offscreen strip reads speculatively.
-internal actual val backdropBlurInRecording: Boolean = true
-
 // HWUI rounds layer textures up to 64 px a side (LAYER_SIZE in its SkiaGpuPipeline).
 internal actual val glassLayerGrid: Int = 64
 
@@ -34,6 +30,8 @@ internal actual fun glassSideFillsTexture(side: Int): Boolean = false // The gri
 
 internal actual val glassHasRestingProgram: Boolean = true
 
+// Java RenderEffect exposes only one dynamic RuntimeShader input. Keep the verified composed
+// endpoint until a multi-input backend exists; never enable offscreen strip reads speculatively.
 internal actual val supportsGlassEndpointInputs: Boolean = false
 
 /**
