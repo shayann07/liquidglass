@@ -17,6 +17,15 @@ research remains available; this page identifies which later changes supersede i
   a panel, and the panel as its controls see it, are worked out once a frame and no longer once for every piece of glass that looks through them.
   Open and still it takes 18 to 27 ms. The glass was seen to follow the page while the page changed under an open sheet, in a desktop browser.
 
+## A dragged bubble on budget phones (28 December)
+
+- **Faster:** the held lens covers a twelfth of its padded frame, and its three shaders worked over all of it. Its layers are now as large as the lens
+  needs, and what lies outside the lens is skipped at once.
+- **Measured:** on a realme RMX3939 one drag of the showcase's bar takes 23.3 ms a frame instead of 44.7 (medians of three runs each, by turns, in one
+  build that switches between the two). With `LocalGlassAdaptiveQuality` off it is 102.7 instead of 146.9.
+- **Verified:** every frame of four filmed drags is the same with and without it, joined to a search button and alone.
+- **No gain** on an iPhone 13 in Safari, where the drag stays at 17 to 21 ms a frame. Not at 60 a second on either phone yet.
+
 ## Frosted panels (28 December, #262)
 
 - **Fixed:** a panel's frost blurs the page as far on the desktop and the web as on Android; it reached four times as far there. Merged glass
