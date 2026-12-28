@@ -105,7 +105,7 @@ class GlassDrawOnceTest {
         assertSame("at rest", rest(false), rest(true))
     }
 
-    /** A panel over a page with glass on it, with a row on the panel and a button on the row, as on a sheet; the picture, and the milliseconds it took. */
+    /** A panel over a page with glass on it, with a row on the panel and a button on the row, as on a sheet; the picture, and the milliseconds a frame took. */
     private fun panel(once: Boolean, dark: Boolean): Pair<IntArray, Long> {
         glassDrawnOnce = once
         val frames = DrawnFrames()
@@ -129,8 +129,13 @@ class GlassDrawOnceTest {
         }.use { scene ->
             repeat(6) { scene.render(it * 16_000_000L).close() }
             frames.on = true
-            val start = System.nanoTime()
-            GlassLabScene.pixelsOf(scene.render(6 * 16_000_000L)) to (System.nanoTime() - start) / 1_000_000
+            // The least of four: other work on the machine only adds to it.
+            var least = Long.MAX_VALUE
+            val last = (6..9).map { i ->
+                val start = System.nanoTime()
+                GlassLabScene.pixelsOf(scene.render(i * 16_000_000L)).also { least = minOf(least, (System.nanoTime() - start) / 1_000_000) }
+            }.last()
+            last to least
         }
     }
 

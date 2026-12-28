@@ -26,6 +26,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
@@ -312,37 +314,40 @@ class GlassMaterialComponentsTest {
     /** Placed from its measured size, a piece must not wait a frame for it: it would show in the window's corner first. */
     @Test fun aMenuAndATooltipAppearInTheirPlace() = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {
         var menu by mutableStateOf(false)
+        // Where each was whenever it was drawn: once the scene is idle, a wrong first frame has been put right.
+        val drawn = mutableMapOf<String, MutableList<androidx.compose.ui.geometry.Offset>>()
+        fun Modifier.noted(tag: String): Modifier {
+            var at: androidx.compose.ui.geometry.Offset? = null
+            return testTag(tag).onGloballyPositioned { at = it.positionInRoot() }.drawWithContent { at?.let { drawn.getOrPut(tag) { mutableListOf() } += it }; drawContent() }
+        }
         lateinit var tooltip: androidx.compose.material3.TooltipState
         lateinit var scope: kotlinx.coroutines.CoroutineScope
         setContent {
-            // Only the places are looked at, and nearly all the time goes into drawing the glass.
-            CompositionLocalProvider(LocalDensity provides Density(1f)) { Box(Modifier.drawWithContent { }) {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 MaterialTheme(colorScheme = lightColorScheme()) {
                     Scaffold(Modifier.size(390.dp, 700.dp)) { _ ->
                         scope = rememberCoroutineScope()
                         tooltip = androidx.compose.material3.rememberTooltipState(isPersistent = true)
                         Box(Modifier.fillMaxSize()) {
                             Box(Modifier.offset(90.dp, 300.dp).size(40.dp)) {
-                                DropdownMenu(menu, {}, Modifier.testTag("menu")) { DropdownMenuItem({ Text("First") }, {}) }
+                                DropdownMenu(menu, {}, remember { Modifier.noted("menu") }) { DropdownMenuItem({ Text("First") }, {}) }
                             }
                             Box(Modifier.offset(150.dp, 500.dp)) {
                                 TooltipBox(androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
-                                    { PlainTooltip(Modifier.testTag("tooltip")) { Text("Help") } }, tooltip) { Box(Modifier.size(40.dp)) }
+                                    { PlainTooltip(remember { Modifier.noted("tooltip") }) { Text("Help") } }, tooltip) { Box(Modifier.size(40.dp)) }
                             }
                         }
                     }
                 }
-            } }
+            }
         }
         waitForIdle()
         mainClock.autoAdvance = false
         fun appears(tag: String): androidx.compose.ui.geometry.Offset {
-            val places = mutableListOf<androidx.compose.ui.geometry.Offset>()
-            repeat(8) {
-                mainClock.advanceTimeByFrame(); waitForIdle()
-                onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().forEach { places += it.positionInRoot }
-            }
-            assertTrue(places.size > 4, "the $tag appears: $places")
+            repeat(8) { mainClock.advanceTimeByFrame(); waitForIdle(); onRoot().captureToImage() }
+            val places = drawn[tag].orEmpty()
+            println("DRAWN $tag $places")
+            assertTrue(places.isNotEmpty(), "the $tag is never drawn")
             assertEquals(1, places.toSet().size, "the $tag moves after it appears: $places")
             return places[0]
         }
