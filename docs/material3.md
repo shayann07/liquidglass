@@ -127,7 +127,8 @@ on a panel they take the panel's frost and look through the panel (a `Glass.Lens
   window. That is what lets their glass refract the screen behind them. The platform's back gesture
   dismisses them (and tooltips) through Compose's navigation-event dispatcher, which Compose
   provides everywhere. On Android it is the system back. On desktop and the web, Compose
-  Multiplatform sends Escape as back. A host that provides no dispatcher gets no back
+  Multiplatform sends Escape as back. Back and Escape also close an active `SearchBar`: it calls
+  `onActiveChange(false)`, as Material's does. A host that provides no dispatcher gets no back
   dismissal, and nothing fails.
 - `SheetState` supports `show()`, `hide()`, `expand()`, `partialExpand()`, `isVisible`,
   `currentValue`, `targetValue` and `hasPartiallyExpandedState`. A sheet taller than half the window

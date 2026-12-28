@@ -14,6 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.CapsuleShape
@@ -22,7 +27,8 @@ import com.wexpa.liquidglass.glassEffect
 
 /**
  * A search bar as iOS 26 draws it: a glass capsule field, and below it, while [active], a glass panel
- * with [content] (suggestions, results). Material 3's classic `SearchBar` parameters.
+ * with [content] (suggestions, results). Material 3's classic `SearchBar` parameters. As there, back closes an [active]
+ * bar with `onActiveChange(false)`; so does Escape.
  */
 @Composable
 fun SearchBar(
@@ -43,7 +49,12 @@ fun SearchBar(
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    DismissOnBack(active) { onActiveChange(false) }
+    // A text field with the focus keeps Escape from becoming "back" on the web.
+    val escape = Modifier.onPreviewKeyEvent {
+        (active && it.key == Key.Escape).also { mine -> if (mine && it.type == KeyEventType.KeyDown) onActiveChange(false) }
+    }
+    Column(modifier.then(escape).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).glassEffect(glass, shape).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,

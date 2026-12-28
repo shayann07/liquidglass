@@ -274,6 +274,39 @@ class GlassMaterialComponentsTest {
         waitUntil(timeoutMillis = 120_000) { !sheet }
     }
 
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test fun escapeAndBackCloseAnActiveSearchBar() = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {
+        val dispatcher = androidx.navigationevent.NavigationEventDispatcher()
+        val back = androidx.navigationevent.DirectNavigationEventInput()
+        dispatcher.addInput(back)
+        val owner = object : androidx.navigationevent.NavigationEventDispatcherOwner {
+            override val navigationEventDispatcher = dispatcher
+        }
+        var active by mutableStateOf(false)
+        val asked = mutableListOf<Boolean>()
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f),
+                androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner provides owner) {
+                MaterialTheme(colorScheme = lightColorScheme()) {
+                    Scaffold(Modifier.size(390.dp, 700.dp)) { _ ->
+                        SearchBar("", {}, {}, active, { active = it; asked += it }, Modifier.testTag("bar")) { Text("Result") }
+                    }
+                }
+            }
+        }
+        val field = onNode(androidx.compose.ui.test.hasSetTextAction())
+        field.performClick(); waitForIdle()
+        assertTrue(active, "the focused field opens the results")
+        field.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Escape) }; waitForIdle()
+        assertTrue(!active, "Escape in the field closes the results")
+        // Once, although a key goes down and up; and an inactive bar leaves the key to others.
+        field.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Escape) }; waitForIdle()
+        assertEquals(listOf(true, false), asked)
+        active = true; waitForIdle()
+        back.backCompleted(); waitForIdle()
+        assertTrue(!active, "back closes the results")
+    }
+
     @Test fun aMenuAtTheWindowsEdgeStaysInside() = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {

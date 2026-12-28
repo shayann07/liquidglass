@@ -155,7 +155,7 @@ internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, 
             val short = room < 144.dp
             SearchBar(
                 state.query, { state.query = it }, { found.firstOrNull()?.let { (planet, moon) -> onFound(planet, moon) } },
-                active = room >= maxOf(48.dp, line), onActiveChange = {}, modifier = Modifier.focusRequester(focus).testTag("search"),
+                active = room >= maxOf(48.dp, line), onActiveChange = { if (!it) state.closeSearch() }, modifier = Modifier.focusRequester(focus).testTag("search"),
                 placeholder = { Text("Planets and moons") }, leadingIcon = { Icon(PlanetIcons.Search, null) },
                 trailingIcon = {
                     Box(Modifier.size(48.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) {

@@ -27,11 +27,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
-/** Material lifts what a mouse hovers over. Glass has its own depth, and a Material shadow would show through it. */
+/** Material lifts what a mouse hovers over. Glass has its own depth, and a Material shadow shows through it, inside its outline. */
 @OptIn(ExperimentalTestApi::class)
 class GlassHoverShadowTest {
-    /** The largest change of a channel, in levels, round the piece when a mouse comes over it. */
-    private fun changeRound(dark: Boolean, piece: @Composable (Modifier) -> Unit): Float {
+    /** The largest change of a channel, in levels, on the piece and round it when a mouse comes over it. */
+    private fun change(dark: Boolean, piece: @Composable (Modifier) -> Unit): Float {
         var most = 0f
         runDesktopComposeUiTest(300, 200, testTimeout = 6.minutes) {
             setContent {
@@ -44,13 +44,11 @@ class GlassHoverShadowTest {
                 }
             }
             waitForIdle()
-            val box = onNodeWithTag("piece").fetchSemanticsNode().boundsInRoot
             val rest = onRoot().captureToImage().toPixelMap()
             onNodeWithTag("piece").performMouseInput { moveTo(center) }
             waitForIdle()
             val hovered = onRoot().captureToImage().toPixelMap()
             for (y in 0 until rest.height) for (x in 0 until rest.width) {
-                if (x + .5f in box.left - 1f..box.right + 1f && y + .5f in box.top - 1f..box.bottom + 1f) continue
                 val a = rest[x, y]; val b = hovered[x, y]
                 most = maxOf(most, abs(a.red - b.red) * 255f, abs(a.green - b.green) * 255f, abs(a.blue - b.blue) * 255f)
             }
@@ -67,9 +65,9 @@ class GlassHoverShadowTest {
                 "chip" to { m -> AssistChip(onClick = {}, label = { Box(Modifier.size(60.dp, 20.dp)) }, modifier = m) },
             )
             for ((name, piece) in pieces) {
-                val change = changeRound(dark, piece)
+                val change = change(dark, piece)
                 println("dark $dark, $name: $change levels")
-                assertTrue(change < 1f, "dark $dark: the page round a hovered $name changes by $change levels")
+                assertTrue(change < 1f, "dark $dark: a hovered $name changes the picture by $change levels")
             }
         }
     }
