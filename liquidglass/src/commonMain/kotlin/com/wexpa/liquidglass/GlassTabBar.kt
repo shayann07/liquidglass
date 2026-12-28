@@ -265,14 +265,13 @@ internal fun GlassTabBar(
     val lensThroughLayer = if (reachesAccessory) androidx.compose.ui.graphics.rememberGraphicsLayer() else null
     val glassRegion = LocalGlassRegion.current
 
-    // One decision for the ink of every copy of the tabs, on the bar and in the lens alike ([GlassForeground]).
-    val ink = if (LocalGlassAdaptiveForeground.current) remember { GlassMorphHandle(inkOnly = true) } else null
-    if (ink != null) {
-        KnowGlass(ink)
-        ink.portal = LocalGlassPortal.current
-        // The bar at rest: its lift under a finger lasts too short to choose another ink for.
-        ink.madeOf(GlassInkGround(style.bar, state, glassBarContrastSide(style.bar) ?: LocalGlassDefaults.current.dark, style.pill, glassBarTopShade(style)))
-    }
+    // What a sheet or menu over the bar sees of it, and one decision for the ink of every copy of the tabs, on the bar and in the lens alike ([GlassForeground]).
+    val known = remember { GlassMorphHandle(inkOnly = true) }
+    val ink = known.takeIf { LocalGlassAdaptiveForeground.current }
+    KnowGlass(known)
+    known.portal = LocalGlassPortal.current
+    // The bar at rest: its lift under a finger lasts too short to choose another ink for.
+    known.madeOf(GlassInkGround(style.bar, state, glassBarContrastSide(style.bar) ?: LocalGlassDefaults.current.dark, style.pill, glassBarTopShade(style)))
 
     // The keyboard focus ring (#117) is drawn over everything the bar draws, the selector included:
     // drawn on the interactive row it sat under the pill or lens of the selected tab.
@@ -282,7 +281,7 @@ internal fun GlassTabBar(
     // Nothing here clips: the lens stands proud of the bar while it is held.
     BoxWithConstraints(
         modifier = modifier.height(style.height)
-            .onGloballyPositioned { focusRing.bar = it; ink?.place = it }
+            .onGloballyPositioned { focusRing.bar = it; known.place = it }
             // A pointer press anywhere on the bar hides the ring until the next key: the desktop stays in keyboard
             // input mode under touch and synthetic presses, which focus the tab they press (#143 regression in replays).
             .pointerInput(Unit) {

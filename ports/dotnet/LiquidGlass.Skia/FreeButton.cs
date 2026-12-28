@@ -97,11 +97,11 @@ public sealed class FreeButton
 
     /// <summary>The side of a round button (<paramref name="size"/>), or the <paramref name="width"/>, <paramref name="height"/>
     /// and corner <paramref name="radius"/> of a control, in px. A control of 80 dp or less on its long side is the search
-    /// button; from 160 dp it presses 2 dp a side and stretches at most 2 dp (Compose's GlassInteraction.Fluid, authored
-    /// by size).</summary>
+    /// button; from 160 dp it presses 2 dp a side and keeps the edge away from the finger in place
+    /// (Compose's GlassInteraction.Fluid).</summary>
 
     public FreeButton(double size, double density = 1, double pressScale = 1.26, double pressGrowth = 8, double pressLift = .2,
-        double pullFollow = .2, double pullElongation = .124, double pullWidthRatio = 1, double pullLimit = .5,
+        double pullFollow = .047, double pullElongation = .0348, double pullWidthRatio = 1, double pullLimit = .5,
         double pullLiftShare = .65, double pullReleaseDampingX = .3, double? width = null, double? height = null,
         double? radius = null)
     {
@@ -136,8 +136,9 @@ public sealed class FreeButton
             var raw = Math.Atan2(dy, dx) * 180 / Math.PI;
             anchor = raw;
         }
-        var travel = len * follow;
-        var k = !(len > 1e-5) || follow <= 0 ? 1 : limit * Math.Tanh(travel / limit) / travel;
+        // iOS 27.3's soft start: half the rate at 60 dp for a button, at 110 dp for a card (Compose's glassFreePullSoftStart).
+        double start = len / (len + (60 + 50 * mix) * density), travel = len * follow;
+        var k = !(len > 1e-5) || follow <= 0 ? 1 : limit * Math.Tanh(travel * start / limit) / travel;
         px.To(time, dx * k, PullFollow); py.To(time, dy * k, PullFollow);
     }
 
@@ -187,26 +188,18 @@ public sealed class FreeButton
         angle = -90;
         if (mix > 0 && len >= 1e-3)
         {
-            var (sAlong, sAcross) = Surface(rawAlong, rawAcross, rawExtent, rawAngle);
+            var (sAlong, sAcross) = Surface(rawAlong, rawAcross, rawAngle);
+            var half = (rawAlong - 1) * rawExtent / 2 / len; // a surface keeps the edge away from the finger
             (along, across) = (along + (sAlong - along) * mix, across + (sAcross - across) * mix);
-            (tx, ty) = (tx * (1 - mix), ty * (1 - mix));
+            (tx, ty) = (tx + (x * half - tx) * mix, ty + (y * half - ty) * mix);
         }
         var g = glow.Value(time);
         return new(scale, along, across, angle, tx, ty, g, g * pressLift, x, scaleY);
     }
 
-    // glassSurfacePull, then glassAnchoredMaterialPull, then glassUprightPull, of the raw (upright, -90 degree) pull.
-    private (double Along, double Across) Surface(double along, double across, double extent, double rawAngle)
+    // glassAnchoredMaterialPull, then glassUprightPull, of the raw (upright, -90 degree) pull.
+    private (double Along, double Across) Surface(double along, double across, double rawAngle)
     {
-        var extension = (along - 1) * extent;
-        if (extension > 0)
-        {
-            var limitPx = 2 * density;
-            var x = .2 * extension / limitPx;
-            var surfaceGain = x < 1e-3 ? .2 * (1 - x * x / 3) : limitPx * Math.Tanh(x) / extension;
-            var gain = 1 + (surfaceGain - 1) * mix;
-            (along, across) = (1 + (along - 1) * gain, 1 + (across - 1) * gain);
-        }
         var a = rawAngle;
         double c = Math.Cos(a), s = Math.Sin(a);
 

@@ -67,6 +67,28 @@ internal static class OwnerChecks
         Check(Lum(lit, cx, below) < Lum(plain, cx, below) - 5, $"No shadow below the lens: {Lum(lit, cx, below)} / {Lum(plain, cx, below)}");
         Check(Math.Abs(Lum(lit, cx, above) - Lum(plain, cx, above)) <= 1, "The shadow reached above the lens");
 
+        // The lens copies its own part of the page: what lies elsewhere changes nothing, at the page's edges and off it too.
+        byte[] Far(SKRect at, byte far)
+        {
+            const int fw = 900, fh = 700;
+            using var bitmap = new SKBitmap(new SKImageInfo(fw, fh, SKColorType.Rgba8888, SKAlphaType.Opaque));
+            var near = SKRect.Inflate(at, 60, 34);
+            for (var y = 0; y < fh; y++) for (var x = 0; x < fw; x++)
+                bitmap.SetPixel(x, y, near.Contains(x, y) ? new SKColor((byte)x, (byte)y, (byte)(x * 3 + y)) : new SKColor(far, far, far));
+            using var image = SKImage.FromBitmap(bitmap);
+            using var painter = new GlassPainter(); painter.SetSource(image);
+            using var surface = SKSurface.Create(new SKImageInfo(fw, fh, SKColorType.Rgba8888, SKAlphaType.Premul));
+            surface.Canvas.Clear(SKColors.White);
+            painter.DrawSelector(surface.Canvas, at, c.Render(), (float)c.Formation, new GlassSurfaceOptions(Dark: false), through: image);
+            surface.Canvas.Flush();
+            var pixels = new byte[fw * fh * 4];
+            using var read = new SKBitmap(new SKImageInfo(fw, fh, SKColorType.Rgba8888, SKAlphaType.Premul));
+            Check(surface.ReadPixels(read.Info, read.GetPixels(), read.RowBytes, 0, 0), "Pixel read failed");
+            Marshal.Copy(read.GetPixels(), pixels, 0, pixels.Length); return pixels;
+        }
+        foreach (var at in new[] { SKRect.Create(220, 304, 300, 62), SKRect.Create(-90, -20, 300, 62), SKRect.Create(700, 660, 300, 62), SKRect.Create(2000, 2000, 300, 62) })
+            Check(Far(at, 0).AsSpan().SequenceEqual(Far(at, 255)), $"The lens read the page beyond its own part ({at})");
+
         // Dark held lens at the end: its neck fills the gap to the button.
         var neck = AccessoryFuse.LensFuse(rect.Width, rect.Height, new RectD(rect.Width + 8, 0, 62, 62), c.Formation, 36);
         var ground = new SKColor(20, 20, 20);

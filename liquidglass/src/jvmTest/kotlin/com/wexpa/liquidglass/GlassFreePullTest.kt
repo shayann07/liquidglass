@@ -7,8 +7,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * [GlassPullShape.Free]: iOS 26's Phone search button pulled off its place (IMG_6756 in display
- * colours, 2026-10-15). The default shapes are unchanged.
+ * [GlassPullShape.Free]: iOS 27.3's Phone search button pulled toward the finger (stills of held pulls, 28 December 2026); its
+ * landing is iOS 26's (IMG_6756 in display colours, 2026-10-15). The default shapes are unchanged.
  */
 class GlassFreePullTest {
     private val free = GlassInteraction.Pullable.copy(pullShape = GlassPullShape.Free)
@@ -17,7 +17,7 @@ class GlassFreePullTest {
         fun landed(degrees: Float, displacement: Float): GlassPullDeformation {
             val radians = degrees * (kotlin.math.PI.toFloat() / 180f)
             val raw = glassPullDeformation(displacement * cos(radians), displacement * sin(radians),
-                186f, .124f, 1f, .2f, upright = true)
+                186f, free.pullElongation, 1f, free.pullFollow, upright = true)
             return glassUprightPull(glassFreeLanding(raw, degrees, 93f))
         }
         for (diagonal in listOf(-135f, -45f, 45f, 135f)) {
@@ -37,7 +37,7 @@ class GlassFreePullTest {
         fun horizontalScale(degrees: Float): Float {
             val radians = degrees * (kotlin.math.PI.toFloat() / 180f)
             val d = glassPullDeformation(300f * cos(radians), 300f * sin(radians),
-                186f, .124f, 1f, .2f, upright = true)
+                186f, free.pullElongation, 1f, free.pullFollow, upright = true)
             val angle = d.angleDegrees * (kotlin.math.PI.toFloat() / 180f)
             return kotlin.math.sqrt(d.along * d.along * cos(angle) * cos(angle) +
                 d.across * d.across * sin(angle) * sin(angle))
@@ -51,19 +51,35 @@ class GlassFreePullTest {
     }
 
     @Test fun aFreeBodyFollowsTheFingerWhileAdaptiveStaysAnchored() {
-        // A 62 dp button at 3 px/dp, pressed 1.258, pulled 550 px up (resisted): IMG_6756's 110 px rise
-        // at Pullable's follow of 0.2 (0.35 before 18 October reached it at 314 px).
-        val args = floatArrayOf(186f, 186f, 93f, 3f, 1.258f, 1.258f, 0f, -550f, 117f)
+        // A 62 dp button at 3 px/dp, pressed 1.258, the finger 900 px up.
+        val share = glassPullTargetScale(900f, free.pullFollow, 117f, GlassFreePullSoftStartDp * 3f)
+        val args = floatArrayOf(186f, 186f, 93f, 3f, 1.258f, 1.258f, 0f, -900f * share, 117f)
         fun pull(i: GlassInteraction) = glassMaterialPull(args[0], args[1], args[2], args[3], args[4], args[5],
             args[6], args[7], args[8], i)
         val f = pull(free)
-        assertEquals(-110f, f.translationY, 1f, "the body rises with the finger")
-        // The measured shape at that rise: 297-303 px tall and 158-166 px wide on a 234 px pressed body.
-        assertEquals(1.29f, f.along, .02f); assertEquals(.71f, f.across, .02f)
+        // iOS 27.3: the centre rises 36 px, 260 px tall and 208 px wide on a 234 px pressed body.
+        assertEquals(-36f, f.translationY, 2f, "the body leans toward the finger")
+        assertEquals(260f / 234f, f.along, .01f); assertEquals(208f / 234f, f.across, .01f)
         val adaptive = pull(GlassInteraction.Pullable)
         assertEquals(0f, adaptive.translationY, "Adaptive keeps the layout centre")
         assertEquals(GlassPullShape.Adaptive, GlassInteraction.Pullable.pullShape)
         assertEquals(1f, GlassInteraction().pullLiftShare)
+    }
+
+    /** iOS 27.3, Phone search button (186 px, 3 px a point), the finger held still at the end of the pull: how far the centre moved. */
+    @Test fun thePullFollowsTheIphonesSearchButton() {
+        // Finger px, centre px. The diagonal one is 600 px each way (its centre 21 and 20 px).
+        for ((finger, centre) in listOf(150f to 3f, 300f to 9f, 460f to 16f, 460f to 15f, 700f to 26f, 848f to 29f, 900f to 36f)) {
+            val ours = finger * glassPullTargetScale(finger, free.pullFollow, 117f, GlassFreePullSoftStartDp * 3f) * free.pullFollow
+            println("PULL $finger px: iOS $centre, ours $ours")
+            assertEquals(centre, ours, 3.5f, "pulled $finger px")
+        }
+        var last = 0f
+        for (px in 1..4000) {
+            val now = px * glassPullTargetScale(px.toFloat(), free.pullFollow, 117f, GlassFreePullSoftStartDp * 3f) * free.pullFollow
+            assertTrue(now > last && now - last < free.pullFollow * 1.3f && now < 117f, "$px px: $last to $now")
+            last = now
+        }
     }
 
     @Test fun aLandingSquashesAgainstTheRestingEdgeAwayFromThePull() {
@@ -110,8 +126,8 @@ class GlassFreePullTest {
         val d = glassMaterialPull(args[0], args[1], args[2], args[3], args[4], args[5],
             args[6], args[7], args[8], free)
         assertEquals(-90f, d.angleDegrees, 0.01f, "diagonal pull uses an upright axis representation")
-        assertEquals(36f, d.translationX, 0.5f, "translationX follows 2D travel (0.2 * 180px)")
-        assertEquals(-100f, d.translationY, 0.5f, "translationY follows 2D travel (0.2 * -500px)")
+        assertEquals(free.pullFollow * 180f, d.translationX, 0.05f, "translationX follows 2D travel")
+        assertEquals(free.pullFollow * -500f, d.translationY, 0.05f, "translationY follows 2D travel")
         val rad = d.angleDegrees * (kotlin.math.PI.toFloat() / 180f)
         val shearTerm = cos(rad) * sin(rad) * (d.along - d.across)
         assertEquals(0f, shearTerm, 1e-5f, "shear on glyph is strictly zero")

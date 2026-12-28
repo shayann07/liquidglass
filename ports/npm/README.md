@@ -58,7 +58,8 @@ Each attribute is also a property (`el.variant = 'clear'`). Property-only:
 - `source`: what `engine="canvas"` refracts. An element that is laid out on the page (an `<img>`,
   `<canvas>` or `<video>`) is placed where it is on screen relative to the glass; anything else covers the
   glass's own box. Cross-origin images need CORS.
-- `refresh()`: draw again after the pixels of a canvas `source` change. Videos redraw on each frame.
+- `refresh()`: draw again after the pixels of a canvas `source` change. Videos redraw on each frame while the glass is
+  on screen or within 200 px of it.
 - `renderState`: `{engine, optics, reason}`: which engine is drawing (`optics` is `shader`, `lens`,
   `frost` or `flat`) and why a canvas request is drawing with HTML (`canvas-loading`, `canvas-no-source`,
   `canvas-variant`, `canvas-source-pending`, `canvas-unavailable`). Also reflected as `data-engine` and
