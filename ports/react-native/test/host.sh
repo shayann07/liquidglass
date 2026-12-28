@@ -10,7 +10,7 @@ trap 'rm -rf "$app"' EXIT
 cp "$here"/host/* "$app"
 cd "$app"
 echo '{"name": "host", "version": "0.0.0", "private": true}' > package.json
-echo '{"extends": "@react-native/typescript-config", "files": ["App.tsx"]}' > tsconfig.json
+echo '{"extends": "@react-native/typescript-config", "compilerOptions": {"types": []}, "files": ["App.tsx"]}' > tsconfig.json
 echo "module.exports = {presets: ['module:@react-native/babel-preset']};" > babel.config.js
 echo "module.exports = require('@react-native/metro-config').getDefaultConfig(__dirname);" > metro.config.js
 npm install --no-audit --no-fund --ignore-scripts "react-native@$1" "react@$2" "@shopify/react-native-skia@$3" ./shayxo.dev-liquidglass-*.tgz \
