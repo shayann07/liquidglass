@@ -48,7 +48,7 @@ Shader "LiquidGlass/Surface"
             float4 frag(v2f i) : SV_Target
             {
                 float2 p = LiquidGlassLayerPixel(i.uv);
-                LiquidGlassBeginFragment(p, i.grab.xy / i.grab.w);
+                LiquidGlassBeginFragment(p, i.grab.xy / i.grab.w, i.pos.xy);
                 return LiquidGlassToScreen(glassMain(p));
             }
             ENDCG

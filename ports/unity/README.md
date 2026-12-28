@@ -68,8 +68,9 @@ component turns itself off there with a warning.
   reads `_CameraOpaqueTexture`. `LiquidGlassScreen.hlsl` maps the material's layer pixels onto that
   texture through screen-space derivatives, so a refracted read lands in the right place at any scale
   or rotation.
-- **One part is approximated: the wide tone kernel.** Thirteen Gaussian taps of the same sigma, as in
-  the Flutter and Qt ports. It sets the material's tone, never its detail.
+- **One part is approximated: the wide tone kernel.** A Gaussian of the same
+  sigma from 24 taps, turned from pixel to pixel so that they leave a fine grain, not ghosts. It sets
+  the material's tone, never its detail.
 - **The material's numbers are shared.** `Runtime/GlassMaterial.cs` ports the in-app material and is
   checked against the fixture every port is checked against.
 
