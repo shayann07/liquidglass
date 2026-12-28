@@ -331,6 +331,7 @@ internal actual fun createGlassContentRenderEffect(
     val builder = RuntimeShaderBuilder(effect)
     builder.uniform("uSize", uniforms.width, uniforms.height)
     builder.uniform("uPad", uniforms.pad)
+    builder.uniform("uCrop", uniforms.cropX, uniforms.cropY)
     builder.uniform(
         "uRadii",
         uniforms.radii.getOrElse(0) { 0f },
@@ -408,6 +409,7 @@ internal actual fun createGlassEndpointRenderEffect(
     builder.uniform("uContour", uniforms.outerContour, uniforms.outerContourFloor, uniforms.lightX, uniforms.lightY)
     builder.uniform("uSize", uniforms.width, uniforms.height)
     builder.uniform("uPad", uniforms.pad)
+    builder.uniform("uCrop", uniforms.cropX, uniforms.cropY)
     builder.uniform("uInkStrip", uniforms.inkStrip)
     builder.child("ink", placeholderFieldShader)
     builder.uniform(

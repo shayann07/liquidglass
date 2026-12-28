@@ -5,6 +5,7 @@ uniform shader field;          // sampled distance field, used only when uShapeK
 
 uniform float2  uSize;
 uniform float   uPad;
+uniform float2  uCrop;         // this layer's corner inside the padded frame, whole px
 uniform float   uInkStrip;     // 0 = composed C1; positive = B1 above a separate premultiplied ink strip
 uniform float4  uRadii;
 uniform float4  uFuse;
@@ -328,7 +329,7 @@ float poseContour(float2 p, float d) {
 half4 main(float2 coord) {
     // A packed input stores ink below the visible material. Storage is never visible output.
     if (uInkStrip > 0.0 && coord.y >= uInkStrip) return half4(0.0);
-    float2 local = coord - float2(uPad);
+    float2 local = coord + uCrop - float2(uPad);
     float2 halfSize = uSize * 0.5;
     float2 p = local - halfSize;
     float d = sdShape(p, halfSize);

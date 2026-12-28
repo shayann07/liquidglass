@@ -286,6 +286,7 @@ internal actual fun createGlassContentRenderEffect(
 
     shader.setFloatUniform("uSize", uniforms.width, uniforms.height)
     shader.setFloatUniform("uPad", uniforms.pad)
+    shader.setFloatUniform("uCrop", uniforms.cropX, uniforms.cropY)
     shader.setFloatUniform(
         "uRadii",
         uniforms.radii.getOrElse(0) { 0f },
@@ -360,6 +361,7 @@ internal actual fun createGlassEndpointRenderEffect(
 
     shader.setFloatUniform("uSize", uniforms.width, uniforms.height)
     shader.setFloatUniform("uPad", uniforms.pad)
+    shader.setFloatUniform("uCrop", uniforms.cropX, uniforms.cropY)
     shader.setFloatUniform("uInkStrip", uniforms.inkStrip)
     shader.setInputShader("ink", placeholderFieldShader)
     shader.setFloatUniform(
