@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -17,7 +18,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import kotlin.math.abs
@@ -69,20 +72,22 @@ class GlassLensMotionTest {
      * Glass of every kind and a page that moves in a layer of its own, while the lens travels from the first tab to the last: before the
      * touch, in four moments under way, a second after the lens is let go.
      */
-    private fun kept(dark: Boolean, keeps: Boolean): List<IntArray> {
+    private fun kept(dark: Boolean, keeps: Boolean, rtl: Boolean): List<IntArray> {
         glassPiecesKept = keeps
         val frames = DrawnFrames(); val shift = mutableFloatStateOf(0f)
         return ImageComposeScene(400, 300, Density(1f)) {
-            LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
-                Box(frames.modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().graphicsLayer { translationY = shift.floatValue }) {
-                        Canvas(Modifier.fillMaxSize()) { for (y in 0 until 300 step 11) drawRect(if (y / 11 % 2 == 0) Color(0xFFE8A050) else Color(0xFF402010), Offset(0f, y.toFloat()), Size(400f, 11f)) }
+            CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
+                    Box(frames.modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().graphicsLayer { translationY = shift.floatValue }) {
+                            Canvas(Modifier.fillMaxSize()) { for (y in 0 until 300 step 11) drawRect(if (y / 11 % 2 == 0) Color(0xFFE8A050) else Color(0xFF402010), Offset(0f, y.toFloat()), Size(400f, 11f)) }
+                        }
+                        Box(Modifier.offset(20.dp, 20.dp).size(200.dp, 90.dp).glassEffect(Glass.Regular))
+                        Box(Modifier.offset(260.5.dp, 30.25.dp).size(56.dp).glassEffect(Glass.Regular.interactive()))
+                        val link = remember { GlassAccessoryLink() }
+                        GlassTabBar(3, 0, {}, Modifier.offset(20.dp, 200.dp).width(290.dp), GlassTabBarStyle.Calm(dark), trailingAccessory = GlassTabBarAccessory(56.dp, 8.dp, link = link)) { _, _ -> Box(Modifier.size(20.dp)) }
+                        Box(Modifier.offset(318.dp, 203.dp).size(56.dp).glassEffect(Glass.Regular.interactive(), link = link))
                     }
-                    Box(Modifier.offset(20.dp, 20.dp).size(200.dp, 90.dp).glassEffect(Glass.Regular))
-                    Box(Modifier.offset(260.5.dp, 30.25.dp).size(56.dp).glassEffect(Glass.Regular.interactive()))
-                    val link = remember { GlassAccessoryLink() }
-                    GlassTabBar(3, 0, {}, Modifier.offset(20.dp, 200.dp).width(290.dp), GlassTabBarStyle.Calm(dark), trailingAccessory = GlassTabBarAccessory(56.dp, 8.dp, link = link)) { _, _ -> Box(Modifier.size(20.dp)) }
-                    Box(Modifier.offset(318.dp, 203.dp).size(56.dp).glassEffect(Glass.Regular.interactive(), link = link))
                 }
             }
         }.use { scene ->
@@ -92,10 +97,10 @@ class GlassLensMotionTest {
             frames.on = false
             repeat(8) { step().close() }
             val shots = mutableListOf(shot())
-            var x = 65f
+            var x = if (rtl) 335f else 65f
             scene.sendPointerEvent(PointerEventType.Press, Offset(x, 231f), timeMillis = t)
             repeat(38) { step().close() }
-            fun move() { x += 5f; scene.sendPointerEvent(PointerEventType.Move, Offset(x, 231f), timeMillis = t) }
+            fun move() { x += if (rtl) -5f else 5f; scene.sendPointerEvent(PointerEventType.Move, Offset(x, 231f), timeMillis = t) }
             for (page in listOf(0f, -4f, 7f, 7f)) { repeat(9) { move(); step().close() }; move(); shift.floatValue = page; shots += shot() }
             scene.sendPointerEvent(PointerEventType.Release, Offset(x, 231f), timeMillis = t)
             repeat(70) { step().close() }
@@ -119,12 +124,12 @@ class GlassLensMotionTest {
      */
     @Test fun piecesDrawnFromKeptPicturesLookTheSame() {
         val wrong = mutableListOf<String>()
-        for (dark in listOf(true, false)) {
-            val drawn = kept(dark, false); val kept = kept(dark, true)
+        for ((dark, rtl) in listOf(true to false, false to false, true to true)) {
+            val drawn = kept(dark, false, rtl); val kept = kept(dark, true, rtl)
             assertTrue(off(soft(drawn[2], 400), soft(drawn[3], 400)).max() > 40, "a page that moved does not show")
             for (i in drawn.indices) {
                 val off = off(drawn[i], kept[i]); val soft = off(soft(drawn[i], 400), soft(kept[i], 400)).max(); val mean = mean(kept[i]) - mean(drawn[i])
-                val says = "${if (dark) "dark" else "light"} $i: ${off.count { it > 0 }} differ, most ${off.max()}, softened $soft, mean $mean"
+                val says = "${if (dark) "dark" else "light"}${if (rtl) ", right to left" else ""} $i: ${off.count { it > 0 }} differ, most ${off.max()}, softened $soft, mean $mean"
                 println("KEPT $says")
                 if (if (i == 0 || i == drawn.lastIndex) off.max() > 0 else soft > 8 || abs(mean) > 0.1) wrong += says
             }
