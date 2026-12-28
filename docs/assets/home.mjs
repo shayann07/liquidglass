@@ -15,8 +15,8 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 const PAD = 8;
 let filters = 0;
 
-/** An SVG filter that bends a width x height capsule's edge inwards and enlarges its middle a little. */
-function lensFilter(width, height, magnify) {
+/** The images of a width x height capsule of clear glass that enlarges its middle a little: where it bends what lies under it, and its rim. */
+function cutLens(width, height, magnify) {
   const style = {...clearStyle(), refractionBand: height * .3, refractionDepth: height * .3};
   const shape = shapeFor(style, {width, height, radius: height / 2, density: 1});
   const w = Math.round(width + 2 * PAD), h = Math.round(height + 2 * PAD);
@@ -29,9 +29,10 @@ function lensFilter(width, height, magnify) {
     offsets[k] = dx - px * (1 - 1 / magnify); offsets[k + 1] = dy - py * (1 - 1 / magnify);
     most = Math.max(most, Math.abs(offsets[k]), Math.abs(offsets[k + 1]));
   }
-  const scale = 2 * Math.ceil(most + .5), canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = h;
-  const g = canvas.getContext('2d'), image = g.createImageData(w, h);
+  const scale = 2 * Math.ceil(most + .5), map = document.createElement('canvas');
+  map.width = w; map.height = h;
+  // Read back at once, so it must not live on the GPU: fetching it from there waits for everything the GPU has to do.
+  const g = map.getContext('2d', {willReadFrequently: true}), image = g.createImageData(w, h);
   for (let k = 0; k < w * h; k++) {
     image.data[4 * k] = Math.round(255 * (.5 + offsets[2 * k] / scale));
     image.data[4 * k + 1] = Math.round(255 * (.5 + offsets[2 * k + 1] / scale));
@@ -42,21 +43,20 @@ function lensFilter(width, height, magnify) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('aria-hidden', 'true'); svg.style.cssText = 'position:absolute;width:0;height:0';
   svg.innerHTML = `<filter id="${id}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB" ${box}>` +
-    `<feImage ${box} preserveAspectRatio="none" href="${canvas.toDataURL()}" result="map"/>` +
+    `<feImage ${box} preserveAspectRatio="none" href="${map.toDataURL()}" result="map"/>` +
     `<feDisplacementMap in="SourceGraphic" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
-  return {svg, id};
+  const light = rimMap(clearStyle(), {width, height, radius: height / 2, density: 2}), rim = document.createElement('canvas');
+  rim.width = light.width; rim.height = light.height;
+  rim.getContext('2d').putImageData(new ImageData(light.data, light.width, light.height), 0, 0);
+  return {width, height, svg, rim, id};
 }
 
-/** Shapes [element] into a piece of clear glass, [width] x [height], that bends what lies under it. */
-function makeLens(element, width, height, magnify) {
+/** Turns [element] into the piece of glass [cut]. */
+function wearLens(element, {width, height, svg, rim, id}) {
   element.style.width = `${width}px`; element.style.height = `${height}px`;
-  const filter = lensFilter(width, height, magnify), rim = rimMap(clearStyle(), {width, height, radius: height / 2, density: 2});
-  const canvas = document.createElement('canvas');
-  canvas.width = rim.width; canvas.height = rim.height;
-  canvas.getContext('2d').putImageData(new ImageData(rim.data, rim.width, rim.height), 0, 0);
-  element.replaceChildren(filter.svg, canvas);
+  element.replaceChildren(svg, rim);
   // Only Chromium runs an SVG filter on the page behind; the others get the rim and a lift in brightness.
-  const value = LiquidGlassElement.lensingSupported ? `url(#${filter.id})` : 'brightness(1.15)';
+  const value = LiquidGlassElement.lensingSupported ? `url(#${id})` : 'brightness(1.15)';
   element.style.backdropFilter = value; element.style.webkitBackdropFilter = value;
 }
 
@@ -66,7 +66,7 @@ function glassBar(root, {onMove = () => {}, onSelect = () => {}} = {}) {
   const pill = document.createElement('div'), drop = document.createElement('div');
   pill.className = 'lg-pill'; drop.className = 'lg-drop';
   root.insertBefore(pill, buttons[0]); root.append(drop);
-  let bar, nav, size, running = false, selected = start;
+  let bar, nav, size, running = false, selected = start, press = '';
 
   const mark = index => {
     selected = index;
@@ -79,7 +79,7 @@ function glassBar(root, {onMove = () => {}, onSelect = () => {}} = {}) {
     bar = calmSelectorBar({width, height, count: buttons.length, inset: 6, pillInset: 4});
     nav = createCalmNavigation({bar, selected, onSelect: mark, motion: !still.matches});
     size = {w: bar.baseHalfWidth * 2.24, h: bar.baseHalfHeight * 2.3};
-    makeLens(drop, size.w, size.h, 1.13);
+    wearLens(drop, cutLens(size.w, size.h, 1.13));
     pill.style.width = `${bar.baseHalfWidth * 2}px`; pill.style.height = `${bar.baseHalfHeight * 2}px`;
     draw();
   }
@@ -91,7 +91,8 @@ function glassBar(root, {onMove = () => {}, onSelect = () => {}} = {}) {
     drop.style.display = f > .01 ? '' : 'none';
     drop.style.opacity = String(f);
     drop.style.transform = `translate(${cx - size.w / 2}px, ${cy - size.h / 2}px) scale(${sx / size.w}, ${sy / size.h})`;
-    root.style.setProperty('--press', String(1 + .03 * s.touch));
+    const touch = `scale(${(1 + .03 * s.touch).toFixed(4)})`;
+    if (touch !== press) root.style.transform = press = touch;
     const place = (s.centreX - centreOf(bar, 0)) / (centreOf(bar, 1) - centreOf(bar, 0));
     // The tab under the lens is the coloured one, before the finger lets go.
     buttons.forEach((b, i) => b.classList.toggle('on', i === Math.round(place)));
@@ -203,92 +204,146 @@ function heroLens(hero) {
   }).observe(hero);
 }
 
-// The glow behind each planet, by night and by day.
-const GROUNDS = {
-  earth: [[9, 34, 78], [186, 219, 243]], mars: [[74, 28, 10], [250, 208, 178]], saturn: [[62, 47, 18], [244, 229, 190]],
-  uranus: [[8, 58, 62], [184, 236, 230]], neptune: [[10, 24, 104], [172, 200, 252]],
-};
-
 function space(root) {
-  const page = root.closest('.lg-home'), worlds = [...root.querySelectorAll('.lg-world')];
-  const day = root.querySelector('#lg-day'), near = root.querySelector('#lg-near');
-  const grounds = worlds.map(world => GROUNDS[world.dataset.world]);
+  const page = root.closest('.lg-home'), day = root.querySelector('#lg-day'), near = root.querySelector('#lg-near');
+  const worlds = [...root.querySelectorAll('.lg-world')].map(world =>
+    ({world, ball: world.querySelector('.lg-ball'), title: world.querySelector('.lg-title'), glow: world.querySelector('.lg-glow')}));
   let place = 0;
-  worlds.forEach((world, i) => world.style.setProperty('--i', String(i)));
-  const paint = () => {
-    const from = Math.min(Math.max(Math.floor(place), 0), grounds.length - 1), to = Math.min(from + 1, grounds.length - 1);
-    const part = Math.min(Math.max(place - from, 0), 1), k = Number(day.checked);
-    root.style.setProperty('--ground', `rgb(${grounds[from][k].map((v, c) => Math.round(v + (grounds[to][k][c] - v) * part)).join(' ')})`);
-  };
-  const choose = glassBar(root.querySelector('.lg-bar'), {
-    onMove(at) {
-      place = at; paint();
-      root.style.setProperty('--at', at.toFixed(4));
-      worlds.forEach((world, i) => {
-        const off = Math.abs(i - at);
-        world.style.setProperty('--seen', off < 1.6 ? 'visible' : 'hidden');
-        world.style.setProperty('--shown', String(Math.max(0, 1 - off * 2.2).toFixed(3)));
-      });
-    },
+  // Each moving part gets its own transform: a variable on the section would restyle everything in it on every frame.
+  const put = () => worlds.forEach(({world, ball, title, glow}, i) => {
+    const off = i - place, far = Math.abs(off), seen = far < 1.6 ? 'visible' : 'hidden';
+    if (world.style.visibility !== seen) world.style.visibility = seen;
+    if (far >= 1.6) return;
+    ball.style.transform = `translate(-50%, -50%) translateX(calc(${off.toFixed(4)} * var(--apart, 78vw))) rotate(${(off * 24).toFixed(3)}deg) scale(${.8 + near.value / 100 * .75})`;
+    title.style.transform = `translateX(${(off * 34).toFixed(3)}vw)`;
+    title.style.opacity = Math.max(0, 1 - far * 2.2).toFixed(3);
+    glow.style.opacity = Math.max(0, 1 - far).toFixed(3);
   });
+  const choose = glassBar(root.querySelector('.lg-bar'), {onMove(at) { if (at !== place) { place = at; put(); } }});
   // The whole page turns to day, not only this section.
   const light = () => {
     page.classList.toggle('lg-day-on', day.checked);
     for (const el of page.querySelectorAll('liquid-glass:not(.lg-stacks liquid-glass)')) el.scheme = day.checked ? 'light' : 'dark';
-    paint();
   };
-  const zoom = () => {
-    near.parentElement.style.setProperty('--v', String(near.value / 100));
-    root.style.setProperty('--near', String(near.value / 100));
-  };
+  const zoom = () => { near.parentElement.style.setProperty('--v', String(near.value / 100)); put(); };
   const wake = planets(page, () => day.checked);
   day.addEventListener('change', () => { light(); wake(); }); near.addEventListener('input', zoom); light(); zoom();
   let stop = 0;
-  // Each stop along the section selects one tab; a drag in between keeps its own choice until the next stop.
-  return along => {
-    const next = Math.round(along * (worlds.length - 1));
-    if (next !== stop) { stop = next; choose(next); }
+  return {
+    // Each stop along the section selects one tab; a drag in between keeps its own choice until the next stop.
+    ride(along) {
+      const next = Math.round(along * (worlds.length - 1));
+      if (next !== stop) { stop = next; choose(next); }
+    },
+    turn: wake.turn,
   };
 }
 
-/** The stacks: a lens glides over the names and the code beside them follows. */
-function stacks(root) {
+/** The durations and curves of the motion block at the top of home.css. */
+const token = name => getComputedStyle(document.querySelector('.lg-home')).getPropertyValue(`--${name}`).trim();
+const time = name => { const value = token(name); return parseFloat(value) * (value.endsWith('ms') ? 1 : 1000); };
+
+/** The stacks: a lens glides to the name you choose; the picture, the glass card and the planet behind go with it. */
+function stacks(root, turn) {
   const list = root.querySelector('.lg-list'), names = [...list.children], panels = names.map(n => document.getElementById(n.getAttribute('aria-controls')));
   const lens = document.createElement('div');
   lens.className = 'lg-drop'; list.append(lens);
-  const show = root.querySelector('.lg-show'), shots = names.map((_, i) => document.getElementById(`shot-${i}`));
+  const show = root.querySelector('.lg-show'), frame = show.querySelector('.lg-shots'), card = show.querySelector('.lg-code');
+  const shots = names.map((_, i) => document.getElementById(`shot-${i}`)), venus = root.querySelector('.lg-venus');
   // x, y and the width; the lens is cut for the name it goes to and stretched from the one it leaves.
-  const at = {x: 0, y: 0, w: 0}, speed = {x: 0, y: 0, w: 0}, goal = {x: 0, y: 0, w: 0};
-  let selected = 0, frame = 0, last = 0, key = '';
+  const at = {x: 0, y: 0, w: 0}, speed = {x: 0, y: 0, w: 0}, goal = {x: 0, y: 0, w: 0}, cuts = new Map();
+  const [pull, drag] = token('spring').split(' ').map(Number);
+  let selected = 0, moving = 0, last = 0, worn = null, leaving = [];
+  /** The card's glass in each of its three shapes, worked out before a click needs it: the element keeps it for a card of that size. */
+  const prepare = kind => {
+    const now = show.dataset.kind;
+    show.dataset.kind = kind;
+    const {width, height} = card.getBoundingClientRect();
+    show.dataset.kind = now;
+    const twin = card.cloneNode();
+    twin.className = 'lg-twin'; twin.style.cssText = `width:${width}px;height:${height}px`;
+    show.append(twin);
+    setTimeout(() => twin.remove(), 500);
+  };
+  const cut = name => {
+    const key = `${name.offsetWidth}|${name.offsetHeight}`;
+    if (!cuts.has(key)) cuts.set(key, cutLens(name.offsetWidth, name.offsetHeight, 1));
+    return cuts.get(key);
+  };
   const draw = () => {
     const sx = Math.min(.14, Math.abs(speed.x) / 9000), sy = Math.min(.3, Math.abs(speed.y) / 5000);
     lens.style.transform = `translate(${at.x}px, ${at.y}px) scale(${(1 + sx - sy / 5) * at.w / goal.w}, ${1 + sy - sx / 2})`;
   };
   const tick = now => {
-    const dt = Math.min(.05, (now - last) / 1000) / 8; last = now;
+    const dt = Math.min(.05, Math.max(0, now - last) / 1000) / 8; last = now;
     for (let i = 0; i < 8; i++) for (const k of ['x', 'y', 'w']) {
-      speed[k] += ((goal[k] - at[k]) * 330 - 27 * speed[k]) * dt; at[k] += speed[k] * dt;
+      speed[k] += ((goal[k] - at[k]) * pull - drag * speed[k]) * dt; at[k] += speed[k] * dt;
     }
+    if (lens.isConnected && Math.hypot(speed.x, speed.y, (goal.x - at.x) * 9, (goal.y - at.y) * 9, (goal.w - at.w) * 9) > 2) moving = requestAnimationFrame(tick);
+    else { moving = 0; Object.assign(at, goal); speed.x = speed.y = speed.w = 0; }
     draw();
-    frame = lens.isConnected && Math.hypot(speed.x, speed.y, (goal.x - at.x) * 9, (goal.y - at.y) * 9) > 2 ? requestAnimationFrame(tick) : 0;
   };
   const aim = jump => {
     const name = names[selected];
+    if (!name.offsetWidth) return;
     goal.x = name.offsetLeft; goal.y = name.offsetTop; goal.w = name.offsetWidth;
-    if (!goal.w) return;
-    const cut = `${goal.w}|${name.offsetHeight}`;
-    if (key !== cut) { key = cut; makeLens(lens, goal.w, name.offsetHeight, 1); }
+    const next = cut(name);
+    if (worn !== next) wearLens(lens, worn = next);
     if (jump || still.matches) { Object.assign(at, goal); speed.x = speed.y = speed.w = 0; draw(); }
-    else if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+    else if (!moving) { last = performance.now(); moving = requestAnimationFrame(tick); }
   };
-  function select(index, jump) {
+  const mark = index => {
     selected = index;
-    names.forEach((n, i) => { n.setAttribute('aria-selected', String(i === index)); n.tabIndex = i === index ? 0 : -1; panels[i].hidden = i !== index; if (shots[i]) shots[i].hidden = i !== index; });
+    names.forEach((n, i) => {
+      n.setAttribute('aria-selected', String(i === index)); n.tabIndex = i === index ? 0 : -1;
+      panels[i].hidden = i !== index; if (shots[i]) shots[i].hidden = i !== index;
+    });
     show.dataset.kind = shots[index]?.dataset.kind ?? 'none';
-    if (list.scrollWidth > list.clientWidth + 1 && !jump)
-      list.scrollTo({left: names[index].offsetLeft - (list.clientWidth - names[index].offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth'});
-    aim(jump);
+    turn(venus, index * .32);
+  };
+  /** The old picture and words go the way the lens goes, the new ones follow from the other side, and the card slides to its new place. */
+  function change(index) {
+    const column = names[1].offsetTop > names[0].offsetTop, way = index > selected ? 1 : -1;
+    const shift = rem => column ? `0 ${way * rem}rem` : `${way * rem}rem 0`;
+    const enter = {duration: time('slow'), easing: token('e-out')}, leave = {duration: time('normal'), easing: token('e-out'), fill: 'forwards'};
+    const shot = shots[selected], panel = panels[selected], was = card.getBoundingClientRect(), old = shot?.getBoundingClientRect();
+    // A quick second choice takes over from wherever the first one had got to.
+    const seen = [shot, panel].map(el => el ? getComputedStyle(el).opacity : 0);
+    for (const end of leaving) end();
+    leaving = [];
+    mark(index);
+    const now = card.getBoundingClientRect(), base = frame.getBoundingClientRect();
+    const go = (el, opacity, place) => {
+      if (!el) return;
+      el.classList.add('lg-leaving'); Object.assign(el.style, place);
+      const run = el.animate(still.matches ? {opacity: [opacity, 0]} : {opacity: [opacity, 0], translate: ['0 0', shift(-1.2)]}, leave);
+      const end = () => { run.cancel(); el.classList.remove('lg-leaving'); el.removeAttribute('style'); };
+      run.onfinish = end; leaving.push(end);
+    };
+    go(shot, seen[0], old && {left: `${old.left - base.left}px`, top: `${old.top - base.top}px`, width: `${old.width}px`});
+    go(panel, seen[1]);
+    const come = rem => still.matches ? {opacity: [0, 1]} : {opacity: [0, 1], translate: [shift(rem), '0 0']};
+    const runs = [shots[index]?.animate(come(2), enter), panels[index].animate(come(.8), enter)];
+    const dx = was.left - now.left, dy = was.top - now.top;
+    if (!still.matches && Math.hypot(dx, dy) > 1) runs.push(card.animate({translate: [`${dx}px ${dy}px`, '0 0']}, enter));
+    leaving.push(() => runs.forEach(run => run?.cancel()));
   }
+  function select(index) {
+    if (index === selected) return;
+    change(index);
+    if (list.scrollWidth > list.clientWidth + 1)
+      list.scrollTo({left: names[index].offsetLeft - (list.clientWidth - names[index].offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth'});
+    aim();
+  }
+  // Before the list is reached: the other pictures, and a lens for every name, one at a time.
+  new IntersectionObserver(([entry], watch) => {
+    if (!entry.isIntersecting) return;
+    watch.disconnect();
+    const wait = globalThis.requestIdleCallback ?? (run => setTimeout(run, 50)), left = [...names.map(name => () => cut(name)), ...['phone', 'window', 'none'].map(kind => () => prepare(kind))];
+    const next = () => { if (left.length && list.isConnected) { left.shift()(); wait(next); } };
+    wait(next);
+    for (const image of root.querySelectorAll('.lg-shot img')) image.loading = 'eager';
+  }, {rootMargin: '150% 0%'}).observe(root);
   names.forEach((n, i) => { n.style.setProperty('--i', String(i)); n.addEventListener('click', () => select(i)); });
   list.addEventListener('keydown', event => {
     const next = {ArrowDown: selected + 1, ArrowRight: selected + 1, ArrowUp: selected - 1, ArrowLeft: selected - 1, Home: 0, End: names.length - 1}[event.key];
@@ -312,35 +367,25 @@ function stacks(root) {
     catch { getSelection().selectAllChildren(button.previousElementSibling); button.textContent = 'Press Ctrl+C'; }
     setTimeout(() => { button.textContent = 'Copy'; }, 1600);
   });
-  select(0, true);
+  mark(0); aim(true);
 }
 
-/** Writes how far each section has come into view to its --p. */
-function scenes(ride) {
-  const hero = document.getElementById('lg-hero'), stage = document.getElementById('lg-space'), header = document.querySelector('.md-header');
-  const coming = ['lg-film', 'stacks', 'lg-end'].map(id => document.getElementById(id));
-  const clamp = v => Math.min(1, Math.max(0, v));
-  let queued = false;
+/** The header turns to glass once the page moves, and the tab bar takes a ride. What only moves with the scroll is in home.css. */
+function follow(ride) {
+  const stage = document.getElementById('lg-space'), header = document.querySelector('.md-header');
+  let top = 0, length = 1, queued = false, scrolled = null;
+  const measure = () => { top = stage.getBoundingClientRect().top + scrollY; length = Math.max(1, stage.offsetHeight - innerHeight); ask(); };
   const update = () => {
     queued = false;
-    header.classList.toggle('lg-scrolled', hero.isConnected && scrollY > 24);
-    if (!hero.isConnected) { removeEventListener('scroll', ask); removeEventListener('resize', ask); return; }
-    if (still.matches) return;
-    const tall = innerHeight;
-    hero.style.setProperty('--p', clamp(scrollY / hero.offsetHeight).toFixed(4));
-    const r = stage.getBoundingClientRect();
-    if (r.top < tall && r.bottom > 0) ride(clamp(-r.top / (r.height - tall)));
-    for (const section of coming) {
-      const x = clamp((tall - section.getBoundingClientRect().top) / (tall * .85));
-      section.style.setProperty('--p', (1 - (1 - x) ** 2).toFixed(4));
-      // From the moment it shows until it is gone, or the page ends.
-      const top = section.getBoundingClientRect().top + scrollY, end = Math.min(top + section.offsetHeight, document.documentElement.scrollHeight - tall);
-      section.style.setProperty('--w', clamp((scrollY - top + tall) / (end - top + tall)).toFixed(4));
-    }
+    const on = stage.isConnected && scrollY > 24;
+    if (on !== scrolled) header.classList.toggle('lg-scrolled', scrolled = on);
+    if (!stage.isConnected) { removeEventListener('scroll', ask); sizes.disconnect(); return; }
+    if (!still.matches && scrollY > top - innerHeight && scrollY < top + length + innerHeight) ride(Math.min(1, Math.max(0, (scrollY - top) / length)));
   };
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
-  addEventListener('scroll', ask, {passive: true}); addEventListener('resize', ask);
-  update();
+  const sizes = new ResizeObserver(measure);
+  sizes.observe(stage); sizes.observe(document.documentElement);
+  addEventListener('scroll', ask, {passive: true});
 }
 
 /** Plays while it is on screen; a click pauses it. With reduced motion it waits for the click. */
@@ -355,15 +400,40 @@ function film(video) {
   }, {threshold: .25}).observe(video);
 }
 
+/**
+ * The first time the browser draws a kind of glass it has to build the GPU program for it: 50 to 230 ms on a laptop's own
+ * graphics, and nothing moves meanwhile. So each kind is drawn once, small and black on black left of the planet, while
+ * the page still stands at its top. The programs differ for glass between two pixels, half faded or tilted, so those are there too.
+ */
+function warm(page) {
+  if (!LiquidGlassElement.lensingSupported || innerWidth < 1000) return; // The others blur, and a phone's planet leaves no black.
+  const box = document.createElement('div');
+  box.className = 'lg-warm'; box.setAttribute('aria-hidden', 'true');
+  const pane = '<liquid-glass variant="regular" scheme="dark"></liquid-glass><liquid-glass variant="clear" scheme="dark"></liquid-glass>';
+  // The header; both glasses, the lens; then all of them half faded, as while a picture changes, and tilted, as while one arrives.
+  box.innerHTML = `<i></i>${pane}<b class="lg-drop"></b><b class="lg-drop"></b><div class="lg-half">${pane}</div><div class="lg-tilt">${pane}</div>`;
+  for (const lens of box.querySelectorAll('.lg-drop')) wearLens(lens, cutLens(60, 40, 1));
+  page.append(box);
+  setTimeout(() => box.remove(), 400);
+}
+
+/** Runs [work] once the page has loaded, its first movement has ended and the browser has nothing better to do. */
+function afterwards(work) {
+  const wait = globalThis.requestIdleCallback ?? (run => setTimeout(run, 50));
+  const go = () => setTimeout(() => wait(work, {timeout: 1000}), time('rise'));
+  if (document.readyState === 'complete') go(); else addEventListener('load', go, {once: true});
+}
+
 function start() {
   const hero = document.getElementById('lg-hero');
   if (!hero || hero.dataset.ready) return;
   hero.dataset.ready = 'true';
   heroLens(hero);
-  const ride = space(document.getElementById('lg-space'));
+  const {ride, turn} = space(document.getElementById('lg-space'));
   film(document.querySelector('.lg-film video'));
-  stacks(document.getElementById('stacks'));
-  scenes(ride);
+  stacks(document.getElementById('stacks'), turn);
+  follow(ride);
+  afterwards(() => { if (hero.isConnected) warm(hero); });
 }
 
 // Material's instant navigation swaps the page without loading it again.

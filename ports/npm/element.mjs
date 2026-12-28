@@ -42,10 +42,22 @@ svg{position:absolute;width:0;height:0;overflow:hidden}
 const supportsLensing = () => (LiquidGlassElement._lensing ??= detectLensing());
 const supportsBackdrop = () => (LiquidGlassElement._backdrop ??= detectBackdropFilter());
 
+/** The last few surfaces' images, shared by every element: a surface that goes back to a size it had, or that has a
+ * twin on the page, takes them from here. */
+const baked = new Map(), MOST_BAKED = 8;
+function bake(key, make) {
+  let value = baked.get(key);
+  if (value === undefined) value = make(); else baked.delete(key);
+  baked.set(key, value);
+  if (baked.size > MOST_BAKED) baked.delete(baked.keys().next().value);
+  return value;
+}
+
 function dataUrl(map) {
   const canvas = document.createElement('canvas');
   canvas.width = map.width; canvas.height = map.height;
-  canvas.getContext('2d').putImageData(new ImageData(map.data, map.width, map.height), 0, 0);
+  // Read straight back, so the pixels stay off the GPU; fetching them from there waits for its queue.
+  canvas.getContext('2d', {willReadFrequently: true}).putImageData(new ImageData(map.data, map.width, map.height), 0, 0);
   return canvas.toDataURL('image/png');
 }
 
@@ -319,12 +331,15 @@ export class LiquidGlassElement extends Base {
         // Map resolution: one sample per CSS px, fewer for very large glass (it is smooth inside).
         const area = (width + 2 * PAD) * (height + 2 * PAD);
         const scale = Math.min(1, Math.sqrt(250000 / area));
-        const map = displacementMap(style, {width, height, radius, density: dpr, pad: PAD, scale});
+        const map = bake(`map|${key}`, () => {
+          const made = displacementMap(style, {width, height, radius, density: dpr, pad: PAD, scale});
+          return {href: dataUrl(made), scale: made.scale};
+        });
         p.filter.setAttribute('x', String(-PAD)); p.filter.setAttribute('y', String(-PAD));
         p.filter.setAttribute('width', String(width + 2 * PAD));
         p.filter.setAttribute('height', String(height + 2 * PAD));
         p.filter.innerHTML = filterMarkup(style, {width: width + 2 * PAD, height: height + 2 * PAD,
-          href: dataUrl(map), scale: map.scale});
+          href: map.href, scale: map.scale});
       }
       const value = `url(#${this.#filterId}) ${saturation}`;
       p.base.style.backdropFilter = value; p.base.style.webkitBackdropFilter = value;
@@ -348,9 +363,12 @@ export class LiquidGlassElement extends Base {
     const rimKey = `${style.variant}|${style.dark}|${width}|${height}|${radius}|${dpr}`;
     if (this.#cache.rim !== rimKey) {
       this.#cache.rim = rimKey;
-      const rim = rimMap(style, {width, height, radius, density: dpr});
-      p.rim.width = rim.width; p.rim.height = rim.height;
-      p.rim.getContext('2d').putImageData(new ImageData(rim.data, rim.width, rim.height), 0, 0);
+      const image = bake(`rim|${rimKey}`, () => {
+        const rim = rimMap(style, {width, height, radius, density: dpr});
+        return new ImageData(rim.data, rim.width, rim.height);
+      });
+      p.rim.width = image.width; p.rim.height = image.height;
+      p.rim.getContext('2d').putImageData(image, 0, 0);
     }
   }
 

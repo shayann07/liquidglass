@@ -37,6 +37,8 @@ these entries, with the measurements and every changed default, are in
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
 - Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1
   ([how to set it](docs/getting-started.md#what-your-app-needs)).
+- `<liquid-glass>` follows a change of size with less work: a large card pauses the page about half as long, and not at all
+  when it returns to a size it had.
 - Web demo: in Chrome and Edge on a computer the page no longer freezes for most of a first visit, and Atlas Studio opens sooner.
 - Web demo: if the app stops, the page says so and offers to reload.
 
