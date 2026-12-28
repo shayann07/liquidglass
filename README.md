@@ -17,6 +17,28 @@ and it gives a little. Hold the tab bar's selection and it lifts into a lens you
 the motion are fitted to screen recordings of iOS 26 and 27, so it should feel familiar if you have used
 a recent iPhone.
 
+## What it looks like
+
+<table align="center">
+  <tr>
+    <td align="center" valign="top"><a href="review/atlas/readme-clips-2026-12-28/clip-swipe.mp4"><img src="review/atlas/readme-clips-2026-12-28/clip-swipe.webp" width="250" alt="Swiping between Saturn, Uranus and Neptune under a glass card and a glass tab bar"></a><br>The page moves, the glass bends it live</td>
+    <td align="center" valign="top"><a href="review/atlas/readme-clips-2026-12-28/clip-sheet.mp4"><img src="review/atlas/readme-clips-2026-12-28/clip-sheet.webp" width="250" alt="A glass sheet opens over Jupiter, its slider zooms the planet, and a flick closes it"></a><br>A sheet, tabs, a slider and a button</td>
+    <td align="center" valign="top"><a href="review/atlas/readme-clips-2026-12-28/clip-ink.mp4"><img src="review/atlas/readme-clips-2026-12-28/clip-ink.webp" width="250" alt="A page scrolled from its dark to its light half under the tab bar"></a><br>Icons and text stay readable over any page</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="review/atlas/readme-clips-2026-12-28/clip-melt.mp4"><img src="review/atlas/readme-clips-2026-12-28/clip-melt.webp" width="250" alt="Two round glass buttons over Saturn melt into one and part again"></a><br>Pieces that come close melt together</td>
+    <td align="center" valign="top"><a href="review/atlas/readme-clips-2026-12-28/clip-pull.mp4"><img src="review/atlas/readme-clips-2026-12-28/clip-pull.webp" width="250" alt="A glass card over Saturn stretches after a finger and springs back"></a><br>Pull a card and it gives</td>
+    <td align="center" valign="top"><a href="review/atlas/readme-clips-2026-12-28/clip-theme.mp4"><img src="review/atlas/readme-clips-2026-12-28/clip-theme.webp" width="250" alt="A glass switch in a glass menu changes the app from dark to light and back"></a><br>Dark and light, in one frame</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="review/atlas/readme-clips-2026-12-28/clip-lens.mp4"><img src="review/atlas/readme-clips-2026-12-28/clip-lens.webp" width="250" alt="The tab bar's selection lifts into a lens that follows a finger"></a><br>Hold a tab and drag the lens</td>
+    <td align="center" valign="top"><a href="review/atlas/readme-clips-2026-12-28/clip-search.mp4"><img src="review/atlas/readme-clips-2026-12-28/clip-search.webp" width="250" alt="The search button beside the tab bar opens into a field and closes again"></a><br>Search grows out of the tab bar</td>
+    <td align="center" valign="top"><a href="review/atlas/readme-clips-2026-12-28/clip-menu.mp4"><img src="review/atlas/readme-clips-2026-12-28/clip-menu.webp" width="250" alt="A glass menu opens from its button and closes"></a><br>A menu opens from its button</td>
+  </tr>
+</table>
+
+The grey circle is the finger. All nine are the sample app, rendered on a Mac ([how](review/atlas/readme-clips-2026-12-28/README.md)); click one for the full video.
+
 ## Install
 
 ```kotlin
