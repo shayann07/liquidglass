@@ -195,7 +195,7 @@ class GlassProbeOnCpuTest {
         }
     }
 
-    /** Glass that lies on other glass of the same sheet: the sheet counts once, as where it is drawn. */
+    /** Glass that lies on other glass of the same sheet: the sheet counts once, as where it is drawn. Counted twice, the accents were 1.045 and 1.068 apart. */
     @Test fun aCardOnASheetLiesOnTheSheetOnce() {
         cardOnSheet = true
         for ((dark, page) in listOf(true to Color.White, false to Color.Black)) {
@@ -208,7 +208,7 @@ class GlassProbeOnCpuTest {
                     val a = drawn.getValue(name).luminance(); val b = inks.getValue(name).luminance()
                     val apart = (maxOf(a, b) + .05f) / (minOf(a, b) + .05f)
                     println("CARD ${if (dark) "dark" else "light"} $name: ${hex(drawn.getValue(name))} -> ${hex(inks.getValue(name))}, $apart apart")
-                    assertTrue(apart <= if (name.endsWith("text")) 1f else 1.1f, "$name: $apart apart")
+                    assertTrue(apart <= if (name.endsWith("text")) 1f else 1.025f, "$name: $apart apart")
                 }
             }
         }
