@@ -75,12 +75,31 @@ component turns itself off there with a warning.
 
 ## What is verified
 
-| Checked (CI, `ports/unity/Checks` on Windows) | Not checked |
-| :-- | :-- |
-| `GlassMaterial.cs` equals the CanvasKit port's material for three surfaces, to 1e-6 | Unity itself: the package has never been imported into a Unity project |
-| The generated HLSL compiles with FXC as `ps_5_0`, the compiler and profile Unity uses for Direct3D 11 | The `.shader` wrappers (ShaderLab), and Unity's other targets: Vulkan, Metal, OpenGL ES |
-| It renders on D3D11 WARP through `LiquidGlassScreen.hlsl`: glass changes the pixels under it, the dark bar darkens, the light card stays light, pixels outside are untouched | `GrabPass`, URP's opaque texture, and UI canvases |
-| The generated files and the `.meta` files are current (`--check`) | `GlassSurface.cs` (it uses UnityEngine and does not compile without Unity) |
+In the Unity editor, on Windows with an Intel UHD Graphics 630. "Seven cases" are a quad, a UI Image on a
+Screen Space - Camera and on a World Space canvas, a quad rotated by 20 degrees, one scaled unevenly, one
+with 4x MSAA, and one at 1600x720. In each, no pixel outside the glass changes and the backdrop is
+neither flipped nor shifted.
+
+| Unity | Tested | Not run |
+| :-- | :-- | :-- |
+| 6000.7.0f1 | Built-in, seven cases: Gamma on Direct3D 12; Linear on Direct3D 11, Direct3D 12, Vulkan and OpenGL Core. URP 17.7.0, seven cases: Gamma and Linear on Direct3D 12. The Game view in play mode at 1280x720 and 1600x1000: Built-in, Gamma, Direct3D 11. UI glass switched off and on, and a saved scene reopened: Built-in and URP. Install from the git URL | Player builds; URP on the other graphics APIs |
+| 6000.3.31f1 (LTS) | Built-in and URP 17.3.0, seven cases each in Gamma and Linear, on Direct3D 11. UI glass switched off and on, and a saved scene reopened, in the same four projects | Player builds, the Game view, the other graphics APIs, install from the git URL |
+| 2022.3.62f3 (LTS) | Built-in and URP 14.0.12, seven cases each in Gamma and Linear, on Direct3D 11. UI glass switched off and on, and a saved scene reopened, in the same four projects | Player builds, the Game view, the other graphics APIs, install from the git URL |
+
+Not run on any version: Android, Metal, WebGL and consoles. The Built-in shader compiles for Android's OpenGL ES and Vulkan.
+
+In CI, `ports/unity/Checks` on Windows checks without Unity that:
+
+- `GlassMaterial.cs` equals the CanvasKit port's material for three surfaces, to 1e-6;
+- the generated HLSL compiles with FXC as `ps_5_0` and renders on D3D11 WARP through `LiquidGlassScreen.hlsl`;
+- the generated files and the `.meta` files are current (`--check`).
+
+**Limits.**
+
+- In a Linear project, single pixels of the glass that lie beside a hard edge in the page can differ from
+  a Gamma project's by up to 72 of 255 levels. They are scattered dots, not an area.
+- In URP without **Opaque Texture** the glass is a flat grey card. The editor and development builds log
+  a warning once.
 
 Help wanted: [import it into a Unity project and report](https://github.com/shayann07/liquidglass/issues?q=is%3Aopen+label%3Aneeds-device).
 
