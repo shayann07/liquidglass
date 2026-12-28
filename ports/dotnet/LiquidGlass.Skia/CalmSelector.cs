@@ -363,6 +363,7 @@ public sealed class CalmSelectorController
     private SelectorReference reference = new(1, 1);
     private CalmSelectorBar? bar;
     private double tapFreeDx, tapFreeDxVelocity;
+    private double recoilCx, recoilDx, recoilP;
     private double heldWallCx, heldWallDx, heldWallP, wallCushionLast, wallRebound, wallCompression;
     private readonly SelectorSpring heldRecoil = new(), heldFollow = new();
     private bool heldFollowing, selectedPress;
@@ -442,6 +443,7 @@ public sealed class CalmSelectorController
         // A formation on its way to its target: a still hold's first steps are below the quiet threshold.
         Math.Abs(form.Target - form.Value) < .001 &&
         Math.Abs(wallCushion.Target - wallCushion.Value) < .001 && Math.Abs(wallCushion.Velocity) < .01 &&
+        (Mode == CalmSelectorMode.Held || heldRecoil.Value == 0) &&
         (wallRebound == 0 || (Mode == CalmSelectorMode.Held && wallCompression > .25)) &&
         // A still release keeping its glass: nothing moves yet, but the formation still has to fall.
         !(Mode == CalmSelectorMode.Released && releasedFromHold && releasedStill && form.Value > .01 &&
@@ -501,7 +503,7 @@ public sealed class CalmSelectorController
     public void SnapToRest(int index)
     {
         var b = Bar;
-        lateRelease = -1; ClearHeldRecoil(false);
+        lateRelease = -1; ClearHeldRecoil();
         stepDebt = 0;
         releaseEdgeActive = false; tapAreaActive = false; tapWallEngaged = false; tapFormedLatch = false; tapFormedArmed = false; tapDistance = 0; tapClearFloor = 0; holdCatchUpDist = 0; releaseImpactActive = false;
         holdFormedLatch = false; holdLookSpring.SnapTo(0); holdRimSpring.SnapTo(0);
@@ -537,7 +539,7 @@ public sealed class CalmSelectorController
 
     private void ClearOwnership()
     {
-        lateRelease = -1; ClearHeldRecoil(false);
+        lateRelease = -1; ClearHeldRecoil();
         releaseEdgeActive = false; releaseImpactActive = false; accommodationValid = false; pressEligible = false;
         pointerDownActive = false; hasGrasp = false; holdCatchUpDist = 0; pointerVx = pointerVy = 0; accelX = accelY = 0; admittedNeighbour = -1;
     }
@@ -615,7 +617,7 @@ public sealed class CalmSelectorController
         if (pointerDownActive) tapPressSeconds = now - pressStart;
         var b = Bar; var s = Spec;
         quietSteps = 0; requestedIndex = restIndex; RestIndex = Math.Clamp(restIndex, 0, Math.Max(b.Count - 1, 0));
-        ClearHeldRecoil(true);
+        LetHeldRecoilSwingOut();
         releasedFromHold = Mode == CalmSelectorMode.Held; releasedAt = now;
         releasedStill = Math.Abs(velocity.Cx) < ReleaseStillSlots * Math.Max(Bar.SlotWidth, 1);
         var endTab = RestIndex == 0 || RestIndex == b.Count - 1;
@@ -792,6 +794,12 @@ public sealed class CalmSelectorController
     private void StepHeldRecoil(double dt)
     {
         var s = Spec;
+        if (Mode != CalmSelectorMode.Held && heldRecoil.Value != 0)
+        {
+            heldRecoil.Step(dt, s.HeldRecoilOmega, s.HeldRecoilZeta);
+            if (Math.Abs(heldRecoil.Value) < .05 && Math.Abs(heldRecoil.Velocity) < 1) ClearHeldRecoil();
+            return;
+        }
         if (!(s.HeldRecoilGain > 0) || Mode != CalmSelectorMode.Held || !hasGrasp || !MotionEnabled) return;
         var finger = AnchoredCentre(pointerX - graspQx);
         if (!heldFollowing) { heldFollow.SnapTo(finger); heldFollowing = true; }
@@ -810,9 +818,14 @@ public sealed class CalmSelectorController
         var speed = Math.Clamp(heldFollow.Velocity / Math.Max(Bar.SlotWidth, 1) / HeldSideSlots, -1, 1);
         heldSide += (Math.Sign(speed) - heldSide) * (1 - Math.Exp(-dt * HeldSideOmega * Math.Abs(speed)));
     }
-    private void ClearHeldRecoil(bool carry)
+    private void LetHeldRecoilSwingOut()
     {
-        if (carry && heldFollowing) { velocity.Cx -= .5 * heldRecoil.Velocity; velocity.Dx += .5 * heldSide * heldRecoil.Velocity; }
+        if (!MotionEnabled) { ClearHeldRecoil(); return; }
+        heldFollow.SnapTo(0); heldFollowing = false; heldRun = heldTurning = 0;
+    }
+    private void ClearHeldRecoil()
+    {
+        recoilCx = recoilDx = recoilP = 0;
         heldRecoil.SnapTo(0); heldFollow.SnapTo(0); heldFollowing = false; heldSide = heldRun = heldTurning = 0;
     }
     // Takes `take` off the capsule's width; the radius rises to keep its area, or `rise` of that.
@@ -832,14 +845,15 @@ public sealed class CalmSelectorController
     private double ApplyHeldEndWall()
     {
         double cx = pose.Cx, dx = pose.Dx, p = pose.P, recoil = 0;
-        if (Mode == CalmSelectorMode.Held && heldRecoil.Value != 0)
+        if (heldRecoil.Value != 0)
         {
             var wider = heldSide * heldRecoil.Value;
             if (wider >= 0) { pose.Dx += .5 * wider / StrainScale(); pose.Cx -= .5 * heldRecoil.Value; }
-            else if (Narrow(-wider, HeldRecoilRise)) { pose.Cx -= .5 * heldRecoil.Value; recoil = -wider; }
+            else if (Narrow(-wider, HeldRecoilRise)) { pose.Cx -= .5 * heldRecoil.Value; if (Mode == CalmSelectorMode.Held) recoil = -wider; }
         }
+        recoilCx = pose.Cx - cx; recoilDx = pose.Dx - dx; recoilP = pose.P - p;
         var share = Math.Max(PressHeldEndWall(), Math.Clamp(recoil / (WallCushionScale * Math.Max(Bar.Height, 1)), 0, 1));
-        heldWallCx = pose.Cx - cx; heldWallDx = pose.Dx - dx; heldWallP = pose.P - p;
+        heldWallCx = pose.Cx - cx - recoilCx; heldWallDx = pose.Dx - dx - recoilDx; heldWallP = pose.P - p - recoilP;
         return share;
     }
     private double PressHeldEndWall()
@@ -870,6 +884,11 @@ public sealed class CalmSelectorController
         if (lateRelease >= 0 && now - pressStart >= Spec.SelectedTapSeconds) FinishLateRelease();
         var s = Spec; var b = Bar; var refr = reference;
         if (!MotionEnabled && (Mode == CalmSelectorMode.Held || Mode == CalmSelectorMode.PressPending)) { ClearOwnership(); Mode = CalmSelectorMode.Rest; }
+        if (recoilCx != 0 || recoilDx != 0 || recoilP != 0)
+        {
+            pose.Cx -= recoilCx; pose.Dx -= recoilDx; pose.P -= recoilP;
+            recoilCx = recoilDx = recoilP = 0;
+        }
         if (heldWallCx != 0 || heldWallDx != 0 || heldWallP != 0)
         {
             if (Mode == CalmSelectorMode.Held) { pose.Cx -= heldWallCx; pose.Dx -= heldWallDx; pose.P -= heldWallP; }

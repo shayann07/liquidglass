@@ -431,7 +431,8 @@ internal data class GlassPoseSpec(
      * critical follower ([heldRecoilFollow], per second). Speeding up leaves the end behind, so the lens is wider; slowing
      * down carries it past its place, so the lens is narrower and taller for a moment. The leading end stays with the
      * finger. It adds to the length a steady speed gives ([elongationSlots]). A finger that turns round without stopping
-     * calms it: a lens scrubbed to and fro keeps its shape. Zero (the default) is off. Fitted for [Calm], see there. */
+     * calms it: a lens scrubbed to and fro keeps its shape. After a lift the end swings out on the same spring, on top of the
+     * landing, which knows nothing of it. Zero (the default) is off. Fitted for [Calm], see there. */
     val heldRecoilGain: Float = 0f,
     val heldRecoilOmega: Float = 13.7f,
     val heldRecoilZeta: Float = .65f,
@@ -902,6 +903,10 @@ internal class GlassPoseController(
     private val heldFollow = GlassSpring()
     private var heldFollowing = false
     private var heldSide = 0f
+    /** The recoil's part of the pose, in the last step; always given back before the next one. */
+    private var recoilCx = 0f
+    private var recoilDx = 0f
+    private var recoilP = 0f
     /** The finger's last speed one way, slots per second, fading once it rests; and how far a turn has calmed the recoil, 0 to 1. */
     private var heldRun = 0f
     private var heldTurning = 0f
@@ -1158,7 +1163,7 @@ internal class GlassPoseController(
         heldWallCx = 0f
         heldWallDx = 0f
         heldWallP = 0f
-        clearHeldRecoil(carry = false)
+        clearHeldRecoil()
         releaseSquash.snapTo(0f)
         releaseSquashP = 0f; releaseSquashV = 0f
         tapRecoil.snapTo(0f)
@@ -1237,7 +1242,7 @@ internal class GlassPoseController(
         pressEligible = false
         pointerDownActive = false
         hasGrasp = false
-        clearHeldRecoil(carry = false)
+        clearHeldRecoil()
         holdCatchUpDist = 0f
         pointerVx = 0f; pointerVy = 0f
         accelX = 0f; accelY = 0f
@@ -1381,7 +1386,7 @@ internal class GlassPoseController(
         this.restIndex = restIndex.coerceIn(0, max(bar.count - 1, 0))
         // A body released from a hold is outside the bar and regains contact later; a pill
         // released from a mere press never left it and keeps its contact throughout.
-        clearHeldRecoil(carry = true)
+        letHeldRecoilSwingOut()
         releasedFromHold = mode == GlassPoseMode.Held
         releasedAt = now
         releasedStill = abs(velocity.cx) < RELEASE_STILL_SLOTS * max(bar.slotWidth, 1f)
@@ -1544,6 +1549,10 @@ internal class GlassPoseController(
             mode = GlassPoseMode.Rest
         }
 
+        if (recoilCx != 0f || recoilDx != 0f || recoilP != 0f) {
+            pose.cx -= recoilCx; pose.dx -= recoilDx; pose.p -= recoilP
+            recoilCx = 0f; recoilDx = 0f; recoilP = 0f
+        }
         if (heldWallCx != 0f || heldWallDx != 0f || heldWallP != 0f) {
             // A release keeps the pressed pose and relaxes from it; a hold gets its free pose back.
             if (mode == GlassPoseMode.Held) {
@@ -2548,6 +2557,11 @@ internal class GlassPoseController(
 
     /** [GlassPoseSpec.heldRecoilGain], stepped on the finger as the lens may follow it (bounded past the end tabs). */
     private fun stepHeldRecoil(dt: Float) {
+        if (mode != GlassPoseMode.Held && heldRecoil.value != 0f) {
+            heldRecoil.step(dt, spec.heldRecoilOmega, spec.heldRecoilZeta)
+            if (abs(heldRecoil.value) < .05f && abs(heldRecoil.velocity) < 1f) clearHeldRecoil()
+            return
+        }
         if (!(spec.heldRecoilGain > 0f) || mode != GlassPoseMode.Held || !hasGrasp || !motionEnabled) return
         val finger = anchoredCentre(pointerX - graspQx)
         if (!heldFollowing) { heldFollow.snapTo(finger); heldFollowing = true }
@@ -2576,18 +2590,26 @@ internal class GlassPoseController(
         heldRecoil.velocity *= keep
     }
 
-    /** The hold is over. With [carry] the end's speed joins the pose's own, which already has its place. */
-    private fun clearHeldRecoil(carry: Boolean) {
-        if (carry && heldFollowing) {
-            velocity.cx -= .5f * heldRecoil.velocity
-            velocity.dx += .5f * heldSide * heldRecoil.velocity
-        }
+    /** The finger has left: nothing drives the recoil any more, and [stepHeldRecoil] lets it run down. */
+    private fun letHeldRecoilSwingOut() {
+        if (!motionEnabled) return clearHeldRecoil()
+        heldFollow.snapTo(0f)
+        heldFollowing = false
+        heldRun = 0f
+        heldTurning = 0f
+    }
+
+    /** No recoil from here on. The pose keeps the place it has. */
+    private fun clearHeldRecoil() {
         heldRecoil.snapTo(0f)
         heldFollow.snapTo(0f)
         heldFollowing = false
         heldSide = 0f
         heldRun = 0f
         heldTurning = 0f
+        recoilCx = 0f
+        recoilDx = 0f
+        recoilP = 0f
     }
 
     /**
@@ -2617,26 +2639,27 @@ internal class GlassPoseController(
     }
 
     /**
-     * What a held lens's shape gives to motion and to the bar's end, on top of its free pose: [GlassPoseSpec.heldRecoilGain],
-     * then [pressHeldEndWall]. A pure function of the free pose and the recoil: what it changes is stored and given back at
+     * What a held lens's shape gives to motion and to the bar's end, on top of its free pose: [GlassPoseSpec.heldRecoilGain]
+     * (which outlives the hold), then [pressHeldEndWall]. A pure function of the free pose and the recoil: what it changes is stored and given back at
      * the start of the next step.
      */
     private fun applyHeldEndWall(): Float {
         val cx = pose.cx; val dx = pose.dx; val p = pose.p
         var recoil = 0f
-        if (mode == GlassPoseMode.Held && heldRecoil.value != 0f) {
+        if (heldRecoil.value != 0f) {
             val wider = heldSide * heldRecoil.value
             if (wider >= 0f) {
                 pose.dx += .5f * wider / strainScale()
                 pose.cx -= .5f * heldRecoil.value
             } else if (narrow(-wider, HELD_RECOIL_RISE)) {
                 pose.cx -= .5f * heldRecoil.value
-                recoil = -wider
+                if (mode == GlassPoseMode.Held) recoil = -wider
             }
         }
+        recoilCx = pose.cx - cx; recoilDx = pose.dx - dx; recoilP = pose.p - p
         // The outline of a pressed lens was measured on a stop at the end, so a stop gets it as well.
         val share = max(pressHeldEndWall(), (recoil / (WALL_CUSHION_SCALE * max(bar.height, 1f))).coerceIn(0f, 1f))
-        heldWallCx = pose.cx - cx; heldWallDx = pose.dx - dx; heldWallP = pose.p - p
+        heldWallCx = pose.cx - cx - recoilCx; heldWallDx = pose.dx - dx - recoilDx; heldWallP = pose.p - p - recoilP
         return share
     }
 
@@ -3125,6 +3148,7 @@ internal class GlassPoseController(
             transitAppearance < .0001f && heldTravel < .0001f && quietSteps >= QUIET_STEPS && !holdingStill &&
             !holdLookSettling && !holdFringeSettling && strainDrive.value == 0f && abs(form.target - form.value) < .001f &&
             abs(wallCushion.target - wallCushion.value) < .001f && abs(wallCushion.velocity) < .01f &&
+            (mode == GlassPoseMode.Held || heldRecoil.value == 0f) &&
             (wallRebound == 0f || (mode == GlassPoseMode.Held && wallCompression > 0.25f))
 
     /** True only after a hold has been released and its release-only curves are still settling (stationary holds still sleep). */
