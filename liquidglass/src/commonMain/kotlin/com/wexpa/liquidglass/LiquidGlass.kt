@@ -1063,13 +1063,13 @@ internal fun Modifier.liquidGlassCore(
                     }
                     val pictured = pictureLayers?.takeIf { picture!!.glassOnIt > 0 }
                     // All that the recordings below are made from, for glass that stands still under a travelling lens. A pressed bar leans
-                    // to the finger and is drawn again in every frame; its picture is made anew once its neck has moved by a pixel. Where the
+                    // to the finger and is drawn again in every frame; its picture is made anew once its neck has moved by half a pixel. Where the
                     // finger is only shifts the blurred page a little about it, and waits for the picture's age.
                     val made = if (glassPiecesStand && !refractContent && pictured == null && !blurRaw && !frostInRecording) listOf(
                         uniforms.withoutPlaces(), paddedSize, stripSize, effectiveDelta, pad, rs, state.background, source, contactShadowAlpha, style.contactShadowInside,
                         throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare,
                     ) else null
-                    val stands = made != null && keptOf.stands(made, uniforms)
+                    val stands = made != null && keptOf.stands(made, uniforms, kept.times)
                     if (made == null) keptOf.drop()
                     if (useWide && !stands) {
                         wideLayer.record(size = stripSize) {
@@ -1196,7 +1196,7 @@ internal fun Modifier.liquidGlassCore(
                     // Glass lying on this glass looks through it: the material, evaluated once into a layer of its
                     // own and drawn here and in the picture, on the page as this panel sees it.
                     val material = pictured?.material?.also { m -> m.record(size = paddedSize) { drawLayer(glassLayer) } }
-                        ?: if (made != null) keptLayer.also { if (!stands) kept.record(it, glassLayer, paddedSize, follows = source, ages = true) } else glassLayer
+                        ?: if (made != null) keptLayer.also { if (!stands) { kept.record(it, glassLayer, paddedSize, follows = source, ages = true); keptOf.times = kept.times } } else glassLayer
                     if (pictured != null) {
                         val panel = size
                         pictured.page.record(size = state.sourceSize.roundToIntSize()) {
@@ -1318,12 +1318,20 @@ private class GlassKeptOf {
     private var value: List<Any?>? = null
     private var neck = EMPTY_FUSE
 
-    /** Whether the picture still stands for a piece made from [made] and [uniforms]; if not, it is taken to be made from them now. */
-    fun stands(made: List<Any?>, uniforms: GlassUniforms): Boolean {
+    /** [GlassOnce.times] when it was last made from here; any more of them were its age, and took the neck as it was drawn then. */
+    var times = 0
+
+    /**
+     * Whether the picture still stands for a piece made from [made] and [uniforms]; if not, it is taken to be made from them now. The bar and
+     * the button draw a neck each and yield within two pixels past its middle: half a pixel off on both sides, they still meet.
+     */
+    fun stands(made: List<Any?>, uniforms: GlassUniforms, times: Int): Boolean {
         val now = uniforms.fuse + floatArrayOf(uniforms.fuseRadius, uniforms.fuseWidth)
-        if (made == value && now.indices.all { abs(now[it] - neck[it]) < 1f }) return true
+        val same = made == value; val renewed = same && times != this.times
+        this.times = times
+        if (same && !renewed && now.indices.all { abs(now[it] - neck[it]) < .5f }) return true
         value = made; neck = now
-        return false
+        return renewed
     }
 
     fun drop() { value = null }

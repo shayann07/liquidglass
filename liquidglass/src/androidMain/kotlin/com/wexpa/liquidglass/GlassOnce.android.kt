@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.LayoutDirection
 internal actual class GlassOnce {
     actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer, ages: Boolean) =
         into.record(Density(1f), LayoutDirection.Ltr, size) { drawLayer(of) }
+
+    actual val times = 0
 }
 
 internal actual val glassDrawsOnce: Boolean get() = false

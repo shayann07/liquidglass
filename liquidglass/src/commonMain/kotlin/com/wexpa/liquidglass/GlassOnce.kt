@@ -21,6 +21,9 @@ internal expect class GlassOnce() {
      * lens travels. The button beside a pressed bar follows the page only: the bar's edge in its rim moves a pixel or two in that time.
      */
     fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer, ages: Boolean = false)
+
+    /** How often it was recorded or renewed. */
+    val times: Int
 }
 
 /** Whether [GlassOnce] does more here than draw the layer. */
