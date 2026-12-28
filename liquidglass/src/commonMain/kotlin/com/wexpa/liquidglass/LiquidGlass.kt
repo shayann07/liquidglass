@@ -1042,24 +1042,30 @@ internal fun Modifier.liquidGlassCore(
                     val broadShare = minOf(0.5f * localWeight, style.rawShare)
                     // While the lens travels all it adds from the blurred page goes on in one draw ([GlassLift]).
                     val lifted = if (glassPiecesStand && blurRawLocal && !frostInRecording) state.keptOf(source) else null
+                    // For that draw they are recorded as small as their blur allows: at full size Skia shrinks a copy by halves first.
+                    val localBlurPx = GlassBroadContentLiftBlur.toPx() * rs
+                    val rawScale = if (lifted != null) glassBlurScale(rawBlurPx * rs) else 1f
+                    val localScale = if (lifted != null) glassBlurScale(localBlurPx) else 1f
+                    val rawSize = paddedSize.scaledBy(rawScale)
+                    val localSize = paddedSize.scaledBy(localScale)
                     if (blurRaw) {
-                        rawLayer.record(size = paddedSize) {
+                        rawLayer.record(size = rawSize) {
                             drawRect(state.background)
-                            scale(rs, rs, pivot = Offset.Zero) {
+                            scale(rs * rawScale, rs * rawScale, pivot = Offset.Zero) {
                                 translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(page) }
                             }
                         }
-                        rawLayer.renderEffect = effects.raw(rawBlurPx * rs)
+                        rawLayer.renderEffect = effects.raw(rawBlurPx * rs * rawScale)
                         if (glassDrawsOnce && lifted == null) rawOnce.record(rawOnceLayer, rawLayer, paddedSize, follows = rawLayer)
                     }
                     if (blurRawLocal) {
-                        rawLocalLayer.record(size = paddedSize) {
+                        rawLocalLayer.record(size = localSize) {
                             drawRect(state.background)
-                            scale(rs, rs, pivot = Offset.Zero) {
+                            scale(rs * localScale, rs * localScale, pivot = Offset.Zero) {
                                 translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(page) }
                             }
                         }
-                        rawLocalLayer.renderEffect = effects.rawLocal(GlassBroadContentLiftBlur.toPx() * rs)
+                        rawLocalLayer.renderEffect = effects.rawLocal(localBlurPx * localScale)
                     }
                     val pictured = pictureLayers?.takeIf { picture!!.glassOnIt > 0 }
                     // All that the recordings below are made from, for glass that stands still under a travelling lens. A pressed bar leans
@@ -1179,7 +1185,7 @@ internal fun Modifier.liquidGlassCore(
                     }
                     if (lifted != null) {
                         baseLayer.record(size = paddedSize) { backdropComposite() }
-                        lift.record(liftedLayer, baseLayer, paddedSize, rawLayer, rawLocalLayer,
+                        lift.record(liftedLayer, baseLayer, paddedSize, rawLayer, rawSize, rawScale, rawLocalLayer, localSize, localScale,
                             page = lifted.once, pageLayer = lifted.picture, pageAt = Offset(pad - effectiveDelta.x, pad - effectiveDelta.y) * rs, scale = rs,
                             bar = Rect(Offset(pad - effectiveThroughDelta!!.x, pad - effectiveThroughDelta.y) * rs, through!!.sourceSize * rs),
                             weights = GlassLiftWeights(style.rawShare - broadShare, broadShare, GlassBroadShareColour * localWeight, localWeight, GlassBroadContentLiftCeil * localWeight))
@@ -1312,6 +1318,12 @@ internal fun Modifier.liquidGlassCore(
                 this@drawWithContent.drawContent() } else drawContent()
         }
 }
+
+/** The scale at which Skia blurs by [sigmaPx] in one step: it shrinks what it blurs by more than four pixels. */
+private fun glassBlurScale(sigmaPx: Float): Float = if (sigmaPx > 3.9f) 3.9f / sigmaPx else 1f
+
+private fun IntSize.scaledBy(share: Float): IntSize =
+    if (share == 1f) this else IntSize(kotlin.math.ceil(width * share).toInt().coerceAtLeast(1), kotlin.math.ceil(height * share).toInt().coerceAtLeast(1))
 
 /** What a piece's kept picture was made from; null while it is drawn as it is. */
 private class GlassKeptOf {

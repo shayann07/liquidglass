@@ -9,7 +9,8 @@ import androidx.compose.ui.unit.IntSize
 internal actual class GlassLift {
     actual fun record(
         into: GraphicsLayer, base: GraphicsLayer, size: IntSize,
-        raw: GraphicsLayer, local: GraphicsLayer,
+        raw: GraphicsLayer, rawSize: IntSize, rawScale: Float,
+        local: GraphicsLayer, localSize: IntSize, localScale: Float,
         page: GlassOnce, pageLayer: GraphicsLayer, pageAt: Offset, scale: Float,
         bar: Rect, weights: GlassLiftWeights,
     ): Unit = error("The lifts in one draw are for Skiko")

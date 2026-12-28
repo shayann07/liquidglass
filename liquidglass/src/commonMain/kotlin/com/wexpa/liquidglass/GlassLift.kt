@@ -17,12 +17,13 @@ internal class GlassLiftWeights(val plain: Float, val broad: Float, val colour: 
  */
 internal expect class GlassLift() {
     /**
-     * Records into [into]: [base] with the lifts from [raw] and [local] on it, all of [size]. [page] is the kept picture of [pageLayer], whose
+     * Records into [into]: [base], of [size], with the lifts from [raw] and [local] on it, which may be smaller by a scale each. [page] is the kept picture of [pageLayer], whose
      * corner lies at [pageAt], at [scale]. [bar] is the round-ended bar that some of the lifts are kept to.
      */
     fun record(
         into: GraphicsLayer, base: GraphicsLayer, size: IntSize,
-        raw: GraphicsLayer, local: GraphicsLayer,
+        raw: GraphicsLayer, rawSize: IntSize, rawScale: Float,
+        local: GraphicsLayer, localSize: IntSize, localScale: Float,
         page: GlassOnce, pageLayer: GraphicsLayer, pageAt: Offset, scale: Float,
         bar: Rect, weights: GlassLiftWeights,
     )
