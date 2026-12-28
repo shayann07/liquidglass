@@ -38,6 +38,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.measureTime
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.PictureRecorder
@@ -62,16 +63,21 @@ class GlassProbeOnCpuTest {
     private enum class Over(val scrim: Float) { Sheet(.32f), Dialog(.32f), Menu(0f), Search(.8f), MenuOnSheet(.32f), DialogOnSheet(.32f) }
 
     private val inks = LinkedHashMap<String, Color>()
+    /** How many pieces of glass lie on each other on the page, under what is open. */
+    private var pile = 0
+    /** A glass card on the sheet, under the dialog. */
+    private var cardOnSheet = false
 
     @Composable private fun Ink(name: String, colour: Color) = GlassForeground { readable ->
         inks[name] = readable(colour)
         Box(Modifier.size(20.dp, 10.dp))
     }
 
-    @Composable private fun Piece(name: String, glass: Glass, modifier: Modifier, dark: Boolean) =
+    @Composable private fun Piece(name: String, glass: Glass, modifier: Modifier, dark: Boolean, inside: @Composable () -> Unit = {}) =
         Box(modifier.glassEffect(glass, RoundedCornerShape(24.dp)), Alignment.Center) {
             Ink("$name, text", if (dark) Color.White else Color.Black)
             Ink("$name, accent", if (dark) Color(0xFFFFB574) else Color(0xFF944300))
+            inside()
         }
 
     /** A page of 400 x 400 with a card and a tab bar, and [over] open on top of both. Composed and recorded, never drawn: only the probe draws. */
@@ -89,11 +95,14 @@ class GlassProbeOnCpuTest {
                         Box(Modifier.size(400.dp)) {
                             Canvas(Modifier.fillMaxSize()) { drawRect(page) }
                             Box(Modifier.offset(50.dp, 200.dp).size(300.dp, 80.dp).glassEffect(Glass.Regular))
+                            repeat(pile) { Box(Modifier.offset((40 + it).dp, (220 + it).dp).size(300.dp, 100.dp).glassEffect(Glass.Regular)) }
                             GlassTabBar(3, 0, {}, Modifier.align(Alignment.BottomCenter).width(300.dp), GlassTabBarStyle.Calm(dark)) { _, _ -> Box(Modifier.size(20.dp)) }
                             GlassOverlay {
                                 if (over.scrim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = over.scrim)))
                                 when (over) {
-                                    Over.Sheet, Over.MenuOnSheet, Over.DialogOnSheet -> Piece("sheet", sheet, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(240.dp), dark)
+                                    Over.Sheet, Over.MenuOnSheet, Over.DialogOnSheet -> Piece("sheet", sheet, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(240.dp), dark) {
+                                        if (cardOnSheet) Box(Modifier.size(340.dp, 180.dp).glassEffect(Glass.Regular))
+                                    }
                                     Over.Dialog -> Piece("dialog", Glass.Regular, Modifier.align(Alignment.Center).size(280.dp, 200.dp), dark)
                                     Over.Menu -> Piece("menu", menu, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).size(200.dp, 180.dp), dark)
                                     Over.Search -> {
@@ -175,6 +184,33 @@ class GlassProbeOnCpuTest {
         println("INK $compared compared, ${changed.size} changed")
         changed.forEach { println("INK $it") }
         assertTrue(sides.isEmpty(), sides.joinToString("\n"))
+    }
+
+    /** Each piece may lie on all below it. Found anew for each above it, 25 of them are tens of millions, and the page stops. */
+    @Test fun aPileOfGlassUnderASheetIsFoundOnce() {
+        pile = 25
+        val took = measureTime { scene(Over.Sheet, dark = true, Color.White) { region -> assertTrue(region.probes.any { it.portal != null && it.reads > 0 }) } }
+        println("PILE of $pile in $took")
+        assertTrue("sheet, text" in inks && took < 1.minutes, "a pile of $pile took $took")
+    }
+
+    /** Glass that lies on other glass of the same sheet: the sheet counts once, as where it is drawn. */
+    @Test fun aCardOnASheetLiesOnTheSheetOnce() {
+        cardOnSheet = true
+        for ((dark, page) in listOf(true to Color.White, false to Color.Black)) {
+            cpuCopiesGlass = true
+            lateinit var drawn: Map<String, Color>
+            scene(Over.DialogOnSheet, dark, page) { drawn = inks.toMap() }
+            cpuCopiesGlass = false
+            scene(Over.DialogOnSheet, dark, page) {
+                for (name in listOf("dialog, text", "dialog, accent")) {
+                    val a = drawn.getValue(name).luminance(); val b = inks.getValue(name).luminance()
+                    val apart = (maxOf(a, b) + .05f) / (minOf(a, b) + .05f)
+                    println("CARD ${if (dark) "dark" else "light"} $name: ${hex(drawn.getValue(name))} -> ${hex(inks.getValue(name))}, $apart apart")
+                    assertTrue(apart <= if (name.endsWith("text")) 1f else 1.1f, "$name: $apart apart")
+                }
+            }
+        }
     }
 
     /** The ink is worked out without that glass. Here it is held against the glass as it is drawn: text and accents have to be readable there. */

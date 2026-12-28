@@ -116,14 +116,20 @@
         // An uncaught error once the app is running may have ended it: Compose then never draws again, and the page looks alive but answers
         // nothing. It may as well be harmless, so the app is asked for a sign of life (Main.kt answers in a frame of its own), and only
         // silence counts. Frames of this page are counted, not seconds: a hidden tab draws none, and a frozen one answers late.
-        var asked = false;
+        // An error that comes while an answer is awaited is asked about after it: the answer may be older than the error.
+        var asked = false, next = null;
         function check(message) {
-            if (asked || loader.dataset.state !== 'ready') return;
+            if (loader.dataset.state !== 'ready') return;
+            if (asked) { next = message; return; }
             asked = true;
             var before = loader.dataset.alive, frames = 0;
             dispatchEvent(new Event('liquidglass-ask'));
             requestAnimationFrame(function wait() {
-                if (loader.dataset.alive !== before) { asked = false; return; }
+                if (loader.dataset.alive !== before) {
+                    asked = false;
+                    if (next !== null) { var later = next; next = null; check(later); }
+                    return;
+                }
                 if (++frames < 90) requestAnimationFrame(wait);
                 else if (loader.dataset.state === 'ready') fail('The demo has stopped.', message + '.');
             });

@@ -27,7 +27,7 @@ plugins {
 
 > 2.0.0 is not published yet. Until it is, the version to install is 1.0.0 on every registry.
 
-The plugin adds the dependency for you; [without it](docs/getting-started.md) works too. An Android app needs
+The plugin adds the dependency for you; [without it](docs/getting-started.md) works too. For 2.0 an Android app needs
 [`compileSdk` 37.1](docs/getting-started.md#what-your-app-needs) and `minSdk` 24. The refraction needs Android 13; older versions draw a plain light or dark
 surface instead.
 
@@ -93,7 +93,7 @@ is written down, and so is [how the look was measured](docs/research/README.md).
 
 ## On every stack
 
-One shader draws all of these. Each picture is that stack's own output ([how each was made](review/atlas/stack-renders-2026-12-27/README.md)) and leads to its guide.
+One shader draws all of these but the HTML one, which is CSS and SVG by default. Each picture is that stack's own output ([how each was made](review/atlas/stack-renders-2026-12-27/README.md)) and leads to its guide.
 
 <table align="center">
   <tr>

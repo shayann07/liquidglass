@@ -8,7 +8,8 @@ target: on iOS 26 the system's own glass is the native choice.
 
 ![Neptune behind a glass card and a glass bar on a Pixel 7](https://raw.githubusercontent.com/shayann07/liquidglass/main/ports/flutter/doc/pixel7.png)
 
-*Our capture: the example on a Pixel 7 (Android 17), Impeller on Vulkan.*
+*Our capture: [a small test app](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/flutter/main.dart) on a Pixel 7
+(Android 17), Impeller on Vulkan, `screencap`. The example in this package is a scrolling list.*
 
 ## Install
 
