@@ -11,7 +11,8 @@ research remains available; this page identifies which later changes supersede i
   web demo that stopped the app on an iPhone.
 - **Changed:** on the desktop and the web a panel's shader runs for the panel's own layer, not for the whole window.
 - **Verified:** on an iPhone 13 in Safari, dark theme, with a production build ([steps, colours and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-freeze-2026-12-28/README.md)).
-- **Not smooth yet:** dragging the tab bar's selection on that iPhone shows about 25 pictures a second, and a budget Android phone (Redmi Note 13) about 8.
+- **Not at 60 yet:** dragging the tab bar's selection on that iPhone takes about 20 ms a picture, some 50 a second (34 ms before the work of 28 December).
+  A budget Android phone (Redmi Note 13) drew about 8 a second before it and has not been measured since.
 
 ## Kotlin 2.5 and Compose 1.13 (27 December)
 
