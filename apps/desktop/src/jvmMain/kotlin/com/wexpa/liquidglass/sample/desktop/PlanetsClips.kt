@@ -136,7 +136,8 @@ internal val planetsClips: Map<String, CaptureStage.() -> Unit> = linkedMapOf(
                 state.tab = PlanetsTab.Moons; run(60)
                 val button = bounds("settings").center
                 run(14, "menu")
-                press(button); run(8, "menu"); lift(); run(80, "menu")
+                // A short press: the tooltip's 500 ms run on the clock on the wall, and a slow machine draws eight frames in more than that.
+                press(button); run(5, "menu"); lift(); run(83, "menu")
                 press(Offset(60f * ClipDensity, 340f * ClipDensity)); run(5, "menu"); lift(); run(70, "menu")
             }
         }
