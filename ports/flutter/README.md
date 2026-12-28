@@ -17,7 +17,7 @@ target: on iOS 26 the system's own glass is the native choice.
 flutter pub add liquiglass
 ```
 
-**Versions.** Flutter 3.50, run on a Pixel 7. The oldest the package accepts is 3.35, where its tests pass; it was not run on a phone there.
+**Versions.** Flutter 3.50, run on a Pixel 7 and a realme RMX3939. The oldest the package accepts is 3.35, where its tests pass; it was not run on a phone there.
 
 ## Use
 

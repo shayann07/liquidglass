@@ -73,7 +73,7 @@ these entries, with the measurements and every changed default, are in
 - Unity: right colours in a Linear project, where a dark bar came out lighter than the page.
 - Unity: glass on a UI Image stays after it is switched off and on, or a scene is saved and opened again. It turned into a plain white Image.
 - Unity: no error in a project without URP, no compiler warnings, and one warning when URP's Opaque Texture is off.
-- Unity: text under the glass blurs smoothly; the few blur samples showed it as repeated ghosts. Flutter's shader has the same change.
+- Unity: text under the glass blurs smoothly; the few blur samples showed it as repeated ghosts. Flutter's glass does the same ([on a phone](review/atlas/flutter-2026-12-28/README.md)).
 - Flutter: the example builds with Flutter 3.50.
 
 ### Known problems
