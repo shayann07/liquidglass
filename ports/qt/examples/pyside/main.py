@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QTimer, QUrl
-from PySide6.QtGui import QGuiApplication, QImage
+from PySide6.QtGui import QGuiApplication, QImage, QSurfaceFormat
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow
 import shiboken6
@@ -45,6 +45,11 @@ def mean_difference(a: QImage, b: QImage, x: int, y: int, w: int, h: int) -> flo
 def main() -> int:
     grab = sys.argv.index("--grab") if "--grab" in sys.argv else -1
     out = Path(sys.argv[grab + 1]) if grab >= 0 else None
+    if sys.platform == "darwin":  # read when Qt Quick draws with OpenGL: macOS gives 2.1 unless asked, and the shaders need 3.3
+        surface = QSurfaceFormat.defaultFormat()
+        surface.setVersion(4, 1)
+        surface.setProfile(QSurfaceFormat.OpenGLContextProfile.CoreProfile)
+        QSurfaceFormat.setDefaultFormat(surface)
     app = QGuiApplication(sys.argv)
     engine = QQmlApplicationEngine()
     engine.addImportPath(str(MODULES))

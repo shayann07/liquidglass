@@ -64,7 +64,7 @@ for s in liquidglass.vert liquidglass.frag; do
 done
 ```
 
-(`qsb` from a C++ Qt install takes the same arguments.) The compiled `.qsb` files for the current
+(`pyside6-qsb` is in the `PySide6-Addons` package; `qsb` from a C++ Qt install takes the same arguments.) The compiled `.qsb` files for the current
 shaders are in CI's `qt-proof` artifact.
 
 ### Windows
@@ -73,6 +73,19 @@ Run on a GPU on Windows 11 with Qt 6.12: Direct3D 11 (Qt Quick's default there),
 pass the example's checks ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-windows-2026-12-22/README.md)).
 Direct3D's compiler inlines every function call, so the material shader keeps its calls to the outline function to
 nine; a change that adds more must be tried on Direct3D (the Unity check in CI compiles the same HLSL with `fxc`).
+
+### macOS
+
+The example's checks pass on macOS 26.7 (Intel, Radeon Pro 5300M) with Metal, Qt Quick's default there, on 28 December 2026. With
+OpenGL (`QSG_RHI_BACKEND=opengl`) macOS gives a 2.1 context unless the app asks for more, and the glass does not draw. Ask for 4.1
+core before the application object is made, as `examples/pyside/main.py` does:
+
+```python
+surface = QSurfaceFormat.defaultFormat()
+surface.setVersion(4, 1)
+surface.setProfile(QSurfaceFormat.OpenGLContextProfile.CoreProfile)
+QSurfaceFormat.setDefaultFormat(surface)
+```
 
 ## How it works
 

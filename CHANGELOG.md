@@ -59,6 +59,8 @@ these entries, with the measurements and every changed default, are in
 - Web: dragging a tab bar's bubble on a phone shows about 50 pictures a second instead of 30 (iPhone 13, Safari).
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.
 - Web component: glass out of sight is no longer drawn again for each frame of a video.
+- Material 3: a clickable `Card` no longer casts a grey shadow while a mouse is over it.
+- Avalonia: the projects build with the .NET 8 SDK. Qt Quick: the example draws its glass with OpenGL on macOS too.
 
 ### Known problems
 
