@@ -193,16 +193,17 @@
             });
             return noted;
         }
-        // Safari 27.2 on a Mac garbles every decimal number the app hands to Skia, and the demo stopped at its first picture. The numbers
-        // are lost in the small JavaScript functions Skiko puts between the two, `(...e) => skia(...e)`, made before Skia is loaded. So the
-        // app waits for Skia here and gets a function with a fixed list of parameters for each, in every browser. Linked to Skia's functions
-        // themselves it starts too, but others saw Safari garble numbers there after some hundred calls (WebKit bug 334387).
+        // Safari 27.2 garbles 0 and 1 on their way from the app to Skia, and the demo stopped at its first picture. Skiko puts a small function
+        // `(...a) => skia(...a)` between the two, and in strict code that is a tail call, which Safari gets wrong (WebKit bug 329421, fixed in
+        // Safari 27.3; CMP-10986). So the app waits for Skia here and gets functions that do not end in the call, in every browser. Linked to
+        // Skia's functions themselves it starts too, but others saw Safari garble numbers that way (WebKit bug 334387).
         // Whatever is not such a pass-through stays, and if this link fails the app gets what it got before.
         var skia = null, instantiate = WebAssembly.instantiate;
         // WebAssembly leaves out the parameters a function does not have. The longest of Skia's has 15.
         function pass(f) {
             return function (a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y) {
-                return f(a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y);
+                var result = f(a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y);
+                return result;  // Not `return f(…)`: in strict code that would be the tail call again.
             };
         }
         function passed(imports, own) {

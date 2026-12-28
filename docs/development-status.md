@@ -7,12 +7,13 @@ research remains available; this page identifies which later changes supersede i
 
 ## The live demo in Safari on a Mac (28 December)
 
-- **Fixed:** the demo did not start in Safari 27.2 on a Mac. The browser garbles the decimal numbers on their way from the app to Skia, in the
-  pass-through functions Skiko makes before Skia is loaded. The page now gives the app functions with a fixed list of parameters, in every browser.
-- **Verified:** Safari 27.2 with macOS 26.7.3, by turns: 3 starts out of 3 with these functions and 0 of 3 without, on an Intel Mac and on a virtual Mac
-  with Apple silicon (GitHub's). The tab bar was dragged by a script in each start. Chromium: 971 of 971 functions linked.
-- **Not verified:** a long session, a Mac with Apple silicon that is not virtual, Firefox. The cause inside Safari is not known
-  ([WebKit's report](https://bugs.webkit.org/show_bug.cgi?id=334387)). [What your own page needs](limitations.md#compose-web-apps-in-safari-272-on-a-mac).
+- **Fixed:** the demo did not start in Safari 27.2 on a Mac. The browser garbles decimal numbers in the small pass-through functions between the app and
+  Skia ([WebKit bug 329421](https://bugs.webkit.org/show_bug.cgi?id=329421), fixed for Safari 27.3). The page now gives the app functions of another form,
+  in every browser.
+- **Verified:** Safari 27.2 with macOS 26.7.3, by turns: 7 starts out of 7 with such functions and 0 of 3 without on an Intel Mac, 3 of 3 and 0 of 3 on a
+  virtual Mac with Apple silicon (GitHub's). A script dragged the tab bar in each start. Chromium: 971 of 971 functions linked.
+- **Not verified:** a long session, a Mac with Apple silicon that is not virtual, an iPhone with 27.2, Firefox.
+  [What your own page needs](limitations.md#compose-web-apps-in-safari-272-on-a-mac).
 
 ## Sheets on the web, and the iPhone (28 December)
 

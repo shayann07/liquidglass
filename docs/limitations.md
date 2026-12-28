@@ -58,17 +58,16 @@ Why the S20 Ultra is the slowest of them at full resolution is not known. A Gala
 
 ## Compose web apps in Safari 27.2 on a Mac
 
-In this browser a Compose Multiplatform web app loses the decimal numbers it hands to Skia: corner radii become 0, colours and
-matrices turn to nonsense. An app with this library stops at its first picture with `Can't wrap nullptr`. It is not caused by the
-glass: JetBrains' own KotlinConf web app loses its corner radii there too. It was seen on an Intel Mac and on one with Apple silicon, both
-with macOS 26.7.3. Safari on an iPhone 13 and the WebKit that Playwright ships drew the demo without the fix. WebKit has a
-[report of what looks like the same fault](https://bugs.webkit.org/show_bug.cgi?id=334387).
+In this browser a Compose Multiplatform web app loses decimal numbers it hands to Skia: a 0 or 1 arrives as nonsense. An app with
+this library stops at its first picture with `Can't wrap nullptr`; others show a white page or lose their round corners. It is a fault
+in Safari 27.2 ([WebKit bug 329421](https://bugs.webkit.org/show_bug.cgi?id=329421)), and JetBrains reports it gone in the beta of 27.3
+([CMP-10986](https://youtrack.jetbrains.com/issue/CMP-10986)). iPhones and iPads with 27.2 have it too, by the same report.
 
-The numbers are lost in the small JavaScript functions Skiko puts between your app and Skia, which take any number of parameters.
-Functions with a fixed list of them pass the numbers on. This makes those, as the **first script** in the `<head>` of your
-`index.html`. With it the demo started 3 times out of 3 on each of the two Macs, without it never; Chromium runs it as well.
-Do not link the app to Skia's functions themselves: that started here too, but the WebKit report and
-[another project](https://github.com/kontour-labs/ui/pull/51) saw numbers go wrong that way, on a Mac and on an iPhone with iOS 27.2.
+Visitors with 27.2 need a way round it. Skiko puts a small function between your app and each of Skia's, `(...a) => skia(...a)`, and
+Safari garbles numbers in calls that end a function like that. This script gives the app functions that end differently. Make it the
+**first script** in the `<head>` of your `index.html`. With it the demo started in Safari 27.2 on an Intel Mac and on one with Apple
+silicon each time, without it never. Linking the app to Skia's functions themselves is not a safe way round:
+[a second report](https://bugs.webkit.org/show_bug.cgi?id=334387) has numbers going wrong there as well.
 
 ```html
 <script>
@@ -78,7 +77,8 @@ Do not link the app to Skia's functions themselves: that started here too, but t
   function note(result) { return result.then(function (r) { return (r.instance || r).exports; }); }
   function pass(f) {  // WebAssembly leaves out the parameters a function does not have.
     return function (a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y) {
-      return f(a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y);
+      var result = f(a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y);
+      return result;  // Not `return f(…)`: a tool that makes this strict code would bring the fault back.
     };
   }
   function isSkia(imports) { return imports && imports.env && !imports['./skiko.mjs']; }
@@ -108,6 +108,7 @@ Do not link the app to Skia's functions themselves: that started here too, but t
 ```
 
 It relies on how Kotlin 2.5 and Compose Multiplatform 1.13 name their files. If a later version changes that, the script does nothing.
+The JetBrains issue also has a way to do it in the Gradle build.
 
 ## There is no system backdrop — every element pays for its own
 
