@@ -4,16 +4,20 @@ Before 2.0.0 (28 December):
 
 - [ ] The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December).
 - [ ] The same cuts on Android, measured on a budget phone (Redmi Note 13: about 8 a second).
+- [ ] The remaining differences from iOS (#247; its rows are in the sections below).
+- [ ] Frosted panels blur what is behind them on the desktop and the web (#262).
+- [ ] The web demo's first visit shows the app before the glass is compiled (#78).
+- [ ] README: nine short clips of what the glass does.
 - [ ] A web demo tab in the background draws nothing: four of them made a sheet on the front one take 3 s instead of 0.7.
 - [ ] A sheet's opening on the iPhone is three pictures; it should be smooth.
 - [ ] On an iPhone the open search has no caret at first, and typed letters are lost until the field is tapped.
 - [x] The ports copied the whole page for each drawing of the lens (`composeThrough` in the Skia port and its copies, `GlassPainter.cs`); they now copy what the lens reaches (React Native, npm, Skia, .NET).
 
-Open after 2.0.0, by group; none stops the release. Slow budget phones: #250. Differences from iOS: #247 and its sections below. Web demo's first load: #78.
-Frosted panels on the desktop and the web: #262. Devices nobody here has: #63, #64, #67, #74, #75 (#65 was tried on a Galaxy A51 and stays open). The rows
+Open after 2.0.0, by group; none stops the release. Slow budget phones: #250. Devices nobody here has: #63, #64, #67, #74, #75 (#65 was tried on a Galaxy A51 and stays open). The rows
 of October and November further down are the record of their day: check one against the code before working on it.
 
-- [ ] Release day: delete `extra.published` in `mkdocs.yml` and the line "2.0.0 is not published yet" in `README.md`.
+- [ ] Release day: delete `extra.published` in `mkdocs.yml` and the line "2.0.0 is not published yet" in `README.md`; set
+  `packageVersion` in `apps/desktop/build.gradle.kts` to the release's version.
 - [ ] Dark held lens over a plain salmon page (224/172/140, Pixel 7): 246/222/177, a yellow where the page is pink. Red stops near 246 while
   green and blue rise by 1.26-1.29. iOS has no reading for such a page.
 - [ ] .NET: enlarged, the bar's glass shows faint repeats of the page (`review/atlas/stack-renders-2026-12-27`). Cause unknown.
