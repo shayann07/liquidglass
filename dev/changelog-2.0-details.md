@@ -292,7 +292,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 | Ports: release of a held lens | held, then dropped | as Compose's | — |
 | Ports: Calm taps | — | swell more, recover pigment fuller | — |
 | Pressed and held interactive glass (#114) | not graded | lit toward the light, +-0.038 | — |
-| Interactive glass press and pull (#196) | Calm response | like the search button; 160 dp+ anchored | `GlassInteraction.Calm` |
+| Interactive glass press and pull (#196) | Calm response | like the search button; 160 dp+ stretches like iOS 27's menu | `GlassInteraction.Calm` |
 | Interactive glass with Reduce Motion | full response | no scale, no pull, half glow | — |
 | `systemBackdrop()` (Control Center layer, #206) | 142 over black, 82 over white | 10 over black, 102 over white | — |
 | Regular glass away from Tint 50 (#208) | dark Tint 0 over grey 128: 93; light 198 | 134; 182 | — |
@@ -491,15 +491,15 @@ One row per "Default look changed" line below, newest first, as listed there. Te
   scored Phone search-button preset (`Pullable`, `GlassPullShape.Free`, glow share 0.65), and it is now the default of
   `Glass.interactive()`. Controls of 80 dp or less on their long side answer in full (8 dp a side, follow and stretch,
   ring on release; the search button is bit-identical to before: `searchscore.py` equals the baseline render to the
-  printed digit). Between 80 and 160 dp the response blends toward the anchored surface response, and from 160 dp it
-  presses 2 dp a side and stretches at most 2 dp, as `Calm` did. A scroll that takes the gesture returns the press and
+  printed digit). From 160 dp a surface presses 2 dp a side, stretches toward the finger as an iOS 27.3 menu does (28 December: 6.5 dp
+  at 265 dp up against iOS's 6.4 pt) and keeps the opposite edge in place; between 80 and 160 dp the two blend. A scroll that takes the gesture returns the press and
   pull critically damped, with no ring and no landing squash. Interactive glass now follows the system's Reduce Motion
   (`GlassInteraction.ReducedMotion`, whatever response was passed). The ports' free button takes `width`, `height` and
   `radius` and has `cancel()`. Provenance: press growth and its spring are measured (IMG_6756 S01, keypad K01); the
   pull, landing and ring on small controls are measured on the search button and inherited by other small controls;
-  the size blend, the 2 dp surfaces and the scroll cancel are authored.
+  the surfaces' stretch is measured on one iOS 27.3 menu; the size blend, their 2 dp press and the scroll cancel are authored.
   - Default look changed: interactive glass (`interactive()`, glass buttons, FABs, chips, icon buttons) now presses and
-    pulls like the search button; surfaces from 160 dp stay anchored; pass `GlassInteraction.Calm` for the previous
+    pulls like the search button; surfaces from 160 dp stretch and keep their far edge; pass `GlassInteraction.Calm` for the previous
     response. The Material 3 navigation bar's accessory takes the glow share 0.65 the sample's scored search button
     has (it settles to 65 % once dragged).
   - Default look changed: interactive glass follows the system's Reduce Motion (no scale, no pull, half-strength glow).

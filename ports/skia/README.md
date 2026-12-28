@@ -196,17 +196,17 @@ labels and the selected-ink image stay with the host; free surfaces and lenses h
 ## A free button (the Phone search button)
 
 `createFreeButton({size, density})` is Compose's `GlassInteraction.Pullable` with `GlassPullShape.Free`:
-pressed, the button grows 8 pt a side and lights up; pulled, it leaves its place with the finger,
-stretching along the pull; released, it springs back and lands squashed against its resting edge.
+pressed, the button grows 8 pt a side and lights up; pulled, it leans toward the finger and
+stretches along the pull; released, it springs back and lands squashed against its resting edge.
 Feed it `down(t)`, `move(t, dx, dy)` (total travel since down) and `up(t)` in seconds, and draw your
 button with `sample(t)`: scale by `pressScale`, stretch by `along` / `across` about `angle` (degrees),
 offset by `tx` / `ty`, and lift the material by `lift`. Its trajectories match Compose's frame by frame
 (`fixtures/free-button.json`, exported by the Kotlin tests). The bar's outline does not follow it here.
 
-The free button is also the default interactive response, `GlassInteraction.Fluid`, which falls with size
-(authored): give it `width`, `height` and `radius` (px; `size` alone is a round button). A control of 80 dp or less on its
-long side is the search button above; from 160 dp it presses 2 dp a side, never leaves its place and stretches at most
-2 dp; between the two it blends. `cancel(t)` is for a scroll that takes the gesture: everything returns critically
+The free button is also the default interactive response, `GlassInteraction.Fluid`, which depends on
+size: give it `width`, `height` and `radius` (px; `size` alone is a round button). A control of 80 dp or less on its
+long side is the search button above; from 160 dp it presses 2 dp a side, stretches toward the finger as iOS 27's
+menu does and keeps the opposite edge in place; between the two it blends. `cancel(t)` is for a scroll that takes the gesture: everything returns critically
 damped with no ring and no landing squash. `fixtures/free-button-sizes.json` holds a 100 dp circle, a 120 x 48 dp pill
 and a 200 x 150 dp card, with a cancelled press each.
 

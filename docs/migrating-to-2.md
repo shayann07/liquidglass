@@ -34,7 +34,7 @@ exactly, stay on `1.0.0`. The full list is in the
 | :-- | :-- | :-- |
 | Regular glass | the measured iOS 27 material; colours read more saturated, most on dark glass | no switch |
 | Rim highlight | at the top and bottom, not toward the upper left | `GlassLight(-0.35f, -0.94f)` |
-| `Glass.interactive()` | presses and pulls like iOS 27's search button and follows Reduce Motion; surfaces from 160 dp stay anchored | `interactive(response = GlassInteraction.Calm)` for the press |
+| `Glass.interactive()` | presses and pulls like iOS 27's search button and follows Reduce Motion; surfaces from 160 dp stretch toward the finger and keep the opposite edge in place | `interactive(response = GlassInteraction.Calm)` for the press |
 | `Calm` tab bar | new tap motion, held lens, rim and light outline; selection haptics | no switch for the look; provide your own `LocalHapticFeedback` to silence the haptics |
 | Accessibility | follows the platform's motion, transparency and contrast settings | pass the values yourself |
 | Text and icons on Material components | lighter or darker with the page behind the glass | `LocalGlassAdaptiveForeground provides false` |

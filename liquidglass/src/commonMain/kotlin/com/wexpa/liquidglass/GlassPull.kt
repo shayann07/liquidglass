@@ -8,6 +8,7 @@ import kotlin.math.tanh
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.exp
+import kotlin.math.hypot
 
 /** Shared geometry entry point for every interactive material surface. Targets have already
  * been resisted/animated; never resist them twice. Press remains a separate transform. */
@@ -191,9 +192,22 @@ internal fun glassPullCompliance(pullX: Float, pullY: Float, width: Float, heigh
  * The finger travel in dp at which a [GlassPullShape.Free] control has reached half its full rate ([glassPullTargetScale]'s
  * soft start). **Measured** on iOS 27.3's Phone search button (62 pt, held still at the end of each pull, 28 December 2026):
  * pulled up 50 / 100 / 153 / 300 pt its centre rises 1 / 3 / 5.2 / 12 pt, pulled left 153 / 233 pt it goes 5 / 8.7 pt. With
- * [GlassInteraction.Pullable]'s follow of .047 and its limit this gives 1.1 / 3.0 / 5.1 / 11.4 and 5.1 / 8.6. **Authored** for other sizes.
+ * [GlassInteraction.Pullable]'s follow of .047 and its limit this gives 1.1 / 3.0 / 5.1 / 11.4 and 5.1 / 8.6.
  */
 internal const val GlassFreePullSoftStartDp = 60f
+
+/**
+ * The same for a surface of 160 dp and more. **Measured** on an iOS 27.3 menu (250 x 228 pt, 28 December 2026): pulled up 198 / 265 pt it
+ * is 3.8 / 6.4 pt longer, to the right 163 / 239 pt 2.3 / 5.7 pt, down 269 pt 6.7 pt. With the shared elongation this gives
+ * 4.5 / 6.5, 3.4 / 5.7 and 6.7. Pulled up its lower edge keeps its place, and that is what a surface does here in every direction
+ * (**authored**): a menu pulled down, away from the button it came out of, also moves 6.7 pt as a whole, and one pulled to the
+ * right gives 3 pt at its left edge; both are left out.
+ */
+internal const val GlassFreePullSoftStartSurfaceDp = 110f
+
+/** The soft start of a [GlassPullShape.Free] control in px: the button's to 80 dp, the surface's from 160 dp, blended between (authored). */
+internal fun glassFreePullSoftStart(width: Float, height: Float, density: Float): Float =
+    density * (GlassFreePullSoftStartDp + (GlassFreePullSoftStartSurfaceDp - GlassFreePullSoftStartDp) * glassSizeMix(width, height, density))
 
 /** The share of a pull that is followed: [follow] of it, less at first ([softStart] px, 0 for none), and never past [centreLimit]. */
 internal fun glassPullTargetScale(length: Float, follow: Float, centreLimit: Float, softStart: Float = 0f): Float {
@@ -331,8 +345,8 @@ internal fun glassAnchoredMaterialPull(pull: GlassPullDeformation, width: Float,
 
 /**
  * How far a [GlassPullShape.Free] control is toward the surface response, 0 for a control of 80 dp or less on its long
- * side to 1 at 160 dp (smoothstep; the thresholds [glassSurfacePull] uses). Authored: no recording shows glass other
- * than the search button pulled.
+ * side to 1 at 160 dp (smoothstep; the thresholds [glassSurfacePull] uses). The two ends are measured (the 62 pt search button
+ * and a 250 pt menu), where between them the one gives way to the other is authored.
  */
 internal fun glassSizeMix(width: Float, height: Float, density: Float): Float {
     if (density <= 0f || !density.isFinite()) return 0f
@@ -341,9 +355,9 @@ internal fun glassSizeMix(width: Float, height: Float, density: Float): Float {
 }
 
 /**
- * [free], a free control's upright deformation after landing, blended toward the anchored surface response of its raw
- * pull by [glassSizeMix]: the scales interpolate per axis and the travel falls to zero, so a card is not dragged off
- * its place. At a mix of 0 it returns [free] itself.
+ * [free], a free control's upright deformation after landing, blended toward the surface response of its raw pull by
+ * [glassSizeMix]: a surface stretches toward the finger and keeps the edge away from it in place, so its centre moves by half the
+ * stretch, as an iOS 27.3 menu's does when it is pulled up ([GlassFreePullSoftStartSurfaceDp]). At a mix of 0 it returns [free] itself.
  */
 internal fun glassFreeSizeBlend(
     free: GlassPullDeformation, interaction: GlassInteraction, width: Float, height: Float, density: Float,
@@ -356,11 +370,12 @@ internal fun glassFreeSizeBlend(
     val across = glassPullExtent(width, height, radius, pressX, pressY, -pullY, pullX)
     val raw = glassPullDeformation(pullX, pullY, extent, interaction.pullElongation, interaction.pullWidthRatio,
         interaction.pullFollow, acrossExtentPx = across, upright = false)
-    val surface = glassUprightPull(glassAnchoredMaterialPull(glassSurfacePull(raw, width, height, density, extent), width, height))
-
+    val surface = glassUprightPull(glassAnchoredMaterialPull(raw, width, height))
+    val length = hypot(pullX, pullY)
+    val half = if (length > 0f) (raw.along - 1f) * extent / 2f / length else 0f
     return GlassPullDeformation(free.along + (surface.along - free.along) * mix,
         free.across + (surface.across - free.across) * mix, -90f,
-        free.translationX * (1f - mix), free.translationY * (1f - mix))
+        free.translationX + (pullX * half - free.translationX) * mix, free.translationY + (pullY * half - free.translationY) * mix)
 }
 
 /** The transform a [GlassPullShape.Free] control's content is drawn with: the pull, then the press scales. */

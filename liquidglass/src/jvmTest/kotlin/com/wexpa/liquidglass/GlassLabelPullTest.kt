@@ -61,7 +61,7 @@ class GlassLabelPullTest {
         val pressX = glassPressScale(width, growth, fluid.pressScale)
         val pressY = glassPressScale(height, growth, fluid.pressScale)
         val limit = minOf(width * pressX, height * pressY) * fluid.pullLimit
-        val share = glassPullCompliance(fingerX, fingerY, width, height, fluid.pullShape, fluid.pullFollow, limit, GlassFreePullSoftStartDp * density)
+        val share = glassPullCompliance(fingerX, fingerY, width, height, fluid.pullShape, fluid.pullFollow, limit, glassFreePullSoftStart(width, height, density))
         val x = fingerX * share; val y = fingerY * share
         val angle = atan2(y, x); val radius = minOf(width, height) / 2f
         val raw = glassMaterialPull(width, height, radius, density, pressX, pressY, x, y, limit, fluid)

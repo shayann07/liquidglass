@@ -196,9 +196,9 @@ data class GlassInteraction(
          * on press (measured, S01 and the keypad's K01), leans and stretches toward the finger (measured on iOS 27.3), holds its far
          * edge on landing and rings on release ([GlassPullShape.Free]; measured on the search button and
          * inherited by other small controls), and settles to 0.65 of its glow once dragged (measured, 0.61 to
-         * 0.65). The response falls with size, which is authored: controls up to 80 dp answer in full, 80 to 160 dp
-         * blend toward the anchored surface response, and surfaces of 160 dp and more press 2 dp a side and stretch
-         * at most 2 dp, as [Calm] does. A scroll that takes the gesture returns it without a ring. Pass [Calm] for
+         * 0.65). Controls up to 80 dp answer in full. Surfaces of 160 dp and more press 2 dp a side (authored),
+         * stretch toward the finger as an iOS 27.3 menu does (measured) and keep the opposite edge in place; 80 to 160 dp
+         * blend between the two (authored). A scroll that takes the gesture returns it without a ring. Pass [Calm] for
          * the restrained response this replaced.
          */
         val Fluid = Pullable.copy(pullShape = GlassPullShape.Free, pullLiftShare = 0.65f)

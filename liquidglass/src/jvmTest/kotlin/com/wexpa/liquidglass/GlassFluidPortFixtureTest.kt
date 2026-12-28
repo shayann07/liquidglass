@@ -75,7 +75,7 @@ class GlassFluidPortFixtureTest {
                         val len = hypot(call.x, call.y)
                         if (!moved && len > 4f * density) { moved = true; glow.to(call.t, interaction.pullLiftShare, GlassMotion.FreeGlow) }
                         if (len > 4f * density) anchor = atan2(call.y, call.x) * (180f / kotlin.math.PI.toFloat())
-                        val k = glassPullTargetScale(len, interaction.pullFollow, limit, GlassFreePullSoftStartDp * density)
+                        val k = glassPullTargetScale(len, interaction.pullFollow, limit, glassFreePullSoftStart(c.w, c.h, density))
                         px.to(call.t, call.x * k, GlassMotion.PullFollow); py.to(call.t, call.y * k, GlassMotion.PullFollow)
                     }
                     "up" -> {
