@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
@@ -268,9 +269,17 @@ fun DragHandle(modifier: Modifier = Modifier, color: Color = MaterialTheme.color
 /** Kept free at the window's edges: the iOS 27 menus in the recordings stand 36 px of 3x from the screen's edge or further in. */
 private val MenuMargin = 12.dp
 
+/** iOS's menus are as wide whatever they hold: 250 pt on every iPhone (375 to 440 pt), 224 pt on an iPad mini and a 13-inch iPad (iOS 26.4, 28 December). */
+@Composable
+private fun menuWidth(): Dp {
+    val window = LocalWindowInfo.current.containerSize
+    return if (with(LocalDensity.current) { minOf(window.width, window.height).toDp() } < 600.dp) 250.dp else 224.dp
+}
+
 /**
  * Material 3's `DropdownMenu` as an iOS menu: a glass panel below its anchor (the layout it is
- * placed in, as Material's), in the app's window. Tap outside to dismiss. The panel is
+ * placed in, as Material's), in the app's window. Tap outside to dismiss. It is 250 dp wide on a phone and
+ * 224 dp in a larger window; a width in [modifier] replaces that. The panel is
  * [GlassMaterialDefaults.menu] (blurrier and more opaque than a card); pass [GlassMaterialDefaults.panel]
  * for the look before 2.0.0.
  */
@@ -315,7 +324,7 @@ fun DropdownMenu(
         }, margin = MenuMargin) {
             Column(
                 modifier
-                    .widthIn(min = 180.dp, max = 280.dp)
+                    .width(menuWidth())
                     .glassEffect(glass, shape)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                     .padding(vertical = 8.dp)

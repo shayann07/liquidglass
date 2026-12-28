@@ -314,7 +314,7 @@ class GlassMaterialComponentsTest {
 
     /** Placed from its measured size, a piece must not wait a frame for it: it would show in the window's corner first. */
     @Test fun aMenuAppearsInItsPlace() = appearsInPlace("menu") {
-        // Its start at its anchor's, 4 dp below it: 280 dp wide, it has room there.
+        // Its start at its anchor's, 4 dp below it: 250 dp wide, it has room there.
         assertEquals(androidx.compose.ui.geometry.Offset(90f, 344f), it)
     }
 
