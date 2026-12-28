@@ -392,6 +392,20 @@ jobs:
             ports/qt/LiquidGlass/shaders/*.qsb
           if-no-files-found: ignore
           retention-days: 14
+      # After the upload, which keeps the shaders of the newest release.
+      - name: The same on PySide6 6.8.3, the oldest release checked
+        env:
+          QT_QPA_PLATFORM: xcb
+          QSG_RHI_BACKEND: opengl
+          QSG_RENDER_LOOP: basic
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        timeout-minutes: 5
+        run: |
+          python -m pip install --quiet PySide6==6.8.3
+          for s in LiquidGlass/shaders/liquidglass.vert LiquidGlass/shaders/liquidglass.frag; do
+            pyside6-qsb --glsl "300 es,330" --hlsl 50 --msl 12 -o "$s.qsb" "$s" || exit 1
+          done
+          xvfb-run -a -s "-screen 0 1280x1024x24" python examples/pyside/main.py --grab build/qt-lowest
 
   unity:
     runs-on: windows-2025 # FXC (d3dcompiler_47) and Direct3D 11 WARP ship with Windows; Unity is not used
