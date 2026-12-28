@@ -1,4 +1,4 @@
-// Apache-2.0. A Qt Quick page with glass over its own scrolling content: a light card and a dark bar.
+// Apache-2.0. A Qt Quick page with glass over its own scrolling content: a card and a bar. `dark: true` on either gives the dark material.
 import QtQuick
 import LiquidGlass
 
@@ -58,7 +58,6 @@ Window {
         backdropColor: window.color
         x: 20; y: parent.height - 72 - 28; width: parent.width - 40; height: 72
         radius: 36
-        dark: true
         Row {
             anchors.fill: parent
             Repeater {
@@ -67,7 +66,7 @@ Window {
                     width: bar.width / 4; height: bar.height
                     horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                     text: modelData; font.pixelSize: 15; font.bold: index === 0
-                    color: index === 0 ? "#369cfe" : "white"
+                    color: bar.dark ? (index === 0 ? "#369cfe" : "white") : (index === 0 ? "#0068d6" : "black")
                 }
             }
         }
