@@ -83,7 +83,7 @@ class GlassPressedOnTopTest {
         setContent {
             Scene {
                 region = LocalGlassRegion.current!!
-                Pill("button", 60, 30); Pill("chip", 60, 78, h = 32, ink = Color.Red)
+                Pill("button", 60, 30); Pill("chip", 60, 72, h = 16, ink = Color.Red)
             }
         }
         waitForIdle()
@@ -91,8 +91,9 @@ class GlassPressedOnTopTest {
         mainClock.autoAdvance = false
         pullDown("button")
         val over = shot("pulled-over-chip")
-        // Pulled, the button's nearly white glass covers rows 90 to 98, where the chip's red bar is.
-        for (y in 90..98) {
+        // Pulled 200 px as on iOS 27 (28 December) the button ends at row 85, 15 below its place; it was 103 with iOS 26's pull, over a
+        // chip at row 78. Its nearly white glass covers rows 75 to 80, where the chip's red bar is.
+        for (y in 75..80) {
             val p = over.rgb(100, y)
             assertTrue(p[1] > 200, "the chip covers the button pulled over it, row $y: ${p.toList()}")
         }
@@ -179,7 +180,8 @@ class GlassPressedOnTopTest {
     @Test fun aPulledButtonsContourIsMadeOfWhatIsUnderIt() = runComposeUiTest(testTimeout = 20.minutes) {
         setContent {
             Scene {
-                Box(Modifier.offset(0.dp, 100.dp).size(200.dp, 60.dp).background(card))
+                // The button pulled 200 px ends at row 85 (iOS 27's pull, 28 December; 105 before, over a card at row 100).
+                Box(Modifier.offset(0.dp, 80.dp).size(200.dp, 80.dp).background(card))
                 Box(Modifier.offset(78.dp, 26.dp).size(44.dp).glassEffect(glass, CircleShape).testTag("plus"))
             }
         }
@@ -187,9 +189,9 @@ class GlassPressedOnTopTest {
         mainClock.autoAdvance = false
         pullDown("plus")
         val img = shot("plus-over-card")
-        assertTrue(img.rgb(100, 104)[1] > 200, "the button does not reach over the card")
+        assertTrue(img.rgb(100, 82)[1] > 200, "the button does not reach over the card")
         // The card is bluer than it is red and the glass nearly white, so red well over green is the page's pink.
-        val pinkest = (102..120).maxOf { y -> (60..140).maxOf { x -> img.rgb(x, y).let { it[0] - it[1] } } }
+        val pinkest = (82..100).maxOf { y -> (60..140).maxOf { x -> img.rgb(x, y).let { it[0] - it[1] } } }
         println("PRESSED_ON_TOP plus: most red over green on the card $pinkest (page ${232 - 180}, ring without the fix 52)")
         assertTrue(pinkest <= 30, "a ring of the page surrounds the button over the card: red over green by $pinkest")
     }
