@@ -344,7 +344,7 @@ public sealed class CalmSelectorController
         HoldLookFallOmega = 23, HoldRimFallOmega = 64, StillPressureFallOmega = 46,
         WallCushionScale = .18, WallCushionOmega = 32, WallCushionSquircle = .85, WallCushionExponent = 3.4,
         WallReboundHeldDecay = 2.6, WallReboundDecay = 14, WallReboundPressure = .020, WallReboundReleaseSpan = .35,
-        HeldSideSlots = .2, HeldSideOmega = 40, HeldRecoilRise = .46,
+        HeldSideSlots = .2, HeldSideOmega = 40, HeldRecoilRise = .44,
         HeldTurnSlots = 2.6, HeldRunSeconds = .19, HeldTurnSeconds = .27, HeldTurnOmega = 7;
     private double releasedAt; private bool releasedStill;
     private bool trailImpact, releaseSquashed;

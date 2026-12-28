@@ -3267,7 +3267,7 @@ internal class GlassPoseController(
         const val HELD_SIDE_OMEGA = 40f
         /** How much of a kept area a stopping lens turns into height. iOS's grows by 18, 34, 20, 14 and 13 px
          * at five fast stops on an end tab, 20 on average, while it is 40-47 px narrower; the whole area gives about 46. Fitted. */
-        const val HELD_RECOIL_RISE = .46f
+        const val HELD_RECOIL_RISE = .44f
         /** A turn: the slower of its two speeds, slots per second, that calms a held lens's recoil in full; how long a finger may
          * rest between the two; how long the calm lasts; and how fast it takes the recoil away, per second. Fitted with it. */
         const val HELD_TURN_SLOTS = 2.6f

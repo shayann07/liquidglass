@@ -3569,9 +3569,9 @@ internal const val GlassSelectorTransitFoldCorners = 0.2f
  * so .7 is the 10-11 levels iOS's bar gains there over its far end. */
 internal const val GlassBarTapGlow = 0.7f
 
-/** How much of the held lens's ink zoom a clear tap bubble gives up. iOS's icon grows to 81/69 of its resting width in
- * transit on docs/1 (nine taps) and 79/69 on video1; this share lands between the two. */
-internal const val GlassSelectorTapZoomCut = 0.85f
+/** How much of the held lens's ink zoom a clear tap bubble gives up: none. On iOS 27.4 (clock-short-dark, taps on the globe) the
+ * icon is 80 px wide in transit from 69 at rest and the label grows with it; with the whole zoom ours is 79. It was .85, 71 px. */
+internal const val GlassSelectorTapZoomCut = 0f
 
 private fun glassSmoothstep(e0: Float, e1: Float, x: Float): Float {
     val u = ((x - e0) / (e1 - e0)).coerceIn(0f, 1f)
