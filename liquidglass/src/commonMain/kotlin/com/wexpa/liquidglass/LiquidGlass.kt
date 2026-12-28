@@ -458,6 +458,8 @@ internal fun Modifier.liquidGlassCore(
     // The panel's own contact shadow, blurred in its own layer so it can be drawn *into* the
     // recorded backdrop and therefore refracted along with it. See GlassStyle.contactShadow.
     val shadowLayer = rememberGraphicsLayer()
+    val lensShadowLayer = rememberGraphicsLayer()
+    val lensShadow = remember { GlassLensShadow() }
     // The raw backdrop that GlassStyle.rawShare adds, blurred by GlassStyle.rawBlur.
     val rawLayer = rememberGraphicsLayer()
     // The same picture, worked out once however often the lens adds it.
@@ -504,7 +506,6 @@ internal fun Modifier.liquidGlassCore(
     // A body's pad, held at its largest (see GlassPadFloor), per render scale and density.
     val padFloors = remember(density) { HashMap<Float, GlassPadFloor>() }
     val lensCrop = remember(density) { GlassLensCrop() }
-    val shadowCrop = remember(density) { GlassShadowCrop() }
     val (press, pressModifier) = rememberGlassPress(
         enabled = interaction != null,
         source = pressSource,
@@ -1005,26 +1006,34 @@ internal fun Modifier.liquidGlassCore(
                         val ringWidthPx = shadowRing?.width?.toPx() ?: 0f
                         // Recorded again only when it changes: a shadow keeps its picture while its glass moves over the page,
                         // and Android then keeps the blurred result too instead of blurring it in every frame (#250).
-                        shadowCrop.fit(paddedSize, caster.rect.translate(pad, pad + shadowOffset), rs, ringWidthPx / 2f, shadowBlur, isLens = body != null || poseBody != null)
-                        val shadowX = shadowCrop.x; val shadowY = shadowCrop.y; val shadowSize = shadowCrop.size
-                        if (effects.shadowChanged(shadowLayer, shadowSize, shadowX, shadowY, rs, pad, shadowOffset, contactShadowAlpha, caster, shadowRing, ringWidthPx)) shadowLayer.record(size = shadowSize) {
-                            translate(-shadowX.toFloat(), -shadowY.toFloat()) {
-                            scale(rs, rs, pivot = Offset.Zero) {
-                            translate(pad, pad + shadowOffset) {
-                                if (shadowRing != null) {
-                                    drawPath(caster.lowerArc(), Color.Black.copy(alpha = (contactShadowAlpha * shadowRing.gain).coerceAtMost(1f)),
-                                        style = Stroke(width = ringWidthPx))
-                                } else drawRoundRect(
-                                    color = Color.Black.copy(alpha = contactShadowAlpha),
-                                    topLeft = caster.rect.topLeft,
-                                    cornerRadius = CornerRadius(caster.radius),
-                                    size = caster.rect.size,
-                                )
-                            }
-                            }
-                            }
+                        fun DrawScope.cast() {
+                            if (shadowRing != null) {
+                                drawPath(caster.lowerArc(), Color.Black.copy(alpha = (contactShadowAlpha * shadowRing.gain).coerceAtMost(1f)),
+                                    style = Stroke(width = ringWidthPx))
+                            } else drawRoundRect(
+                                color = Color.Black.copy(alpha = contactShadowAlpha),
+                                topLeft = caster.rect.topLeft,
+                                cornerRadius = CornerRadius(caster.radius),
+                                size = caster.rect.size,
+                            )
                         }
-                        shadowLayer.renderEffect = effects.shadow(shadowBlur * rs)
+                        lensShadow.place(caster.rect.translate(pad, pad + shadowOffset), rs, isLens = body != null || poseBody != null)
+                        if (lensShadow.moves) {
+                            if (!lensShadow.stands(rs, contactShadowAlpha, shadowRing, ringWidthPx, shadowBlur)) {
+                                lensShadow.made(ringWidthPx / 2f, shadowBlur)
+                                val side = lensShadow.reach
+                                shadowLayer.record(size = lensShadow.size) {
+                                    translate(side, side) { scale(rs, rs, pivot = Offset.Zero) { translate(-caster.rect.left, -caster.rect.top) { cast() } } }
+                                }
+                                shadowLayer.renderEffect = effects.shadow(shadowBlur * rs)
+                                with(lensShadow) { keepIn(lensShadowLayer, shadowLayer) }
+                            }
+                        } else {
+                            if (effects.shadowChanged(shadowLayer, paddedSize, rs, pad, shadowOffset, contactShadowAlpha, caster, shadowRing, ringWidthPx)) shadowLayer.record(size = paddedSize) {
+                                scale(rs, rs, pivot = Offset.Zero) { translate(pad, pad + shadowOffset) { cast() } }
+                            }
+                            shadowLayer.renderEffect = effects.shadow(shadowBlur * rs)
+                        }
                     }
                     // A travelling lens takes the page from the picture the screen is drawn from. Glass at rest is itself kept, page and all.
                     val page = if (refractContent) state.standsFor(source) else source
@@ -1127,8 +1136,9 @@ internal fun Modifier.liquidGlassCore(
                             // layer's scale, or a renderScale below 1 shrinks it toward the corner.
                             val inside = style.contactShadowInside.coerceIn(0f, 1f)
                             scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
-                                translate(shadowCrop.x.toFloat(), shadowCrop.y.toFloat()) {
-                                    if (inside >= 1f) drawLayer(shadowLayer) else drawShare(shadowLayer, inside)
+                                lensShadow.inPlace(this) {
+                                    val shadow = if (lensShadow.moves) lensShadowLayer else shadowLayer
+                                    if (inside >= 1f) drawLayer(shadow) else drawShare(shadow, inside)
                                 }
                             }
                         }
@@ -1232,7 +1242,7 @@ internal fun Modifier.liquidGlassCore(
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         if (contactShadowAlpha > 0f) {
                             scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
-                                translate(-pad * rs + shadowCrop.x, -pad * rs + shadowCrop.y) { drawLayer(shadowLayer) }
+                                translate(-pad * rs, -pad * rs) { lensShadow.inPlace(this) { drawLayer(if (lensShadow.moves) lensShadowLayer else shadowLayer) } }
                             }
                         }
                         if (style.dimmingLayer > 0f) {
@@ -1810,44 +1820,79 @@ internal class GlassPadFloor {
 }
 
 /**
- * The part of the padded frame a lens's contact shadow lies in. Its layer was as large as the frame and is blurred anew in
- * every frame of a gesture: 3 of the 23 ms a dragged tab bar took on a realme RMX3939.
+ * The contact shadow of a lens under way, blurred once and then moved with the lens. It was blurred anew in every frame of a
+ * gesture, on a layer as large as the padded frame: 3 of the 23 ms a dragged tab bar took on a realme RMX3939.
  *
- * The corner is a whole pixel and follows the lens. The size goes in steps of [Step] and is held at its largest until it
- * was over twice the need for [Patience] frames, as in [GlassLensCrop]. The part never leaves the frame, so a shadow is
- * cut off where it was. Glass that is no lens keeps the frame: its shadow is as large, and stands still.
+ * The picture is made anew when the lens is more than [Give] larger or smaller than the one it was made for, and is stretched
+ * to the lens until then. A shadow of 12 levels over a blur of 9 dp changes by less than a level.
+ *
+ * Glass that is no lens stands still, and its shadow with it: that one is recorded in the panel's own frame and this is unused.
  */
-internal class GlassShadowCrop {
-    var x = 0; private set
-    var y = 0; private set
+internal class GlassLensShadow {
+    /** Whether the shadow is this picture. */
+    var moves = false; private set
+    /** The picture's size and the margin round the lens in it, in the px it is recorded in. */
     var size = IntSize.Zero; private set
-    private var width = 0
-    private var height = 0
-    private var loose = 0
+    var reach = 0f; private set
+    private var place = Rect.Zero
+    private var scale = 1f
+    private var width = 0f
+    private var height = 0f
+    private var madeFrom: List<Any?>? = null
+    private val once = GlassOnce()
 
-    /** [caster] in the frame's own px, before [scale]; [stroke] is half the width of a stroked outline, [sigma] the blur's. */
+    /** [caster] in the padded frame, before [scale]. */
     @OptIn(LiquidGlassDiagnosticApi::class)
-    fun fit(frame: IntSize, caster: Rect, scale: Float, stroke: Float, sigma: Float, isLens: Boolean) {
-        if (!isLens || LiquidGlassDiagnostics.wholeLensFrame) { x = 0; y = 0; size = frame; return }
-        val reach = ceil(3f * sigma * scale) + stroke * scale + Margin
-        val left = floor(caster.left * scale - reach).toInt()
-        val top = floor(caster.top * scale - reach).toInt()
-        val w = steps(caster.right * scale + reach - left)
-        val h = steps(caster.bottom * scale + reach - top)
-        loose = if (w * h * 2 < width * height) loose + 1 else 0
-        if (loose > Patience) { width = w; height = h; loose = 0 } else { width = maxOf(width, w); height = maxOf(height, h) }
-        size = IntSize(minOf(width, frame.width), minOf(height, frame.height))
-        x = left.coerceIn(0, frame.width - size.width)
-        y = top.coerceIn(0, frame.height - size.height)
+    fun place(caster: Rect, scale: Float, isLens: Boolean) {
+        moves = isLens && !LiquidGlassDiagnostics.wholeLensFrame && caster.width > 0f && caster.height > 0f
+        if (!moves) { madeFrom = null; return }
+        this.scale = scale
+        place = Rect(caster.left * scale, caster.top * scale, caster.right * scale, caster.bottom * scale)
     }
 
-    private fun steps(side: Float): Int = ceil(side / Step).toInt() * Step
+    /** Whether the picture made last is still the lens's, drawn from the same [things]. */
+    fun stands(vararg things: Any?): Boolean {
+        val drawnFrom = things.asList()
+        val same = drawnFrom == madeFrom && abs(place.width - width) <= width * Give && abs(place.height - height) <= height * Give
+        if (!same) madeFrom = drawnFrom
+        return same
+    }
+
+    /** The picture is made now. [stroke] is half the width of a stroked outline, [sigma] the blur's, both before the scale. */
+    fun made(stroke: Float, sigma: Float) {
+        width = place.width
+        height = place.height
+        reach = ceil((3f * sigma + stroke) * scale) + 2f
+        fun steps(side: Float) = ceil((side + 2f * reach) / Step).toInt() * Step
+        size = IntSize(steps(width), steps(height)).offGrid()
+    }
+
+    /** Keeps the blurred [shadow] in [into], as a texture where the platform has one to keep. */
+    fun DrawScope.keepIn(into: GraphicsLayer, shadow: GraphicsLayer) {
+        if (glassDrawsOnce) { once.record(into, shadow, this@GlassLensShadow.size, follows = shadow); return }
+        into.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+        into.record(size = this@GlassLensShadow.size) { drawLayer(shadow) }
+    }
+
+    /** Draws [block], which draws the picture, where the lens is now. */
+    inline fun inPlace(scope: DrawScope, block: DrawScope.() -> Unit) {
+        if (!moves) return scope.block()
+        scope.withTransform({
+            translate(left, top)
+            scale(stretchX, stretchY, Offset.Zero)
+            translate(-reach, -reach)
+        }, block)
+    }
+
+    val left: Float get() = place.left
+    val top: Float get() = place.top
+    val stretchX: Float get() = place.width / width
+    val stretchY: Float get() = place.height / height
 
     private companion object {
+        /** Authored. */
+        const val Give = 0.06f
         const val Step = 16
-        const val Patience = 30
-        /** Whole pixels past the blur's three sigma, for the corner's rounding and the filter's own. */
-        const val Margin = 2f
     }
 }
 

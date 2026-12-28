@@ -194,30 +194,27 @@ class GlassLensCropTest {
         assertTrue(crop.size == frame && crop.inkSize == frame && crop.x == 0 && crop.inkY == 0)
     }
 
-    /** A lens of 190 x 130 px whose shadow is blurred by 9 dp, dragged along a bar's frame of 1100 x 470 px at half resolution. */
-    @Test fun theShadowsLayerFollowsTheLens() {
-        val frame = IntSize(550, 235)
-        val crop = GlassShadowCrop()
-        fun lens(x: Float, y: Float = 170f, w: Float = 190f, h: Float = 130f) = Rect(x, y, x + w, y + h)
-        var size: IntSize? = null
-        for (step in 0..60) {
-            val caster = lens(130f + step * 10.3f)
-            crop.fit(frame, caster, .5f, 0f, 18f, isLens = true)
-            val was = size ?: crop.size.also { size = it }
-            assertTrue(crop.size == was, "the layer is resized from $was to ${crop.size} at step $step")
-            // All of the shadow is inside: three sigma round the lens, or up to the frame's edge.
-            assertTrue(crop.x <= maxOf(0f, caster.left * .5f - 27f) && crop.y <= maxOf(0f, caster.top * .5f - 27f), "cut off at step $step")
-            assertTrue(crop.x + crop.size.width >= minOf(550f, caster.right * .5f + 27f), "cut off on the right at step $step")
-            assertTrue(crop.y + crop.size.height >= minOf(235f, caster.bottom * .5f + 27f), "cut off below at step $step")
-            assertTrue(crop.x >= 0 && crop.y >= 0 && crop.x + crop.size.width <= 550 && crop.y + crop.size.height <= 235, "outside the frame at step $step")
+    /** A lens of 190 x 130 px whose shadow is blurred by 9 dp, dragged along its bar at half resolution. */
+    @Test fun aDraggedLensKeepsTheShadowItHas() {
+        val shadow = GlassLensShadow()
+        fun lens(x: Float, w: Float = 190f, h: Float = 130f) = Rect(x, 170f, x + w, 170f + h)
+        var made = 0
+        fun frame(caster: Rect, alpha: Float = .05f) {
+            shadow.place(caster, .5f, isLens = true)
+            if (!shadow.stands(.5f, alpha)) { shadow.made(0f, 18f); made++ }
         }
-        println("SHADOW_CROP frame=$frame shadow=${crop.size}")
-        assertTrue(crop.size.width * crop.size.height * 4 < 550 * 235, "the shadow's layer is ${crop.size} of $frame")
-        // A lens as large as the frame takes the frame and no more.
-        crop.fit(frame, lens(0f, 0f, 1100f, 470f), .5f, 0f, 18f, isLens = true)
-        assertTrue(crop.size == frame && crop.x == 0 && crop.y == 0)
-        // Glass that is no lens keeps the whole frame.
-        crop.fit(frame, lens(300f), .5f, 0f, 18f, isLens = false)
-        assertTrue(crop.size == frame && crop.x == 0 && crop.y == 0)
+        // It travels 600 px and is drawn out by up to 5 % on the way.
+        for (step in 0..60) frame(lens(130f + step * 10.3f, w = 190f + 9f * step / 60f))
+        assertTrue(made == 1, "blurred $made times in one drag")
+        assertTrue(abs(shadow.left - (130f + 618f) / 2f) < .01f && abs(shadow.top - 85f) < .01f, "not under the lens: ${shadow.left}, ${shadow.top}")
+        assertTrue(abs(shadow.stretchX * 95f - 99.5f) < .01f && shadow.stretchY == 1f, "not as wide as the lens: ${shadow.stretchX}")
+        // Three sigma round the lens fit.
+        assertTrue(shadow.reach >= 27f && shadow.size.width >= 95 + 2 * 27 && shadow.size.height >= 65 + 2 * 27, "cut off: ${shadow.size}")
+        // A larger lens, and another strength, take a new one.
+        frame(lens(300f, w = 230f)); assertTrue(made == 2 && shadow.stretchX == 1f)
+        frame(lens(300f, w = 230f), alpha = .04f); assertTrue(made == 3)
+        // Glass that is no lens has its shadow in its own frame, and a lens after it starts anew.
+        shadow.place(lens(300f, w = 230f), .5f, isLens = false); assertTrue(!shadow.moves)
+        frame(lens(300f, w = 230f), alpha = .04f); assertTrue(made == 4 && shadow.moves)
     }
 }
