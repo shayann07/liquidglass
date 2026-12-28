@@ -63,12 +63,21 @@ class GlassSelectedPressTest {
         assertEquals(bar.centreOf(2), c.centreX, .5f); assertEquals(GlassPoseMode.Rest, c.mode)
     }
 
-    /** A list under the bar took the finger 60 ms after it touched the selected tab: no lens may rise after that. */
+    /**
+     * A list under the bar took the finger just after it touched the selected tab: no lens may form after that. What the press had
+     * begun does not stop dead: it moves on for one frame, only falls from there, and is below where it was after a tenth of a second.
+     */
     @Test fun aCancelledPressRaisesNoLens() {
         for (cancelledAt in listOf(.02, .06, .1)) {
             val c = controller(0); c.down(0, 0.0); c.advanceFrameTo(cancelledAt.toFloat())
             c.cancel(0); assertFalse(c.isHeld); val left = c.formation
-            for (i in 1..60) { c.advanceFrameTo((cancelledAt + i / 60.0).toFloat()); assertFalse(c.isHeld); assertTrue(c.formation <= left + .05f, "formation ${c.formation} after $left") }
+            var last = 0f
+            for (i in 1..60) {
+                c.advanceFrameTo((cancelledAt + i / 60.0).toFloat()); assertFalse(c.isHeld)
+                if (i > 1) assertTrue(c.formation <= last, "cancelled at $cancelledAt s, frame $i: formation ${c.formation} after $last")
+                if (i > 6) assertTrue(c.formation <= left, "cancelled at $cancelledAt s, frame $i: formation ${c.formation}, $left when it was cancelled")
+                last = c.formation
+            }
             assertEquals(GlassPoseMode.Rest, c.mode); assertTrue(c.isIdle)
         }
         // A tap's lens that waits to go is taken back as well.
