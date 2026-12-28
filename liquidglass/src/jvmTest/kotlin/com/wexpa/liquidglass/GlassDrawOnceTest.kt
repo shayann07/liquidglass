@@ -135,8 +135,9 @@ class GlassDrawOnceTest {
         for (dark in listOf(true, false)) {
             val (before, often) = panel(false, dark); val (after, seldom) = panel(true, dark)
             println("ONCE panel dark=$dark: $often ms, now $seldom ms")
-            // A picture is rounded to whole levels, and the button looks through two of them: the panel's and the row's.
-            assertSame("a panel, dark=$dark", before, after, most = 2)
+            // A picture is rounded to whole levels, up to half a level off, and the button looks through five of them, one made from the other:
+            // the page under the panel, the panel, the page with the panel, the row, the page with the row. 5 x 0.5, and the frame is rounded too.
+            assertSame("a panel, dark=$dark", before, after, most = 3)
             assertTrue(seldom * 2 <= often, "$seldom ms, $often without")
         }
     }

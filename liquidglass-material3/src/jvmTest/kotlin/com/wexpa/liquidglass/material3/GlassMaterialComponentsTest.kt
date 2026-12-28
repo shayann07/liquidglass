@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -314,13 +315,14 @@ class GlassMaterialComponentsTest {
         lateinit var tooltip: androidx.compose.material3.TooltipState
         lateinit var scope: kotlinx.coroutines.CoroutineScope
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+            // Only the places are looked at, and nearly all the time goes into drawing the glass.
+            CompositionLocalProvider(LocalDensity provides Density(1f)) { Box(Modifier.drawWithContent { }) {
                 MaterialTheme(colorScheme = lightColorScheme()) {
                     Scaffold(Modifier.size(390.dp, 700.dp)) { _ ->
                         scope = rememberCoroutineScope()
                         tooltip = androidx.compose.material3.rememberTooltipState(isPersistent = true)
                         Box(Modifier.fillMaxSize()) {
-                            Box(Modifier.offset(150.dp, 300.dp).size(40.dp)) {
+                            Box(Modifier.offset(90.dp, 300.dp).size(40.dp)) {
                                 DropdownMenu(menu, {}, Modifier.testTag("menu")) { DropdownMenuItem({ Text("First") }, {}) }
                             }
                             Box(Modifier.offset(150.dp, 500.dp)) {
@@ -330,11 +332,11 @@ class GlassMaterialComponentsTest {
                         }
                     }
                 }
-            }
+            } }
         }
         waitForIdle()
         mainClock.autoAdvance = false
-        fun appears(tag: String) {
+        fun appears(tag: String): androidx.compose.ui.geometry.Offset {
             val places = mutableListOf<androidx.compose.ui.geometry.Offset>()
             repeat(8) {
                 mainClock.advanceTimeByFrame(); waitForIdle()
@@ -342,18 +344,22 @@ class GlassMaterialComponentsTest {
             }
             assertTrue(places.size > 4, "the $tag appears: $places")
             assertEquals(1, places.toSet().size, "the $tag moves after it appears: $places")
-            assertTrue(places[0].x > 100f && places[0].y > 250f, "the $tag is at its anchor: ${places[0]}")
+            return places[0]
         }
-        menu = true; appears("menu")
+        // Its start at its anchor's, 4 dp below it: 280 dp wide, it has room there.
+        menu = true; assertEquals(androidx.compose.ui.geometry.Offset(90f, 344f), appears("menu"))
         menu = false; mainClock.advanceTimeByFrame(); waitForIdle()
-        scope.launch { tooltip.show() }; appears("tooltip")
+        scope.launch { tooltip.show() }
+        val at = appears("tooltip")
+        assertTrue(at.x in 100f..190f && at.y in 420f..500f, "the tooltip is over its anchor: $at")
     }
 
     /** The sheet comes to rest; it is not set down over the last pixels. */
     @Test fun aSheetSettlesWithoutAJump() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
         var open by mutableStateOf(false)
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+            // Only the places are looked at, and nearly all the time goes into drawing the glass.
+            CompositionLocalProvider(LocalDensity provides Density(1f)) { Box(Modifier.drawWithContent { }) {
                 MaterialTheme(colorScheme = lightColorScheme()) {
                     Scaffold(Modifier.size(390.dp, 900.dp)) { _ ->
                         if (open) ModalBottomSheet({ open = false }, Modifier.testTag("sheet"), rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -361,7 +367,7 @@ class GlassMaterialComponentsTest {
                         }
                     }
                 }
-            }
+            } }
         }
         waitForIdle(); mainClock.autoAdvance = false; open = true
         val tops = mutableListOf<Float>()
