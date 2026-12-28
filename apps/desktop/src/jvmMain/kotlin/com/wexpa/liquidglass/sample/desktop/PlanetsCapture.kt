@@ -76,7 +76,7 @@ import javax.swing.SwingUtilities
  * takes a fraction of a second here and minutes on the CPU raster of the UI tests. Each picture comes with the
  * bounds of its texts (`<name>.csv`), so contrast can be read at the text itself.
  *
- * `:desktop:planetsCapture -Patlas.planets.out=<dir> -Patlas.planets.set=stills,contrast,motion,readme,clips` (any of them, or one
+ * `:desktop:planetsCapture -Patlas.planets.out=<dir> -Patlas.planets.set=stills,rtl,contrast,motion,readme,clips` (any of them, or one
  * clip of PlanetsClips.kt by its name, as `clip-menu`)
  */
 fun main(args: Array<String>) {
@@ -87,6 +87,7 @@ fun main(args: Array<String>) {
             "contrast" -> contrast(stage)
             "motion" -> motion(stage)
             "stills" -> stills(stage)
+            "rtl" -> rightToLeft(stage)
             "readme" -> readme(stage)
             "clips" -> planetsClips.forEach { stage.play(it.key) }
             else -> stage.play(set.removePrefix("clip-"))
@@ -98,27 +99,50 @@ fun main(args: Array<String>) {
     }
 }
 
-private fun stills(stage: CaptureStage) {
+/** Every page, sheet, menu and dialog, on a phone and in a wide window, in both themes. */
+private fun screens(stage: CaptureStage, rtl: Boolean = false) {
+    val side = if (rtl) "rtl-" else ""
     for (dark in listOf(true, false)) {
         val theme = if (dark) "dark" else "light"
-        stage.app(390, 844, 2f, dark) {
-            save("phone-$theme")
+        stage.app(390, 844, 2f, dark, rtl = rtl) {
+            save("${side}phone-$theme")
             state.toggleSaved(Planet.Jupiter); state.toggleSaved(Planet.Saturn); state.toggleSaved(Planet.Neptune)
-            state.sheet = true; run(60); save("phone-$theme-sheet")
-            state.sheetMoons = true; run(60); save("phone-$theme-sheet-moons")
-            state.sheet = false; state.tab = PlanetsTab.Moons; run(60); save("phone-$theme-moons")
-            tap("settings"); run(60); save("phone-$theme-menu")
-            tap(text = "Clear saved planets"); run(60); save("phone-$theme-dialog")
-            tap(text = "Cancel"); state.tab = PlanetsTab.Saved; run(60); save("phone-$theme-saved")
-            state.saved.clear(); run(30); save("phone-$theme-saved-empty")
-            state.tab = PlanetsTab.Planets; state.searching = true; state.query = "o"; run(60); save("phone-$theme-search")
+            state.sheet = true; run(60); save("${side}phone-$theme-sheet")
+            state.sheetMoons = true; run(60); save("${side}phone-$theme-sheet-moons")
+            state.sheet = false; state.tab = PlanetsTab.Moons; run(60); save("${side}phone-$theme-moons")
+            tap("settings"); run(60); save("${side}phone-$theme-menu")
+            tap(text = "Clear saved planets"); run(60); save("${side}phone-$theme-dialog")
+            tap(text = "Cancel"); state.tab = PlanetsTab.Saved; run(60); save("${side}phone-$theme-saved")
+            state.saved.clear(); run(30); save("${side}phone-$theme-saved-empty")
+            state.tab = PlanetsTab.Planets; state.searching = true; state.query = "o"; run(60); save("${side}phone-$theme-search")
         }
-        stage.app(1200, 750, 1.5f, dark) {
-            save("wide-$theme")
-            state.tab = PlanetsTab.Moons; run(60); save("wide-$theme-moons")
-            tap(text = "Oberon"); run(60); save("wide-$theme-sheet")
+        stage.app(1200, 750, 1.5f, dark, rtl = rtl) {
+            save("${side}wide-$theme")
+            state.tab = PlanetsTab.Moons; run(60); save("${side}wide-$theme-moons")
+            tap(text = "Oberon"); run(60); save("${side}wide-$theme-sheet")
         }
     }
+}
+
+/** The same in right-to-left, and what a hand does there: the lens held on the second tab from the right, and the menu in a wide window. */
+private fun rightToLeft(stage: CaptureStage) {
+    screens(stage, rtl = true)
+    stage.app(390, 844, 2f, true, Planet.Neptune, rtl = true) {
+        val bar = bounds("tab-bar"); val y = bar.center.y
+        pointer(PointerEventType.Press, Offset(bar.right - bar.width * .12f, y), true); run(40)
+        repeat(24) { i -> pointer(PointerEventType.Move, Offset(bar.right - bar.width * (.12f + .254f * (i + 1) / 24f), y), true); run(1) }
+        run(40); save("rtl-phone-dark-held")
+        pointer(PointerEventType.Release, Offset(bar.right - bar.width * .374f, y), false)
+    }
+    stage.app(1200, 750, 1.5f, true, rtl = true) {
+        state.tab = PlanetsTab.Moons; run(60); tap("settings"); run(60); save("rtl-wide-dark-menu")
+    }
+    stage.app(844, 390, 2f, true, rtl = true) { save("rtl-landscape-dark") }
+    stage.app(390, 844, 2f, false, Planet.Saturn, 1.3f, rtl = true) { save("rtl-phone-light-saturn-font13") }
+}
+
+private fun stills(stage: CaptureStage) {
+    screens(stage)
     stage.app(844, 390, 2f, true) { save("landscape-dark") }
     stage.app(844, 390, 2f, false, Planet.Saturn, 1.3f) { save("landscape-light-saturn-font13") }
     stage.app(844, 390, 2f, true, fontScale = 2f) {
