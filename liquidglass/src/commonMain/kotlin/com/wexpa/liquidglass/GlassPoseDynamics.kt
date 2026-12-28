@@ -1261,6 +1261,7 @@ internal class GlassPoseController(
     fun pointerDown(x: Float, y: Float, eventSeconds: Double, eligible: Boolean) {
         val tapLens = lateRelease >= 0
         finishLateRelease()
+        takeOverHeldRecoil()
         val home = bar.centreOf(restIndex)
         selectedPress = eligible && abs(x - home) <= bar.slotWidth / 2f && abs(pose.cx - home) < bar.slotWidth * .1f
         releaseEdgeActive = false
@@ -2557,8 +2558,8 @@ internal class GlassPoseController(
 
     /** [GlassPoseSpec.heldRecoilGain], stepped on the finger as the lens may follow it (bounded past the end tabs). */
     private fun stepHeldRecoil(dt: Float) {
-        if (mode != GlassPoseMode.Held && heldRecoil.value != 0f) {
-            heldRecoil.step(dt, spec.heldRecoilOmega, spec.heldRecoilZeta)
+        if (mode != GlassPoseMode.Held && (heldRecoil.value != 0f || heldRecoil.velocity != 0f)) {
+            heldRecoil.step(dt, HELD_RECOIL_RELEASED_OMEGA, spec.heldRecoilZeta)
             if (abs(heldRecoil.value) < .05f && abs(heldRecoil.velocity) < 1f) clearHeldRecoil()
             return
         }
@@ -2597,6 +2598,14 @@ internal class GlassPoseController(
         heldFollowing = false
         heldRun = 0f
         heldTurning = 0f
+    }
+
+    /** A new touch finds the lens as it stands and moves: the recoil of the last hold becomes part of the pose. */
+    private fun takeOverHeldRecoil() {
+        if (mode == GlassPoseMode.Held || (heldRecoil.value == 0f && heldRecoil.velocity == 0f)) return
+        velocity.cx -= .5f * heldRecoil.velocity
+        velocity.dx += .5f * heldSide * heldRecoil.velocity
+        clearHeldRecoil()
     }
 
     /** No recoil from here on. The pose keeps the place it has. */
@@ -3148,7 +3157,7 @@ internal class GlassPoseController(
             transitAppearance < .0001f && heldTravel < .0001f && quietSteps >= QUIET_STEPS && !holdingStill &&
             !holdLookSettling && !holdFringeSettling && strainDrive.value == 0f && abs(form.target - form.value) < .001f &&
             abs(wallCushion.target - wallCushion.value) < .001f && abs(wallCushion.velocity) < .01f &&
-            (mode == GlassPoseMode.Held || heldRecoil.value == 0f) &&
+            (mode == GlassPoseMode.Held || heldRecoil.value == 0f && heldRecoil.velocity == 0f) &&
             (wallRebound == 0f || (mode == GlassPoseMode.Held && wallCompression > 0.25f))
 
     /** True only after a hold has been released and its release-only curves are still settling (stationary holds still sleep). */
@@ -3292,6 +3301,11 @@ internal class GlassPoseController(
         /** How much of a kept area a stopping lens turns into height. iOS's grows by 18, 34, 20, 14 and 13 px
          * at five fast stops on an end tab, 20 on average, while it is 40-47 px narrower; the whole area gives about 46. Fitted. */
         const val HELD_RECOIL_RISE = .44f
+        /** How fast the recoil runs down after the lift, per second (held: [GlassPoseSpec.heldRecoilOmega]). Scored on six throws of
+         * iOS with inferred fingers: 5.1, 7.3, 5.5, 5.4 px rms on the trailing edge of four flicks (docs/2), 2.1 and 2.6 on the width
+         * of two landings (video2). The sum is flat from 13 to 14.3 (4.8 to 5.0 px over all six); at the held 13.7 the flick at
+         * 27.14 s is 6.06 px off, past the 6 it is held to, so the rate is at the upper end. */
+        const val HELD_RECOIL_RELEASED_OMEGA = 14.3f
         /** A turn: the slower of its two speeds, slots per second, that calms a held lens's recoil in full; how long a finger may
          * rest between the two; how long the calm lasts; and how fast it takes the recoil away, per second. Fitted with it. */
         const val HELD_TURN_SLOTS = 2.6f

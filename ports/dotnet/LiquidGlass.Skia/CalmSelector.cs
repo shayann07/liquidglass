@@ -344,7 +344,7 @@ public sealed class CalmSelectorController
         HoldLookFallOmega = 23, HoldRimFallOmega = 64, StillPressureFallOmega = 46,
         WallCushionScale = .18, WallCushionOmega = 32, WallCushionSquircle = .85, WallCushionExponent = 3.4,
         WallReboundHeldDecay = 2.6, WallReboundDecay = 14, WallReboundPressure = .020, WallReboundReleaseSpan = .35,
-        HeldSideSlots = .2, HeldSideOmega = 40, HeldRecoilRise = .44,
+        HeldSideSlots = .2, HeldSideOmega = 40, HeldRecoilRise = .44, HeldRecoilReleasedOmega = 14.3,
         HeldTurnSlots = 2.6, HeldRunSeconds = .19, HeldTurnSeconds = .27, HeldTurnOmega = 7;
     private double releasedAt; private bool releasedStill;
     private bool trailImpact, releaseSquashed;
@@ -443,7 +443,7 @@ public sealed class CalmSelectorController
         // A formation on its way to its target: a still hold's first steps are below the quiet threshold.
         Math.Abs(form.Target - form.Value) < .001 &&
         Math.Abs(wallCushion.Target - wallCushion.Value) < .001 && Math.Abs(wallCushion.Velocity) < .01 &&
-        (Mode == CalmSelectorMode.Held || heldRecoil.Value == 0) &&
+        (Mode == CalmSelectorMode.Held || (heldRecoil.Value == 0 && heldRecoil.Velocity == 0)) &&
         (wallRebound == 0 || (Mode == CalmSelectorMode.Held && wallCompression > .25)) &&
         // A still release keeping its glass: nothing moves yet, but the formation still has to fall.
         !(Mode == CalmSelectorMode.Released && releasedFromHold && releasedStill && form.Value > .01 &&
@@ -547,7 +547,7 @@ public sealed class CalmSelectorController
     public void PointerDown(double x, double y, double seconds, bool eligible)
     {
         var tapLens = lateRelease >= 0; var home = Bar.CentreOf(RestIndex);
-        FinishLateRelease();
+        FinishLateRelease(); TakeOverHeldRecoil();
         selectedPress = eligible && Math.Abs(x - home) <= Bar.SlotWidth / 2 && Math.Abs(pose.Cx - home) < Bar.SlotWidth * .1;
         releaseEdgeActive = false; releaseImpactActive = false; pressStart = now; pressEligible = eligible; pointerDownActive = true;
         downX = x; downY = y; frame.Update(reference, pose);
@@ -794,9 +794,9 @@ public sealed class CalmSelectorController
     private void StepHeldRecoil(double dt)
     {
         var s = Spec;
-        if (Mode != CalmSelectorMode.Held && heldRecoil.Value != 0)
+        if (Mode != CalmSelectorMode.Held && (heldRecoil.Value != 0 || heldRecoil.Velocity != 0))
         {
-            heldRecoil.Step(dt, s.HeldRecoilOmega, s.HeldRecoilZeta);
+            heldRecoil.Step(dt, HeldRecoilReleasedOmega, s.HeldRecoilZeta);
             if (Math.Abs(heldRecoil.Value) < .05 && Math.Abs(heldRecoil.Velocity) < 1) ClearHeldRecoil();
             return;
         }
@@ -822,6 +822,13 @@ public sealed class CalmSelectorController
     {
         if (!MotionEnabled) { ClearHeldRecoil(); return; }
         heldFollow.SnapTo(0); heldFollowing = false; heldRun = heldTurning = 0;
+    }
+    // A new touch finds the lens as it stands and moves.
+    private void TakeOverHeldRecoil()
+    {
+        if (Mode == CalmSelectorMode.Held || (heldRecoil.Value == 0 && heldRecoil.Velocity == 0)) return;
+        velocity.Cx -= .5 * heldRecoil.Velocity; velocity.Dx += .5 * heldSide * heldRecoil.Velocity;
+        ClearHeldRecoil();
     }
     private void ClearHeldRecoil()
     {

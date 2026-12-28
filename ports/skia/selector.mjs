@@ -85,7 +85,7 @@ const ACCOMMODATION_RESOLVE_PRESSURE = .01, COVERAGE_EPSILON = .5, CONTACT_REGAI
 // #103: critical fall rates (per second) of a released hold's fill/lean/reach, chromatic rim and still-release outline pressure (IMG_6756: 21/s, 64/s, 46/s).
 const HOLD_LOOK_FALL_OMEGA = 23, HOLD_RIM_FALL_OMEGA = 64, STILL_PRESSURE_FALL_OMEGA = 46;
 const WALL_CUSHION_SCALE = .18, WALL_CUSHION_OMEGA = 32, WALL_CUSHION_SQUIRCLE = .85, WALL_CUSHION_EXPONENT = 3.4;
-const HELD_SIDE_SLOTS = .2, HELD_SIDE_OMEGA = 40, HELD_RECOIL_RISE = .44;
+const HELD_SIDE_SLOTS = .2, HELD_SIDE_OMEGA = 40, HELD_RECOIL_RISE = .44, HELD_RECOIL_RELEASED_OMEGA = 14.3;
 const HELD_TURN_SLOTS = 2.6, HELD_RUN_SECONDS = .19, HELD_TURN_SECONDS = .27, HELD_TURN_OMEGA = 7;
 const WALL_REBOUND_HELD_DECAY = 2.6, WALL_REBOUND_DECAY = 14, WALL_REBOUND_PRESSURE = .020, WALL_REBOUND_RELEASE_SPAN = .35;
 const REGRAB_FORMATION = .15, GEOMETRY_EPSILON = 1e-3, BEVEL_RATIO = .6, WALL_PULL_HEIGHTS = 20, RELEASE_IMPACT_REACH = .3, RELEASE_STILL_SLOTS = .5;
@@ -391,7 +391,7 @@ export class CalmSelectorController {
       // A formation on its way to its target: a still hold's first steps are below the quiet threshold.
       Math.abs(this.form.target - this.form.value) < .001 &&
       Math.abs(this.wallCushion.target - this.wallCushion.value) < .001 && Math.abs(this.wallCushion.velocity) < .01 &&
-      (this.mode === MODE.Held || this.heldRecoil.value === 0) &&
+      (this.mode === MODE.Held || (this.heldRecoil.value === 0 && this.heldRecoil.velocity === 0)) &&
       (this.wallRebound === 0 || (this.mode === MODE.Held && this.wallCompression > .25)) &&
       // A still release keeping its glass: nothing moves yet, but the formation still has to fall.
       !(this.mode === MODE.Released && this.releasedFromHold && this.releasedStill && this.form.value > .01 &&
@@ -493,7 +493,7 @@ export class CalmSelectorController {
 
   pointerDown(x, y, eventSeconds, eligible) {
     const tapLens = this.lateRelease >= 0, home = centreOf(this.bar, this.restIndex);
-    this.finishLateRelease();
+    this.finishLateRelease(); this.takeOverHeldRecoil();
     this.selectedPress = eligible && Math.abs(x - home) <= this.bar.slotWidth / 2 && Math.abs(this.pose.cx - home) < this.bar.slotWidth * .1;
     this.releaseEdgeActive = false; this.releaseImpactActive = false;
     this.pressStart = this.now; this.pressEligible = eligible; this.pointerDownActive = true;
@@ -727,8 +727,8 @@ export class CalmSelectorController {
   // GlassPoseDynamics.stepHeldRecoil: the finger's smoothed speed change drives the lens's trailing end.
   stepHeldRecoil(dt) {
     const s = this.spec;
-    if (this.mode !== MODE.Held && this.heldRecoil.value !== 0) {
-      this.heldRecoil.step(dt, s.heldRecoilOmega, s.heldRecoilZeta);
+    if (this.mode !== MODE.Held && (this.heldRecoil.value !== 0 || this.heldRecoil.velocity !== 0)) {
+      this.heldRecoil.step(dt, HELD_RECOIL_RELEASED_OMEGA, s.heldRecoilZeta);
       if (Math.abs(this.heldRecoil.value) < .05 && Math.abs(this.heldRecoil.velocity) < 1) this.clearHeldRecoil();
       return;
     }
@@ -753,6 +753,12 @@ export class CalmSelectorController {
   letHeldRecoilSwingOut() {
     if (!this.motionEnabled) return this.clearHeldRecoil();
     this.heldFollow.snapTo(0); this.heldFollowing = false; this.heldRun = 0; this.heldTurning = 0;
+  }
+  // A new touch finds the lens as it stands and moves.
+  takeOverHeldRecoil() {
+    if (this.mode === MODE.Held || (this.heldRecoil.value === 0 && this.heldRecoil.velocity === 0)) return;
+    this.velocity.cx -= .5 * this.heldRecoil.velocity; this.velocity.dx += .5 * this.heldSide * this.heldRecoil.velocity;
+    this.clearHeldRecoil();
   }
   clearHeldRecoil() {
     this.recoilCx = 0; this.recoilDx = 0; this.recoilP = 0;

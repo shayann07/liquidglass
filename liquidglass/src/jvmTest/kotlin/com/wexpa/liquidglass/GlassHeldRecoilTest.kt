@@ -74,6 +74,35 @@ class GlassHeldRecoilTest {
         }
     }
 
+    /** The recoil runs on after the lift, on top of the landing. A finger that comes back meanwhile, on the lens or on another tab,
+     * finds the lens where it is: neither edge may hop in the frame of the touch (up to 32 px in 1/120 s while the recoil was only
+     * taken off). */
+    @Test fun aTouchRightAfterAThrowFindsTheLensWhereItIs() {
+        for (wait in listOf(1, 4, 12)) for (regrab in listOf(true, false)) {
+            val c = GlassPoseController(GlassPoseSpec.Calm); val e = GlassPoseExtents()
+            c.attach(bar, null, null); c.snapToRest(0)
+            val from = bar.centreOf(0); val to = bar.centreOf(3)
+            c.pointerDown(from, bar.centreY, 0.0, true)
+            var left = 0f; var right = 0f
+            for (frame in 1..68 + wait) {
+                val t = frame / 120.0
+                if (frame in 49..68) c.pointerMove(from + (to - from) * (frame - 48) / 20f, bar.centreY, t)
+                if (frame == 68) c.pointerUp(3)
+                if (frame == 68 + wait) {
+                    c.extents(e); left = e.left; right = e.right
+                    c.pointerDown(if (regrab) c.centreX else from, bar.centreY, t, true)
+                    if (!regrab) c.retarget(0)
+                    c.extents(e)
+                    assertTrue(abs(e.left - left) < .5f && abs(e.right - right) < .5f, "$wait frames, regrab $regrab: the touch itself moves the lens")
+                }
+                c.advanceFrameTo(t.toFloat())
+            }
+            c.extents(e)
+            if (regrab) assertTrue(abs(e.left - left) < 8f && abs(e.right - right) < 8f,
+                "$wait frames after the lift: ${e.left - left} and ${e.right - right} px in one frame")
+        }
+    }
+
     @Test fun aSlowStopGivesALittleBetweenTabsToo() {
         // 344 to 584 px of the screen in 0.78 s, between tabs: iOS's inner end 7 px past its place.
         val s = stroke(281f, 521f, .78); val rest = s.last()
