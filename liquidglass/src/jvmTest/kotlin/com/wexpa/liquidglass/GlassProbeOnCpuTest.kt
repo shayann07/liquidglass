@@ -38,7 +38,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.measureTime
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.jetbrains.skia.PictureRecorder
@@ -189,9 +188,11 @@ class GlassProbeOnCpuTest {
     /** Each piece may lie on all below it. Found anew for each above it, 25 of them are tens of millions, and the page stops. */
     @Test fun aPileOfGlassUnderASheetIsFoundOnce() {
         pile = 25
-        val took = measureTime { scene(Over.Sheet, dark = true, Color.White) { region -> assertTrue(region.probes.any { it.portal != null && it.reads > 0 }) } }
-        println("PILE of $pile in $took")
-        assertTrue("sheet, text" in inks && took < 1.minutes, "a pile of $pile took $took")
+        scene(Over.Sheet, dark = true, Color.White) { region ->
+            val probe = region.probes.single { it.portal != null }
+            println("PILE of $pile: ${probe.looks} looks")
+            assertTrue(probe.reads > 0 && probe.looks in pile..probe.readers.size + region.glass.size, "${probe.looks} looks at ${region.glass.size} pieces")
+        }
     }
 
     /** Glass that lies on other glass of the same sheet: the sheet counts once, as where it is drawn. */

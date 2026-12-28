@@ -150,6 +150,8 @@ internal class GlassPageProbe(val portal: GlassPortalEntry?) {
     val arrivals = Channel<Unit>(Channel.CONFLATED)
     /** Copies made; for tests. */
     var reads = 0
+    /** How often a piece of glass was looked at to find what lies on what, for the last copy; for tests. */
+    var looks = 0
     /** What was last copied; for tests. */
     var copied: GraphicsLayer? = null
 }
@@ -353,6 +355,7 @@ private class GlassPageReader(
             }
         }
         probe.reads++
+        probe.looks = inkViews.looks
         probe.copied = layer
         val levels = try {
             val buffer = spare?.takeIf { it.size == all.width * all.height } ?: IntArray(all.width * all.height)
@@ -388,6 +391,8 @@ private class GlassBeneath(val host: GlassMorphHandle, val layer: Int)
 private class GlassInkViews(private val region: GlassRegion, private val density: Density, private val beneath: List<GlassBeneath>) {
     private val places = beneath.map { it.host.boundsOnPage(region) }
     private val views = ArrayList<GlassInkView?>()
+    var looks = 0
+        private set
 
     /** The view of [host], above all of [beneath]; null while it is nowhere on the page. */
     fun of(host: GlassMorphHandle): GlassInkView? = viewOf(host, beneath.size, null)
@@ -400,6 +405,7 @@ private class GlassInkViews(private val region: GlassRegion, private val density
 
     /** [host] in [layer], over the first [below] of [beneath]. */
     private fun viewOf(host: GlassMorphHandle, below: Int, layer: Int?): GlassInkView? {
+        looks++
         val ground = host.ground ?: return null
         val bounds = host.boundsOnPage(region) ?: return null
         if (bounds.isEmpty) return null
