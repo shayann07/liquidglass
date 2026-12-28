@@ -504,6 +504,7 @@ internal fun Modifier.liquidGlassCore(
     // A body's pad, held at its largest (see GlassPadFloor), per render scale and density.
     val padFloors = remember(density) { HashMap<Float, GlassPadFloor>() }
     val lensCrop = remember(density) { GlassLensCrop() }
+    val shadowCrop = remember(density) { GlassShadowCrop() }
     val (press, pressModifier) = rememberGlassPress(
         enabled = interaction != null,
         source = pressSource,
@@ -1004,7 +1005,10 @@ internal fun Modifier.liquidGlassCore(
                         val ringWidthPx = shadowRing?.width?.toPx() ?: 0f
                         // Recorded again only when it changes: a shadow keeps its picture while its glass moves over the page,
                         // and Android then keeps the blurred result too instead of blurring it in every frame (#250).
-                        if (effects.shadowChanged(shadowLayer, paddedSize, rs, pad, shadowOffset, contactShadowAlpha, caster, shadowRing, ringWidthPx)) shadowLayer.record(size = paddedSize) {
+                        shadowCrop.fit(paddedSize, caster.rect.translate(pad, pad + shadowOffset), rs, ringWidthPx / 2f, shadowBlur, isLens = body != null || poseBody != null)
+                        val shadowX = shadowCrop.x; val shadowY = shadowCrop.y; val shadowSize = shadowCrop.size
+                        if (effects.shadowChanged(shadowLayer, shadowSize, shadowX, shadowY, rs, pad, shadowOffset, contactShadowAlpha, caster, shadowRing, ringWidthPx)) shadowLayer.record(size = shadowSize) {
+                            translate(-shadowX.toFloat(), -shadowY.toFloat()) {
                             scale(rs, rs, pivot = Offset.Zero) {
                             translate(pad, pad + shadowOffset) {
                                 if (shadowRing != null) {
@@ -1016,6 +1020,7 @@ internal fun Modifier.liquidGlassCore(
                                     cornerRadius = CornerRadius(caster.radius),
                                     size = caster.rect.size,
                                 )
+                            }
                             }
                             }
                         }
@@ -1122,7 +1127,9 @@ internal fun Modifier.liquidGlassCore(
                             // layer's scale, or a renderScale below 1 shrinks it toward the corner.
                             val inside = style.contactShadowInside.coerceIn(0f, 1f)
                             scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
-                                if (inside >= 1f) drawLayer(shadowLayer) else drawShare(shadowLayer, inside)
+                                translate(shadowCrop.x.toFloat(), shadowCrop.y.toFloat()) {
+                                    if (inside >= 1f) drawLayer(shadowLayer) else drawShare(shadowLayer, inside)
+                                }
                             }
                         }
                         // Whatever sits between this panel and the backdrop goes on top of it,
@@ -1225,7 +1232,7 @@ internal fun Modifier.liquidGlassCore(
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         if (contactShadowAlpha > 0f) {
                             scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
-                                translate(-pad * rs, -pad * rs) { drawLayer(shadowLayer) }
+                                translate(-pad * rs + shadowCrop.x, -pad * rs + shadowCrop.y) { drawLayer(shadowLayer) }
                             }
                         }
                         if (style.dimmingLayer > 0f) {
@@ -1799,6 +1806,48 @@ internal class GlassPadFloor {
     fun hold(needed: Float, fused: Float = needed): Float {
         if (needed > pad) pad = needed
         return maxOf(pad, fused)
+    }
+}
+
+/**
+ * The part of the padded frame a lens's contact shadow lies in. Its layer was as large as the frame and is blurred anew in
+ * every frame of a gesture: 3 of the 23 ms a dragged tab bar took on a realme RMX3939.
+ *
+ * The corner is a whole pixel and follows the lens. The size goes in steps of [Step] and is held at its largest until it
+ * was over twice the need for [Patience] frames, as in [GlassLensCrop]. The part never leaves the frame, so a shadow is
+ * cut off where it was. Glass that is no lens keeps the frame: its shadow is as large, and stands still.
+ */
+internal class GlassShadowCrop {
+    var x = 0; private set
+    var y = 0; private set
+    var size = IntSize.Zero; private set
+    private var width = 0
+    private var height = 0
+    private var loose = 0
+
+    /** [caster] in the frame's own px, before [scale]; [stroke] is half the width of a stroked outline, [sigma] the blur's. */
+    @OptIn(LiquidGlassDiagnosticApi::class)
+    fun fit(frame: IntSize, caster: Rect, scale: Float, stroke: Float, sigma: Float, isLens: Boolean) {
+        if (!isLens || LiquidGlassDiagnostics.wholeLensFrame) { x = 0; y = 0; size = frame; return }
+        val reach = ceil(3f * sigma * scale) + stroke * scale + Margin
+        val left = floor(caster.left * scale - reach).toInt()
+        val top = floor(caster.top * scale - reach).toInt()
+        val w = steps(caster.right * scale + reach - left)
+        val h = steps(caster.bottom * scale + reach - top)
+        loose = if (w * h * 2 < width * height) loose + 1 else 0
+        if (loose > Patience) { width = w; height = h; loose = 0 } else { width = maxOf(width, w); height = maxOf(height, h) }
+        size = IntSize(minOf(width, frame.width), minOf(height, frame.height))
+        x = left.coerceIn(0, frame.width - size.width)
+        y = top.coerceIn(0, frame.height - size.height)
+    }
+
+    private fun steps(side: Float): Int = ceil(side / Step).toInt() * Step
+
+    private companion object {
+        const val Step = 16
+        const val Patience = 30
+        /** Whole pixels past the blur's three sigma, for the corner's rounding and the filter's own. */
+        const val Margin = 2f
     }
 }
 

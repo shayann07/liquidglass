@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
@@ -191,5 +192,32 @@ class GlassLensCropTest {
         // Glass without a pose body keeps the whole frame.
         crop.fit(panel, pad, frame, uniforms, null)
         assertTrue(crop.size == frame && crop.inkSize == frame && crop.x == 0 && crop.inkY == 0)
+    }
+
+    /** A lens of 190 x 130 px whose shadow is blurred by 9 dp, dragged along a bar's frame of 1100 x 470 px at half resolution. */
+    @Test fun theShadowsLayerFollowsTheLens() {
+        val frame = IntSize(550, 235)
+        val crop = GlassShadowCrop()
+        fun lens(x: Float, y: Float = 170f, w: Float = 190f, h: Float = 130f) = Rect(x, y, x + w, y + h)
+        var size: IntSize? = null
+        for (step in 0..60) {
+            val caster = lens(130f + step * 10.3f)
+            crop.fit(frame, caster, .5f, 0f, 18f, isLens = true)
+            val was = size ?: crop.size.also { size = it }
+            assertTrue(crop.size == was, "the layer is resized from $was to ${crop.size} at step $step")
+            // All of the shadow is inside: three sigma round the lens, or up to the frame's edge.
+            assertTrue(crop.x <= maxOf(0f, caster.left * .5f - 27f) && crop.y <= maxOf(0f, caster.top * .5f - 27f), "cut off at step $step")
+            assertTrue(crop.x + crop.size.width >= minOf(550f, caster.right * .5f + 27f), "cut off on the right at step $step")
+            assertTrue(crop.y + crop.size.height >= minOf(235f, caster.bottom * .5f + 27f), "cut off below at step $step")
+            assertTrue(crop.x >= 0 && crop.y >= 0 && crop.x + crop.size.width <= 550 && crop.y + crop.size.height <= 235, "outside the frame at step $step")
+        }
+        println("SHADOW_CROP frame=$frame shadow=${crop.size}")
+        assertTrue(crop.size.width * crop.size.height * 4 < 550 * 235, "the shadow's layer is ${crop.size} of $frame")
+        // A lens as large as the frame takes the frame and no more.
+        crop.fit(frame, lens(0f, 0f, 1100f, 470f), .5f, 0f, 18f, isLens = true)
+        assertTrue(crop.size == frame && crop.x == 0 && crop.y == 0)
+        // Glass that is no lens keeps the whole frame.
+        crop.fit(frame, lens(300f), .5f, 0f, 18f, isLens = false)
+        assertTrue(crop.size == frame && crop.x == 0 && crop.y == 0)
     }
 }
