@@ -2,7 +2,9 @@ package com.wexpa.liquidglass.sample.desktop
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +54,7 @@ import com.wexpa.liquidglass.material3.NavigationBar
 import com.wexpa.liquidglass.material3.NavigationBarItem
 import com.wexpa.liquidglass.sample.Planet
 import com.wexpa.liquidglass.sample.PlanetIcons
+import com.wexpa.liquidglass.sample.PlanetsState
 import com.wexpa.liquidglass.sample.PlanetsTab
 import com.wexpa.liquidglass.sample.planetColors
 import com.wexpa.liquidglass.sample.planetGround
@@ -113,8 +117,11 @@ internal val planetsClips: Map<String, CaptureStage.() -> Unit> = linkedMapOf(
                 press(bounds("card-Jupiter").center); run(6, "sheet"); lift(); run(60, "sheet")
                 val slider = bounds("zoom")
                 fun at(share: Float) = Offset(slider.left + 12f * ClipDensity + (slider.width - 24f * ClipDensity) * share, slider.center.y)
-                press(at(.5f)); run(10, "sheet"); glide(at(.97f), 36, "sheet"); run(8, "sheet"); glide(at(.05f), 56, "sheet"); run(6, "sheet")
-                glide(at(.5f), 34, "sheet"); run(4, "sheet"); lift(); run(24, "sheet")
+                press(at(.5f)); run(10, "sheet"); glide(at(.97f), 36, "sheet"); run(8, "sheet"); glide(at(.1f), 56, "sheet"); run(6, "sheet")
+                // The knob follows from where the drag began to count, so the finger goes that much further to bring it back.
+                val range = PlanetsState.ZoomRange
+                val behind = (state.zoom - range.start) / (range.endInclusive - range.start) - .1f
+                glide(at(.5f - behind), 34, "sheet"); run(4, "sheet"); lift(); run(24, "sheet")
                 val grip = Offset(195f * ClipDensity, bounds("sheet").top + 14f * ClipDensity)
                 press(grip); run(4, "sheet")
                 // Let go while it still moves: a flick down closes it.
@@ -173,9 +180,8 @@ internal val planetsClips: Map<String, CaptureStage.() -> Unit> = linkedMapOf(
     "lens" to {
         clip("lens", top = 594, bottom = 844) {
             app(ClipWidth, 844, ClipDensity, false, Planet.Uranus) {
-                val bar = bounds("tab-bar")
-                val tabs = bar.width - bar.height * 1.13f
-                fun tab(at: Float) = Offset(bar.left + tabs * (at + .5f) / 3f, bar.center.y)
+                val bar = bounds("tab-bar"); val first = text("Planets").center.x; val last = text("Saved").center.x
+                fun tab(at: Float) = Offset(first + (last - first) * at / 2f, bar.center.y)
                 run(12, "lens")
                 press(tab(0f)); run(20, "lens"); glide(tab(2f), 80, "lens"); run(10, "lens"); glide(tab(.9f), 40, "lens"); run(8, "lens")
                 // Thrown at the bar's end, still moving when it is let go.
@@ -244,7 +250,8 @@ private fun MeltScene() = Stage(Planet.Saturn, true) {
             }
             Box(
                 Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.offset(24.dp, 370.dp).size(70.dp).testTag("drop")
-                    .pointerInput(Unit) { detectDragGestures { change, by -> change.consume(); at += by } }
+                    // From the first pixel: a drag that waits for its threshold ends beside where it began, and the clip must loop.
+                    .pointerInput(Unit) { awaitEachGesture { drag(awaitFirstDown().id) { at += it.positionChange(); it.consume() } } }
                     .glassEffect(Glass.Regular, CircleShape),
                 Alignment.Center,
             ) { Icon(PlanetIcons.Star, null, Modifier.size(26.dp)) }
@@ -280,7 +287,7 @@ private fun SearchScene(search: GlassSearchState) = Stage(Planet.Neptune, true) 
 private fun InkScene() = Stage(Planet.Uranus, true) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         listOf(true, false).forEach { dark -> Box(Modifier.fillMaxWidth().height((if (dark) 884 else 300).dp).background(planetGround(dark)).clipToBounds()) {
-            if (dark) Disc(Planet.Uranus, true, 460, 230, 560)
+            if (dark) Disc(Planet.Uranus, true, 460, 300, 630)
             Text(if (dark) "Night side" else "Day side", Modifier.padding(start = 24.dp, top = (if (dark) 370 else 60).dp),
                 color = if (dark) planetGround(false) else planetGround(true), fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
         } }
