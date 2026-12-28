@@ -8,9 +8,9 @@ This is an experimental adapter. It is packaged as `LiquidGlass` (the painter, .
 `LiquidGlass.WinForms` (the Windows Forms host, .NET 10); CI packs both on every change and checks
 their contents (`check-packages.mjs`). Released on NuGet from 0.2.1. The renderer targets
 .NET 8; the runnable Windows Forms example targets .NET 10 / Windows 10 build 19041 or newer.
-The packages ask for SkiaSharp 4.153.1, Avalonia 12.1.4 and MAUI 10.0.110 or newer, with dependency locks in each project.
-CI runs the checks and hosts on those versions, and again on .NET 11 with SkiaSharp 4.159.0, Avalonia 12.2.2 and MAUI 11.0.20
-(`-p:Newest=true`; [Host.props](Host.props) holds both sets).
+**Versions.** CI runs the checks and hosts on .NET 11 with SkiaSharp 4.159.0, Avalonia 12.2.2 and MAUI 11.0.20 (`-p:Newest=true`), and on the
+oldest the packages accept: SkiaSharp 4.153.1, Avalonia 12.1.4 and MAUI 10.0.110. [Host.props](Host.props) holds both sets, and each project
+has dependency locks.
 
 ![Earth behind a glass card and a glass tab bar in a WPF window](../../docs/assets/stacks/dotnet.webp)
 

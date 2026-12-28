@@ -203,11 +203,11 @@ class GlassLensCropTest {
             shadow.place(caster, .5f, isLens = true)
             if (!shadow.stands(.5f, alpha)) { shadow.made(0f, 18f); made++ }
         }
-        // It travels 600 px and is drawn out by up to 5 % on the way.
-        for (step in 0..60) frame(lens(130f + step * 10.3f, w = 190f + 9f * step / 60f))
+        // It travels 600 px and is drawn out by up to 2.6 % on the way.
+        for (step in 0..60) frame(lens(130f + step * 10.3f, w = 190f + 5f * step / 60f))
         assertTrue(made == 1, "blurred $made times in one drag")
         assertTrue(abs(shadow.left - (130f + 618f) / 2f) < .01f && abs(shadow.top - 85f) < .01f, "not under the lens: ${shadow.left}, ${shadow.top}")
-        assertTrue(abs(shadow.stretchX * 95f - 99.5f) < .01f && shadow.stretchY == 1f, "not as wide as the lens: ${shadow.stretchX}")
+        assertTrue(abs(shadow.stretchX * 95f - 97.5f) < .01f && shadow.stretchY == 1f, "not as wide as the lens: ${shadow.stretchX}")
         // Three sigma round the lens fit.
         assertTrue(shadow.reach >= 27f && shadow.size.width >= 95 + 2 * 27 && shadow.size.height >= 65 + 2 * 27, "cut off: ${shadow.size}")
         // A larger lens, and another strength, take a new one.

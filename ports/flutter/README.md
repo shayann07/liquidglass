@@ -17,6 +17,8 @@ target: on iOS 26 the system's own glass is the native choice.
 flutter pub add liquiglass
 ```
 
+**Versions.** Checked on Flutter 3.50 and on 3.35, the oldest it works on.
+
 ## Use
 
 ```dart

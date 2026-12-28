@@ -18,6 +18,8 @@ not a target; on iOS 26 the system's own glass is the native choice.
 flutter pub add liquiglass
 ```
 
+**Versions.** Checked on Flutter 3.50 and on 3.35, the oldest it works on.
+
 !!! note "The name"
     pub.dev refuses `liquidglass` as too close to the existing `liquid_glass`, so the Flutter package
     is `liquiglass` ([pub.dev/packages/liquiglass](https://pub.dev/packages/liquiglass)). It follows

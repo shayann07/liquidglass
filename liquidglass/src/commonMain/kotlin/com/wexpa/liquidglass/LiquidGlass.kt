@@ -1890,8 +1890,8 @@ internal class GlassLensShadow {
     val stretchY: Float get() = place.height / height
 
     private companion object {
-        /** Authored. */
-        const val Give = 0.06f
+        /** Authored. At .06 seven pixels of a held light lens were two levels off. */
+        const val Give = 0.03f
         const val Step = 16
     }
 }
