@@ -53,6 +53,8 @@ these entries, with the measurements and every changed default, are in
 - Web: the first press of a switch or a segmented control no longer freezes the page for seconds.
 - Desktop: a shader that failed to compile with "division by zero".
 - Material 3 1.13 removed the slider calls that `Slider` and `RangeSlider` were built on.
+- Pulled glass follows the finger while it moves; before, it waited for the finger to stop.
+- Web: dragging a tab bar's bubble on a phone shows about 50 pictures a second instead of 30 (iPhone 13, Safari).
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.
 - Web component: glass out of sight is no longer drawn again for each frame of a video.
 

@@ -24,8 +24,27 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
 - Measured on an iPhone, finger known, seven held pulls. A 62 pt button pulled 50 / 100 / 153 / 300 pt moves 1 / 3 / 5 / 12 pt;
   at 300 pt it is 87 pt long and 69 pt wide, from 78 pressed. Ours: 1.1 / 3.0 / 5.1 / 11.4 pt, 86 by 70.
 - `GlassInteraction.Pullable` and `Fluid`: `pullFollow` 0.2 -> 0.047 with a soft start (half the rate at 60 dp),
-  `pullElongation` 0.124 -> 0.0348. The press, the release and the size rule are unchanged. The web, CanvasKit and .NET copies are the same.
-- Authored: the 60 dp on other sizes. Not measured: pulls longer than 300 pt, and larger glass.
+  `pullElongation` 0.124 -> 0.0348. The press and the release are unchanged. The web, CanvasKit and .NET copies are the same.
+- Cards, measured on an iOS 27.3 menu (250 x 228 pt, five directions): pulled 265 pt up it is 6.4 pt taller, 239 pt to the right 5.7 pt
+  wider. Ours: 6.5 and 5.7, with a soft start of 110 dp; the opposite edge stays. Glass of 160 dp and more was held to 2 dp before.
+- Fixed, Compose: glass follows a finger that keeps moving. With a touch in every frame, as phones report them, a pulled button or card
+  stood still until the finger stopped, and then jumped.
+- Authored: the blend between 80 and 160 dp, and leaving out the 6.7 pt an iOS menu travels when it is pulled away from the button it
+  came out of. Not measured: pulls longer than 300 pt.
+
+### A tapped tab, against iOS 27 (28 December)
+
+- The tapped icon grows to 81 px from 69 and back, as iOS's does (80). It stood at 71: its growth went through a spring that was given a
+  new target in every frame, and so never got under way. Every `Calm()` bar, all icons.
+- The icon melts into the bubble's top edge in its own colour and is clear of it after about 260 ms, as on iOS 27.4. Before, five red and
+  green lines stayed some 100 ms longer.
+  - Default look changed: taps in `Calm()` and `CalmClear()` bars.
+
+### Less work under a travelling bubble, on the web (28 December)
+
+- Glass at rest and the page are kept as pictures while a tab bar's bubble travels, renewed at least every 100 ms. On an iPhone 13 in Safari
+  a dragged bubble takes about 20 ms a picture instead of 34 (means of single readings 17.5 to 23.6). At rest nothing changes. The desktop
+  and Android draw as before.
 
 ### Readable text under an open sheet, on the desktop and the web (28 December)
 
