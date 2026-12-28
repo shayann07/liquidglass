@@ -14,6 +14,12 @@ research remains available; this page identifies which later changes supersede i
 - **Not at 60 yet:** dragging the tab bar's selection on that iPhone takes about 20 ms a picture, some 50 a second (34 ms before the work of 28 December).
   A budget Android phone (Redmi Note 13) drew about 8 a second before it and has not been measured since.
 
+## Frosted panels (28 December, #262)
+
+- **Fixed:** a panel's frost blurs the page as far on the desktop and the web as on Android; it reached four times as far there. Merged glass
+  had the same fault on every platform.
+- **Changes the default look** of menus, sheets, dialogs and the search on the desktop and the web: more of the page shows through them.
+
 ## Kotlin 2.5 and Compose 1.13 (27 December)
 
 - **Changed:** the library is built with Kotlin 2.5.0. The ABI dumps lost only the compiler's `ComposableSingletons` classes.

@@ -37,6 +37,14 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
 - Authored: the blend between 80 and 160 dp, and leaving out the 6.7 pt an iOS menu travels when it is pulled away from the button it
   came out of. Not measured: pulls longer than 300 pt.
 
+### Frost reaches equally far on every platform (28 December, #262)
+
+- `backdropSigma` is baked into the picture of the page that the glass samples. On the desktop and the web, and in merged glass (`LiquidGlassContainer`) on
+  every platform, it was chained ahead of the material instead. There it blurred the quarter-size wide copy with the same radius too, which reached four
+  times as far.
+- Test: a frosted container blurs the page as far as a lone piece does.
+  - Default look changed: menus, sheets, dialogs, search and every style with a frost, on the desktop and the web; merged frosted glass everywhere.
+
 ### A tapped tab, against iOS 27 (28 December)
 
 - The tapped icon grows to 81 px from 69 and back, as iOS's does (80). It stood at 71: its growth went through a spring that was given a

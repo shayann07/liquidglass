@@ -63,7 +63,6 @@ these entries, with the measurements and every changed default, are in
 ### Known problems
 
 - A long list of glass cards still misses frames at 90 Hz on a Pixel 7, and budget phones and tablets are slow.
-- Frosted panels blur about four times as far on the desktop and the web as on Android ([#262](https://github.com/shayann07/liquidglass/issues/262)).
 - On the web, a first press on some Material 3 controls can still pause the page while the browser compiles a shader.
 - The tab bar is close to iOS, not identical. [The differences](review/atlas/reference-replay-2026-10-13/README.md#remaining-differences)
 
