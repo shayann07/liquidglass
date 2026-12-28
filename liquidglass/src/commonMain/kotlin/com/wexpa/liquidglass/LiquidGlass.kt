@@ -13,6 +13,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -595,8 +596,11 @@ internal fun Modifier.liquidGlassCore(
     // A finger that rests where it went down does not move them, wherever that is.
     val pressTranslate = if (interaction?.pull == true && pressTranslateShare > 0f) {
         val lastTravel = remember { FloatArray(1) }
+        val gestures = remember { IntArray(1) }
         if (pressDown) lastTravel[0] = press.pullX.coerceIn(-measured.width.toFloat(), measured.width.toFloat())
-        pressTranslateShare * pressAmount * glassFollowAsState(lastTravel[0], GlassMotion.CalmFollow).value
+        // Once the bar is at rest its travel is forgotten: the next press starts from none. A press during the release goes on from where the bar is.
+        else if (pressAmount == 0f && lastTravel[0] != 0f) { lastTravel[0] = 0f; gestures[0]++ }
+        pressTranslateShare * pressAmount * key(gestures[0]) { glassFollowAsState(lastTravel[0], GlassMotion.CalmFollow).value }
     } else 0f
     val animatedPressX = 1f + (balloonX - 1f) * pressAmount + abs(reach)
     val animatedPressY = 1f + (balloonY - 1f) * pressAmount

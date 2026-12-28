@@ -97,4 +97,26 @@ class GlassFrameClockTest {
         assertEquals(8 * frame / 1e9f, steps.sum(), 1e-4f)
         assertTrue(steps.all { it in 0f..4 * frame / 1e9f }, "$steps")
     }
+
+    /** The computer slept for 11 s in a drag: the frames count none of it and the finger's own times all of it, whichever of them comes first. */
+    @Test fun aLetGoLensLandsAfterTheComputerSleptInADrag() {
+        val bar = GlassSelectorBar(834f, 186f, 21.75f, 3, 93f, 142.5f, 80f, 90f, 150f, 150f, 3f, 800f)
+        for (frameFirst in listOf(false, true)) {
+            val c = GlassPoseController(GlassPoseSpec.Calm)
+            c.attach(bar, null, null); c.snapToRest(0)
+            val handle = GlassPoseHandle(c)
+            var at = 0L
+            fun draw(frames: Int) = repeat(frames) { at += frame; handle.countFrame(at); c.advanceFrameTo(handle.clock) }
+            handle.countFrame(at)
+            c.pointerDown(bar.centreOf(0), bar.centreY, 0.0, true)
+            draw(24); c.beginDrag(bar.centreOf(0), bar.centreY); draw(6)
+            assertTrue(c.isHeld)
+            at += 11_000_000_000L
+            if (frameFirst) draw(1)
+            c.pointerMove(bar.centreOf(1), bar.centreY, at / 1e9 + .002)
+            c.pointerUp(1)
+            draw(90)
+            assertTrue(c.isIdle && c.formation < .05f, "frame first: $frameFirst, 1.5 s later still ${c.formation} formed")
+        }
+    }
 }

@@ -222,11 +222,12 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
                 var last = withFrameNanos { it }
                 while (true) withFrameNanos { now ->
                     val passed = (now - last) / 1e9f
-                    // Below zero on Linux, where a frame drawn at once is timed by another clock.
+                    // On Linux a frame drawn at once is timed by another clock, and the next one by the first again: no time passed in either step.
                     if (passed >= AtlasMotion.DriftStep || passed < 0f) {
                         last = now
-                        drift.seconds += passed.coerceIn(0f, .1f)
-                        if (scene == 1) drift.typeAt += passed.coerceIn(0f, .1f) * TypeDrift
+                        val drifted = if (passed > OtherClockSeconds) 0f else passed.coerceIn(0f, .1f)
+                        drift.seconds += drifted
+                        if (scene == 1) drift.typeAt += drifted * TypeDrift
                     }
                 }
             }
@@ -328,6 +329,8 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
 
 /** Planets the Type page passes in a second. */
 private const val TypeDrift = .03f
+/** A longer step than this between two frames is another clock, as in the library's own. */
+private const val OtherClockSeconds = 10f
 
 /** Drags the page itself: a swipe between planets, a scroll through the Type page, a push of the Lines drawing. */
 private fun Modifier.pageDrag(scene: Int, carousel: PlanetCarousel, drift: AtlasDrift, viewport: IntSize,

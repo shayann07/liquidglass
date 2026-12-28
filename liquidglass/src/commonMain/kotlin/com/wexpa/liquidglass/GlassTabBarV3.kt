@@ -371,6 +371,13 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
         return ((time - framesTime) / 1_000_000_000f).also { framesTime = time }
     }
 
+    /** Takes [clock] to the frame timed [nanos]. */
+    fun countFrame(nanos: Long) {
+        clock += frameStep(nanos)
+        val input = controller.resumedFrameTime(clock)
+        if (input - clock > INPUT_LEAD_SECONDS) clock = input
+    }
+
     var envelopeWidth: Float = 0f
     var nodeHeight: Float = 0f
     var overflowTop: Float = 0f
@@ -492,7 +499,7 @@ internal fun GlassPoseFrameLoop(
                             if (lag > 0.0 && lag <= WAKE_CATCH_UP_SECONDS) handle.clock += lag.toFloat()
                         }
                     }
-                    handle.clock += handle.frameStep(nanos)
+                    handle.countFrame(nanos)
                     handle.controller.motionEnabled = currentMotion
                     handle.controller.attach(currentBar(), currentBounds, currentCentres, currentInk)
                     handle.controller.advanceFrameTo(handle.clock)
@@ -508,6 +515,12 @@ internal fun GlassPoseFrameLoop(
         }
     }
 }
+
+/**
+ * How far the input may run ahead of the frames. Beyond it the frames left a long gap out that the input went through ([GlassFrameClock]), and
+ * they go on from the input's time: each frame would otherwise be taken for a late one until they had made the gap up. Authored.
+ */
+private const val INPUT_LEAD_SECONDS = 0.5f
 
 /** The most a woken pose loop catches up from its waking input to the frame: three 60 Hz frames. */
 private const val WAKE_CATCH_UP_SECONDS = 0.05

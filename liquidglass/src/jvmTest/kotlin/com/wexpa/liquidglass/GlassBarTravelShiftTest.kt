@@ -23,8 +23,10 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.up
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -69,5 +71,12 @@ class GlassBarTravelShiftTest {
         assertEquals(0f, hold(last, last), 1f)
         assertEquals(GlassCalmBarPressTranslate * 744f, hold(first, last), 1.5f)
         assertEquals(-GlassCalmBarPressTranslate * 744f, hold(last, first), 1.5f)
+        // The stroke before is forgotten: while the bar swells under a still finger it stays where it is, in each frame.
+        mainClock.autoAdvance = false
+        bar.performTouchInput { down(first) }
+        val swelling = List(6) { repeat(2) { mainClock.advanceTimeByFrame() }; middle() - rest }
+        bar.performTouchInput { up() }
+        mainClock.autoAdvance = true
+        assertTrue(swelling.all { abs(it) <= 1f }, "$swelling")
     }
 }
