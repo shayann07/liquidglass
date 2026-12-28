@@ -29,12 +29,6 @@ internal expect class GlassOnce() {
 /** Whether [GlassOnce] does more here than draw the layer. */
 internal expect val glassDrawsOnce: Boolean
 
-/**
- * Whether a layer that is not recorded again keeps what was worked out for it, its blur above all, until something drawn in it changes.
- * Android does; elsewhere every frame works it out anew, whatever is recorded.
- */
-internal expect val glassLayersKeepTheirPicture: Boolean
-
 /** A frame begins here. Drawn on the screen before any glass. */
 internal expect fun DrawScope.beginGlassFrame()
 
