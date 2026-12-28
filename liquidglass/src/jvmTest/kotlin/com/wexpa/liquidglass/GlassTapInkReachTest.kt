@@ -35,13 +35,8 @@ class GlassTapInkReachTest {
     private val barHeight = 62
     private val barTop = (scene - barHeight) / 2
 
-    /** The recorded tab, dp: an icon 12 below the bar's top and 24 high, in a cell of 38 (icon and label) that grows about its middle. */
-    private val iconTop = 12
-    private val icon = 24
-    private val cell = barHeight - 2 * iconTop
-
-    /** The highest row the destination's blue ink reaches in its own column during a tap from the first tab to the last. */
-    private fun highestInk(): Int {
+    /** The highest row the destination's blue ink reaches in its own column during a tap from the first tab to the last, for an [icon] dp square on top of a [cell] dp tall item. */
+    private fun highestInk(icon: Int, cell: Int): Int {
         var highest = scene
         runComposeUiTest(testTimeout = 4.minutes) {
             setContent {
@@ -85,16 +80,22 @@ class GlassTapInkReachTest {
         return highest
     }
 
+    /** A 32 dp square in the middle of the bar. */
     @Test
-    fun aTappedBubbleDrawsItsIconOutToItsTopEdge() {
-        val glyphTop = barTop + iconTop
-        val drawn = highestInk()
+    fun aTappedBubbleDrawsItsIconOutToItsTopEdge() = reaches(icon = 32, cell = 32, within = 9)
+
+    /** The recorded tab: an icon 24 high, 12 below the bar's top, with its label under it. iOS's bubble top is 5 dp under the bar's there. */
+    @Test
+    fun aTappedBubbleDrawsTheRecordedTabsIconOut() = reaches(icon = 24, cell = 38, within = 7)
+
+    private fun reaches(icon: Int, cell: Int, within: Int) {
+        val glyphTop = (scene - cell) / 2
+        val drawn = highestInk(icon, cell)
         LiquidGlassDiagnostics.selectorFringe = floatArrayOf(GlassSelectorRimDispersion, GlassSelectorRimFringeMoving, 1f)
-        val whole = try { highestInk() } finally { LiquidGlassDiagnostics.selectorFringe = null }
-        println("tap ink: glyph top $glyphTop, bar top $barTop, drawn out to $drawn, without the reach $whole")
+        val whole = try { highestInk(icon, cell) } finally { LiquidGlassDiagnostics.selectorFringe = null }
+        println("tap ink $icon: glyph top $glyphTop, bar top $barTop, drawn out to $drawn, without the reach $whole")
         assertTrue(whole >= glyphTop - 5, "control: without the reach the icon only grows (top $whole, glyph $glyphTop)")
-        // iOS's bubble top is 5 dp under the bar's there, and the ink runs up to it.
-        assertTrue(drawn <= barTop + 7, "the icon must reach the bubble's top edge (top $drawn, bar $barTop)")
+        assertTrue(drawn <= barTop + within, "the icon must reach the bubble's top edge (top $drawn, bar $barTop)")
     }
 
     @Test

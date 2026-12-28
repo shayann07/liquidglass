@@ -27,7 +27,7 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
   `pullElongation` 0.124 -> 0.0348. The press and the release are unchanged. The web, CanvasKit and .NET copies are the same.
 - Cards, measured on an iOS 27.3 menu (250 x 228 pt, five directions): pulled 265 pt up it is 6.4 pt taller, 239 pt to the right 5.7 pt
   wider. Ours: 6.5 and 5.7, with a soft start of 110 dp; the opposite edge stays. Glass of 160 dp and more was held to 2 dp before.
-- Fixed, Compose: glass follows a finger that keeps moving. With a touch in every frame, as phones report them, a pulled button or card
+- Fixed, Compose: glass follows a finger that keeps moving. In a desktop replay with a touch in every frame, a pulled button or card
   stood still until the finger stopped, and then jumped.
 - Authored: the blend between 80 and 160 dp, and leaving out the 6.7 pt an iOS menu travels when it is pulled away from the button it
   came out of. Not measured: pulls longer than 300 pt.
