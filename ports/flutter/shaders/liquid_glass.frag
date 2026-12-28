@@ -120,7 +120,7 @@ uniform vec4  uPoseA;        // the 2x2 pose matrix A, row major
 uniform vec4  uPoseAInv;     // its inverse
 uniform vec4  uPoseC;        // (cx, cy) reference centre, (bx, by) = k / R
 uniform vec4  uPoseD;        // (spine, radius, scaleX, band)
-uniform vec4  uPoseE;        // (squircle, exponent, wall, 0): the superellipse blend (#93), the end wall's press (#238)
+uniform vec4  uPoseE;        // (squircle, exponent, wall, reach): the superellipse blend (#93), the end wall's press (#238), beyondLens
 uniform float   uEndpointAlpha;// 1 emits the opaque endpoint B1 instead of B1 premultiplied by coverage
 uniform float   uEdgeFold;     // straight-run fold strength a in f(u) = u + a (1-u)^3; 0 keeps the shallow rest offset
 
@@ -252,6 +252,20 @@ vec3 poseInverse(vec2 x, vec4 uPoseAInv, vec4 uPoseC) {
     // 2 / (1 + sqrt(1 + 4h)): the root that stays continuous at h = 0 instead of cancelling.
     float lambda = 2.0 / (1.0 + sqrt(disc));
     return vec3(lambda * y, 1.0);
+}
+
+/**
+ * Whether [p] lies outside the box round the pose body by more than uPoseE.w px, where a lens drawn through its aperture shows
+ * nothing. 0 is off. A lens covers a twelfth of its padded frame, and three passes worked out the body's distance at every
+ * pixel of theirs. The same box as GlassLensCrop's.
+ */
+bool beyondLens(vec2 p, vec4 uPoseA, vec4 uPoseC, vec4 uPoseD, float reach) {
+    if (reach <= 0.0) return false;
+    float along = uPoseD.x + uPoseD.y * max(uPoseD.z, 1.0);
+    float taper = 1.0 + length(uPoseC.zw) * length(vec2(along, uPoseD.y));
+    vec2 box = vec2(abs(uPoseA.x) * along + abs(uPoseA.y) * uPoseD.y, abs(uPoseA.z) * along + abs(uPoseA.w) * uPoseD.y) * taper + vec2(reach);
+    vec2 q = abs(p - uPoseC.xy);
+    return q.x > box.x || q.y > box.y;
 }
 
 /**
@@ -969,6 +983,7 @@ vec4 glassMain(vec2 coord) {
     vec2 local = coord - vec2(uPad);
     vec2 halfSize = uSize * 0.5;
     vec2 p = local - halfSize;
+    if (uBodyKind > 1.5 && beyondLens(p, uPoseA, uPoseC, uPoseD, uPoseE.w)) return vec4(0.0);
 
     float d = sdShape(p, halfSize);
     // A one-pixel box ramp across the outline: iOS 27 covers its outermost pixel fully and its AA spans 1.00 px

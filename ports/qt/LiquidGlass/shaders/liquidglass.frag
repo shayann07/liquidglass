@@ -258,6 +258,20 @@ vec3 poseInverse(vec2 x, vec4 uPoseAInv, vec4 uPoseC) {
 }
 
 /**
+ * Whether [p] lies outside the box round the pose body by more than uPoseE.w px, where a lens drawn through its aperture shows
+ * nothing. 0 is off. A lens covers a twelfth of its padded frame, and three passes worked out the body's distance at every
+ * pixel of theirs. The same box as GlassLensCrop's.
+ */
+bool beyondLens(vec2 p, vec4 uPoseA, vec4 uPoseC, vec4 uPoseD, float reach) {
+    if (reach <= 0.0) return false;
+    float along = uPoseD.x + uPoseD.y * max(uPoseD.z, 1.0);
+    float taper = 1.0 + length(uPoseC.zw) * length(vec2(along, uPoseD.y));
+    vec2 box = vec2(abs(uPoseA.x) * along + abs(uPoseA.y) * uPoseD.y, abs(uPoseA.z) * along + abs(uPoseA.w) * uPoseD.y) * taper + vec2(reach);
+    vec2 q = abs(p - uPoseC.xy);
+    return q.x > box.x || q.y > box.y;
+}
+
+/**
  * `(coverageDistance, normalX, normalY, curvature)` for the pose body, matching the four-vector
  * the old two-disk `bodyQuery` returned so the optical passes downstream are unchanged.
  *
@@ -979,6 +993,7 @@ vec4 glassMain(vec2 coord) {
     vec2 local = coord - vec2(uPad);
     vec2 halfSize = uSize * 0.5;
     vec2 p = local - halfSize;
+    if (uBodyKind > 1.5 && beyondLens(p, uPoseA, uPoseC, uPoseD, uPoseE.w)) return vec4(0.0);
 
     float d = sdShape(p, halfSize);
     // A one-pixel box ramp across the outline: iOS 27 covers its outermost pixel fully and its AA spans 1.00 px
