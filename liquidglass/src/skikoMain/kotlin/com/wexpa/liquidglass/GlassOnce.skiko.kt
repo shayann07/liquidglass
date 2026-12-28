@@ -52,6 +52,8 @@ internal actual class GlassOnce {
     private var taken = -1
     private var linking = false
     private var fresh = false
+    private var clear = false
+    private var takenAt = -1L
     private var madeAt = 0L
     private var recorded = 0
     actual val times: Int get() = recorded
@@ -78,8 +80,13 @@ internal actual class GlassOnce {
         } finally { linking = false }
     }
 
-    /** For a drawable that samples the picture itself ([GlassLift]): the picture of [layer] from now on, recorded nowhere. */
-    fun of(layer: GraphicsLayer, size: IntSize) { this.layer = layer; follows = layer; this.size = size; taken = -1; fresh = true }
+    /**
+     * For a drawable that samples the picture itself ([GlassLift]): the picture of [layer] from now on, recorded nowhere. [clear]: nothing lies beyond its edge, as
+     * for a picture that is recorded; a blurred page goes on there.
+     */
+    fun of(layer: GraphicsLayer, size: IntSize, clear: Boolean = false) {
+        this.layer = layer; follows = layer; this.size = size; taken = -1; takenAt = -1L; fresh = true; this.clear = clear
+    }
 
     fun link(canvas: Canvas) { follows?.takeIf { !it.isReleased }?.let { glassDrawOn(canvas, it, size) } }
 
@@ -87,6 +94,13 @@ internal actual class GlassOnce {
     fun shaderNow(): Shader? {
         val from = layer?.takeIf { !it.isReleased } ?: return null
         if (paint == null || fresh || !skikoKeepsRecordings && taken != frame) take(from)
+        return shader
+    }
+
+    /** [shaderNow] for several that draw from it in one frame ([GlassFlat]). */
+    fun shaderThisFrame(): Shader? {
+        val from = layer?.takeIf { !it.isReleased } ?: return null
+        if (paint == null || (if (skikoKeepsRecordings) takenAt != now else taken != frame)) take(from)
         return shader
     }
 
@@ -100,10 +114,10 @@ internal actual class GlassOnce {
             picture = recorder.finishRecordingAsPicture(tile())
         }
         // Between the outer texels of a small copy and its edge there is nothing to fade to.
-        val edge = if (fresh) FilterTileMode.CLAMP else FilterTileMode.DECAL
+        val edge = if (fresh && !clear) FilterTileMode.CLAMP else FilterTileMode.DECAL
         shader = picture!!.makeShader(edge, edge, FilterMode.LINEAR, null, tile())
         paint = Paint().also { it.shader = shader }
-        taken = frame
+        taken = frame; takenAt = now
     }
 
     internal companion object {

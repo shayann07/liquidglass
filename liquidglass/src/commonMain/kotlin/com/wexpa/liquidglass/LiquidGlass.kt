@@ -465,6 +465,11 @@ internal fun Modifier.liquidGlassCore(
     val baseLayer = rememberGraphicsLayer()
     val liftedLayer = rememberGraphicsLayer()
     val lift = remember { GlassLift() }
+    // What lies between the page and this glass, as this glass sees it, at the two scales it may be needed at.
+    val throughFlatLayer = rememberGraphicsLayer()
+    val throughBaseLayer = rememberGraphicsLayer()
+    val throughStripLayer = rememberGraphicsLayer()
+    val throughFlat = remember { GlassFlat() }
     // The material while it stands still under a travelling lens.
     val keptLayer = rememberGraphicsLayer()
     val kept = remember { GlassOnce() }
@@ -1077,12 +1082,26 @@ internal fun Modifier.liquidGlassCore(
                     ) else null
                     val stands = made != null && keptOf.stands(made, uniforms, kept.times)
                     if (made == null) keptOf.drop()
+                    val throughIsFlat = glassPiecesStand && !stands && !frostInRecording && pictured == null && (useWide || rs != 1f) &&
+                        throughLayer != null && effectiveThroughDelta != null
+                    if (throughIsFlat) {
+                        throughFlatLayer.record(size = fullPadded) {
+                            translate(-effectiveThroughDelta!!.x + pad, -effectiveThroughDelta.y + pad) {
+                                if (clipThroughToBounds) clipRect(0f, 0f, through!!.sourceSize.width.toFloat(), through.sourceSize.height.toFloat()) { drawLayer(throughLayer!!) }
+                                else drawLayer(throughLayer!!)
+                            }
+                        }
+                        throughFlat.of(throughFlatLayer, fullPadded)
+                        throughFlat.record(throughBaseLayer, rs)
+                        if (useWide) throughFlat.record(throughStripLayer, wideScale * rs)
+                    }
                     if (useWide && !stands) {
                         wideLayer.record(size = stripSize) {
                             drawRect(state.background)
                             scale(wideScale * rs, wideScale * rs, pivot = Offset.Zero) {
                                 translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(page) }
-                                if (throughLayer != null && effectiveThroughDelta != null) {
+                                if (throughIsFlat) scale(1f / (wideScale * rs), 1f / (wideScale * rs), pivot = Offset.Zero) { drawLayer(throughStripLayer) }
+                                else if (throughLayer != null && effectiveThroughDelta != null) {
                                     translate(-effectiveThroughDelta.x + pad, -effectiveThroughDelta.y + pad) {
                                         // The bar recording includes its fused accessory silhouette outside
                                         // its own bounds. Do not feed that copy back into the accessory.
@@ -1126,7 +1145,8 @@ internal fun Modifier.liquidGlassCore(
                         // Whatever sits between this panel and the backdrop goes on top of it,
                         // in this panel's frame, so the rim refracts that too.
                         if (throughLayer != null && effectiveThroughDelta != null) {
-                            translate(-effectiveThroughDelta.x + pad, -effectiveThroughDelta.y + pad) {
+                            if (throughIsFlat) scale(1f / rs, 1f / rs, pivot = Offset.Zero) { drawLayer(throughBaseLayer) }
+                            else translate(-effectiveThroughDelta.x + pad, -effectiveThroughDelta.y + pad) {
                                         // The bar recording includes its fused accessory silhouette outside
                                         // its own bounds. Do not feed that copy back into the accessory.
                                         if (clipThroughToBounds && through != null) {
