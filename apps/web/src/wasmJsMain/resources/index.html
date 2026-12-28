@@ -194,14 +194,21 @@
             return noted;
         }
         // Safari 27.2 on a Mac garbles every decimal number the app hands to Skia, and the demo stopped at its first picture. The numbers
-        // are lost in the small JavaScript functions Skiko puts between the two: it makes them before Skia is loaded, and the app, linked
-        // at that moment, keeps them for good. So the app waits for Skia here and is linked to Skia's own functions, in every browser.
-        // Whatever is not such a pass-through stays, and if the direct link fails the app gets what it got before.
-        var skia = null, plain = WebAssembly.instantiate;
-        function direct(imports, own) {
+        // are lost in the small JavaScript functions Skiko puts between the two, `(...e) => skia(...e)`, made before Skia is loaded. So the
+        // app waits for Skia here and gets a function with a fixed list of parameters for each, in every browser. Linked to Skia's functions
+        // themselves it starts too, but others saw Safari garble numbers there after some hundred calls (WebKit bug 334387).
+        // Whatever is not such a pass-through stays, and if this link fails the app gets what it got before.
+        var skia = null, instantiate = WebAssembly.instantiate;
+        // WebAssembly leaves out the parameters a function does not have. The longest of Skia's has 15.
+        function pass(f) {
+            return function (a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y) {
+                return f(a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y);
+            };
+        }
+        function passed(imports, own) {
             var linked = Object.assign({}, imports['./skiko.mjs']);
             Object.keys(linked).forEach(function (name) {
-                if (typeof own[name] === 'function' && typeof linked[name] === 'function' && String(linked[name]).indexOf('loadedWasm') > 0) linked[name] = own[name];
+                if (typeof own[name] === 'function' && typeof linked[name] === 'function' && String(linked[name]).indexOf('loadedWasm') > 0 && own[name].length <= 24) linked[name] = pass(own[name]);
             });
             return Object.assign({}, imports, { './skiko.mjs': linked });
         }
@@ -211,8 +218,8 @@
                 var app = !!(imports && imports['./skiko.mjs']);
                 if (app && skia && name === 'instantiateStreaming' && WebAssembly.compileStreaming) {
                     return Promise.all([WebAssembly.compileStreaming(source, options), skia]).then(function (both) {
-                        var link = function (from) { return plain.call(WebAssembly, both[0], noteContext(from), options); };
-                        return (both[1] ? link(direct(imports, both[1])).catch(function (e) { console.warn('Skia not linked directly', e); return link(imports); }) : link(imports))
+                        var link = function (from) { return instantiate.call(WebAssembly, both[0], noteContext(from), options); };
+                        return (both[1] ? link(passed(imports, both[1])).catch(function (e) { console.warn('Skia not linked anew', e); return link(imports); }) : link(imports))
                             .then(function (instance) { return { module: both[0], instance: instance }; });
                     });
                 }

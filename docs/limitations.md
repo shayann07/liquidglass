@@ -60,12 +60,15 @@ Why the S20 Ultra is the slowest of them at full resolution is not known. A Gala
 
 In this browser a Compose Multiplatform web app loses the decimal numbers it hands to Skia: corner radii become 0, colours and
 matrices turn to nonsense. An app with this library stops at its first picture with `Can't wrap nullptr`. It is not caused by the
-glass: JetBrains' own KotlinConf web app loses its corner radii there too. It was seen on one Intel Mac with macOS 26.7.3. Safari on
-an iPhone 13 and the WebKit that Playwright ships drew the demo without the fix; Macs with Apple silicon were not tried.
+glass: JetBrains' own KotlinConf web app loses its corner radii there too. It was seen on an Intel Mac and on one with Apple silicon, both
+with macOS 26.7.3. Safari on an iPhone 13 and the WebKit that Playwright ships drew the demo without the fix. WebKit has a
+[report of what looks like the same fault](https://bugs.webkit.org/show_bug.cgi?id=334387).
 
-The numbers are lost in the small JavaScript functions Skiko puts between your app and Skia. Link the app to Skia's own functions
-instead, with this as the **first script** in the `<head>` of your `index.html`. With it the demo started there 6 times out of 6,
-without it 0 out of 5; Chromium and Safari on the iPhone run it as well.
+The numbers are lost in the small JavaScript functions Skiko puts between your app and Skia, which take any number of parameters.
+Functions with a fixed list of them pass the numbers on. This makes those, as the **first script** in the `<head>` of your
+`index.html`. With it the demo started 3 times out of 3 on each of the two Macs, without it never; Chromium runs it as well.
+Do not link the app to Skia's functions themselves: that started here too, but the WebKit report and
+[another project](https://github.com/kontour-labs/ui/pull/51) saw numbers go wrong that way, on a Mac and on an iPhone with iOS 27.2.
 
 ```html
 <script>
@@ -73,6 +76,11 @@ without it 0 out of 5; Chromium and Safari on the iPhone run it as well.
   if (typeof WebAssembly !== 'object' || !WebAssembly.compileStreaming) return;
   var instantiate = WebAssembly.instantiate, streaming = WebAssembly.instantiateStreaming, skia = null;
   function note(result) { return result.then(function (r) { return (r.instance || r).exports; }); }
+  function pass(f) {  // WebAssembly leaves out the parameters a function does not have.
+    return function (a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y) {
+      return f(a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y);
+    };
+  }
   function isSkia(imports) { return imports && imports.env && !imports['./skiko.mjs']; }
   WebAssembly.instantiate = function (source, imports, options) {
     var result = instantiate.call(WebAssembly, source, imports, options);
@@ -84,7 +92,8 @@ without it 0 out of 5; Chromium and Safari on the iPhone run it as well.
       return Promise.all([WebAssembly.compileStreaming(source, options), skia]).then(function (both) {
         var linked = Object.assign({}, imports['./skiko.mjs']);
         Object.keys(linked).forEach(function (name) {
-          if (typeof linked[name] === 'function' && typeof both[1][name] === 'function') linked[name] = both[1][name];
+          var own = both[1][name];
+          if (typeof linked[name] === 'function' && typeof own === 'function' && own.length <= 24) linked[name] = pass(own);
         });
         return instantiate.call(WebAssembly, both[0], Object.assign({}, imports, { './skiko.mjs': linked }), options)
           .then(function (instance) { return { module: both[0], instance: instance }; });
