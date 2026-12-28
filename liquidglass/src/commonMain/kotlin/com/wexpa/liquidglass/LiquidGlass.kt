@@ -1836,8 +1836,15 @@ internal class GlassLensCrop {
         var halfX = abs(pose.c[0]) + (abs(pose.a[0]) * along + abs(pose.a[1]) * radius) * taper
         var halfY = abs(pose.c[1]) + (abs(pose.a[2]) * along + abs(pose.a[3]) * radius) * taper
         if (uniforms.fuseWidth > 0f) {
-            halfX = maxOf(halfX, abs(uniforms.fuse[0]) + uniforms.fuse[2]) + uniforms.fuseWidth
-            halfY = maxOf(halfY, abs(uniforms.fuse[1]) + uniforms.fuse[3]) + uniforms.fuseWidth
+            if (uniforms.fuseAnchored < 0.5f) {
+                halfX = maxOf(halfX, abs(uniforms.fuse[0]) + uniforms.fuse[2])
+                halfY = maxOf(halfY, abs(uniforms.fuse[1]) + uniforms.fuse[3])
+            }
+            // A neighbour that draws itself takes no room here: the lens adds its neck only, and the join reaches at most
+            // 1.25 smoothing widths past the lens's own outline (smin bulges a quarter of the width, where the two distances
+            // lie within one). A held lens is linked to the bar's search button however far away that is.
+            halfX += uniforms.fuseWidth * 1.5f
+            halfY += uniforms.fuseWidth * 1.5f
         }
         val centreX = pad + panel.width / 2f
         val centreY = pad + panel.height / 2f

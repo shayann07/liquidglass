@@ -60,16 +60,18 @@ class GlassLensCropTest {
                         val ground = if (dark) Color(0xFF101014) else Color(0xFFF4F2F8)
                         val state = rememberLiquidGlassState(ground, renderScale = .5f)
                         val barStyle = style.copy(height = 62.dp)
+                        val link = rememberGlassAccessoryLink()
                         Box(drawn.modifier) {
                             Box(Modifier.size(400.dp, 200.dp).testTag("scene")) {
                                 Box(Modifier.fillMaxSize().liquidGlassSource(state)
                                     .ruled(ground, if (dark) Color(0xFF7088C0) else Color(0xFFC05070), 23f))
                                 GlassTabBar(state, 4, 0, {}, Modifier.offset(16.dp, 80.dp).width(290.dp), style = barStyle,
-                                    trailingAccessory = GlassTabBarAccessory(62.dp, gap = 8.dp)) { _, selected ->
+                                    trailingAccessory = GlassTabBarAccessory(62.dp, gap = 8.dp, yieldsToLens = true, lensFusion = 12.dp,
+                                        link = link)) { _, selected ->
                                     Box(Modifier.size(52.dp, 50.dp).ruled(Color.Transparent,
                                         if (selected) Color(0xFF0A84FF) else if (dark) Color.White else Color.Black, 9f))
                                 }
-                                Box(Modifier.offset(314.dp, 80.dp).size(62.dp).liquidGlass(state, CircleShape, barStyle.bar))
+                                Box(Modifier.offset(314.dp, 80.dp).size(62.dp).liquidGlass(state, CircleShape, barStyle.bar, link = link))
                             }
                         }
                     }
@@ -110,6 +112,7 @@ class GlassLensCropTest {
         val whole = film(style, dark, wholeFrame = true)
         val cropped = film(style, dark, wholeFrame = false)
         var moved = 0
+        val wrong = mutableListOf<String>()
         for ((a, b) in whole zip cropped) {
             val name = "$of-${a.first}"
             var worst = 0
@@ -126,8 +129,9 @@ class GlassLensCropTest {
             println("LENS_CROP $name worst=$worst at $where, off by more than 1: $off")
             ImageIO.write(b.second, "png", File(out, "$name.png"))
             if (worst > 1) ImageIO.write(a.second, "png", File(out, "$name-whole.png"))
-            assertTrue(worst <= 1, "$name: the cropped lens differs by $worst at $where ($off px)")
+            if (worst > 1) wrong += "$name differs by $worst at $where ($off px)"
         }
+        assertTrue(wrong.isEmpty(), "the cropped lens is another picture: $wrong")
         assertTrue(moved > 20_000, "the lens never showed: $moved px differ from rest")
     }
 
@@ -172,6 +176,11 @@ class GlassLensCropTest {
         assertTrue(crop.size.width > small.width, "resized within a gesture")
         repeat(31) { crop.fit(panel, pad, frame, uniforms, pose) }
         assertTrue(crop.size == small, "still ${crop.size} after the pull, $small before it")
+        // The search button 400 px away, linked to the held lens and drawing itself: room for a neck, not for the button.
+        val linked = uniforms.copy(fuse = floatArrayOf(400f, 0f, 62f, 62f), fuseRadius = 62f, fuseWidth = 24f, fuseAnchored = 1f)
+        val joined = GlassLensCrop().apply { fit(panel, pad, frame, linked, pose) }
+        assertTrue(joined.size.width >= small.width + 2 * 24, "no room for the neck: ${joined.size}")
+        assertTrue(area(joined.size) * 3 < area(frame), "a far neighbour widens the lens's layer to ${joined.size} of $frame")
         // Glass without a pose body keeps the whole frame.
         crop.fit(panel, pad, frame, uniforms, null)
         assertTrue(crop.size == frame && crop.inkSize == frame && crop.x == 0 && crop.inkY == 0)
