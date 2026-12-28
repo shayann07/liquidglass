@@ -1,5 +1,6 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.MonotonicFrameClock
@@ -55,7 +56,7 @@ class GlassFrameClockTest {
 
     /** Compose's own animations with the library's springs: a frame on the other clock leaves the value in its place. */
     @Test fun aSpringOfComposeStandsStillInAFrameOnAnotherClock() = runBlocking {
-        for (base in listOf(spring(1f, 400f), spring(.34f, 240f), GlassLeadingSpec(spring(.6f, 500f), GLASS_RELEASE_LEAD_NANOS))) {
+        for (base in listOf<AnimationSpec<Float>>(spring(1f, 400f), spring(.34f, 240f), GlassLeadingSpec(spring(.6f, 500f), GLASS_RELEASE_LEAD_NANOS))) {
             suspend fun drawn(forced: Set<Int>) = mutableListOf<Float>().also { seen ->
                 withContext(Frames(times(400, forced))) { animate(0f, 1f, animationSpec = GlassSteadySpec(base)) { value, velocity -> seen += value; assertTrue(velocity.isFinite()) } }
             }
