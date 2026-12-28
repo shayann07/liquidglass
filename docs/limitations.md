@@ -65,8 +65,9 @@ in Safari 27.2 ([WebKit bug 329421](https://bugs.webkit.org/show_bug.cgi?id=3294
 
 Visitors with 27.2 need a way round it. Skiko puts a small function between your app and each of Skia's, `(...a) => skia(...a)`, and
 Safari garbles numbers in calls that end a function like that. This script gives the app functions that end differently. Make it the
-**first script** in the `<head>` of your `index.html`. With it the demo started in Safari 27.2 on an Intel Mac and on one with Apple
-silicon each time, without it never. Linking the app to Skia's functions themselves is not a safe way round:
+**first script** in the `<head>` of your `index.html`. With an earlier version of it the demo started in Safari 27.2 on an Intel Mac and on
+one with Apple silicon each time, without it never. The version below also copes with other WebAssembly modules on the page; that part has
+run in Chromium only. Linking the app to Skia's functions themselves is not a safe way round:
 [a second report](https://bugs.webkit.org/show_bug.cgi?id=334387) has numbers going wrong there as well.
 
 ```html
