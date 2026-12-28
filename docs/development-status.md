@@ -21,8 +21,9 @@ research remains available; this page identifies which later changes supersede i
 
 - **Faster:** the held lens covers a twelfth of its padded frame, and its three shaders worked over all of it. Its layers are now as large as the lens
   needs, and what lies outside the lens is skipped at once.
-- **Measured:** on a realme RMX3939 one drag of the showcase's bar takes 23.3 ms a frame instead of 44.7 (medians of three runs each, by turns, in one
-  build that switches between the two). With `LocalGlassAdaptiveQuality` off it is 102.7 instead of 146.9.
+- **Measured:** on a realme RMX3939 a drag of the showcase's bar takes 20.0 ms a frame instead of 44.4 (medians of three drags each in an open app
+  compiled ahead of time, in one build that switches between the two). With `LocalGlassAdaptiveQuality` off it is 100 instead of 133. An app that was
+  just installed over `adb` is not compiled yet and slower.
 - **Verified:** every frame of four filmed drags is the same with and without it, joined to a search button and alone.
 - **No gain** on an iPhone 13 in Safari, where the drag stays at 17 to 21 ms a frame. Not at 60 a second on either phone yet.
 

@@ -38,7 +38,7 @@ these entries, with the measurements and every changed default, are in
   Android; it reached four times as far there. The same holds for merged glass on every platform.
 - Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
   glass cards 15 ms a frame instead of 25. The very first start after an install takes about 0.25 s longer.
-- Dragging a tab bar's bubble on a budget phone (realme RMX3939) takes 23 ms a frame instead of 45. It looks the same.
+- Dragging a tab bar's bubble on a budget phone (realme RMX3939) takes 20 ms a frame instead of 44. It looks the same.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
 - Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1
   ([how to set it](docs/getting-started.md#what-your-app-needs)).
