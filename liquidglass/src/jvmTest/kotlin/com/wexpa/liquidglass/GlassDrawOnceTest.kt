@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -15,7 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -98,6 +101,49 @@ class GlassDrawOnceTest {
             }
         }
         assertSame("at rest", rest(false), rest(true))
+    }
+
+    /** A panel over the page with a row on it and a button on the row, as on a sheet; the picture, and how often the page was played for it. */
+    private fun panel(once: Boolean, dark: Boolean): Pair<IntArray, Int> {
+        glassDrawnOnce = once
+        val frames = DrawnFrames()
+        var played = 0
+        val counter = object : org.jetbrains.skia.Drawable() {
+            override fun onGetBounds() = org.jetbrains.skia.Rect.makeWH(360f, 300f)
+            override fun onDraw(canvas: org.jetbrains.skia.Canvas?) { played++ }
+        }
+        return ImageComposeScene(360, 300, Density(1f)) {
+            LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
+                Box(frames.modifier.fillMaxSize()) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        for (y in 0 until 300) drawRect(bands(Offset(0f, y + .5f), size), Offset(0f, y.toFloat()), Size(360f, 1f))
+                        drawIntoCanvas { it.nativeCanvas.drawDrawable(counter) }
+                    }
+                    GlassOverlay {
+                        Box(Modifier.offset(20.dp, 40.dp).size(320.dp, 220.dp).glassEffect(Glass.Regular, RoundedCornerShape(32.dp))) {
+                            Box(Modifier.offset(24.dp, 30.dp).size(270.dp, 60.dp).glassEffect(Glass.Regular, RoundedCornerShape(30.dp))) {
+                                Box(Modifier.offset(8.dp, 8.dp).size(120.dp, 44.dp).glassEffect(Glass.Regular))
+                            }
+                            Box(Modifier.offset(24.dp, 130.dp).size(160.dp, 48.dp).glassEffect(Glass.Regular))
+                        }
+                    }
+                }
+            }
+        }.use { scene ->
+            repeat(6) { scene.render(it * 16_000_000L).close() }
+            frames.on = true; played = 0
+            GlassLabScene.pixelsOf(scene.render(6 * 16_000_000L)) to played
+        }
+    }
+
+    /** Glass on glass on a panel: each looks through the panel, whose own glass is worked out once for all of them. */
+    @Test fun whatLiesOnAPanelDoesNotDrawThePanelAgain() {
+        for (dark in listOf(true, false)) {
+            val (before, often) = panel(false, dark); val (after, seldom) = panel(true, dark)
+            println("ONCE panel dark=$dark: the page played $often times, now $seldom")
+            assertSame("a panel, dark=$dark", before, after)
+            assertTrue(seldom * 3 <= often, "the page was played $seldom times, $often without")
+        }
     }
 
     @Test fun aPageThatMovesInItsOwnLayerIsFollowed() {
