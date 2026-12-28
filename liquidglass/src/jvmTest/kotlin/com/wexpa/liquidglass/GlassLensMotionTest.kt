@@ -104,16 +104,49 @@ class GlassLensMotionTest {
         }
     }
 
+    /** [a] with every pixel the mean of the [n] by [n] about it, a channel at a time. */
+    private fun soft(a: IntArray, width: Int, n: Int = 5): IntArray = IntArray(a.size) { i ->
+        val x = i % width; val y = i / width; val r = n / 2
+        if (x < r || y < r || x >= width - r || y >= a.size / width - r) 0 else (0..16 step 8).fold(0) { out, s ->
+            var sum = 0; for (v in y - r..y + r) for (u in x - r..x + r) sum += a[v * width + u] ushr s and 255
+            out or (sum / (n * n) shl s)
+        }
+    }
+
+    /**
+     * At rest every pixel is the same. Under way a kept picture is sampled where the glass itself was evaluated, so a line of a pixel or two
+     * is softer: nothing may lie elsewhere or be lighter or darker, which the means of five by five pixels show and softness does not.
+     */
     @Test fun piecesDrawnFromKeptPicturesLookTheSame() {
+        val wrong = mutableListOf<String>()
         for (dark in listOf(true, false)) {
             val drawn = kept(dark, false); val kept = kept(dark, true)
-            assertTrue(!drawn[2].contentEquals(drawn[3]), "nothing moved")
+            assertTrue(off(soft(drawn[2], 400), soft(drawn[3], 400)).max() > 40, "a page that moved does not show")
             for (i in drawn.indices) {
-                val off = off(drawn[i], kept[i]); val rests = i == 0 || i == drawn.lastIndex
-                println("KEPT ${if (dark) "dark" else "light"} $i: ${off.count { it > 0 }} differ, ${off.count { it > 2 }} by more than 2, most ${off.max()}")
-                assertTrue(off.max() <= if (rests) 0 else 2, "picture $i, dark $dark: ${off.count { it > 2 }} pixels, most ${off.max()}")
+                val off = off(drawn[i], kept[i]); val soft = off(soft(drawn[i], 400), soft(kept[i], 400)).max(); val mean = mean(kept[i]) - mean(drawn[i])
+                val says = "${if (dark) "dark" else "light"} $i: ${off.count { it > 0 }} differ, most ${off.max()}, softened $soft, mean $mean"
+                println("KEPT $says")
+                if (if (i == 0 || i == drawn.lastIndex) off.max() > 0 else soft > 8 || abs(mean) > 0.1) wrong += says
             }
         }
+        assertTrue(wrong.isEmpty(), wrong.joinToString("; "))
+    }
+
+    /** One piece, or many made at once, at 60 and at 20 frames a second: none grows older than the limit, and none is due the moment it is made. */
+    @Test fun keptPicturesAreMadeAnewInTime() {
+        for (pieces in listOf(1, 2, 5, 30)) for (step in listOf(16L, 50L)) {
+            var ages = List(pieces) { 0L }; var most = 0; var made = 0
+            assertTrue(keptGlassDue(ages.take(1), step) == 0, "one just made is due at $step ms")
+            repeat(100) {
+                val due = keptGlassDue(ages, step); most = maxOf(most, due); made += due
+                ages = (ages.drop(due) + List(due) { 0L }).map { it + step }
+                assertTrue(ages.max() <= GlassKeptMillis, "$pieces pieces, $step ms: one is ${ages.max()} ms old")
+            }
+            val evenly = (pieces + 100 / step - 1) / (100 / step)
+            assertTrue(most <= evenly, "$pieces pieces, $step ms: $most in one frame, $evenly would do")
+            println("KEPT $pieces pieces at $step ms: $made made in 100 frames, at most $most in one")
+        }
+        assertTrue(keptGlassDue(emptyList(), 16L) == 0)
     }
 
     @Test fun onlyATravellingLensIsSofter() {

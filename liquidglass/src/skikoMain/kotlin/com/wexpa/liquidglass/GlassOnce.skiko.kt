@@ -101,8 +101,7 @@ internal actual class GlassOnce {
             now = frameMillis
             aging.removeAll { it.into?.isReleased != false || it.layer?.isReleased != false }
             aging.sortBy { it.madeAt }
-            // The one in place i has to be made anew within so many frames, and the ones before it as well.
-            val due = aging.indices.maxOfOrNull { i -> i + 1 - (GlassKeptMillis - (now - aging[i].madeAt)).floorDiv(step).toInt() } ?: 0
+            val due = keptGlassDue(aging.map { now - it.madeAt }, step)
             for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, piece.follows!!, ages = true)
         }
     }

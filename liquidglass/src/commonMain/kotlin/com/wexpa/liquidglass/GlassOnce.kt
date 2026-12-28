@@ -46,3 +46,14 @@ internal object GlassTravel { var lenses by mutableIntStateOf(0) }
 
 /** Whether pieces are drawn from kept pictures now. At rest nothing is: a picture is a rounding away from what it is of. */
 internal val glassPiecesStand: Boolean get() = glassPiecesKept && GlassTravel.lenses > 0
+
+/**
+ * How many of the kept pictures to make anew in this frame, the oldest first, so that none passes [GlassKeptMillis] and they are spread
+ * evenly over the frames there are until then. [ages] fall, in milliseconds, and a frame takes [step].
+ */
+internal fun keptGlassDue(ages: List<Long>, step: Long): Int {
+    val inTime = (GlassKeptMillis / step).toInt().coerceAtLeast(1)
+    val aFrame = (ages.size + inTime - 1) / inTime
+    // The one in place i has to be made anew within so many frames, and the ones before it as well.
+    return ages.indices.maxOfOrNull { i -> i + 1 - aFrame * ((GlassKeptMillis - ages[i]) / step).toInt() }?.coerceIn(0, ages.size) ?: 0
+}
