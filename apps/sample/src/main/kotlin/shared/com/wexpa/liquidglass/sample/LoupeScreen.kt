@@ -222,10 +222,11 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
                 var last = withFrameNanos { it }
                 while (true) withFrameNanos { now ->
                     val passed = (now - last) / 1e9f
-                    if (passed >= AtlasMotion.DriftStep) {
+                    // Below zero on Linux, where a frame drawn at once is timed by another clock.
+                    if (passed >= AtlasMotion.DriftStep || passed < 0f) {
                         last = now
-                        drift.seconds += passed.coerceAtMost(.1f)
-                        if (scene == 1) drift.typeAt += passed.coerceAtMost(.1f) * TypeDrift
+                        drift.seconds += passed.coerceIn(0f, .1f)
+                        if (scene == 1) drift.typeAt += passed.coerceIn(0f, .1f) * TypeDrift
                     }
                 }
             }

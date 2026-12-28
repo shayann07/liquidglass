@@ -34,6 +34,9 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
   swing was handed to the landing it was 5.1 and 3.2, 13.6 at most. The trailing edge of four flicks (docs/2) is 5.1 to 7.3 px off.
 - Fixed, Compose: glass follows a finger that keeps moving. In a desktop replay with a touch in every frame, a pulled button or card
   stood still until the finger stopped, and then jumped.
+- Fixed, Linux desktop: Skiko 0.150 times a frame that it draws at once (a resize) by another clock than the others. Pulled glass then left
+  the screen and the app stopped with "Cannot round NaN value" (new since 1.0.0, never released); the tab bar's lens stood still until the
+  clocks met again, and a bar's press and the enlarged item under a long press waited as long. All of them count time across both clocks now.
 - Authored: the blend between 80 and 160 dp, and leaving out the 6.7 pt an iOS menu travels when it is pulled away from the button it
   came out of. Not measured: pulls longer than 300 pt.
 

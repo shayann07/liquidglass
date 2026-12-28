@@ -53,6 +53,7 @@ these entries, with the measurements and every changed default, are in
 - Web: the first press of a switch or a segmented control no longer freezes the page for seconds.
 - Desktop: a shader that failed to compile with "division by zero".
 - Material 3 1.13 removed the slider calls that `Slider` and `RangeSlider` were built on.
+- Desktop on Linux: a tab bar stood still, or could stop the app, when the window was resized while the bar moved.
 - Pulled glass follows the finger while it moves. With a touch in every frame it could stand still until the finger stopped.
 - Web: dragging a tab bar's bubble on a phone shows about 50 pictures a second instead of 30 (iPhone 13, Safari).
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.

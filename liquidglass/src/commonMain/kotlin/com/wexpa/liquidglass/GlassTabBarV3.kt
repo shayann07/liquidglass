@@ -46,7 +46,16 @@ internal class GlassSelectorHandle(val controller: GlassSelectorController) {
      * rebases a moved origin rather than rewinding, and this keeps the origin from moving at all.
      */
     var clock: Float = 0f
-    var previousFrame: Long = -1L
+    /** The running loop's frames; null while it sleeps. */
+    var frames: GlassFrameClock? = null
+    private var framesTime: Long = 0L
+
+    /** Seconds since the last frame of the running loop, none in its first. */
+    fun frameStep(nanos: Long): Float {
+        val clock = frames ?: GlassFrameClock().also { frames = it; framesTime = 0L }
+        val time = clock.at(nanos)
+        return ((time - framesTime) / 1_000_000_000f).also { framesTime = time }
+    }
 
     // ------------------------------------------------- the V3 node's coordinate frame
     //
@@ -238,9 +247,7 @@ internal fun GlassSelectorFrameLoop(
                 val idle = withFrameNanos { nanos ->
                     // The first frame after a wake contributes no time: nothing happened while
                     // the loop was suspended, so replaying that gap would be inventing motion.
-                    if (handle.previousFrame < 0L) handle.previousFrame = nanos
-                    handle.clock += (nanos - handle.previousFrame) / 1_000_000_000f
-                    handle.previousFrame = nanos
+                    handle.clock += handle.frameStep(nanos)
                     handle.controller.motionEnabled = currentMotion
                     handle.controller.attach(currentBar(), currentBounds, currentCentres, currentInk)
                     handle.controller.advanceTo(handle.clock)
@@ -253,7 +260,7 @@ internal fun GlassSelectorFrameLoop(
             // event, a selection change, a layout change or a motion toggle bumps the counter.
             val next = snapshotFlow { handle.epoch }.first { it != seen }
             seen = next
-            handle.previousFrame = -1L
+            handle.frames = null
         }
     }
 }
@@ -353,7 +360,16 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
 
     /** Simulation time, retained with the handle so no recomposition can restart it. */
     var clock: Float = 0f
-    var previousFrame: Long = -1L
+    /** The running loop's frames; null while it sleeps. */
+    var frames: GlassFrameClock? = null
+    private var framesTime: Long = 0L
+
+    /** Seconds since the last frame of the running loop, none in its first. */
+    fun frameStep(nanos: Long): Float {
+        val clock = frames ?: GlassFrameClock().also { frames = it; framesTime = 0L }
+        val time = clock.at(nanos)
+        return ((time - framesTime) / 1_000_000_000f).also { framesTime = time }
+    }
 
     var envelopeWidth: Float = 0f
     var nodeHeight: Float = 0f
@@ -463,7 +479,7 @@ internal fun GlassPoseFrameLoop(
         while (true) {
             while (true) {
                 val idle = withFrameNanos { nanos ->
-                    if (handle.previousFrame < 0L) {
+                    if (handle.frames == null) {
                         // Waking: the input that woke the loop has already advanced the
                         // simulation to its own timestamp, but this frame presents later than
                         // that. Present the frame's own time, or the whole gesture runs that far
@@ -475,10 +491,8 @@ internal fun GlassPoseFrameLoop(
                             val lag = nanos / 1_000_000_000.0 - c.lastPointerSeconds
                             if (lag > 0.0 && lag <= WAKE_CATCH_UP_SECONDS) handle.clock += lag.toFloat()
                         }
-                        handle.previousFrame = nanos
                     }
-                    handle.clock += (nanos - handle.previousFrame) / 1_000_000_000f
-                    handle.previousFrame = nanos
+                    handle.clock += handle.frameStep(nanos)
                     handle.controller.motionEnabled = currentMotion
                     handle.controller.attach(currentBar(), currentBounds, currentCentres, currentInk)
                     handle.controller.advanceFrameTo(handle.clock)
@@ -490,7 +504,7 @@ internal fun GlassPoseFrameLoop(
             val next = snapshotFlow { handle.epoch }.first { it != seen }
             seen = next
             handle.clock = handle.controller.resumedFrameTime(handle.clock)
-            handle.previousFrame = -1L
+            handle.frames = null
         }
     }
 }

@@ -47,8 +47,7 @@ internal fun rememberGlassLensMotion(place: Int): GlassLensMotion {
             snapshotFlow { now }.drop(1).collectLatest {
                 motion.scale = share
                 travels(true)
-                val since = withFrameMillis { it }
-                while (withFrameMillis { it } - since < GlassLensRestMillis) Unit
+                awaitGlassFrames(GlassLensRestMillis * 1_000_000L)
                 motion.scale = 1f
                 travels(false)
             }
