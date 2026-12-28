@@ -1,7 +1,7 @@
 # The README's nine clips (28 December 2026)
 
 Each clip is the planets app (`apps/desktop`) drawn frame by frame by its own code, with a scripted finger. Nothing is
-filmed or edited. Source revision `79803a75`.
+filmed or edited. Source revision `79803a75`; `clip-menu` and `clip-theme` are from `f843b365`, with the menu at its new width.
 
 | Clip | What the finger does |
 | :-- | :-- |
@@ -26,4 +26,3 @@ filmed or edited. Source revision `79803a75`.
 - The clips show what each frame looks like, not how fast a device draws it. For that see
   [performance](../../../docs/performance.md).
 - The grey circle is the clip's own marker for the finger. The app does not draw it.
-- In `clip-menu` and `clip-theme` the menu is 280 dp wide. It is 250 dp since the change of the same day.
