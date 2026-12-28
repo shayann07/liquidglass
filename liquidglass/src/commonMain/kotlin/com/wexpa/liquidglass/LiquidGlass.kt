@@ -1840,12 +1840,14 @@ internal class GlassLensCrop {
                 halfX = maxOf(halfX, abs(uniforms.fuse[0]) + uniforms.fuse[2])
                 halfY = maxOf(halfY, abs(uniforms.fuse[1]) + uniforms.fuse[3])
             }
-            // A neighbour that draws itself takes no room here: the lens adds its neck only, and the join reaches at most
-            // 1.25 smoothing widths past the lens's own outline (smin bulges a quarter of the width, where the two distances
-            // lie within one). A held lens is linked to the bar's search button however far away that is.
-            halfX += uniforms.fuseWidth * 1.5f
-            halfY += uniforms.fuseWidth * 1.5f
         }
+        // Room past the lens's outline. A neighbour that draws itself takes none: the lens adds its neck only, and the join reaches at
+        // most 1.25 smoothing widths out (smin bulges a quarter of the width, where the two distances lie within one). A held lens is
+        // linked to the bar's search button however far away that is. The rim shows the page from .29 of the band outside the lens,
+        // and Skia gives a layer's shader only what lies under the layer.
+        val room = maxOf(uniforms.fuseWidth * 1.5f, uniforms.refractBand * 0.5f)
+        halfX += room
+        halfY += room
         val centreX = pad + panel.width / 2f
         val centreY = pad + panel.height / 2f
         aperture.need(halfX + Contour, halfY + Contour)
