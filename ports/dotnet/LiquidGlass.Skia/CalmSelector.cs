@@ -1730,7 +1730,8 @@ public sealed class CalmNavigation
         if (!g.Dragging)
         {
             if (!Controller.MotionEnabled) return;
-            double dx = x - g.X0, dy = y - g.Y0; var held = seconds - g.T0 >= Controller.HoldAfterSeconds;
+            // The full hold time, as in GlassTabBar: the selected tab's lens forms sooner, and a scroll may still begin under it.
+            double dx = x - g.X0, dy = y - g.Y0; var held = seconds - g.T0 >= Controller.Spec.HoldThresholdSeconds;
             var crossed = held ? Math.Sqrt(dx * dx + dy * dy) > touchSlop : Math.Abs(dx) > touchSlop;
             // As GlassTabBar: the drag begins from the down, then the crossing move is applied again,
             // or BeginDrag would leave the pointer at the down until the next move.

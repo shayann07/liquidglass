@@ -1619,7 +1619,8 @@ export function createCalmNavigation({bar, selected = 0, onSelect = () => {}, sp
       controller.pointerMove(x, y, time);
       if (!g.dragging) {
         if (!controller.motionEnabled) return;
-        const dx = x - g.x0, dy = y - g.y0, held = time - g.t0 >= controller.holdAfterSeconds;
+        // The full hold time, as in GlassTabBar: the selected tab's lens forms sooner, and a scroll may still begin under it.
+        const dx = x - g.x0, dy = y - g.y0, held = time - g.t0 >= controller.spec.holdThresholdSeconds;
         const crossed = held ? Math.hypot(dx, dy) > touchSlop : Math.abs(dx) > touchSlop;
         // As GlassTabBar: the drag begins from the down, then the crossing move is applied again,
         // or beginDrag would leave the pointer at the down until the next move.

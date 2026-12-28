@@ -161,6 +161,16 @@ test('navigation: a vertical scroll before the hold cancels without selecting', 
   nav.down(417, 93, 0); nav.move(417, 140, .05); nav.up(417, 140, .08);
   assert.deepEqual(selected, []);
   assert.equal(nav.selected, 0);
+  // On the selected tab the lens has begun by then; the scroll still wins, and the lens goes.
+  const at = bar(), x = centreOf(at, 0), scrolled = createCalmNavigation({bar: at, onSelect: i => selected.push(i)});
+  scrolled.down(x, 93, 0);
+  for (let t = .01; t < .05; t += .01) scrolled.frame(t);
+  scrolled.move(x, 140, .05); scrolled.frame(.05);
+  assert.equal(scrolled.state().held, false);
+  scrolled.up(x, 140, .08);
+  for (let t = .066; t < 1; t += .016) scrolled.frame(t);
+  assert.deepEqual(selected, []);
+  assert.equal(scrolled.state().held, false); assert.ok(scrolled.state().formation < .01);
 });
 
 test('navigation: a cancelled press on the selected tab raises no lens, a tap does and keeps the frames coming', () => {
@@ -168,6 +178,12 @@ test('navigation: a cancelled press on the selected tab raises no lens, a tap do
   const pressed = createCalmNavigation({bar: at});
   pressed.down(centreOf(at, 0), 93, 0); pressed.frame(.02); pressed.cancel(.02);
   for (let t = .036; t < 1; t += .016) { pressed.frame(t); assert.equal(pressed.state().held, false); assert.ok(pressed.state().formation < .05); }
+  // The lens of a short tap: most of a hold's, and gone again (iOS .75 to .8 of a hold's brightness).
+  const short = createCalmNavigation({bar: at});
+  short.down(centreOf(at, 0), 93, 0); short.frame(.016); short.up(centreOf(at, 0), 93, .02);
+  let peak = 0;
+  for (let t = .032; t < 1.5; t += .016) { short.frame(t); peak = Math.max(peak, short.state().formation); }
+  assert.ok(peak > .7 && peak < .9, `a tap's lens reaches ${peak}`); assert.ok(short.state().formation < .01);
   const tapped = createCalmNavigation({bar: at, spec: {...CALM_SELECTOR_SPEC, selectedTapSeconds: 1}});
   tapped.down(centreOf(at, 0), 93, 0); tapped.frame(.016); tapped.up(centreOf(at, 0), 93, .02);
   for (let t = .032; t < .98; t += .016) assert.ok(tapped.frame(t), `asleep at ${t}`);
