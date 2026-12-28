@@ -100,11 +100,16 @@ layout(std140, binding = 0) uniform buf {
     float uEdgeFold;
 };
 
-layout(binding = 1) uniform sampler2D source;  // the live backdrop under the padded layer
+layout(binding = 1) uniform sampler2D source;  // the live backdrop under the padded layer, with mipmaps
 layout(binding = 2) uniform sampler2D field;   // the sampled distance field
 
 vec4 sampleInput(vec2 p) {
-    return texture(source, p / uLayerSize);
+    return textureLod(source, p / uLayerSize, 0.0);
+}
+
+// The backdrop averaged over about 2^level pixels.
+vec4 sampleBlurred(vec2 p, float level) {
+    return textureLod(source, p / uLayerSize, level);
 }
 
 vec4 sampleField(vec2 p) {
@@ -883,16 +888,22 @@ float measuredSource(float u, float formation, float corner) {
 // The wide tone kernel. The host records a quarter-scale copy of the padded backdrop under a
 // real Gaussian blur into a strip below the sharp copy; sampling it is one bilinear tap. It only
 // ever decides the material's tone, never its detail.
+vec3 wideTap(vec2 p, float level) {
+    vec4 c = sampleBlurred(clamp(p, uBackdrop.xy, uBackdrop.zw), level);
+    return (c.a > float(0.004)) ? c.rgb / max(c.a, float(0.004)) : vec3(uBase);
+}
+
 vec3 wideAt(vec2 p) {
-    // Qt: thirteen taps of a Gaussian with the wide kernel's sigma (see generate_shader.mjs).
+    // Qt: thirteen taps of a Gaussian with the wide kernel's sigma, each already blurred (see generate_shader.mjs).
     float s = max(uWideKernel, 1.0);
-    vec3 sum = backdropAt(p);
+    float level = log2(s);
+    vec3 sum = wideTap(p, level);
     float w1 = 0.6065, w2 = 0.1353;
     for (int i = 0; i < 6; i++) {
         float a = float(i) * 1.0471976;
         float b = a + 0.5235988;
-        sum += backdropAt(p + vec2(cos(a), sin(a)) * s) * float(w1);
-        sum += backdropAt(p + vec2(cos(b), sin(b)) * (2.0 * s)) * float(w2);
+        sum += wideTap(p + vec2(cos(a), sin(a)) * s, level) * float(w1);
+        sum += wideTap(p + vec2(cos(b), sin(b)) * (2.0 * s), level) * float(w2);
     }
     return sum / float(1.0 + 6.0 * (w1 + w2));
 }

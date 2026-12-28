@@ -97,8 +97,8 @@ QSurfaceFormat.setDefaultFormat(surface)
 - **The backdrop is live.** A `ShaderEffectSource` renders the part of `backdrop` under the glass
   (plus two pixels for the outer contour) every frame it changes, and `GlassEffect` runs the material
   over it.
-- **One part is approximated: the wide tone kernel.** Thirteen Gaussian taps of the same sigma, as in
-  the Flutter port. It sets the material's tone, never its detail.
+- **One part is approximated: the wide tone kernel.** Thirteen Gaussian taps of the same sigma, read
+  from the backdrop's mipmaps so that no tap shows by itself. It sets the material's tone, never its detail.
 - **The material's numbers are shared.** `LiquidGlass/material.js` ports the in-app material; a Node
   test checks it against the fixture the Flutter and Unity ports are checked against.
 

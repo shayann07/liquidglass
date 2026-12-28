@@ -67,6 +67,7 @@ Item {
         hideSource: false
         visible: false
         smooth: true
+        mipmap: true   // the wide tone kernel reads the smaller levels
         textureSize: Qt.size(Math.ceil(effect.width * root.dpr), Math.ceil(effect.height * root.dpr))
     }
 
