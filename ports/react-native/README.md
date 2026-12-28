@@ -78,6 +78,10 @@ by `npm test`.
 - **Lifetime.** Disposing twice is safe, and a shader that does not compile is reported.
 - **Types.** `tsc` compiles the declared types.
 
+`bash test/host.sh 0.89.1 19.3.1 2.14.0` packs the package into an app on that React Native, React and React Native Skia,
+compiles the app's types and bundles it for Android. CI does so on those, the newest, and on the lowest the package accepts:
+0.78.0, 19.0.0 and 2.0.0.
+
 ## Limits
 
 - **Checked on one phone.** The automated checks run React Native Skia's web implementation; the

@@ -8,7 +8,9 @@ This is an experimental adapter. It is packaged as `LiquidGlass` (the painter, .
 `LiquidGlass.WinForms` (the Windows Forms host, .NET 10); CI packs both on every change and checks
 their contents (`check-packages.mjs`). Released on NuGet from 0.2.1. The renderer targets
 .NET 8; the runnable Windows Forms example targets .NET 10 / Windows 10 build 19041 or newer.
-SkiaSharp is pinned to 4.153.1, with dependency locks in each project.
+The packages ask for SkiaSharp 4.153.1, Avalonia 12.1.4 and MAUI 10.0.110 or newer, with dependency locks in each project.
+CI runs the checks and hosts on those versions, and again on .NET 11 with SkiaSharp 4.159.0, Avalonia 12.2.2 and MAUI 11.0.20
+(`-p:Newest=true`; [Host.props](Host.props) holds both sets).
 
 ![Native Windows Forms glass view](../../review/atlas/dotnet-2026-10-10/native-0.png)
 
@@ -21,6 +23,9 @@ The desktop example additionally needs the .NET 10 SDK and Windows Desktop runti
 dotnet restore ports/dotnet/Checks/Checks.csproj --locked-mode
 dotnet build ports/dotnet/Checks/Checks.csproj --no-restore
 dotnet ports/dotnet/Checks/bin/Debug/net8.0/Checks.dll ports/dotnet/artifacts
+# the same on the newest versions (.NET 11 SDK)
+dotnet build ports/dotnet/Checks/Checks.csproj -p:Newest=true
+dotnet ports/dotnet/Checks/bin/Debug/net11.0/Checks.dll ports/dotnet/artifacts
 ```
 
 The executable writes `verification.json` and example PNGs, and exits nonzero on failure. It compares

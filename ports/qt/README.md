@@ -66,6 +66,7 @@ done
 
 (`pyside6-qsb` is in the `PySide6-Addons` package; `qsb` from a C++ Qt install takes the same arguments.) The compiled `.qsb` files for the current
 shaders are in CI's `qt-proof` artifact.
+CI renders the example with PySide6 6.12.1 and with 6.8.3, the oldest release checked.
 
 ### Windows
 

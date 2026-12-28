@@ -289,9 +289,9 @@ jobs:
       # Exchanges the run's OIDC token for a pub.dev credential (PUB_TOKEN). pub.dev accepts it only
       # for a tag push matching the package's tag pattern v{{version}} (docs/publishing.md).
       - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
-      - name: Install Flutter 3.47.7 (stable)
+      - name: Install Flutter 3.50.4 (stable)
         run: |
-          git clone --depth 1 --branch 3.47.7 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - name: The pubspec and its CHANGELOG carry the release's version
         run: |

@@ -297,6 +297,10 @@ jobs:
       - name: Vendored painter, adapter against CanvasKit, components, types
         run: npm test
       - run: npm run example
+      - name: The package in an app on the newest React Native and on the lowest it accepts (types, Android bundle)
+        run: |
+          bash test/host.sh 0.89.1 19.3.1 2.14.0
+          bash test/host.sh 0.78.0 19.0.0 2.0.0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -322,9 +326,9 @@ jobs:
         run: |
           version=$(sed -n 's/^VERSION_NAME=//p' ../../gradle.properties | tr -d '\r')
           grep -qx "version: ${version/-SNAPSHOT/-dev}" pubspec.yaml || { echo "::error::pubspec.yaml is not ${version/-SNAPSHOT/-dev}"; exit 1; }
-      - name: Install Flutter 3.47.7 (stable)
+      - name: Install Flutter 3.50.4 (stable)
         run: |
-          git clone --depth 1 --branch 3.47.7 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - name: Analyze; shader compiles and loads; uniforms equal the CanvasKit port's
         run: |
@@ -335,6 +339,14 @@ jobs:
           flutter test
           flutter pub publish --dry-run
           cd example && flutter pub get && flutter analyze
+      - name: Analyze and test on Flutter 3.35.0, the lowest the package accepts
+        run: |
+          git clone --depth 1 --branch 3.35.0 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter-lowest"
+          export PATH="$RUNNER_TEMP/flutter-lowest/bin:$PATH"
+          git clean -xfdq .
+          flutter pub get
+          flutter analyze
+          flutter test
 
   qt:
     runs-on: ubuntu-24.04
@@ -354,7 +366,7 @@ jobs:
           python-version: '3.12'
       - name: Install PySide6, Xvfb and Mesa (software OpenGL)
         run: |
-          python -m pip install --quiet PySide6==6.11.2
+          python -m pip install --quiet PySide6==6.12.1
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
             libxcb-keysyms1 libxcb-image0 libxcb-render-util0 libxcb-xinerama0 libxcb-shape0 fonts-dejavu-core
@@ -384,6 +396,20 @@ jobs:
             ports/qt/LiquidGlass/shaders/*.qsb
           if-no-files-found: ignore
           retention-days: 14
+      # After the upload, which keeps the shaders of the newest release.
+      - name: The same on PySide6 6.8.3, the oldest release checked
+        env:
+          QT_QPA_PLATFORM: xcb
+          QSG_RHI_BACKEND: opengl
+          QSG_RENDER_LOOP: basic
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        timeout-minutes: 5
+        run: |
+          python -m pip install --quiet PySide6==6.8.3
+          for s in LiquidGlass/shaders/liquidglass.vert LiquidGlass/shaders/liquidglass.frag; do
+            pyside6-qsb --glsl "300 es,330" --hlsl 50 --msl 12 -o "$s.qsb" "$s" || exit 1
+          done
+          xvfb-run -a -s "-screen 0 1280x1024x24" python examples/pyside/main.py --grab build/qt-lowest
 
   unity:
     runs-on: windows-2025 # FXC (d3dcompiler_47) and Direct3D 11 WARP ship with Windows; Unity is not used
@@ -466,6 +492,17 @@ jobs:
           name: maui-demo-apk
           path: ports/dotnet/MauiDemo/bin/Release/net10.0-android/*-Signed.apk
           retention-days: 14
+      # MAUI 11 has only .NET 11 assets, so its app targets .NET 11; LiquidGlass.Maui stays as published.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+      - name: The demo app on the newest versions (.NET 11, MAUI 11, Android and Windows)
+        shell: bash
+        run: |
+          dotnet new globaljson --sdk-version 11.0.100 --roll-forward latestFeature --force
+          dotnet workload install maui-android maui-windows
+          dotnet build ports/dotnet/MauiDemo/MauiDemo.csproj -c Release -p:Newest=true
+          ls ports/dotnet/MauiDemo/bin/Release/net11.0-android/*-Signed.apk
 
   dotnet-port:
     strategy:
@@ -484,6 +521,9 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      # A runner image may carry a newer SDK, which dotnet would pick; the newest one has its own steps at the end.
+      - name: Use the .NET 10 SDK for the lowest versions and the packages
+        run: dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature --force
       - name: Install Linux font provider and example font
         if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y libfontconfig1 fonts-dejavu-core
@@ -527,6 +567,28 @@ jobs:
           dotnet build ports/dotnet/WpfDemo/WpfDemo.csproj --no-restore
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet ports/dotnet/WpfDemo/bin/Debug/net10.0-windows10.0.19041.0/WpfDemo.dll --capture ports/dotnet/artifacts/wpf
+      # The same checks as an app on the newest versions sees them: .NET 11 and the versions in Host.props,
+      # with the packages still at their minimums.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+      - name: Checks and the Avalonia host on the newest versions
+        shell: bash
+        run: |
+          dotnet new globaljson --sdk-version 11.0.100 --roll-forward latestFeature --force
+          dotnet build ports/dotnet/Checks/Checks.csproj -p:Newest=true
+          dotnet ports/dotnet/Checks/bin/Debug/net11.0/Checks.dll ports/dotnet/artifacts/newest
+          dotnet build ports/dotnet/AvaloniaDemo/AvaloniaDemo.csproj -p:Newest=true
+          dotnet ports/dotnet/AvaloniaDemo/bin/Debug/net11.0/AvaloniaDemo.dll ports/dotnet/artifacts/newest/avalonia
+      - name: Windows Forms and WPF hosts on the newest versions
+        if: runner.os == 'Windows'
+        shell: bash
+        timeout-minutes: 6
+        run: |
+          dotnet build ports/dotnet/WinFormsDemo/WinFormsDemo.csproj -p:Newest=true
+          dotnet ports/dotnet/WinFormsDemo/bin/Debug/net11.0-windows10.0.19041.0/WinFormsDemo.dll --controls --capture ports/dotnet/artifacts/newest/controls
+          dotnet build ports/dotnet/WpfDemo/WpfDemo.csproj -p:Newest=true
+          dotnet ports/dotnet/WpfDemo/bin/Debug/net11.0-windows10.0.19041.0/WpfDemo.dll --capture ports/dotnet/artifacts/newest/wpf
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Host.props" />
   <PropertyGroup>
-    <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType><TargetFramework>$(HostFramework)</TargetFramework>
     <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- Avalonia's analysers want a newer compiler than the .NET 8 SDK's (4.14, it has 4.11). The compiler skips them, and the projects build and draw without. -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);CS9057</WarningsNotAsErrors>
@@ -10,11 +11,11 @@
   <ItemGroup>
     <ProjectReference Include="../LiquidGlass.Skia/LiquidGlass.Skia.csproj" />
     <ProjectReference Include="../LiquidGlass.Avalonia/LiquidGlass.Avalonia.csproj" />
-    <PackageReference Include="Avalonia.Headless" Version="12.1.4" />
-    <PackageReference Include="Avalonia.Skia" Version="12.1.4" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
-    <!-- Avalonia brings the native Skia at 3.119; the painter's managed SkiaSharp is 4.153.1, so its
+    <PackageReference Include="Avalonia.Headless" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <!-- Avalonia brings the native Skia at 3.119; the painter's managed SkiaSharp is newer (Host.props), so its
          native assets must match it. -->
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.153.1" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="$(SkiaSharpVersion)" />
   </ItemGroup>
 </Project>
