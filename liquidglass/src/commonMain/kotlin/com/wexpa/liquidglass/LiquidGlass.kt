@@ -1809,8 +1809,9 @@ internal class GlassPadFloor {
  * the two cost 17 ms a frame whatever resolution the material ran at. Outside the outline and its contour both passes
  * return nothing, so the crop changes no pixel.
  *
- * The corners are whole pixels, the sizes multiples of [Step] about the node's centre, and the lens's own extent is held at
- * its largest as [GlassPadFloor] holds the pad, so that the layers are not allocated anew on every frame of a gesture.
+ * The corners are whole pixels and the sizes go in steps of [Step] about the node's centre. A size is held at its largest,
+ * so that the layers are not allocated anew on every frame of a gesture, until it was over twice the need for [Patience]
+ * frames: one far pull does not leave the lens slow.
  */
 internal class GlassLensCrop {
     var x = 0; private set
@@ -1819,8 +1820,8 @@ internal class GlassLensCrop {
     var inkX = 0; private set
     var inkY = 0; private set
     var inkSize = IntSize.Zero; private set
-    private var heldX = 0f
-    private var heldY = 0f
+    private val aperture = Held()
+    private val ink = Held()
 
     @OptIn(LiquidGlassDiagnosticApi::class)
     fun fit(panel: Size, pad: Float, frame: IntSize, uniforms: GlassUniforms, pose: GlassPoseRender?) {
@@ -1832,35 +1833,49 @@ internal class GlassLensCrop {
         val radius = pose.d[1]
         val along = pose.d[0] + radius * maxOf(pose.d[2], 1f)
         val taper = 1f + hypot(pose.c[2], pose.c[3]) * hypot(along, radius)
-        heldX = maxOf(heldX, abs(pose.c[0]) + (abs(pose.a[0]) * along + abs(pose.a[1]) * radius) * taper)
-        heldY = maxOf(heldY, abs(pose.c[1]) + (abs(pose.a[2]) * along + abs(pose.a[3]) * radius) * taper)
-        var halfX = heldX
-        var halfY = heldY
+        var halfX = abs(pose.c[0]) + (abs(pose.a[0]) * along + abs(pose.a[1]) * radius) * taper
+        var halfY = abs(pose.c[1]) + (abs(pose.a[2]) * along + abs(pose.a[3]) * radius) * taper
         if (uniforms.fuseWidth > 0f) {
             halfX = maxOf(halfX, abs(uniforms.fuse[0]) + uniforms.fuse[2]) + uniforms.fuseWidth
             halfY = maxOf(halfY, abs(uniforms.fuse[1]) + uniforms.fuse[3]) + uniforms.fuseWidth
         }
-        // The light contour ends 2.3 px outside the outline.
         val centreX = pad + panel.width / 2f
         val centreY = pad + panel.height / 2f
-        x = corner(centreX, halfX + Contour)
-        y = corner(centreY, halfY + Contour)
+        aperture.need(halfX + Contour, halfY + Contour)
+        x = corner(centreX, aperture.x)
+        y = corner(centreY, aperture.y)
         size = IntSize(frame.width - 2 * x, frame.height - 2 * y)
         // The ink a rim pixel shows can lie outside the lens: the held map reaches out by a share of the band, the older one
         // by the refraction depth, and a touch draws everything toward the finger.
         val reach = maxOf(uniforms.refractBand * 1.5f, uniforms.refractDepth * 1.25f) * (1f + abs(uniforms.inkSplit)) +
             0.08f * minOf(panel.width, panel.height) + Contour
-        inkX = corner(centreX, halfX + reach)
-        inkY = corner(centreY, halfY + reach)
+        ink.need(halfX + reach, halfY + reach)
+        inkX = corner(centreX, ink.x)
+        inkY = corner(centreY, ink.y)
         inkSize = IntSize(frame.width - 2 * inkX, frame.height - 2 * inkY)
     }
 
-    private fun corner(centre: Float, half: Float): Int =
-        (centre - ceil(half / Step) * Step).toInt().coerceAtLeast(0)
+    private fun corner(centre: Float, half: Float): Int = (centre - half).toInt().coerceAtLeast(0)
+
+    /** The half extents in use, in steps. */
+    private class Held {
+        var x = 0f; private set
+        var y = 0f; private set
+        private var loose = 0
+
+        fun need(halfX: Float, halfY: Float) {
+            val nx = ceil(halfX / Step) * Step
+            val ny = ceil(halfY / Step) * Step
+            loose = if (nx * ny * 2f < x * y) loose + 1 else 0
+            if (loose > Patience) { x = nx; y = ny; loose = 0 } else { x = maxOf(x, nx); y = maxOf(y, ny) }
+        }
+    }
 
     private companion object {
         const val Step = 16f
-        const val Contour = 3f
+        const val Patience = 30
+        /** The light contour ends 2.3 px outside the outline; the frame's own size is cut to whole pixels. */
+        const val Contour = 4f
     }
 }
 

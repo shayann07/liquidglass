@@ -37,7 +37,7 @@ class GlassLensCropTest {
     init { startTestGraphics() }
 
     private val out = File("build/reports/atlas/lens-crop").apply { mkdirs() }
-    private val density = 2f
+    private val scale = 2f
 
     /** Fine stripes both ways: a page or ink that is cut off, or moved by a pixel, shows anywhere. */
     private fun Modifier.ruled(ground: Color, line: Color, period: Float) = drawBehind {
@@ -49,27 +49,27 @@ class GlassLensCropTest {
     }
 
     /** The bar with its search button: held, dragged, past its end, pulled off its place, thrown and at rest again. */
-    private fun film(dark: Boolean, wholeFrame: Boolean): List<Pair<String, BufferedImage>> {
+    private fun film(style: GlassTabBarStyle, dark: Boolean, wholeFrame: Boolean): List<Pair<String, BufferedImage>> {
         val pictures = mutableListOf<Pair<String, BufferedImage>>()
         val drawn = DrawnFrames()
         LiquidGlassDiagnostics.wholeLensFrame = wholeFrame
         try {
             runComposeUiTest(testTimeout = 20.minutes) {
                 setContent {
-                    CompositionLocalProvider(LocalDensity provides Density(density, 1f)) {
+                    CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
                         val ground = if (dark) Color(0xFF101014) else Color(0xFFF4F2F8)
                         val state = rememberLiquidGlassState(ground, renderScale = .5f)
-                        val calm = GlassTabBarStyle.Calm(dark).copy(height = 62.dp)
+                        val barStyle = style.copy(height = 62.dp)
                         Box(drawn.modifier) {
                             Box(Modifier.size(400.dp, 200.dp).testTag("scene")) {
                                 Box(Modifier.fillMaxSize().liquidGlassSource(state)
                                     .ruled(ground, if (dark) Color(0xFF7088C0) else Color(0xFFC05070), 23f))
-                                GlassTabBar(state, 4, 0, {}, Modifier.offset(16.dp, 80.dp).width(290.dp), style = calm,
+                                GlassTabBar(state, 4, 0, {}, Modifier.offset(16.dp, 80.dp).width(290.dp), style = barStyle,
                                     trailingAccessory = GlassTabBarAccessory(62.dp, gap = 8.dp)) { _, selected ->
                                     Box(Modifier.size(52.dp, 50.dp).ruled(Color.Transparent,
                                         if (selected) Color(0xFF0A84FF) else if (dark) Color.White else Color.Black, 9f))
                                 }
-                                Box(Modifier.offset(314.dp, 80.dp).size(62.dp).liquidGlass(state, CircleShape, calm.bar))
+                                Box(Modifier.offset(314.dp, 80.dp).size(62.dp).liquidGlass(state, CircleShape, barStyle.bar))
                             }
                         }
                     }
@@ -106,12 +106,12 @@ class GlassLensCropTest {
         return pictures
     }
 
-    private fun samePictures(dark: Boolean) {
-        val whole = film(dark, wholeFrame = true)
-        val cropped = film(dark, wholeFrame = false)
+    private fun samePictures(of: String, style: GlassTabBarStyle, dark: Boolean) {
+        val whole = film(style, dark, wholeFrame = true)
+        val cropped = film(style, dark, wholeFrame = false)
         var moved = 0
         for ((a, b) in whole zip cropped) {
-            val name = "${a.first}-${if (dark) "dark" else "light"}"
+            val name = "$of-${a.first}"
             var worst = 0
             var off = 0
             var where = ""
@@ -131,9 +131,12 @@ class GlassLensCropTest {
         assertTrue(moved > 20_000, "the lens never showed: $moved px differ from rest")
     }
 
-    @Test fun theDarkBarsLensIsTheSamePicture() = samePictures(dark = true)
+    @Test fun theDarkBarsLensIsTheSamePicture() = samePictures("dark", GlassTabBarStyle.Calm(true), dark = true)
 
-    @Test fun theLightBarsLensIsTheSamePicture() = samePictures(dark = false)
+    @Test fun theLightBarsLensIsTheSamePicture() = samePictures("light", GlassTabBarStyle.Calm(false), dark = false)
+
+    /** Without the packed ink strip, the only way Android draws the lens. */
+    @Test fun anUnpackedLensIsTheSamePicture() = samePictures("unpacked", GlassTabBarStyle.V3(dark = true), dark = true)
 
     /** The measured case: a phone's lens of 190 x 130 px in a frame of 644 x 471. */
     @Test fun theCropIsAFractionOfTheFrame() {
@@ -160,6 +163,15 @@ class GlassLensCropTest {
         assertTrue(area(crop.inkSize) * 3 < area(frame), "the ink's layer is ${crop.inkSize} of $frame")
         // The whole lens is inside.
         assertTrue(crop.size.width >= 190 && crop.size.height >= 130)
+        // A far pull enlarges it at once; it is small again half a second after.
+        val small = crop.size
+        val pulled = GlassPoseRender(IDENTITY_POSE_A, IDENTITY_POSE_A, floatArrayOf(120f, 90f, 0f, 0f), pose.d)
+        crop.fit(panel, pad, frame, uniforms, pulled)
+        assertTrue(crop.size.width >= 2 * (120 + 95) && crop.size.height >= 2 * (90 + 65), "cut off: ${crop.size}")
+        crop.fit(panel, pad, frame, uniforms, pose)
+        assertTrue(crop.size.width > small.width, "resized within a gesture")
+        repeat(31) { crop.fit(panel, pad, frame, uniforms, pose) }
+        assertTrue(crop.size == small, "still ${crop.size} after the pull, $small before it")
         // Glass without a pose body keeps the whole frame.
         crop.fit(panel, pad, frame, uniforms, null)
         assertTrue(crop.size == frame && crop.inkSize == frame && crop.x == 0 && crop.inkY == 0)
