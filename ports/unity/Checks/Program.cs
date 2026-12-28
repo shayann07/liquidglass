@@ -88,7 +88,7 @@ var source = $$"""
     float4 ps(V i) : SV_Target
     {
         float2 p = LiquidGlassLayerPixel(i.uv);
-        LiquidGlassBeginFragment(p, i.pos.xy / _ScreenSize);
+        LiquidGlassBeginFragment(p, i.pos.xy / _ScreenSize, i.pos.xy);
         return glassMain(p);
     }
     """;

@@ -51,7 +51,7 @@ Shader "LiquidGlass/Surface (URP)"
             float4 frag(Varyings i) : SV_Target
             {
                 float2 p = LiquidGlassLayerPixel(i.uv);
-                LiquidGlassBeginFragment(p, i.screen.xy / i.screen.w);
+                LiquidGlassBeginFragment(p, i.screen.xy / i.screen.w, i.positionCS.xy);
                 return LiquidGlassToScreen(glassMain(p));
             }
             ENDHLSL
