@@ -54,7 +54,6 @@ import com.wexpa.liquidglass.material3.NavigationBar
 import com.wexpa.liquidglass.material3.NavigationBarItem
 import com.wexpa.liquidglass.sample.Planet
 import com.wexpa.liquidglass.sample.PlanetIcons
-import com.wexpa.liquidglass.sample.PlanetsState
 import com.wexpa.liquidglass.sample.PlanetsTab
 import com.wexpa.liquidglass.sample.planetColors
 import com.wexpa.liquidglass.sample.planetGround
