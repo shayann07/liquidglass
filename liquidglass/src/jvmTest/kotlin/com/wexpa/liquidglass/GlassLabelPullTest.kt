@@ -166,7 +166,10 @@ class GlassLabelPullTest {
             mainClock.advanceTimeBy(500)
             var last = shot("pulled").label()
             println("LABEL_PULL $name: label ${still.toList()} at rest, ${last.toList()} pulled, aspect $aspect to ${last.aspect()}")
-            assertTrue(last[1] > still[1] + 4, "the label did not move with the button")
+            val size = onNodeWithTag("button").fetchSemanticsNode().size
+            val far = pulled(size.width.toFloat(), size.height.toFloat(), 0f, 640f).content.pull.translationY
+            assertTrue(far > 1f, "the button itself has to move")
+            assertEquals(far, (last[1] + last[3] - still[1] - still[3]) / 2f, 1.5f, "the label did not move with the button")
             assertEquals(1f, last.aspect() / aspect, .1f, "the letters are squeezed")
             onNodeWithTag("button").performTouchInput { up() }
             for (frame in 1..24) {
