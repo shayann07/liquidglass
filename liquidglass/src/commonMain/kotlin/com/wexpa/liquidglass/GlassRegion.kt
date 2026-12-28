@@ -154,7 +154,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
         morph.portal = portal
         morph.madeOf(it.ground)
         val member = withMorph.then(it.member(shape, morph))
-        return@composed if (LocalGlassAdaptiveForeground.current) member.onGloballyPositioned { at -> morph.place = at } else member
+        return@composed member.onGloballyPositioned { at -> morph.place = at }
     }
     val region = LocalGlassRegion.current
     val inOverlay = region != null && portal != null
@@ -208,11 +208,11 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     if (inPlace) modifier.glassInPlace(state, shape, style, entry.light, entry.interaction, link, morph) else modifier
 }
 
-/** Keeps [glass] in [GlassRegion.glass] while it is composed. */
+/** Keeps [glass] in [GlassRegion.glass] while it is composed, also where [LocalGlassAdaptiveForeground] is off: a sheet over it may ask. */
 @Composable
 internal fun KnowGlass(glass: GlassMorphHandle) {
     val region = LocalGlassRegion.current
-    if (region != null && LocalGlassAdaptiveForeground.current) DisposableEffect(region, glass) {
+    if (region != null) DisposableEffect(region, glass) {
         region.glass += glass
         onDispose { region.glass -= glass }
     }
@@ -275,7 +275,7 @@ internal class GlassRegion(state: LiquidGlassState) {
     var root: LayoutCoordinates? = null
     /** Only settings with live consumers are mirrored into the shared recording. */
     val views = HashMap<ViewKey, LiquidGlassState>()
-    /** All the glass there is, for the ink of what lies over it ([GlassPageProbe]); kept only for [LocalGlassAdaptiveForeground]. */
+    /** All the glass there is, for the ink of what lies over it ([GlassPageProbe]). */
     val glass = LinkedHashSet<GlassMorphHandle>()
     private val consumers = HashMap<ViewKey, Int>()
 

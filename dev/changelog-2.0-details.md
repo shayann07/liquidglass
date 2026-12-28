@@ -16,6 +16,15 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](../docs/migratin
 - The default look changed in many places. The table lists every entry that says so.
 - No public Compose API was removed since 1.0.0.
 
+### Readable text under an open sheet, on the desktop and the web (28 December)
+
+- Fixed: when a sheet, dialog, menu or search opened over glass, the probe behind readable text drew glass shaders on the CPU. That stopped the
+  web demo for minutes and Safari on an iPhone for good. The colour of the glass below is now worked out, once for each piece
+  ([evidence](../review/atlas/iphone-freeze-2026-12-28/README.md)).
+- Glass on a part of the page that turned `LocalGlassAdaptiveForeground` off is taken into account as well when something over it asks.
+  - Default look changed: text and icons on a sheet, dialog, menu or the open search, on the desktop and the web only. Scored against the colour that
+    drawing the glass gives: black and white text is the same, 9 of 144 colours compared differ, by at most 1.17 to 1. Android is unchanged.
+
 ### Atlas Studio shows the planets (25 December)
 
 - The sample screen on the desktop, Android and the web is new: a planet that fills the window under a glass magnifier, with a

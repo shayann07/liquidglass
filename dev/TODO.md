@@ -7,7 +7,7 @@ Before 2.0.0 (28 December):
 - [ ] A web demo tab in the background draws nothing: four of them made a sheet on the front one take 3 s instead of 0.7.
 - [ ] A sheet's opening on the iPhone is three pictures; it should be smooth.
 - [ ] On an iPhone the open search has no caret at first, and typed letters are lost until the field is tapped.
-- [ ] The ports copy the whole page for each drawing of the lens (`composeThrough` in the Skia port and its copies, `GlassPainter.cs`); copy what the lens reaches.
+- [x] The ports copied the whole page for each drawing of the lens (`composeThrough` in the Skia port and its copies, `GlassPainter.cs`); they now copy what the lens reaches (React Native, npm, Skia, .NET).
 
 Open after 2.0.0, by group; none stops the release. Slow budget phones: #250. Differences from iOS: #247 and its sections below. Web demo's first load: #78.
 Frosted panels on the desktop and the web: #262. Devices nobody here has: #63, #64, #67, #74, #75 (#65 was tried on a Galaxy A51 and stays open). The rows
