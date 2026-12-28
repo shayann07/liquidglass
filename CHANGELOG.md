@@ -66,6 +66,16 @@ these entries, with the measurements and every changed default, are in
 - On the web, a first press on some Material 3 controls can still pause the page while the browser compiles a shader.
 - The tab bar is close to iOS, not identical. [The differences](review/atlas/reference-replay-2026-10-13/README.md#remaining-differences)
 
+### Thanks
+
+- [@itsaqeeldev](https://github.com/itsaqeeldev) found three faults in theme settings and custom shapes and fixed them
+  ([#83](https://github.com/shayann07/liquidglass/pull/83)), and also fixed the first tap on Android ([#86](https://github.com/shayann07/liquidglass/pull/86)), slider tracks ([#84](https://github.com/shayann07/liquidglass/pull/84)) and the web demo's
+  loading screen ([#85](https://github.com/shayann07/liquidglass/pull/85)).
+- [@lukesmith-eng](https://github.com/lukesmith-eng) tested the library on four Samsung phones, 76 cold starts in all, and measured its speed on each ([#65](https://github.com/shayann07/liquidglass/issues/65)).
+- [@SumaibH](https://github.com/SumaibH) worked out glass for Android Views and XML ([#127](https://github.com/shayann07/liquidglass/pull/127)), which 2.0.0 has in a smaller form, compared the
+  dragged lens with the iOS recordings ([#121](https://github.com/shayann07/liquidglass/issues/121)) and reviewed three pull requests.
+- [@anuragj757](https://github.com/anuragj757) checked how `liquidGlassAdopt` treats Compose Multiplatform projects ([#178](https://github.com/shayann07/liquidglass/issues/178)).
+
 ## 1.0.0 (2026-10-20)
 
 The first release with a compatibility promise ([support and compatibility](docs/compatibility.md)):

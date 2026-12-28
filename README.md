@@ -150,6 +150,9 @@ I test on a Windows laptop and Android phones. If you have a Mac, or a Linux des
 issues take about ten minutes each and help a lot. For code, start with [CONTRIBUTING](CONTRIBUTING.md).
 Questions are welcome in [Discussions](https://github.com/shayann07/liquidglass/discussions).
 
+2.0.0 has work by [@itsaqeeldev](https://github.com/itsaqeeldev), [@lukesmith-eng](https://github.com/lukesmith-eng),
+[@SumaibH](https://github.com/SumaibH) and [@anuragj757](https://github.com/anuragj757). [What each of them did](CHANGELOG.md#thanks). Thank you.
+
 ## License
 
 [Apache 2.0](LICENSE). Not affiliated with Apple; no Apple code or assets are used. See [NOTICE](NOTICE).
