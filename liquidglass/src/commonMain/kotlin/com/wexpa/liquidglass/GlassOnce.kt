@@ -8,11 +8,11 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.unit.IntSize
 
 /**
- * One picture of a layer for all that draw it. Skiko works a layer's effect out again wherever and whenever the layer is drawn, with all
- * the render targets that takes; Android's renderer keeps it by itself.
+ * On the web, one picture of a layer for all that draw it. Skiko works a layer's effect out again wherever and whenever the layer is drawn,
+ * with all the render targets that takes; Android's renderer keeps it by itself. The picture stays from frame to frame, for as long as
+ * nothing in the layer changes, however deep.
  *
- * On the web the picture also stays from frame to frame, for as long as nothing in the layer changes, however deep. On the desktop it is
- * made anew in every frame.
+ * The desktop draws the layer itself. Only tests turn this on there, and then the picture is made anew in every frame.
  */
 internal expect class GlassOnce() {
     /**

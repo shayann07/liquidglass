@@ -23,6 +23,8 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
 
 - Measured on an iPhone, finger known, seven held pulls. A 62 pt button pulled 50 / 100 / 153 / 300 pt moves 1 / 3 / 5 / 12 pt;
   at 300 pt it is 87 pt long and 69 pt wide, from 78 pressed. Ours: 1.1 / 3.0 / 5.1 / 11.4 pt, 86 by 70.
+- The same finger through a desktop replay: the button's upper and lower edges are on average 1.5 px off iOS's over the whole 300 pt pull,
+  0.6 px while the finger moves. A constant delay is fitted and not judged.
 - `GlassInteraction.Pullable` and `Fluid`: `pullFollow` 0.2 -> 0.047 with a soft start (half the rate at 60 dp),
   `pullElongation` 0.124 -> 0.0348. The press and the release are unchanged. The web, CanvasKit and .NET copies are the same.
 - Cards, measured on an iOS 27.3 menu (250 x 228 pt, five directions): pulled 265 pt up it is 6.4 pt taller, 239 pt to the right 5.7 pt
