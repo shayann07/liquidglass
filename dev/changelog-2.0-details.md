@@ -53,11 +53,24 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
   green lines stayed some 100 ms longer.
   - Default look changed: taps in `Calm()` and `CalmClear()` bars.
 
+### A press on the selected tab (27 December, #247)
+
+- The lens begins 45 ms after the touch instead of 110, and the bar swells sooner. A short tap raises a lens too, at .8 of a hold's strength,
+  which stays until 225 ms after the touch. A press that is cancelled raises none.
+  - Default look changed: presses and taps on the selected tab of `Calm()` and `CalmClear()` bars. Scored against five iOS 27.4 takes: the bar is
+    half swollen 78 to 107 ms after the touch there (ours was at 162 to 170), the lens half as bright at 78 to 103 (ours at 125); a 61 ms tap has
+    a lens of .75 to .8 of a hold's brightness from about 0.1 to 0.27 s. The phone's clock lies on the touch log to about 15 ms. No way to keep
+    the old look.
+
 ### Less work under a travelling bubble, on the web (28 December)
 
 - Glass at rest and the page are kept as pictures while a tab bar's bubble travels, renewed at least every 100 ms. On an iPhone 13 in Safari
   a dragged bubble takes about 20 ms a picture instead of 34 (means of single readings 17.5 to 23.6). At rest nothing changes. The desktop
   and Android draw as before.
+- The bubble itself is drawn at half its resolution while it travels, and sharp again when it stands.
+  - Default look changed: a travelling bubble on the web is softer. Scored against the same drag at full resolution (test
+    `onlyATravellingLensIsSofter`): the same pixels before the touch and after it stops; in motion the mean brightness differs by 0.7 of 255,
+    single pixels on hard edges by up to 118. No way to keep the old look.
 
 ### Readable text under an open sheet, on the desktop and the web (28 December)
 
