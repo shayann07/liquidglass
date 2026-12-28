@@ -26,14 +26,14 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * What is drawn several times in a frame is worked out once on the desktop and the web ([GlassOnce]). It has to look as if it had been drawn
+ * What is drawn several times in a frame is worked out once on the web ([GlassOnce], turned on here). It has to look as if it had been drawn
  * each time, also while the page moves in a layer of its own, which none of the recordings round it hears of.
  */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class GlassDrawOnceTest {
     init { startTestGraphics() }
 
-    @AfterTest fun reset() { glassDrawnOnce = true }
+    @AfterTest fun reset() { glassDrawnOnce = skikoKeepsRecordings }
 
     private val bands: (Offset, Size) -> Color = { p, _ -> if ((p.y / 22f).toInt() % 2 == 0) Color(0xFFE8A050) else Color(0xFF402010) }
     private val pages: List<Pair<String, (Offset, Size) -> Color>> = listOf(

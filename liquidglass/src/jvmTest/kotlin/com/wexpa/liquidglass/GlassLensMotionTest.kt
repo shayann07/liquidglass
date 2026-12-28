@@ -31,9 +31,9 @@ import kotlin.test.assertTrue
 /** The web draws a tab bar's lens at half its resolution while it travels ([GlassLensMotion]). */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class GlassLensMotionTest {
-    init { startTestGraphics() }
+    init { startTestGraphics(); glassDrawnOnce = true }
 
-    @AfterTest fun reset() { glassLensShareInMotion = glassLensMotionShare; glassPiecesKept = glassKeepsPieces }
+    @AfterTest fun reset() { glassDrawnOnce = skikoKeepsRecordings; glassLensShareInMotion = glassLensMotionShare; glassPiecesKept = glassKeepsPieces }
 
     /** Before a touch, in the middle of a drag, and held still at its end for two seconds. */
     private fun drag(share: Float): List<IntArray> {

@@ -594,11 +594,7 @@ internal fun Modifier.liquidGlassCore(
     val pressTranslate = if (interaction?.pull == true && pressTranslateShare > 0f) {
         val lastTravel = remember { FloatArray(1) }
         if (pressDown) lastTravel[0] = press.pullX.coerceIn(-measured.width.toFloat(), measured.width.toFloat())
-        pressTranslateShare * pressAmount * animateFloatAsState(
-            targetValue = lastTravel[0],
-            animationSpec = GlassMotion.CalmFollow,
-            label = "glass_press_travel",
-        ).value
+        pressTranslateShare * pressAmount * glassFollowAsState(lastTravel[0], GlassMotion.CalmFollow).value
     } else 0f
     val animatedPressX = 1f + (balloonX - 1f) * pressAmount + abs(reach)
     val animatedPressY = 1f + (balloonY - 1f) * pressAmount
@@ -617,12 +613,10 @@ internal fun Modifier.liquidGlassCore(
         interaction?.pullShape, interaction?.pullFollow ?: 0f, pullCentreLimit,
         softStart = if (interaction?.pullShape == GlassPullShape.Free) glassFreePullSoftStart(measured.width, measured.height, density.density) else 0f)
     val pullDown = pullEnabled && press.pulling
-    // animateFloatAsState hands each retarget the running velocity. Cancelling a parent
-    // LaunchedEffect first lets Animatable.endAnimation reset it to zero on EVERY move,
-    // making tracking depend on the pointer packet rate and damping release momentum away.
-    val pullX by animateFloatAsState(
-        targetValue = if (pullDown) press.pullX * compliance * dragShare else 0f,
-        animationSpec = if (interaction?.response == GlassResponse.Calm) {
+    // The finger can move in every frame: [glassFollowAsState] keeps the running velocity and clock through each move.
+    val pullX by glassFollowAsState(
+        target = if (pullDown) press.pullX * compliance * dragShare else 0f,
+        spec = if (interaction?.response == GlassResponse.Calm) {
             if (pullDown) GlassMotion.CalmFollow else GlassMotion.CalmUp
         } else if (pullDown) GlassMotion.PullFollow
         else if (press.cancelled) GlassMotion.CalmUp
@@ -631,16 +625,14 @@ internal fun Modifier.liquidGlassCore(
                 androidx.compose.animation.core.spring(dampingRatio = it.coerceIn(.05f, 2f), stiffness = 264f)
             } ?: GlassMotion.FreeRelease
         } else GlassMotion.PullRelease,
-        label = "glass_pull_x",
     )
-    val pullY by animateFloatAsState(
-        targetValue = if (pullDown) press.pullY * compliance * dragShare else 0f,
-        animationSpec = if (interaction?.response == GlassResponse.Calm) {
+    val pullY by glassFollowAsState(
+        target = if (pullDown) press.pullY * compliance * dragShare else 0f,
+        spec = if (interaction?.response == GlassResponse.Calm) {
             if (pullDown) GlassMotion.CalmFollow else GlassMotion.CalmUp
         } else if (pullDown) GlassMotion.PullFollow
         else if (press.cancelled) GlassMotion.CalmUp
         else if (interaction?.pullShape == GlassPullShape.Free) GlassMotion.FreeRelease else GlassMotion.PullRelease,
-        label = "glass_pull_y",
     )
     if (pressSource != null) {
         val moving = pressAmount != 0f || pullX != 0f || pullY != 0f

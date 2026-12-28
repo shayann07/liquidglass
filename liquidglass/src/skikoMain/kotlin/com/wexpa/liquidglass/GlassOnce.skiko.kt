@@ -21,8 +21,11 @@ import org.jetbrains.skia.PictureRecorder
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Shader
 
-/** False draws the layer itself each time, as before; the tests compare the two. */
-internal var glassDrawnOnce = true
+/**
+ * True on the web. False draws the layer itself each time; the tests compare the two. On the desktop it stays false: Skiko's drawables call
+ * back through the thread that made them, and a window is recorded on one thread and played on another, which can end the process.
+ */
+internal var glassDrawnOnce = skikoKeepsRecordings
 
 internal actual val glassDrawsOnce: Boolean get() = glassDrawnOnce
 
@@ -31,6 +34,9 @@ internal actual val glassDrawsOnce: Boolean get() = glassDrawnOnce
  * the desktop. Where it does, a drawable in the layer is asked once per change; where it does not, at every drawing of the layer.
  */
 internal expect val skikoKeepsRecordings: Boolean
+
+/** The drawable that counts a frame; on the desktop one for each thread, see [glassDrawnOnce]. */
+internal expect fun glassFrameStart(): Drawable
 
 /** Counts the frames of all windows: one more only means a picture taken again. */
 private var frame = 0
@@ -155,9 +161,9 @@ internal fun glassDrawOn(canvas: Canvas, layer: GraphicsLayer, size: IntSize) =
 internal actual fun renewKeptGlass(frameMillis: Long) = GlassOnce.renew(frameMillis)
 
 /** Everywhere, so that no clip leaves it out. */
-private object FrameStart : Drawable() {
+internal class GlassFrameStart : Drawable() {
     override fun onGetBounds(): Rect = Rect.makeLTRB(-1e5f, -1e5f, 1e5f, 1e5f)
     override fun onDraw(canvas: Canvas?) { frame++ }
 }
 
-internal actual fun DrawScope.beginGlassFrame() = drawIntoCanvas { it.nativeCanvas.drawDrawable(FrameStart); Unit }
+internal actual fun DrawScope.beginGlassFrame() { if (glassDrawnOnce) drawIntoCanvas { it.nativeCanvas.drawDrawable(glassFrameStart()) } }
