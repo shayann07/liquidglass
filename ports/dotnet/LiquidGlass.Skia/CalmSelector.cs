@@ -171,27 +171,29 @@ internal sealed class SelectorSpring
 {
     public double Value, Velocity, Target;
     public void SnapTo(double x) { Value = x; Target = x; Velocity = 0; }
-    public void Step(double dt, double omega, double zeta)
+    /// <summary>In single precision, as Compose and the web port step it: in double a landing can end a step later than theirs.</summary>
+    public void Step(double seconds, double rate, double zeta)
     {
+        float dt = (float)seconds, omega = (float)rate, target = (float)Target;
         if (dt <= 0 || omega <= 0) return;
-        var d = Value - Target;
-        if (d == 0 && Velocity == 0) return;
-        var z = Math.Clamp(zeta, 0, 1);
-        if (z >= .9999)
+        float d = (float)Value - target, v = (float)Velocity;
+        if (d == 0 && v == 0) return;
+        var z = (float)Math.Clamp(zeta, 0, 1);
+        float dNew, vNew;
+        if (z >= .9999f)
         {
-            var e = Math.Exp(-omega * dt);
-            var dNew = e * ((1 + omega * dt) * d + dt * Velocity);
-            var vNew = e * ((1 - omega * dt) * Velocity - omega * omega * dt * d);
-            Value = Target + dNew; Velocity = vNew;
+            float e = (float)Math.Exp(-omega * dt), odt = omega * dt;
+            dNew = e * ((1 + odt) * d + dt * v);
+            vNew = e * ((1 - odt) * v - omega * omega * dt * d);
         }
         else
         {
-            double a = z * omega, b = omega * Math.Sqrt(1 - z * z), e = Math.Exp(-a * dt);
-            double cb = Math.Cos(b * dt), sb = Math.Sin(b * dt);
-            var dNew = e * (d * cb + (Velocity + a * d) * sb / b);
-            var vNew = e * (Velocity * cb - (a * Velocity + omega * omega * d) * sb / b);
-            Value = Target + dNew; Velocity = vNew;
+            float a = z * omega, b = omega * (float)Math.Sqrt(1 - z * z), e = (float)Math.Exp(-a * dt);
+            float cb = (float)Math.Cos(b * dt), sb = (float)Math.Sin(b * dt);
+            dNew = e * (d * cb + (v + a * d) * sb / b);
+            vNew = e * (v * cb - (a * v + omega * omega * d) * sb / b);
         }
+        Value = target + dNew; Velocity = vNew;
     }
 }
 
