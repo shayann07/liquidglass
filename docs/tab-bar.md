@@ -83,8 +83,9 @@ In light appearance it is `Calm()` with a darker resting pill. [Pictures and met
 
 ## Light appearance
 
-The bar follows the theme, so a light theme gets `Calm(dark = false)`: a white glass bar with a thin dark outline just outside it, a faint
-shadow, a grey pill and a clear lens.
+Without a `style` the bar follows the theme, so a light theme gets `Calm(dark = false)`: a white glass bar with a thin dark outline just
+outside it, a faint shadow, a grey pill and a clear lens. A style you pass yourself does not follow the theme. `CalmClear()` and `Calm()` are
+dark unless you say otherwise, so write `CalmClear(dark = isSystemInDarkTheme())`, or whatever your theme goes by.
 
 <p align="center"><img src="assets/planets-uranus-light.jpg" width="300" alt="The sample app in the light theme: Uranus above a white glass tab bar"></p>
 
@@ -141,7 +142,8 @@ Box {
 
 - `link` and the `interactive` response make the button press and pull as iOS's does. Leave both out for a button that only sits there.
 - `gap` is the space between the two, and `fusion` (6 dp) how early they join. Keep `fusion` under twice the `gap`, or they touch at rest.
-- `yieldsToLens = true` lets the held lens take the neck's place when it reaches that end, as on iOS. It is off by default.
+- `yieldsToLens = true` parts the bar from the button when the held lens reaches that end, as on iOS. It is off by default. In light
+  appearance the neck stays under the lens instead, also as on iOS. For a neck between the lens itself and the button, set `lensFusion` too.
 - The bar never draws or moves the button. Its place and its touch area stay where you laid them out.
 - With Reduce Motion the two do not join.
 

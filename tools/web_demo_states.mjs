@@ -97,6 +97,20 @@ async function errorLater(p, stopped) {
 }
 await scenario('error-app-goes-on', null, p => errorLater(p, false))
 await scenario('error-app-stopped', p => p.addInitScript(() => addEventListener('liquidglass-ask', e => e.stopImmediatePropagation())), p => errorLater(p, true))
+// The app answers once and stops, and the second error comes before the page has seen that answer.
+await scenario('error-twice-app-stopped', p => p.addInitScript(() => {
+    let asks = 0
+    addEventListener('liquidglass-ask', e => { if (++asks > 1) e.stopImmediatePropagation() })
+    addEventListener('DOMContentLoaded', () => new MutationObserver(() => dispatchEvent(new ErrorEvent('error', { message: 'A second simulated error' })))
+        .observe(document.getElementById('loader'), { attributeFilter: ['data-alive'] }))
+}), async p => {
+    await waitState('ready')(p); await p.waitForTimeout(2000)
+    await p.evaluate(() => setTimeout(() => { throw new Error('Simulated error in the running app') }))
+    await waitState('failed')(p)
+    const ok = await p.evaluate(() => document.getElementById('loader-title').textContent === 'The demo has stopped.' && document.getElementById('loader-detail').textContent.includes('second'))
+    if (!ok) process.exitCode = 1
+    return ok ? 'ok' : 'WRONG'
+})
 
 // Linking ahead. `expected` is what data-glass must say; `most` and `least` bound how long the page may hold the app, in seconds.
 const recorded = fs.readdirSync(dist).find(f => /^programs-[0-9a-f]+\.json$/.test(f))

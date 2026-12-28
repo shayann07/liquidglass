@@ -22,6 +22,11 @@ also runs for the panel's own layer now, not for the whole window. Android reads
 **What it changes in colour.** `GlassProbeOnCpuTest` compares 144 text and accent colours on sheets, menus, dialogs and search with those the old
 reading gave; once, on 28 December, 216 with two more greys as the page. Of the 216, twelve accents differ, at most 1.17 to 1 apart, and no text colour does. On the glass as drawn, text reads at least 4.75:1 and accents at least 4.5:1.
 
+**After the review** two mistakes in this reading were put right, both only on the web and the desktop. What each piece of glass lies on was found
+anew for every piece above it: 25 pieces on each other under a sheet ran out of memory, and now each is looked at once (0.2 s for that whole
+test). And glass lying on a sheet took the sheet twice: an accent there was 1.05 to 1.07 to 1 from the one that drawing gives, now 1.01. The 144 colours
+above did not change. The later revision was opened in Edge in both themes (sheet, menu, dialog, search); the iPhone ran `5f09892b`.
+
 **On Android** the reading is unchanged. The sample at `5f09892b` was run on a Redmi Note 13 in the dark theme: sheet, menu, dialog and search work, as fast as before.
 
 **Limits.** Dark theme only on the phone. The pictures are frames of an HDR screen recording, turned into sRGB, cut to the page and scaled down.
