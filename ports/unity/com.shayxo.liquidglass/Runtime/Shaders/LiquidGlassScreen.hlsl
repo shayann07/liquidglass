@@ -28,4 +28,28 @@ void LiquidGlassBeginFragment(float2 layerPx, float2 screenUV)
 // Where the layer pixel p falls on the screen texture.
 float2 LiquidGlassScreenUV(float2 p) { return lgScreenUV + mul(lgJacobian, p - lgLayerPx); }
 
+// The material's numbers are for sRGB values. In a Linear project the screen texture holds linear light, so
+// it is encoded on the way in and the result is decoded on the way out; a Gamma project needs neither.
+float3 LiquidGlassFromScreen(float3 rgb)
+{
+#ifdef UNITY_COLORSPACE_GAMMA
+    return rgb;
+#else
+    rgb = max(rgb, 0.0);
+    return lerp(1.055 * pow(rgb, 1.0 / 2.4) - 0.055, rgb * 12.92, step(rgb, 0.0031308));
+#endif
+}
+
+// Takes and returns premultiplied colour; the curve applies to the colour without its alpha.
+float4 LiquidGlassToScreen(float4 c)
+{
+#ifdef UNITY_COLORSPACE_GAMMA
+    return c;
+#else
+    float a = max(c.a, 1e-4);
+    float3 rgb = max(c.rgb / a, 0.0);
+    return float4(lerp(pow((rgb + 0.055) / 1.055, 2.4), rgb / 12.92, step(rgb, 0.04045)) * a, c.a);
+#endif
+}
+
 #endif // LIQUIDGLASS_SCREEN_INCLUDED
