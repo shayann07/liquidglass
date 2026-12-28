@@ -16,6 +16,8 @@ internal actual class GlassOnce {
 
 internal actual val glassDrawsOnce: Boolean get() = false
 
+internal actual val glassLayersKeepTheirPicture: Boolean = true
+
 internal actual val glassKeepsPieces: Boolean = false
 
 internal actual fun renewKeptGlass(frameMillis: Long) = Unit

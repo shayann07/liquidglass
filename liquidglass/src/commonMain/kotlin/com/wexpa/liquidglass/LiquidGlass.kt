@@ -229,6 +229,9 @@ internal fun Modifier.liquidGlassSource(
             state.sourceSize = size
             for (m in mirrors()) { m.sourceCoordinates = coords; m.sourceSize = size }
         }
+        // In a layer of its own a page that stands still is not recorded again because a lens or a pressed bar beside it is drawn again, and
+        // the glass over it that stands still too keeps its picture.
+        .then(if (keeps && glassLayersKeepTheirPicture) Modifier.graphicsLayer() else Modifier)
         .drawWithContent {
             layer.record { this@drawWithContent.drawContent() }
             state.layer = layer
@@ -1037,7 +1040,8 @@ internal fun Modifier.liquidGlassCore(
                     // While the lens travels all it adds from the blurred page goes on in one draw ([GlassLift]).
                     val lifted = if (glassPiecesStand && blurRawLocal && !frostInRecording) state.keptOf(source) else null
                     if (blurRaw) {
-                        rawLayer.record(size = paddedSize) {
+                        // Only the page is in it, which changes in it by itself.
+                        if (effects.changed(rawLayer, paddedSize, state.background, rs, effectiveDelta, pad, page)) rawLayer.record(size = paddedSize) {
                             drawRect(state.background)
                             scale(rs, rs, pivot = Offset.Zero) {
                                 translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(page) }
@@ -1047,7 +1051,7 @@ internal fun Modifier.liquidGlassCore(
                         if (glassDrawsOnce && lifted == null) rawOnce.record(rawOnceLayer, rawLayer, paddedSize, follows = rawLayer)
                     }
                     if (blurRawLocal) {
-                        rawLocalLayer.record(size = paddedSize) {
+                        if (effects.changed(rawLocalLayer, paddedSize, state.background, rs, effectiveDelta, pad, page)) rawLocalLayer.record(size = paddedSize) {
                             drawRect(state.background)
                             scale(rs, rs, pivot = Offset.Zero) {
                                 translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(page) }
@@ -1079,7 +1083,8 @@ internal fun Modifier.liquidGlassCore(
                         if (useWide) throughFlat.record(throughStripLayer, wideScale * rs)
                     }
                     if (useWide && !stands) {
-                        wideLayer.record(size = stripSize) {
+                        if (effects.changed(wideLayer, stripSize, state.background, wideScale * rs, effectiveDelta, pad, page, throughIsFlat, throughLayer,
+                                effectiveThroughDelta, clipThroughToBounds, through?.sourceSize)) wideLayer.record(size = stripSize) {
                             drawRect(state.background)
                             scale(wideScale * rs, wideScale * rs, pivot = Offset.Zero) {
                                 translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(page) }
@@ -2021,6 +2026,15 @@ internal class GlassEffectCache {
     fun shadowChanged(vararg drawnFrom: Any?): Boolean {
         val picture = drawnFrom.asList()
         return (picture != shadowPicture).also { if (it) shadowPicture = picture }
+    }
+
+    private val pictures = HashMap<GraphicsLayer, List<Any?>>()
+
+    /** The same for [layer], which other layers are drawn in. What changes in those shows in it only where [glassLayersKeepTheirPicture]. */
+    fun changed(layer: GraphicsLayer, vararg drawnFrom: Any?): Boolean {
+        if (!glassLayersKeepTheirPicture) return true
+        val picture = drawnFrom.asList()
+        return pictures.put(layer, picture) != picture
     }
 
     fun shadow(blurPx: Float): androidx.compose.ui.graphics.RenderEffect {
