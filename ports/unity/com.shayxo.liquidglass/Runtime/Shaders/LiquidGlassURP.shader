@@ -9,6 +9,7 @@ Shader "LiquidGlass/Surface (URP)"
     }
     SubShader
     {
+        PackageRequirements { "com.unity.render-pipelines.universal" }   // skipped, not an error, without URP
         Tags { "RenderPipeline" = "UniversalPipeline" "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
 
         Pass
