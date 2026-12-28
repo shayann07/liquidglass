@@ -193,9 +193,33 @@
             });
             return noted;
         }
+        // Safari 27.2 on a Mac garbles every decimal number the app hands to Skia, and the demo stopped at its first picture. The numbers
+        // are lost in the small JavaScript functions Skiko puts between the two: it makes them before Skia is loaded, and the app, linked
+        // at that moment, keeps them for good. So the app waits for Skia here and is linked to Skia's own functions, in every browser.
+        // Whatever is not such a pass-through stays, and if the direct link fails the app gets what it got before.
+        var skia = null, plain = WebAssembly.instantiate;
+        function direct(imports, own) {
+            var linked = Object.assign({}, imports['./skiko.mjs']);
+            Object.keys(linked).forEach(function (name) {
+                if (typeof own[name] === 'function' && typeof linked[name] === 'function' && String(linked[name]).indexOf('loadedWasm') > 0) linked[name] = own[name];
+            });
+            return Object.assign({}, imports, { './skiko.mjs': linked });
+        }
         ['instantiate', 'instantiateStreaming'].forEach(function (name) {
             var original = WebAssembly[name];
-            if (original) WebAssembly[name] = function (source, imports, options) { return original.call(WebAssembly, source, imports && noteContext(imports), options); };
+            if (original) WebAssembly[name] = function (source, imports, options) {
+                var app = !!(imports && imports['./skiko.mjs']);
+                if (app && skia && name === 'instantiateStreaming' && WebAssembly.compileStreaming) {
+                    return Promise.all([WebAssembly.compileStreaming(source, options), skia]).then(function (both) {
+                        var link = function (from) { return plain.call(WebAssembly, both[0], noteContext(from), options); };
+                        return (both[1] ? link(direct(imports, both[1])).catch(function (e) { console.warn('Skia not linked directly', e); return link(imports); }) : link(imports))
+                            .then(function (instance) { return { module: both[0], instance: instance }; });
+                    });
+                }
+                var result = original.call(WebAssembly, source, imports && noteContext(imports), options);
+                if (imports && !app) skia = result.then(function (r) { var own = (r.instance || r).exports; return own.skia_memSetFloat ? own : null; }, function () { return null; });
+                return result;
+            };
         });
         // Links the large glass programs before the app needs them (#78). Skia links a program on the main thread when it
         // first draws with it, one after another: that is most of a first visit, and the page stands still meanwhile.

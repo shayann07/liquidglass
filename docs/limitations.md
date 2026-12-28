@@ -56,6 +56,50 @@ Android 13 draw the glass with the shaders and are slow, also with the automatic
 Why the S20 Ultra is the slowest of them at full resolution is not known. A Galaxy A70 on Android 11 draws the
 [plain surface](#android-13-for-the-real-material) in 6 to 10 ms.
 
+## Compose web apps in Safari 27.2 on a Mac
+
+In this browser a Compose Multiplatform web app loses the decimal numbers it hands to Skia: corner radii become 0, colours and
+matrices turn to nonsense. An app with this library stops at its first picture with `Can't wrap nullptr`. It is not caused by the
+glass: JetBrains' own KotlinConf web app loses its corner radii there too. It was seen on one Intel Mac with macOS 26.7.3. Safari on
+an iPhone 13 and the WebKit that Playwright ships drew the demo without the fix; Macs with Apple silicon were not tried.
+
+The numbers are lost in the small JavaScript functions Skiko puts between your app and Skia. Link the app to Skia's own functions
+instead, with this as the **first script** in the `<head>` of your `index.html`. With it the demo started there 6 times out of 6,
+without it 0 out of 5; Chromium and Safari on the iPhone run it as well.
+
+```html
+<script>
+(function () {
+  if (typeof WebAssembly !== 'object' || !WebAssembly.compileStreaming) return;
+  var instantiate = WebAssembly.instantiate, streaming = WebAssembly.instantiateStreaming, skia = null;
+  function note(result) { return result.then(function (r) { return (r.instance || r).exports; }); }
+  function isSkia(imports) { return imports && imports.env && !imports['./skiko.mjs']; }
+  WebAssembly.instantiate = function (source, imports, options) {
+    var result = instantiate.call(WebAssembly, source, imports, options);
+    if (isSkia(imports)) skia = note(result);
+    return result;
+  };
+  WebAssembly.instantiateStreaming = function (source, imports, options) {
+    if (imports && imports['./skiko.mjs'] && skia) {
+      return Promise.all([WebAssembly.compileStreaming(source, options), skia]).then(function (both) {
+        var linked = Object.assign({}, imports['./skiko.mjs']);
+        Object.keys(linked).forEach(function (name) {
+          if (typeof linked[name] === 'function' && typeof both[1][name] === 'function') linked[name] = both[1][name];
+        });
+        return instantiate.call(WebAssembly, both[0], Object.assign({}, imports, { './skiko.mjs': linked }), options)
+          .then(function (instance) { return { module: both[0], instance: instance }; });
+      });
+    }
+    var result = streaming.call(WebAssembly, source, imports, options);
+    if (isSkia(imports)) skia = note(result);
+    return result;
+  };
+})();
+</script>
+```
+
+It relies on how Kotlin 2.5 and Compose Multiplatform 1.13 name their files. If a later version changes that, the script does nothing.
+
 ## There is no system backdrop — every element pays for its own
 
 Apple's material is composited by the OS. Android has no equivalent, so `LiquidGlassTheme`

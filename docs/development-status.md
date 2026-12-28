@@ -5,6 +5,14 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## The live demo in Safari on a Mac (28 December)
+
+- **Fixed:** the demo did not start in Safari 27.2 on a Mac. The browser garbles the decimal numbers on their way from the app to Skia, in the
+  pass-through functions Skiko makes before Skia is loaded. The page now links the app to Skia's own functions, in every browser.
+- **Verified:** Safari 27.2 on an Intel Mac (macOS 26.7.3): 6 starts out of 6 with the change, 0 of 5 without, by turns. The tab bar and menu worked by hand.
+  Chromium: 971 of 971 functions linked; with the direct link refused on purpose the page starts as before. iPhone 13: runs, at the same speed.
+- **Not verified:** a Mac with Apple silicon, Firefox. The cause inside Safari is not known. [What your own page needs](limitations.md#compose-web-apps-in-safari-272-on-a-mac).
+
 ## Sheets on the web, and the iPhone (28 December)
 
 - **Fixed:** opening a sheet, menu, dialog or the search on the desktop and the web no longer draws glass on the CPU to choose a text colour. In the

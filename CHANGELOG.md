@@ -57,6 +57,8 @@ these entries, with the measurements and every changed default, are in
 - Pulled glass follows the finger while it moves. With a touch in every frame it could stand still until the finger stopped.
 - Web: dragging a tab bar's bubble on a phone shows about 50 pictures a second instead of 30 (iPhone 13, Safari).
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.
+- The live demo starts in Safari 27.2 on a Mac. That browser garbles the numbers any Compose web app hands to Skia; your own page
+  needs [the same few lines](docs/limitations.md#compose-web-apps-in-safari-272-on-a-mac).
 - Web component: glass out of sight is no longer drawn again for each frame of a video.
 
 ### Known problems
