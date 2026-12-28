@@ -118,10 +118,8 @@ internal val planetsClips: Map<String, CaptureStage.() -> Unit> = linkedMapOf(
                 val slider = bounds("zoom")
                 fun at(share: Float) = Offset(slider.left + 12f * ClipDensity + (slider.width - 24f * ClipDensity) * share, slider.center.y)
                 press(at(.5f)); run(10, "sheet"); glide(at(.97f), 36, "sheet"); run(8, "sheet"); glide(at(.1f), 56, "sheet"); run(6, "sheet")
-                // The knob follows from where the drag began to count, so the finger goes that much further to bring it back.
-                val range = PlanetsState.ZoomRange
-                val behind = (state.zoom - range.start) / (range.endInclusive - range.start) - .1f
-                glide(at(.5f - behind), 34, "sheet"); run(4, "sheet"); lift(); run(24, "sheet")
+                // The knob's way is shorter than the finger's, so this is where the finger has the picture back at its first size.
+                glide(at(.5368f), 34, "sheet"); run(4, "sheet"); lift(); run(24, "sheet")
                 val grip = Offset(195f * ClipDensity, bounds("sheet").top + 14f * ClipDensity)
                 press(grip); run(4, "sheet")
                 // Let go while it still moves: a flick down closes it.
