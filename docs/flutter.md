@@ -59,8 +59,8 @@ shader over the live backdrop.
 
 One part is approximated. Compose and the CanvasKit port read the wide tone kernel from a
 quarter-scale, Gaussian-blurred copy of the backdrop. A backdrop filter has a single input, so
-Flutter uses thirteen taps of a Gaussian with the same sigma instead. It sets the material's tone,
-never its detail.
+Flutter uses 24 taps of a Gaussian with the same sigma instead, turned from pixel to pixel so that
+they leave a fine grain, not ghosts. It sets the material's tone, never its detail.
 
 ## How it is checked
 

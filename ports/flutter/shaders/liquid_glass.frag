@@ -20,6 +20,11 @@ vec4 sampleField(vec2 p) {
     return texture(uField, p / uFieldSize);
 }
 
+// Interleaved gradient noise as an angle: even from pixel to pixel, and the same in every frame.
+float screenTurn() {
+    return 6.2831853 * fract(52.9829189 * fract(dot(FlutterFragCoord().xy, vec2(0.06711056, 0.00583715))));
+}
+
 
 
 uniform vec2  uSize;         // panel size, px (not counting padding)
@@ -881,17 +886,16 @@ float measuredSource(float u, float formation, float corner) {
 // real Gaussian blur into a strip below the sharp copy; sampling it is one bilinear tap. It only
 // ever decides the material's tone, never its detail.
 vec3 wideAt(vec2 p) {
-    // Flutter: thirteen taps of a Gaussian with the wide kernel's sigma (see generate_shader.mjs).
+    // Flutter: 24 equal taps of a Gaussian with the wide kernel's sigma, on a spiral (see generate_shader.mjs).
     float s = max(uWideKernel, 1.0);
-    vec3 sum = backdropAt(p);
-    float w1 = 0.6065, w2 = 0.1353;
-    for (int i = 0; i < 6; i++) {
-        float a = float(i) * 1.0471976;
-        float b = a + 0.5235988;
-        sum += backdropAt(p + vec2(cos(a), sin(a)) * s) * float(w1);
-        sum += backdropAt(p + vec2(cos(b), sin(b)) * (2.0 * s)) * float(w2);
+    float turn = screenTurn();
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < 24; i++) {
+        float a = turn + float(i) * 2.3999632;
+        float r = s * sqrt(-2.0 * log(1.0 - (float(i) + 0.5) / 24.0));
+        sum += backdropAt(p + vec2(cos(a), sin(a)) * r);
     }
-    return sum / float(1.0 + 6.0 * (w1 + w2));
+    return sum / 24.0;
 }
 
 // Tone-map one tint colour across the backdrop's brightness, the way a pane of coloured glass

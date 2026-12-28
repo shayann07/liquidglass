@@ -59,7 +59,8 @@ loads, glass draws the stand-in.
   rounded rect plus two pixels for the outer contour.
 - **One part is approximated: the wide tone kernel.** Compose and the CanvasKit port read it from a
   quarter-scale, Gaussian-blurred copy of the backdrop. A backdrop filter has a single input, so here
-  it is thirteen taps of a Gaussian with the same sigma. It sets the material's tone, never its detail.
+  it is 24 taps of a Gaussian with the same sigma, turned from pixel to pixel so that they leave a fine
+  grain, not ghosts. It sets the material's tone, never its detail.
 - **The material's numbers are shared.** `lib/src/material.dart` is a port of the CanvasKit port's
   in-app material. `test/material_fixture.json`, generated from that JavaScript, pins every uniform.
 

@@ -18,8 +18,9 @@
  *
  * One function is replaced rather than translated: `wideAt`, the wide tone kernel. Compose and the
  * CanvasKit port read it from a quarter-scale Gaussian-blurred copy packed below the backdrop; a
- * backdrop filter has one input, so here it is thirteen taps of a Gaussian of the same sigma
- * (uWideKernel). It decides tone only, never detail.
+ * backdrop filter has one input, so here it is 24 taps of a Gaussian of the same sigma (uWideKernel),
+ * turned from pixel to pixel: fixed taps show the shapes behind the glass several times over, turned
+ * ones leave a fine grain. It decides tone only, never detail.
  */
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 
@@ -36,17 +37,16 @@ let body = source;
 body = replaceOnce(body, /^uniform shader content;.*\n/m, '', 'the content child');
 body = replaceOnce(body, /^uniform shader field;.*\n/m, '', 'the field child');
 body = replaceOnce(body, /half3 wideAt\(float2 p\) \{\n(?:.*\n)*?\}\n/m, `half3 wideAt(float2 p) {
-    // Flutter: thirteen taps of a Gaussian with the wide kernel's sigma (see generate_shader.mjs).
+    // Flutter: 24 equal taps of a Gaussian with the wide kernel's sigma, on a spiral (see generate_shader.mjs).
     float s = max(uWideKernel, 1.0);
-    half3 sum = backdropAt(p);
-    float w1 = 0.6065, w2 = 0.1353;
-    for (int i = 0; i < 6; i++) {
-        float a = float(i) * 1.0471976;
-        float b = a + 0.5235988;
-        sum += backdropAt(p + float2(cos(a), sin(a)) * s) * half(w1);
-        sum += backdropAt(p + float2(cos(b), sin(b)) * (2.0 * s)) * half(w2);
+    float turn = screenTurn();
+    half3 sum = half3(0.0);
+    for (int i = 0; i < 24; i++) {
+        float a = turn + float(i) * 2.3999632;
+        float r = s * sqrt(-2.0 * log(1.0 - (float(i) + 0.5) / 24.0));
+        sum += backdropAt(p + float2(cos(a), sin(a)) * r);
     }
-    return sum / half(1.0 + 6.0 * (w1 + w2));
+    return sum / 24.0;
 }
 `, 'wideAt');
 body = body.replace(/\bcontent\.eval\(/g, 'sampleInput(').replace(/\bfield\.eval\(/g, 'sampleField(');
@@ -81,6 +81,11 @@ vec4 sampleInput(vec2 p) {
 
 vec4 sampleField(vec2 p) {
     return texture(uField, p / uFieldSize);
+}
+
+// Interleaved gradient noise as an angle: even from pixel to pixel, and the same in every frame.
+float screenTurn() {
+    return 6.2831853 * fract(52.9829189 * fract(dot(FlutterFragCoord().xy, vec2(0.06711056, 0.00583715))));
 }
 
 ${body.trimEnd()}
