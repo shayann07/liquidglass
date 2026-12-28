@@ -209,15 +209,18 @@ function space(root) {
   const worlds = [...root.querySelectorAll('.lg-world')].map(world =>
     ({world, ball: world.querySelector('.lg-ball'), title: world.querySelector('.lg-title'), glow: world.querySelector('.lg-glow')}));
   let place = 0;
+  const wake = planets(page, () => day.checked);
   // Each moving part gets its own transform: a variable on the section would restyle everything in it on every frame.
   const put = () => worlds.forEach(({world, ball, title, glow}, i) => {
-    const off = i - place, far = Math.abs(off), seen = far < 1.6 ? 'visible' : 'hidden';
-    if (world.style.visibility !== seen) world.style.visibility = seen;
-    if (far >= 1.6) return;
+    const off = i - place, far = Math.abs(off), seen = far < 1.6 ? 'visible' : 'hidden', turned = world.style.visibility !== seen;
+    // A planet that goes out of sight is moved away once more: left in the middle of the screen it would not be noticed coming back.
+    if (!turned && far >= 1.6) return;
+    if (turned) world.style.visibility = seen;
     ball.style.transform = `translate(-50%, -50%) translateX(calc(${off.toFixed(4)} * var(--apart, 78vw))) rotate(${(off * 24).toFixed(3)}deg) scale(${.8 + near.value / 100 * .75})`;
     title.style.transform = `translateX(${(off * 34).toFixed(3)}vw)`;
     title.style.opacity = Math.max(0, 1 - far * 2.2).toFixed(3);
     glow.style.opacity = Math.max(0, 1 - far).toFixed(3);
+    if (turned) wake.look(ball);
   });
   const choose = glassBar(root.querySelector('.lg-bar'), {onMove(at) { if (at !== place) { place = at; put(); } }});
   // The whole page turns to day, not only this section.
@@ -226,7 +229,6 @@ function space(root) {
     for (const el of page.querySelectorAll('liquid-glass:not(.lg-stacks liquid-glass)')) el.scheme = day.checked ? 'light' : 'dark';
   };
   const zoom = () => { near.parentElement.style.setProperty('--v', String(near.value / 100)); put(); };
-  const wake = planets(page, () => day.checked);
   day.addEventListener('change', () => { light(); wake(); }); near.addEventListener('input', zoom); light(); zoom();
   let stop = 0;
   return {
