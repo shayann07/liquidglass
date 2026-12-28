@@ -86,7 +86,7 @@ export class LiquidGlassElement extends Base {
   #root; #parts; #size = {width: 0, height: 0}; #frame = 0; #observer = null; #queries = null;
   #cache = {}; #source = null; #canvas = null; #canvasFailed = false; #canvasLoading = null;
   #motion = null; #motionFrame = 0; #gesture = null; #state = {engine: 'html', optics: 'frost', reason: null};
-  #listeners = []; #videoFrame = 0; #filterId = `liquid-glass-${++serial}`;
+  #listeners = []; #videoFrame = 0; #sight = null; #seen = true; #filterId = `liquid-glass-${++serial}`;
 
   constructor() {
     super();
@@ -147,6 +147,14 @@ export class LiquidGlassElement extends Base {
       this.#schedule();
     });
     this.#observer.observe(this);
+    // Out of sight, a video or a scrolling source is not drawn again; the margin has the glass ready as it comes back.
+    if (globalThis.IntersectionObserver) {
+      this.#sight = new IntersectionObserver(entries => {
+        this.#seen = entries[entries.length - 1].isIntersecting;
+        if (this.#seen) this.#schedule();
+      }, {rootMargin: '200px'});
+      this.#sight.observe(this);
+    }
     const media = q => globalThis.matchMedia?.(q) ?? null;
     this.#queries = {dark: media('(prefers-color-scheme: dark)'), reduced: media('(prefers-reduced-motion: reduce)'),
       contrast: media('(prefers-contrast: more)'), transparency: media('(prefers-reduced-transparency: reduce)')};
@@ -164,6 +172,7 @@ export class LiquidGlassElement extends Base {
 
   disconnectedCallback() {
     this.#observer?.disconnect(); this.#observer = null;
+    this.#sight?.disconnect(); this.#sight = null; this.#seen = true;
     for (const [target, type, fn, options] of this.#listeners) target?.removeEventListener?.(type, fn, options);
     this.#listeners = [];
     this.#endGesture();
@@ -375,10 +384,11 @@ export class LiquidGlassElement extends Base {
     const source = this.#source;
     if (!source || !this.isConnected) return;
     const redraw = () => this.#schedule();
+    const moved = () => { if (this.#seen) this.#schedule(); };
     if (source instanceof (globalThis.HTMLImageElement ?? class {})) this.#listenSource(source, 'load', redraw);
     if (source instanceof (globalThis.HTMLVideoElement ?? class {})) {
       const tick = () => {
-        this.#schedule();
+        moved();
         this.#videoFrame = source.requestVideoFrameCallback ? source.requestVideoFrameCallback(tick)
           : requestAnimationFrame(tick);
       };
@@ -386,7 +396,7 @@ export class LiquidGlassElement extends Base {
       this.#videoFrame = source.requestVideoFrameCallback ? source.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
     }
     // A laid-out source moves relative to the glass when the page scrolls.
-    if (source instanceof (globalThis.Element ?? class {})) this.#listenSource(globalThis, 'scroll', redraw, {passive: true, capture: true});
+    if (source instanceof (globalThis.Element ?? class {})) this.#listenSource(globalThis, 'scroll', moved, {passive: true, capture: true});
   }
 
   #sourceListeners = [];

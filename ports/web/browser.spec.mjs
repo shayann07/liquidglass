@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
 test('real WebGL contract, recovery and lifecycle',async({page})=>{
   await page.goto('/browser-test.html');
   await expect(page.locator('#result')).toHaveText(/^PASS:/,{timeout:15000});
@@ -123,4 +124,25 @@ test('production Skia painter supports browser input, source replacement and con
   expect(changed.equals(await canvas.screenshot())).toBe(true);
   expect(errors).toEqual([]);
   await page.screenshot({path:testInfo.outputPath('skia-browser.png'),fullPage:true});
+});
+test('the web component leaves a video alone while its glass is out of sight',async({page})=>{
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/npm/**',route=>route.fulfill({path:fileURLToPath(new URL('..'+new URL(route.request().url()).pathname,import.meta.url)),contentType:'text/javascript'}));
+  await page.goto('/browser-test.html');
+  // Each new picture of the video asks for one frame, and nothing else on this page does.
+  const asked=await page.evaluate(async()=>{
+    document.body.innerHTML='<div style="height:4000px"><liquid-glass style="display:block;width:200px;height:80px"></liquid-glass></div>';
+    const canvas=Object.assign(document.createElement('canvas'),{width:64,height:64}),ink=canvas.getContext('2d');let n=0;
+    setInterval(()=>{ink.fillStyle=`rgb(${n++%255},90,90)`;ink.fillRect(0,0,64,64);},40);
+    const video=Object.assign(document.createElement('video'),{muted:true,srcObject:canvas.captureStream()});await video.play();
+    await import('/npm/index.mjs');const frame=window.requestAnimationFrame.bind(window);let asks=0;
+    window.requestAnimationFrame=callback=>{asks++;return frame(callback);};
+    document.querySelector('liquid-glass').source=video;
+    const wait=ms=>new Promise(done=>setTimeout(done,ms)),counted=async()=>{await wait(400);asks=0;await wait(1000);return asks;};
+    const seen=await counted();window.scrollTo(0,3000);const away=await counted();window.scrollTo(0,0);return{seen,away,back:await counted()};
+  });
+  expect(asked.seen).toBeGreaterThan(5);
+  expect(asked.away).toBe(0);
+  expect(asked.back).toBeGreaterThan(5);
+  expect(errors).toEqual([]);
 });
