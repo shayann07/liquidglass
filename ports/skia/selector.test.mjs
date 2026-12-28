@@ -163,6 +163,19 @@ test('navigation: a vertical scroll before the hold cancels without selecting', 
   assert.equal(nav.selected, 0);
 });
 
+test('navigation: a cancelled press on the selected tab raises no lens, a tap does and keeps the frames coming', () => {
+  const at = bar();
+  const pressed = createCalmNavigation({bar: at});
+  pressed.down(centreOf(at, 0), 93, 0); pressed.frame(.02); pressed.cancel(.02);
+  for (let t = .036; t < 1; t += .016) { pressed.frame(t); assert.equal(pressed.state().held, false); assert.ok(pressed.state().formation < .05); }
+  const tapped = createCalmNavigation({bar: at, spec: {...CALM_SELECTOR_SPEC, selectedTapSeconds: 1}});
+  tapped.down(centreOf(at, 0), 93, 0); tapped.frame(.016); tapped.up(centreOf(at, 0), 93, .02);
+  for (let t = .032; t < .98; t += .016) assert.ok(tapped.frame(t), `asleep at ${t}`);
+  assert.equal(tapped.state().held, true);
+  for (let t = .99; t < 2.5; t += .016) tapped.frame(t);
+  assert.equal(tapped.state().held, false); assert.equal(tapped.frame(2.52), false);
+});
+
 test('reduced motion snaps to rest and never holds', () => {
   const nav = createCalmNavigation({bar: bar(), motion: false});
   nav.down(700, 93, 0);

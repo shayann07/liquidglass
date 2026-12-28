@@ -63,6 +63,28 @@ class GlassSelectedPressTest {
         assertEquals(bar.centreOf(2), c.centreX, .5f); assertEquals(GlassPoseMode.Rest, c.mode)
     }
 
+    /** A list under the bar took the finger 60 ms after it touched the selected tab: no lens may rise after that. */
+    @Test fun aCancelledPressRaisesNoLens() {
+        for (cancelledAt in listOf(.02, .06, .1)) {
+            val c = controller(0); c.down(0, 0.0); c.advanceFrameTo(cancelledAt.toFloat())
+            c.cancel(0); assertFalse(c.isHeld); val left = c.formation
+            for (i in 1..60) { c.advanceFrameTo((cancelledAt + i / 60.0).toFloat()); assertFalse(c.isHeld); assertTrue(c.formation <= left + .05f, "formation ${c.formation} after $left") }
+            assertEquals(GlassPoseMode.Rest, c.mode); assertTrue(c.isIdle)
+        }
+        // A tap's lens that waits to go is taken back as well.
+        val c = controller(0); c.down(0, 0.0); c.advanceFrameTo(.06f); c.pointerUp(0); c.advanceFrameTo(.12f); assertTrue(c.isHeld)
+        c.cancel(0); assertFalse(c.isHeld)
+    }
+
+    /** However long the tap's lens stays, the frame loop may not sleep before it has gone. */
+    @Test fun aLensThatWaitsToGoKeepsTheFramesComing() {
+        val c = GlassPoseController(GlassPoseSpec.Calm.copy(selectedTapSeconds = 1f)); c.attach(bar, null, null); c.snapToRest(0)
+        c.down(0, 0.0); c.advanceFrameTo(.02f); c.pointerUp(0)
+        for (i in 2..58) { c.advanceFrameTo(i / 60f); assertFalse(c.isIdle, "asleep at $i frames") }
+        for (i in 59..150) c.advanceFrameTo(i / 60f)
+        assertFalse(c.isHeld); assertTrue(c.isIdle)
+    }
+
     @Test fun aSelectionFromOutsideEndsTheShortTapsLens() {
         val c = controller(0); c.down(0, 0.0); c.advanceFrameTo(.06f); c.pointerUp(0); c.advanceFrameTo(.12f)
         c.retarget(1); assertFalse(c.isHeld)

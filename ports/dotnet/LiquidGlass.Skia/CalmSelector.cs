@@ -440,7 +440,7 @@ public sealed class CalmSelectorController
     public double CentreX => pose.Cx;
     public double CentreY => pose.Cy;
     public CalmSelectorBar Bar => bar ?? throw new InvalidOperationException("Attach a bar first");
-    public bool IsIdle => Mode != CalmSelectorMode.PressPending && !tapAreaActive && TransitAppearance < 1e-4 &&
+    public bool IsIdle => Mode != CalmSelectorMode.PressPending && !tapAreaActive && lateRelease < 0 && TransitAppearance < 1e-4 &&
         HeldTravel < 1e-4 && quietSteps >= QuietSteps && !HoldLookSettling && !HoldFringeIsSettling && strainDrive.Value == 0 &&
         // A formation on its way to its target: a still hold's first steps are below the quiet threshold.
         Math.Abs(form.Target - form.Value) < .001 &&
@@ -629,7 +629,8 @@ public sealed class CalmSelectorController
         Mode = releasedFromHold ? CalmSelectorMode.Released : CalmSelectorMode.TapTransit;
         pressEligible = false; pointerDownActive = false; hasGrasp = false; pointerVx = pointerVy = 0; accelX = accelY = 0;
     }
-    public void Cancel(int restIndex) => PointerUp(restIndex);
+    /// <summary>Another gesture took the finger: the body goes back at once. A tap on the selected tab is a <see cref="PointerUp"/>, which lets its lens form.</summary>
+    public void Cancel(int restIndex) { lateRelease = -1; Release(restIndex); }
 
     private void AcquireGrasp(double x, double y, bool onBody)
     {
@@ -1749,7 +1750,7 @@ public sealed class CalmNavigation
         {
             // A tap that commits to another tab, never a hold, pulses the bar's rim (#111); the bar's style decides whether it shows (touchLift).
             if (g.LastIndex != downSelected && Controller.MotionEnabled && !Controller.IsHeld && !Controller.HoldFormed && Controller.HoldLean < .01) pulseFrom = seconds;
-            Controller.Cancel(g.LastIndex); Selected = g.LastIndex; onSelect(g.LastIndex); return;
+            Controller.PointerUp(g.LastIndex); Selected = g.LastIndex; onSelect(g.LastIndex); return;
         }
         g.Samples.Add((seconds, x));
         // The lift is the gesture's last sample, as in GlassTabBar.

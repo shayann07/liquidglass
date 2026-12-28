@@ -372,7 +372,9 @@ internal fun glassFreeSizeBlend(
         interaction.pullFollow, acrossExtentPx = across, upright = false)
     val surface = glassUprightPull(glassAnchoredMaterialPull(raw, width, height))
     val length = hypot(pullX, pullY)
-    val half = if (length > 0f) (raw.along - 1f) * extent / 2f / length else 0f
+    // Half of what the upright shape grew toward the finger. A diagonal pull may grow it nowhere, and then it stays where it is.
+    val grown = glassPullExtent(width, height, radius, pressX * surface.across, pressY * surface.along, pullX, pullY)
+    val half = if (length > 0f) (grown - extent) / 2f / length else 0f
     return GlassPullDeformation(free.along + (surface.along - free.along) * mix,
         free.across + (surface.across - free.across) * mix, -90f,
         free.translationX + (pullX * half - free.translationX) * mix, free.translationY + (pullY * half - free.translationY) * mix)

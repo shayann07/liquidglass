@@ -386,7 +386,7 @@ export class CalmSelectorController {
   get centreY() { return this.pose.cy; }
   get centreVelocityX() { return this.velocity.cx + (this.tapRecoilTake > 0 ? this.tapRecoilSide * .5 * this.tapRecoil.velocity : 0) - .5 * this.heldRecoil.velocity; }
   get isIdle() {
-    return this.mode !== MODE.PressPending && !this.tapAreaActive && this.transitAppearance < 1e-4 &&
+    return this.mode !== MODE.PressPending && !this.tapAreaActive && !(this.lateRelease >= 0) && this.transitAppearance < 1e-4 &&
       this.heldTravel < 1e-4 && this.quietSteps >= QUIET_STEPS && !this.holdLookSettling && !this.holdFringeSettling && this.strainDrive.value === 0 &&
       // A formation on its way to its target: a still hold's first steps are below the quiet threshold.
       Math.abs(this.form.target - this.form.value) < .001 &&
@@ -572,7 +572,8 @@ export class CalmSelectorController {
     this.pressEligible = false; this.pointerDownActive = false; this.hasGrasp = false;
     this.pointerVx = 0; this.pointerVy = 0; this.accelX = 0; this.accelY = 0;
   }
-  cancel(restIndex) { this.pointerUp(restIndex); }
+  /** Another gesture took the finger: the body goes back at once. A tap on the selected tab is a pointerUp, which lets its lens form. */
+  cancel(restIndex) { this.lateRelease = -1; this.release(restIndex); }
 
   acquireGrasp(x, y, onBody) {
     this.accommodationValid = false; this.absorbTapRecoil();
@@ -1636,7 +1637,7 @@ export function createCalmNavigation({bar, selected = 0, onSelect = () => {}, sp
         // A tap: the tab under the finger. The host's onSelect owns the selection. A tap that commits to another tab,
         // never a hold, pulses the bar's rim (#111); the bar's style decides whether it shows (touchLift).
         if (g.lastIndex !== downSelected && controller.motionEnabled && !controller.isHeld && !controller.holdFormed && controller.holdLean < .01) pulseFrom = time;
-        controller.cancel(g.lastIndex); current = g.lastIndex; onSelect(g.lastIndex); return;
+        controller.pointerUp(g.lastIndex); current = g.lastIndex; onSelect(g.lastIndex); return;
       }
       g.samples.push({t: time, x});
       // The lift is the gesture's last sample, as in GlassTabBar.

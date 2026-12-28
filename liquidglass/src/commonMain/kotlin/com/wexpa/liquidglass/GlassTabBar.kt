@@ -1031,8 +1031,8 @@ private class GlassTabBarTouch(
         val aim = if (tapped >= 0) tapped else currentSelected.value
         if (poseHandle != null) {
             // The same continuous recovery toward the latest legitimate selection, with no
-            // new commit: a cancelled gesture is not a successful release.
-            poseHandle.controller.cancel(aim)
+            // new commit: a cancelled gesture is not a successful release, and waits for nothing.
+            if (tapped >= 0) poseHandle.controller.pointerUp(aim) else poseHandle.controller.cancel(aim)
             poseHandle.wake()
             return
         }

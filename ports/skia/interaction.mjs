@@ -417,7 +417,8 @@ export function createFreeButton({size, width = size, height = size, radius, den
       d = {...d, along: d.along * ny2 + d.across * nx2,
         across: d.along * nx2 + d.across * ny2, angle: -90};
       if (mix > 0 && len >= 1e-3) {
-        const s = surface(raw), half = (raw.along - 1) * rawExtent / 2 / len; // a surface keeps the edge away from the finger
+        // Half of what the upright shape grew toward the finger, so the edge away from it stays; a diagonal pull may grow it nowhere.
+        const s = surface(raw), half = (extent(scale * s.across, scaleY * s.along, x, y) - rawExtent) / 2 / len;
         d = {...d, along: d.along + (s.along - d.along) * mix, across: d.across + (s.across - d.across) * mix,
           tx: d.tx + (x * half - d.tx) * mix, ty: d.ty + (y * half - d.ty) * mix};
       }
