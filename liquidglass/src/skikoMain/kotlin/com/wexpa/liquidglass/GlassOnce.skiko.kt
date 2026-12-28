@@ -25,57 +25,89 @@ internal var glassDrawnOnce = true
 
 internal actual val glassDrawsOnce: Boolean get() = glassDrawnOnce
 
+/**
+ * Whether Skiko keeps what a layer recorded as a picture and draws that until something in the layer changes. It does on the web and not on
+ * the desktop. Where it does, a drawable in the layer is asked once per change; where it does not, at every drawing of the layer.
+ */
+internal expect val skikoKeepsRecordings: Boolean
+
 /** Counts the frames of all windows: one more only means a picture taken again. */
 private var frame = 0
 
 /**
- * A Skia drawable, because one of those is asked again whenever the recording that holds it is played. A page that moves inside a layer of
- * its own changes nothing in the recordings round it, so a picture taken while recording would stand still.
+ * A Skia drawable, because one of those is asked when the recording that holds it is played. A page that moves inside a layer of its own
+ * changes nothing in the recordings round it, so a picture taken while recording would stand still.
  *
  * Skia keeps the texture of a picture's shader for as long as the same picture is drawn.
  */
 internal actual class GlassOnce {
+    private var into: GraphicsLayer? = null
     private var layer: GraphicsLayer? = null
     private var size = IntSize.Zero
     private var picture: Picture? = null
     private var paint: Paint? = null
     private var taken = -1
+    private var linking = false
+    private var madeAt = 0L
 
-    private val drawable = object : Drawable() {
-        override fun onGetBounds(): Rect = Rect.makeWH(size.width.toFloat(), size.height.toFloat())
+    private val drawable by lazy { object : Drawable() {
+        override fun onGetBounds(): Rect = tile()
         override fun onDraw(canvas: Canvas?) {
             val from = layer?.takeIf { !it.isReleased } ?: return
-            if (taken != frame || paint == null) take(from)
-            canvas?.drawRect(onGetBounds(), paint!!)
+            // Skiko looks through a finished recording for the layers in it, whose changes then drop the kept picture of this one. It cannot
+            // see into a shader: without this a change in the layer was never heard of, and an old picture stayed (#78).
+            if (linking) { canvas?.let { from.drawOn(it) }; return }
+            if (skikoKeepsRecordings || taken != frame || paint == null) take(from)
+            canvas?.drawRect(tile(), paint!!)
         }
+    } }
+
+    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, ages: Boolean) {
+        this.into = into; layer = of; this.size = size; taken = -1
+        if (ages) { madeAt = now; if (this !in aging) aging += this }
+        drawable.notifyDrawingChanged()
+        linking = true
+        try {
+            into.record(Density(1f), LayoutDirection.Ltr, size) { drawIntoCanvas { it.nativeCanvas.drawDrawable(drawable) } }
+        } finally { linking = false }
     }
 
-    fun draw(scope: DrawScope, of: GraphicsLayer) {
-        if (of !== layer || of.size != size) taken = -1
-        layer = of; size = of.size
-        drawable.notifyDrawingChanged()
-        scope.drawIntoCanvas { it.nativeCanvas.drawDrawable(drawable) }
-    }
+    private fun tile() = Rect.makeWH(size.width.toFloat(), size.height.toFloat())
+
+    // A finished layer asks for neither density nor direction, and within `record` a DrawScope's density is the scope itself: reading it
+    // there never ends.
+    private fun GraphicsLayer.drawOn(canvas: Canvas) =
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas.asComposeCanvas(), Size(tile().width, tile().height)) { drawLayer(this@drawOn) }
 
     private fun take(from: GraphicsLayer) {
-        val bounds = Rect.makeWH(size.width.toFloat(), size.height.toFloat())
         PictureRecorder().closing { recorder ->
-            val canvas = recorder.beginRecording(bounds).asComposeCanvas()
-            // A finished layer asks for neither density nor direction, and within `record` a DrawScope's density is the scope itself:
-            // reading it there never ends.
-            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas, Size(bounds.width, bounds.height)) { drawLayer(from) }
+            from.drawOn(recorder.beginRecording(tile()))
             // What was recorded with the last picture holds on to it by itself.
             paint?.close(); picture?.close()
-            picture = recorder.finishRecordingAsPicture(bounds)
+            picture = recorder.finishRecordingAsPicture(tile())
         }
-        paint = Paint().also { p -> picture!!.makeShader(FilterTileMode.DECAL, FilterTileMode.DECAL, FilterMode.LINEAR, null, bounds).closing { p.shader = it } }
+        paint = Paint().also { p -> picture!!.makeShader(FilterTileMode.DECAL, FilterTileMode.DECAL, FilterMode.LINEAR, null, tile()).closing { p.shader = it } }
         taken = frame
+    }
+
+    internal companion object {
+        private val aging = ArrayList<GlassOnce>()
+        private var now = 0L
+
+        fun renew(frameMillis: Long) {
+            if (GlassTravel.lenses == 0) { aging.clear(); return }
+            val step = (frameMillis - now).coerceIn(1L, GlassKeptMillis)
+            now = frameMillis
+            aging.removeAll { it.into?.isReleased != false || it.layer?.isReleased != false }
+            aging.sortBy { it.madeAt }
+            // The one in place i has to be made anew within so many frames, and the ones before it as well.
+            val due = aging.indices.maxOfOrNull { i -> i + 1 - (GlassKeptMillis - (now - aging[i].madeAt)).floorDiv(step).toInt() } ?: 0
+            for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, ages = true)
+        }
     }
 }
 
-internal actual fun DrawScope.drawOnce(layer: GraphicsLayer, once: GlassOnce) {
-    if (glassDrawnOnce) once.draw(this, layer) else drawLayer(layer)
-}
+internal actual fun renewKeptGlass(frameMillis: Long) = GlassOnce.renew(frameMillis)
 
 /** Everywhere, so that no clip leaves it out. */
 private object FrameStart : Drawable() {

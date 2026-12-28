@@ -3,11 +3,19 @@ package com.wexpa.liquidglass
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 
-internal actual class GlassOnce
+internal actual class GlassOnce {
+    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, ages: Boolean) =
+        into.record(Density(1f), LayoutDirection.Ltr, size) { drawLayer(of) }
+}
 
 internal actual val glassDrawsOnce: Boolean get() = false
 
-internal actual fun DrawScope.drawOnce(layer: GraphicsLayer, once: GlassOnce) = drawLayer(layer)
+internal actual val glassKeepsPieces: Boolean = false
+
+internal actual fun renewKeptGlass(frameMillis: Long) = Unit
 
 internal actual fun DrawScope.beginGlassFrame() = Unit

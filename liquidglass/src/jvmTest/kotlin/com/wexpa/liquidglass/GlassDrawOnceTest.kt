@@ -26,7 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * What is drawn several times in a frame is worked out once on the desktop and the web ([drawOnce]). It has to look as if it had been drawn
+ * What is drawn several times in a frame is worked out once on the desktop and the web ([GlassOnce]). It has to look as if it had been drawn
  * each time, also while the page moves in a layer of its own, which none of the recordings round it hears of.
  */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)

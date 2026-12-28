@@ -109,7 +109,7 @@ fun LiquidGlassTheme(
     region.views.values.forEach { it.adaptive = adaptive }
     CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults) {
         Box(Modifier.onPlaced { region.root = it }.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
-            Box(Modifier.liquidGlassSource(state) { region.views.values }, propagateMinConstraints = true) { content() }
+            Box(Modifier.liquidGlassSource(state, { region.views.values }, keeps = true), propagateMinConstraints = true) { content() }
             GlassOverlay(region, Modifier.matchParentSize())
         }
         GlassPageProbes(region)

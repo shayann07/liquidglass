@@ -17,6 +17,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.RectangleShape
@@ -145,6 +146,16 @@ internal class LiquidGlassState(
         get() = if (page == null) ownSize else page.sourceSize
         set(value) { ownSize = value }
 
+    private var ownKept: Pair<GraphicsLayer, GraphicsLayer>? by mutableStateOf(null)
+
+    /** The recording and the kept picture of it while a lens travels ([GlassOnce]). */
+    internal var kept: Pair<GraphicsLayer, GraphicsLayer>?
+        get() = if (page == null) ownKept else page.kept
+        set(value) { ownKept = value }
+
+    /** The kept picture of [source], or [source] where there is none: it may be other glass, or what lies under a portal. */
+    internal fun standsFor(source: GraphicsLayer): GraphicsLayer = kept?.takeIf { it.first === source && !it.second.isReleased }?.second ?: source
+
     /** What the theme adapts its render scale by; null for glass outside a theme, which never adapts. */
     internal var adaptive: GlassAdaptiveScale?
         get() = if (page == null) ownAdaptive else page.adaptive
@@ -195,8 +206,12 @@ internal fun Modifier.liquidGlassSource(
     state: LiquidGlassState,
     /** Other states that read this same recording (a [GlassRegion]'s per-setting views). */
     mirrors: () -> Iterable<LiquidGlassState> = { emptyList() },
+    /** Drawn from a kept picture while a lens travels: for a page, which fills its place and is large. */
+    keeps: Boolean = false,
 ): Modifier = composed {
     val layer = rememberGraphicsLayer()
+    val keptLayer = rememberGraphicsLayer()
+    val kept = remember { GlassOnce() }
     this
         .onGloballyPositioned { coords ->
             val size = Size(coords.size.width.toFloat(), coords.size.height.toFloat())
@@ -209,7 +224,14 @@ internal fun Modifier.liquidGlassSource(
             state.layer = layer
             for (m in mirrors()) m.layer = layer
             beginGlassFrame()
-            drawLayer(layer)
+            val stands = if (keeps && glassPiecesStand) layer to keptLayer else null
+            if (stands != state.kept) { state.kept = stands; for (m in mirrors()) m.kept = stands }
+            if (stands != null) {
+                kept.record(keptLayer, layer, layer.size, ages = true)
+                drawLayer(keptLayer)
+                // What the page draws past its own edges is not in the picture.
+                clipRect(clipOp = ClipOp.Difference) { drawLayer(layer) }
+            } else drawLayer(layer)
         }
 }
 
@@ -433,6 +455,9 @@ internal fun Modifier.liquidGlassCore(
     // The same picture, worked out once however often the lens adds it.
     val rawOnceLayer = rememberGraphicsLayer()
     val rawOnce = remember { GlassOnce() }
+    // The material while it stands still under a travelling lens.
+    val keptLayer = rememberGraphicsLayer()
+    val kept = remember { GlassOnce() }
     // Medium-scale raw backdrop copy (18 dp sigma) for #72/#192 broad-content & light-page lift.
     val rawLocalLayer = rememberGraphicsLayer()
     // The backdrop composite blurred on its own, where the platform cannot chain the frost ahead of
@@ -991,6 +1016,8 @@ internal fun Modifier.liquidGlassCore(
                         }
                         shadowLayer.renderEffect = effects.shadow(shadowBlur * rs)
                     }
+                    // A travelling lens takes the page from the picture the screen is drawn from. Glass at rest is itself kept, page and all.
+                    val page = if (refractContent) state.standsFor(source) else source
                     val throughLayer = through?.layer
                     val throughDelta = through?.let { panelOffsetInSource(it.sourceCoordinates, coordinates) }
                     val effectiveThroughDelta = if (throughDelta != null && interaction?.pullShape == GlassPullShape.Free) {
@@ -1003,17 +1030,17 @@ internal fun Modifier.liquidGlassCore(
                         rawLayer.record(size = paddedSize) {
                             drawRect(state.background)
                             scale(rs, rs, pivot = Offset.Zero) {
-                                translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(source) }
+                                translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(page) }
                             }
                         }
                         rawLayer.renderEffect = effects.raw(rawBlurPx * rs)
-                        if (glassDrawsOnce) rawOnceLayer.record(size = paddedSize) { drawOnce(rawLayer, rawOnce) }
+                        if (glassDrawsOnce) rawOnce.record(rawOnceLayer, rawLayer, paddedSize)
                     }
                     if (blurRawLocal) {
                         rawLocalLayer.record(size = paddedSize) {
                             drawRect(state.background)
                             scale(rs, rs, pivot = Offset.Zero) {
-                                translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(source) }
+                                translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(page) }
                             }
                         }
                         rawLocalLayer.renderEffect = effects.rawLocal(GlassBroadContentLiftBlur.toPx() * rs)
@@ -1022,7 +1049,7 @@ internal fun Modifier.liquidGlassCore(
                         wideLayer.record(size = stripSize) {
                             drawRect(state.background)
                             scale(wideScale * rs, wideScale * rs, pivot = Offset.Zero) {
-                                translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(source) }
+                                translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(page) }
                                 if (throughLayer != null && effectiveThroughDelta != null) {
                                     translate(-effectiveThroughDelta.x + pad, -effectiveThroughDelta.y + pad) {
                                         // The bar recording includes its fused accessory silhouette outside
@@ -1051,7 +1078,7 @@ internal fun Modifier.liquidGlassCore(
                     // Baking the ground in once leaves an opaque image for the blur to work
                     // on, which is both correct and cheaper than compensating downstream.
                         drawRect(state.background)
-                        translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(source) }
+                        translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(page) }
                         // The panel's own shadow, on the backdrop rather than over it, so the
                         // rim bends it and the interior scatter defocuses it with everything
                         // else. Drawn before `through` for the same reason a real shadow is
@@ -1107,7 +1134,7 @@ internal fun Modifier.liquidGlassCore(
                                             clipPath(barClip) {
                                                 drawLightPageTypeContrast(
                                                     rawLayer = rawPage,
-                                                    source = source,
+                                                    source = page,
                                                     rs = rs,
                                                     sourceDx = -effectiveDelta.x + pad,
                                                     sourceDy = -effectiveDelta.y + pad,
@@ -1118,7 +1145,7 @@ internal fun Modifier.liquidGlassCore(
                                     }
                                 }
                             } else if (style.rawShare > 0.001f) {
-                                drawAdded(source, -effectiveDelta.x + pad, -effectiveDelta.y + pad, style.rawShare)
+                                drawAdded(page, -effectiveDelta.x + pad, -effectiveDelta.y + pad, style.rawShare)
                             }
                         }
                       }
@@ -1139,7 +1166,8 @@ internal fun Modifier.liquidGlassCore(
                     // Glass lying on this glass looks through it: the material, evaluated once into a layer of its
                     // own and drawn here and in the picture, on the page as this panel sees it.
                     val pictured = pictureLayers?.takeIf { picture!!.glassOnIt > 0 }
-                    val material = pictured?.material?.also { m -> m.record(size = paddedSize) { drawLayer(glassLayer) } } ?: glassLayer
+                    val material = pictured?.material?.also { m -> m.record(size = paddedSize) { drawLayer(glassLayer) } }
+                        ?: if (glassPiecesStand && !refractContent) keptLayer.also { kept.record(it, glassLayer, paddedSize, ages = true) } else glassLayer
                     if (pictured != null) {
                         val panel = size
                         pictured.page.record(size = state.sourceSize.roundToIntSize()) {
