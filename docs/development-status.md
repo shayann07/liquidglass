@@ -12,7 +12,8 @@ research remains available; this page identifies which later changes supersede i
   in every browser.
 - **Verified:** Safari 27.2 with macOS 26.7.3, by turns: 7 starts out of 7 with such functions and 0 of 3 without on an Intel Mac, 3 of 3 and 0 of 3 on a
   virtual Mac with Apple silicon (GitHub's). A script dragged the tab bar in each start. Chromium: 971 of 971 functions linked.
-- **Not verified:** a long session, a Mac with Apple silicon that is not virtual, an iPhone with 27.2, Firefox.
+- **Not verified:** the guide's script since it copes with other WebAssembly modules (that part has run in Chromium only), a long session, a Mac with
+  Apple silicon that is not virtual, an iPhone with 27.2, Firefox.
   [What your own page needs](limitations.md#compose-web-apps-in-safari-272-on-a-mac).
 
 ## Sheets on the web, and the iPhone (28 December)
