@@ -2,6 +2,7 @@
 // screen pixels every frame and sets the material's uniforms (GlassMaterial, GlassUniforms).
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace LiquidGlass
@@ -42,6 +43,11 @@ namespace LiquidGlass
         [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // property ids stay valid across play sessions
 #endif
         static readonly Dictionary<string, int> Ids = new Dictionary<string, int>();
+#if UNITY_6000_7_OR_NEWER
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // once is enough for an editor session
+#endif
+        static bool opaqueTextureWarned;
+        bool opaqueTextureChecked;
         readonly Vector3[] corners = new Vector3[4];
         MaterialPropertyBlock block;
         Material graphicMaterial, graphicSource;
@@ -147,6 +153,7 @@ namespace LiquidGlass
             else return false;
             if (cam == null) cam = Camera.main;
             if (cam == null) return false;
+            if (!opaqueTextureChecked) WarnWithoutOpaqueTexture(cam);
             var p0 = cam.WorldToScreenPoint(corners[0]);
             var p1 = cam.WorldToScreenPoint(corners[1]);
             var p3 = cam.WorldToScreenPoint(corners[3]);
@@ -154,5 +161,21 @@ namespace LiquidGlass
             height = Vector2.Distance(p0, p1);
             return true;
         }
+
+        // By reflection, so the package needs no reference to URP. Says nothing when it cannot tell.
+        void WarnWithoutOpaqueTexture(Camera cam)
+        {
+            opaqueTextureChecked = true;
+            if (!Debug.isDebugBuild) return; // the editor and development builds only
+            var pipeline = GraphicsSettings.currentRenderPipeline;
+            if (opaqueTextureWarned || pipeline == null) return;
+            var cameraData = cam.GetComponent("UniversalAdditionalCameraData"); // the camera's own choice, else the asset's
+            var on = cameraData != null ? IsOn(cameraData, "requiresColorTexture") : IsOn(pipeline, "supportsCameraOpaqueTexture");
+            if (on != false) return;
+            opaqueTextureWarned = true;
+            Debug.LogWarning("LiquidGlass: Opaque Texture is off, so the glass has nothing to refract and shows as a flat grey card. Turn on Opaque Texture in the URP asset, or on the camera under Rendering.", this);
+        }
+
+        static bool? IsOn(Object target, string property) => target.GetType().GetProperty(property)?.GetValue(target) as bool?;
     }
 }
