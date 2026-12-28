@@ -384,7 +384,7 @@ export class CalmSelectorController {
   get isHeld() { return this.mode === MODE.Held; }
   get centreX() { return this.pose.cx; }
   get centreY() { return this.pose.cy; }
-  get centreVelocityX() { return this.velocity.cx + (this.tapRecoilTake > 0 ? this.tapRecoilSide * .5 * this.tapRecoil.velocity : 0); }
+  get centreVelocityX() { return this.velocity.cx + (this.tapRecoilTake > 0 ? this.tapRecoilSide * .5 * this.tapRecoil.velocity : 0) - (this.mode !== MODE.Held ? .5 * this.heldRecoil.velocity : 0); }
   get isIdle() {
     return this.mode !== MODE.PressPending && !this.tapAreaActive && this.transitAppearance < 1e-4 &&
       this.heldTravel < 1e-4 && this.quietSteps >= QUIET_STEPS && !this.holdLookSettling && !this.holdFringeSettling && this.strainDrive.value === 0 &&

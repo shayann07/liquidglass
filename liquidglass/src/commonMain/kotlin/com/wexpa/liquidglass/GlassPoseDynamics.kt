@@ -3112,7 +3112,9 @@ internal class GlassPoseController(
     val isHeld: Boolean get() = mode == GlassPoseMode.Held
     val centreX: Float get() = pose.cx
     val centreY: Float get() = pose.cy
-    val centreVelocityX: Float get() = velocity.cx + if (tapRecoilTake > 0f) tapRecoilSide * .5f * tapRecoil.velocity else 0f
+    val centreVelocityX: Float
+        get() = velocity.cx + (if (tapRecoilTake > 0f) tapRecoilSide * .5f * tapRecoil.velocity else 0f) -
+            (if (mode != GlassPoseMode.Held) .5f * heldRecoil.velocity else 0f)
     val centreVelocityY: Float get() = velocity.cy
 
     /**
