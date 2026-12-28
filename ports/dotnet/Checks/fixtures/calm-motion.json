@@ -2,7 +2,7 @@
   "provenance": "Portable authored controller; cross-language equivalence, not an Apple motion oracle",
   "sources": {
     "ports/web/core.mjs": "4f2294fe031ff02aa91979e7699e4cfbfff44f879dc8392754c7bb0c17526e12",
-    "ports/web/interaction.mjs": "18ed3714bbd584eabff3a7ba632bd249e6eff56e8e49ef11862fc85124762e12"
+    "ports/web/interaction.mjs": "25040352c688a4aa9c637bb571fcbb6140582e495ec345d86949af27b8d5afe0"
   },
   "cases": [
     {
