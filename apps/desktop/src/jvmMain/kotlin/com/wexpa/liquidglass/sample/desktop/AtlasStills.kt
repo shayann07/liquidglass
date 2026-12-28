@@ -27,7 +27,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.swing.Swing
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
-import org.jetbrains.skia.DirectContext
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
@@ -187,7 +186,7 @@ private class AtlasStills(private val out: File, private val pick: Regex) {
                 override fun onRender(canvas: Canvas, width: Int, height: Int, nanoTime: Long) {
                     val content = draw ?: return
                     val info = ImageInfo.makeN32Premul(this@AtlasStills.width, this@AtlasStills.height)
-                    Surface.makeRenderTarget(checkNotNull(gpu()) { "No GPU context" }, false, info).use { surface ->
+                    Surface.makeRenderTarget(checkNotNull(gpuContext(layer)) { "No GPU context" }, false, info).use { surface ->
                         content(surface)
                         captured = Bitmap().apply { allocPixels(info); check(surface.readPixels(this, 0, 0)) { "GPU readback failed" } }
                     }
@@ -207,14 +206,6 @@ private class AtlasStills(private val out: File, private val pick: Regex) {
         }
         Thread.sleep(500)
         println("ATLAS_STILLS renderer ${layer.renderApi}")
-    }
-
-    /** The DirectContext behind the layer's current redrawer. Skiko does not expose it publicly. */
-    private fun gpu(): DirectContext? {
-        val redrawer = checkNotNull(layer.javaClass.getMethod("getRedrawer\$skiko").invoke(layer)) { "No redrawer" }
-        val handler = redrawer.javaClass.getDeclaredField("contextHandler").apply { isAccessible = true }.get(redrawer)
-        return generateSequence<Class<*>>(handler.javaClass) { it.superclass }.flatMap { it.declaredFields.asSequence() }
-            .first { it.name == "context" }.apply { isAccessible = true }.get(handler) as DirectContext?
     }
 
     private fun <T> onSwing(block: () -> T): T {

@@ -58,7 +58,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.swing.Swing
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
-import org.jetbrains.skia.DirectContext
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Surface
@@ -417,12 +416,4 @@ private fun SocialCard() {
             }
         }
     }
-}
-
-/** The DirectContext behind [layer]'s current redrawer. Skiko does not expose it publicly. */
-private fun gpuContext(layer: SkiaLayer): DirectContext? {
-    val redrawer = checkNotNull(layer.javaClass.getMethod("getRedrawer\$skiko").invoke(layer)) { "No redrawer" }
-    val handler = redrawer.javaClass.getDeclaredField("contextHandler").apply { isAccessible = true }.get(redrawer)
-    return generateSequence<Class<*>>(handler.javaClass) { it.superclass }.flatMap { it.declaredFields.asSequence() }
-        .first { it.name == "context" }.apply { isAccessible = true }.get(handler) as DirectContext?
 }

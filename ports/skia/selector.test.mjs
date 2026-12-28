@@ -183,7 +183,9 @@ const selectorRun = (spec, script) => {
 test('hold growth: Calm forms a hold at 40/s and its body follows at 120/s; zero keeps the old pressure rate (#72 follow-up)', () => {
   assert.equal(CALM_SELECTOR_SPEC.heldFormRiseOmega, 40);
   assert.equal(CALM_SELECTOR_SPEC.heldGrowthOmega, 120);
-  const hold = spec => selectorRun(spec, c => {
+  // The press is on the selected tab, whose hold starts early (selectedPressSeconds); off here, so the frames below still
+  // count from the ordinary hold start and compare the growth alone.
+  const hold = spec => selectorRun({selectedPressSeconds: 0, ...spec}, c => {
     c.pointerDown(155, 93, 0, true); c.retarget(0);
     const at = {};
     for (let f = 1; f <= 60; f++) { c.advanceFrameTo(f / 60); if ([10, 12, 15, 30, 60].includes(f)) at[f] = {form: c.formation, p: c.pose.p}; }
