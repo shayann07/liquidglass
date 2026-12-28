@@ -36,6 +36,9 @@ namespace LiquidGlass
         public Camera targetCamera;
 
         static readonly int LayerSize = Shader.PropertyToID("_LayerSize");
+#if UNITY_6000_7_OR_NEWER
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // property ids stay valid across play sessions
+#endif
         static readonly Dictionary<string, int> Ids = new Dictionary<string, int>();
         readonly Vector3[] corners = new Vector3[4];
         MaterialPropertyBlock block;
