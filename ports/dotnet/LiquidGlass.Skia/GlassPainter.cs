@@ -339,7 +339,7 @@ public sealed class GlassPainter : IDisposable
         var v = ClearUniforms(material, node.Width, node.Height, pad, 1);
         Apply(v, calm, options);
         Set(v, "uFormation", calm.Formation);
-        Set(v, "uBodyKind", 2); Set(v, "uPoseA", pose.A); Set(v, "uPoseAInv", pose.AInv); Set(v, "uPoseD", pose.D); Set(v, "uPoseE", pose.E ?? [0, 3, 0, 0]);
+        Set(v, "uBodyKind", 2); Set(v, "uPoseA", pose.A); Set(v, "uPoseAInv", pose.AInv); Set(v, "uPoseD", pose.D); Set(v, "uPoseE", LensBox(pose.E, fusing));
         Set(v, "uPoseC", pose.C[0] - bar.Width / 2, pose.C[1] - bar.Height / 2, pose.C[2], pose.C[3]);
         // GlassStyle.bodyBandScale: the lens refracts over this share of the body's own band.
         Set(v, "uRefractBand", pose.D[3] * BandScale(calm)); Set(v, "uBandBottom", BandScale(calm) > 1 ? .3f : 0f);
@@ -403,7 +403,7 @@ public sealed class GlassPainter : IDisposable
         var m = ClearUniforms(material, node.Width, node.Height, 2, 1);
         Apply(m, calm, options);
         Set(m, "uFormation", calm.Formation);
-        Set(m, "uBodyKind", 2); Set(m, "uPoseA", pose.A); Set(m, "uPoseAInv", pose.AInv); Set(m, "uPoseD", pose.D); Set(m, "uPoseE", pose.E ?? [0, 3, 0, 0]);
+        Set(m, "uBodyKind", 2); Set(m, "uPoseA", pose.A); Set(m, "uPoseAInv", pose.AInv); Set(m, "uPoseD", pose.D); Set(m, "uPoseE", LensBox(pose.E, false));
         Set(m, "uPoseC", pose.C[0] - bar.Width / 2, pose.C[1] - bar.Height / 2, pose.C[2], pose.C[3]);
         Set(m, "uRefractBand", pose.D[3] * BandScale(calm)); Set(m, "uBandBottom", BandScale(calm) > 1 ? .3f : 0f);
         Set(m, "uRadii", Enumerable.Repeat(Math.Min(node.Width, node.Height) / 2, 4).ToArray());
@@ -440,6 +440,10 @@ public sealed class GlassPainter : IDisposable
 
     private static float Host(CalmMaterial calm, string key, float fallback) =>
         calm.Values.TryGetValue(key, out var v) && v.Length > 0 ? v[0] : fallback;
+    // uPoseE with how far past the box round the lens its passes still draw: the light contour, which ends 2.3 px outside the
+    // outline. They skip what lies beyond, most of the bar. 0 where they must look everywhere: a neck to a free button.
+    private static float[] LensBox(float[]? e, bool fusing) =>
+        [e?[0] ?? 0, e?[1] ?? 3, e?[2] ?? 0, fusing ? 0 : e is { Length: > 3 } && e[3] > 0 ? e[3] : 4];
     private static float BandScale(CalmMaterial calm) => Math.Clamp(Host(calm, "bodyBandScale", 1), .25f, 4);
 
     // Compose's BlurEffect takes a radius; Skia's blur a sigma (Compose's convertRadiusToSigma).
