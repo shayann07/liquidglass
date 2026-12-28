@@ -265,6 +265,9 @@ fun DragHandle(modifier: Modifier = Modifier, color: Color = MaterialTheme.color
 
 // ---- Menus -----------------------------------------------------------------------------------------
 
+/** Kept free at the window's edges: the iOS 27 menus in the recordings stand 36 px of 3x from the screen's edge or further in. */
+private val MenuMargin = 12.dp
+
 /**
  * Material 3's `DropdownMenu` as an iOS menu: a glass panel below its anchor (the layout it is
  * placed in, as Material's), in the app's window. Tap outside to dismiss. The panel is
@@ -309,7 +312,7 @@ fun DropdownMenu(
                     IntOffset((if (rtl) window.width - x - size.width else x).roundToInt(), y.roundToInt())
                 }
             }
-        }) {
+        }, margin = MenuMargin) {
             Column(
                 modifier
                     .widthIn(min = 180.dp, max = 280.dp)

@@ -63,6 +63,10 @@ class GlassRightToLeftOverlayTest {
     @Test fun aMenusOffsetRunsFromTheStart() = check(LayoutDirection.Rtl, 300, { Menu(DpOffset(6.dp, 4.dp)) }) { near(344f, it.right, "the menu's right edge") }
     @Test fun leftToRightAMenuStartsAtItsAnchorsLeft() = check(LayoutDirection.Ltr, 40, { Menu() }) { near(40f, it.left, "the menu's left edge") }
 
+    /** With no room on either side it does not touch the window's edge. */
+    @Test fun aMenuKeptInsideLeavesAMargin() = check(LayoutDirection.Ltr, 150, { Menu() }) { near(12f, it.left, "the menu's left edge") }
+    @Test fun rightToLeftAMenuKeptInsideLeavesAMargin() = check(LayoutDirection.Rtl, 200, { Menu() }) { near(378f, it.right, "the menu's right edge") }
+
     @Composable private fun Tip() = TooltipBox(TooltipDefaults.rememberPlainTooltipPositionProvider(), { PlainTooltip { Text("Add", Modifier.testTag("shown")) } },
         rememberTooltipState(initialIsVisible = true, isPersistent = true)) { Box(Modifier.size(50.dp, 40.dp)) }
 

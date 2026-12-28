@@ -5,8 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 
 /**
@@ -14,10 +16,10 @@ import androidx.compose.ui.unit.round
  * it: a place that waits for the measured size comes a frame late, and the piece shows in the window's corner first.
  *
  * [place] gets the overlay's corner in the root, the window's size and the content's. It answers from the left in both
- * layout directions, or null while it cannot tell; the content is not shown then.
+ * layout directions, or null while it cannot tell; the content is not shown then. Where there is room, [margin] stays free at every edge.
  */
 @Composable
-internal fun PlacedInWindow(place: (origin: IntOffset, window: IntSize, size: IntSize) -> IntOffset?, content: @Composable () -> Unit) =
+internal fun PlacedInWindow(place: (origin: IntOffset, window: IntSize, size: IntSize) -> IntOffset?, margin: Dp = 0.dp, content: @Composable () -> Unit) =
     Layout(content, Modifier.fillMaxSize()) { measurables, constraints ->
         val pieces = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
         val window = IntSize(
@@ -26,9 +28,11 @@ internal fun PlacedInWindow(place: (origin: IntOffset, window: IntSize, size: In
         )
         layout(window.width, window.height) {
             val origin = coordinates?.positionInRoot()?.round() ?: IntOffset.Zero
+            // Too large for the margin on both sides, it is in the middle of what is left.
+            fun Int.within(room: Int): Int { val free = minOf(margin.roundToPx(), room / 2); return coerceIn(free, room - free) }
             for (piece in pieces) {
                 val at = place(origin, window, IntSize(piece.width, piece.height)) ?: continue
-                piece.place(at.x.coerceIn(0, maxOf(0, window.width - piece.width)), at.y.coerceIn(0, maxOf(0, window.height - piece.height)))
+                piece.place(at.x.within(maxOf(0, window.width - piece.width)), at.y.within(maxOf(0, window.height - piece.height)))
             }
         }
     }
