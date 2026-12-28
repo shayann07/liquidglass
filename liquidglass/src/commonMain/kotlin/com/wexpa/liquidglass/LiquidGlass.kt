@@ -227,7 +227,7 @@ internal fun Modifier.liquidGlassSource(
             val stands = if (keeps && glassPiecesStand) layer to keptLayer else null
             if (stands != state.kept) { state.kept = stands; for (m in mirrors()) m.kept = stands }
             if (stands != null) {
-                kept.record(keptLayer, layer, layer.size, ages = true)
+                kept.record(keptLayer, layer, layer.size, follows = layer, ages = true)
                 drawLayer(keptLayer)
                 // What the page draws past its own edges is not in the picture.
                 clipRect(clipOp = ClipOp.Difference) { drawLayer(layer) }
@@ -458,6 +458,7 @@ internal fun Modifier.liquidGlassCore(
     // The material while it stands still under a travelling lens.
     val keptLayer = rememberGraphicsLayer()
     val kept = remember { GlassOnce() }
+    val keptOf = remember { GlassKeptOf() }
     // Medium-scale raw backdrop copy (18 dp sigma) for #72/#192 broad-content & light-page lift.
     val rawLocalLayer = rememberGraphicsLayer()
     // The backdrop composite blurred on its own, where the platform cannot chain the frost ahead of
@@ -1034,7 +1035,7 @@ internal fun Modifier.liquidGlassCore(
                             }
                         }
                         rawLayer.renderEffect = effects.raw(rawBlurPx * rs)
-                        if (glassDrawsOnce) rawOnce.record(rawOnceLayer, rawLayer, paddedSize)
+                        if (glassDrawsOnce) rawOnce.record(rawOnceLayer, rawLayer, paddedSize, follows = rawLayer)
                     }
                     if (blurRawLocal) {
                         rawLocalLayer.record(size = paddedSize) {
@@ -1045,7 +1046,16 @@ internal fun Modifier.liquidGlassCore(
                         }
                         rawLocalLayer.renderEffect = effects.rawLocal(GlassBroadContentLiftBlur.toPx() * rs)
                     }
-                    if (useWide) {
+                    val pictured = pictureLayers?.takeIf { picture!!.glassOnIt > 0 }
+                    // All that the recordings below are made from, for glass that stands still under a travelling lens. A pressed bar follows
+                    // the finger and is drawn again in every frame, but its material does not change: the kept picture is not made anew.
+                    val made = if (glassPiecesStand && !refractContent && pictured == null && !blurRaw && !frostInRecording) listOf(
+                        effect, paddedSize, stripSize, effectiveDelta, pad, rs, state.background, source, contactShadowAlpha, style.contactShadowInside,
+                        throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare,
+                    ) else null
+                    val stands = made != null && made == keptOf.value
+                    keptOf.value = made
+                    if (useWide && !stands) {
                         wideLayer.record(size = stripSize) {
                             drawRect(state.background)
                             scale(wideScale * rs, wideScale * rs, pivot = Offset.Zero) {
@@ -1154,7 +1164,7 @@ internal fun Modifier.liquidGlassCore(
                         frostLayer.record(size = paddedSize) { backdropComposite() }
                         frostLayer.renderEffect = effects.frost(frostSigmaPx, frostRadiusPx)
                     }
-                    glassLayer.record(size = IntSize(paddedSize.width, paddedSize.height + stripSize.height).offGrid()) {
+                    if (!stands) glassLayer.record(size = IntSize(paddedSize.width, paddedSize.height + stripSize.height).offGrid()) {
                       if (frostInRecording) drawLayer(frostLayer) else backdropComposite()
                       // The strip goes in LAST: the ground fill and the backdrop above are drawn
                       // over the whole layer, strip rows included, and would paint over it.
@@ -1165,9 +1175,8 @@ internal fun Modifier.liquidGlassCore(
                     glassLayer.renderEffect = effect
                     // Glass lying on this glass looks through it: the material, evaluated once into a layer of its
                     // own and drawn here and in the picture, on the page as this panel sees it.
-                    val pictured = pictureLayers?.takeIf { picture!!.glassOnIt > 0 }
                     val material = pictured?.material?.also { m -> m.record(size = paddedSize) { drawLayer(glassLayer) } }
-                        ?: if (glassPiecesStand && !refractContent) keptLayer.also { kept.record(it, glassLayer, paddedSize, ages = true) } else glassLayer
+                        ?: if (made != null) keptLayer.also { if (!stands) kept.record(it, glassLayer, paddedSize, follows = source, ages = true) } else glassLayer
                     if (pictured != null) {
                         val panel = size
                         pictured.page.record(size = state.sourceSize.roundToIntSize()) {
@@ -1283,6 +1292,9 @@ internal fun Modifier.liquidGlassCore(
                 this@drawWithContent.drawContent() } else drawContent()
         }
 }
+
+/** What a piece's kept picture was made from; null while it is drawn as it is. */
+private class GlassKeptOf { var value: List<Any?>? = null }
 
 /** The layers [GlassMorphHandle.picture] is made of. Each is drawn from while its element is composed, never after. */
 private class GlassPictureLayers(val material: GraphicsLayer, val page: GraphicsLayer)

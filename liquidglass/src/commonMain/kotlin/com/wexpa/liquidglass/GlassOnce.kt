@@ -17,9 +17,10 @@ import androidx.compose.ui.unit.IntSize
 internal expect class GlassOnce() {
     /**
      * Records the picture of [of], as far as [size] reaches from its corner, into [into], which is then drawn in the place of [of].
-     * [ages]: it is made anew every [GlassKeptMillis] while a lens travels.
+     * A change in [follows], [of] itself or a layer in it, is seen in the next frame. [ages]: it is made anew every [GlassKeptMillis] while a
+     * lens travels. The button beside a pressed bar follows the page only: the bar's edge in its rim moves a pixel or two in that time.
      */
-    fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, ages: Boolean = false)
+    fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer, ages: Boolean = false)
 }
 
 /** Whether [GlassOnce] does more here than draw the layer. */

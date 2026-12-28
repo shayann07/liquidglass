@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 
 internal actual class GlassOnce {
-    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, ages: Boolean) =
+    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer, ages: Boolean) =
         into.record(Density(1f), LayoutDirection.Ltr, size) { drawLayer(of) }
 }
 

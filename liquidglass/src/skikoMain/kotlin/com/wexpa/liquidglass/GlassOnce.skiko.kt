@@ -43,6 +43,7 @@ private var frame = 0
 internal actual class GlassOnce {
     private var into: GraphicsLayer? = null
     private var layer: GraphicsLayer? = null
+    private var follows: GraphicsLayer? = null
     private var size = IntSize.Zero
     private var picture: Picture? = null
     private var paint: Paint? = null
@@ -56,14 +57,14 @@ internal actual class GlassOnce {
             val from = layer?.takeIf { !it.isReleased } ?: return
             // Skiko looks through a finished recording for the layers in it, whose changes then drop the kept picture of this one. It cannot
             // see into a shader: without this a change in the layer was never heard of, and an old picture stayed (#78).
-            if (linking) { canvas?.let { from.drawOn(it) }; return }
+            if (linking) { follows?.takeIf { !it.isReleased }?.let { f -> canvas?.let { f.drawOn(it) } }; return }
             if (skikoKeepsRecordings || taken != frame || paint == null) take(from)
             canvas?.drawRect(tile(), paint!!)
         }
     } }
 
-    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, ages: Boolean) {
-        this.into = into; layer = of; this.size = size; taken = -1
+    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer, ages: Boolean) {
+        this.into = into; layer = of; this.follows = follows; this.size = size; taken = -1
         if (ages) { madeAt = now; if (this !in aging) aging += this }
         drawable.notifyDrawingChanged()
         linking = true
@@ -102,7 +103,7 @@ internal actual class GlassOnce {
             aging.sortBy { it.madeAt }
             // The one in place i has to be made anew within so many frames, and the ones before it as well.
             val due = aging.indices.maxOfOrNull { i -> i + 1 - (GlassKeptMillis - (now - aging[i].madeAt)).floorDiv(step).toInt() } ?: 0
-            for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, ages = true)
+            for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, piece.follows!!, ages = true)
         }
     }
 }
