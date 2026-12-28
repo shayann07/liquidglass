@@ -474,6 +474,17 @@ jobs:
           name: maui-demo-apk
           path: ports/dotnet/MauiDemo/bin/Release/net10.0-android/*-Signed.apk
           retention-days: 14
+      # MAUI 11 has only .NET 11 assets, so its app targets .NET 11; LiquidGlass.Maui stays as published.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+      - name: The demo app on the newest versions (.NET 11, MAUI 11, Android and Windows)
+        shell: bash
+        run: |
+          dotnet new globaljson --sdk-version 11.0.100 --roll-forward latestFeature --force
+          dotnet workload install maui-android maui-windows
+          dotnet build ports/dotnet/MauiDemo/MauiDemo.csproj -c Release -p:Newest=true
+          ls ports/dotnet/MauiDemo/bin/Release/net11.0-android/*-Signed.apk
 
   dotnet-port:
     strategy:
@@ -492,6 +503,9 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      # A runner image may carry a newer SDK, which dotnet would pick; the newest one has its own steps at the end.
+      - name: Use the .NET 10 SDK for the lowest versions and the packages
+        run: dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature --force
       - name: Install Linux font provider and example font
         if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y libfontconfig1 fonts-dejavu-core
@@ -535,6 +549,28 @@ jobs:
           dotnet build ports/dotnet/WpfDemo/WpfDemo.csproj --no-restore
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet ports/dotnet/WpfDemo/bin/Debug/net10.0-windows10.0.19041.0/WpfDemo.dll --capture ports/dotnet/artifacts/wpf
+      # The same checks as an app on the newest versions sees them: .NET 11 and the versions in Host.props,
+      # with the packages still at their minimums.
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+      - name: Checks and the Avalonia host on the newest versions
+        shell: bash
+        run: |
+          dotnet new globaljson --sdk-version 11.0.100 --roll-forward latestFeature --force
+          dotnet build ports/dotnet/Checks/Checks.csproj -p:Newest=true
+          dotnet ports/dotnet/Checks/bin/Debug/net11.0/Checks.dll ports/dotnet/artifacts/newest
+          dotnet build ports/dotnet/AvaloniaDemo/AvaloniaDemo.csproj -p:Newest=true
+          dotnet ports/dotnet/AvaloniaDemo/bin/Debug/net11.0/AvaloniaDemo.dll ports/dotnet/artifacts/newest/avalonia
+      - name: Windows Forms and WPF hosts on the newest versions
+        if: runner.os == 'Windows'
+        shell: bash
+        timeout-minutes: 6
+        run: |
+          dotnet build ports/dotnet/WinFormsDemo/WinFormsDemo.csproj -p:Newest=true
+          dotnet ports/dotnet/WinFormsDemo/bin/Debug/net11.0-windows10.0.19041.0/WinFormsDemo.dll --controls --capture ports/dotnet/artifacts/newest/controls
+          dotnet build ports/dotnet/WpfDemo/WpfDemo.csproj -p:Newest=true
+          dotnet ports/dotnet/WpfDemo/bin/Debug/net11.0-windows10.0.19041.0/WpfDemo.dll --capture ports/dotnet/artifacts/newest/wpf
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
