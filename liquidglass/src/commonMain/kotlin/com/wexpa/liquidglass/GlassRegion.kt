@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.Stable
@@ -622,8 +623,9 @@ private fun composableOf(region: GlassRegion, layer: GlassLayer, version: Int): 
     }
 }
 
-/** [version] is only there to change: Compose skips this otherwise. */
+/** Composed only for a new [version], and then never skipped, as [PortalContent]. */
 @Suppress("UNUSED_PARAMETER")
+@NonSkippableComposable
 @Composable
 private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry, version: Int) {
     val captureLayer = rememberGraphicsLayer()

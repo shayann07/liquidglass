@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.currentCompositionLocalContext
@@ -321,8 +322,10 @@ internal class GlassPortalEntry : GlassLayer() {
     }
 }
 
-/** The overlay's half of [GlassPortal]: measures the content with the placeholder's constraints. [version] is only there to change. */
+/** The overlay's half of [GlassPortal]: measures the content with the placeholder's constraints. Composed only for a new [version],
+ *  and then never skipped: Compose does not compare a parameter that is not used, and left an open menu in the old theme for a frame. */
 @Suppress("UNUSED_PARAMETER")
+@NonSkippableComposable
 @Composable
 internal fun PortalContent(region: GlassRegion, entry: GlassPortalEntry, version: Int) {
     val locals = entry.locals ?: return

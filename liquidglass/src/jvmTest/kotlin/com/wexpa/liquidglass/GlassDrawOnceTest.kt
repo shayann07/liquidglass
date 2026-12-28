@@ -113,8 +113,8 @@ class GlassDrawOnceTest {
             override fun onDraw(canvas: org.jetbrains.skia.Canvas?) { played++ }
         }
         return ImageComposeScene(360, 300, Density(1f)) {
-            LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
-                Box(frames.modifier.fillMaxSize()) {
+            Box(frames.modifier.fillMaxSize()) {
+                LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
                     Canvas(Modifier.fillMaxSize()) {
                         for (y in 0 until 300) drawRect(bands(Offset(0f, y + .5f), size), Offset(0f, y.toFloat()), Size(360f, 1f))
                         drawIntoCanvas { it.nativeCanvas.drawDrawable(counter) }
