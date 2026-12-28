@@ -38,7 +38,7 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
 
 - The tapped icon grows to 81 px from 69 and back, as iOS's does (80). It stood at 71: its growth went through a spring that was given a
   new target in every frame, and so never got under way. Every `Calm()` bar, all icons.
-- The icon melts into the bubble's top edge in its own colour and is clear of it after about 260 ms, as on iOS 27.4. Before, five red and
+- The icon melts into the bubble's top edge in its own colour and is clear of it after about 290 ms (iOS 27.4: some 260). Before, five red and
   green lines stayed some 100 ms longer.
   - Default look changed: taps in `Calm()` and `CalmClear()` bars.
 

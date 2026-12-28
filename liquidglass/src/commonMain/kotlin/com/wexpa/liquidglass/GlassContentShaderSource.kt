@@ -320,7 +320,7 @@ half4 main(float2 coord) {
         // A tap's ink is taken from just inside the icon's edge: on iOS 27.4 (clock-short-dark 19.03-19.17 s) the tails run together
         // into one column of the ink's own colour, narrower toward the icon, and are gone as the lens reaches its full height, some
         // 250 ms after the finger. Taken deeper (.44, fitted on iOS 26) they were five red and green lines that stayed 100 ms longer.
-        float pullPlateau = mix(mix(0.38, 0.24, clamp(uFormation, 0.0, 1.0)), 0.28, tapInk);
+        float pullPlateau = mix(mix(0.38, 0.24, clamp(uFormation, 0.0, 1.0)), 0.31, tapInk);
         float endInkMap = (u >= 0.47) ? u : pullPlateau + (0.47 - pullPlateau) * pow(u / 0.47, 4.4);
         float heldSrc = (inkLens > 0.5) ? mix(heldRunMap, endInkMap, inkEnds) : heldMirror(u, heldMap, corner);
         float src = mix(measuredSource(u, uFormation * mix(1.0, corner, clamp(uFoldCorners, 0.0, 1.0)), restW), mix(u, heldSrc, held), heldFamily);
