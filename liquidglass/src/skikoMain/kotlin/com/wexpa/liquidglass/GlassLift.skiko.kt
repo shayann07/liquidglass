@@ -23,8 +23,6 @@ uniform shader base;
 uniform shader raw;
 uniform shader local;
 uniform shader page;
-uniform float uRawScale;
-uniform float uLocalScale;
 uniform float3 uPage;
 uniform float4 uBar;
 uniform float4 uShares;
@@ -35,7 +33,7 @@ float ramp(float y, float slope, float offset) { return clamp(y * slope + offset
 
 half4 main(float2 p) {
     float3 d = base.eval(p).rgb;
-    float3 r = raw.eval(p * uRawScale).rgb;
+    float3 r = raw.eval(p).rgb;
     float y = luma(r);
     float3 vivid = clamp(r * 1.8 - 0.8 * y, 0.0, 1.0);
     float mids = ramp(y, -12.75, 918.0);
@@ -47,7 +45,7 @@ half4 main(float2 p) {
     float inBar = clamp(0.5 - (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - h.y), 0.0, 1.0) * uShares.w;
     float floorTone = min(ramp(y, 1.93, 26.2), ramp(y, -5.02, 387.6));
     d += inBar * max(floorTone - d, 0.0);
-    d = min(d + uMid * min(ramp(luma(local.eval(p * uLocalScale).rgb), 21.25, -871.25), mids), 1.0);
+    d = min(d + uMid * min(ramp(luma(local.eval(p).rgb), 21.25, -871.25), mids), 1.0);
     float4 under = page.eval((p - uPage.xy) / uPage.z);
     float type = min(ramp(y, -2.0, 360.0) + ramp(luma(under.rgb), 0.33, 186.0) * under.a, 1.0);
     d -= inBar * max(d - type, 0.0);
@@ -83,15 +81,14 @@ internal actual class GlassLift {
 
     actual fun record(
         into: GraphicsLayer, base: GraphicsLayer, size: IntSize,
-        raw: GraphicsLayer, rawSize: IntSize, rawScale: Float,
-        local: GraphicsLayer, localSize: IntSize, localScale: Float,
+        raw: GraphicsLayer, local: GraphicsLayer,
         page: GlassOnce, pageLayer: GraphicsLayer, pageAt: Offset, scale: Float,
         bar: Rect, weights: GlassLiftWeights,
     ) {
-        this.base.of(base, size); this.raw.of(raw, rawSize); this.local.of(local, localSize)
+        this.base.of(base, size); this.raw.of(raw, size); this.local.of(local, size)
         this.page = page; this.pageLayer = pageLayer; this.size = size
         uniforms = { b ->
-            b.uniform("uRawScale", rawScale); b.uniform("uLocalScale", localScale); b.uniform("uPage", pageAt.x, pageAt.y, scale)
+            b.uniform("uPage", pageAt.x, pageAt.y, scale)
             b.uniform("uBar", bar.left, bar.top, bar.width, bar.height)
             b.uniform("uShares", weights.plain, weights.broad, weights.colour, weights.local); b.uniform("uMid", weights.mid)
         }

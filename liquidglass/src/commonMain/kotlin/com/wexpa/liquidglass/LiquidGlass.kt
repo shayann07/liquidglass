@@ -1047,30 +1047,24 @@ internal fun Modifier.liquidGlassCore(
                     val broadShare = minOf(0.5f * localWeight, style.rawShare)
                     // While the lens travels all it adds from the blurred page goes on in one draw ([GlassLift]).
                     val lifted = if (glassPiecesStand && blurRawLocal && !frostInRecording) state.keptOf(source) else null
-                    // For that draw they are recorded small: at full size Skia shrinks a copy by halves, four times or more.
-                    val localBlurPx = GlassBroadContentLiftBlur.toPx() * rs
-                    val rawScale = if (lifted != null) glassBlurScale(rawBlurPx * rs) else 1f
-                    val localScale = if (lifted != null) glassBlurScale(localBlurPx) else 1f
-                    val rawSize = paddedSize.scaledBy(rawScale)
-                    val localSize = paddedSize.scaledBy(localScale)
                     if (blurRaw) {
-                        rawLayer.record(size = rawSize) {
+                        rawLayer.record(size = paddedSize) {
                             drawRect(state.background)
-                            scale(rs * rawScale, rs * rawScale, pivot = Offset.Zero) {
+                            scale(rs, rs, pivot = Offset.Zero) {
                                 translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(page) }
                             }
                         }
-                        rawLayer.renderEffect = effects.raw(rawBlurPx * rs * rawScale)
+                        rawLayer.renderEffect = effects.raw(rawBlurPx * rs)
                         if (glassDrawsOnce && lifted == null) rawOnce.record(rawOnceLayer, rawLayer, paddedSize, follows = rawLayer)
                     }
                     if (blurRawLocal) {
-                        rawLocalLayer.record(size = localSize) {
+                        rawLocalLayer.record(size = paddedSize) {
                             drawRect(state.background)
-                            scale(rs * localScale, rs * localScale, pivot = Offset.Zero) {
+                            scale(rs, rs, pivot = Offset.Zero) {
                                 translate(-effectiveDelta.x + pad, -effectiveDelta.y + pad) { drawLayer(page) }
                             }
                         }
-                        rawLocalLayer.renderEffect = effects.rawLocal(localBlurPx * localScale)
+                        rawLocalLayer.renderEffect = effects.rawLocal(GlassBroadContentLiftBlur.toPx() * rs)
                     }
                     val pictured = pictureLayers?.takeIf { picture!!.glassOnIt > 0 }
                     // All that the recordings below are made from, for glass that stands still under a travelling lens. A pressed bar leans
@@ -1205,7 +1199,7 @@ internal fun Modifier.liquidGlassCore(
                     }
                     if (lifted != null) {
                         baseLayer.record(size = paddedSize) { backdropComposite() }
-                        lift.record(liftedLayer, baseLayer, paddedSize, rawLayer, rawSize, rawScale, rawLocalLayer, localSize, localScale,
+                        lift.record(liftedLayer, baseLayer, paddedSize, rawLayer, rawLocalLayer,
                             page = lifted.once, pageLayer = lifted.picture, pageAt = Offset(pad - effectiveDelta.x, pad - effectiveDelta.y) * rs, scale = rs,
                             bar = Rect(Offset(pad - effectiveThroughDelta!!.x, pad - effectiveThroughDelta.y) * rs, through!!.sourceSize * rs),
                             weights = GlassLiftWeights(style.rawShare - broadShare, broadShare, GlassBroadShareColour * localWeight, localWeight, GlassBroadContentLiftCeil * localWeight))
@@ -1338,15 +1332,6 @@ internal fun Modifier.liquidGlassCore(
                 this@drawWithContent.drawContent() } else drawContent()
         }
 }
-
-/**
- * The scale at which Skia halves what it blurs by [sigmaPx] once only, as it does for more than four pixels. Without that one, too few of
- * the page's pixels are read: a detailed page came out up to seven levels lighter under the lens.
- */
-private fun glassBlurScale(sigmaPx: Float): Float = if (sigmaPx > 7.8f) 7.8f / sigmaPx else 1f
-
-private fun IntSize.scaledBy(share: Float): IntSize =
-    if (share == 1f) this else IntSize(kotlin.math.ceil(width * share).toInt().coerceAtLeast(1), kotlin.math.ceil(height * share).toInt().coerceAtLeast(1))
 
 /** What a piece's kept picture was made from; null while it is drawn as it is. */
 private class GlassKeptOf {
