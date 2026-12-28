@@ -127,7 +127,7 @@ fun animateGlassStyle(
 ): GlassStyle {
     val fraction by animateFloatAsState(
         targetValue = if (morphed) 1f else 0f,
-        animationSpec = animationSpec,
+        animationSpec = GlassSteadySpec(animationSpec),
         label = "glass_style_morph",
     )
     return lerpGlassStyle(start, stop, fraction)

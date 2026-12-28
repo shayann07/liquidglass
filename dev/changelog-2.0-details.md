@@ -16,6 +16,70 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](../docs/migratin
 - The default look changed in many places. The table lists every entry that says so.
 - No public Compose API was removed since 1.0.0.
 
+### A pull leans, as on iOS 27 (28 December)
+
+Glass that answers touch (`Glass.interactive()`: buttons, chips, the search button, small cards) floated away under a long
+pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, leans toward the finger and stretches.
+
+- Measured on an iPhone, finger known, seven held pulls. A 62 pt button pulled 50 / 100 / 153 / 300 pt moves 1 / 3 / 5 / 12 pt;
+  at 300 pt it is 87 pt long and 69 pt wide, from 78 pressed. Ours: 1.1 / 3.0 / 5.1 / 11.4 pt, 86 by 70.
+- The same finger through a desktop replay: the button's upper and lower edges are on average 1.5 px off iOS's over the whole 300 pt pull,
+  0.6 px while the finger moves. A constant delay is fitted and not judged.
+- `GlassInteraction.Pullable` and `Fluid`: `pullFollow` 0.2 -> 0.047 with a soft start (half the rate at 60 dp),
+  `pullElongation` 0.124 -> 0.0348. The press and the release are unchanged. The web, CanvasKit and .NET copies are the same.
+- Cards, measured on an iOS 27.3 menu (250 x 228 pt, five directions): pulled 265 pt up it is 6.4 pt taller, 239 pt to the right 5.7 pt
+  wider. Ours: 6.5 and 5.7, with a soft start of 110 dp; the opposite edge stays. Glass of 160 dp and more was held to 2 dp before.
+- The `Calm()` tab bar's held lens keeps swinging for about 0.2 s after a throw, on top of the landing; a new touch takes it over as it
+  stands. Against iOS (video2's two wall throws, inferred fingers) the lens's width is 2.1 and 2.6 px rms off, 4.5 at most; while the
+  swing was handed to the landing it was 5.1 and 3.2, 13.6 at most. The trailing edge of four flicks (docs/2) is 5.1 to 7.3 px off.
+- Fixed, Compose: glass follows a finger that keeps moving. In a desktop replay with a touch in every frame, a pulled button or card
+  stood still until the finger stopped, and then jumped.
+- Fixed, desktop with OpenGL (Linux; Windows only when OpenGL or ANGLE is chosen, not with its default Direct3D; not macOS): Skiko 0.150 times
+  a frame that it draws at once (`renderImmediately`) by the time since the app started and the others by `System.nanoTime`. Seen in the motion
+  capture on Linux, which forces frames (a resize does that only with Direct3D, whose frames all have one clock): a spring of Compose's is infinite at a time before its start, and the app stopped with "Cannot round
+  NaN value". The library's springs, its own frame loops and its waits now stay in their place for that frame. An animation that begins on such
+  a frame ends at once if it is one of Compose's. A shift that is not finite still stops the app where the lens is placed, on purpose: it is a
+  fault, not a place. The ports take one clock from the host and refuse or ignore a time that goes back; nothing to change there.
+- Authored: the blend between 80 and 160 dp, and leaving out the 6.7 pt an iOS menu travels when it is pulled away from the button it
+  came out of. Not measured: pulls longer than 300 pt.
+
+### A tapped tab, against iOS 27 (28 December)
+
+- The tapped icon grows to 81 px from 69 and back, as iOS's does (80). It stood at 71: its growth went through a spring that was given a
+  new target in every frame, and so never got under way. Every `Calm()` bar, all icons.
+- The icon melts into the bubble's top edge in its own colour and is clear of it after about 290 ms (iOS 27.4: some 260). Before, five red and
+  green lines stayed some 100 ms longer.
+  - Default look changed: taps in `Calm()` and `CalmClear()` bars.
+
+### A press on the selected tab (27 December, #247)
+
+- The lens begins 45 ms after the touch instead of 110, and the bar swells sooner. A short tap raises a lens too, at .8 of a hold's strength,
+  which stays until 225 ms after the touch. A press cancelled before the lens begins raises none; cancelled after that, the lens falls back from
+  where it is.
+  - Default look changed: presses and taps on the selected tab of `Calm()` and `CalmClear()` bars. Scored against five iOS 27.4 takes: the bar is
+    half swollen 78 to 107 ms after the touch there (ours was at 162 to 170), the lens half as bright at 78 to 103 (ours at 125); a 61 ms tap has
+    a lens of .75 to .8 of a hold's brightness from about 0.1 to 0.27 s. The phone's clock lies on the touch log to about 15 ms. No way to keep
+    the old look.
+
+### Less work under a travelling bubble, on the web (28 December)
+
+- Glass at rest and the page are kept as pictures while a tab bar's bubble travels, renewed at least every 100 ms. On an iPhone 13 in Safari
+  a dragged bubble takes about 20 ms a picture instead of 34 (means of single readings 17.5 to 23.6). At rest nothing changes. The desktop
+  and Android draw as before.
+- The bubble itself is drawn at half its resolution while it travels, and sharp again when it stands.
+  - Default look changed: a travelling bubble on the web is softer. Scored against the same drag at full resolution (test
+    `onlyATravellingLensIsSofter`): the same pixels before the touch and after it stops; in motion the mean brightness differs by 0.7 of 255,
+    single pixels on hard edges by up to 118. No way to keep the old look.
+
+### Readable text under an open sheet, on the desktop and the web (28 December)
+
+- Fixed: when a sheet, dialog, menu or search opened over glass, the probe behind readable text drew glass shaders on the CPU. That stopped the
+  web demo for minutes and Safari on an iPhone for good. The colour of the glass below is now worked out, once for each piece
+  ([evidence](../review/atlas/iphone-freeze-2026-12-28/README.md)).
+- Glass on a part of the page that turned `LocalGlassAdaptiveForeground` off is taken into account as well when something over it asks.
+  - Default look changed: text and icons on a sheet, dialog, menu or the open search, on the desktop and the web only. Scored against the colour that
+    drawing the glass gives: black and white text is the same, 9 of 144 colours compared differ, by at most 1.17 to 1. Android is unchanged.
+
 ### Atlas Studio shows the planets (25 December)
 
 - The sample screen on the desktop, Android and the web is new: a planet that fills the window under a glass magnifier, with a
@@ -240,6 +304,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
+| Text and accents on a sheet, dialog, menu or open search, desktop and web | from a drawn copy of the glass below | worked out: black and white text same, some accents up to 1.17 to 1 apart | pass your own colours with `LocalGlassAdaptiveForeground provides false` |
 | Held Calm lens: dragged, let go, bar pulled; dark crescents and rim colours (#247) | flattens at speed; straight cuts | keeps its shape; curled ends | — |
 | Glass under Increase Contrast | black or white per pixel, from the page | one tone, the theme's side; tints kept | — |
 | Dark Calm bar's last ten pixels and round ends (#247) | page text straight through | text from further inside, upside down, soft | — |
@@ -250,6 +315,8 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 | Glass with corners short of a half circle, beside each corner | lens ends in 0.2 radius, a visible line | fades over one radius | — |
 | Light glass's outer contour while pressed or pulled | the page at its resting place, less a share | what is under it, darkened by that share | — |
 | Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |
+| A press on the selected Calm tab (#247) | lens after 110 ms; none on a short tap | after 45 ms; a short tap raises one too | — |
+| A travelling bubble on the web (#78) | full resolution | half, sharp again when it stands | — |
 | Every Calm tab-bar tap (#247) | — | moves, stretches and lands as measured | — |
 | Calm bars' round ends; dark Calm glow and held lens (#247) | — | ease as iOS's; new glow and rim | — |
 | `Slider`, `RangeSlider` size | thumb 24 x 16 dp, track 4 dp | thumb 37 x 24 dp, track 6 dp | — |
@@ -271,7 +338,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 | Ports: release of a held lens | held, then dropped | as Compose's | — |
 | Ports: Calm taps | — | swell more, recover pigment fuller | — |
 | Pressed and held interactive glass (#114) | not graded | lit toward the light, +-0.038 | — |
-| Interactive glass press and pull (#196) | Calm response | like the search button; 160 dp+ anchored | `GlassInteraction.Calm` |
+| Interactive glass press and pull (#196) | Calm response | like the search button; 160 dp+ stretches like iOS 27's menu | `GlassInteraction.Calm` |
 | Interactive glass with Reduce Motion | full response | no scale, no pull, half glow | — |
 | `systemBackdrop()` (Control Center layer, #206) | 142 over black, 82 over white | 10 over black, 102 over white | — |
 | Regular glass away from Tint 50 (#208) | dark Tint 0 over grey 128: 93; light 198 | 134; 182 | — |
@@ -470,15 +537,15 @@ One row per "Default look changed" line below, newest first, as listed there. Te
   scored Phone search-button preset (`Pullable`, `GlassPullShape.Free`, glow share 0.65), and it is now the default of
   `Glass.interactive()`. Controls of 80 dp or less on their long side answer in full (8 dp a side, follow and stretch,
   ring on release; the search button is bit-identical to before: `searchscore.py` equals the baseline render to the
-  printed digit). Between 80 and 160 dp the response blends toward the anchored surface response, and from 160 dp it
-  presses 2 dp a side and stretches at most 2 dp, as `Calm` did. A scroll that takes the gesture returns the press and
+  printed digit). From 160 dp a surface presses 2 dp a side, stretches toward the finger as an iOS 27.3 menu does (28 December: 6.5 dp
+  at 265 dp up against iOS's 6.4 pt) and keeps the opposite edge in place; between 80 and 160 dp the two blend. A scroll that takes the gesture returns the press and
   pull critically damped, with no ring and no landing squash. Interactive glass now follows the system's Reduce Motion
   (`GlassInteraction.ReducedMotion`, whatever response was passed). The ports' free button takes `width`, `height` and
   `radius` and has `cancel()`. Provenance: press growth and its spring are measured (IMG_6756 S01, keypad K01); the
   pull, landing and ring on small controls are measured on the search button and inherited by other small controls;
-  the size blend, the 2 dp surfaces and the scroll cancel are authored.
+  the surfaces' stretch is measured on one iOS 27.3 menu; the size blend, their 2 dp press and the scroll cancel are authored.
   - Default look changed: interactive glass (`interactive()`, glass buttons, FABs, chips, icon buttons) now presses and
-    pulls like the search button; surfaces from 160 dp stay anchored; pass `GlassInteraction.Calm` for the previous
+    pulls like the search button; surfaces from 160 dp stretch and keep their far edge; pass `GlassInteraction.Calm` for the previous
     response. The Material 3 navigation bar's accessory takes the glow share 0.65 the sample's scored search button
     has (it settles to 65 % once dragged).
   - Default look changed: interactive glass follows the system's Reduce Motion (no scale, no pull, half-strength glow).

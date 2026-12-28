@@ -265,14 +265,13 @@ internal fun GlassTabBar(
     val lensThroughLayer = if (reachesAccessory) androidx.compose.ui.graphics.rememberGraphicsLayer() else null
     val glassRegion = LocalGlassRegion.current
 
-    // One decision for the ink of every copy of the tabs, on the bar and in the lens alike ([GlassForeground]).
-    val ink = if (LocalGlassAdaptiveForeground.current) remember { GlassMorphHandle(inkOnly = true) } else null
-    if (ink != null) {
-        KnowGlass(ink)
-        ink.portal = LocalGlassPortal.current
-        // The bar at rest: its lift under a finger lasts too short to choose another ink for.
-        ink.madeOf(GlassInkGround(style.bar, state, glassBarContrastSide(style.bar) ?: LocalGlassDefaults.current.dark, style.pill, glassBarTopShade(style)))
-    }
+    // What a sheet or menu over the bar sees of it, and one decision for the ink of every copy of the tabs, on the bar and in the lens alike ([GlassForeground]).
+    val known = remember { GlassMorphHandle(inkOnly = true) }
+    val ink = known.takeIf { LocalGlassAdaptiveForeground.current }
+    KnowGlass(known)
+    known.portal = LocalGlassPortal.current
+    // The bar at rest: its lift under a finger lasts too short to choose another ink for.
+    known.madeOf(GlassInkGround(style.bar, state, glassBarContrastSide(style.bar) ?: LocalGlassDefaults.current.dark, style.pill, glassBarTopShade(style)))
 
     // The keyboard focus ring (#117) is drawn over everything the bar draws, the selector included:
     // drawn on the interactive row it sat under the pill or lens of the selected tab.
@@ -282,7 +281,7 @@ internal fun GlassTabBar(
     // Nothing here clips: the lens stands proud of the bar while it is held.
     BoxWithConstraints(
         modifier = modifier.height(style.height)
-            .onGloballyPositioned { focusRing.bar = it; ink?.place = it }
+            .onGloballyPositioned { focusRing.bar = it; known.place = it }
             // A pointer press anywhere on the bar hides the ring until the next key: the desktop stays in keyboard
             // input mode under touch and synthetic presses, which focus the tab they press (#143 regression in replays).
             .pointerInput(Unit) {
@@ -492,7 +491,7 @@ private class GlassTabBarGestureState(val scope: CoroutineScope, restingAt: Floa
                 initialValue = offsetX,
                 targetValue = target,
                 initialVelocity = initialVelocity,
-                animationSpec = spec,
+                animationSpec = GlassSteadySpec(spec),
             ) { value, velocity ->
                 offsetX = value
                 settleVelocity = velocity
@@ -673,10 +672,9 @@ private fun GlassTabBarLargeContent(frame: GlassTabBarFrame, held: Boolean) {
         viewerReady = false
         if (!wantsViewer) return@LaunchedEffect
         // Counted from the press: a controller raises `held` only after its own hold threshold.
-        val threshold = poseHandle?.controller?.spec?.holdThresholdSeconds ?: handle?.controller?.spec?.holdThresholdSeconds ?: 0f
+        val threshold = poseHandle?.controller?.holdAfterSeconds ?: handle?.controller?.spec?.holdThresholdSeconds ?: 0f
         val wait = ((GlassLargeContentHoldSeconds - threshold).coerceAtLeast(0f) * 1e9f).toLong()
-        val start = withFrameNanos { it }
-        while (withFrameNanos { it } - start < wait) Unit
+        awaitGlassFrames(wait)
         viewerReady = true
     }
     if (wantsViewer && viewerReady && activeIndex in 0 until itemCount) {
@@ -712,17 +710,17 @@ private fun GlassTabBarPoseEffects(frame: GlassTabBarFrame) {
         poseHandle.wake()
     }
     LaunchedEffect(poseHandle, geometry, motionEnabled) { poseHandle.wake() }
-    barPress.downStiffness = poseHandle.controller.spec.barPressStiffness
+    barPress.downStiffness = poseHandle.controller.barPressRate
     // GlassPoseSpec.barPressDelaySeconds: a still press reaches the bar after the delay.
     val barPending = pendingBarPress != null
     LaunchedEffect(poseHandle, barPending) {
         if (!barPending) return@LaunchedEffect
         // On the frame clock, not wall time: a replay renders frames slower than real time.
-        val wait = (poseHandle.controller.spec.barPressDelaySeconds * 1e9f).toLong()
-        val start = withFrameNanos { it }
-        while (withFrameNanos { it } - start < wait) Unit
+        val wait = (poseHandle.controller.barPressDelay * 1e9f).toLong()
+        if (wait > 0L) awaitGlassFrames(wait) else withFrameNanos { }
         pendingBarPress?.let { p ->
             pendingBarPress = null
+            barPress.downStiffness = poseHandle.controller.barPressRate
             barPress.press(p, p - barDown)
         }
     }
@@ -846,11 +844,11 @@ private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBar
     // after the shape.
     val v2LiftState = animateFloatAsState(
         targetValue = if (v2Held) 1f else 0f,
-        animationSpec = when {
+        animationSpec = GlassSteadySpec(when {
             !motionEnabled -> snap()
             held -> style.form
             else -> style.subside
-        },
+        }),
         label = "glass_tab_bar_lift",
     )
     val v2Lift = v2LiftState.value
@@ -894,7 +892,7 @@ private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBar
             return@LaunchedEffect
         }
         barRimPulse.snapTo(1f)
-        barRimPulse.animateTo(0f, spring(dampingRatio = 0.34f, stiffness = 240f))
+        barRimPulse.animateTo(0f, GlassSteadySpec(spring(dampingRatio = 0.34f, stiffness = 240f)))
     }
     LaunchedEffect(held) {
         if (held && barRimPulse.value != 0f) barRimPulse.snapTo(0f)
@@ -932,7 +930,7 @@ private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBar
         // deformation, so nothing rasterised is ever scaled (V3-MODEL section 3's identity
         // invariant). The capsule path keeps the measured stretch it shipped with.
         targetValue = if (anyHandle) 0f else gelTarget,
-        animationSpec = style.gelSpring,
+        animationSpec = GlassSteadySpec(style.gelSpring),
         label = "glass_tab_bar_gel",
     )
     return GlassTabBarLook(held, lift, inkLiftState, v2LiftState, itemShare, touchAmount, tapGlow, barRimPulse, selectorWidth, selectorHeight,
@@ -1031,8 +1029,8 @@ private class GlassTabBarTouch(
         val aim = if (tapped >= 0) tapped else currentSelected.value
         if (poseHandle != null) {
             // The same continuous recovery toward the latest legitimate selection, with no
-            // new commit: a cancelled gesture is not a successful release.
-            poseHandle.controller.cancel(aim)
+            // new commit: a cancelled gesture is not a successful release, and waits for nothing.
+            if (tapped >= 0) poseHandle.controller.pointerUp(aim) else poseHandle.controller.cancel(aim)
             poseHandle.wake()
             return
         }
@@ -1642,10 +1640,6 @@ private fun BoxScope.GlassTabBarPlate(frame: GlassTabBarFrame, look: GlassTabBar
                     // Not the press's own point: a quick tap ends before the bar's delayed press begins.
                     touchGlowAt = frame.gesture.barDownState.value,
                     pressTranslateShare = if (spec?.response == GlassResponse.Calm) GlassCalmBarPressTranslate else 0f,
-                    pressTranslateTrailingShare = if (spec?.response == GlassResponse.Calm && trailingAccessory != null) {
-                        GlassCalmBarPressTranslateAccessory
-                    } else 0f,
-                    pressTranslateTrailingSign = if (rtl) -1f else 1f,
                 ),
         )
         if (lensCarriesInk) GlassTabBarPlateItems(frame, look, barScale)
@@ -1826,76 +1820,9 @@ private fun GlassTabBarBodyFollowsPress(frame: GlassTabBarFrame, look: GlassTabB
             (total - trans * (1f - keepTrans)) * k
         }
     }
-    glassAccessoryLean(frame, poseHandle, barFrame, itemShare, pressShift)
+    poseHandle.barShift = pressShift
     LaunchedEffect(poseHandle, barFrame) {
         if (barFrame != null) snapshotFlow { barFrame.drawing }.collect { poseHandle.publish() }
-    }
-}
-
-/** Leans and stretches the formed lens toward an accessory that yields to it. */
-private fun glassAccessoryLean(
-    frame: GlassTabBarFrame,
-    poseHandle: GlassPoseHandle,
-    barFrame: GlassMaterialDrawingState?,
-    itemShare: (() -> Float)?,
-    pressShift: ((Float) -> Float)?,
-) {
-    val itemCount = frame.inputs.itemCount
-    val style = frame.inputs.style
-    val trailingAccessory = frame.inputs.trailingAccessory
-    val density = frame.layout.density
-    val rtl = frame.layout.rtl
-    val geometry = frame.layout.geometry
-    // #107: on the tab beside an accessory that yields to the lens, the formed lens leans toward it,
-    // past the bar's end and over the accessory's edge (dark IMG_6756, light IMG_7048),
-    // gated to settled holds so fast drags/wall impacts (JGEY2190 12.28 / 12.45 s) never double-count lean/reach.
-    val leanDp = if (style.bar.specular == 0f) GlassAccessoryLensLeanLight else GlassAccessoryLensLean
-    val leanPx = if (trailingAccessory?.yieldsToLens == true) with(density) { leanDp.toPx() } else 0f
-    poseHandle.barShift = if (leanPx <= 0f) pressShift else {
-        val endCentre = geometry.centreOf(if (rtl) 0 else itemCount - 1)
-        val half = geometry.slotWidth / 2f
-        val controller = poseHandle.controller
-        val shift: (Float) -> Float = { x ->
-            // A zero-width slot (a bar narrower than its insets) has no tab to lean from.
-            // Past the end tab the lean hands over to the lens's end wall: it fades over its own
-            // length, so the lens's end stays where the hold put it while its centre goes on.
-            val past = (if (rtl) endCentre - x else x - endCentre)
-            val near = when {
-                half <= 0f -> 0f
-                past > 0f -> (1f - past / leanPx).coerceIn(0f, 1f)
-                else -> (1f + past / half).coerceIn(0f, 1f)
-            }
-            val sign = if (rtl) -1f else 1f
-            val barTrans = ((barFrame?.drawing?.contentPull?.translationX ?: 0f) * sign *
-                (itemShare?.invoke() ?: 1f)).coerceAtLeast(0f)
-            val extraLean = (leanPx - barTrans).coerceAtLeast(0f)
-            val stillHold = (1f - glassSmoothstep(0.06f, 0.22f, controller.heldTravel)) *
-                (1f - controller.wallCompressionAmount.coerceIn(0f, 1f))
-            (pressShift?.invoke(x) ?: 0f) +
-                sign * extraLean * near * controller.holdLean.coerceIn(0f, 1f) * stillHold
-        }
-        shift
-    }
-    poseHandle.endStretch = if (leanPx <= 0f || style.bar.specular == 0f) null else {
-        val endCentre = geometry.centreOf(if (rtl) 0 else itemCount - 1)
-        val half = geometry.slotWidth / 2f
-        val reachPx = with(density) { GlassAccessoryLensReach.toPx() }
-        val controller = poseHandle.controller
-        val stretch: (Float) -> Float = { x ->
-            // A zero-width slot (a bar narrower than its insets) has no tab to lean from.
-            // Past the end tab the lean hands over to the lens's end wall: it fades over its own
-            // length, so the lens's end stays where the hold put it while its centre goes on.
-            val past = (if (rtl) endCentre - x else x - endCentre)
-            val near = when {
-                half <= 0f -> 0f
-                past > 0f -> (1f - past / leanPx).coerceIn(0f, 1f)
-                else -> (1f + past / half).coerceIn(0f, 1f)
-            }
-            val stillHold = (1f - glassSmoothstep(0.06f, 0.22f, controller.heldTravel)) *
-                (1f - controller.wallCompressionAmount.coerceIn(0f, 1f))
-            (if (rtl) -1f else 1f) * reachPx * near * controller.holdLean.coerceIn(0f, 1f) * stillHold
-        }
-        stretch
     }
 }
 
@@ -1981,6 +1908,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
     val selActiveIndex = if (dragIndex >= 0) dragIndex else selected
     val selNodeLeftPx = handle?.nodeLeft() ?: poseHandle!!.nodeLeft()
     val selNodeTopPx = poseHandle?.nodeTop() ?: -overflowTopPx
+    val motion = rememberGlassLensMotion(selNodeLeftPx)
     val selLensAccessoryFuse = glassLensAccessoryFuse(frame, accessoryFuse, selLift, selNodeLeftPx, selNodeTopPx)
     Box(
         modifier = Modifier
@@ -2023,6 +1951,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
                 inkFoldCorners = glassSelectorInkFold(style, selTransit, poseHandle?.holdFormed ?: false, poseHandle?.flickLanding ?: false),
                 body = handle?.body?.movedInto(selNodeLeftPx.toFloat(), overflowTopPx.toFloat()),
                 poseBody = poseHandle?.render,
+                motion = motion,
                 endpointComposite = lensCarriesInk,
                 packedEndpoint = supportsGlassEndpointInputs && spec?.response == GlassResponse.Calm,
                 tintWithinThrough = if (spec?.response == GlassResponse.Calm) barDrawing else null,
@@ -2421,10 +2350,12 @@ private fun ItemCell(
         contentAlignment = Alignment.Center,
     ) {
         // Sprung per item, so the growth walks from tab to tab under a drag instead of
-        // jumping; both copies of the row animate the same targets on the same clock.
-        val itemScale by animateFloatAsState(
-            targetValue = if (index == emphasisIndex) emphasis else 1f,
-            animationSpec = spring(dampingRatio = 0.85f, stiffness = 900f),
+        // jumping; both copies of the row animate the same targets on the same clock. The spring carries which tab it is, not
+        // how much it grows: the amount moves on its own in every frame of a tap, and a spring given a new target in every
+        // frame starts anew each time and stands still (the tapped icon stayed at 71 px of 69 where iOS 27's is 80).
+        val itemShare by animateFloatAsState(
+            targetValue = if (index == emphasisIndex) 1f else 0f,
+            animationSpec = GlassSteadySpec(spring(dampingRatio = 0.85f, stiffness = 900f)),
             label = "glass_tab_bar_item_scale",
         )
         // A hovered tab's content lifts by GlassPoseSpec.hoverScale, in every copy of the row alike (the lens's
@@ -2435,7 +2366,7 @@ private fun ItemCell(
         val hoverTarget = if (ring != null && ring.hovered.intValue == index) ring.hoverScale else 1f
         val hoverScale by animateFloatAsState(
             targetValue = hoverTarget,
-            animationSpec = spring(dampingRatio = 0.85f, stiffness = 900f),
+            animationSpec = GlassSteadySpec(spring(dampingRatio = 0.85f, stiffness = 900f)),
             label = "glass_tab_bar_item_hover",
         )
         val measured = if (onMeasured != null) {
@@ -2454,6 +2385,7 @@ private fun ItemCell(
                     else scale(hoverScale) { this@drawWithContent.drawContent() }
                 }
                 .graphicsLayer {
+                    val itemScale = 1f + (emphasis - 1f) * itemShare
                     scaleX = itemScale * allScale
                     scaleY = itemScale * allScale
                 },
@@ -3558,20 +3490,11 @@ internal const val GlassSelectorRimMirror = 0.3f
  * that window against 0.3, 0.6 and 0.6 with gain 0.4. Taps keep [GlassSelectorRimMirror], which keeps their labels. Authored. */
 internal const val GlassSelectorHeldRimMirror = 1.0f
 
-/** Share of the finger's offset from a Calm bar's middle by which the pressed bar and its items shift horizontally
- * toward the finger (#237): iOS 27 shifts the middle item -5.6 px at the first tab's end (-334 px) and +9.2 px at
- * the last tab's end beside the linked search button (+346 px) on JGEY2190 11.62 / 12.45 s (+9.1 px on IMG_6756 35.50 s). */
-internal const val GlassCalmBarPressTranslate = 0.018f
-internal const val GlassCalmBarPressTranslateAccessory = 0.030f
-
-/** How far a formed lens on the tab beside a yielding accessory leans toward it (#107): iOS's held lens on Keypad
- * spans x 605-920 against ours 585-905, the same width 17 px further out, over the search button's edge
- * (IMG_6756 35.45-35.55 s, 3x scene px). Measured. */
-internal val GlassAccessoryLensLean = 5.7.dp
-
-/** The same for light `Calm()`: iOS's lens on Keypad stands about x 764-765 (IMG_7048 38.6 and 38.7 s) and 774 (IMG_7049 37.6 s,
- * finger further right), ours 4-5 px further out with the 4.9 dp it had before its outline moved outside the glass (#107). Fitted. */
-internal val GlassAccessoryLensLeanLight = 3.6.dp
+/** Share of the finger's horizontal travel since the touch by which a pressed Calm bar's items move with it (#237, #247). Fitted on
+ * 27 December takes with a recorded finger (iOS 27.4, 3 px/dp): a hold without travel moves them by 0 px wherever the finger is
+ * (263 to 360 px off the bar's middle), travels of 119, 480, 635, 720 and 865 px by 1.3, 4.4-6.5, 5.4, 6.7 and 8-10 px. It was
+ * .018 of the finger's distance from the middle, .030 beside an accessory, fitted where the finger was not known. */
+internal const val GlassCalmBarPressTranslate = 0.0092f
 
 /** The resting Calm pill's blur of the bar under it (#247), both appearances. Fitted: a Gaussian of about 8.5 px at 3 px/dp
  * leaves the bar's text the share of its contrast that iOS's does; the shader's seven samples for it lie within 10 px. */
@@ -3585,11 +3508,6 @@ private val GlassLensBlur = 0.5.dp
  * across the landing lens (docs/2 6.95 s). The resting pill keeps all of it. */
 internal fun glassPillBlur(blur: Dp, room: Float): Dp =
     if (blur <= GlassLensBlur) blur else GlassLensBlur + (blur - GlassLensBlur) * room
-
-/** How much longer that lens grows at its accessory end (#107): fitted with the lens drawn over the search button so
- * the right dark outline crosses row 546 at x 958 and rows 500/590 near x 948-950 (IMG_6756 35.45-35.55 s, 3x scene
- * px; was 10.7 dp while hidden under the button, which reached x 976). Measured. */
-internal val GlassAccessoryLensReach = 5.5.dp
 
 /** Light `Calm()`'s bar as the preset builds it: the top shade is for exactly this bar (#128). */
 private val CalmLightBar by lazy { GlassTabBarStyle.Calm(dark = false).bar }

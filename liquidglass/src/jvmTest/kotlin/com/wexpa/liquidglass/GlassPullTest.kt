@@ -32,14 +32,16 @@ class GlassPullTest {
     fun observedCentroidTravelPredictsSearchAndKeyDeformation() {
         val s = GlassInteraction.Pullable
         for ((centre, extent, along, across) in listOf(
-            listOf(112f, 234f, 303f / 234f, 165f / 234f),
-            listOf(89f, 282f, 342f / 282f, 222f / 282f),
+            // iOS 27.3's search button (28 December 2026), pulled 900 px up, 700 px left and 460 px up.
+            listOf(36f, 234f, 260f / 234f, 208f / 234f),
+            listOf(26f, 234f, 253f / 234f, 214f / 234f),
+            listOf(16f, 234f, 246f / 234f, 222f / 234f),
         )) {
             val d = glassPullDeformation(centre / s.pullFollow, 0f, extent,
                 s.pullElongation, s.pullWidthRatio, s.pullFollow)
             assertEquals(centre, d.translationX, 0.01f)
-            assertEquals(along, d.along, 0.025f)
-            assertEquals(across, d.across, 0.025f)
+            assertEquals(along, d.along, 0.01f)
+            assertEquals(across, d.across, 0.01f)
         }
     }
 

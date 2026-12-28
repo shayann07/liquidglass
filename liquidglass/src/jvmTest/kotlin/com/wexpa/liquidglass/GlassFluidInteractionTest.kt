@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.up
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.test.Test
@@ -30,7 +31,7 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * [GlassInteraction.Fluid], the default of [Glass.interactive] (#196): the search button's response, falling with
- * size. The search button (62 dp) must keep every value; surfaces of 160 dp and more keep today's anchored response.
+ * size. The search button (62 dp) must keep every value; surfaces of 160 dp and more keep the edge away from the finger in place.
  */
 class GlassFluidInteractionTest {
     private val density = 3f
@@ -44,7 +45,7 @@ class GlassFluidInteractionTest {
         val sy = glassPressScale(h, growth, fluid.pressScale)
         val radius = minOf(w, h) / 2f
         val limit = minOf(w * sx, h * sy) * fluid.pullLimit
-        val k = glassPullTargetScale(kotlin.math.hypot(pullX, pullY), fluid.pullFollow, limit)
+        val k = glassPullTargetScale(kotlin.math.hypot(pullX, pullY), fluid.pullFollow, limit, glassFreePullSoftStart(w, h, density))
         val raw = glassMaterialPull(w, h, radius, density, sx, sy, pullX * k, pullY * k, limit, fluid)
         return glassFreeSizeBlend(glassUprightPull(raw), fluid, w, h, density, sx, sy, radius, pullX * k, pullY * k)
     }
@@ -63,7 +64,7 @@ class GlassFluidInteractionTest {
             val pressed = glassPressScale(s, 8f * density, fluid.pressScale)
             val radius = s / 2f
             val limit = s * pressed * fluid.pullLimit
-            val k = glassPullTargetScale(kotlin.math.hypot(x, y), fluid.pullFollow, limit)
+            val k = glassPullTargetScale(kotlin.math.hypot(x, y), fluid.pullFollow, limit, GlassFreePullSoftStartDp * density)
             val raw = glassMaterialPull(s, s, radius, density, pressed, pressed, x * k, y * k, limit, fluid)
             val free = glassUprightPull(raw)
             assertEquals(free, glassFreeSizeBlend(free, fluid, s, s, density, pressed, pressed, radius, x * k, y * k))
@@ -71,15 +72,33 @@ class GlassFluidInteractionTest {
         }
     }
 
-    @Test fun surfacesFrom160DpDoNotMoveAndStretchAtMostTwoDp() {
+    /** An iOS 27.3 menu, 750 x 688 px, pulled this far (px) and held: how much longer it got along the pull. */
+    @Test fun aCardStretchesAsTheIphonesMenu() {
+        for ((pull, longer) in listOf(Offset(0f, -795f) to 19.3f, Offset(0f, -595f) to 11.3f, Offset(718f, 0f) to 17f, Offset(488f, 0f) to 7f,
+            Offset(-382f, 0f) to 3f, Offset(0f, 806f) to 20f)) {
+            val d = landed(750f, 688f, pull.x, pull.y)
+            val ours = if (pull.x == 0f) (d.along - 1f) * 688f else (d.across - 1f) * 750f
+            assertEquals(longer, ours, 5f, "pulled $pull")
+        }
+    }
+
+    @Test fun surfacesFrom160DpKeepTheirFarEdgeAndStretchLittle() {
         for ((w, h) in listOf(160f to 160f, 300f to 300f, 350f to 220f, 220f to 350f)) for (degrees in 0..359 step 15) {
             val a = degrees * kotlin.math.PI.toFloat() / 180f
             val x = cos(a) * 200f * density; val y = sin(a) * 200f * density
             val d = landed(w * density, h * density, x, y)
-            assertEquals(0f, d.translationX, 1e-4f); assertEquals(0f, d.translationY, 1e-4f)
             // Upright: along is the vertical scale, across the horizontal one. The press growth (2 dp a side) is separate.
-            assertTrue((d.across - 1f) * w * density <= 2.01f * density, "$w x $h at $degrees across ${d.across}")
-            assertTrue((d.along - 1f) * h * density <= 2.01f * density, "$w x $h at $degrees along ${d.along}")
+            assertTrue((d.across - 1f) * w * density <= 7f * density, "$w x $h at $degrees across ${d.across}")
+            assertTrue((d.along - 1f) * h * density <= 7f * density, "$w x $h at $degrees along ${d.along}")
+            // Straight pulls: the centre moves by half of what the glass grew, so the far edge stays.
+            if (degrees % 180 == 0) assertEquals((d.across - 1f) * w * density / 2f, abs(d.translationX), 2f * density, "$w x $h at $degrees")
+            if (degrees % 180 == 90) assertEquals((d.along - 1f) * h * density / 2f, abs(d.translationY), 2f * density, "$w x $h at $degrees")
+            // Any other pull as well: it moves by half of what it grew toward the finger, so a card that did not stretch did not move.
+            val radius = minOf(w, h) * density / 2f
+            val sx = glassPressScale(w * density, 2f * density, fluid.pressScale); val sy = glassPressScale(h * density, 2f * density, fluid.pressScale)
+            fun reach(scaleX: Float, scaleY: Float) = glassPullExtent(w * density, h * density, radius, scaleX, scaleY, x, y)
+            assertEquals((reach(sx * d.across, sy * d.along) - reach(sx, sy)) / 2f, d.translationX * cos(a) + d.translationY * kotlin.math.sin(a), .1f,
+                "$w x $h at $degrees")
         }
     }
 

@@ -41,17 +41,81 @@ sample's planets app (a bar, a search button, a card and a round button), with t
 (a build from before that day's last changes; [figures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)). That is usable, not smooth. The two screens above, which are full of glass, have not
 been measured again. Use fewer pieces of glass on a screen that must run on such hardware.
 
-On a Galaxy A51 (Exynos 9611, Mali-G72, Android 13, 60 Hz) a reader measured the release sample on 27 December, two runs each
-([their report](https://github.com/shayann07/liquidglass/issues/65#issuecomment-8119697505)). Nothing crashed in 19 cold starts and the glass is drawn
-by the shaders, but it is slow, also with the automatic lower resolution. Median time from a frame's start to the screen (`gfxinfo`, not the cost of a frame):
+[@lukesmith-eng](https://github.com/lukesmith-eng) measured the release sample (commit `c2bfbbd3`) on four Samsung phones on 27 and 28 December, two runs
+each ([Galaxy A51](https://github.com/shayann07/liquidglass/issues/65#issuecomment-8119697505),
+[the other three](https://github.com/shayann07/liquidglass/issues/65#issuecomment-8137733953)). Nothing crashed in 76 cold starts. The three phones on
+Android 13 draw the glass with the shaders and are slow, also with the automatic lower resolution. Median time from a frame's start to the screen
+(`gfxinfo`, not the cost of a frame), at full resolution and then lowered by itself, which is the default:
 
-| Screen | Full resolution | Lowered by itself (the default) |
-| :-- | --: | --: |
-| Phone tab bar, dark | 150 ms | 65 ms |
-| Phone tab bar, light | not run | 89 ms |
-| Glass gallery, scrolling | 300 ms | 125-133 ms |
-| Material list, scrolling | 200 ms | 101-113 ms |
-| Showcase | not run | 101-105 ms |
+| Screen | Galaxy S20 Ultra (Mali-G77) | Galaxy Note10 Lite (Mali-G72) | Galaxy A51 (Mali-G72) |
+| :-- | --: | --: | --: |
+| Phone tab bar, dark | 450-500, then 57-69 ms | 48-89, then 36-40 ms | 150, then 65 ms |
+| Glass gallery, scrolling | 750, then 117 ms | 200-250, then 77-85 ms | 300, then 125-133 ms |
+| Material list, scrolling | 150, then 46-53 ms | 150-200, then 97 ms | 200, then 101-113 ms |
+
+Why the S20 Ultra is the slowest of them at full resolution is not known. A Galaxy A70 on Android 11 draws the
+[plain surface](#android-13-for-the-real-material) in 6 to 10 ms.
+
+## Compose web apps in Safari 27.2 on a Mac
+
+In this browser a Compose Multiplatform web app loses decimal numbers it hands to Skia: a 0 or 1 arrives as nonsense. An app with
+this library stops at its first picture with `Can't wrap nullptr`; others show a white page or lose their round corners. It is a fault
+in Safari 27.2 ([WebKit bug 329421](https://bugs.webkit.org/show_bug.cgi?id=329421)), and JetBrains reports it gone in the beta of 27.3
+([CMP-10986](https://youtrack.jetbrains.com/issue/CMP-10986)). iPhones and iPads with 27.2 have it too, by the same report.
+
+Visitors with 27.2 need a way round it. Skiko puts a small function between your app and each of Skia's, `(...a) => skia(...a)`, and
+Safari garbles numbers in calls that end a function like that. This script gives the app functions that end differently. Make it the
+**first script** in the `<head>` of your `index.html`. With an earlier version of it the demo started in Safari 27.2 on an Intel Mac and on
+one with Apple silicon each time, without it never. The version below also copes with other WebAssembly modules on the page; that part has
+run in Chromium only. Linking the app to Skia's functions themselves is not a safe way round:
+[a second report](https://bugs.webkit.org/show_bug.cgi?id=334387) has numbers going wrong there as well.
+
+```html
+<script>
+(function () {
+  if (typeof WebAssembly !== 'object' || !WebAssembly.compileStreaming) return;
+  var instantiate = WebAssembly.instantiate, streaming = WebAssembly.instantiateStreaming, skia = null;
+  function note(result) {  // Remembers Skia's own functions. Another module, or one that did not load, leaves them as they were.
+    var before = skia;
+    skia = result.then(function (r) {
+      var own = (r.instance || r).exports;
+      return Object.keys(own).some(function (name) { return name.indexOf('org_jetbrains_sk') === 0; }) ? own : before;
+    }, function () { return before; });
+  }
+  function pass(f) {  // WebAssembly leaves out the parameters a function does not have.
+    return function (a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y) {
+      var result = f(a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y);
+      return result;  // Not `return f(…)`: a tool that makes this strict code would bring the fault back.
+    };
+  }
+  function mayBeSkia(imports) { return imports && imports.env && !imports['./skiko.mjs']; }
+  WebAssembly.instantiate = function (source, imports, options) {
+    var result = instantiate.call(WebAssembly, source, imports, options);
+    if (mayBeSkia(imports)) note(result);
+    return result;
+  };
+  WebAssembly.instantiateStreaming = function (source, imports, options) {
+    if (imports && imports['./skiko.mjs'] && skia) {
+      return Promise.all([WebAssembly.compileStreaming(source, options), skia]).then(function (both) {
+        var linked = Object.assign({}, imports['./skiko.mjs']);
+        Object.keys(linked).forEach(function (name) {
+          var own = both[1] && both[1][name];
+          if (typeof linked[name] === 'function' && typeof own === 'function' && own.length <= 24) linked[name] = pass(own);
+        });
+        return instantiate.call(WebAssembly, both[0], Object.assign({}, imports, { './skiko.mjs': linked }), options)
+          .then(function (instance) { return { module: both[0], instance: instance }; });
+      });
+    }
+    var result = streaming.call(WebAssembly, source, imports, options);
+    if (mayBeSkia(imports)) note(result);
+    return result;
+  };
+})();
+</script>
+```
+
+It relies on how Kotlin 2.5 and Compose Multiplatform 1.13 name their files. If a later version changes that, the script does nothing.
+The JetBrains issue also has a way to do it in the Gradle build.
 
 ## There is no system backdrop — every element pays for its own
 

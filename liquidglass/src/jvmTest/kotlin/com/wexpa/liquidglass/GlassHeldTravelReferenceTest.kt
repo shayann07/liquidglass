@@ -247,12 +247,13 @@ class GlassHeldTravelReferenceTest {
         var at19W = 0f; var at19H = 0f
         var at20W = 0f; var at20H = 0f
         var minHTime = 0.0
+        var firstW = -Float.MAX_VALUE
         run(GlassPoseSpec.Calm, 18580, 22000, 0) { t, c ->
             c.extents(e)
             if (t > 18.8 && e.height < minH) { minH = e.height; minHTime = t }
             if (e.height > maxH) maxH = e.height
             if (e.width < minW) minW = e.width
-            if (e.width > maxW) maxW = e.width
+            if (t < 19.2) firstW = maxOf(firstW, e.width) else maxW = maxOf(maxW, e.width)
             if (abs(t - 19.0) < 1e-3) { at19W = e.width; at19H = e.height }
             if (abs(t - 20.0) < 1e-3) { at20W = e.width; at20H = e.height }
         }
@@ -268,6 +269,10 @@ class GlassHeldTravelReferenceTest {
         assertTrue(at20W <= 378f, "width at 20.0s should not balloon to 590px, was $at20W")
         assertTrue(minH >= 177f, "minimum scrub height should remain bounded, was $minH at $minHTime")
         assertTrue(maxW <= 378f, "maximum scrub width should remain bounded, was $maxW")
+        // The first stroke, from rest and before 19.2 s: 378 px until 27 December 2026, now 403. The lens stretches when a finger
+        // sets off fast. iOS: 458 px in this stroke (video2, iOS 26), and 396 and 403 px in two strokes that start from rest
+        // with a recorded finger and are still on the way between tabs (clock-throws-dark, iOS 27.4).
+        assertTrue(firstW <= 403f, "width in the scrub's first stroke, was $firstW")
     }
 
     @Test fun rapidScrubJitterAndReversalsNeverGoNegativeOrExceedStrainLimit() {

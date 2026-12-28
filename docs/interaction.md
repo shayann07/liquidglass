@@ -13,7 +13,7 @@ Modifier.glassEffect(Glass.Regular.interactive(response = GlassInteraction.Defau
 ```
 
 `interactive()` uses `GlassInteraction.Fluid` unless told otherwise: the Phone search button's press and pull,
-falling with size (full response up to 80 dp, anchored from 160 dp; see `generic-interaction.md`). Pass
+full up to 80 dp; from 160 dp a surface stretches toward the finger and keeps its far edge in place (see `generic-interaction.md`). Pass
 `GlassInteraction.Calm` for the restrained response it replaced. The table below describes
 `GlassInteraction.Default`, the expressive response.
 

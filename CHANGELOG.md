@@ -37,6 +37,8 @@ these entries, with the measurements and every changed default, are in
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
 - Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1
   ([how to set it](docs/getting-started.md#what-your-app-needs)).
+- `<liquid-glass>` follows a change of size with less work: a large card pauses the page about half as long, and not at all
+  when it returns to a size it had.
 - Web demo: in Chrome and Edge on a computer the page no longer freezes for most of a first visit, and Atlas Studio opens sooner.
 - Web demo: if the app stops, the page says so and offers to reload.
 
@@ -51,6 +53,13 @@ these entries, with the measurements and every changed default, are in
 - Web: the first press of a switch or a segmented control no longer freezes the page for seconds.
 - Desktop: a shader that failed to compile with "division by zero".
 - Material 3 1.13 removed the slider calls that `Slider` and `RangeSlider` were built on.
+- Desktop with OpenGL (Linux, or chosen on Windows): an app that forces a frame with `renderImmediately` while glass moves no longer stops.
+- Pulled glass follows the finger while it moves. With a touch in every frame it could stand still until the finger stopped.
+- Web: dragging a tab bar's bubble on a phone shows about 50 pictures a second instead of 30 (iPhone 13, Safari).
+- Skia and .NET ports: a lens copies its own part of the page, not all of it.
+- The live demo starts in Safari 27.2 on a Mac. That browser garbles the numbers any Compose web app hands to Skia; your own page
+  needs [the same few lines](docs/limitations.md#compose-web-apps-in-safari-272-on-a-mac).
+- Web component: glass out of sight is no longer drawn again for each frame of a video.
 
 ### Known problems
 
@@ -58,6 +67,16 @@ these entries, with the measurements and every changed default, are in
 - Frosted panels blur about four times as far on the desktop and the web as on Android ([#262](https://github.com/shayann07/liquidglass/issues/262)).
 - On the web, a first press on some Material 3 controls can still pause the page while the browser compiles a shader.
 - The tab bar is close to iOS, not identical. [The differences](review/atlas/reference-replay-2026-10-13/README.md#remaining-differences)
+
+### Thanks
+
+- [@itsaqeeldev](https://github.com/itsaqeeldev) found three faults in theme settings and custom shapes and fixed them
+  ([#83](https://github.com/shayann07/liquidglass/pull/83)), and also fixed the first tap on Android ([#86](https://github.com/shayann07/liquidglass/pull/86)), slider tracks ([#84](https://github.com/shayann07/liquidglass/pull/84)) and the web demo's
+  loading screen ([#85](https://github.com/shayann07/liquidglass/pull/85)).
+- [@lukesmith-eng](https://github.com/lukesmith-eng) tested the library on four Samsung phones, 76 cold starts in all, and measured its speed on each ([#65](https://github.com/shayann07/liquidglass/issues/65)).
+- [@SumaibH](https://github.com/SumaibH) worked out glass for Android Views and XML ([#127](https://github.com/shayann07/liquidglass/pull/127)), which 2.0.0 has in a smaller form, compared the
+  dragged lens with the iOS recordings ([#121](https://github.com/shayann07/liquidglass/issues/121)) and reviewed three pull requests.
+- [@anuragj757](https://github.com/anuragj757) checked how `liquidGlassAdopt` treats Compose Multiplatform projects ([#178](https://github.com/shayann07/liquidglass/issues/178)).
 
 ## 1.0.0 (2026-10-20)
 

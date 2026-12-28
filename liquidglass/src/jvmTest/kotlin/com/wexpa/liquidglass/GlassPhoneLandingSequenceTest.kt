@@ -404,7 +404,9 @@ class GlassPhoneLandingSequenceTest {
      * formation is about three quarters at 182 ms, and the body has made about four fifths of its growth by 200 ms
      * (iOS 81 %: 210 of 221 px from a 162 px rest) and nearly all of it by 250 ms (iOS 95 %). */
     @Test fun aStillPressFormsOnlyOnceItIsAHold() {
-        val c = GlassPoseController(GlassPoseSpec.Calm)
+        // The wait of a press that has to tell a tap from a hold. A press on the selected tab no longer waits (27 December,
+        // [GlassPoseSpec.selectedPressSeconds], GlassSelectedPressTest); this one lies there so that nothing travels.
+        val c = GlassPoseController(GlassPoseSpec.Calm.copy(selectedPressSeconds = 0f))
         c.attach(phoneBar, null, null); c.snapToRest(0)
         val e = GlassPoseExtents()
         c.extents(e)

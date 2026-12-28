@@ -311,10 +311,10 @@ function animated(initial) {
  * stretch along and across `angle` (degrees), the offset, and the glow and its lift.
  * `width` / `height` (default `size`) give a control that is not square and `radius` (default half its short side) its
  * corner radius: Compose's GlassInteraction.Fluid default, which falls with size (authored). A control of 80 dp or less
- * on its long side is the search button; from 160 dp it presses 2 dp a side and stretches at most 2 dp.
+ * on its long side is the search button; from 160 dp it presses 2 dp a side and keeps the edge away from the finger in place.
  */
 export function createFreeButton({size, width = size, height = size, radius, density = 1, pressScale = 1.26,
-  pressGrowth = 8, pressLift = .2, pullFollow = .2, pullElongation = .124, pullWidthRatio = 1, pullLimit = .5,
+  pressGrowth = 8, pressLift = .2, pullFollow = .047, pullElongation = .0348, pullWidthRatio = 1, pullLimit = .5,
   pullLiftShare = .65, pullReleaseDampingX = .3} = {}) {
   if (!(size > 0) || !(width > 0) || !(height > 0) || !(density > 0)) throw new RangeError('Positive size and density required');
   const r = radius ?? Math.min(width, height) / 2;
@@ -337,16 +337,9 @@ export function createFreeButton({size, width = size, height = size, radius, den
     const a = d.angle * Math.PI / 180, nx2 = Math.cos(a) ** 2, ny2 = Math.sin(a) ** 2;
     return {...d, along: d.along * ny2 + d.across * nx2, across: d.along * nx2 + d.across * ny2, angle: -90};
   };
-  function surface(raw, e) {
-    // glassSurfacePull, then glassAnchoredMaterialPull, then upright.
-    let {along, across} = raw;
-    const extension = (along - 1) * e;
-    if (extension > 0) {
-      const limitPx = 2 * density, x = .2 * extension / limitPx;
-      const surfaceGain = x < 1e-3 ? .2 * (1 - x * x / 3) : limitPx * Math.tanh(x) / extension;
-      const gain = 1 + (surfaceGain - 1) * mix;
-      along = 1 + (along - 1) * gain; across = 1 + (across - 1) * gain;
-    }
+  function surface(raw) {
+    // glassAnchoredMaterialPull, then upright.
+    const {along, across} = raw;
     const a = raw.angle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
     const xx = along * c * c + across * s * s, yy = along * s * s + across * c * c;
     const roundness = Math.min(1, Math.max(0, 2 * Math.min(width, height) / Math.max(width, height) - 1));
@@ -384,8 +377,9 @@ export function createFreeButton({size, width = size, height = size, radius, den
         const raw = Math.atan2(dy, dx) * 180 / Math.PI;
         anchor = raw;
       }
-      const travel = len * pullFollow;
-      const k = !(len > 1e-5) || pullFollow <= 0 ? 1 : limit * Math.tanh(travel / limit) / travel;
+      // iOS 27.3's soft start: half the rate at 60 dp for a button, at 110 dp for a card (glassFreePullSoftStart).
+      const start = len / (len + (60 + 50 * mix) * density), travel = len * pullFollow;
+      const k = !(len > 1e-5) || pullFollow <= 0 ? 1 : limit * Math.tanh(travel * start / limit) / travel;
       px.to(time, dx * k, FREE_SPECS.pullFollow); py.to(time, dy * k, FREE_SPECS.pullFollow);
     },
     up(time) {
@@ -423,9 +417,10 @@ export function createFreeButton({size, width = size, height = size, radius, den
       d = {...d, along: d.along * ny2 + d.across * nx2,
         across: d.along * nx2 + d.across * ny2, angle: -90};
       if (mix > 0 && len >= 1e-3) {
-        const s = surface(raw, rawExtent);
+        // Half of what the upright shape grew toward the finger, so the edge away from it stays; a diagonal pull may grow it nowhere.
+        const s = surface(raw), half = (extent(scale * s.across, scaleY * s.along, x, y) - rawExtent) / 2 / len;
         d = {...d, along: d.along + (s.along - d.along) * mix, across: d.across + (s.across - d.across) * mix,
-          tx: d.tx * (1 - mix), ty: d.ty * (1 - mix)};
+          tx: d.tx + (x * half - d.tx) * mix, ty: d.ty + (y * half - d.ty) * mix};
       }
       const g = glow.value(time);
       return {...d, pressScale: scale, pressScaleY: scaleY, glow: g, lift: g * pressLift, pullX: x};

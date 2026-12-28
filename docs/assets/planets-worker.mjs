@@ -2,7 +2,7 @@
  * Draws the front page's planets away from the page's own thread, so neither decoding a map nor handing it to the GPU can
  * hold up scrolling. Each surface is one longitude/latitude map (planets/ID-map.webp); a small shader wraps it round a
  * sphere under a fixed sun, so night and day share the map. One WebGL context draws every planet that is on screen and
- * copies it into that planet's own canvas. planets.mjs is the page's side.
+ * hands the picture to that planet's own canvas without copying it. planets.mjs is the page's side.
  */
 
 // tilt and spin in radians, turn: seconds for one rotation (negative turns the other way, as Venus does).
@@ -18,6 +18,9 @@ const PLANETS = {
 };
 const DAY = .42;
 const PULL = .0011; // radians a planet is turned by one pixel of scrolling
+// Milliseconds between two pictures. On its own a planet's middle moves about 20 px a second, so 30 to 36 pictures show
+// every pixel of it; pulled by the page it needs 60. Everything behind glass is bent again with each picture.
+const CALM = 24, PULLED = 12;
 
 const VERTEX = `#version 300 es
 in vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }`;
@@ -127,36 +130,36 @@ function renderer() {
       gl.uniform4f(at.kind, planet.gain, planet.rimGain, planet.rock ? 1 : 0, planet.sea ? 1 : 0);
       gl.uniform3fv(at.sun, planet.sun); gl.uniform3fv(at.rim, planet.rim); gl.uniform1f(at.rings, planet.rings ?? 1);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      pen.globalCompositeOperation = 'copy';
-      pen.drawImage(canvas, 0, 0);
+      // Drawing one canvas into another waits for the GPU on every picture; a handed over bitmap does not.
+      pen.transferFromImageBitmap(canvas.transferToImageBitmap());
     },
   };
 }
 
-const all = new Map(); // index -> {planet, canvas, pen, side, seen, age, textures}
+const all = new Map(); // index -> {planet, pen, side, seen, textures, age, turn asked for, turned so far}
 const page = {day: 0, still: false, scroll: 0};
-let engine, frame = 0, last = 0, day, pulled = 0;
+let engine, frame = 0, timer = 0, last = 0, day, pulled = 0;
 
 async function begin({index, id, canvas, side, maps}) {
   if ((engine ??= renderer()) === null) return;
-  const entry = {planet: PLANETS[id], canvas, pen: canvas.getContext('2d'), side, seen: false, age: 0};
+  const pen = canvas.getContext('bitmaprenderer');
+  if (!pen) return; // It cannot take a picture over: the still one stays, and the other planets go on.
+  const entry = {planet: PLANETS[id], pen, side, seen: false, age: 0, turn: 0, turned: 0};
   all.set(index, entry);
   try { entry.textures = await engine.load(`${maps}${id}-map.webp`, entry.planet.rock); } catch { return; } // The still picture stays.
   paint(entry, index); ask();
 }
 
 function paint(entry, index) {
-  const {planet, canvas, pen, textures, age, side} = entry;
+  const {planet, pen, textures, age, side, turned} = entry;
   if (!side) return;
-  if (canvas.width !== side) canvas.width = canvas.height = side;
-  engine.draw(planet, textures, side, (planet.spin ?? 0) - age * 2 * Math.PI / planet.turn - pulled * PULL * Math.sign(planet.turn), day ?? page.day, pen);
+  engine.draw(planet, textures, side, (planet.spin ?? 0) - age * 2 * Math.PI / planet.turn - (pulled * PULL + turned) * Math.sign(planet.turn), day ?? page.day, pen);
   if (!entry.live) { entry.live = true; requestAnimationFrame(() => postMessage(index)); }
 }
 
 function tick(now) {
   frame = 0;
-  // 60 frames a second are plenty for a turn this slow; a 120 or 144 Hz screen draws every second one.
-  if (now - last < 12) { ask(); return; }
+  if (now - last < (moving() ? PULLED : CALM)) { ask(); return; }
   const dt = Math.min(.1, (now - last) / 1000);
   last = now;
   day ??= page.day;
@@ -166,12 +169,22 @@ function tick(now) {
   let any = false;
   for (const [index, entry] of all) {
     if (!entry.seen || !entry.textures) continue;
-    if (!page.still) entry.age += dt;
+    if (!page.still) { entry.age += dt; entry.turned += (entry.turn - entry.turned) * (1 - Math.exp(-dt * 5)); }
+    else entry.turned = entry.turn;
     paint(entry, index); any = true;
   }
-  if (any && (!page.still || day !== page.day)) ask();
+  if (!any || (page.still && day === page.day)) return;
+  if (moving()) ask(); else timer ||= setTimeout(ask, CALM - 10);
 }
-function ask() { if (!frame) frame = requestAnimationFrame(tick); }
+function moving() {
+  if (Math.abs(page.scroll - pulled) > 2 || day !== page.day) return true;
+  for (const entry of all.values()) if (entry.seen && Math.abs(entry.turn - entry.turned) > .002) return true;
+  return false;
+}
+function ask() {
+  clearTimeout(timer); timer = 0;
+  if (!frame) frame = requestAnimationFrame(tick);
+}
 
 onmessage = ({data}) => {
   if (data.canvas) { begin(data); return; }

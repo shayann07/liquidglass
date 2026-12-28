@@ -317,10 +317,10 @@ half4 main(float2 coord) {
         float restW = (uBodyKind < 0.5 && uShapeKind < 0.5) ? restCorner(corner, p, halfSize, uRadii) : corner;
         float proudRun = (uBodyKind > 1.5) ? smoothstep(1.26, 1.36, length(float2(uPoseA.y, uPoseA.w))) : 1.0;
         float heldRunMap = (inkLens > 0.5) ? mix(u, heldMap, proudRun) : heldMap;
-        // A tap's ink is taken from about the middle of an icon's top row, so its tails are as wide as the row (docs/1).
-        // A lens let go in motion (a higher uFoldCorners, GlassSelectorFlickFoldCorners) is flatter, its rim nearer the icon:
-        // from as deep the tails would carry the clock's hand, so they are taken from just inside the icon's edge.
-        float pullPlateau = mix(mix(0.38, 0.24, clamp(uFormation, 0.0, 1.0)), 0.44 - 0.4 * max(uFoldCorners - 0.2, 0.0), tapInk);
+        // A tap's ink is taken from just inside the icon's edge: on iOS 27.4 (clock-short-dark 19.03-19.17 s) the tails run together
+        // into one column of the ink's own colour, narrower toward the icon, and are gone as the lens reaches its full height, some
+        // 250 ms after the finger. Taken deeper (.44, fitted on iOS 26) they were five red and green lines that stayed 100 ms longer.
+        float pullPlateau = mix(mix(0.38, 0.24, clamp(uFormation, 0.0, 1.0)), 0.31, tapInk);
         float endInkMap = (u >= 0.47) ? u : pullPlateau + (0.47 - pullPlateau) * pow(u / 0.47, 4.4);
         float heldSrc = (inkLens > 0.5) ? mix(heldRunMap, endInkMap, inkEnds) : heldMirror(u, heldMap, corner);
         float src = mix(measuredSource(u, uFormation * mix(1.0, corner, clamp(uFoldCorners, 0.0, 1.0)), restW), mix(u, heldSrc, held), heldFamily);
@@ -347,14 +347,14 @@ half4 main(float2 coord) {
         if (inkEnds > 0.0) {
             // The measured rim split in place of the proportional one: blue follows the map, green and red are
             // taken from deeper inside at the rim.
-            float rimSplit = step(0.0001, max(uAberration, uInkSplit)) * heldInkRimSplit(u) * W * held * mat * axisFade * smoothstep(0.0, 1.5, depth);
+            float rimSplit = step(0.0001, max(uAberration, uInkSplit)) * heldInkRimSplit(u) * mix(1.0, 0.35, tapInk) * W * held * mat * axisFade * smoothstep(0.0, 1.5, depth);
             float moveSym = clamp(uFormation, 0.0, 1.0);
             pushB = mix(pushB, -n * max(shift - 0.85 * rimSplit * moveSym, -maxOutward), inkEnds);
             push = mix(push, -n * (shift + rimSplit * (1.0 - 0.65 * moveSym)), inkEnds);
             pushR = mix(pushR, -n * (shift + rimSplit * (2.0 - 0.55 * moveSym)), inkEnds);
-            // A tap's tails also fan out along the rim, blue one way and green the other: about 8 px at the rim (docs/1,
-            // read off 1.00-1.10 s; the share is authored).
-            float fan = 0.13 * W * tapInk * step(0.0001, max(uAberration, uInkSplit)) * held * mat * axisFade
+            // A tap's tails also fan out along the rim, blue one way and green the other: about 3 px at the rim, a thin fringe on
+            // tails that keep the ink's colour (clock-short-dark, as above; the shares are authored).
+            float fan = 0.04 * W * tapInk * step(0.0001, max(uAberration, uInkSplit)) * held * mat * axisFade
                 * smoothstep(0.0, 1.0, 1.0 - u / 0.47);
             float2 rimAcross = float2(n.y, -n.x) * fan;
             pushB -= rimAcross;

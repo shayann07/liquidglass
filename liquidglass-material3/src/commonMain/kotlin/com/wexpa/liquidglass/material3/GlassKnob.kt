@@ -151,7 +151,7 @@ internal const val SliderThumbTestTag = "liquidglass:sliderThumb"
  */
 @Composable
 internal fun GlassKnob(held: Boolean, enabled: Boolean) {
-    val fraction by animateFloatAsState(if (held) 1f else 0f, if (held) KnobSpec.PressSpring else KnobSpec.ReleaseSpring, label = "knob")
+    val fraction by animateFloatAsState(if (held) 1f else 0f, SteadySpec(if (held) KnobSpec.PressSpring else KnobSpec.ReleaseSpring), label = "knob")
     // The wrapper keeps the rest size in the switch's layout and lets the knob grow around its centre.
     Box(Modifier.size(KnobSpec.KnobWidth, KnobSpec.KnobHeight).wrapContentSize(Alignment.Center, unbounded = true)) {
         val lens = held && enabled

@@ -66,6 +66,8 @@ class GlassProbeOnCpuTest {
     private var pile = 0
     /** A glass card on the sheet, under the dialog. */
     private var cardOnSheet = false
+    /** Whether the page itself asks for readable text; what is open over it always does. */
+    private var pageAsks = true
 
     @Composable private fun Ink(name: String, colour: Color) = GlassForeground { readable ->
         inks[name] = readable(colour)
@@ -93,9 +95,11 @@ class GlassProbeOnCpuTest {
                         region = LocalGlassRegion.current!!
                         Box(Modifier.size(400.dp)) {
                             Canvas(Modifier.fillMaxSize()) { drawRect(page) }
-                            Box(Modifier.offset(50.dp, 200.dp).size(300.dp, 80.dp).glassEffect(Glass.Regular))
-                            repeat(pile) { Box(Modifier.offset((40 + it).dp, (220 + it).dp).size(300.dp, 100.dp).glassEffect(Glass.Regular)) }
-                            GlassTabBar(3, 0, {}, Modifier.align(Alignment.BottomCenter).width(300.dp), GlassTabBarStyle.Calm(dark)) { _, _ -> Box(Modifier.size(20.dp)) }
+                            CompositionLocalProvider(LocalGlassAdaptiveForeground provides pageAsks) {
+                                Box(Modifier.offset(50.dp, 200.dp).size(300.dp, 80.dp).glassEffect(Glass.Regular))
+                                repeat(pile) { Box(Modifier.offset((40 + it).dp, (220 + it).dp).size(300.dp, 100.dp).glassEffect(Glass.Regular)) }
+                                GlassTabBar(3, 0, {}, Modifier.align(Alignment.BottomCenter).width(300.dp), GlassTabBarStyle.Calm(dark)) { _, _ -> Box(Modifier.size(20.dp)) }
+                            }
                             GlassOverlay {
                                 if (over.scrim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = over.scrim)))
                                 when (over) {
@@ -196,6 +200,25 @@ class GlassProbeOnCpuTest {
     }
 
     /** Glass that lies on other glass of the same sheet: the sheet counts once, as where it is drawn. Counted twice, the accents were 1.045 and 1.068 apart. */
+    /** A page that turned readable text off still lies under what is open over it, glass and all. */
+    @Test fun glassThatDoesNotAskIsStillUnderTheSheet() {
+        val missed = mutableListOf<String>()
+        for (over in listOf(Over.Sheet, Over.Menu)) for ((dark, page) in listOf(true to Color.White, false to Color.Black)) {
+            pile = 3
+            var under = 0
+            pageAsks = true
+            scene(over, dark, page) { under = it.glass.count { glass -> glass.portal == null } }
+            val asked = inks.toMap()
+            pageAsks = false
+            var still = 0
+            scene(over, dark, page) { still = it.glass.count { glass -> glass.portal == null } }
+            println("NOT ASKED $over ${if (dark) "dark" else "light"}: $under -> $still pieces, ${asked.values.map(::hex)} -> ${inks.values.map(::hex)}")
+            if (under <= pile || still != under) missed += "$over: $still pieces of $under"
+            for ((name, colour) in asked) if (inks[name] != colour) missed += "$over $name: ${hex(colour)} -> ${hex(inks.getValue(name))}"
+        }
+        assertTrue(missed.isEmpty(), missed.joinToString())
+    }
+
     @Test fun aCardOnASheetLiesOnTheSheetOnce() {
         cardOnSheet = true
         for ((dark, page) in listOf(true to Color.White, false to Color.Black)) {

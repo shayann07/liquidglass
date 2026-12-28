@@ -68,6 +68,10 @@ public sealed record CalmSelectorSpec
     public double TapRecoilGain { get; init; } = 0; public double TapRecoilFrom { get; init; } = .81;
     public double TapRecoilOmega { get; init; } = 7.4; public double TapRecoilZeta { get; init; } = .9;
     public double HeldEndWallReach { get; init; } = -1; public double HeldEndWallKnee { get; init; } = .02;
+    // A press on the selected tab, and the held lens's answer to the finger's change of speed (Compose's selectedPressSeconds and heldRecoilGain, #247).
+    internal double SelectedPressSeconds { get; init; } = 0; internal double SelectedTapSeconds { get; init; } = 0; internal double SelectedTapFormation { get; init; } = 1;
+    internal double HeldRecoilGain { get; init; } = 0; internal double HeldRecoilOmega { get; init; } = 13.7;
+    internal double HeldRecoilZeta { get; init; } = .65; internal double HeldRecoilFollow { get; init; } = 8.5;
     /// <summary>A tap that formed the selector past half keeps the formed lens's family in its transit fold until it
     /// settles (Compose's GlassPoseSpec.tapKeepsFormedLens, #70); on in Calm.</summary>
     public bool TapKeepsFormedLens { get; init; }
@@ -83,9 +87,9 @@ public sealed record CalmSelectorSpec
         TapElongationSlots = .36, TapReferenceSpeed = 10, SpineReleaseOmega = 22, PressureOmega = 22,
         PressureFallOmega = 9.7, FormRiseOmega = 75, FormFromMovement = 1, TapPressureOmega = 45, HeldHeightRatio = 1.183,
         HeldReferenceSpeed = 8, HeldShapeReferenceSpeed = 4, HeldShapeSpeedPower = 2, HeldShapeGateOnly = true,
-        HeldElongationSpeed = 3.1, HeldHeightOmega = 18, HeldHeightZeta = .4,
-        ElongationSlots = .097, Squeeze = .14, PullStrainPerDp = 0,
-        PullPressurePerDp = 0, PullFollow = 0, EndTravelCapRatio = .40, MaxAccommodationSlots = 0,
+        HeldElongationSpeed = 2.5, HeldHeightOmega = 18, HeldHeightZeta = .4,
+        ElongationSlots = .053, Squeeze = .14, PullStrainPerDp = 0,
+        PullPressurePerDp = 0, PullFollow = 0, EndTravelCapRatio = .08, MaxAccommodationSlots = 0,
         TravelOnly = true, ReleaseTravel = true, TapRecoilArea = true, HeldTravelPressureOmega = 60,
         TapSpineLimitSlots = .45, TapAreaGain = .60, TapShortTripRate = .75, TapAppearanceArea = .53,
         TapAppearanceSpine = .13, TapAppearanceFallOmega = 33, ReleaseFormationSpeed = 3,
@@ -97,6 +101,8 @@ public sealed record CalmSelectorSpec
         TapLongTripRate = 1.2, TapFarTripRate = 1.1, TapClockSlotDp = 262.0 / 3,
         TapEndWallReach = .068, TapEndWallKnee = .015, TapEndWallBulge = .20, TapSpineFallOmega = 15, TapRecoilGain = 1.9,
         HeldEndWallReach = .20, HeldEndWallKnee = .02,
+        SelectedPressSeconds = .045, SelectedTapSeconds = .225, SelectedTapFormation = .8,
+        HeldRecoilGain = 1.45, HeldRecoilOmega = 13.7, HeldRecoilZeta = .65, HeldRecoilFollow = 8.5,
         TapKeepsFormedLens = true, TapDistanceLaw = true,
         HeldSquircle = .4, SquircleExponent = 2.7, HeldSpineGrow = .019, HeldRimFringe = .4,
     };
@@ -165,27 +171,29 @@ internal sealed class SelectorSpring
 {
     public double Value, Velocity, Target;
     public void SnapTo(double x) { Value = x; Target = x; Velocity = 0; }
-    public void Step(double dt, double omega, double zeta)
+    /// <summary>In single precision, as Compose and the web port step it: in double a landing can end a step later than theirs.</summary>
+    public void Step(double seconds, double rate, double zeta)
     {
+        float dt = (float)seconds, omega = (float)rate, target = (float)Target;
         if (dt <= 0 || omega <= 0) return;
-        var d = Value - Target;
-        if (d == 0 && Velocity == 0) return;
-        var z = Math.Clamp(zeta, 0, 1);
-        if (z >= .9999)
+        float d = (float)Value - target, v = (float)Velocity;
+        if (d == 0 && v == 0) return;
+        var z = (float)Math.Clamp(zeta, 0, 1);
+        float dNew, vNew;
+        if (z >= .9999f)
         {
-            var e = Math.Exp(-omega * dt);
-            var dNew = e * ((1 + omega * dt) * d + dt * Velocity);
-            var vNew = e * ((1 - omega * dt) * Velocity - omega * omega * dt * d);
-            Value = Target + dNew; Velocity = vNew;
+            float e = (float)Math.Exp(-omega * dt), odt = omega * dt;
+            dNew = e * ((1 + odt) * d + dt * v);
+            vNew = e * ((1 - odt) * v - omega * omega * dt * d);
         }
         else
         {
-            double a = z * omega, b = omega * Math.Sqrt(1 - z * z), e = Math.Exp(-a * dt);
-            double cb = Math.Cos(b * dt), sb = Math.Sin(b * dt);
-            var dNew = e * (d * cb + (Velocity + a * d) * sb / b);
-            var vNew = e * (Velocity * cb - (a * Velocity + omega * omega * d) * sb / b);
-            Value = Target + dNew; Velocity = vNew;
+            float a = z * omega, b = omega * (float)Math.Sqrt(1 - z * z), e = (float)Math.Exp(-a * dt);
+            float cb = (float)Math.Cos(b * dt), sb = (float)Math.Sin(b * dt);
+            dNew = e * (d * cb + (v + a * d) * sb / b);
+            vNew = e * (v * cb - (a * v + omega * omega * d) * sb / b);
         }
+        Value = target + dNew; Velocity = vNew;
     }
 }
 
@@ -337,7 +345,9 @@ public sealed class CalmSelectorController
         // outline pressure (IMG_6756: 21/s, 64/s, 46/s).
         HoldLookFallOmega = 23, HoldRimFallOmega = 64, StillPressureFallOmega = 46,
         WallCushionScale = .18, WallCushionOmega = 32, WallCushionSquircle = .85, WallCushionExponent = 3.4,
-        WallReboundHeldDecay = 2.6, WallReboundDecay = 14, WallReboundPressure = .020, WallReboundReleaseSpan = .35;
+        WallReboundHeldDecay = 2.6, WallReboundDecay = 14, WallReboundPressure = .020, WallReboundReleaseSpan = .35,
+        HeldSideSlots = .2, HeldSideOmega = 40, HeldRecoilRise = .44, HeldRecoilReleasedOmega = 14.3,
+        HeldTurnSlots = 2.6, HeldRunSeconds = .19, HeldTurnSeconds = .27, HeldTurnOmega = 7;
     private double releasedAt; private bool releasedStill;
     private bool trailImpact, releaseSquashed;
     private double releaseSquashP, releaseSquashV, releaseLiftSlots, holdFormedAt;
@@ -355,7 +365,12 @@ public sealed class CalmSelectorController
     private SelectorReference reference = new(1, 1);
     private CalmSelectorBar? bar;
     private double tapFreeDx, tapFreeDxVelocity;
+    private double recoilCx, recoilDx, recoilP;
     private double heldWallCx, heldWallDx, heldWallP, wallCushionLast, wallRebound, wallCompression;
+    private readonly SelectorSpring heldRecoil = new(), heldFollow = new();
+    private bool heldFollowing, selectedPress;
+    private double heldSide, heldRun, heldTurning;
+    private int lateRelease = -1;
     private bool tapWallEngaged;
     private bool tapFormedLatch;
     /// <summary>The current trip started below half formation or has fallen below it since: only then may it set the latch (#70).</summary>
@@ -425,11 +440,12 @@ public sealed class CalmSelectorController
     public double CentreX => pose.Cx;
     public double CentreY => pose.Cy;
     public CalmSelectorBar Bar => bar ?? throw new InvalidOperationException("Attach a bar first");
-    public bool IsIdle => Mode != CalmSelectorMode.PressPending && !tapAreaActive && TransitAppearance < 1e-4 &&
+    public bool IsIdle => Mode != CalmSelectorMode.PressPending && !tapAreaActive && lateRelease < 0 && TransitAppearance < 1e-4 &&
         HeldTravel < 1e-4 && quietSteps >= QuietSteps && !HoldLookSettling && !HoldFringeIsSettling && strainDrive.Value == 0 &&
         // A formation on its way to its target: a still hold's first steps are below the quiet threshold.
         Math.Abs(form.Target - form.Value) < .001 &&
         Math.Abs(wallCushion.Target - wallCushion.Value) < .001 && Math.Abs(wallCushion.Velocity) < .01 &&
+        (Mode == CalmSelectorMode.Held || (heldRecoil.Value == 0 && heldRecoil.Velocity == 0)) &&
         (wallRebound == 0 || (Mode == CalmSelectorMode.Held && wallCompression > .25)) &&
         // A still release keeping its glass: nothing moves yet, but the formation still has to fall.
         !(Mode == CalmSelectorMode.Released && releasedFromHold && releasedStill && form.Value > .01 &&
@@ -489,6 +505,7 @@ public sealed class CalmSelectorController
     public void SnapToRest(int index)
     {
         var b = Bar;
+        lateRelease = -1; ClearHeldRecoil();
         stepDebt = 0;
         releaseEdgeActive = false; tapAreaActive = false; tapWallEngaged = false; tapFormedLatch = false; tapFormedArmed = false; tapDistance = 0; tapClearFloor = 0; holdCatchUpDist = 0; releaseImpactActive = false;
         holdFormedLatch = false; holdLookSpring.SnapTo(0); holdRimSpring.SnapTo(0);
@@ -502,8 +519,12 @@ public sealed class CalmSelectorController
         frame.Update(reference, pose); CaptureLastGood(); lastPublished.Set(pose); formLast = 0; quietSteps = QuietSteps;
     }
 
+    /// <summary>How long a still finger waits before it is a hold: on the selected tab the lens does not wait to tell a tap from a hold.</summary>
+    internal double HoldAfterSeconds => selectedPress && Spec.SelectedPressSeconds > 0 ? Spec.SelectedPressSeconds : Spec.HoldThresholdSeconds;
+
     public void Retarget(int index)
     {
+        if (index != requestedIndex) { selectedPress = false; FinishLateRelease(); }
         var b = Bar; var n = Math.Max(b.Count - 1, 0);
         if (index != requestedIndex && Mode != CalmSelectorMode.Held && Mode != CalmSelectorMode.Released)
         {
@@ -520,19 +541,23 @@ public sealed class CalmSelectorController
 
     private void ClearOwnership()
     {
+        lateRelease = -1; ClearHeldRecoil();
         releaseEdgeActive = false; releaseImpactActive = false; accommodationValid = false; pressEligible = false;
         pointerDownActive = false; hasGrasp = false; holdCatchUpDist = 0; pointerVx = pointerVy = 0; accelX = accelY = 0; admittedNeighbour = -1;
     }
 
     public void PointerDown(double x, double y, double seconds, bool eligible)
     {
+        var tapLens = lateRelease >= 0; var home = Bar.CentreOf(RestIndex);
+        FinishLateRelease(); TakeOverHeldRecoil();
+        selectedPress = eligible && Math.Abs(x - home) <= Bar.SlotWidth / 2 && Math.Abs(pose.Cx - home) < Bar.SlotWidth * .1;
         releaseEdgeActive = false; releaseImpactActive = false; pressStart = now; pressEligible = eligible; pointerDownActive = true;
         downX = x; downY = y; frame.Update(reference, pose);
         downOnBody = frame.Coverage(x, y) <= 0 && frame.RenderedToZ(x, y, out _, out _);
         pointerX = x; pointerY = y; lastPointerX = x; lastPointerY = y; lastPointerTime = seconds; pointerClockOrigin = seconds;
         pointerSimulationOrigin = now; hasPointerTime = true; pointerVx = pointerVy = 0; accelX = accelY = 0; lastVx = lastVy = 0;
         lastSampleAt = now; quietSteps = 0;
-        var regrab = Mode == CalmSelectorMode.Released && eligible && MotionEnabled && form.Value > RegrabFormation;
+        var regrab = Mode == CalmSelectorMode.Released && eligible && MotionEnabled && form.Value > RegrabFormation && (!tapLens || downOnBody);
         Mode = CalmSelectorMode.PressPending; tapFormedLatch = false; tapFormedArmed = Formation < .5;
         if (regrab) { AcquireGrasp(x, y, downOnBody); Mode = CalmSelectorMode.Held; }
     }
@@ -573,9 +598,28 @@ public sealed class CalmSelectorController
 
     public void PointerUp(int restIndex)
     {
+        if (selectedPress && pointerDownActive && MotionEnabled && restIndex == RestIndex && now - pressStart < Spec.SelectedTapSeconds &&
+            Mode is CalmSelectorMode.Held or CalmSelectorMode.PressPending)
+        {
+            tapPressSeconds = now - pressStart; lateRelease = restIndex; return;
+        }
+        Release(restIndex);
+    }
+
+    // The lens a short tap on the selected tab raised goes now.
+    private void FinishLateRelease()
+    {
+        if (lateRelease < 0) return;
+        var index = lateRelease; var pressed = tapPressSeconds;
+        lateRelease = -1; Release(index); tapPressSeconds = pressed;
+    }
+
+    private void Release(int restIndex)
+    {
         if (pointerDownActive) tapPressSeconds = now - pressStart;
         var b = Bar; var s = Spec;
         quietSteps = 0; requestedIndex = restIndex; RestIndex = Math.Clamp(restIndex, 0, Math.Max(b.Count - 1, 0));
+        LetHeldRecoilSwingOut();
         releasedFromHold = Mode == CalmSelectorMode.Held; releasedAt = now;
         releasedStill = Math.Abs(velocity.Cx) < ReleaseStillSlots * Math.Max(Bar.SlotWidth, 1);
         var endTab = RestIndex == 0 || RestIndex == b.Count - 1;
@@ -585,7 +629,8 @@ public sealed class CalmSelectorController
         Mode = releasedFromHold ? CalmSelectorMode.Released : CalmSelectorMode.TapTransit;
         pressEligible = false; pointerDownActive = false; hasGrasp = false; pointerVx = pointerVy = 0; accelX = accelY = 0;
     }
-    public void Cancel(int restIndex) => PointerUp(restIndex);
+    /// <summary>Another gesture took the finger: the body goes back at once. A tap on the selected tab is a <see cref="PointerUp"/>, which lets its lens form.</summary>
+    public void Cancel(int restIndex) { lateRelease = -1; Release(restIndex); }
 
     private void AcquireGrasp(double x, double y, bool onBody)
     {
@@ -748,7 +793,80 @@ public sealed class CalmSelectorController
         if (velocity.Dx > 0) velocity.Dx *= 1 - share * excess / (excess + knee);
         DeriveTapRadius(true);
     }
+    // The finger's smoothed speed change drives the lens's trailing end (Compose's stepHeldRecoil, #247).
+    private void StepHeldRecoil(double dt)
+    {
+        var s = Spec;
+        if (Mode != CalmSelectorMode.Held && (heldRecoil.Value != 0 || heldRecoil.Velocity != 0))
+        {
+            heldRecoil.Step(dt, HeldRecoilReleasedOmega, s.HeldRecoilZeta);
+            if (Math.Abs(heldRecoil.Value) < .05 && Math.Abs(heldRecoil.Velocity) < 1) ClearHeldRecoil();
+            return;
+        }
+        if (!(s.HeldRecoilGain > 0) || Mode != CalmSelectorMode.Held || !hasGrasp || !MotionEnabled) return;
+        var finger = AnchoredCentre(pointerX - graspQx);
+        if (!heldFollowing) { heldFollow.SnapTo(finger); heldFollowing = true; }
+        // A finger that turns round without stopping: the recoil fades, and the next stroke starts little of it.
+        var run = pointerVx / Math.Max(Bar.SlotWidth, 1); var turns = heldRun * run < 0;
+        if (turns) heldTurning = Math.Max(heldTurning, Math.Clamp(Math.Min(Math.Abs(run), Math.Abs(heldRun)) / HeldTurnSlots, 0, 1));
+        if (Math.Abs(run) >= Math.Abs(heldRun) || turns && Math.Abs(run) > .2 * HeldTurnSlots) heldRun = run;
+        else heldRun *= Math.Exp(-dt / HeldRunSeconds);
+        heldTurning *= Math.Exp(-dt / HeldTurnSeconds);
+        var keep = Math.Exp(-dt * HeldTurnOmega * heldTurning);
+        heldRecoil.Value *= keep; heldRecoil.Velocity *= keep;
+        var before = heldFollow.Velocity;
+        heldFollow.Target = finger; heldFollow.Step(dt, s.HeldRecoilFollow, 1);
+        heldRecoil.Velocity += s.HeldRecoilGain * (1 - heldTurning) * (heldFollow.Velocity - before);
+        heldRecoil.Step(dt, s.HeldRecoilOmega, s.HeldRecoilZeta);
+        var speed = Math.Clamp(heldFollow.Velocity / Math.Max(Bar.SlotWidth, 1) / HeldSideSlots, -1, 1);
+        heldSide += (Math.Sign(speed) - heldSide) * (1 - Math.Exp(-dt * HeldSideOmega * Math.Abs(speed)));
+    }
+    private void LetHeldRecoilSwingOut()
+    {
+        if (!MotionEnabled) { ClearHeldRecoil(); return; }
+        heldFollow.SnapTo(0); heldFollowing = false; heldRun = heldTurning = 0;
+    }
+    // A new touch finds the lens as it stands and moves.
+    private void TakeOverHeldRecoil()
+    {
+        if (Mode == CalmSelectorMode.Held || (heldRecoil.Value == 0 && heldRecoil.Velocity == 0)) return;
+        velocity.Cx -= .5 * heldRecoil.Velocity; velocity.Dx += .5 * heldSide * heldRecoil.Velocity;
+        ClearHeldRecoil();
+    }
+    private void ClearHeldRecoil()
+    {
+        recoilCx = recoilDx = recoilP = 0;
+        heldRecoil.SnapTo(0); heldFollow.SnapTo(0); heldFollowing = false; heldSide = heldRun = heldTurning = 0;
+    }
+    // Takes `take` off the capsule's width; the radius rises to keep its area, or `rise` of that.
+    private bool Narrow(double take, double rise)
+    {
+        double eu = StrainScale(), r = reference.R * Math.Exp(pose.P), acc = Math.Max(pose.Acc, 0), sp = pose.Dx + acc;
+        var half = (r + sp) - .5 * take / eu;
+        if (half <= 1) return false;
+        var wallGain = .42 + .36 * Math.Clamp(take / (.18 * Math.Max(Bar.Height, 1)), 0, 1);
+        var takenSp = Math.Min(sp, (1 - wallGain) * .5 * take / eu);
+        var area = Math.PI * r * r + 4 * (sp - takenSp) * r; var disc = 4 * half * half - (4 - Math.PI) * area;
+        var kept = disc > 0 ? Math.Min((2 * half - Math.Sqrt(disc)) / (4 - Math.PI), half) : half;
+        var radius = rise == 1 ? kept : r + rise * (kept - r);
+        pose.Dx = Math.Max(half - radius - acc, .002); pose.P = Math.Log(radius / reference.R);
+        return true;
+    }
     private double ApplyHeldEndWall()
+    {
+        double cx = pose.Cx, dx = pose.Dx, p = pose.P, recoil = 0;
+        if (heldRecoil.Value != 0)
+        {
+            var wider = heldSide * heldRecoil.Value;
+            if (wider >= 0) { pose.Dx += .5 * wider / StrainScale(); pose.Cx -= .5 * heldRecoil.Value; }
+            else if (Narrow(-wider, HeldRecoilRise)) { pose.Cx -= .5 * heldRecoil.Value; if (Mode == CalmSelectorMode.Held) recoil = -wider; }
+        }
+        recoilCx = pose.Cx - cx; recoilDx = pose.Dx - dx; recoilP = pose.P - p;
+        var share = Math.Max(PressHeldEndWall(), Math.Clamp(recoil / (WallCushionScale * Math.Max(Bar.Height, 1)), 0, 1));
+        heldWallCx = pose.Cx - cx - recoilCx; heldWallDx = pose.Dx - dx - recoilDx; heldWallP = pose.P - p - recoilP;
+        return share;
+    }
+    private double PressHeldEndWall()
     {
         var s = Spec; var b = Bar;
         if (!(s.HeldEndWallReach >= 0) || Mode != CalmSelectorMode.Held || !hasGrasp || !MotionEnabled) return 0;
@@ -758,16 +876,8 @@ public sealed class CalmSelectorController
         var excess = side * (pose.Cx + side * (r + sp) * eu - wall);
         if (excess <= 0) return 0;
         var knee = Math.Max(s.HeldEndWallKnee * b.Height, 1e-3); var take = excess * excess / (excess + knee);
-        var half = (r + sp) - .5 * take / eu;
-        if (half <= 1) return 0;
-        var wallGain = .42 + .36 * Math.Clamp(take / (.18 * Math.Max(b.Height, 1)), 0, 1);
-        var takenSp = Math.Min(sp, (1 - wallGain) * .5 * take / eu);
-        var area = Math.PI * r * r + 4 * (sp - takenSp) * r; var disc = 4 * half * half - (4 - Math.PI) * area;
-        var radius = disc > 0 ? Math.Min((2 * half - Math.Sqrt(disc)) / (4 - Math.PI), half) : half;
-        heldWallCx = -side * .5 * take;
-        heldWallDx = Math.Max(half - radius - acc, .002) - pose.Dx;
-        heldWallP = Math.Log(radius / reference.R) - pose.P;
-        pose.Cx += heldWallCx; pose.Dx += heldWallDx; pose.P += heldWallP;
+        if (!Narrow(take, 1)) return 0;
+        pose.Cx -= side * .5 * take;
         return Math.Clamp(take / (WallCushionScale * Math.Max(b.Height, 1)), 0, 1);
     }
     private double LandingHalfWidth() => (reference.R * Math.Exp(pose.P) + pose.Dx + Math.Max(pose.Acc, 0)) * StrainScale();
@@ -781,8 +891,14 @@ public sealed class CalmSelectorController
 
     private void Substep(double dt)
     {
+        if (lateRelease >= 0 && now - pressStart >= Spec.SelectedTapSeconds) FinishLateRelease();
         var s = Spec; var b = Bar; var refr = reference;
         if (!MotionEnabled && (Mode == CalmSelectorMode.Held || Mode == CalmSelectorMode.PressPending)) { ClearOwnership(); Mode = CalmSelectorMode.Rest; }
+        if (recoilCx != 0 || recoilDx != 0 || recoilP != 0)
+        {
+            pose.Cx -= recoilCx; pose.Dx -= recoilDx; pose.P -= recoilP;
+            recoilCx = recoilDx = recoilP = 0;
+        }
         if (heldWallCx != 0 || heldWallDx != 0 || heldWallP != 0)
         {
             if (Mode == CalmSelectorMode.Held) { pose.Cx -= heldWallCx; pose.Dx -= heldWallDx; pose.P -= heldWallP; }
@@ -794,7 +910,7 @@ public sealed class CalmSelectorController
         }
         else if (tapRecoilTake > 0) AbsorbTapRecoil();
         var heldNow = MotionEnabled && (Mode == CalmSelectorMode.Held ||
-            (Mode == CalmSelectorMode.PressPending && pressEligible && now - pressStart >= s.HoldThresholdSeconds));
+            (Mode == CalmSelectorMode.PressPending && pressEligible && now - pressStart >= HoldAfterSeconds));
         var slot = Math.Max(b.SlotWidth, 1);
         double vx, vy;
         if (Mode == CalmSelectorMode.Held)
@@ -872,7 +988,7 @@ public sealed class CalmSelectorController
         travel.Step(dt, 60, 1);
         if (Math.Abs(travel.Value) < 1e-4 && Math.Abs(travel.Velocity) < .002 && travel.Target == 0) travel.SnapTo(0);
         var pressElapsed = now - pressStart;
-        var pressResponse = heldNow ? 1
+        var pressResponse = heldNow ? (lateRelease >= 0 ? s.SelectedTapFormation : 1)
             : s.TapDistanceLaw && Mode == CalmSelectorMode.PressPending && pressEligible && !downOnBody && tapDistance > .25
                 ? .95 * Smoothstep(.035, .090, pressElapsed)
                 : (pointerDownActive && pressEligible ? s.PressFormation : 0);
@@ -1306,6 +1422,7 @@ public sealed class CalmSelectorController
             _ => true,
         };
         if (wantsContact) ApplyContact();
+        StepHeldRecoil(dt);
         wallCompression = ApplyHeldEndWall();
         wallCushion.Target = wallCompression;
         wallCushion.Step(dt, WallCushionOmega, 1);
@@ -1613,6 +1730,7 @@ public sealed class CalmNavigation
         if (!g.Dragging)
         {
             if (!Controller.MotionEnabled) return;
+            // The full hold time, as in GlassTabBar: the selected tab's lens forms sooner, and a scroll may still begin under it.
             double dx = x - g.X0, dy = y - g.Y0; var held = seconds - g.T0 >= Controller.Spec.HoldThresholdSeconds;
             var crossed = held ? Math.Sqrt(dx * dx + dy * dy) > touchSlop : Math.Abs(dx) > touchSlop;
             // As GlassTabBar: the drag begins from the down, then the crossing move is applied again,
@@ -1633,7 +1751,7 @@ public sealed class CalmNavigation
         {
             // A tap that commits to another tab, never a hold, pulses the bar's rim (#111); the bar's style decides whether it shows (touchLift).
             if (g.LastIndex != downSelected && Controller.MotionEnabled && !Controller.IsHeld && !Controller.HoldFormed && Controller.HoldLean < .01) pulseFrom = seconds;
-            Controller.Cancel(g.LastIndex); Selected = g.LastIndex; onSelect(g.LastIndex); return;
+            Controller.PointerUp(g.LastIndex); Selected = g.LastIndex; onSelect(g.LastIndex); return;
         }
         g.Samples.Add((seconds, x));
         // The lift is the gesture's last sample, as in GlassTabBar.

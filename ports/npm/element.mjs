@@ -42,10 +42,22 @@ svg{position:absolute;width:0;height:0;overflow:hidden}
 const supportsLensing = () => (LiquidGlassElement._lensing ??= detectLensing());
 const supportsBackdrop = () => (LiquidGlassElement._backdrop ??= detectBackdropFilter());
 
+/** The last few surfaces' images, shared by every element: a surface that goes back to a size it had, or that has a
+ * twin on the page, takes them from here. */
+const baked = new Map(), MOST_BAKED = 8;
+function bake(key, make) {
+  let value = baked.get(key);
+  if (value === undefined) value = make(); else baked.delete(key);
+  baked.set(key, value);
+  if (baked.size > MOST_BAKED) baked.delete(baked.keys().next().value);
+  return value;
+}
+
 function dataUrl(map) {
   const canvas = document.createElement('canvas');
   canvas.width = map.width; canvas.height = map.height;
-  canvas.getContext('2d').putImageData(new ImageData(map.data, map.width, map.height), 0, 0);
+  // Read straight back, so the pixels stay off the GPU; fetching them from there waits for its queue.
+  canvas.getContext('2d', {willReadFrequently: true}).putImageData(new ImageData(map.data, map.width, map.height), 0, 0);
   return canvas.toDataURL('image/png');
 }
 
@@ -86,7 +98,7 @@ export class LiquidGlassElement extends Base {
   #root; #parts; #size = {width: 0, height: 0}; #frame = 0; #observer = null; #queries = null;
   #cache = {}; #source = null; #canvas = null; #canvasFailed = false; #canvasLoading = null;
   #motion = null; #motionFrame = 0; #gesture = null; #state = {engine: 'html', optics: 'frost', reason: null};
-  #listeners = []; #videoFrame = 0; #filterId = `liquid-glass-${++serial}`;
+  #listeners = []; #videoFrame = 0; #sight = null; #seen = true; #filterId = `liquid-glass-${++serial}`;
 
   constructor() {
     super();
@@ -147,6 +159,14 @@ export class LiquidGlassElement extends Base {
       this.#schedule();
     });
     this.#observer.observe(this);
+    // Out of sight, a video or a scrolling source is not drawn again; the margin has the glass ready as it comes back.
+    if (globalThis.IntersectionObserver) {
+      this.#sight = new IntersectionObserver(entries => {
+        this.#seen = entries[entries.length - 1].isIntersecting;
+        if (this.#seen) this.#schedule();
+      }, {rootMargin: '200px'});
+      this.#sight.observe(this);
+    }
     const media = q => globalThis.matchMedia?.(q) ?? null;
     this.#queries = {dark: media('(prefers-color-scheme: dark)'), reduced: media('(prefers-reduced-motion: reduce)'),
       contrast: media('(prefers-contrast: more)'), transparency: media('(prefers-reduced-transparency: reduce)')};
@@ -164,6 +184,7 @@ export class LiquidGlassElement extends Base {
 
   disconnectedCallback() {
     this.#observer?.disconnect(); this.#observer = null;
+    this.#sight?.disconnect(); this.#sight = null; this.#seen = true;
     for (const [target, type, fn, options] of this.#listeners) target?.removeEventListener?.(type, fn, options);
     this.#listeners = [];
     this.#endGesture();
@@ -310,12 +331,15 @@ export class LiquidGlassElement extends Base {
         // Map resolution: one sample per CSS px, fewer for very large glass (it is smooth inside).
         const area = (width + 2 * PAD) * (height + 2 * PAD);
         const scale = Math.min(1, Math.sqrt(250000 / area));
-        const map = displacementMap(style, {width, height, radius, density: dpr, pad: PAD, scale});
+        const map = bake(`map|${key}`, () => {
+          const made = displacementMap(style, {width, height, radius, density: dpr, pad: PAD, scale});
+          return {href: dataUrl(made), scale: made.scale};
+        });
         p.filter.setAttribute('x', String(-PAD)); p.filter.setAttribute('y', String(-PAD));
         p.filter.setAttribute('width', String(width + 2 * PAD));
         p.filter.setAttribute('height', String(height + 2 * PAD));
         p.filter.innerHTML = filterMarkup(style, {width: width + 2 * PAD, height: height + 2 * PAD,
-          href: dataUrl(map), scale: map.scale});
+          href: map.href, scale: map.scale});
       }
       const value = `url(#${this.#filterId}) ${saturation}`;
       p.base.style.backdropFilter = value; p.base.style.webkitBackdropFilter = value;
@@ -339,9 +363,12 @@ export class LiquidGlassElement extends Base {
     const rimKey = `${style.variant}|${style.dark}|${width}|${height}|${radius}|${dpr}`;
     if (this.#cache.rim !== rimKey) {
       this.#cache.rim = rimKey;
-      const rim = rimMap(style, {width, height, radius, density: dpr});
-      p.rim.width = rim.width; p.rim.height = rim.height;
-      p.rim.getContext('2d').putImageData(new ImageData(rim.data, rim.width, rim.height), 0, 0);
+      const image = bake(`rim|${rimKey}`, () => {
+        const rim = rimMap(style, {width, height, radius, density: dpr});
+        return new ImageData(rim.data, rim.width, rim.height);
+      });
+      p.rim.width = image.width; p.rim.height = image.height;
+      p.rim.getContext('2d').putImageData(image, 0, 0);
     }
   }
 
@@ -375,10 +402,11 @@ export class LiquidGlassElement extends Base {
     const source = this.#source;
     if (!source || !this.isConnected) return;
     const redraw = () => this.#schedule();
+    const moved = () => { if (this.#seen) this.#schedule(); };
     if (source instanceof (globalThis.HTMLImageElement ?? class {})) this.#listenSource(source, 'load', redraw);
     if (source instanceof (globalThis.HTMLVideoElement ?? class {})) {
       const tick = () => {
-        this.#schedule();
+        moved();
         this.#videoFrame = source.requestVideoFrameCallback ? source.requestVideoFrameCallback(tick)
           : requestAnimationFrame(tick);
       };
@@ -386,7 +414,7 @@ export class LiquidGlassElement extends Base {
       this.#videoFrame = source.requestVideoFrameCallback ? source.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
     }
     // A laid-out source moves relative to the glass when the page scrolls.
-    if (source instanceof (globalThis.Element ?? class {})) this.#listenSource(globalThis, 'scroll', redraw, {passive: true, capture: true});
+    if (source instanceof (globalThis.Element ?? class {})) this.#listenSource(globalThis, 'scroll', moved, {passive: true, capture: true});
   }
 
   #sourceListeners = [];

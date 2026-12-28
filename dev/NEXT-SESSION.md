@@ -2,6 +2,8 @@
 
 - Done: the page probe draws no glass on the CPU on the desktop and the web; checked on an iPhone 13. Evidence: `review/atlas/iphone-freeze-2026-12-28`.
 - Next: 60 pictures a second for the tab bar's drag on that iPhone (about 25 now). The GPU is the limit, mostly the number of render passes; work in steps, each compared losslessly at rest.
+- Done after that (`p9/next`): a dragged bubble takes about 20 ms a picture on that iPhone, was 34; the kept pictures are for the web only, because Skiko's drawables may not be used from a second thread.
+- Done: pulls, cards and the tapped tab fitted again to iOS 27; values that follow a finger go through `glassFollowAsState`, never `animateFloatAsState`. Open: `gel` of the older capsule bar still does; the travelling lens is up to 20 px flatter than iOS's 130 to 230 ms into a tap.
 - Then: the same steps on Android (a Redmi Note 13 shows about 8), a demo tab in the background that draws nothing, the sheet's opening, the search field's focus on iOS.
 
 ## 27 December: readable text on glass (`p8/ink`, committed locally, not pushed)

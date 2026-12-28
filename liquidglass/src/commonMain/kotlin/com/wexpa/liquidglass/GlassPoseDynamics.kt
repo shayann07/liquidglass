@@ -426,6 +426,17 @@ internal data class GlassPoseSpec(
     val heldEndWallReach: Float = -1f,
     /** The held end wall's soft knee in bar heights: the excess is taken as `e^2 / (e + k)` (C1 at the limit). */
     val heldEndWallKnee: Float = .02f,
+    /** The held lens's trailing end answers the finger's change of speed: its offset along the bar is a spring
+     * ([heldRecoilOmega], [heldRecoilZeta]) driven by this gain times the acceleration of the finger, itself smoothed by a
+     * critical follower ([heldRecoilFollow], per second). Speeding up leaves the end behind, so the lens is wider; slowing
+     * down carries it past its place, so the lens is narrower and taller for a moment. The leading end stays with the
+     * finger. It adds to the length a steady speed gives ([elongationSlots]). A finger that turns round without stopping
+     * calms it: a lens scrubbed to and fro keeps its shape. After a lift the end swings out on the same spring, on top of the
+     * landing, which knows nothing of it. Zero (the default) is off. Fitted for [Calm], see there. */
+    val heldRecoilGain: Float = 0f,
+    val heldRecoilOmega: Float = 13.7f,
+    val heldRecoilZeta: Float = .65f,
+    val heldRecoilFollow: Float = 8.5f,
     /** A coupled tap whose movement formed the selector past half (#70: Calm's two-slot taps reach about 0.76, one-slot
      * taps about 0.29) keeps the formed lens's family in its transit fold until it settles, instead of switching to the
      * measured map in the frame its formation falls below half. A trip qualifies on its own formation: one started by a
@@ -500,6 +511,17 @@ internal data class GlassPoseSpec(
     /** With [barPressDelaySeconds]: the delayed press's critically damped stiffness (0 keeps the
      * interaction's own). iOS's bar rises in about 80 ms. Authored. */
     val barPressStiffness: Float = 0f,
+    /**
+     * A press on the tab that is already selected: the lens starts to form this long after the touch instead of after
+     * [holdThresholdSeconds], and the bar's swell starts with the touch at [selectedPressStiffness]. iOS does not wait to
+     * tell a tap from a hold there. Zero (the default) is off. See [Calm].
+     */
+    val selectedPressSeconds: Float = 0f,
+    val selectedPressStiffness: Float = 0f,
+    /** With [selectedPressSeconds]: a finger that lifts earlier than this, from the touch, lets the lens go only then, and
+     * until then the lens forms to [selectedTapFormation]. */
+    val selectedTapSeconds: Float = 0f,
+    val selectedTapFormation: Float = 1f,
     /**
      * Opt-in, with [releaseStillHoldSeconds]: the rate at which a still-released lens's formation
      * falls once its hold expires. Zero uses [formOmega]. Authored against IMG_6756 (iOS 27).
@@ -686,25 +708,34 @@ internal data class GlassPoseSpec(
          * Those are the outline's own figures; rendered at LOLL8185 24.4 s the flat run is 148 px (was 163) and the width 347
          * (was 339), iOS's 137 and 349.
          *
-         * End wall for a held lens (24 November): [heldEndWallReach] .20, [heldEndWallKnee] .02, and the finger may
-         * carry the lens's centre .40 bar heights past an end tab ([endTravelCapRatio], was .08). Measured on
-         * JGEY2190 11.4-11.9 s (bar 63..896 x 453..638 px at rest, lens 350 x 220): as the lens is pushed past the
-         * first tab its outer end stops about 12 px from the screen's edge, 51 px past the bar's resting end, its
-         * inner end goes on (350 / 338 / 333 px at 11.50 / 11.55 / 11.60 s, from 392 at rest) and the lens rises:
-         * top-to-bottom 227 / 240 / 246 px at those three inner ends. A wall at 51 px with a 4 px knee and the
-         * capsule's area kept gives 228 / 240 / 246. On the way back iOS stays about 5 px taller than that for
-         * 0.15 s (not modelled). The same lens at the last tab (12.45 s) reads 315-334 x 246-249 px, its end 49 px
-         * past the bar's. Those are drawn px: the lens is drawn where the pressed bar's content is (the bar grown
-         * 1.05 about its middle carries a lens at the end tab 14 px outward), so the reach on the bar's own scale is
-         * 37 px, .20 of its height. The travel
-         * past the tab is authored: the recordings do not show the finger, only that the lens's inner end went 59
-         * and 67 px past its resting place; .40 lets it. Ours stopped 13 px past the tab and stood 363 x 208 px.
+         * End wall for a held lens (27 December): [endTravelCapRatio] .08, was .40. Measured with a recorded finger held 145 px
+         * past either end tab of the Clock bar and 110 px past the Phone bar's last: iOS's lens stands about 15 px further out
+         * than on the tab, .08 of the bar's height, and 0.7 s after the finger stops it is as wide as in any hold (356-359 px
+         * of 357, 347 of 346). It is narrower only while it stops, 305-315 px, which is [heldRecoilGain]. The .40 and
+         * a wall that took the excess off the width were fitted on 24 November to JGEY2190 11.4-12.5 s, whose finger is not
+         * known: that clip shows the squeeze of a stop (333 x 246 px), and ours held it for as long as the finger stayed, cutting
+         * the selected label. [heldEndWallReach] .20, [heldEndWallKnee] .02 stay as a limit; a resting lens does not reach it.
          *
          * No widening between tabs (25 December, #247 row of #95): [maxAccommodationSlots] 0, was .15. A finger that slows
          * between two tabs no longer widens the lens over both. Measured on LOLL8185 24.1-25.1, 26.5-27.0 and 31.0-32.1 s and
          * IMG_6756 42.5-43.0, 44.9-45.9 and 46.7-47.0 s: iOS's lens keeps one width there, the part standing over the bar
          * 199-207 px, where ours went to 280-288. The .15 came from two five-tab clips read as about 1.73 slots between
          * tabs, a width a lens of iOS's one size already has on five tabs.
+         *
+         * Width of a held lens under a moving finger (27 December, #247): [heldRecoilGain] 1.45, [heldRecoilOmega] 13.7,
+         * [heldRecoilZeta] .65, [heldRecoilFollow] 8.5, [elongationSlots] .097 -> .053, [heldElongationSpeed] 3.1 -> 2.5. Fitted
+         * together to two sets of recordings. Finger recorded (clock-held-dark, phone-drag-light, iOS 27.4): the width over seven
+         * holds with strokes at 120 to 2500 px/s, 3 px rms (8 before); after a stop at 1700-2500 px/s the inner end runs 39-47 px
+         * past its place. Finger inferred: video2's scrub (iOS 26), 7.5 px rms where the lens turns ten times and stays
+         * 346-368 px wide, and IMG_7049's drag at 2.4-3.2 slots/s, 359-365 px (iOS 361-363). The height a stop adds is
+         * [HELD_RECOIL_RISE]: iOS 13 to 34 px over five stops at an end, 20 on average; ours 19.
+         *
+         * A press on the selected tab (27 December, #247): [selectedPressSeconds] .045, [selectedPressStiffness] 900,
+         * [selectedTapSeconds] .225, [selectedTapFormation] .8. Measured on clock-held-dark, its repeat, clock-short-dark, its repeat
+         * and phone-drag-light: the bar is half swollen 78-107 ms after the touch (ours 162-170), the lens half as bright at
+         * 78-103 (ours 125). A 61 ms tap gets a lens too: .75-.8 of a hold's brightness, 10-12 px over each edge of the bar
+         * where a hold has 17, from about 0.1 to 0.27 s. How the phone's clock lies on the touch log is known to about 15 ms, and
+         * a constant delay from touch to screen not at all.
          *
          * A lens let go far from an end tab is carried there whole (27 December): [releaseCarriedWidth] .35, was off. Authored
          * inside a measurement: iOS's held lens is 336-364 px wide as nine throws of docs/2 are let go (mean 353), its pill 285, so
@@ -713,17 +744,17 @@ internal data class GlassPoseSpec(
          * its trailing edge 20-80 px ahead. That it lasts until the leading edge meets the end is authored. */
         val Calm = CalmWallLanding.copy(maxAccommodationSlots = 0f,
             heldReferenceSpeed = 8f, heldShapeReferenceSpeed = 4f, heldShapeSpeedPower = 2f, heldShapeGateOnly = true,
-            squeeze = .14f, elongationSlots = .097f, heldElongationSpeed = 3.1f, spineOmega = 18f, spineZeta = 1f,
+            squeeze = .14f, elongationSlots = .053f, heldElongationSpeed = 2.5f, spineOmega = 18f, spineZeta = 1f,
             heldHeightOmega = 18f, heldHeightZeta = .4f,
             heldSquircle = .4f, squircleExponent = 2.7f, heldSpineGrow = .019f,
-            endTravelCapRatio = .40f, heldEndWallReach = .20f,
+            endTravelCapRatio = .08f, heldEndWallReach = .20f, heldRecoilGain = 1.45f,
             releaseTrailingCap = 1.75f, releaseTrailingCarry = .67f, releaseCarriedWidth = .35f, releaseTrailingInOmega = 7.4f, releaseTrailingInZeta = .34f,
             releaseRecoveryOmega = 13.8f, releaseMiddleLanding = true, pressureFallOmega = 9.7f, heldRimFringe = .4f,
             releaseSquash = 15f, releaseSquashHeld = 7.2f, releaseSquashMiddle = 4f, releaseSquashOmega = 12.6f, releaseSquashZeta = .55f,
             formFromMovement = 1f, formRiseOmega = 75f,
             pressFormation = 0f, holdThresholdSeconds = .110f, heldFormRiseOmega = 40f, heldGrowthOmega = 120f,
             tapAreaGain = .60f, tapAppearanceArea = .53f, tapAppearanceFallOmega = 33f, tapDistanceLaw = true,
-            releaseStillHoldSeconds = 0f, releaseStillFadeOmega = 36f, releaseMovingFadeOmega = 20f, tapLongTripRate = 1.2f, tapFarTripRate = 1.1f, tapClockSlotDp = 262f / 3f, tapEndWallReach = .068f, tapEndWallKnee = .015f, tapEndWallBulge = .20f, tapSpineFallOmega = 15f, tapRecoilGain = 1.9f, tapKeepsFormedLens = true, barPressDelaySeconds = .075f, barPressStiffness = 1700f, heldInkLift = 22f / 255f, selectionHaptics = true, hoverScale = 1.06f)
+            releaseStillHoldSeconds = 0f, releaseStillFadeOmega = 36f, releaseMovingFadeOmega = 20f, tapLongTripRate = 1.2f, tapFarTripRate = 1.1f, tapClockSlotDp = 262f / 3f, tapEndWallReach = .068f, tapEndWallKnee = .015f, tapEndWallBulge = .20f, tapSpineFallOmega = 15f, tapRecoilGain = 1.9f, tapKeepsFormedLens = true, barPressDelaySeconds = .075f, barPressStiffness = 1700f, selectedPressSeconds = .045f, selectedPressStiffness = 900f, selectedTapSeconds = .225f, selectedTapFormation = .8f, heldInkLift = 22f / 255f, selectionHaptics = true, hoverScale = 1.06f)
     }
 }
 
@@ -866,6 +897,29 @@ internal class GlassPoseController(
     private var heldWallCx = 0f
     private var heldWallDx = 0f
     private var heldWallP = 0f
+    /** [GlassPoseSpec.heldRecoilGain]: the trailing end's offset along the bar, the smoothed finger that drives it, and the
+     * way the lens moves (-1..1), which tells a wider lens from a narrower one. */
+    private val heldRecoil = GlassSpring()
+    private val heldFollow = GlassSpring()
+    private var heldFollowing = false
+    private var heldSide = 0f
+    /** The recoil's part of the pose, in the last step; always given back before the next one. */
+    private var recoilCx = 0f
+    private var recoilDx = 0f
+    private var recoilP = 0f
+    /** The finger's last speed one way, slots per second, fading once it rests; and how far a turn has calmed the recoil, 0 to 1. */
+    private var heldRun = 0f
+    private var heldTurning = 0f
+    /** The finger went down on the selected tab, with the lens at rest there ([GlassPoseSpec.selectedPressSeconds]). */
+    private var selectedPress = false
+    /** The tab a short tap on the selected tab lets go to once [GlassPoseSpec.selectedTapSeconds] is over; -1 for none. */
+    private var lateRelease = -1
+    /** How long a still finger waits here before it is a hold. */
+    val holdAfterSeconds: Float
+        get() = if (selectedPress && spec.selectedPressSeconds > 0f) spec.selectedPressSeconds else spec.holdThresholdSeconds
+    /** [GlassPoseSpec.barPressDelaySeconds] and [GlassPoseSpec.barPressStiffness] for the press under way. */
+    val barPressDelay: Float get() = if (selectedPress && spec.selectedPressSeconds > 0f) 0f else spec.barPressDelaySeconds
+    val barPressRate: Float get() = if (selectedPress && spec.selectedPressSeconds > 0f) spec.selectedPressStiffness else spec.barPressStiffness
     /** [GlassPoseSpec.tapRecoilGain]'s spring, in px; what of it the last step applied to the pose, given back before the
      * next one so the tap's springs only see the free pose; and the direction of the trip it belongs to. */
     private val tapRecoil = GlassSpring()
@@ -1096,6 +1150,7 @@ internal class GlassPoseController(
 
     /** Put the body at rest on [index] with no motion. */
     fun snapToRest(index: Int) {
+        lateRelease = -1
         stepDebt = 0f
         releaseEdgeActive = false
         tapAreaActive = false
@@ -1108,6 +1163,7 @@ internal class GlassPoseController(
         heldWallCx = 0f
         heldWallDx = 0f
         heldWallP = 0f
+        clearHeldRecoil()
         releaseSquash.snapTo(0f)
         releaseSquashP = 0f; releaseSquashV = 0f
         tapRecoil.snapTo(0f)
@@ -1154,6 +1210,10 @@ internal class GlassPoseController(
 
     /** Aim the resting body at [index] without disturbing what it is doing. */
     fun retarget(index: Int) {
+        if (index != requestedIndex) {
+            selectedPress = false
+            finishLateRelease()
+        }
         if (index != requestedIndex && mode != GlassPoseMode.Held && mode != GlassPoseMode.Released) {
             val targetIdx = index.coerceIn(0, max(bar.count - 1, 0))
             absorbTapRecoil()
@@ -1175,12 +1235,14 @@ internal class GlassPoseController(
     }
 
     private fun clearOwnership() {
+        lateRelease = -1
         releaseEdgeActive = false
         releaseImpactActive = false
         accommodationValid = false
         pressEligible = false
         pointerDownActive = false
         hasGrasp = false
+        clearHeldRecoil()
         holdCatchUpDist = 0f
         pointerVx = 0f; pointerVy = 0f
         accelX = 0f; accelY = 0f
@@ -1197,6 +1259,11 @@ internal class GlassPoseController(
      * owner-repair pass and is the reason velocity here is worth measuring at all.
      */
     fun pointerDown(x: Float, y: Float, eventSeconds: Double, eligible: Boolean) {
+        val tapLens = lateRelease >= 0
+        finishLateRelease()
+        takeOverHeldRecoil()
+        val home = bar.centreOf(restIndex)
+        selectedPress = eligible && abs(x - home) <= bar.slotWidth / 2f && abs(pose.cx - home) < bar.slotWidth * .1f
         releaseEdgeActive = false
         releaseImpactActive = false
         pressStart = now
@@ -1218,7 +1285,7 @@ internal class GlassPoseController(
         lastSampleAt = now
         quietSteps = 0
         val regrab = mode == GlassPoseMode.Released && eligible && motionEnabled &&
-            form.value > REGRAB_FORMATION
+            form.value > REGRAB_FORMATION && (!tapLens || downOnBody)
         mode = GlassPoseMode.PressPending
         // A press clears the latch; like a retarget, it may set it again only on a fresh rise through half (#70).
         tapFormedLatch = false
@@ -1293,6 +1360,26 @@ internal class GlassPoseController(
      * body recovers translation and shape together from wherever it actually is.
      */
     fun pointerUp(restIndex: Int) {
+        if (selectedPress && pointerDownActive && motionEnabled && restIndex == this.restIndex &&
+            now - pressStart < spec.selectedTapSeconds &&
+            (mode == GlassPoseMode.Held || mode == GlassPoseMode.PressPending)) {
+            tapPressSeconds = now - pressStart
+            lateRelease = restIndex
+            return
+        }
+        release(restIndex)
+    }
+
+    /** The lens a short tap on the selected tab raised goes now. */
+    private fun finishLateRelease() {
+        if (lateRelease < 0) return
+        val index = lateRelease; val pressed = tapPressSeconds
+        lateRelease = -1
+        release(index)
+        tapPressSeconds = pressed
+    }
+
+    private fun release(restIndex: Int) {
         if (pointerDownActive) tapPressSeconds = now - pressStart
         quietSteps = 0
         interactionId++
@@ -1300,6 +1387,7 @@ internal class GlassPoseController(
         this.restIndex = restIndex.coerceIn(0, max(bar.count - 1, 0))
         // A body released from a hold is outside the bar and regains contact later; a pill
         // released from a mere press never left it and keeps its contact throughout.
+        letHeldRecoilSwingOut()
         releasedFromHold = mode == GlassPoseMode.Held
         releasedAt = now
         releasedStill = abs(velocity.cx) < RELEASE_STILL_SLOTS * max(bar.slotWidth, 1f)
@@ -1319,7 +1407,11 @@ internal class GlassPoseController(
         accelX = 0f; accelY = 0f
     }
 
-    fun cancel(restIndex: Int) = pointerUp(restIndex)
+    /** Another gesture took the finger: the body goes back at once. A tap on the selected tab is a [pointerUp], which lets its lens form. */
+    fun cancel(restIndex: Int) {
+        lateRelease = -1
+        release(restIndex)
+    }
 
     /**
      * Take the grasp: store the touched point as an offset from the centre at unit pressure, so
@@ -1455,12 +1547,17 @@ internal class GlassPoseController(
     }
 
     private fun substep(dt: Float) {
+        if (lateRelease >= 0 && now - pressStart >= spec.selectedTapSeconds) finishLateRelease()
         if (!motionEnabled && (mode == GlassPoseMode.Held || mode == GlassPoseMode.PressPending)) {
             interactionId++
             clearOwnership()
             mode = GlassPoseMode.Rest
         }
 
+        if (recoilCx != 0f || recoilDx != 0f || recoilP != 0f) {
+            pose.cx -= recoilCx; pose.dx -= recoilDx; pose.p -= recoilP
+            recoilCx = 0f; recoilDx = 0f; recoilP = 0f
+        }
         if (heldWallCx != 0f || heldWallDx != 0f || heldWallP != 0f) {
             // A release keeps the pressed pose and relaxes from it; a hold gets its free pose back.
             if (mode == GlassPoseMode.Held) {
@@ -1476,7 +1573,7 @@ internal class GlassPoseController(
         val heldNow = motionEnabled && (
             mode == GlassPoseMode.Held ||
                 (mode == GlassPoseMode.PressPending && pressEligible &&
-                    now - pressStart >= spec.holdThresholdSeconds)
+                    now - pressStart >= holdAfterSeconds)
             )
         val slot = max(bar.slotWidth, 1f)
         // The speed that drives deformation: the finger's while held, the body's own while a tap
@@ -1616,7 +1713,7 @@ internal class GlassPoseController(
         // proud lens height on time (+133 ms) without affecting quick <=60 ms taps.
         val pressElapsed = now - pressStart
         val pressResponse = when {
-            heldNow -> 1f
+            heldNow -> if (lateRelease >= 0) spec.selectedTapFormation else 1f
             spec.tapDistanceLaw && mode == GlassPoseMode.PressPending && pressEligible && !downOnBody && tapDistance > 0.25f ->
                 0.95f * smoothstep(0.035f, 0.090f, pressElapsed)
             pointerDownActive && pressEligible -> spec.pressFormation
@@ -2272,6 +2369,7 @@ internal class GlassPoseController(
             solverFailed = false
         }
 
+        stepHeldRecoil(dt)
         wallCompression = applyHeldEndWall()
         wallCushion.target = wallCompression
         wallCushion.step(dt, WALL_CUSHION_OMEGA, 1f)
@@ -2462,14 +2560,128 @@ internal class GlassPoseController(
         pose.p += releaseSquashP; velocity.p += releaseSquashV
     }
 
+    /** [GlassPoseSpec.heldRecoilGain], stepped on the finger as the lens may follow it (bounded past the end tabs). */
+    private fun stepHeldRecoil(dt: Float) {
+        if (mode != GlassPoseMode.Held && (heldRecoil.value != 0f || heldRecoil.velocity != 0f)) {
+            heldRecoil.step(dt, HELD_RECOIL_RELEASED_OMEGA, spec.heldRecoilZeta)
+            if (abs(heldRecoil.value) < .05f && abs(heldRecoil.velocity) < 1f) clearHeldRecoil()
+            return
+        }
+        if (!(spec.heldRecoilGain > 0f) || mode != GlassPoseMode.Held || !hasGrasp || !motionEnabled) return
+        val finger = anchoredCentre(pointerX - graspQx)
+        if (!heldFollowing) { heldFollow.snapTo(finger); heldFollowing = true }
+        calmHeldRecoil(dt)
+        val before = heldFollow.velocity
+        heldFollow.target = finger
+        heldFollow.step(dt, spec.heldRecoilFollow, 1f)
+        heldRecoil.velocity += spec.heldRecoilGain * (1f - heldTurning) * (heldFollow.velocity - before)
+        heldRecoil.step(dt, spec.heldRecoilOmega, spec.heldRecoilZeta)
+        // The side turns only while the finger moves, so a lens that has stopped still knows which end was behind.
+        val speed = (heldFollow.velocity / max(bar.slotWidth, 1f) / HELD_SIDE_SLOTS).coerceIn(-1f, 1f)
+        heldSide += ((if (speed > 0f) 1f else if (speed < 0f) -1f else 0f) - heldSide) *
+            (1f - exp(-dt * HELD_SIDE_OMEGA * abs(speed)))
+    }
+
+    /** A finger that turns round without stopping: the recoil fades, and the next stroke starts little of it. */
+    private fun calmHeldRecoil(dt: Float) {
+        val run = pointerVx / max(bar.slotWidth, 1f)
+        val turns = heldRun * run < 0f
+        if (turns) heldTurning = max(heldTurning, (min(abs(run), abs(heldRun)) / HELD_TURN_SLOTS).coerceIn(0f, 1f))
+        if (abs(run) >= abs(heldRun) || turns && abs(run) > .2f * HELD_TURN_SLOTS) heldRun = run
+        else heldRun *= exp(-dt / HELD_RUN_SECONDS)
+        heldTurning *= exp(-dt / HELD_TURN_SECONDS)
+        val keep = exp(-dt * HELD_TURN_OMEGA * heldTurning)
+        heldRecoil.value *= keep
+        heldRecoil.velocity *= keep
+    }
+
+    /** The finger has left: nothing drives the recoil any more, and [stepHeldRecoil] lets it run down. */
+    private fun letHeldRecoilSwingOut() {
+        if (!motionEnabled) return clearHeldRecoil()
+        heldFollow.snapTo(0f)
+        heldFollowing = false
+        heldRun = 0f
+        heldTurning = 0f
+    }
+
+    /** A new touch finds the lens as it stands and moves: the recoil of the last hold becomes part of the pose. */
+    private fun takeOverHeldRecoil() {
+        if (mode == GlassPoseMode.Held || (heldRecoil.value == 0f && heldRecoil.velocity == 0f)) return
+        velocity.cx -= .5f * heldRecoil.velocity
+        velocity.dx += .5f * heldSide * heldRecoil.velocity
+        clearHeldRecoil()
+    }
+
+    /** No recoil from here on. The pose keeps the place it has. */
+    private fun clearHeldRecoil() {
+        heldRecoil.snapTo(0f)
+        heldFollow.snapTo(0f)
+        heldFollowing = false
+        heldSide = 0f
+        heldRun = 0f
+        heldTurning = 0f
+        recoilCx = 0f
+        recoilDx = 0f
+        recoilP = 0f
+    }
+
+    /**
+     * Takes [take] px off the lens's width. Its radius rises to keep the capsule's area (`pi r^2 + 4 s r`), or [rise] of
+     * that. False if no lens would be left.
+     */
+    private fun narrow(take: Float, rise: Float): Boolean {
+        val eu = strainScale()
+        val r = reference.r * exp(pose.p)
+        val acc = max(pose.acc, 0f)
+        val s = pose.dx + acc
+        val half = (r + s) - .5f * take / eu
+        if (half <= 1f) return false
+        val pi = kotlin.math.PI.toFloat()
+        val wallGain = 0.42f + 0.36f * (take / (0.18f * max(bar.height, 1f))).coerceIn(0f, 1f)
+        val takenSp = min(s, (1f - wallGain) * 0.5f * take / eu)
+        val area = pi * r * r + 4f * (s - takenSp) * r
+        val disc = 4f * half * half - (4f - pi) * area
+        // No room left for a spine: the lens is a circle of the width it has.
+        val kept = if (disc > 0f) min((2f * half - sqrt(disc)) / (4f - pi), half) else half
+        val radius = if (rise == 1f) kept else r + rise * (kept - r)
+        // Retain a subpixel positive spine above GlassPoseFrame.update's 1e-3f unset-spine sentinel so
+        // releasing a wall-compressed throw never jumps from the sentinel back to reference.a.
+        pose.dx = max(half - radius - acc, 0.002f)
+        pose.p = kotlin.math.ln(radius / reference.r)
+        return true
+    }
+
+    /**
+     * What a held lens's shape gives to motion and to the bar's end, on top of its free pose: [GlassPoseSpec.heldRecoilGain]
+     * (which outlives the hold), then [pressHeldEndWall]. A pure function of the free pose and the recoil: what it changes is stored and given back at
+     * the start of the next step.
+     */
+    private fun applyHeldEndWall(): Float {
+        val cx = pose.cx; val dx = pose.dx; val p = pose.p
+        var recoil = 0f
+        if (heldRecoil.value != 0f) {
+            val wider = heldSide * heldRecoil.value
+            if (wider >= 0f) {
+                pose.dx += .5f * wider / strainScale()
+                pose.cx -= .5f * heldRecoil.value
+            } else if (narrow(-wider, HELD_RECOIL_RISE)) {
+                pose.cx -= .5f * heldRecoil.value
+                if (mode == GlassPoseMode.Held) recoil = -wider
+            }
+        }
+        recoilCx = pose.cx - cx; recoilDx = pose.dx - dx; recoilP = pose.p - p
+        // The outline of a pressed lens was measured on a stop at the end, so a stop gets it as well.
+        val share = max(pressHeldEndWall(), (recoil / (WALL_CUSHION_SCALE * max(bar.height, 1f))).coerceIn(0f, 1f))
+        heldWallCx = pose.cx - cx - recoilCx; heldWallDx = pose.dx - dx - recoilDx; heldWallP = pose.p - p - recoilP
+        return share
+    }
+
     /**
      * [GlassPoseSpec.heldEndWallReach]: a held lens whose end has passed the reach beyond the bar's resting end gives
      * the excess back through a soft knee (`e^2 / (e + k)`). The end facing the bar's middle stays where the finger
-     * put it, so the lens narrows by the take and its centre moves in by half of it, and its radius rises to keep
-     * the capsule's area (`pi r^2 + 4 s r`). A pure function of the free pose: what it takes is stored and given
-     * back at the start of the next step.
+     * put it, so the lens narrows by the take and its centre moves in by half of it ([narrow]).
      */
-    private fun applyHeldEndWall(): Float {
+    private fun pressHeldEndWall(): Float {
         @OptIn(LiquidGlassDiagnosticApi::class)
         val knob = LiquidGlassDiagnostics.heldEndWall
         val reach = knob?.getOrNull(1) ?: spec.heldEndWallReach
@@ -2477,28 +2689,14 @@ internal class GlassPoseController(
         val side = if (pose.cx > bar.width / 2f) 1f else -1f
         val eu = strainScale()
         val r = reference.r * exp(pose.p)
-        val acc = max(pose.acc, 0f)
-        val s = pose.dx + acc
+        val s = pose.dx + max(pose.acc, 0f)
         val wall = (if (side > 0f) bar.width else 0f) + side * reach * bar.height
         val excess = side * (pose.cx + side * (r + s) * eu - wall)
         if (excess <= 0f) return 0f
         val knee = ((knob?.getOrNull(2) ?: spec.heldEndWallKnee) * bar.height).coerceAtLeast(1e-3f)
         val take = excess * excess / (excess + knee)
-        val half = (r + s) - .5f * take / eu
-        if (half <= 1f) return 0f
-        val pi = kotlin.math.PI.toFloat()
-        val wallGain = 0.42f + 0.36f * (take / (0.18f * max(bar.height, 1f))).coerceIn(0f, 1f)
-        val takenSp = min(s, (1f - wallGain) * 0.5f * take / eu)
-        val area = pi * r * r + 4f * (s - takenSp) * r
-        val disc = 4f * half * half - (4f - pi) * area
-        // No room left for a spine: the lens is a circle of the width it has.
-        val radius = if (disc > 0f) min((2f * half - sqrt(disc)) / (4f - pi), half) else half
-        heldWallCx = -side * .5f * take
-        // Retain a subpixel positive spine above GlassPoseFrame.update's 1e-3f unset-spine sentinel so
-        // releasing a wall-compressed throw never jumps from the sentinel back to reference.a.
-        heldWallDx = max(half - radius - acc, 0.002f) - pose.dx
-        heldWallP = kotlin.math.ln(radius / reference.r) - pose.p
-        pose.cx += heldWallCx; pose.dx += heldWallDx; pose.p += heldWallP
+        if (!narrow(take, 1f)) return 0f
+        pose.cx -= side * .5f * take
         return (take / (WALL_CUSHION_SCALE * max(bar.height, 1f))).coerceIn(0f, 1f)
     }
 
@@ -2918,7 +3116,9 @@ internal class GlassPoseController(
     val isHeld: Boolean get() = mode == GlassPoseMode.Held
     val centreX: Float get() = pose.cx
     val centreY: Float get() = pose.cy
-    val centreVelocityX: Float get() = velocity.cx + if (tapRecoilTake > 0f) tapRecoilSide * .5f * tapRecoil.velocity else 0f
+    /** The speed of the centre one sees: the recoils' share is part of it, before a lift as after. */
+    val centreVelocityX: Float
+        get() = velocity.cx + (if (tapRecoilTake > 0f) tapRecoilSide * .5f * tapRecoil.velocity else 0f) - .5f * heldRecoil.velocity
     val centreVelocityY: Float get() = velocity.cy
 
     /**
@@ -2959,10 +3159,11 @@ internal class GlassPoseController(
      * threshold, so a perfectly still hold (a mouse, a replay) slept with its lens unformed.
      */
     val isIdle: Boolean
-        get() = mode != GlassPoseMode.PressPending && !tapAreaActive &&
+        get() = mode != GlassPoseMode.PressPending && !tapAreaActive && lateRelease < 0 &&
             transitAppearance < .0001f && heldTravel < .0001f && quietSteps >= QUIET_STEPS && !holdingStill &&
             !holdLookSettling && !holdFringeSettling && strainDrive.value == 0f && abs(form.target - form.value) < .001f &&
             abs(wallCushion.target - wallCushion.value) < .001f && abs(wallCushion.velocity) < .01f &&
+            (mode == GlassPoseMode.Held || heldRecoil.value == 0f && heldRecoil.velocity == 0f) &&
             (wallRebound == 0f || (mode == GlassPoseMode.Held && wallCompression > 0.25f))
 
     /** True only after a hold has been released and its release-only curves are still settling (stationary holds still sleep). */
@@ -3099,6 +3300,24 @@ internal class GlassPoseController(
         const val RELEASE_HOLD_SECONDS = .47f
         /** How close to the bar's end, in bar heights, the leading edge counts as meeting it. */
         const val RELEASE_IMPACT_REACH = .3f
+        /** The way a held lens moves ([GlassPoseSpec.heldRecoilGain]) is settled above this speed, in slots per second, at this
+         * rate. Authored: iOS's narrowing shows at 0.6 slots per second, the slowest drag recorded. */
+        const val HELD_SIDE_SLOTS = .2f
+        const val HELD_SIDE_OMEGA = 40f
+        /** How much of a kept area a stopping lens turns into height. iOS's grows by 18, 34, 20, 14 and 13 px
+         * at five fast stops on an end tab, 20 on average, while it is 40-47 px narrower; the whole area gives about 46. Fitted. */
+        const val HELD_RECOIL_RISE = .44f
+        /** How fast the recoil runs down after the lift, per second (held: [GlassPoseSpec.heldRecoilOmega]). Scored on six throws of
+         * iOS with inferred fingers: 5.1, 7.3, 5.5, 5.4 px rms on the trailing edge of four flicks (docs/2), 2.1 and 2.6 on the width
+         * of two landings (video2). The sum is flat from 13 to 14.3 (4.8 to 5.0 px over all six); at the held 13.7 the flick at
+         * 27.14 s is 6.06 px off, past the 6 it is held to, so the rate is at the upper end. */
+        const val HELD_RECOIL_RELEASED_OMEGA = 14.3f
+        /** A turn: the slower of its two speeds, slots per second, that calms a held lens's recoil in full; how long a finger may
+         * rest between the two; how long the calm lasts; and how fast it takes the recoil away, per second. Fitted with it. */
+        const val HELD_TURN_SLOTS = 2.6f
+        const val HELD_RUN_SECONDS = .19f
+        const val HELD_TURN_SECONDS = .27f
+        const val HELD_TURN_OMEGA = 7f
         /** Below this centre speed, in slots per second, a release counts as still. */
         const val RELEASE_STILL_SLOTS = .5f
         /** A body still this formed when a finger lands on it is re-grabbed, not pressed anew. */

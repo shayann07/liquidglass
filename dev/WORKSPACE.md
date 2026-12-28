@@ -116,7 +116,8 @@ The manifest names every retired branch and its exact commit. Restore an
 alternative in a separate clone only when needed; there is one active approach.
 
 On the owner's PC, `.local/consolidation-2026-10-03/` holds exact dirty-file
-backups and the cleanup manifest. Original reference material stays in
+backups and the cleanup manifest. The pictures and Android builds of the retired attempts were
+deleted on 28 December; patches, transcripts and videos remain. Original reference material stays in
 `research/`; unique retired evidence is preserved locally. Private transcripts,
 recordings, caches, SDK configuration and signing files are not GitHub content.
 

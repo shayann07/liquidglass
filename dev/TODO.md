@@ -4,16 +4,20 @@ Before 2.0.0 (28 December):
 
 - [ ] The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December).
 - [ ] The same cuts on Android, measured on a budget phone (Redmi Note 13: about 8 a second).
+- [ ] The remaining differences from iOS (#247; its rows are in the sections below).
+- [ ] Frosted panels blur what is behind them on the desktop and the web (#262).
+- [ ] The web demo's first visit shows the app before the glass is compiled (#78).
+- [ ] README: nine short clips of what the glass does.
 - [ ] A web demo tab in the background draws nothing: four of them made a sheet on the front one take 3 s instead of 0.7.
 - [ ] A sheet's opening on the iPhone is three pictures; it should be smooth.
 - [ ] On an iPhone the open search has no caret at first, and typed letters are lost until the field is tapped.
-- [ ] The ports copy the whole page for each drawing of the lens (`composeThrough` in the Skia port and its copies, `GlassPainter.cs`); copy what the lens reaches.
+- [x] The ports copied the whole page for each drawing of the lens (`composeThrough` in the Skia port and its copies, `GlassPainter.cs`); they now copy what the lens reaches (React Native, npm, Skia, .NET).
 
-Open after 2.0.0, by group; none stops the release. Slow budget phones: #250. Differences from iOS: #247 and its sections below. Web demo's first load: #78.
-Frosted panels on the desktop and the web: #262. Devices nobody here has: #63, #64, #67, #74, #75 (#65 was tried on a Galaxy A51 and stays open). The rows
+Open after 2.0.0, by group; none stops the release. Slow budget phones: #250. Devices nobody here has: #63, #64, #67, #74, #75 (#65 was tried on a Galaxy A51 and stays open). The rows
 of October and November further down are the record of their day: check one against the code before working on it.
 
-- [ ] Release day: delete `extra.published` in `mkdocs.yml` and the line "2.0.0 is not published yet" in `README.md`.
+- [ ] Release day: delete `extra.published` in `mkdocs.yml` and the line "2.0.0 is not published yet" in `README.md`; set
+  `packageVersion` in `apps/desktop/build.gradle.kts` to the release's version.
 - [ ] Dark held lens over a plain salmon page (224/172/140, Pixel 7): 246/222/177, a yellow where the page is pink. Red stops near 246 while
   green and blue rise by 1.26-1.29. iOS has no reading for such a page.
 - [ ] .NET: enlarged, the bar's glass shows faint repeats of the page (`review/atlas/stack-renders-2026-12-27`). Cause unknown.
@@ -37,8 +41,10 @@ of October and November further down are the record of their day: check one agai
   and the prediction left it out (`GlassPageEdge`).
 - [ ] The frost of a panel (`backdropSigma`) reaches four times as far on the desktop and the web as on Android: chained ahead of the material, it blurs the
   quarter-size wide copy too (`LiquidGlass.skiko.kt`, `backdropBlurInRecording`). 28 dp of glass 12 dp from the page's edge is 16 levels darker in a dark
-  theme than in the middle of the page, 2 without the frost. To make them alike changes how panels look there: after 2.0.0, by the owner's decision (#262).
+  theme than in the middle of the page, 2 without the frost. To make them alike changes how panels look there: first left for after 2.0.0, now in 2.0.0 by the owner's decision of 27 December (#262).
   `GlassStyle.toneBlur` counts on the four times and has to change with it. The Android half is read from the code, not measured.
+- [ ] `GlassTravel` counts the travelling lenses of the whole process. With two separate `LiquidGlassTheme` roots on one web page a lens in one has the
+  other draw from kept pictures too (at most 100 ms old, a level or so off). Belongs to the `GlassRegion` (review of #264).
 - [ ] Readable text on a crowded screen (Pixel 7, 40-odd pieces of glass): p90 frame +1.31 ms, limit +1.0; main thread per frame p90 +0.48 ms. Not explained. First
   suspects: accents are worked out anew in every frame of a fade (`onGlass`), and all pieces change at once.
 - [ ] Readable text on the desktop and the web: a reading under an open menu or dialog takes over half a frame's work (likely the glass behind it, drawn again at full size), four times a second

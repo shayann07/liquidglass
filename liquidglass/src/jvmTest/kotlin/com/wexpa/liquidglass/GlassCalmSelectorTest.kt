@@ -117,7 +117,10 @@ class GlassCalmSelectorTest {
                 c.advanceTo(.8f + elapsed)
                 val e = GlassPoseExtents().also(c::extents)
                 maxSpine = maxOf(maxSpine, c.elongationPx)
-                assertTrue(e.height <= bar.height * 1.23f, "reference height ceiling exceeded")
+                // A held lens that stops fast on an end tab rises further: 1.26 to 1.37 bar heights on iOS 27.4 with a recorded finger
+                // (clock-held-dark and its repeat, phone-drag-light, 27 December 2026). Stops on the other tabs stay at 1.19 to 1.22.
+                val ceiling = if (!release && target == bar.count - 1) 1.37f else 1.23f
+                assertTrue(e.height <= bar.height * ceiling, "reference height ceiling exceeded: ${e.height / bar.height} on tab $target")
                 assertFalse(c.solverFailed, "invalid contour during travel/recovery")
                 if (release) {
                     assertTrue(c.formation <= previousForm + .0001f, "throw re-formed pressed material")

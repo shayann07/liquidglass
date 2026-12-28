@@ -83,6 +83,9 @@ It is a Kotlin Multiplatform module with Android, desktop JVM and web (`wasmJs`)
 each target needs. It depends on Compose Multiplatform's foundation and ui, and on nothing else
 — it does **not** need material3, and it does not care whether your app uses it.
 
+**A web app** needs [a few lines in its page](limitations.md#compose-web-apps-in-safari-272-on-a-mac) to start in Safari 27.2 on a Mac.
+That is a fault of the browser which any Compose web app meets, with or without glass.
+
 **Not using Compose?** On an ordinary web page, or with React, Vue, Svelte or Angular, use the
 [`<liquid-glass>` web component](web-component.md) instead (`npm install @shayxo.dev/liquidglass`). It refracts live HTML in Chromium, frosts elsewhere, and can draw the production shaders over a
 source you give it.

@@ -5,13 +5,25 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## The live demo in Safari on a Mac (28 December)
+
+- **Fixed:** the demo did not start in Safari 27.2 on a Mac. The browser garbles decimal numbers in the small pass-through functions between the app and
+  Skia ([WebKit bug 329421](https://bugs.webkit.org/show_bug.cgi?id=329421), fixed for Safari 27.3). The page now gives the app functions of another form,
+  in every browser.
+- **Verified:** Safari 27.2 with macOS 26.7.3, by turns: 7 starts out of 7 with such functions and 0 of 3 without on an Intel Mac, 3 of 3 and 0 of 3 on a
+  virtual Mac with Apple silicon (GitHub's). A script dragged the tab bar in each start. Chromium: 971 of 971 functions linked.
+- **Not verified:** the guide's script since it copes with other WebAssembly modules (that part has run in Chromium only), a long session, a Mac with
+  Apple silicon that is not virtual, an iPhone with 27.2, Firefox.
+  [What your own page needs](limitations.md#compose-web-apps-in-safari-272-on-a-mac).
+
 ## Sheets on the web, and the iPhone (28 December)
 
 - **Fixed:** opening a sheet, menu, dialog or the search on the desktop and the web no longer draws glass on the CPU to choose a text colour. In the
   web demo that stopped the app on an iPhone.
 - **Changed:** on the desktop and the web a panel's shader runs for the panel's own layer, not for the whole window.
 - **Verified:** on an iPhone 13 in Safari, dark theme, with a production build ([steps, colours and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-freeze-2026-12-28/README.md)).
-- **Not smooth yet:** dragging the tab bar's selection on that iPhone shows about 25 pictures a second, and a budget Android phone (Redmi Note 13) about 8.
+- **Not at 60 yet:** dragging the tab bar's selection on that iPhone takes about 20 ms a picture, some 50 a second (34 ms before the work of 28 December).
+  A budget Android phone (Redmi Note 13) drew about 8 a second before it and has not been measured since.
 
 ## Kotlin 2.5 and Compose 1.13 (27 December)
 
@@ -322,6 +334,8 @@ composition but not placement. It now follows both, for `glassEffect`, container
 
 ## Main after 1.0 (24 October)
 
+- 28 December: on the desktop with OpenGL (Linux, or chosen on Windows) a frame that an app forces (`renderImmediately`) is timed by another clock than the others. Glass that moved in that frame could stop the app; it now stays in its place. Found with the motion capture on Linux with a graphics card.
+- 28 December: pulls (#196, #247): glass leans and stretches toward the finger as on iOS 27.3 (search button on average 1.5 px off over a whole 300 pt pull with the same finger, a constant delay left out; one menu for cards), also while the finger moves; a tapped tab's icon grows as iOS's (81 px against 80, was 71). Replays on the desktop, not a device capture.
 - 22 December: Scroll edge, bottom (#207, #247): measured on a native Settings take, iOS 27 draws none under a floating search field (84 frames, text 255 and steps of 199-221 levels a pixel in every band to the last row; the same estimator reads 33-46 and 1-5 under the top bar). Dark, one app; the App Store in light shows sharp black text in its last 14 dp. No code change: `Bottom` stays authored. Not matched: that take's top bar is iOS's hard style (black 0 -> 10, card 28.7 -> 21, white -> about 65, flat over the bar's 101 dp, a one-pixel line at its end); `GlassScrollEdgeStyle.Hard` is still authored. Control Center tile content (#113) measured and documented; nothing is built for it.
 - 22 December: Slider and RangeSlider on the native slider's numbers (#205, #247): thumb 37 x 24 dp, track 6 dp, unfilled 0.10, measured on two Settings stills (dark, at rest); shadow fitted. Desktop software renders only. Not measured: the native slider held, dragged or in light; held timing needs a device and a recording.
 - 22 December: Switch, light scheme (#205, #247): Safari's measured track colours by default (on (51, 200, 89), off (197, 197, 199)) instead of the theme's. Web control, not a native capture.

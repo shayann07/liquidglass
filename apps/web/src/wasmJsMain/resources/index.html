@@ -172,6 +172,63 @@
             }
             return getContext.apply(this, arguments);
         };
+        // A hidden tab draws nothing, but Skia keeps the textures of its last pictures, up to 256 MB a tab, and the tabs of a phone share
+        // one graphics card. So they are given back while the page is hidden; what the next picture needs is made anew. Compose keeps
+        // Skia's context to itself: it is noted here when Skiko makes it. Without those two functions everything stays as it was.
+        var makes = 'org_jetbrains_skia_DirectContext__1nMakeGL', limits = 'org_jetbrains_skia_DirectContext__1nSetResourceCacheLimit';
+        function noteContext(imports) {
+            var noted = {};
+            Object.keys(imports || {}).forEach(function (name) {
+                var from = noted[name] = imports[name];
+                if (!from || typeof from[makes] !== 'function' || typeof from[limits] !== 'function') return;
+                noted[name] = Object.assign({}, from);
+                noted[name][makes] = function () {
+                    var context = from[makes].apply(null, arguments);
+                    document.addEventListener('visibilitychange', function () {
+                        // 256 MB is Skia's own limit.
+                        try { from[limits](context, BigInt(document.hidden ? 0 : 256 << 20)); } catch (e) { console.warn('Graphics memory not given back', e); }
+                    });
+                    return context;
+                };
+            });
+            return noted;
+        }
+        // Safari 27.2 garbles 0 and 1 on their way from the app to Skia, and the demo stopped at its first picture. Skiko puts a small function
+        // `(...a) => skia(...a)` between the two, and in strict code that is a tail call, which Safari gets wrong (WebKit bug 329421, fixed in
+        // Safari 27.3; CMP-10986). So the app waits for Skia here and gets functions that do not end in the call, in every browser. Linked to
+        // Skia's functions themselves it starts too, but others saw Safari garble numbers that way (WebKit bug 334387).
+        // Whatever is not such a pass-through stays, and if this link fails the app gets what it got before.
+        var skia = null, instantiate = WebAssembly.instantiate;
+        // WebAssembly leaves out the parameters a function does not have. The longest of Skia's has 15.
+        function pass(f) {
+            return function (a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y) {
+                var result = f(a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y);
+                return result;  // Not `return f(…)`: in strict code that would be the tail call again.
+            };
+        }
+        function passed(imports, own) {
+            var linked = Object.assign({}, imports['./skiko.mjs']);
+            Object.keys(linked).forEach(function (name) {
+                if (typeof own[name] === 'function' && typeof linked[name] === 'function' && String(linked[name]).indexOf('loadedWasm') > 0 && own[name].length <= 24) linked[name] = pass(own[name]);
+            });
+            return Object.assign({}, imports, { './skiko.mjs': linked });
+        }
+        ['instantiate', 'instantiateStreaming'].forEach(function (name) {
+            var original = WebAssembly[name];
+            if (original) WebAssembly[name] = function (source, imports, options) {
+                var app = !!(imports && imports['./skiko.mjs']);
+                if (app && skia && name === 'instantiateStreaming' && WebAssembly.compileStreaming) {
+                    return Promise.all([WebAssembly.compileStreaming(source, options), skia]).then(function (both) {
+                        var link = function (from) { return instantiate.call(WebAssembly, both[0], noteContext(from), options); };
+                        return (both[1] ? link(passed(imports, both[1])).catch(function (e) { console.warn('Skia not linked anew', e); return link(imports); }) : link(imports))
+                            .then(function (instance) { return { module: both[0], instance: instance }; });
+                    });
+                }
+                var result = original.call(WebAssembly, source, imports && noteContext(imports), options);
+                if (imports && !app) skia = result.then(function (r) { var own = (r.instance || r).exports; return own.skia_memSetFloat ? own : null; }, function () { return null; });
+                return result;
+            };
+        });
         // Links the large glass programs before the app needs them (#78). Skia links a program on the main thread when it
         // first draws with it, one after another: that is most of a first visit, and the page stands still meanwhile.
         // Chrome links side by side in the background and shares linked programs between a page's contexts, so a hidden

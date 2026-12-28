@@ -22,7 +22,8 @@ internal static class SelectorChecks
             new CalmSelectorSpec().TapEndWallBulge == 0, "Opt-in defaults");
         double FormationAfter(CalmSelectorSpec spec, double seconds)
         {
-            var c = new CalmSelectorController(spec);
+            // The press is on the selected tab, whose hold starts early (SelectedPressSeconds); off here, to compare the growth alone.
+            var c = new CalmSelectorController(spec with { SelectedPressSeconds = 0 });
             c.Attach(CalmSelectorBar.Create(834, 186, 3, 24, density: 3));
             c.SnapToRest(0); c.PointerDown(155, 93, 0, true); c.Retarget(0);
             for (var f = 1; f <= (int)Math.Round(seconds * 60); f++) c.AdvanceFrameTo(f / 60.0);
@@ -161,6 +162,13 @@ internal static class SelectorChecks
         Check(picks.SequenceEqual([2]) && time < 2 && Math.Abs(nav.Controller.CentreX - bar.CentreOf(2)) < .5, "Native navigation tap did not settle on its tab");
         nav.Down(417, 93, 3); nav.Move(417, 140, 3.05); nav.Up(417, 140, 3.08);
         Check(picks.Count == 1 && nav.Selected == 2, "Vertical scroll selected a tab");
+        // On the selected tab the lens has begun by then; the scroll still wins, and the lens goes.
+        var scrolled = new CalmNavigation(bar, 0, picks.Add); var first = bar.CentreOf(0);
+        scrolled.Down(first, 93, 0);
+        for (var t = .01; t < .05; t += .01) scrolled.Frame(t);
+        scrolled.Move(first, 140, .05); scrolled.Frame(.05); scrolled.Up(first, 140, .08);
+        for (var t = .066; t < 1; t += .016) scrolled.Frame(t);
+        Check(picks.Count == 1 && !scrolled.Controller.IsHeld && scrolled.Controller.Formation < .01, "Vertical scroll on the selected tab was taken for a drag");
 
         // Set slots (GlassTabBarStyle.slotWidth): WhatsApp's measured bar, as GlassTabBarGeometryTest.
         var wa = CalmSelectorBar.Create(1044, 186, 5, pillWidth: 234, pillInset: 12, density: 3, slotWidth: 214.5);
@@ -221,6 +229,19 @@ internal static class SelectorChecks
         Check(holdCtl.Formation < .02 && !holdCtl.IsIdle, "Held release at 170 ms");
         for (var t = .77 + 1.0 / 60; t < 1.2; t += 1.0 / 60) holdCtl.AdvanceFrameTo(t);
         Check(!holdCtl.HoldFormed && !holdCtl.HoldReleasing && holdCtl.HoldLook == 0 && holdCtl.HoldRim == 0 && holdCtl.IsIdle, "Held release did not settle");
+        // A cancelled press on the selected tab raises no lens; a tap does, and keeps the frames coming until it has gone.
+        var cancelled = new CalmSelectorController(); cancelled.Attach(bar); cancelled.SnapToRest(0);
+        cancelled.PointerDown(bar.CentreOf(0), bar.Height / 2, 0, true); cancelled.AdvanceFrameTo(.02); cancelled.Cancel(0);
+        for (var t = .036; t < 1; t += .016) { cancelled.AdvanceFrameTo(t); Check(!cancelled.IsHeld && cancelled.Formation < .05, $"A cancelled press raised a lens at {t}"); }
+        var tapped = new CalmSelectorController(CalmSelectorSpec.Calm with { SelectedTapSeconds = 1 }); tapped.Attach(bar); tapped.SnapToRest(0);
+        tapped.PointerDown(bar.CentreOf(0), bar.Height / 2, 0, true); tapped.AdvanceFrameTo(.02); tapped.PointerUp(0);
+        for (var t = .036; t < .98; t += .016) { tapped.AdvanceFrameTo(t); Check(!tapped.IsIdle, $"Asleep under a tap's lens at {t}"); }
+        Check(tapped.IsHeld, "A tap's lens stays for its time");
+        // A short tap's lens: most of a hold's, and gone again.
+        var brief = new CalmSelectorController(); brief.Attach(bar); brief.SnapToRest(0); var peak = 0.0;
+        brief.PointerDown(bar.CentreOf(0), bar.Height / 2, 0, true); brief.AdvanceFrameTo(.016); brief.PointerUp(0);
+        for (var t = .032; t < 1.5; t += .016) { brief.AdvanceFrameTo(t); peak = Math.Max(peak, brief.Formation); }
+        Check(peak is > .7 and < .9 && brief.Formation < .01, $"A tap's lens reaches {peak}");
         // A moving throw from a hold keeps its rim at full while the lens is still more than half formed (#103 follow-up).
         var throwCtl = new CalmSelectorController(); throwCtl.Attach(bar); throwCtl.SnapToRest(0);
         throwCtl.PointerDown(bar.CentreOf(0), bar.Height / 2, 0, true);

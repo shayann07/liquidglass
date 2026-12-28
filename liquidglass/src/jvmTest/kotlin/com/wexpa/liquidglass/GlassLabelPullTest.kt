@@ -61,7 +61,7 @@ class GlassLabelPullTest {
         val pressX = glassPressScale(width, growth, fluid.pressScale)
         val pressY = glassPressScale(height, growth, fluid.pressScale)
         val limit = minOf(width * pressX, height * pressY) * fluid.pullLimit
-        val share = glassPullCompliance(fingerX, fingerY, width, height, fluid.pullShape, fluid.pullFollow, limit)
+        val share = glassPullCompliance(fingerX, fingerY, width, height, fluid.pullShape, fluid.pullFollow, limit, glassFreePullSoftStart(width, height, density))
         val x = fingerX * share; val y = fingerY * share
         val angle = atan2(y, x); val radius = minOf(width, height) / 2f
         val raw = glassMaterialPull(width, height, radius, density, pressX, pressY, x, y, limit, fluid)
@@ -83,10 +83,10 @@ class GlassLabelPullTest {
             assertEquals(p.body.translationX, p.content.pull.translationX, 0f, at)
             assertEquals(p.body.translationY, p.content.pull.translationY, 0f, at)
         }
-        // The body still stretches: "Shuffle" is 1.6 times as tall in the owner's pull.
+        // The body still stretches, by iOS 27's pull: "Shuffle" pressed is 1.26 times as tall, pulled 640 px 1.41 (1.63 with iOS 26's).
         val shuffle = pulled(242f, 116f, 0f, 640f)
-        assertEquals(1.63f, shuffle.bodyY, .02f)
-        assertEquals(.99f, shuffle.contentY, .02f)
+        assertEquals(1.408f, shuffle.bodyY, .01f)
+        assertEquals(1.094f, shuffle.contentY, .01f)
     }
 
     @Test fun aRoundControlsContentTakesTheBodysOwnTransform() {
@@ -166,7 +166,10 @@ class GlassLabelPullTest {
             mainClock.advanceTimeBy(500)
             var last = shot("pulled").label()
             println("LABEL_PULL $name: label ${still.toList()} at rest, ${last.toList()} pulled, aspect $aspect to ${last.aspect()}")
-            assertTrue(last[1] > still[1] + 4, "the label did not move with the button")
+            val size = onNodeWithTag("button").fetchSemanticsNode().size
+            val far = pulled(size.width.toFloat(), size.height.toFloat(), 0f, 640f).content.pull.translationY
+            assertTrue(far > 1f, "the button itself has to move")
+            assertEquals(far, (last[1] + last[3] - still[1] - still[3]) / 2f, 1.5f, "the label did not move with the button")
             assertEquals(1f, last.aspect() / aspect, .1f, "the letters are squeezed")
             onNodeWithTag("button").performTouchInput { up() }
             for (frame in 1..24) {

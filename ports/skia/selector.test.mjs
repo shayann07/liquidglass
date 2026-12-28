@@ -161,6 +161,35 @@ test('navigation: a vertical scroll before the hold cancels without selecting', 
   nav.down(417, 93, 0); nav.move(417, 140, .05); nav.up(417, 140, .08);
   assert.deepEqual(selected, []);
   assert.equal(nav.selected, 0);
+  // On the selected tab the lens has begun by then; the scroll still wins, and the lens goes.
+  const at = bar(), x = centreOf(at, 0), scrolled = createCalmNavigation({bar: at, onSelect: i => selected.push(i)});
+  scrolled.down(x, 93, 0);
+  for (let t = .01; t < .05; t += .01) scrolled.frame(t);
+  scrolled.move(x, 140, .05); scrolled.frame(.05);
+  assert.equal(scrolled.state().held, false);
+  scrolled.up(x, 140, .08);
+  for (let t = .066; t < 1; t += .016) scrolled.frame(t);
+  assert.deepEqual(selected, []);
+  assert.equal(scrolled.state().held, false); assert.ok(scrolled.state().formation < .01);
+});
+
+test('navigation: a cancelled press on the selected tab raises no lens, a tap does and keeps the frames coming', () => {
+  const at = bar();
+  const pressed = createCalmNavigation({bar: at});
+  pressed.down(centreOf(at, 0), 93, 0); pressed.frame(.02); pressed.cancel(.02);
+  for (let t = .036; t < 1; t += .016) { pressed.frame(t); assert.equal(pressed.state().held, false); assert.ok(pressed.state().formation < .05); }
+  // The lens of a short tap: most of a hold's, and gone again (iOS .75 to .8 of a hold's brightness).
+  const short = createCalmNavigation({bar: at});
+  short.down(centreOf(at, 0), 93, 0); short.frame(.016); short.up(centreOf(at, 0), 93, .02);
+  let peak = 0;
+  for (let t = .032; t < 1.5; t += .016) { short.frame(t); peak = Math.max(peak, short.state().formation); }
+  assert.ok(peak > .7 && peak < .9, `a tap's lens reaches ${peak}`); assert.ok(short.state().formation < .01);
+  const tapped = createCalmNavigation({bar: at, spec: {...CALM_SELECTOR_SPEC, selectedTapSeconds: 1}});
+  tapped.down(centreOf(at, 0), 93, 0); tapped.frame(.016); tapped.up(centreOf(at, 0), 93, .02);
+  for (let t = .032; t < .98; t += .016) assert.ok(tapped.frame(t), `asleep at ${t}`);
+  assert.equal(tapped.state().held, true);
+  for (let t = .99; t < 2.5; t += .016) tapped.frame(t);
+  assert.equal(tapped.state().held, false); assert.equal(tapped.frame(2.52), false);
 });
 
 test('reduced motion snaps to rest and never holds', () => {
@@ -183,7 +212,9 @@ const selectorRun = (spec, script) => {
 test('hold growth: Calm forms a hold at 40/s and its body follows at 120/s; zero keeps the old pressure rate (#72 follow-up)', () => {
   assert.equal(CALM_SELECTOR_SPEC.heldFormRiseOmega, 40);
   assert.equal(CALM_SELECTOR_SPEC.heldGrowthOmega, 120);
-  const hold = spec => selectorRun(spec, c => {
+  // The press is on the selected tab, whose hold starts early (selectedPressSeconds); off here, so the frames below still
+  // count from the ordinary hold start and compare the growth alone.
+  const hold = spec => selectorRun({selectedPressSeconds: 0, ...spec}, c => {
     c.pointerDown(155, 93, 0, true); c.retarget(0);
     const at = {};
     for (let f = 1; f <= 60; f++) { c.advanceFrameTo(f / 60); if ([10, 12, 15, 30, 60].includes(f)) at[f] = {form: c.formation, p: c.pose.p}; }
@@ -377,6 +408,37 @@ test('material: the lens looks through the bar it sits on', async () => {
       assert.equal(lum(seen, 290, 71), lum(bare, 290, 71), 'the selector changed the far end of the bar');
     } finally { through.delete(); }
   } finally { painter.dispose(); image.delete(); surface.delete(); }
+});
+
+test('material: the lens copies its own part of the page, not all of it', async () => {
+  const kit = await CanvasKitInit();
+  const w = 900, h = 700, surface = kit.MakeSurface(w, h), canvas = surface.getCanvas();
+  // Two pages that are the same around the bar and nowhere else.
+  const page = far => {
+    const pixels = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const near = x >= 160 && x < 580 && y >= 270 && y < 400;
+      pixels.set(near ? [x % 256, y % 256, (x * 3 + y) % 256, 255] : [far, far, far, 255], (y * w + x) * 4);
+    }
+    return kit.MakeImage({width: w, height: h, alphaType: kit.AlphaType.Opaque, colorType: kit.ColorType.RGBA_8888,
+      colorSpace: kit.ColorSpace.SRGB}, pixels, w * 4);
+  };
+  const pages = [page(0), page(255)], painter = createGlassPainter(kit), c = heldLens(300, 1), made = [];
+  const rect = {x: 220, y: 304, width: 300, height: 62}, makeSurface = canvas.makeSurface.bind(canvas);
+  canvas.makeSurface = info => { made.push([info.width, info.height]); return makeSurface(info); };
+  const draw = (image, at) => {
+    painter.setSource(image); canvas.clear(kit.WHITE);
+    painter.drawSelector(canvas, at, {pose: c.render(), formation: c.formation}, {dark: false, through: image});
+    return canvas.readPixels(0, 0, {width: w, height: h, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Premul,
+      colorSpace: kit.ColorSpace.SRGB});
+  };
+  try {
+    assert.deepEqual(draw(pages[0], rect), draw(pages[1], rect), 'the lens read the page beyond its own part');
+    assert.equal(made.length, 2);
+    for (const [mw, mh] of made) assert.ok(mw <= 300 * 1.4 && mh <= 62 * 2.4, `copied ${mw} x ${mh} of the page`);
+    // Half and wholly off the page there is still something to look at.
+    for (const at of [{...rect, x: -150, y: -30}, {...rect, x: 780, y: 670}, {...rect, x: 2000, y: 2000}]) assert.doesNotThrow(() => draw(pages[0], at));
+  } finally { painter.dispose(); pages.forEach(p => p.delete()); surface.delete(); }
 });
 
 test('ink: the selected ink shows only inside the selector', async () => {

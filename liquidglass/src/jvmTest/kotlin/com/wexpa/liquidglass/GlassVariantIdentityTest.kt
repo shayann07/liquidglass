@@ -183,9 +183,10 @@ class GlassVariantIdentityTest {
             // In every frame of the gesture, not only in those drawn below.
             for (f in frames) assertEquals(if (f.part in listOf("bar", "button")) GlassProgram.Joined else GlassProgram.Full, f.program, "$appearance, ${f.moment}, ${f.part}")
             val last = frames.associateBy { "${it.moment}, ${it.part}" }
-            // A press that has only begun leaves the button as it was, so it is not built again.
+            // The finger is on the selected tab, whose press swells the bar at once ([GlassPoseSpec.selectedPressSeconds], 27
+            // December), so the button beside it is built again in every moment.
             val parts = listOf("rest", "pressed", "held", "dragged", "beside the button", "released").flatMap { moment ->
-                listOf("bar", "button", "selector").filter { it != "button" || moment != "pressed" }.map { "$moment, $it" }
+                listOf("bar", "button", "selector").map { "$moment, $it" }
             }
             assertEquals(parts.toSet(), last.keys, appearance)
             for (moment in listOf("held", "dragged", "beside the button")) {

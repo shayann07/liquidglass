@@ -3,15 +3,16 @@
 Press and pull feedback lives in the shared glass modifier: `Modifier.glassEffect` with an
 `interactive()` `Glass`. Your application supplies layout, content and click actions; no
 per-component shader or gesture copy is needed.
-`interactive()` uses `GlassInteraction.Fluid` by default (#196): the Phone search button's press and pull, measured on
-iOS 26 (IMG_6756, seven presses; keypad K01 for the press alone). The body balloons 8 dp a side, follows the finger
-and stretches toward it, holds its far edge on landing and rings on release, and its glow settles to 0.65 once
-dragged. It falls with size (authored: no recording shows other glass pulled): controls up to 80 dp answer in full,
-80 to 160 dp blend smoothly toward the anchored surface response, and surfaces of 160 dp and more press 2 dp a side,
-do not leave their place and stretch at most 2 dp, as `Calm` does. A scroll that takes the gesture returns the press
+`interactive()` uses `GlassInteraction.Fluid` by default (#196): the Phone search button's press and pull. The press
+and the release are measured on iOS 26 (IMG_6756, seven presses; keypad K01 for the press alone), the pull on iOS 27.3
+(seven held pulls). The body balloons 8 dp a side, leans toward the finger and stretches (a 62 dp button pulled 300 dp
+moves 11 dp and becomes 8 dp longer and 8 dp narrower), holds its far edge on landing and rings on release, and its glow
+settles to 0.65 once dragged. Controls up to 80 dp answer in full. Surfaces of 160 dp and more press 2 dp a side (authored),
+stretch toward the finger and keep the opposite edge in place: pulled up 265 dp, a card becomes 6.5 dp taller, as an
+iOS 27.3 menu does (6.4 pt, one menu, five directions). Between 80 and 160 dp the two blend (authored). A scroll that takes the gesture returns the press
 and the pull critically damped, with no ring. Interactive glass follows the system's Reduce Motion
 (`ReducedMotion`). Pass `GlassInteraction.Calm` for the restrained response `interactive()` used before 2.0.0.
-`Pullable` preserves the older, more expressive response for comparisons.
+`Pullable` has the same press and stretch around a fixed centre.
 It is opt-in: `Default` retains its Legacy press behavior, and `ReducedMotion` disables elasticity.
 
 ## One theme, many controls
