@@ -25,8 +25,8 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * A tapped Calm bubble draws the icon it lands on out to its rim (#94 item 23): on iOS the icon's top runs up into the
- * bubble's top edge about 0.13-0.2 s into the tap (docs/1, ten taps). A later change to the bubble's material once
- * dropped this without failing anything, so the reach is read off a real tap here.
+ * bubble's top edge about 0.13-0.2 s into the tap (docs/1, ten taps; again on iOS 27.4, clock-short-dark, 0.15-0.23 s). A later
+ * change to the bubble's material once dropped this without failing anything, so the reach is read off a real tap here.
  */
 @OptIn(ExperimentalTestApi::class, LiquidGlassDiagnosticApi::class)
 class GlassTapInkReachTest {
@@ -34,7 +34,11 @@ class GlassTapInkReachTest {
     private val scene = 100
     private val barHeight = 62
     private val barTop = (scene - barHeight) / 2
-    private val glyph = 32
+
+    /** The recorded tab, dp: an icon 12 below the bar's top and 24 high, in a cell of 38 (icon and label) that grows about its middle. */
+    private val iconTop = 12
+    private val icon = 24
+    private val cell = barHeight - 2 * iconTop
 
     /** The highest row the destination's blue ink reaches in its own column during a tap from the first tab to the last. */
     private fun highestInk(): Int {
@@ -53,7 +57,9 @@ class GlassTapInkReachTest {
                             modifier = Modifier.width(276.dp).height(barHeight.dp),
                             style = GlassTabBarStyle.Calm(),
                         ) { _, selected ->
-                            Box(Modifier.size(glyph.dp).drawBehind { drawRect(if (selected) Color(0xFF0897FF) else Color.White) })
+                            Box(Modifier.size(icon.dp, cell.dp).drawBehind {
+                                drawRect(if (selected) Color(0xFF0897FF) else Color.White, size = size.copy(height = icon.dp.toPx()))
+                            })
                         }
                     }
                 }
@@ -81,13 +87,14 @@ class GlassTapInkReachTest {
 
     @Test
     fun aTappedBubbleDrawsItsIconOutToItsTopEdge() {
-        val glyphTop = (scene - glyph) / 2
+        val glyphTop = barTop + iconTop
         val drawn = highestInk()
         LiquidGlassDiagnostics.selectorFringe = floatArrayOf(GlassSelectorRimDispersion, GlassSelectorRimFringeMoving, 1f)
         val whole = try { highestInk() } finally { LiquidGlassDiagnostics.selectorFringe = null }
         println("tap ink: glyph top $glyphTop, bar top $barTop, drawn out to $drawn, without the reach $whole")
         assertTrue(whole >= glyphTop - 5, "control: without the reach the icon only grows (top $whole, glyph $glyphTop)")
-        assertTrue(drawn <= barTop + 9, "the icon must reach the bubble's top edge (top $drawn, bar $barTop)")
+        // iOS's bubble top is 5 dp under the bar's there, and the ink runs up to it.
+        assertTrue(drawn <= barTop + 7, "the icon must reach the bubble's top edge (top $drawn, bar $barTop)")
     }
 
     @Test
