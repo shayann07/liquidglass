@@ -40,8 +40,8 @@ class GlassLensMotionTest {
         glassLensShareInMotion = share
         val frames = DrawnFrames()
         return ImageComposeScene(360, 180, Density(1f)) {
-            LiquidGlassTheme(dark = true, background = Color.Black) {
-                Box(frames.modifier.fillMaxSize()) {
+            Box(frames.modifier.fillMaxSize()) {
+                LiquidGlassTheme(dark = true, background = Color.Black) {
                     Canvas(Modifier.fillMaxSize()) { for (y in 0 until 180 step 22) drawRect(if (y / 22 % 2 == 0) Color(0xFFE8A050) else Color(0xFF402010), Offset(0f, y.toFloat()), Size(360f, 22f)) }
                     GlassTabBar(3, 0, {}, Modifier.offset(20.dp, 90.dp).width(320.dp), GlassTabBarStyle.Calm(true)) { _, _ -> Box(Modifier.size(20.dp)) }
                 }
@@ -77,8 +77,8 @@ class GlassLensMotionTest {
         val frames = DrawnFrames(); val shift = mutableFloatStateOf(0f)
         return ImageComposeScene(400, 300, Density(1f)) {
             CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
-                    Box(frames.modifier.fillMaxSize()) {
+                Box(frames.modifier.fillMaxSize()) {
+                    LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
                         Box(Modifier.fillMaxSize().graphicsLayer { translationY = shift.floatValue }) {
                             Canvas(Modifier.fillMaxSize()) { for (y in 0 until 300 step 11) drawRect(if (y / 11 % 2 == 0) Color(0xFFE8A050) else Color(0xFF402010), Offset(0f, y.toFloat()), Size(400f, 11f)) }
                         }

@@ -48,8 +48,8 @@ class GlassDrawOnceTest {
         val frames = DrawnFrames()
         val shift = mutableFloatStateOf(0f)
         return ImageComposeScene(360, 180, Density(1f)) {
-            LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
-                Box(frames.modifier.fillMaxSize()) {
+            Box(frames.modifier.fillMaxSize()) {
+                LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
                     Box(Modifier.fillMaxSize().graphicsLayer { translationY = shift.floatValue }) {
                         Canvas(Modifier.fillMaxSize()) { for (y in 0 until 180) for (x in 0 until 360 step 5) drawRect(page(Offset(x + .5f, y + .5f), size), Offset(x.toFloat(), y.toFloat()), Size(5f, 1f)) }
                     }
@@ -83,8 +83,8 @@ class GlassDrawOnceTest {
             glassDrawnOnce = once
             val frames = DrawnFrames()
             return ImageComposeScene(360, 180, Density(1f)) {
-                LiquidGlassTheme(dark = true, background = Color.Black) {
-                    Box(frames.modifier.fillMaxSize()) {
+                Box(frames.modifier.fillMaxSize()) {
+                    LiquidGlassTheme(dark = true, background = Color.Black) {
                         Canvas(Modifier.fillMaxSize()) { for (y in 0 until 180) drawRect(bands(Offset(0f, y + .5f), size), Offset(0f, y.toFloat()), Size(360f, 1f)) }
                         val link = remember { GlassAccessoryLink() }
                         GlassTabBar(3, 1, {}, Modifier.offset(10.dp, 90.dp).width(270.dp), GlassTabBarStyle.Calm(true), trailingAccessory = GlassTabBarAccessory(56.dp, 8.dp, link = link)) { _, _ -> Box(Modifier.size(20.dp)) }

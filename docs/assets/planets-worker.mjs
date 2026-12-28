@@ -142,7 +142,9 @@ let engine, frame = 0, timer = 0, last = 0, day, pulled = 0;
 
 async function begin({index, id, canvas, side, maps}) {
   if ((engine ??= renderer()) === null) return;
-  const entry = {planet: PLANETS[id], pen: canvas.getContext('bitmaprenderer'), side, seen: false, age: 0, turn: 0, turned: 0};
+  const pen = canvas.getContext('bitmaprenderer');
+  if (!pen) return; // It cannot take a picture over: the still one stays, and the other planets go on.
+  const entry = {planet: PLANETS[id], pen, side, seen: false, age: 0, turn: 0, turned: 0};
   all.set(index, entry);
   try { entry.textures = await engine.load(`${maps}${id}-map.webp`, entry.planet.rock); } catch { return; } // The still picture stays.
   paint(entry, index); ask();

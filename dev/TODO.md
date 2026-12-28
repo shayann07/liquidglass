@@ -43,6 +43,8 @@ of October and November further down are the record of their day: check one agai
   quarter-size wide copy too (`LiquidGlass.skiko.kt`, `backdropBlurInRecording`). 28 dp of glass 12 dp from the page's edge is 16 levels darker in a dark
   theme than in the middle of the page, 2 without the frost. To make them alike changes how panels look there: first left for after 2.0.0, now in 2.0.0 by the owner's decision of 27 December (#262).
   `GlassStyle.toneBlur` counts on the four times and has to change with it. The Android half is read from the code, not measured.
+- [ ] `GlassTravel` counts the travelling lenses of the whole process. With two separate `LiquidGlassTheme` roots on one web page a lens in one has the
+  other draw from kept pictures too (at most 100 ms old, a level or so off). Belongs to the `GlassRegion` (review of #264).
 - [ ] Readable text on a crowded screen (Pixel 7, 40-odd pieces of glass): p90 frame +1.31 ms, limit +1.0; main thread per frame p90 +0.48 ms. Not explained. First
   suspects: accents are worked out anew in every frame of a fade (`onGlass`), and all pieces change at once.
 - [ ] Readable text on the desktop and the web: a reading under an open menu or dialog takes over half a frame's work (likely the glass behind it, drawn again at full size), four times a second

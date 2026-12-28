@@ -234,7 +234,9 @@ internal fun Modifier.liquidGlassSource(
             for (m in mirrors()) m.layer = layer
             beginGlassFrame()
             val stands = if (keeps && glassPiecesStand) GlassKeptPage(layer, keptLayer, kept) else null
-            if (stands != state.kept) { state.kept = stands; for (m in mirrors()) m.kept = stands }
+            if (stands != state.kept) state.kept = stands
+            // Each by itself: a view that came while a lens travels has none yet.
+            for (m in mirrors()) if (m.kept != stands) m.kept = stands
             if (stands != null) {
                 kept.record(keptLayer, layer, layer.size, follows = layer, ages = true)
                 drawLayer(keptLayer)
