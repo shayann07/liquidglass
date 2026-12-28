@@ -11,7 +11,7 @@
     "directory": "ports/npm"
   },
   "homepage": "https://liquidglass.shayxo.dev/web-component/",
-  "keywords": ["liquid glass", "glass", "web component", "custom element", "backdrop-filter", "canvaskit"],
+  "keywords": ["liquid glass", "liquid-glass", "liquidglass", "glass", "glassmorphism", "refraction", "web component", "web-components", "custom element", "backdrop-filter", "canvaskit", "shader", "react", "vue", "svelte", "angular"],
   "types": "./index.d.mts",
   "exports": {
     ".": {

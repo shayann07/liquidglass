@@ -16,7 +16,7 @@
     <RepositoryUrl>https://github.com/shayann07/liquidglass</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
-    <PackageTags>liquid-glass;glass;skia;skiasharp;shader;refraction;ui;ios26</PackageTags>
+    <PackageTags>liquid-glass;liquidglass;glass;glassmorphism;skia;skiasharp;shader;refraction;blur;ui;ios26</PackageTags>
     <!-- Source Link ships with the .NET 8 SDK: debuggers step into the exact sources on GitHub. -->
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>

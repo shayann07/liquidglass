@@ -8,6 +8,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <PackageId>LiquidGlass.Avalonia</PackageId>
+    <PackageTags>$(PackageTags);avalonia;avaloniaui</PackageTags>
     <Description>Avalonia adapter for LiquidGlass: glass over native Avalonia content on Windows, macOS and Linux, with backdrops captured from the visuals the host owns and glass drawn into a WriteableBitmap.</Description>
   </PropertyGroup>
   <ItemGroup>
