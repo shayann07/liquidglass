@@ -269,7 +269,7 @@ fun DragHandle(modifier: Modifier = Modifier, color: Color = MaterialTheme.color
 /** Kept free at the window's edges: the iOS 27 menus in the recordings stand 36 px of 3x from the screen's edge or further in. */
 private val MenuMargin = 12.dp
 
-/** iOS's menus are as wide whatever they hold: 250 pt on every iPhone (375 to 440 pt), 224 pt on an iPad mini and a 13-inch iPad (iOS 26.4, 28 December). */
+/** iOS's menus are as wide whatever they hold: 250 pt on every iPhone (375 to 440 pt), also on its side, and 224 pt on an iPad mini and a 13-inch iPad (iOS 26.4, 28 December). Where between 440 and 744 pt it changes was not measured. */
 @Composable
 private fun menuWidth(): Dp {
     val window = LocalWindowInfo.current.containerSize
@@ -278,8 +278,8 @@ private fun menuWidth(): Dp {
 
 /**
  * Material 3's `DropdownMenu` as an iOS menu: a glass panel below its anchor (the layout it is
- * placed in, as Material's), in the app's window. Tap outside to dismiss. It is 250 dp wide on a phone and
- * 224 dp in a larger window; a width in [modifier] replaces that. The panel is
+ * placed in, as Material's), in the app's window. Tap outside to dismiss. It is 250 dp wide in a phone's window, upright or on its side, and
+ * 224 dp where the shorter side is 600 dp or more; a width in [modifier] replaces that. The panel is
  * [GlassMaterialDefaults.menu] (blurrier and more opaque than a card); pass [GlassMaterialDefaults.panel]
  * for the look before 2.0.0.
  */
