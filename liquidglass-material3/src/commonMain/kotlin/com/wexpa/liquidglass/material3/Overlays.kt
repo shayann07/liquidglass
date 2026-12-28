@@ -30,13 +30,11 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -151,8 +149,9 @@ class SheetState internal constructor(
             SheetValue.PartiallyExpanded -> partialProgress
             SheetValue.Expanded -> 1f
         }
-        progress.animateTo(to, if (value == SheetValue.Hidden) spring(dampingRatio = 1f, stiffness = 500f)
-        else spring(dampingRatio = .85f, stiffness = 380f))
+        // A spring ends within its threshold of the target and is set there: a hundredth, the default, is a jump of 8 px on a tall sheet.
+        progress.animateTo(to, if (value == SheetValue.Hidden) spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = .0005f)
+        else spring(dampingRatio = .85f, stiffness = 380f, visibilityThreshold = .0005f))
     }
 
     /** Shows the sheet at its partially expanded stop, or expanded when it has none. */
@@ -283,47 +282,43 @@ fun DropdownMenu(
     glass: Glass = GlassMaterialDefaults.menu,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    var anchor by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    var anchor by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     // Where the anchor (this call's parent) is, in the window.
     Layout(Modifier.onGloballyPositioned { c -> c.parentLayoutCoordinates?.let { anchor = it.boundsInRoot() } }) { _, _ -> layout(0, 0) {} }
     if (!expanded) return
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-    var window by remember { mutableStateOf(IntSize.Zero) }
-    var menuSize by remember { mutableStateOf(IntSize.Zero) }
     GlassOverlay {
         DismissOnBack { onDismissRequest() }
-        Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot(); window = it.size }
+        Box(Modifier.fillMaxSize()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismissRequest))
-        Column(
-            modifier
-                .onSizeChanged { menuSize = it }
-                .offset {
-                    with(density) {
-                        // Below the anchor, starting at its start, as Material's; where that would
-                        // leave the window, ending at its end, and above it, then kept inside.
-                        val dx = offset.x.toPx(); val dy = offset.y.toPx()
-                        val left = anchor.left - origin.x; val right = anchor.right - origin.x
-                        // Measured from the window's start, as `offset` is.
-                        val start = if (rtl) window.width - right else left
-                        val end = if (rtl) window.width - left else right
-                        var x = start + dx
-                        if (x + menuSize.width > window.width) x = end - menuSize.width - dx
-                        var y = anchor.bottom - origin.y + dy
-                        if (y + menuSize.height > window.height) y = anchor.top - origin.y - menuSize.height - dy
-                        IntOffset(
-                            x.roundToInt().coerceIn(0, maxOf(0, window.width - menuSize.width)),
-                            y.roundToInt().coerceIn(0, maxOf(0, window.height - menuSize.height)),
-                        )
-                    }
+        PlacedInWindow({ origin, window, size ->
+            anchor?.let { anchor ->
+                with(density) {
+                    // Below the anchor, starting at its start, as Material's; where that would leave
+                    // the window, ending at its end, and above it, then kept inside.
+                    val dx = offset.x.toPx(); val dy = offset.y.toPx()
+                    val left = anchor.left - origin.x; val right = anchor.right - origin.x
+                    // Measured from the window's start, as `offset` is.
+                    val start = if (rtl) window.width - right else left
+                    val end = if (rtl) window.width - left else right
+                    var x = start + dx
+                    if (x + size.width > window.width) x = end - size.width - dx
+                    var y = anchor.bottom - origin.y + dy
+                    if (y + size.height > window.height) y = anchor.top - origin.y - size.height - dy
+                    IntOffset((if (rtl) window.width - x - size.width else x).roundToInt(), y.roundToInt())
                 }
-                .widthIn(min = 180.dp, max = 280.dp)
-                .glassEffect(glass, shape)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                .padding(vertical = 8.dp)
-                .verticalScroll(rememberScrollState()),
-        ) { OnGlassPanel { InkInPlace { content() } } }
+            }
+        }) {
+            Column(
+                modifier
+                    .widthIn(min = 180.dp, max = 280.dp)
+                    .glassEffect(glass, shape)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                    .padding(vertical = 8.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) { OnGlassPanel { InkInPlace { content() } } }
+        }
     }
 }
 

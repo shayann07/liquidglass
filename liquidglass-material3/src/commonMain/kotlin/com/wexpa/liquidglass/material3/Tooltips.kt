@@ -12,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.TooltipState
 import androidx.compose.runtime.*
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -22,14 +21,10 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
 import com.wexpa.liquidglass.CapsuleShape
@@ -66,7 +61,7 @@ fun TooltipBox(
 ) {
     val scope = rememberCoroutineScope()
     val longPress = LocalViewConfiguration.current.longPressTimeoutMillis
-    var anchor by remember { mutableStateOf(IntRect.Zero) }
+    var anchor by remember { mutableStateOf<IntRect?>(null) }
     val input = if (!enableUserInput) Modifier else Modifier
         .pointerInput(state) {
             awaitEachGesture {
@@ -116,27 +111,12 @@ fun TooltipBox(
     DisposableEffect(state) { onDispose { state.onDispose() } }
     if (!state.isVisible) return
     val direction = LocalLayoutDirection.current
-    var origin by remember { mutableStateOf(IntOffset.Zero) }
-    var window by remember { mutableStateOf(IntSize.Zero) }
-    var size by remember { mutableStateOf(IntSize.Zero) }
     GlassOverlay {
         DismissOnBack { state.dismiss(); onDismissRequest?.invoke() }
-        Box(Modifier.fillMaxSize().onGloballyPositioned {
-            val p = it.positionInRoot()
-            origin = IntOffset(p.x.roundToInt(), p.y.roundToInt())
-            window = it.size
-        })
-        Box(
-            Modifier
-                // The provider answers from the left in both layout directions.
-                .align(AbsoluteAlignment.TopLeft)
-                .absoluteOffset {
-                    // Kept inside the window, as a popup is.
-                    val at = positionProvider.calculatePosition(anchor.translate(-origin.x, -origin.y), window, direction, size)
-                    IntOffset(at.x.coerceIn(0, maxOf(0, window.width - size.width)), at.y.coerceIn(0, maxOf(0, window.height - size.height)))
-                }
-                .onSizeChanged { size = it },
-        ) { GlassTooltipScope.tooltip() }
+        // The provider answers from the left in both layout directions.
+        PlacedInWindow({ origin, window, size ->
+            anchor?.let { positionProvider.calculatePosition(it.translate(-origin.x, -origin.y), window, direction, size) }
+        }) { Box { GlassTooltipScope.tooltip() } }
     }
 }
 

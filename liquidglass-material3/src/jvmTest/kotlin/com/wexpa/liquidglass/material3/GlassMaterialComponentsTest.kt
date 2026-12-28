@@ -36,6 +36,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.launch
 
 /**
  * The Material 3 glass components in one app (Phase 3, 18 October): rendered for the record, and
@@ -305,6 +306,72 @@ class GlassMaterialComponentsTest {
         active = true; waitForIdle()
         back.backCompleted(); waitForIdle()
         assertTrue(!active, "back closes the results")
+    }
+
+    /** Placed from its measured size, a piece must not wait a frame for it: it would show in the window's corner first. */
+    @Test fun aMenuAndATooltipAppearInTheirPlace() = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {
+        var menu by mutableStateOf(false)
+        lateinit var tooltip: androidx.compose.material3.TooltipState
+        lateinit var scope: kotlinx.coroutines.CoroutineScope
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MaterialTheme(colorScheme = lightColorScheme()) {
+                    Scaffold(Modifier.size(390.dp, 700.dp)) { _ ->
+                        scope = rememberCoroutineScope()
+                        tooltip = androidx.compose.material3.rememberTooltipState(isPersistent = true)
+                        Box(Modifier.fillMaxSize()) {
+                            Box(Modifier.offset(150.dp, 300.dp).size(40.dp)) {
+                                DropdownMenu(menu, {}, Modifier.testTag("menu")) { DropdownMenuItem({ Text("First") }, {}) }
+                            }
+                            Box(Modifier.offset(150.dp, 500.dp)) {
+                                TooltipBox(androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                                    { PlainTooltip(Modifier.testTag("tooltip")) { Text("Help") } }, tooltip) { Box(Modifier.size(40.dp)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        fun appears(tag: String) {
+            val places = mutableListOf<androidx.compose.ui.geometry.Offset>()
+            repeat(8) {
+                mainClock.advanceTimeByFrame(); waitForIdle()
+                onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().forEach { places += it.positionInRoot }
+            }
+            assertTrue(places.size > 4, "the $tag appears: $places")
+            assertEquals(1, places.toSet().size, "the $tag moves after it appears: $places")
+            assertTrue(places[0].x > 100f && places[0].y > 250f, "the $tag is at its anchor: ${places[0]}")
+        }
+        menu = true; appears("menu")
+        menu = false; mainClock.advanceTimeByFrame(); waitForIdle()
+        scope.launch { tooltip.show() }; appears("tooltip")
+    }
+
+    /** The sheet comes to rest; it is not set down over the last pixels. */
+    @Test fun aSheetSettlesWithoutAJump() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
+        var open by mutableStateOf(false)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MaterialTheme(colorScheme = lightColorScheme()) {
+                    Scaffold(Modifier.size(390.dp, 900.dp)) { _ ->
+                        if (open) ModalBottomSheet({ open = false }, Modifier.testTag("sheet"), rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                            Box(Modifier.fillMaxWidth().height(780.dp))
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle(); mainClock.autoAdvance = false; open = true
+        val tops = mutableListOf<Float>()
+        repeat(90) {
+            mainClock.advanceTimeByFrame(); waitForIdle()
+            onAllNodesWithTag("sheet", useUnmergedTree = true).fetchSemanticsNodes().forEach { tops += it.positionInRoot.y }
+        }
+        val steps = tops.zipWithNext { a, b -> kotlin.math.abs(b - a) }
+        assertTrue(steps.max() > 20f, "it rises: $tops")
+        assertTrue(steps.last { it > 0f } <= 1f, "the last step is ${steps.last { it > 0f }} px: ${tops.takeLast(60)}")
     }
 
     @Test fun aMenuAtTheWindowsEdgeStaysInside() = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {

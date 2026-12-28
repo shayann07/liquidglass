@@ -61,6 +61,7 @@ these entries, with the measurements and every changed default, are in
 - Web component: glass out of sight is no longer drawn again for each frame of a video.
 - Material 3: a clickable `Card` no longer casts a grey shadow while a mouse is over it.
 - Material 3: back and Escape close an active `SearchBar`, as in Material. In a browser Escape did nothing while the field had the focus.
+- Material 3: a `DropdownMenu` and a tooltip appear in their place, not for one frame in the window's corner, and a bottom sheet no longer jumps the last pixels.
 - Avalonia: the projects build with the .NET 8 SDK. Qt Quick: the example draws its glass with OpenGL on macOS too.
 
 ### Known problems
