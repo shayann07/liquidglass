@@ -1,7 +1,7 @@
 # Unity on Windows, 28 December 2026
 
 Windows 11, Intel UHD Graphics 630. Package code from p9/frost at f843b365. "13 taps" is that code as it is; "24 taps" is
-the same code with the wide tone kernel of 24 taps turned per pixel, which is not in the branch.
+the same code with the wide tone kernel of 24 taps turned per pixel. The package has the 24 taps since later that day.
 
 ## Windows players (6000.7.0f1, Linear, release, Mono, 24 taps)
 

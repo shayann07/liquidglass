@@ -5,14 +5,14 @@ measures against iOS recordings, as a Unity shader. It works on a quad or a UI I
 `GlassSurface` component that sets the material from the glass's size on screen. Built-in render
 pipeline (through a GrabPass) and URP (through the opaque texture). iOS is not a target.
 
-> **Preview.** Run in Unity 6000.7, 6000.3 LTS and 2022.3 LTS on one Windows PC. No player build, phone or
-> console has been tried yet. The full list is [below](#what-is-verified); please report what you see
+> **Preview.** Run in Unity 6000.7, 6000.3 LTS and 2022.3 LTS on one Windows PC. Built Windows apps draw it
+> too, from 6000.7. No phone, Mac or console has been tried yet. The full list is [below](#what-is-verified); please report what you see
 > ([issue](https://github.com/shayann07/liquidglass/issues/new/choose)).
 
-![The generated shader rendered on Direct3D 11's WARP software device: a light card and a dark bar over colour bands and a checker row](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/unity-2026-10-20/unity-warp.png)
+![A Windows app built with Unity: a dark glass card and a tab bar over Jupiter](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/unity-2026-12-28/player-urp.webp)
 
-*Our render: the generated HLSL compiled by FXC (`ps_5_0`) and drawn on D3D11 WARP by `ports/unity/Checks`,
-through the same screen mapping the Unity shaders use. This is not a Unity capture.*
+*A release build for Windows, Unity 6000.7 with URP 17.7 in Linear colour, on Direct3D 11 and an Intel UHD Graphics 630.
+[How the pictures were made, and their limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/unity-2026-12-28/README.md).*
 
 ## Install
 
@@ -83,7 +83,7 @@ neither flipped nor shifted.
 
 | Unity | Tested | Not run |
 | :-- | :-- | :-- |
-| 6000.7.0f1 | Built-in, seven cases: Gamma on Direct3D 12; Linear on Direct3D 11, Direct3D 12, Vulkan and OpenGL Core. URP 17.7.0, seven cases: Gamma and Linear on Direct3D 12. The Game view in play mode at 1280x720 and 1600x1000: Built-in, Gamma, Direct3D 11. UI glass switched off and on, and a saved scene reopened: Built-in and URP. Install from the git URL | Player builds; URP on the other graphics APIs |
+| 6000.7.0f1 | Built-in, seven cases: Gamma on Direct3D 12; Linear on Direct3D 11, Direct3D 12, Vulkan and OpenGL Core. URP 17.7.0, seven cases: Gamma and Linear on Direct3D 12. The Game view in play mode at 1280x720 and 1600x1000: Built-in, Gamma, Direct3D 11. UI glass switched off and on, and a saved scene reopened: Built-in and URP. Install from the git URL. Windows release players (Mono, Linear), Built-in and URP, each on Direct3D 11 and Direct3D 12 | Players with IL2CPP, in Gamma or on Vulkan and OpenGL; URP in the editor on the other graphics APIs |
 | 6000.3.31f1 (LTS) | Built-in and URP 17.3.0, seven cases each in Gamma and Linear, on Direct3D 11. UI glass switched off and on, and a saved scene reopened, in the same four projects | Player builds, the Game view, the other graphics APIs, install from the git URL |
 | 2022.3.62f3 (LTS) | Built-in and URP 14.0.12, seven cases each in Gamma and Linear, on Direct3D 11. UI glass switched off and on, and a saved scene reopened, in the same four projects | Player builds, the Game view, the other graphics APIs, install from the git URL |
 
