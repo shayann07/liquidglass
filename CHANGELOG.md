@@ -68,6 +68,10 @@ these entries, with the measurements and every changed default, are in
 - A lens on glass in a menu, dialog or sheet no longer shows the page for its first frame: a pressed switch had a hole there.
 - An open menu, dialog or sheet follows a changed theme in the same frame, not one frame later.
 - Avalonia: the projects build with the .NET 8 SDK. Qt Quick: the example draws its glass with OpenGL on macOS too.
+- Unity: right colours in a Linear project, where a dark bar came out lighter than the page.
+- Unity: glass on a UI Image stays after it is switched off and on, or a scene is saved and opened again. It turned into a plain white Image.
+- Unity: no error in a project without URP, no compiler warnings, and one warning when URP's Opaque Texture is off.
+- Flutter: the example builds with Flutter 3.50.
 
 ### Known problems
 

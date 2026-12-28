@@ -35,4 +35,5 @@ command, every property and how it works.
 **How it is checked.** The shaders are generated from the production SkSL (`--check` in CI), the
 material's numbers equal the CanvasKit port's, and CI compiles the shaders with `qsb` on Linux and renders
 the example offscreen, checking that the glass changes the pixels under it the way glass does and follows
-the list as it scrolls. Not checked: a GPU, Windows or macOS hosts, frame timing, Qt 5.
+the list as it scrolls. CI runs Qt 6.12 and 6.8, the oldest it works on. It has
+also run on graphics cards on Windows, Linux and an Intel Mac. Not checked: Qt 5, phones.

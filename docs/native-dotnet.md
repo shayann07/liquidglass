@@ -25,7 +25,7 @@ snapshots, not continuous timing or displayed-frame measurements.
 | `ports/dotnet/LiquidGlass.Maui` | .NET 10; Android and Windows (not iOS); `GlassSurface` over your own MAUI views |
 | `ports/dotnet/MauiDemo` | .NET 10 Android; glass card and bar over a scrolling page |
 
-SkiaSharp is pinned to 4.153.1 with dependency locks. Linux rendering needs matching native assets,
+The packages ask for SkiaSharp 4.153.1 or newer, and the checks also run on 4.159. Linux rendering needs matching native assets,
 fontconfig and fonts. Windows Forms is Windows-only; other SkiaSharp host frameworks need their own
 native assets and lifecycle wiring. The painter embeds the exported production shaders at build time.
 

@@ -5,8 +5,8 @@ measures against iOS recordings, as a Unity shader. It works on a quad or a UI I
 `GlassSurface` component that sets the material from the glass's size on screen. Built-in render
 pipeline (through a GrabPass) and URP (through the opaque texture). iOS is not a target.
 
-> **Unverified in Unity.** Unity is not installed where this package is developed. What is and is not
-> checked is listed [below](#what-is-verified); please report what you see
+> **Preview.** Run in Unity 6000.7, 6000.3 LTS and 2022.3 LTS on one Windows PC. No player build, phone or
+> console has been tried yet. The full list is [below](#what-is-verified); please report what you see
 > ([issue](https://github.com/shayann07/liquidglass/issues/new/choose)).
 
 ![The generated shader rendered on Direct3D 11's WARP software device: a light card and a dark bar over colour bands and a checker row](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/unity-2026-10-20/unity-warp.png)

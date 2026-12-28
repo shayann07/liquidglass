@@ -63,11 +63,11 @@ minimum only when it has to, and says so in the changelog.
 | Desktop JVM | JDK 21 on Windows 11, Linux and macOS 26.7 (Intel) | JDK 11 | Skia (Skiko). On Apple silicon it has not been run yet. |
 | Web (Compose) | Chrome 159; Safari on iOS 27 | browsers with WebAssembly GC | Skia (Skiko), the same code as desktop. |
 | Web component | Chromium 156, Firefox 157, WebKit 27.2 | evergreen browsers | Live refraction in Chromium; frosted glass in Firefox and Safari; the canvas engine everywhere CanvasKit runs. |
-| React Native | React Native 0.87, React 19.2, React Native Skia 2.14 | React Native 0.78, React 19, React Native Skia 2 | Android and React Native Web. |
+| React Native | React Native 0.89 (built and bundled), 0.87 (run); React 19.3; React Native Skia 2.14 | React Native 0.78, React 19, React Native Skia 2 | Android and React Native Web. |
 | Flutter | Flutter 3.50, Dart 3.14 | Flutter 3.35, Dart 3.9 | Live glass on Impeller (Android); a frosted stand-in elsewhere. Heavy on a budget GPU: [14-17 fps in the example on a Mali-G57 tablet, a full 90 on a Pixel 7](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-frame-timing-2026-12-22/README.md). |
-| .NET | .NET 10, SkiaSharp 4.153, Avalonia 12.1 | .NET 8 (`LiquidGlass`, Avalonia); .NET 10 (WinForms, WPF, MAUI) | SkiaSharp 4. MAUI on Android and Windows. |
-| Qt (preview) | Qt 6.11 | Qt 6 | `ShaderEffect` through Qt's RHI. |
-| Unity (preview) | Unity 6000.7, URP 17.7, Direct3D 12 on Windows | Unity 2022.3, not run there yet | Built-in pipeline and URP. |
+| .NET | .NET 11, SkiaSharp 4.159, Avalonia 12.2 | .NET 8 (`LiquidGlass`, Avalonia); .NET 10 (WinForms, WPF, MAUI) | SkiaSharp 4. MAUI on Android and Windows. WinForms, WPF and MAUI have run on .NET 10; on .NET 11 they are only built. |
+| Qt (preview) | Qt 6.12 | Qt 6.8 | `ShaderEffect` through Qt's RHI. |
+| Unity (preview) | Unity 6000.7 with URP 17.7, on Windows | Unity 2022.3 LTS with URP 14 | Built-in pipeline and URP. |
 | iOS | not a target | | iOS 26 draws Liquid Glass natively. |
 
 2.0 is built and tested with Compose Multiplatform 1.13 and Kotlin 2.5. An Android app needs `compileSdk` 37.1, which

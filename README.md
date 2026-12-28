@@ -122,7 +122,7 @@ One shader draws all of these but the HTML one, which is CSS and SVG by default.
 | Unity, preview | from [`ports/unity`](ports/unity/README.md) | [Guide](docs/unity.md) |
 
 On the web, only Chromium can bend the live page; Firefox and Safari get frosted glass. The Unity
-port has not been run inside the Unity editor yet.
+port runs in the editor from Unity 2022.3 to 6000.7; no phone or player build has been tried yet.
 
 ## Good to know
 
@@ -146,7 +146,7 @@ components from a glass effect, [Backdrop](https://github.com/Kyant0/AndroidLiqu
 
 ## Contributing
 
-I test on a Windows laptop and Android phones. If you have a Mac, or a Linux desktop with a real GPU, the [`needs-device`](https://github.com/shayann07/liquidglass/issues?q=is%3Aopen+label%3Aneeds-device)
+I test on a Windows laptop, Android phones and rented Linux machines. If you have a Mac with Apple silicon, or a Linux PC with its own monitor, the [`needs-device`](https://github.com/shayann07/liquidglass/issues?q=is%3Aopen+label%3Aneeds-device)
 issues take about ten minutes each and help a lot. For code, start with [CONTRIBUTING](CONTRIBUTING.md).
 Questions are welcome in [Discussions](https://github.com/shayann07/liquidglass/discussions).
 

@@ -619,11 +619,11 @@ See [verification and limits](https://github.com/shayann07/liquidglass/blob/main
 
 - **Qt Quick** (`ports/qt`): `GlassSurface` over a live `ShaderEffectSource` of the item behind it.
   Shaders generated from the production SkSL, compiled with `qsb` and rendered offscreen under Xvfb on
-  Mesa's software OpenGL in CI, with pixel checks. Not checked: a GPU, Windows/macOS hosts, frame timing.
-  [Guide](qt.md).
+  Mesa's software OpenGL in CI, with pixel checks. Since then it has run on graphics
+  cards on Windows, Linux and an Intel Mac, and CI covers Qt 6.8 to 6.12. [Guide](qt.md).
 - **Unity** (`ports/unity`): Built-in and URP shaders plus `GlassSurface`. The generated HLSL compiles
-  with FXC (`ps_5_0`) and renders on D3D11 WARP in CI; the material equals the CanvasKit port's. **Never
-  run in Unity** (not installed here): ShaderLab, GrabPass, URP and the component are unverified.
+  with FXC (`ps_5_0`) and renders on D3D11 WARP in CI; the material equals the CanvasKit port's. On
+  28 December it ran in the Unity editor (6000.7, 6000.3 LTS and 2022.3 LTS, Built-in and URP). No player build or phone yet.
   [Guide](unity.md).
 
 ## .NET MAUI (20 October)
