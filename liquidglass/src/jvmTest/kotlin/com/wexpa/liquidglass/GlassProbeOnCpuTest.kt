@@ -62,16 +62,21 @@ class GlassProbeOnCpuTest {
     private enum class Over(val scrim: Float) { Sheet(.32f), Dialog(.32f), Menu(0f), Search(.8f), MenuOnSheet(.32f), DialogOnSheet(.32f) }
 
     private val inks = LinkedHashMap<String, Color>()
+    /** How many pieces of glass lie on each other on the page, under what is open. */
+    private var pile = 0
+    /** A glass card on the sheet, under the dialog. */
+    private var cardOnSheet = false
 
     @Composable private fun Ink(name: String, colour: Color) = GlassForeground { readable ->
         inks[name] = readable(colour)
         Box(Modifier.size(20.dp, 10.dp))
     }
 
-    @Composable private fun Piece(name: String, glass: Glass, modifier: Modifier, dark: Boolean) =
+    @Composable private fun Piece(name: String, glass: Glass, modifier: Modifier, dark: Boolean, inside: @Composable () -> Unit = {}) =
         Box(modifier.glassEffect(glass, RoundedCornerShape(24.dp)), Alignment.Center) {
             Ink("$name, text", if (dark) Color.White else Color.Black)
             Ink("$name, accent", if (dark) Color(0xFFFFB574) else Color(0xFF944300))
+            inside()
         }
 
     /** A page of 400 x 400 with a card and a tab bar, and [over] open on top of both. Composed and recorded, never drawn: only the probe draws. */
@@ -89,11 +94,14 @@ class GlassProbeOnCpuTest {
                         Box(Modifier.size(400.dp)) {
                             Canvas(Modifier.fillMaxSize()) { drawRect(page) }
                             Box(Modifier.offset(50.dp, 200.dp).size(300.dp, 80.dp).glassEffect(Glass.Regular))
+                            repeat(pile) { Box(Modifier.offset((40 + it).dp, (220 + it).dp).size(300.dp, 100.dp).glassEffect(Glass.Regular)) }
                             GlassTabBar(3, 0, {}, Modifier.align(Alignment.BottomCenter).width(300.dp), GlassTabBarStyle.Calm(dark)) { _, _ -> Box(Modifier.size(20.dp)) }
                             GlassOverlay {
                                 if (over.scrim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = over.scrim)))
                                 when (over) {
-                                    Over.Sheet, Over.MenuOnSheet, Over.DialogOnSheet -> Piece("sheet", sheet, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(240.dp), dark)
+                                    Over.Sheet, Over.MenuOnSheet, Over.DialogOnSheet -> Piece("sheet", sheet, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(240.dp), dark) {
+                                        if (cardOnSheet) Box(Modifier.size(340.dp, 180.dp).glassEffect(Glass.Regular))
+                                    }
                                     Over.Dialog -> Piece("dialog", Glass.Regular, Modifier.align(Alignment.Center).size(280.dp, 200.dp), dark)
                                     Over.Menu -> Piece("menu", menu, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).size(200.dp, 180.dp), dark)
                                     Over.Search -> {
@@ -149,7 +157,7 @@ class GlassProbeOnCpuTest {
 
     /** Text over other glass, judged without that glass against with it: black or white must stay so. Accents may shift; they are printed. */
     @Test fun leavingTheGlassOutKeepsTextBlackOrWhite() {
-        // The glass on the CPU takes 15 s a scene.
+        // The glass on the CPU takes about 10 s a scene. 28 December: 404040 and C0C0C0 were run once as well, and left out here for time.
         val pages = listOf(0xFF000000, 0xFF808080, 0xFFFFFFFF, 0xFFD03868).map { Color(it) }
         val changed = mutableListOf<String>(); val sides = mutableListOf<String>()
         var compared = 0
@@ -177,13 +185,44 @@ class GlassProbeOnCpuTest {
         assertTrue(sides.isEmpty(), sides.joinToString("\n"))
     }
 
-    /** The ink is worked out without that glass. Here it is held against the glass as it is drawn: text has to be readable there. */
+    /** Each piece may lie on all below it. Found anew for each above it, 25 of them are tens of millions, and the page stops. */
+    @Test fun aPileOfGlassUnderASheetIsFoundOnce() {
+        pile = 25
+        scene(Over.Sheet, dark = true, Color.White) { region ->
+            val probe = region.probes.single { it.portal != null }
+            println("PILE of $pile: ${probe.looks} looks")
+            assertTrue(probe.reads > 0 && probe.looks in pile..probe.readers.size + region.glass.size, "${probe.looks} looks at ${region.glass.size} pieces")
+        }
+    }
+
+    /** Glass that lies on other glass of the same sheet: the sheet counts once, as where it is drawn. Counted twice, the accents were 1.045 and 1.068 apart. */
+    @Test fun aCardOnASheetLiesOnTheSheetOnce() {
+        cardOnSheet = true
+        for ((dark, page) in listOf(true to Color.White, false to Color.Black)) {
+            cpuCopiesGlass = true
+            lateinit var drawn: Map<String, Color>
+            scene(Over.DialogOnSheet, dark, page) { drawn = inks.toMap() }
+            cpuCopiesGlass = false
+            scene(Over.DialogOnSheet, dark, page) {
+                for (name in listOf("dialog, text", "dialog, accent")) {
+                    val a = drawn.getValue(name).luminance(); val b = inks.getValue(name).luminance()
+                    val apart = (maxOf(a, b) + .05f) / (minOf(a, b) + .05f)
+                    println("CARD ${if (dark) "dark" else "light"} $name: ${hex(drawn.getValue(name))} -> ${hex(inks.getValue(name))}, $apart apart")
+                    assertTrue(apart <= if (name.endsWith("text")) 1f else 1.025f, "$name: $apart apart")
+                }
+            }
+        }
+    }
+
+    /** The ink is worked out without that glass. Here it is held against the glass as it is drawn: text and accents have to be readable there. */
     @Test fun textIsReadableOnTheGlassAsDrawn() {
         val black = Color.Black; val white = Color.White
         // Over the page, and where the piece's middle is in the scene.
         val cases = listOf(
             Triple(Over.MenuOnSheet, true to white, 300), Triple(Over.MenuOnSheet, false to black, 300), Triple(Over.DialogOnSheet, true to white, 300),
-            Triple(Over.DialogOnSheet, false to black, 300), Triple(Over.Dialog, true to white, 200), Triple(Over.Menu, true to white, 300),
+            Triple(Over.DialogOnSheet, false to black, 300), Triple(Over.Dialog, true to white, 200), Triple(Over.Dialog, false to black, 200),
+            Triple(Over.Menu, true to white, 300), Triple(Over.Sheet, true to white, 280), Triple(Over.Sheet, false to black, 280),
+            Triple(Over.Search, true to white, 235), Triple(Over.Search, false to black, 235),
         )
         val unread = mutableListOf<String>()
         for ((over, look, y) in cases) {
@@ -197,11 +236,11 @@ class GlassProbeOnCpuTest {
                 assertTrue(near.all { it.alpha == 1f }, "$over was not drawn")
                 ground = Color(near.map { it.red }.average().toFloat(), near.map { it.green }.average().toFloat(), near.map { it.blue }.average().toFloat())
             }) { }
-            for ((name, ink) in inks.filterKeys { !it.startsWith("sheet") }) {
+            for ((name, ink) in inks.filterKeys { (over == Over.Sheet || !it.startsWith("sheet")) && !it.startsWith("search field") }) {
                 val contrast = (maxOf(ink.luminance(), ground.luminance()) + .05f) / (minOf(ink.luminance(), ground.luminance()) + .05f)
                 val line = "$over, ${if (dark) "dark" else "light"}, page ${hex(page)}, $name: ${hex(ink)} on ${hex(ground)}, $contrast to 1"
                 println("DRAWN $line")
-                if (name.endsWith("text") && contrast < 4.5f) unread += line
+                if (contrast < 4.5f) unread += line
             }
         }
         assertTrue(unread.isEmpty(), unread.joinToString("\n"))

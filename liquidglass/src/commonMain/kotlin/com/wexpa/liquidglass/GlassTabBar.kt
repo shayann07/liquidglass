@@ -268,6 +268,7 @@ internal fun GlassTabBar(
     // One decision for the ink of every copy of the tabs, on the bar and in the lens alike ([GlassForeground]).
     val ink = if (LocalGlassAdaptiveForeground.current) remember { GlassMorphHandle(inkOnly = true) } else null
     if (ink != null) {
+        KnowGlass(ink)
         ink.portal = LocalGlassPortal.current
         // The bar at rest: its lift under a finger lasts too short to choose another ink for.
         ink.madeOf(GlassInkGround(style.bar, state, glassBarContrastSide(style.bar) ?: LocalGlassDefaults.current.dark, style.pill, glassBarTopShade(style)))

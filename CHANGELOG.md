@@ -38,6 +38,7 @@ these entries, with the measurements and every changed default, are in
 - Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1
   ([how to set it](docs/getting-started.md#what-your-app-needs)).
 - Web demo: in Chrome and Edge on a computer the page no longer freezes for most of a first visit, and Atlas Studio opens sooner.
+- Web demo: if the app stops, the page says so and offers to reload.
 
 ### Fixed
 

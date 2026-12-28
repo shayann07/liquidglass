@@ -1,3 +1,9 @@
+## 28 December: the iPhone freeze, and speed (`p9/all`)
+
+- Done: the page probe draws no glass on the CPU on the desktop and the web; checked on an iPhone 13. Evidence: `review/atlas/iphone-freeze-2026-12-28`.
+- Next: 60 pictures a second for the tab bar's drag on that iPhone (about 25 now). The GPU is the limit, mostly the number of render passes; work in steps, each compared losslessly at rest.
+- Then: the same steps on Android (a Redmi Note 13 shows about 8), a demo tab in the background that draws nothing, the sheet's opening, the search field's focus on iOS.
+
 ## 27 December: readable text on glass (`p8/ink`, committed locally, not pushed)
 
 - `LocalGlassAdaptiveForeground` is on by default; every Material component takes part. How it works and its limits: `docs/accessibility.md`, "Text that follows the page".

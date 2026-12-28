@@ -1,5 +1,14 @@
 ## Release walk (27 December)
 
+Before 2.0.0 (28 December):
+
+- [ ] The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December).
+- [ ] The same cuts on Android, measured on a budget phone (Redmi Note 13: about 8 a second).
+- [ ] A web demo tab in the background draws nothing: four of them made a sheet on the front one take 3 s instead of 0.7.
+- [ ] A sheet's opening on the iPhone is three pictures; it should be smooth.
+- [ ] On an iPhone the open search has no caret at first, and typed letters are lost until the field is tapped.
+- [ ] The ports copy the whole page for each drawing of the lens (`composeThrough` in the Skia port and its copies, `GlassPainter.cs`); copy what the lens reaches.
+
 Open after 2.0.0, by group; none stops the release. Slow budget phones: #250. Differences from iOS: #247 and its sections below. Web demo's first load: #78.
 Frosted panels on the desktop and the web: #262. Devices nobody here has: #63, #64, #67, #74, #75 (#65 was tried on a Galaxy A51 and stays open). The rows
 of October and November further down are the record of their day: check one against the code before working on it.

@@ -106,7 +106,7 @@ class GlassLevelPredictionTest {
     private fun hex(c: Color) = (c.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0')
 
     private fun view(bounds: Rect, style: GlassStyle = GlassStyle.inApp(true), blur: Float = 0f, under: GlassInkView? = null, contrast: Float = 0f) =
-        GlassInkView(bounds, GlassInkGround(style, LiquidGlassState(Color.Black, 0f, 0f, contrast, 1f), true), 0f, blur, under)
+        GlassInkView(bounds, GlassInkGround(style, LiquidGlassState(Color.Black, 0f, 0f, contrast, 1f), true), 0f, blur, listOfNotNull(under))
 
     private fun page(at: (x: Int, y: Int) -> Color) = GlassPagePixels(IntArray(100 * 50) { at(it % 100, it / 100).toArgb() }, 100, 50, 8f)
 

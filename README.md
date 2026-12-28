@@ -27,7 +27,7 @@ plugins {
 
 > 2.0.0 is not published yet. Until it is, the version to install is 1.0.0 on every registry.
 
-The plugin adds the dependency for you; [without it](docs/getting-started.md) works too. An Android app needs
+The plugin adds the dependency for you; [without it](docs/getting-started.md) works too. For 2.0 an Android app needs
 [`compileSdk` 37.1](docs/getting-started.md#what-your-app-needs) and `minSdk` 24. The refraction needs Android 13; older versions draw a plain light or dark
 surface instead.
 
@@ -82,19 +82,18 @@ and its search button.
 
 ## How close is it?
 
-iOS is on top, this library below, both following the same finger:
+iOS 27 is on top, this library below, both following the same finger:
 
 <p align="center">
-  <img src="review/atlas/ios-side-by-side-2026-10-20/held-drag.gif" width="640" alt="iOS 27 above and LiquidGlass below: the tab bar's lens dragged from Keypad to Calls and back">
+  <img src="review/atlas/ios-side-by-side-2026-12-27/drag-and-taps-dark.webp" width="640" alt="iOS 27 above and LiquidGlass below: the tab bar's lens is dragged slowly across four tabs and let go, then three taps move the selection">
 </p>
 
-Close, but not identical. [What still differs](review/atlas/reference-replay-2026-10-13/README.md#remaining-differences)
-is written down, and so is [how it was measured](docs/research/README.md). The clip is from version
-1.0; the lens has been reworked since.
+Close, but not identical. [How this clip was made, and what still differs in it](review/atlas/ios-side-by-side-2026-12-27/README.md)
+is written down, and so is [how the look was measured](docs/research/README.md).
 
 ## On every stack
 
-One shader draws all of these. Each picture is that stack's own output ([how each was made](review/atlas/stack-renders-2026-12-27/README.md)) and leads to its guide.
+One shader draws all of these but the HTML one, which is CSS and SVG by default. Each picture is that stack's own output ([how each was made](review/atlas/stack-renders-2026-12-27/README.md)) and leads to its guide.
 
 <table align="center">
   <tr>

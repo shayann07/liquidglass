@@ -4,6 +4,7 @@ import posixpath
 import re
 import shutil
 from pathlib import Path
+from urllib.parse import quote, unquote
 
 FILES = [
     "index.mjs", "element.mjs", "engine.mjs", "material.mjs", "optics.mjs",
@@ -30,13 +31,16 @@ def on_page_content(html, page, config, **_):
     """Pictures written as <img src="assets/..."> in a guide work on GitHub; on the site the page sits one folder deeper, so the link is rewritten."""
 
     def relink(match):
-        source = match.group(2)
-        if re.match(r"[a-z]+:|/|#", source):
+        written = match.group(2)
+        if re.match(r"[a-z]+:|/|#", written):
             return match.group(0)
+        # What follows the path (?v=1, #icon) is no part of the file's name.
+        name, suffix = re.match(r"([^?#]*)(.*)", written, re.S).groups()
+        source = unquote(name)
         docs = Path(config["docs_dir"])
         target = posixpath.normpath(posixpath.join(posixpath.dirname(page.file.src_uri), source))
         if (docs / target).is_file():
-            return match.group(1) + posixpath.relpath(target, page.url.rstrip("/") or ".") + '"'
+            return match.group(1) + quote(posixpath.relpath(target, page.url.rstrip("/") or ".")) + suffix + '"'
         built = posixpath.normpath(posixpath.join(page.url, source))
         if (docs / built).is_file():
             return match.group(0)
