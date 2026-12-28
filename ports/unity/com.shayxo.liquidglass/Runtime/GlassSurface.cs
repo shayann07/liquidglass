@@ -15,7 +15,7 @@ namespace LiquidGlass
     [ExecuteAlways]
     [DisallowMultipleComponent]
     [AddComponentMenu("LiquidGlass/Glass Surface")]
-    public sealed class GlassSurface : MonoBehaviour
+    public sealed class GlassSurface : MonoBehaviour, IMaterialModifier
     {
         [Tooltip("Corner radius, dp; clamped to half the shorter side.")]
         public float radius = 20;
@@ -39,14 +39,27 @@ namespace LiquidGlass
         static readonly Dictionary<string, int> Ids = new Dictionary<string, int>();
         readonly Vector3[] corners = new Vector3[4];
         MaterialPropertyBlock block;
-        Material graphicMaterial;
+        Material graphicMaterial, graphicSource;
 
         void LateUpdate() => Apply();
 
-        void OnDisable()
+        void OnDestroy()
         {
             if (graphicMaterial != null) DestroyImmediate(graphicMaterial);
-            graphicMaterial = null;
+        }
+
+        /// <summary>Gives the Graphic its own copy of the material to draw with. The Graphic's material itself stays
+        /// the asset it was given, so the glass survives being switched off and on, and a saved scene.</summary>
+        Material IMaterialModifier.GetModifiedMaterial(Material baseMaterial)
+        {
+            if (baseMaterial == null || !baseMaterial.shader.name.StartsWith("LiquidGlass/")) return baseMaterial;
+            if (graphicMaterial == null || graphicSource != baseMaterial)
+            {
+                if (graphicMaterial != null) DestroyImmediate(graphicMaterial);
+                graphicMaterial = new Material(baseMaterial) { hideFlags = HideFlags.HideAndDontSave };
+                graphicSource = baseMaterial;
+            }
+            return graphicMaterial;
         }
 
         /// <summary>Measures the glass and sets every uniform. Runs each frame; call it after moving the glass
@@ -66,12 +79,8 @@ namespace LiquidGlass
 
             if (TryGetComponent<Graphic>(out var graphic))
             {
-                if (graphicMaterial == null || graphic.material != graphicMaterial)
-                {
-                    if (graphic.material == null || graphic.material.shader == null || !graphic.material.shader.name.StartsWith("LiquidGlass/")) return;
-                    graphicMaterial = new Material(graphic.material) { hideFlags = HideFlags.HideAndDontSave };
-                    graphic.material = graphicMaterial;
-                }
+                var drawn = graphic.materialForRendering; // asks GetModifiedMaterial for the copy
+                if (drawn == null || drawn != graphicMaterial) return;
                 Set(graphicMaterial, null, values, width, height);
                 graphic.SetMaterialDirty();
             }
