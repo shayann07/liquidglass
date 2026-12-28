@@ -41,17 +41,20 @@ sample's planets app (a bar, a search button, a card and a round button), with t
 (a build from before that day's last changes; [figures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)). That is usable, not smooth. The two screens above, which are full of glass, have not
 been measured again. Use fewer pieces of glass on a screen that must run on such hardware.
 
-On a Galaxy A51 (Exynos 9611, Mali-G72, Android 13, 60 Hz) a reader measured the release sample on 27 December, two runs each
-([their report](https://github.com/shayann07/liquidglass/issues/65#issuecomment-8119697505)). Nothing crashed in 19 cold starts and the glass is drawn
-by the shaders, but it is slow, also with the automatic lower resolution. Median time from a frame's start to the screen (`gfxinfo`, not the cost of a frame):
+[@lukesmith-eng](https://github.com/lukesmith-eng) measured the release sample (commit `c2bfbbd3`) on four Samsung phones on 27 and 28 December, two runs
+each ([Galaxy A51](https://github.com/shayann07/liquidglass/issues/65#issuecomment-8119697505),
+[the other three](https://github.com/shayann07/liquidglass/issues/65#issuecomment-8137733953)). Nothing crashed in 76 cold starts. The three phones on
+Android 13 draw the glass with the shaders and are slow, also with the automatic lower resolution. Median time from a frame's start to the screen
+(`gfxinfo`, not the cost of a frame), at full resolution and then lowered by itself, which is the default:
 
-| Screen | Full resolution | Lowered by itself (the default) |
-| :-- | --: | --: |
-| Phone tab bar, dark | 150 ms | 65 ms |
-| Phone tab bar, light | not run | 89 ms |
-| Glass gallery, scrolling | 300 ms | 125-133 ms |
-| Material list, scrolling | 200 ms | 101-113 ms |
-| Showcase | not run | 101-105 ms |
+| Screen | Galaxy S20 Ultra (Mali-G77) | Galaxy Note10 Lite (Mali-G72) | Galaxy A51 (Mali-G72) |
+| :-- | --: | --: | --: |
+| Phone tab bar, dark | 450-500, then 57-69 ms | 48-89, then 36-40 ms | 150, then 65 ms |
+| Glass gallery, scrolling | 750, then 117 ms | 200-250, then 77-85 ms | 300, then 125-133 ms |
+| Material list, scrolling | 150, then 46-53 ms | 150-200, then 97 ms | 200, then 101-113 ms |
+
+Why the S20 Ultra is the slowest of them at full resolution is not known. A Galaxy A70 on Android 11 draws the
+[plain surface](#android-13-for-the-real-material) in 6 to 10 ms.
 
 ## There is no system backdrop — every element pays for its own
 
