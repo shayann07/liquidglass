@@ -1822,6 +1822,7 @@ internal class GlassLensCrop {
     private var heldX = 0f
     private var heldY = 0f
 
+    @OptIn(LiquidGlassDiagnosticApi::class)
     fun fit(panel: Size, pad: Float, frame: IntSize, uniforms: GlassUniforms, pose: GlassPoseRender?) {
         if (pose == null || uniforms.shapeKind >= 0.5f || LiquidGlassDiagnostics.wholeLensFrame) {
             x = 0; y = 0; size = frame; inkX = 0; inkY = 0; inkSize = frame
