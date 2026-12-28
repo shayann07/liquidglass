@@ -47,6 +47,26 @@ internal expect fun renewKeptGlass(frameMillis: Long)
 /** The lenses under way. Read while drawing only. */
 internal object GlassTravel { var lenses by mutableIntStateOf(0) }
 
+/**
+ * Whose turn it is to be made anew. A frame that renews one piece keeps its time and one that renews two may not, so a piece that can wait
+ * does while another is renewed, and the one that has waited goes first.
+ */
+internal object GlassTurn {
+    private var taken = false
+    private var waiting: Any? = null
+
+    fun begin(taken: Boolean) { this.taken = taken }
+    fun none() { taken = false; waiting = null }
+
+    /** Whether [piece], which would like to be made anew or [must] be, is to be now. */
+    fun of(piece: Any, must: Boolean): Boolean {
+        if (!must && (taken || waiting != null && waiting !== piece)) { if (waiting == null) waiting = piece; return false }
+        taken = true
+        if (waiting === piece) waiting = null
+        return true
+    }
+}
+
 /** Whether pieces are drawn from kept pictures now. At rest nothing is: a picture is a rounding away from what it is of. */
 internal val glassPiecesStand: Boolean get() = glassPiecesKept && GlassTravel.lenses > 0
 

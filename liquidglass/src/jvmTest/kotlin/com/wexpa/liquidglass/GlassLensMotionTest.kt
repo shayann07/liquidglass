@@ -163,4 +163,14 @@ class GlassLensMotionTest {
         assertTrue(abs(mean(sharp[1]) - mean(soft[1])) < 1.0, "lighter or darker in motion: ${mean(sharp[1])} -> ${mean(soft[1])}")
         assertTrue(off[2].max() == 0, "not sharp again: ${off[2].count { it > 0 }} pixels, most ${off[2].max()}")
     }
+
+    /** Two pieces that both could be made anew take a frame each, in turn; one that must does not wait. */
+    @Test fun oneKeptPieceIsMadeAnewAtATime() {
+        GlassTurn.none()
+        val frames = List(4) { GlassTurn.begin(taken = false); listOf(GlassTurn.of("bar", false), GlassTurn.of("button", false)) }
+        assertTrue(frames == listOf(listOf(true, false), listOf(false, true), listOf(true, false), listOf(false, true)), "$frames")
+        GlassTurn.begin(taken = true)
+        assertTrue(!GlassTurn.of("bar", false) && GlassTurn.of("button", true))
+        GlassTurn.none()
+    }
 }

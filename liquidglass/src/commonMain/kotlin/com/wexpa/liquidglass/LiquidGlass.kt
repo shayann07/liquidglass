@@ -1,6 +1,8 @@
 package com.wexpa.liquidglass
 
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.sign
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,6 +57,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -470,6 +473,8 @@ internal fun Modifier.liquidGlassCore(
     val throughBaseLayer = rememberGraphicsLayer()
     val throughStripLayer = rememberGraphicsLayer()
     val throughFlat = remember { GlassFlat() }
+    val pulledLayer = rememberGraphicsLayer()
+    val pulled = remember { GlassPulled() }
     // The material while it stands still under a travelling lens.
     val keptLayer = rememberGraphicsLayer()
     val kept = remember { GlassOnce() }
@@ -1282,7 +1287,9 @@ internal fun Modifier.liquidGlassCore(
                             return@drawWithContent
                         }
                     }
-                    withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
+                    if (made != null && (pullDeformation != GlassPullDeformation.None || materialPressX != 1f || materialPressY != 1f)) {
+                        drawGlassPulled(pulled, pulledLayer, kept, keptLayer, paddedSize, rs, pad, pullDeformation, materialPressX, materialPressY)
+                    } else withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
                             translate(-pad * rs, -pad * rs) {
                                 // In a process's first few draws, a resting or joined panel also runs the full program on the four
@@ -1344,17 +1351,39 @@ private class GlassKeptOf {
     /**
      * Whether the picture still stands for a piece made from [made] and [uniforms]; if not, it is taken to be made from them now. The bar and
      * the button draw a neck each and yield within two pixels past its middle: half a pixel off on both sides, they still meet.
+     * From a fifth of a pixel on it is made anew in a frame in which no other piece is.
      */
     fun stands(made: List<Any?>, uniforms: GlassUniforms, times: Int): Boolean {
         val now = uniforms.fuse + floatArrayOf(uniforms.fuseRadius, uniforms.fuseWidth)
         val same = made == value; val renewed = same && times != this.times
         this.times = times
-        if (same && !renewed && now.indices.all { abs(now[it] - neck[it]) < .5f }) return true
+        if (!renewed) {
+            val moved = if (same) now.indices.maxOf { abs(now[it] - neck[it]) } else Float.MAX_VALUE
+            if (moved < .2f || !GlassTurn.of(this, must = moved >= .5f)) return true
+        }
         value = made; neck = now
         return renewed
     }
 
     fun drop() { value = null }
+}
+
+/** What [withGlassMaterialPull] around the kept [layer] would show, with the pull in the sampling ([GlassPulled]). */
+private fun DrawScope.drawGlassPulled(
+    pulled: GlassPulled, into: GraphicsLayer, kept: GlassOnce, layer: GraphicsLayer, size: IntSize, rs: Float, pad: Float,
+    pull: GlassPullDeformation, pressX: Float, pressY: Float,
+) {
+    // In the picture's own pixels: where the point that shows at [p] was before the pull.
+    fun before(p: Offset) = (glassMaterialPullInverse(pull, pressX, pressY, center, p / rs - Offset(pad, pad)) + Offset(pad, pad)) * rs
+    val o = before(Offset.Zero); val span = 1024f
+    val x = (before(Offset(span, 0f)) - o) / span; val y = (before(Offset(0f, span)) - o) / span
+    val area = x.x * y.y - x.y * y.x
+    fun after(q: Offset): Offset { val d = q - o; return Offset((d.x * y.y - d.y * y.x) / area, (d.y * x.x - d.x * x.y) / area) }
+    val corners = listOf(Offset.Zero, Offset(size.width.toFloat(), 0f), Offset(0f, size.height.toFloat()), Offset(size.width.toFloat(), size.height.toFloat())).map(::after)
+    val at = IntOffset(floor(corners.minOf { it.x }).toInt(), floor(corners.minOf { it.y }).toInt())
+    val room = IntSize(ceil(corners.maxOf { it.x }).toInt() - at.x, ceil(corners.maxOf { it.y }).toInt() - at.y)
+    pulled.record(into, kept, layer, size, at, room, floatArrayOf(x.x, y.x, o.x, x.y, y.y, o.y))
+    scale(1f / rs, 1f / rs, pivot = Offset.Zero) { translate(-pad * rs + at.x, -pad * rs + at.y) { drawLayer(into) } }
 }
 
 /** All but where the neck and the finger are; whether there is a neck, and whose, stays. */

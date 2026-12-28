@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import org.jetbrains.skia.Canvas
@@ -60,5 +61,53 @@ internal actual class GlassFlat {
         try {
             into.record(Density(1f), LayoutDirection.Ltr, IntSize(view.width.toInt(), view.height.toInt())) { drawIntoCanvas { it.nativeCanvas.drawDrawable(view) } }
         } finally { view.linking = false }
+    }
+}
+
+private const val GLASS_PULLED_SOURCE = """
+uniform shader picture;
+uniform float3 uX;
+uniform float3 uY;
+uniform float2 uAt;
+half4 main(float2 p) {
+    float3 q = float3(p + uAt, 1.0);
+    return picture.eval(float2(dot(uX, q), dot(uY, q)));
+}
+"""
+
+private val pulledEffect: RuntimeEffect by lazy { RuntimeEffect.makeForShader(GLASS_PULLED_SOURCE) }
+
+internal actual class GlassPulled {
+    private var kept: GlassOnce? = null
+    private var layer: GraphicsLayer? = null
+    private var size = IntSize.Zero
+    private var at = IntOffset.Zero
+    private var room = IntSize.Zero
+    private var back = FloatArray(6)
+    private var linking = false
+
+    private val drawable by lazy { object : Drawable() {
+        override fun onGetBounds(): Rect = Rect.makeWH(room.width.toFloat(), room.height.toFloat())
+        override fun onDraw(canvas: Canvas?) {
+            canvas ?: return
+            val from = layer?.takeIf { !it.isReleased } ?: return
+            // As in [GlassOnce]: Skiko has to be told which layer this is drawn from.
+            if (linking) { glassDrawOn(canvas, from, size); return }
+            val builder = RuntimeShaderBuilder(pulledEffect)
+            builder.child("picture", kept!!.shaderIn(from) ?: return)
+            builder.uniform("uX", back[0], back[1], back[2])
+            builder.uniform("uY", back[3], back[4], back[5])
+            builder.uniform("uAt", at.x.toFloat(), at.y.toFloat())
+            builder.makeShader().closing { shader -> Paint().closing { paint -> paint.shader = shader; canvas.drawRect(onGetBounds(), paint) } }
+        }
+    } }
+
+    actual fun record(into: GraphicsLayer, kept: GlassOnce, layer: GraphicsLayer, size: IntSize, at: IntOffset, room: IntSize, back: FloatArray) {
+        this.kept = kept; this.layer = layer; this.size = size; this.at = at; this.room = room; this.back = back
+        drawable.notifyDrawingChanged()
+        linking = true
+        try {
+            into.record(Density(1f), LayoutDirection.Ltr, room) { drawIntoCanvas { it.nativeCanvas.drawDrawable(drawable) } }
+        } finally { linking = false }
     }
 }

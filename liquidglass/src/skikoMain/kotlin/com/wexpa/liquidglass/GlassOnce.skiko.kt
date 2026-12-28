@@ -104,6 +104,12 @@ internal actual class GlassOnce {
         return shader
     }
 
+    /** The shader of the picture recorded in [into], which is taken anew here if it would be when [into] was drawn now. */
+    fun shaderIn(into: GraphicsLayer): Shader? {
+        PictureRecorder().closing { recorder -> glassDrawOn(recorder.beginRecording(tile()), into, size); recorder.finishRecordingAsPicture(tile()).close() }
+        return shader
+    }
+
     private fun tile() = Rect.makeWH(size.width.toFloat(), size.height.toFloat())
 
     private fun take(from: GraphicsLayer) {
@@ -125,12 +131,13 @@ internal actual class GlassOnce {
         private var now = 0L
 
         fun renew(frameMillis: Long) {
-            if (GlassTravel.lenses == 0) { aging.clear(); return }
+            if (GlassTravel.lenses == 0) { aging.clear(); GlassTurn.none(); return }
             val step = (frameMillis - now).coerceIn(1L, GlassKeptMillis)
             now = frameMillis
             aging.removeAll { it.into?.isReleased != false || it.layer?.isReleased != false }
             aging.sortBy { it.madeAt }
             val due = keptGlassDue(aging.map { now - it.madeAt }, step)
+            GlassTurn.begin(taken = due > 0)
             for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, piece.follows!!, ages = true)
         }
     }
