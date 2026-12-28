@@ -20,6 +20,13 @@ research remains available; this page identifies which later changes supersede i
   had the same fault on every platform.
 - **Changes the default look** of menus, sheets, dialogs and the search on the desktop and the web: more of the page shows through them.
 
+## First and last frames of Material 3 panels (28 December)
+
+- **Fixed:** a `DropdownMenu` and a tooltip stood in the window's corner for their first frame, a bottom sheet jumped its last pixels (6 px on a
+  sheet of 780 dp), and a switch pressed inside a menu showed the page through a hole for one frame. Seen on the desktop, frame by frame, in the
+  README's clips. Each has a test that fails without its fix.
+- **Open:** when the theme changes under an open menu, the menu is a flat grey for one frame. Seen only in recorded clips so far.
+
 ## Kotlin 2.5 and Compose 1.13 (27 December)
 
 - **Changed:** the library is built with Kotlin 2.5.0. The ABI dumps lost only the compiler's `ComposableSingletons` classes.

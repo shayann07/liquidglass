@@ -62,6 +62,7 @@ these entries, with the measurements and every changed default, are in
 - Material 3: a clickable `Card` no longer casts a grey shadow while a mouse is over it.
 - Material 3: back and Escape close an active `SearchBar`, as in Material. In a browser Escape did nothing while the field had the focus.
 - Material 3: a `DropdownMenu` and a tooltip appear in their place, not for one frame in the window's corner, and a bottom sheet no longer jumps the last pixels.
+- A lens on glass in a menu, dialog or sheet no longer shows the page for its first frame: a pressed switch had a hole there.
 - Avalonia: the projects build with the .NET 8 SDK. Qt Quick: the example draws its glass with OpenGL on macOS too.
 
 ### Known problems
@@ -74,7 +75,8 @@ these entries, with the measurements and every changed default, are in
 
 - [@itsaqeeldev](https://github.com/itsaqeeldev) found three faults in theme settings and custom shapes and fixed them
   ([#83](https://github.com/shayann07/liquidglass/pull/83)), and also fixed the first tap on Android ([#86](https://github.com/shayann07/liquidglass/pull/86)), slider tracks ([#84](https://github.com/shayann07/liquidglass/pull/84)) and the web demo's
-  loading screen ([#85](https://github.com/shayann07/liquidglass/pull/85)).
+  loading screen ([#85](https://github.com/shayann07/liquidglass/pull/85)). For 2.0.0 he had the library, Avalonia, Qt Quick and the website checked on
+  a Mac, and the Unity package opened in Unity for the first time ([#74](https://github.com/shayann07/liquidglass/issues/74)). Both found faults that are fixed here.
 - [@lukesmith-eng](https://github.com/lukesmith-eng) tested the library on four Samsung phones, 76 cold starts in all, and measured its speed on each ([#65](https://github.com/shayann07/liquidglass/issues/65)).
 - [@SumaibH](https://github.com/SumaibH) worked out glass for Android Views and XML ([#127](https://github.com/shayann07/liquidglass/pull/127)), which 2.0.0 has in a smaller form, compared the
   dragged lens with the iOS recordings ([#121](https://github.com/shayann07/liquidglass/issues/121)) and reviewed three pull requests.
