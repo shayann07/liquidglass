@@ -57,6 +57,7 @@ these entries, with the measurements and every changed default, are in
 - Material 3 1.13 removed the slider calls that `Slider` and `RangeSlider` were built on.
 - Pulled glass follows the finger while it moves. With a touch in every frame it could stand still until the finger stopped.
 - Web: dragging a tab bar's bubble on a phone shows about 50 pictures a second instead of 30 (iPhone 13, Safari).
+- Web: a sheet slides open on a phone at about 14 pictures a second instead of 4 (iPhone 13, Safari).
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.
 - Web component: glass out of sight is no longer drawn again for each frame of a video.
 - Material 3: a clickable `Card` no longer casts a grey shadow while a mouse is over it.
@@ -69,6 +70,7 @@ these entries, with the measurements and every changed default, are in
 ### Known problems
 
 - A long list of glass cards still misses frames at 90 Hz on a Pixel 7, and budget phones and tablets are slow.
+- On the web, a sheet with glass controls on it does not slide smoothly on a phone yet.
 - On the web, a first press on some Material 3 controls can still pause the page while the browser compiles a shader.
 - The tab bar is close to iOS, not identical. [The differences](review/atlas/reference-replay-2026-10-13/README.md#remaining-differences)
 

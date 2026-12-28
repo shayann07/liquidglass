@@ -13,6 +13,9 @@ research remains available; this page identifies which later changes supersede i
 - **Verified:** on an iPhone 13 in Safari, dark theme, with a production build ([steps, colours and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-freeze-2026-12-28/README.md)).
 - **Not at 60 yet:** dragging the tab bar's selection on that iPhone takes about 20 ms a picture, some 50 a second (34 ms before the work of 28 December).
   A budget Android phone (Redmi Note 13) drew about 8 a second before it and has not been measured since.
+- **Faster, not smooth yet:** a sheet with glass controls on it takes about 72 ms a picture while it slides on that iPhone, 262 ms before. The page under
+  a panel, and the panel as its controls see it, are worked out once a frame and no longer once for every piece of glass that looks through them.
+  Open and still it takes 18 to 27 ms. The glass was seen to follow the page while the page changed under an open sheet, in a desktop browser.
 
 ## Frosted panels (28 December, #262)
 
@@ -24,8 +27,7 @@ research remains available; this page identifies which later changes supersede i
 
 - **Fixed:** a `DropdownMenu` and a tooltip stood in the window's corner for their first frame, a bottom sheet jumped its last pixels (6 px on a
   sheet of 780 dp), and a switch pressed inside a menu showed the page through a hole for one frame. Seen on the desktop, frame by frame, in the
-  README's clips. The first two have tests that fail without their fixes. The switch's cause was confirmed in the clip's log on a Mac; its test
-  passes without the fix too, so it only guards the result.
+  README's clips. The menu's, the sheet's and the switch's fixes each have a test that fails without them; the switch's was written on a Mac.
 - **Fixed:** when the theme changed under an open menu, the menu kept the old theme's glass for one frame, a flat grey. Compose skipped it, because
   the overlay's version number was a parameter its body did not use. Traced and confirmed on a Mac, in the clip's frames.
 

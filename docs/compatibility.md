@@ -54,11 +54,14 @@ To keep a look exactly as it is, pin the liquidglass version.
 
 ## Platforms
 
-| Platform | Minimum | Rendering |
-| :-- | :-- | :-- |
-| Android | API 24 | API 33+ (Android 13): the full shader (AGSL). API 24-32: a plain light or dark surface with the tint and an edge, no refraction. Screens built from Views: `LiquidGlassView`. |
-| Desktop JVM | JDK 11 | Skia (Skiko). Windows and Linux checked; macOS not yet checked. |
-| Web (Compose) | browsers with WebAssembly GC | Skia (Skiko), the same code as desktop. |
+Each row starts with the newest version the library was really run on. The older ones keep working: a release raises a
+minimum only when it has to, and says so in the changelog.
+
+| Platform | Tested on | Works back to | Rendering |
+| :-- | :-- | :-- | :-- |
+| Android | Android 17 (Pixel 7), 16 (realme), 14 (tablet) | API 24, Android 7 | API 33+ (Android 13): the full shader (AGSL). API 24-32: a plain light or dark surface with the tint and an edge, no refraction. Screens built from Views: `LiquidGlassView`. |
+| Desktop JVM | JDK 21 on Windows 11, Linux and macOS 26.7 (Intel) | JDK 11 | Skia (Skiko). On Apple silicon it has not been run yet. |
+| Web (Compose) | current Chromium; Safari on iOS 27 | browsers with WebAssembly GC | Skia (Skiko), the same code as desktop. |
 | Web component | evergreen browsers | Live refraction in Chromium; frosted glass in Firefox and Safari; the canvas engine everywhere CanvasKit runs. |
 | React Native | React Native 0.78, React 19, React Native Skia 2 | Android and React Native Web. |
 | Flutter | Flutter 3.35, Dart 3.9 | Live glass on Impeller (Android); a frosted stand-in elsewhere. Heavy on a budget GPU: [14-17 fps in the example on a Mali-G57 tablet, a full 90 on a Pixel 7](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-frame-timing-2026-12-22/README.md). |
