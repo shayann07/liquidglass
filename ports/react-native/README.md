@@ -9,8 +9,8 @@ for example through `expo-glass-effect`.
 npm install @shayxo.dev/liquidglass-react-native @shopify/react-native-skia
 ```
 
-**Versions.** Checked on React Native 0.89 with React 19.3 and React Native Skia 2.14, and on the oldest it works on: React Native 0.78, React 19.0,
-React Native Skia 2.0.
+**Versions.** Built into an app on React Native 0.89 with React 19.3 and React Native Skia 2.14, and run on a Pixel 7 on React Native 0.87. The oldest
+the package accepts is React Native 0.78 with React 19.0 and React Native Skia 2.0; an app is built there too, not run.
 
 <img src="https://raw.githubusercontent.com/shayann07/liquidglass/main/docs/assets/stacks/react-native.webp" width="300" alt="Saturn behind a glass card and a glass tab bar, drawn by this package">
 

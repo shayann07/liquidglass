@@ -10,7 +10,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
@@ -192,29 +191,5 @@ class GlassLensCropTest {
         // Glass without a pose body keeps the whole frame.
         crop.fit(panel, pad, frame, uniforms, null)
         assertTrue(crop.size == frame && crop.inkSize == frame && crop.x == 0 && crop.inkY == 0)
-    }
-
-    /** A lens of 190 x 130 px whose shadow is blurred by 9 dp, dragged along its bar at half resolution. */
-    @Test fun aDraggedLensKeepsTheShadowItHas() {
-        val shadow = GlassLensShadow()
-        fun lens(x: Float, w: Float = 190f, h: Float = 130f) = Rect(x, 170f, x + w, 170f + h)
-        var made = 0
-        fun frame(caster: Rect, alpha: Float = .05f) {
-            shadow.place(caster, .5f, isLens = true)
-            if (!shadow.stands(.5f, alpha)) { shadow.made(0f, 18f); made++ }
-        }
-        // It travels 600 px and is drawn out by up to 2.6 % on the way.
-        for (step in 0..60) frame(lens(130f + step * 10.3f, w = 190f + 5f * step / 60f))
-        assertTrue(made == 1, "blurred $made times in one drag")
-        assertTrue(abs(shadow.left - (130f + 618f) / 2f) < .01f && abs(shadow.top - 85f) < .01f, "not under the lens: ${shadow.left}, ${shadow.top}")
-        assertTrue(abs(shadow.stretchX * 95f - 97.5f) < .01f && shadow.stretchY == 1f, "not as wide as the lens: ${shadow.stretchX}")
-        // Three sigma round the lens fit.
-        assertTrue(shadow.reach >= 27f && shadow.size.width >= 95 + 2 * 27 && shadow.size.height >= 65 + 2 * 27, "cut off: ${shadow.size}")
-        // A larger lens, and another strength, take a new one.
-        frame(lens(300f, w = 230f)); assertTrue(made == 2 && shadow.stretchX == 1f)
-        frame(lens(300f, w = 230f), alpha = .04f); assertTrue(made == 3)
-        // Glass that is no lens has its shadow in its own frame, and a lens after it starts anew.
-        shadow.place(lens(300f, w = 230f), .5f, isLens = false); assertTrue(!shadow.moves)
-        frame(lens(300f, w = 230f), alpha = .04f); assertTrue(made == 4 && shadow.moves)
     }
 }

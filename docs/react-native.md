@@ -17,8 +17,8 @@ React Native Web. iOS is not a target; on iOS 26 the system's own glass is the n
 npm install @shayxo.dev/liquidglass-react-native @shopify/react-native-skia
 ```
 
-**Versions.** Checked on React Native 0.89 with React 19.3 and React Native Skia 2.14, and on the oldest it works on: React Native 0.78, React 19.0,
-React Native Skia 2.0.
+**Versions.** Built into an app on React Native 0.89 with React 19.3 and React Native Skia 2.14, and run on a Pixel 7 on React Native 0.87. The oldest
+the package accepts is React Native 0.78 with React 19.0 and React Native Skia 2.0; an app is built there too, not run.
 
 ```jsx
 import {Canvas, makeImageFromView} from '@shopify/react-native-skia';
