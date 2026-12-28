@@ -3431,7 +3431,7 @@ internal fun glassSelectorMaterial(style: GlassTabBarStyle, formation: Float, tr
             material.copy(
                 profile = style.lens.profile,
                 heldLens = max(material.heldLens, 0.95f * anyClear),
-                heldMagnification = material.heldMagnification * (1f - GlassSelectorTapZoomCut * anyClear),
+                heldMagnification = material.heldMagnification * (1f - glassSelectorTapZoomCut(formation) * anyClear),
                 heldEdgeTone = if (lightCalm && lightTapClear > 0f) style.lens.heldEdgeTone else material.heldEdgeTone,
                 edgeShadow = if (lightCalm) material.edgeShadow * (1f - 0.25f * lightTapClear) else material.edgeShadow,
                 foldAtCorners = 1f,
@@ -3467,7 +3467,7 @@ internal fun glassSelectorMaterial(style: GlassTabBarStyle, formation: Float, tr
         ) else if (anyClear > 0f) material.copy(
             profile = style.lens.profile,
             heldLens = max(material.heldLens, 0.95f * anyClear),
-            heldMagnification = material.heldMagnification * (1f - GlassSelectorTapZoomCut * anyClear),
+            heldMagnification = material.heldMagnification * (1f - glassSelectorTapZoomCut(formation) * anyClear),
             heldEdgeTone = if (lightCalm && lightTapClear > 0f) style.lens.heldEdgeTone else material.heldEdgeTone,
             edgeShadow = if (lightCalm) material.edgeShadow * (1f - 0.25f * lightTapClear) else material.edgeShadow,
         ) else material
@@ -3569,9 +3569,17 @@ internal const val GlassSelectorTransitFoldCorners = 0.2f
  * so .7 is the 10-11 levels iOS's bar gains there over its far end. */
 internal const val GlassBarTapGlow = 0.7f
 
-/** How much of the held lens's ink zoom a clear tap bubble gives up: none. On iOS 27.4 (clock-short-dark, taps on the globe) the
- * icon is 80 px wide in transit from 69 at rest and the label grows with it; with the whole zoom ours is 79. It was .85, 71 px. */
-internal const val GlassSelectorTapZoomCut = 0f
+/** How much of the held lens's ink zoom a clear tap bubble gives up while [glassTransitInkScale] grows the icon in its place. iOS's
+ * icon grows to 81/69 of its resting width in transit on docs/1 (nine taps) and 79/69 on video1. */
+internal const val GlassSelectorTapZoomCut = 0.85f
+
+/** [GlassSelectorTapZoomCut] at a [formation]: the emphasis goes as the lens forms (1 - formation squared), so the zoom comes back by
+ * as much. A 61 ms tap forms the lens: on iOS 27.4 (clock-short-dark, the globe) its icon is 80 px from 69, ours was 71 with the cut
+ * at every formation. */
+internal fun glassSelectorTapZoomCut(formation: Float): Float {
+    val f = formation.coerceIn(0f, 1f)
+    return GlassSelectorTapZoomCut * (1f - f * f)
+}
 
 private fun glassSmoothstep(e0: Float, e1: Float, x: Float): Float {
     val u = ((x - e0) / (e1 - e0)).coerceIn(0f, 1f)
