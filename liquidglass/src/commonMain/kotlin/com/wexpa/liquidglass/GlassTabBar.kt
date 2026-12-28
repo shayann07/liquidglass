@@ -927,14 +927,11 @@ private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBar
     } else {
         0f
     }
-    val gel by animateFloatAsState(
-        // V3 has no global gel: the body's own length, radius and end asymmetry carry the
-        // deformation, so nothing rasterised is ever scaled (V3-MODEL section 3's identity
-        // invariant). The capsule path keeps the measured stretch it shipped with.
-        targetValue = if (anyHandle) 0f else gelTarget,
-        animationSpec = style.gelSpring,
-        label = "glass_tab_bar_gel",
-    )
+    // V3 has no global gel: the body's own length, radius and end asymmetry carry the
+    // deformation, so nothing rasterised is ever scaled (V3-MODEL section 3's identity
+    // invariant). The capsule path keeps the measured stretch it shipped with. The speed changes
+    // in every frame of a drag, so the spring has to follow it (see glassFollowAsState).
+    val gel by glassFollowAsState(if (anyHandle) 0f else gelTarget, style.gelSpring)
     return GlassTabBarLook(held, lift, inkLiftState, v2LiftState, itemShare, touchAmount, tapGlow, barRimPulse, selectorWidth, selectorHeight,
         selectorWidthPx, selectorHeightPx, selectorRisePx, selectorX, barHeightPx, gel, selectorBox)
 }

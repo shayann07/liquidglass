@@ -1,7 +1,7 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,7 +13,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.channels.Channel
 
-private class GlassFollowGoal(val target: Float, val spec: FiniteAnimationSpec<Float>)
+private class GlassFollowGoal(val target: Float, val spec: AnimationSpec<Float>)
 
 /**
  * `animateFloatAsState` for a target that moves by itself, such as a finger. Compose starts a new animation for each new target,
@@ -21,7 +21,7 @@ private class GlassFollowGoal(val target: Float, val spec: FiniteAnimationSpec<F
  * new target takes over the running value, velocity and clock. From rest both give the same curve.
  */
 @Composable
-internal fun glassFollowAsState(target: Float, spec: FiniteAnimationSpec<Float>): State<Float> {
+internal fun glassFollowAsState(target: Float, spec: AnimationSpec<Float>): State<Float> {
     val value = remember { mutableFloatStateOf(target) }
     val goals = remember { Channel<GlassFollowGoal>(Channel.CONFLATED) }
     SideEffect { goals.trySend(GlassFollowGoal(target, spec)) }

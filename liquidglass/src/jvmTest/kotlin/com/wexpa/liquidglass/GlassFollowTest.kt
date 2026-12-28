@@ -36,6 +36,18 @@ class GlassFollowTest {
         }
     }
 
+    /** The capsule bar's stretch, a share of the finger's speed: a drag that gains speed in every frame has to stretch the lens on its way. */
+    @Test fun theCapsuleBarsStretchFollowsTheSpeed() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val style = GlassTabBarStyle()
+        val target = mutableFloatStateOf(0f)
+        var drawn = 0f
+        setContent { drawn = glassFollowAsState(target.floatValue, style.gelSpring).value }
+        mainClock.advanceTimeByFrame()
+        repeat(15) { target.floatValue += style.gel / 15f; mainClock.advanceTimeByFrame() }
+        assertTrue(drawn > style.gel * .5f, "a quarter of a second into the drag the stretch is $drawn of ${style.gel}")
+    }
+
     @Test fun fromRestItIsComposesOwnCurve() = runComposeUiTest {
         mainClock.autoAdvance = false
         val target = mutableFloatStateOf(0f)
