@@ -68,9 +68,10 @@ To keep a look exactly as it is, pin the liquidglass version.
 | iOS | not a target | iOS 26 draws Liquid Glass natively. |
 
 2.0 is built and tested with Compose Multiplatform 1.13 and Kotlin 2.5. An Android app needs `compileSdk` 37.1, which
-Compose 1.13 asks for. Use Kotlin 2.5 in your app too if you can. By
-[Kotlin's own rules](https://kotlinlang.org/docs/kotlin-evolution-principles.html) Kotlin 2.4 can usually read the Android
-and desktop libraries, which we have not tested, and a web app should not be on an older Kotlin than the library.
+Compose 1.13 asks for, and an Android Gradle Plugin from 9.3.1 on ([how to set it](getting-started.md#what-your-app-needs)). Use Kotlin 2.5 in your app too if you can. By
+[Kotlin's own rules](https://kotlinlang.org/docs/kotlin-evolution-principles.html) Kotlin 2.4 can usually read the Android and desktop
+libraries, and a web app should not be on an older Kotlin than the library. New, small apps tried on 27 December 2026 with Kotlin 2.4.21: an Android app
+(debug and minified release) and a desktop app build, a web app does not.
 
 ## Known differences from iOS
 

@@ -138,6 +138,8 @@ Box(Modifier.glassEffect()) {
 - On glass of about that grey no version of a colour reaches 4.5:1. A label gets the best its side has, which is close to black or white.
 - The change comes up to half a second after the page's, then fades in 0.18 s.
 - A new screen starts with the theme's colours and changes where it must as soon as the page can be read: after 0.17 s on a very busy screen on a Pixel 7.
+- On a dialog, sheet, menu or the open search, the desktop and the web work out the colour of the glass below instead of drawing it, so an accent there can
+  differ slightly from the one that drawing it would give (at most 1.17 to 1 in our desktop tests).
 - An Android Studio preview shows the colours as they were given: nothing reads the page there.
 
 It is on by default. To turn it off and draw every colour as it was given, provide this above the theme:

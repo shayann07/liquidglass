@@ -324,7 +324,7 @@ fun GlassTabBar(
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
     style: GlassTabBarStyle = GlassTabBarStyle.Calm(dark),   // dark: the LiquidGlassTheme's appearance
-    motionEnabled: Boolean = true,
+    motionEnabled: Boolean = ...,   // off while the system asks for reduced motion
     materialize: Float = 1f,
     trailingAccessory: GlassTabBarAccessory? = null,
     item: @Composable (index: Int, selected: Boolean) -> Unit,
@@ -335,7 +335,7 @@ class GlassTabBarAccessory(size: Dp, gap: Dp = 8.dp, fusion: Dp = 6.dp, yieldsTo
 ```
 
 Needs a `LiquidGlassTheme` above it, which supplies what the bar refracts; it takes no state
-(the `state` parameter was removed on 18 October). Without a theme it draws its fallback and logs
+(the `state` parameter was removed in 0.2.0). Without a theme it draws its fallback and logs
 one warning. The default style follows the theme's `dark`.
 
 `trailingAccessory` describes a separate glass control beside the bar's trailing end (iOS 26

@@ -215,15 +215,17 @@ internal class GlassInk {
 
 /**
  * Where glass is on the page and what it is made of, read on the main thread for a prediction off it: [blur] is how far it
- * blurs the page, in the page's pixels, [under] the glass it lies on, [shade] what its [GlassTopShade] takes off so many pixels
+ * blurs the page, in the page's pixels, [under] the glass it lies on, lowest first, [shade] what its [GlassTopShade] takes off so many pixels
  * below its top, and [edge] the page's edge near it. [inset] is how far in the middle of its content is at least, from the sides and
  * from the top and bottom.
  */
 @Immutable
 internal class GlassInkView(
-    val bounds: Rect, val ground: GlassInkGround, val sizeFactor: Float, val blur: Float = 0f, val under: GlassInkView? = null,
+    val bounds: Rect, val ground: GlassInkGround, val sizeFactor: Float, val blur: Float = 0f, val under: List<GlassInkView> = emptyList(),
     val frost: Float = ground.state.frost, val contrast: Float = ground.state.contrast,
     val shade: ((fromTop: Float) -> Float)? = null, val edge: GlassPageEdge? = null, val inset: Size = Size.Zero,
+    /** Which of [GlassPagePixels.layers] this glass is in; null for the uppermost. */
+    val layer: Int? = null,
 ) {
     /** The places of the whole glass drawn in to where its content is. */
     fun contentPlace(x: Float, y: Float) = Offset(drawnIn(x, bounds.left, bounds.right, inset.width), drawnIn(y, bounds.top, bounds.bottom, inset.height))

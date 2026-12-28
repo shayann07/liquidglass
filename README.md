@@ -27,8 +27,9 @@ plugins {
 
 > 2.0.0 is not published yet. Until it is, the version to install is 1.0.0 on every registry.
 
-The plugin adds the dependency for you; [without it](docs/getting-started.md) works too. Android needs `minSdk` 24. The refraction needs
-Android 13; older versions draw a plain light or dark surface instead.
+The plugin adds the dependency for you; [without it](docs/getting-started.md) works too. For 2.0 an Android app needs
+[`compileSdk` 37.1](docs/getting-started.md#what-your-app-needs) and `minSdk` 24. The refraction needs Android 13; older versions draw a plain light or dark
+surface instead.
 
 ## Use it
 
@@ -69,25 +70,47 @@ import com.wexpa.liquidglass.material3.NavigationBarItem
   <img src="docs/assets/planets-moons-light.jpg" width="240" alt="A list of moons with glass filter chips, in the light theme">
 </p>
 
+The same screens on a desktop:
+
+<p align="center">
+  <img src="docs/assets/planets-wide.jpg" width="800" alt="The sample in a wide window: Jupiter fills the right half, with a glass card on the left and the tab bar below">
+</p>
+
 [Getting started](docs/getting-started.md) goes through this step by step.
 [Material 3](docs/material3.md) lists the components, and [Tab bar](docs/tab-bar.md) covers the bar
 and its search button.
 
 ## How close is it?
 
-iOS is on top, this library below, both following the same finger:
+iOS 27 is on top, this library below, both following the same finger:
 
 <p align="center">
-  <img src="review/atlas/ios-side-by-side-2026-10-20/held-drag.gif" width="640" alt="iOS 27 above and LiquidGlass below: the tab bar's lens dragged from Keypad to Calls and back">
+  <img src="review/atlas/ios-side-by-side-2026-12-27/drag-and-taps-dark.webp" width="640" alt="iOS 27 above and LiquidGlass below: the tab bar's lens is dragged slowly across four tabs and let go, then three taps move the selection">
 </p>
 
-Close, but not identical. [What still differs](review/atlas/reference-replay-2026-10-13/README.md#remaining-differences)
-is written down, and so is [how it was measured](docs/research/README.md). The clip is from version
-1.0; the lens has been reworked since.
+Close, but not identical. [How this clip was made, and what still differs in it](review/atlas/ios-side-by-side-2026-12-27/README.md)
+is written down, and so is [how the look was measured](docs/research/README.md).
 
-## Other stacks
+## On every stack
 
-They all draw with the same shader.
+One shader draws all of these but the HTML one, which is CSS and SVG by default. Each picture is that stack's own output ([how each was made](review/atlas/stack-renders-2026-12-27/README.md)) and leads to its guide.
+
+<table align="center">
+  <tr>
+    <td align="center"><a href="docs/getting-started.md"><img src="docs/assets/stacks/compose.webp" width="130" alt="Uranus in the Compose sample, with a glass card and tab bar"></a><br><a href="docs/getting-started.md">Compose</a></td>
+    <td align="center"><a href="docs/material3.md"><img src="docs/assets/stacks/material3.webp" width="130" alt="A glass Material 3 sheet with a segmented control and a slider over Jupiter"></a><br><a href="docs/material3.md">Material 3</a></td>
+    <td align="center"><a href="docs/api-reference.md#liquidglassview--viewglassbackground-android"><img src="docs/assets/stacks/views.webp" width="130" alt="Mars in an Android Views layout, with a glass card and tab bar"></a><br><a href="docs/api-reference.md#liquidglassview--viewglassbackground-android">Android Views</a></td>
+    <td align="center"><a href="docs/flutter.md"><img src="docs/assets/stacks/flutter.webp" width="130" alt="Neptune in the Flutter port, with a glass card and tab bar"></a><br><a href="docs/flutter.md">Flutter</a></td>
+    <td align="center"><a href="docs/react-native.md"><img src="docs/assets/stacks/react-native.webp" width="130" alt="Saturn in the React Native port, with a glass card and tab bar"></a><br><a href="docs/react-native.md">React Native</a></td>
+  </tr>
+</table>
+<table align="center">
+  <tr>
+    <td align="center"><a href="docs/web-component.md"><img src="docs/assets/stacks/web.webp" width="240" alt="Mars in a web page, with two glass buttons made from the custom element"></a><br><a href="docs/web-component.md">HTML</a></td>
+    <td align="center"><a href="docs/native-dotnet.md"><img src="docs/assets/stacks/dotnet.webp" width="240" alt="Earth in a .NET window, with a glass card and tab bar"></a><br><a href="docs/native-dotnet.md">.NET</a></td>
+    <td align="center"><a href="docs/qt.md"><img src="docs/assets/stacks/qt.webp" width="240" alt="Uranus in a Qt Quick window, with a glass card and tab bar"></a><br><a href="docs/qt.md">Qt Quick, preview</a></td>
+  </tr>
+</table>
 
 | | Install | |
 | :-- | :-- | :-- |

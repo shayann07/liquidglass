@@ -1,9 +1,17 @@
 # Development status and visual guide
 
-Updated **27 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
+Updated **28 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
+
+## Sheets on the web, and the iPhone (28 December)
+
+- **Fixed:** opening a sheet, menu, dialog or the search on the desktop and the web no longer draws glass on the CPU to choose a text colour. In the
+  web demo that stopped the app on an iPhone.
+- **Changed:** on the desktop and the web a panel's shader runs for the panel's own layer, not for the whole window.
+- **Verified:** on an iPhone 13 in Safari, dark theme, with a production build ([steps, colours and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-freeze-2026-12-28/README.md)).
+- **Not smooth yet:** dragging the tab bar's selection on that iPhone shows about 25 pictures a second, and a budget Android phone (Redmi Note 13) about 8.
 
 ## Kotlin 2.5 and Compose 1.13 (27 December)
 
@@ -23,7 +31,7 @@ Text and icons on glass turn lighter or darker with the page behind it: `LocalGl
   snackbars, tooltips, dialogs, sheets and menus pass: text reads at least 4.39:1 when a screen appears and 4.28:1 after a scroll, icons at least 2.97:1.
 - **On a Pixel 7:** scrolling a list under the tab bar takes no longer with it than without. On a screen crowded with glass its slowest tenth of frames took 1.3 ms
   longer, over the limit of 1 ms set for it ([figures](performance.md#text-that-follows-the-page)).
-- **Not verified:** dialogs, sheets and menus on a phone, Android 13, a browser, and what it costs on the desktop and the web.
+- **Not verified:** dialogs, sheets and menus on an Android phone, Android 13, and what it costs on the desktop and the web. A browser was checked on 28 December, above.
 - On a Redmi Note 13 (Android 15) text follows the page also after its view left the window and came back, a removed screen is let go, and a change just
   before a reading is drawn (three device tests, run by hand).
 - **Pictures:** [off beside on](https://github.com/shayann07/liquidglass/blob/main/review/atlas/ink-on-glass-2026-12-27/README.md).

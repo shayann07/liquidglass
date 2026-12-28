@@ -4,6 +4,45 @@ description: Install LiquidGlass in a Compose Multiplatform or Android app with 
 
 # Getting started
 
+## What your app needs
+
+| | Needed for 2.0 | If you have less |
+| :-- | :-- | :-- |
+| Android `compileSdk` | 37.1 | The build stops at `checkDebugAarMetadata`. See below. |
+| Android Gradle Plugin | 9.3.1, the first that [supports 37.1](https://developer.android.com/build/releases/about-agp) | Update it, and Gradle with it. |
+| Android `minSdk` | 24 | Not supported. |
+| Android version on the phone | 13 for the full glass | A plain light or dark surface is drawn instead. |
+| Kotlin | 2.5 recommended | Android and desktop apps also build with 2.4.21. A web app needs 2.5 ([tested](compatibility.md#platforms)). |
+| Compose | nothing to set | Gradle raises it to 1.13 for you. |
+| Desktop | JDK 11 | Not supported. |
+
+**Setting `compileSdk` 37.1.** Compose 1.13 asks for it, so every Android app that uses Compose 1.13 needs it, with or without LiquidGlass. In an app:
+
+```kotlin
+// app/build.gradle.kts
+android {
+    compileSdk = 37
+    compileSdkMinor = 1
+}
+```
+
+In a multiplatform module with the `com.android.kotlin.multiplatform.library` plugin:
+
+```kotlin
+kotlin {
+    android {
+        compileSdk { version = release(37) { minorApiLevel = 1 } }
+    }
+}
+```
+
+Install **Android SDK Platform 37.1** once, in Android Studio's SDK Manager. `compileSdk` only decides what the app is compiled against.
+Which phones can install it (`minSdk`) and how Android treats it (`targetSdk`) stay as they are.
+
+An app that cannot move yet can stay on LiquidGlass 1.0.0, which uses Compose 1.12 and needs `compileSdk` 37.
+The React Native, Flutter, .NET and web packages do not use Compose, and none of this applies to them; their versions are in
+[Support and compatibility](compatibility.md#platforms).
+
 ## Install
 
 Three ways, from least to most control. The plugin, the BOM and `liquidglass-material3` are new in

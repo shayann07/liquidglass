@@ -21,10 +21,10 @@ package guide is [ports/npm/README.md](https://github.com/shayann07/liquidglass/
 </liquid-glass>
 ```
 
-![The example page in Chromium: the HTML engine over live HTML, the canvas engine over a canvas](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/web-component-2026-10-18/light.png)
+![A glass toolbar with two buttons over Mars, drawn by the web component in Chromium](assets/stacks/web.webp)
 
-*Our render of the package's example page in Playwright's Chromium 156 headless shell (1100 px wide,
-light scheme). Not compared with iOS. [All captures and their limits](https://github.com/shayann07/liquidglass/blob/main/review/web-component-2026-10-18/README.md).*
+*Our capture: the element on the [front page](https://liquidglass.shayxo.dev/#stacks) in headless Chromium, at 2 device pixels per CSS pixel. Not compared with iOS.
+More captures and their limits: [October's record](https://github.com/shayann07/liquidglass/blob/main/review/web-component-2026-10-18/README.md).*
 
 ## Two engines
 

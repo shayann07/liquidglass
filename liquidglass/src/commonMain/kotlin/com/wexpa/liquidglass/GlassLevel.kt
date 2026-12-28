@@ -96,8 +96,31 @@ private fun toneMap(tint: FloatArray, y: Float, adapt: Float) {
     for (i in 0..2) tint[i] = ((mean + (tint[i] - mean) * saturation) * value).coerceIn(0f, 1f)
 }
 
-/** The page as [GlassPageProbe] read it: [argb], row by row, one pixel for [step] of the page's. */
-internal class GlassPagePixels(val argb: IntArray, val width: Int, val height: Int, val step: Float)
+/**
+ * The page as [GlassPageProbe] read it: [argb], row by row, one pixel for [step] of the page's. With glass on several of the open dialogs,
+ * sheets and menus there are [layers] of them, and more pictures of the same size follow the first, which has every dimming on it;
+ * the page counts as the lowest layer, without a dimming, where glass of its own lies under them. For each layer but the uppermost: the page with the dimming up to that layer, and the next layer's own dimming on black and on white.
+ */
+internal class GlassPagePixels(val argb: IntArray, val width: Int, val height: Int, val step: Float, val layers: Int = 1) {
+    /** Which picture glass of [layer] lies on, where no other glass is under it. */
+    fun pageUnder(layer: Int?): Int = if (layer == null || layer >= layers - 1) 0 else 1 + 3 * layer
+
+    /** [seen] under the dimming of [layer], which is not the lowest. */
+    fun dimmed(seen: Color, layer: Int, x: Int, y: Int): Color {
+        val black = argb[((3 * layer - 1) * height + y) * width + x]
+        val white = argb[(3 * layer * height + y) * width + x]
+        fun through(c: Float, shift: Int): Float {
+            val low = black shr shift and 255; val high = white shr shift and 255
+            return ((low + c * (high - low)) / 255f).coerceIn(0f, 1f)
+        }
+        return Color(through(seen.red, 16), through(seen.green, 8), through(seen.blue, 0))
+    }
+
+    companion object {
+        /** How many pictures there are for [layers]. */
+        fun pictures(layers: Int): Int = 1 + 3 * (layers - 1)
+    }
+}
 
 /** How many places under one piece of glass are looked at. */
 private const val MostSamples = 256
@@ -133,9 +156,13 @@ private fun FloatArray.tenthAndNinetieth(): GlassInkLevels {
  * content is and not on the page, the app's background at the page's edge and the shade along the top, is taken at [place].
  */
 private fun GlassPagePixels.seenThrough(view: GlassInkView, x: Int, y: Int, place: Offset): Color {
-    val under = view.under?.takeIf { it.bounds.contains(Offset((x + .5f) * step, (y + .5f) * step)) }
-    val behind = if (under != null) seenThrough(under, x, y, place)
-        else mean(x, y, view.blur / step, view.ground, view.edge?.beyond(place.x, place.y, view.blur) ?: 0f)
+    val under = view.under.lastOrNull { it.bounds.contains(Offset((x + .5f) * step, (y + .5f) * step)) }
+    val behind = if (under != null) {
+        var seen = seenThrough(under, x, y, place)
+        // What the layers above that glass dim lies over it, not under it.
+        for (layer in (under.layer ?: layers) + 1..minOf(view.layer ?: layers, layers - 1)) seen = dimmed(seen, layer, x, y)
+        seen
+    } else mean(x, y, view.blur / step, pageUnder(view.layer), view.ground, view.edge?.beyond(place.x, place.y, view.blur) ?: 0f)
     val shade = view.shade?.invoke(place.y - view.bounds.top) ?: 0f
     return glassLevel(view.ground.style, behind, view.sizeFactor, view.frost, view.contrast, view.ground.dark, shade)
 }
@@ -144,14 +171,14 @@ private fun GlassPagePixels.seenThrough(view: GlassInkView, x: Int, y: Int, plac
  * The page round one place under a blur of [sigma] pixels: the mean of a square that spreads as far as the blur does,
  * with a share of [beyond] of the app's background in the wide copy of [ground]'s glass. The detail it adds to that is of the page alone.
  */
-private fun GlassPagePixels.mean(x: Int, y: Int, sigma: Float, ground: GlassInkGround, beyond: Float): Color {
+private fun GlassPagePixels.mean(x: Int, y: Int, sigma: Float, picture: Int, ground: GlassInkGround, beyond: Float): Color {
     // A box of half-width r spreads by r / sqrt(3).
     val r = (sigma * 1.732f).roundToInt()
     // A few hundred pixels are enough for a mean.
     val every = r / 10 + 1
     var red = 0; var green = 0; var blue = 0; var n = 0
     for (j in maxOf(y - r, 0)..minOf(y + r, height - 1) step every) for (i in maxOf(x - r, 0)..minOf(x + r, width - 1) step every) {
-        val c = argb[j * width + i]
+        val c = argb[(picture * height + j) * width + i]
         red += c shr 16 and 255; green += c shr 8 and 255; blue += c and 255; n++
     }
     val whole = n * 255f

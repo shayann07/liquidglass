@@ -330,6 +330,7 @@ jobs:
         run: |
           flutter --disable-analytics
           flutter pub get
+          dart format --output=none --set-exit-if-changed lib test example/lib || echo "::warning::pub.dev takes points off for Dart files its formatter would change"
           flutter analyze
           flutter test
           flutter pub publish --dry-run

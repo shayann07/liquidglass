@@ -10,9 +10,9 @@ Compose library runs, measured against iOS recordings. On iOS 26 itself, use the
 example through `expo-glass-effect` or `@callstack/liquid-glass`. This package covers the platforms
 those don't.
 
-![Glass rendered by React Native Skia: a lens bending lines, a light and a dark surface](../assets/react-native-glass.png)
+<p align="center"><img src="../assets/stacks/react-native.webp" width="300" alt="Saturn behind a glass card and a glass tab bar, drawn by the React Native port"></p>
 
-*Our render: React Native Skia's headless build. On Android it runs on a Pixel 7 and the emulator.*
+*Our capture: a React Native app on a Pixel 7, release build. [Source and settings](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/README.md).*
 
 ```bash
 npm install @shayxo.dev/liquidglass-react-native @shopify/react-native-skia

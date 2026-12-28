@@ -12,6 +12,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -93,6 +96,12 @@ internal class GlassProbePace(private val whileDrawing: Boolean = true) {
 internal interface GlassPageCopier {
     /** False where a copy holds up the main thread for too long to be made between two frames. */
     val whileDrawing: Boolean get() = true
+    /**
+     * False where the copy is drawn on the CPU, on the desktop and the web. The glass between the page and a dialog, sheet, menu or
+     * search is then left out: Skia builds a glass shader for the CPU by nesting every call in it, which froze the web demo for minutes and
+     * ran out of stack in Safari.
+     */
+    val drawsGlass: Boolean get() = true
     /** Called on the main thread, which it holds only while [layer] is handed over; the pixels are taken on [work]. */
     suspend fun copy(layer: GraphicsLayer, size: IntSize, into: IntArray, work: CoroutineDispatcher)
     fun close() {}
@@ -141,6 +150,10 @@ internal class GlassPageProbe(val portal: GlassPortalEntry?) {
     val arrivals = Channel<Unit>(Channel.CONFLATED)
     /** Copies made; for tests. */
     var reads = 0
+    /** How often a piece of glass was looked at to find what lies on what, for the last copy; for tests. */
+    var looks = 0
+    /** What was last copied; for tests. */
+    var copied: GraphicsLayer? = null
 }
 
 /** Has the page under [host] read until the returned function is called. */
@@ -227,6 +240,7 @@ private class GlassPageReader(
     private var closed = false
     private var last: IntArray? = null
     private var lastSize = IntSize.Zero
+    private var lastLayers = 1
     private var spare: IntArray? = null
     /** Whether the last sample had the same pixels as the one before. */
     private var same = false
@@ -254,11 +268,12 @@ private class GlassPageReader(
 
     /** Has the glass without an answer judge the page as it was last read. On the main thread: a few pieces, and once each. */
     fun guess() {
-        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep) } ?: return
+        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep, lastLayers) } ?: return
+        val views = GlassInkViews(region, density, beneath())
         for (host in probe.readers.keys) {
             val dark = host.ground?.dark ?: continue
             if (host.ink.isMadeFor(dark)) continue
-            val view = host.inkView(region, density) ?: continue
+            val view = views.of(host) ?: continue
             pixels.levelsUnder(view)?.let { host.ink.guess(it, view.ground, scope) }
         }
     }
@@ -267,9 +282,10 @@ private class GlassPageReader(
 
     /** The page as it was last read counts as another sample for the glass that waits for one. */
     fun judgeAgain() {
-        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep) } ?: return
+        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep, lastLayers) } ?: return
+        val views = GlassInkViews(region, density, beneath())
         for (host in probe.readers.keys) if (host.ink.undecided) {
-            val view = host.inkView(region, density)
+            val view = views.of(host)
             val levels = view?.let(pixels::levelsUnder)
             if (view == null || levels == null) host.ink.drop() else host.ink.judge(levels, view.ground.dark, signal.now(), scope, fade(), view.ground.startsLight)
         }
@@ -278,7 +294,20 @@ private class GlassPageReader(
     private fun fade() = if (reduceMotion()) GlassMotion.MaterializeReduced else GlassMotion.Ink
 
     private fun source(): GraphicsLayer? =
-        (probe.portal?.backdrop ?: region.state.layer)?.takeIf { !closed && !it.isReleased && !layer.isReleased && region.state.sourceSize.minDimension >= 1f }
+        (probe.portal?.backdrop?.takeIf { copier.drawsGlass } ?: region.state.layer)?.takeIf { !closed && !it.isReleased && !layer.isReleased && region.state.sourceSize.minDimension >= 1f }
+
+    /** The glass of the page and of the dialogs, sheets and menus below this one, lowest first, where the copy leaves it out: it is worked out instead. */
+    private fun beneath(): List<GlassBeneath> {
+        if (copier.drawsGlass || probe.portal == null) return emptyList()
+        val own = probe.readers.keys.mapNotNull { it.boundsOnPage(region) }
+        fun glassIn(portal: GlassPortalEntry?, layer: Int) = region.glass.filter { glass ->
+            glass.portal?.root === portal && glass.ground.let { it != null && it.style.profile != GlassProfile.Lens } &&
+                glass.boundsOnPage(region)?.let { at -> own.any(at::overlaps) } == true
+        }.map { GlassBeneath(it, layer) }
+        val onPage = glassIn(null, 0)
+        val first = if (onPage.isEmpty()) 0 else 1
+        return onPage + probe.portal.root?.below.orEmpty().flatMapIndexed { layer, below -> glassIn(below, first + layer) }
+    }
 
     private suspend fun copy(page: GraphicsLayer) {
         busy = true
@@ -294,23 +323,52 @@ private class GlassPageReader(
         // Whole pixels of the page only: a last row that is half page is half app background, which a bar at the bottom would take for light.
         val small = IntSize((full.width / ProbeStep).toInt().coerceAtLeast(1), (full.height / ProbeStep).toInt().coerceAtLeast(1))
         val background = region.state.background
-        val views = probe.readers.keys.mapNotNull { host -> host.inkView(region, density)?.let { host to it } }
-        layer.record(density, direction, small) {
-            drawRect(background)
-            scale(1f / ProbeStep, Offset.Zero) { drawLayer(page) }
+        val beneath = beneath()
+        val inkViews = GlassInkViews(region, density, beneath)
+        val views = probe.readers.keys.mapNotNull { host -> inkViews.of(host)?.let { host to it } }
+        val open = if (beneath.isEmpty()) emptyList() else probe.portal!!.root!!.let { it.below + it }.map { it.scrimsNow() }.let {
+            // The page's own glass lies under all the dimming.
+            if (beneath.first().host.portal?.root == null) listOf(emptyList<GraphicsLayer>()) + it else it
+        }
+        val layers = open.size.coerceAtLeast(1)
+        val all = IntSize(small.width, small.height * GlassPagePixels.pictures(layers))
+        layer.record(density, direction, all) {
+            fun picture(at: Int, ground: Color, drawn: List<GraphicsLayer>) = translate(0f, (at * small.height).toFloat()) {
+                clipRect(0f, 0f, small.width.toFloat(), small.height.toFloat()) {
+                    drawRect(ground)
+                    scale(1f / ProbeStep, Offset.Zero) { drawn.forEach { drawLayer(it) } }
+                }
+            }
+            if (layers == 1) {
+                drawRect(background)
+                scale(1f / ProbeStep, Offset.Zero) {
+                    drawLayer(page)
+                    if (!copier.drawsGlass) probe.portal?.scrims()?.forEach { drawLayer(it) }
+                }
+            } else {
+                picture(0, background, listOf(page) + open.flatten())
+                for (i in 0 until layers - 1) {
+                    picture(1 + 3 * i, background, listOf(page) + open.subList(0, i + 1).flatten())
+                    picture(2 + 3 * i, Color.Black, open[i + 1])
+                    picture(3 + 3 * i, Color.White, open[i + 1])
+                }
+            }
         }
         probe.reads++
+        probe.looks = inkViews.looks
+        probe.copied = layer
         val levels = try {
-            val buffer = spare?.takeIf { it.size == small.width * small.height } ?: IntArray(small.width * small.height)
-            copier.copy(layer, small, buffer, signal.work)
+            val buffer = spare?.takeIf { it.size == all.width * all.height } ?: IntArray(all.width * all.height)
+            copier.copy(layer, all, buffer, signal.work)
             withContext(signal.work) {
                 same = last?.contentEquals(buffer) == true
-                val pixels = GlassPagePixels(buffer, small.width, small.height, ProbeStep)
+                val pixels = GlassPagePixels(buffer, small.width, small.height, ProbeStep, layers)
                 views.map { (host, view) -> Triple(host, view.ground, pixels.levelsUnder(view)) }
             }.also {
                 spare = last
                 last = buffer
                 lastSize = small
+                lastLayers = layers
             }
         } catch (e: CancellationException) {
             throw e
@@ -322,16 +380,51 @@ private class GlassPageReader(
     }
 }
 
-/** Where this glass is and what it is made of now; null while it is nowhere on the page. */
-private fun GlassMorphHandle.inkView(region: GlassRegion, density: Density): GlassInkView? {
-    val ground = ground ?: return null
-    val bounds = boundsOnPage(region) ?: return null
-    if (bounds.isEmpty) return null
-    val blur = with(density) { ground.style.toneBlur.toPx() }
-    return GlassInkView(bounds, ground, elementSizeFactor(Size(bounds.width, bounds.height), density), blur, under = ground.state.liesOn?.takeIf { it !== this }?.inkView(region, density),
-        shade = ground.topShade?.let { shade -> { fromTop -> with(density) { shade.at(fromTop.toDp(), bounds.width.toDp(), bounds.height.toDp()) } } },
-        edge = GlassPageEdge(bounds, region.state.sourceSize, ground.style.padPx(density)),
-        inset = with(density) { Size(minOf(InkInset.toPx(), bounds.minDimension / 2f), minOf(InkInset.toPx(), bounds.minDimension / 3f)) })
+/** Glass below, and which of [GlassPagePixels.layers] it is in. */
+private class GlassBeneath(val host: GlassMorphHandle, val layer: Int)
+
+/**
+ * Where glass is and what it is made of now, for one reading of the page. [beneath] is the glass of the layers below, lowest first, where
+ * the page is read without it: at each place a glass lies on the uppermost of it. In one layer, glass lies on other glass only where that
+ * is under its middle. What each of [beneath] lies on is found once and shared: found anew for each glass above, it doubles with every piece.
+ */
+private class GlassInkViews(private val region: GlassRegion, private val density: Density, private val beneath: List<GlassBeneath>) {
+    private val places = beneath.map { it.host.boundsOnPage(region) }
+    private val views = ArrayList<GlassInkView?>()
+    var looks = 0
+        private set
+
+    /** The view of [host], above all of [beneath]; null while it is nowhere on the page. */
+    fun of(host: GlassMorphHandle): GlassInkView? = viewOf(host, beneath.size, null)
+
+    /** Of [beneath], by its place in it. The lower ones come first, so none is found inside another. */
+    private fun at(index: Int): GlassInkView? {
+        while (views.size <= index) views.add(viewOf(beneath[views.size].host, views.size, beneath[views.size].layer))
+        return views[index]
+    }
+
+    /** [host] in [layer], over the first [below] of [beneath]. */
+    private fun viewOf(host: GlassMorphHandle, below: Int, layer: Int?): GlassInkView? {
+        looks++
+        val ground = host.ground ?: return null
+        val bounds = host.boundsOnPage(region) ?: return null
+        if (bounds.isEmpty) return null
+        val blur = with(density) { ground.style.toneBlur.toPx() }
+        val liesOn = ground.state.liesOn?.takeIf { it !== host }
+        val under = if (liesOn != null) {
+            // Glass that is in [beneath] itself lies on what is below it there, not on itself.
+            val known = beneath.indexOfFirst { it.host === liesOn }
+            listOfNotNull(if (known in 0 until below) at(known) else viewOf(liesOn, below, layer))
+        } else (0 until below).mapNotNull { i ->
+            val place = places[i]
+            if (place == null || !(if (beneath[i].layer == layer) place.contains(bounds.center) else place.overlaps(bounds))) null else at(i)
+        }
+        return GlassInkView(bounds, ground, elementSizeFactor(Size(bounds.width, bounds.height), density), blur, under = under,
+            shade = ground.topShade?.let { shade -> { fromTop -> with(density) { shade.at(fromTop.toDp(), bounds.width.toDp(), bounds.height.toDp()) } } },
+            edge = GlassPageEdge(bounds, region.state.sourceSize, ground.style.padPx(density)),
+            inset = with(density) { Size(minOf(InkInset.toPx(), bounds.minDimension / 2f), minOf(InkInset.toPx(), bounds.minDimension / 3f)) },
+            layer = layer)
+    }
 }
 
 /**
