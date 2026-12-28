@@ -1407,7 +1407,11 @@ internal class GlassPoseController(
         accelX = 0f; accelY = 0f
     }
 
-    fun cancel(restIndex: Int) = pointerUp(restIndex)
+    /** Another gesture took the finger: the body goes back at once. A tap on the selected tab is a [pointerUp], which lets its lens form. */
+    fun cancel(restIndex: Int) {
+        lateRelease = -1
+        release(restIndex)
+    }
 
     /**
      * Take the grasp: store the touched point as an offset from the centre at unit pressure, so
@@ -3155,7 +3159,7 @@ internal class GlassPoseController(
      * threshold, so a perfectly still hold (a mouse, a replay) slept with its lens unformed.
      */
     val isIdle: Boolean
-        get() = mode != GlassPoseMode.PressPending && !tapAreaActive &&
+        get() = mode != GlassPoseMode.PressPending && !tapAreaActive && lateRelease < 0 &&
             transitAppearance < .0001f && heldTravel < .0001f && quietSteps >= QUIET_STEPS && !holdingStill &&
             !holdLookSettling && !holdFringeSettling && strainDrive.value == 0f && abs(form.target - form.value) < .001f &&
             abs(wallCushion.target - wallCushion.value) < .001f && abs(wallCushion.velocity) < .01f &&

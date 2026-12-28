@@ -166,12 +166,13 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
 .lg-code > div { position: relative; display: grid; padding: 1.4rem 1.5rem; border-radius: 28px; background: rgb(8 6 12 / .46); }
 .lg-code [role=tabpanel] { grid-area: 1 / 1; min-width: 0; min-height: 15.5rem; display: flex; flex-direction: column; }
 .lg-code [role=tabpanel][hidden]:not(.lg-leaving) { display: none; }
-.lg-code .lg-leaving { position: absolute; inset: 1.4rem 1.5rem auto; pointer-events: none; }
+.lg-code .lg-leaving { pointer-events: none; }
+@media (max-width: 47rem) { .lg-code .lg-leaving { position: absolute; inset: 1.4rem 1.5rem auto; } }
 @media (min-width: 47.001rem) { /* One height for every stack: the card must not grow and shrink from name to name. */
   .lg-code [role=tabpanel][hidden]:not(.lg-leaving) { display: flex; visibility: hidden; }
 }
 .lg-twin { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
-@media (scripting: none) { .lg-code [role=tabpanel][hidden] { display: flex; grid-area: auto; } }
+@media (scripting: none) { .lg-code [role=tabpanel][hidden]:not(.lg-leaving) { display: flex; grid-area: auto; visibility: visible; } }
 .lg-code p { margin: 0 0 1.1rem; font-size: .95rem; font-weight: 700; line-height: 1.4; }
 .lg-install { display: flex; align-items: center; gap: .6rem; padding: .25rem .3rem .25rem 1rem; border-radius: 2rem; background: rgb(0 0 6 / .5); }
 .lg-install code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }

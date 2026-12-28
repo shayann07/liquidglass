@@ -139,6 +139,7 @@ internal actual class GlassOnce {
 
         fun renew(frameMillis: Long) {
             if (GlassTravel.lenses == 0) { aging.clear(); GlassTurn.none(); return }
+            if (frameMillis == now) return // Another bar's loop asked in this frame already.
             val step = (frameMillis - now).coerceIn(1L, GlassKeptMillis)
             now = frameMillis
             aging.removeAll { it.into?.isReleased != false || it.layer?.isReleased != false }

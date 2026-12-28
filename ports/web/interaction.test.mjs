@@ -280,6 +280,11 @@ test('free button: a control of 160 dp and more keeps its far edge in place and 
   const held = card.sample(1.5), grown = (held.along - 1) * 462; // the press made it 462 px tall
   near(grown, 3 * .0348 * 200 * 200 / (200 + 110), .1);
   near(held.ty, -grown / 2, .01);
+  // A square card pulled along its diagonal grows on neither side, so it stays where it is.
+  const square = createFreeButton({size: 600, width: 600, height: 600, radius: 72, density: 3});
+  square.down(0); square.move(.5, -600 / Math.SQRT2, -600 / Math.SQRT2);
+  const diagonal = square.sample(1.5);
+  near(diagonal.along, 1, 1e-6); near(diagonal.across, 1, 1e-6); near(diagonal.tx, 0, 1e-6); near(diagonal.ty, 0, 1e-6);
   const pill = createFreeButton({size: 150, density: 3});
   pill.down(0); pill.move(.3, 0, -300); pill.cancel(.6);
   let previous = Infinity;

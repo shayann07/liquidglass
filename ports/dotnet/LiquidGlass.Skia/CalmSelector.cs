@@ -171,27 +171,29 @@ internal sealed class SelectorSpring
 {
     public double Value, Velocity, Target;
     public void SnapTo(double x) { Value = x; Target = x; Velocity = 0; }
-    public void Step(double dt, double omega, double zeta)
+    /// <summary>In single precision, as Compose and the web port step it: in double a landing can end a step later than theirs.</summary>
+    public void Step(double seconds, double rate, double zeta)
     {
+        float dt = (float)seconds, omega = (float)rate, target = (float)Target;
         if (dt <= 0 || omega <= 0) return;
-        var d = Value - Target;
-        if (d == 0 && Velocity == 0) return;
-        var z = Math.Clamp(zeta, 0, 1);
-        if (z >= .9999)
+        float d = (float)Value - target, v = (float)Velocity;
+        if (d == 0 && v == 0) return;
+        var z = (float)Math.Clamp(zeta, 0, 1);
+        float dNew, vNew;
+        if (z >= .9999f)
         {
-            var e = Math.Exp(-omega * dt);
-            var dNew = e * ((1 + omega * dt) * d + dt * Velocity);
-            var vNew = e * ((1 - omega * dt) * Velocity - omega * omega * dt * d);
-            Value = Target + dNew; Velocity = vNew;
+            float e = (float)Math.Exp(-omega * dt), odt = omega * dt;
+            dNew = e * ((1 + odt) * d + dt * v);
+            vNew = e * ((1 - odt) * v - omega * omega * dt * d);
         }
         else
         {
-            double a = z * omega, b = omega * Math.Sqrt(1 - z * z), e = Math.Exp(-a * dt);
-            double cb = Math.Cos(b * dt), sb = Math.Sin(b * dt);
-            var dNew = e * (d * cb + (Velocity + a * d) * sb / b);
-            var vNew = e * (Velocity * cb - (a * Velocity + omega * omega * d) * sb / b);
-            Value = Target + dNew; Velocity = vNew;
+            float a = z * omega, b = omega * (float)Math.Sqrt(1 - z * z), e = (float)Math.Exp(-a * dt);
+            float cb = (float)Math.Cos(b * dt), sb = (float)Math.Sin(b * dt);
+            dNew = e * (d * cb + (v + a * d) * sb / b);
+            vNew = e * (v * cb - (a * v + omega * omega * d) * sb / b);
         }
+        Value = target + dNew; Velocity = vNew;
     }
 }
 
@@ -438,7 +440,7 @@ public sealed class CalmSelectorController
     public double CentreX => pose.Cx;
     public double CentreY => pose.Cy;
     public CalmSelectorBar Bar => bar ?? throw new InvalidOperationException("Attach a bar first");
-    public bool IsIdle => Mode != CalmSelectorMode.PressPending && !tapAreaActive && TransitAppearance < 1e-4 &&
+    public bool IsIdle => Mode != CalmSelectorMode.PressPending && !tapAreaActive && lateRelease < 0 && TransitAppearance < 1e-4 &&
         HeldTravel < 1e-4 && quietSteps >= QuietSteps && !HoldLookSettling && !HoldFringeIsSettling && strainDrive.Value == 0 &&
         // A formation on its way to its target: a still hold's first steps are below the quiet threshold.
         Math.Abs(form.Target - form.Value) < .001 &&
@@ -627,7 +629,8 @@ public sealed class CalmSelectorController
         Mode = releasedFromHold ? CalmSelectorMode.Released : CalmSelectorMode.TapTransit;
         pressEligible = false; pointerDownActive = false; hasGrasp = false; pointerVx = pointerVy = 0; accelX = accelY = 0;
     }
-    public void Cancel(int restIndex) => PointerUp(restIndex);
+    /// <summary>Another gesture took the finger: the body goes back at once. A tap on the selected tab is a <see cref="PointerUp"/>, which lets its lens form.</summary>
+    public void Cancel(int restIndex) { lateRelease = -1; Release(restIndex); }
 
     private void AcquireGrasp(double x, double y, bool onBody)
     {
@@ -1747,7 +1750,7 @@ public sealed class CalmNavigation
         {
             // A tap that commits to another tab, never a hold, pulses the bar's rim (#111); the bar's style decides whether it shows (touchLift).
             if (g.LastIndex != downSelected && Controller.MotionEnabled && !Controller.IsHeld && !Controller.HoldFormed && Controller.HoldLean < .01) pulseFrom = seconds;
-            Controller.Cancel(g.LastIndex); Selected = g.LastIndex; onSelect(g.LastIndex); return;
+            Controller.PointerUp(g.LastIndex); Selected = g.LastIndex; onSelect(g.LastIndex); return;
         }
         g.Samples.Add((seconds, x));
         // The lift is the gesture's last sample, as in GlassTabBar.

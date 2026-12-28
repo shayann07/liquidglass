@@ -189,7 +189,8 @@ public sealed class FreeButton
         if (mix > 0 && len >= 1e-3)
         {
             var (sAlong, sAcross) = Surface(rawAlong, rawAcross, rawAngle);
-            var half = (rawAlong - 1) * rawExtent / 2 / len; // a surface keeps the edge away from the finger
+            // Half of what the upright shape grew toward the finger, so the edge away from it stays; a diagonal pull may grow it nowhere.
+            var half = (Extent(scale * sAcross, scaleY * sAlong, x, y) - rawExtent) / 2 / len;
             (along, across) = (along + (sAlong - along) * mix, across + (sAcross - across) * mix);
             (tx, ty) = (tx + (x * half - tx) * mix, ty + (y * half - ty) * mix);
         }

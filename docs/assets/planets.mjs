@@ -12,7 +12,7 @@ const MOST = 1200; // Pixels on a side.
 export function planets(page, isDay) {
   if (!HTMLCanvasElement.prototype.transferControlToOffscreen || typeof Worker === 'undefined') return Object.assign(() => {}, {turn() {}, look() {}});
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const holders = [...page.querySelectorAll('[data-planet]')], canvases = new Map(), inside = new Set();
+  const holders = [...page.querySelectorAll('[data-planet]')], canvases = new Map(), inside = new Set(), turned = new Map();
   const worker = new Worker(new URL('./planets-worker.mjs', import.meta.url), {type: 'module'});
   const maps = new URL('./planets/', import.meta.url).href;
   const size = holder => Math.min(MOST, 2 * Math.round(holder.offsetWidth * Math.min(devicePixelRatio, 1.5) / 2));
@@ -26,6 +26,11 @@ export function planets(page, isDay) {
     const canvas = document.createElement('canvas'), drawn = canvas.transferControlToOffscreen();
     canvases.set(index, canvas);
     worker.postMessage({index, id: holders[index].dataset.planet, canvas: drawn, side: size(holders[index]), maps}, [drawn]);
+    if (turned.has(index)) turn(holders[index], turned.get(index)); // Asked for before the planet was there.
+  }
+  function turn(holder, angle) {
+    const index = holders.indexOf(holder);
+    turned.set(index, angle); worker.postMessage({index, set: {turn: angle}});
   }
   const near = new IntersectionObserver(changes => {
     for (const {isIntersecting, target} of changes) if (isIntersecting) { near.unobserve(target); begin(holders.indexOf(target)); }
@@ -53,5 +58,5 @@ export function planets(page, isDay) {
   };
   if (document.readyState === 'complete') start(); else addEventListener('load', () => setTimeout(start, 200), {once: true});
   still.addEventListener('change', tell);
-  return Object.assign(tell, {look, turn: (holder, angle) => worker.postMessage({index: holders.indexOf(holder), set: {turn: angle}})});
+  return Object.assign(tell, {look, turn});
 }

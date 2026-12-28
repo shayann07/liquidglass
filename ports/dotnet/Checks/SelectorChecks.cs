@@ -222,6 +222,14 @@ internal static class SelectorChecks
         Check(holdCtl.Formation < .02 && !holdCtl.IsIdle, "Held release at 170 ms");
         for (var t = .77 + 1.0 / 60; t < 1.2; t += 1.0 / 60) holdCtl.AdvanceFrameTo(t);
         Check(!holdCtl.HoldFormed && !holdCtl.HoldReleasing && holdCtl.HoldLook == 0 && holdCtl.HoldRim == 0 && holdCtl.IsIdle, "Held release did not settle");
+        // A cancelled press on the selected tab raises no lens; a tap does, and keeps the frames coming until it has gone.
+        var cancelled = new CalmSelectorController(); cancelled.Attach(bar); cancelled.SnapToRest(0);
+        cancelled.PointerDown(bar.CentreOf(0), bar.Height / 2, 0, true); cancelled.AdvanceFrameTo(.02); cancelled.Cancel(0);
+        for (var t = .036; t < 1; t += .016) { cancelled.AdvanceFrameTo(t); Check(!cancelled.IsHeld && cancelled.Formation < .05, $"A cancelled press raised a lens at {t}"); }
+        var tapped = new CalmSelectorController(CalmSelectorSpec.Calm with { SelectedTapSeconds = 1 }); tapped.Attach(bar); tapped.SnapToRest(0);
+        tapped.PointerDown(bar.CentreOf(0), bar.Height / 2, 0, true); tapped.AdvanceFrameTo(.02); tapped.PointerUp(0);
+        for (var t = .036; t < .98; t += .016) { tapped.AdvanceFrameTo(t); Check(!tapped.IsIdle, $"Asleep under a tap's lens at {t}"); }
+        Check(tapped.IsHeld, "A tap's lens stays for its time");
         // A moving throw from a hold keeps its rim at full while the lens is still more than half formed (#103 follow-up).
         var throwCtl = new CalmSelectorController(); throwCtl.Attach(bar); throwCtl.SnapToRest(0);
         throwCtl.PointerDown(bar.CentreOf(0), bar.Height / 2, 0, true);

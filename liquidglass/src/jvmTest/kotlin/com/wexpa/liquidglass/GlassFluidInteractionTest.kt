@@ -93,6 +93,12 @@ class GlassFluidInteractionTest {
             // Straight pulls: the centre moves by half of what the glass grew, so the far edge stays.
             if (degrees % 180 == 0) assertEquals((d.across - 1f) * w * density / 2f, abs(d.translationX), 2f * density, "$w x $h at $degrees")
             if (degrees % 180 == 90) assertEquals((d.along - 1f) * h * density / 2f, abs(d.translationY), 2f * density, "$w x $h at $degrees")
+            // Any other pull as well: it moves by half of what it grew toward the finger, so a card that did not stretch did not move.
+            val radius = minOf(w, h) * density / 2f
+            val sx = glassPressScale(w * density, 2f * density, fluid.pressScale); val sy = glassPressScale(h * density, 2f * density, fluid.pressScale)
+            fun reach(scaleX: Float, scaleY: Float) = glassPullExtent(w * density, h * density, radius, scaleX, scaleY, x, y)
+            assertEquals((reach(sx * d.across, sy * d.along) - reach(sx, sy)) / 2f, d.translationX * cos(a) + d.translationY * kotlin.math.sin(a), .1f,
+                "$w x $h at $degrees")
         }
     }
 
