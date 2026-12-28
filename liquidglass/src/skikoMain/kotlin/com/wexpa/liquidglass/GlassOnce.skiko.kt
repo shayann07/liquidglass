@@ -19,6 +19,7 @@ import org.jetbrains.skia.Paint
 import org.jetbrains.skia.Picture
 import org.jetbrains.skia.PictureRecorder
 import org.jetbrains.skia.Rect
+import org.jetbrains.skia.Shader
 
 /** False draws the layer itself each time, as before; the tests compare the two. */
 internal var glassDrawnOnce = true
@@ -47,8 +48,10 @@ internal actual class GlassOnce {
     private var size = IntSize.Zero
     private var picture: Picture? = null
     private var paint: Paint? = null
+    private var shader: Shader? = null
     private var taken = -1
     private var linking = false
+    private var fresh = false
     private var madeAt = 0L
 
     private val drawable by lazy { object : Drawable() {
@@ -57,8 +60,8 @@ internal actual class GlassOnce {
             val from = layer?.takeIf { !it.isReleased } ?: return
             // Skiko looks through a finished recording for the layers in it, whose changes then drop the kept picture of this one. It cannot
             // see into a shader: without this a change in the layer was never heard of, and an old picture stayed (#78).
-            if (linking) { follows?.takeIf { !it.isReleased }?.let { f -> canvas?.let { f.drawOn(it) } }; return }
-            if (skikoKeepsRecordings || taken != frame || paint == null) take(from)
+            if (linking) { canvas?.let { link(it) }; return }
+            if (skikoKeepsRecordings || taken != frame) take(from)
             canvas?.drawRect(tile(), paint!!)
         }
     } }
@@ -73,21 +76,31 @@ internal actual class GlassOnce {
         } finally { linking = false }
     }
 
-    private fun tile() = Rect.makeWH(size.width.toFloat(), size.height.toFloat())
+    /** For a drawable that samples the picture itself ([GlassLift]): the picture of [layer] from now on, recorded nowhere. */
+    fun of(layer: GraphicsLayer, size: IntSize) { this.layer = layer; follows = layer; this.size = size; taken = -1; fresh = true }
 
-    // A finished layer asks for neither density nor direction, and within `record` a DrawScope's density is the scope itself: reading it
-    // there never ends.
-    private fun GraphicsLayer.drawOn(canvas: Canvas) =
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas.asComposeCanvas(), Size(tile().width, tile().height)) { drawLayer(this@drawOn) }
+    fun link(canvas: Canvas) { follows?.takeIf { !it.isReleased }?.let { glassDrawOn(canvas, it, size) } }
+
+    /** The picture as a shader. One that is recorded somewhere has been taken there already, with the screen, if it had to be. */
+    fun shaderNow(): Shader? {
+        val from = layer?.takeIf { !it.isReleased } ?: return null
+        if (paint == null || fresh || !skikoKeepsRecordings && taken != frame) take(from)
+        return shader
+    }
+
+    private fun tile() = Rect.makeWH(size.width.toFloat(), size.height.toFloat())
 
     private fun take(from: GraphicsLayer) {
         PictureRecorder().closing { recorder ->
-            from.drawOn(recorder.beginRecording(tile()))
+            glassDrawOn(recorder.beginRecording(tile()), from, size)
             // What was recorded with the last picture holds on to it by itself.
-            paint?.close(); picture?.close()
+            paint?.close(); shader?.close(); picture?.close()
             picture = recorder.finishRecordingAsPicture(tile())
         }
-        paint = Paint().also { p -> picture!!.makeShader(FilterTileMode.DECAL, FilterTileMode.DECAL, FilterMode.LINEAR, null, tile()).closing { p.shader = it } }
+        // Between the outer texels of a small copy and its edge there is nothing to fade to.
+        val edge = if (fresh) FilterTileMode.CLAMP else FilterTileMode.DECAL
+        shader = picture!!.makeShader(edge, edge, FilterMode.LINEAR, null, tile())
+        paint = Paint().also { it.shader = shader }
         taken = frame
     }
 
@@ -106,6 +119,13 @@ internal actual class GlassOnce {
         }
     }
 }
+
+/**
+ * Draws [layer] on a canvas of Skia's. A finished layer asks for neither density nor direction, and within `record` a DrawScope's density is
+ * the scope itself: reading it there never ends.
+ */
+internal fun glassDrawOn(canvas: Canvas, layer: GraphicsLayer, size: IntSize) =
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, canvas.asComposeCanvas(), Size(size.width.toFloat(), size.height.toFloat())) { drawLayer(layer) }
 
 internal actual fun renewKeptGlass(frameMillis: Long) = GlassOnce.renew(frameMillis)
 

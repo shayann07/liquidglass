@@ -61,6 +61,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.roundToIntSize
 
+/** A page's recording, the picture that stands for it while a lens travels, and what makes that ([GlassOnce]). */
+internal data class GlassKeptPage(val layer: GraphicsLayer, val picture: GraphicsLayer, val once: GlassOnce)
+
 /**
  * Shared state linking a backdrop to the glass panels drawn over it.
  *
@@ -147,15 +150,17 @@ internal class LiquidGlassState(
         get() = if (page == null) ownSize else page.sourceSize
         set(value) { ownSize = value }
 
-    private var ownKept: Pair<GraphicsLayer, GraphicsLayer>? by mutableStateOf(null)
+    private var ownKept: GlassKeptPage? by mutableStateOf(null)
 
     /** The recording and the kept picture of it while a lens travels ([GlassOnce]). */
-    internal var kept: Pair<GraphicsLayer, GraphicsLayer>?
+    internal var kept: GlassKeptPage?
         get() = if (page == null) ownKept else page.kept
         set(value) { ownKept = value }
 
     /** The kept picture of [source], or [source] where there is none: it may be other glass, or what lies under a portal. */
-    internal fun standsFor(source: GraphicsLayer): GraphicsLayer = kept?.takeIf { it.first === source && !it.second.isReleased }?.second ?: source
+    internal fun standsFor(source: GraphicsLayer): GraphicsLayer = keptOf(source)?.picture ?: source
+
+    internal fun keptOf(source: GraphicsLayer): GlassKeptPage? = kept?.takeIf { it.layer === source && !it.picture.isReleased }
 
     /** What the theme adapts its render scale by; null for glass outside a theme, which never adapts. */
     internal var adaptive: GlassAdaptiveScale?
@@ -225,7 +230,7 @@ internal fun Modifier.liquidGlassSource(
             state.layer = layer
             for (m in mirrors()) m.layer = layer
             beginGlassFrame()
-            val stands = if (keeps && glassPiecesStand) layer to keptLayer else null
+            val stands = if (keeps && glassPiecesStand) GlassKeptPage(layer, keptLayer, kept) else null
             if (stands != state.kept) { state.kept = stands; for (m in mirrors()) m.kept = stands }
             if (stands != null) {
                 kept.record(keptLayer, layer, layer.size, follows = layer, ages = true)
@@ -456,6 +461,10 @@ internal fun Modifier.liquidGlassCore(
     // The same picture, worked out once however often the lens adds it.
     val rawOnceLayer = rememberGraphicsLayer()
     val rawOnce = remember { GlassOnce() }
+    // A travelling lens's backdrop without and with what it adds from them.
+    val baseLayer = rememberGraphicsLayer()
+    val liftedLayer = rememberGraphicsLayer()
+    val lift = remember { GlassLift() }
     // The material while it stands still under a travelling lens.
     val keptLayer = rememberGraphicsLayer()
     val kept = remember { GlassOnce() }
@@ -1028,6 +1037,11 @@ internal fun Modifier.liquidGlassCore(
                     val rawBlurPx = style.rawBlur.toPx()
                     val blurRaw = style.rawShare > 0.001f && rawBlurPx > 0.01f && throughLayer != null && effectiveThroughDelta != null
                     val blurRawLocal = blurRaw && broadContentLift > 0.001f
+                    val localWeight = if (!blurRawLocal) 0f
+                        else minOf((style.rawShare / 0.5f).coerceIn(0f, 1f), broadContentLift.coerceIn(0f, 1f))
+                    val broadShare = minOf(0.5f * localWeight, style.rawShare)
+                    // While the lens travels all it adds from the blurred page goes on in one draw ([GlassLift]).
+                    val lifted = if (glassPiecesStand && blurRawLocal && !frostInRecording) state.keptOf(source) else null
                     if (blurRaw) {
                         rawLayer.record(size = paddedSize) {
                             drawRect(state.background)
@@ -1036,7 +1050,7 @@ internal fun Modifier.liquidGlassCore(
                             }
                         }
                         rawLayer.renderEffect = effects.raw(rawBlurPx * rs)
-                        if (glassDrawsOnce) rawOnce.record(rawOnceLayer, rawLayer, paddedSize, follows = rawLayer)
+                        if (glassDrawsOnce && lifted == null) rawOnce.record(rawOnceLayer, rawLayer, paddedSize, follows = rawLayer)
                     }
                     if (blurRawLocal) {
                         rawLocalLayer.record(size = paddedSize) {
@@ -1116,12 +1130,9 @@ internal fun Modifier.liquidGlassCore(
                                         } else drawLayer(throughLayer)
                                     }
                             // And a share of the raw backdrop again, added on top (rawShare).
-                            if (blurRaw) {
+                            if (blurRaw && lifted == null) {
                                 // Recorded at the padded size in device px: undo this layer's scale.
                                 scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
-                                    val localWeight = if (!blurRawLocal) 0f
-                                        else minOf((style.rawShare / 0.5f).coerceIn(0f, 1f), broadContentLift.coerceIn(0f, 1f))
-                                    val broadShare = minOf(0.5f * localWeight, style.rawShare)
                                     if (style.rawShare > broadShare) drawAdded(rawPage, 0f, 0f, style.rawShare - broadShare)
                                     if (blurRawLocal) {
                                         drawPageShare(rawPage, null, GlassBroadLiftMidFadeFilter, broadShare)
@@ -1156,7 +1167,7 @@ internal fun Modifier.liquidGlassCore(
                                         }
                                     }
                                 }
-                            } else if (style.rawShare > 0.001f) {
+                            } else if (!blurRaw && style.rawShare > 0.001f) {
                                 drawAdded(page, -effectiveDelta.x + pad, -effectiveDelta.y + pad, style.rawShare)
                             }
                         }
@@ -1166,8 +1177,15 @@ internal fun Modifier.liquidGlassCore(
                         frostLayer.record(size = paddedSize) { backdropComposite() }
                         frostLayer.renderEffect = effects.frost(frostSigmaPx, frostRadiusPx)
                     }
+                    if (lifted != null) {
+                        baseLayer.record(size = paddedSize) { backdropComposite() }
+                        lift.record(liftedLayer, baseLayer, paddedSize, rawLayer, rawLocalLayer,
+                            page = lifted.once, pageLayer = lifted.picture, pageAt = Offset(pad - effectiveDelta.x, pad - effectiveDelta.y) * rs, scale = rs,
+                            bar = Rect(Offset(pad - effectiveThroughDelta!!.x, pad - effectiveThroughDelta.y) * rs, through!!.sourceSize * rs),
+                            weights = GlassLiftWeights(style.rawShare - broadShare, broadShare, GlassBroadShareColour * localWeight, localWeight, GlassBroadContentLiftCeil * localWeight))
+                    }
                     if (!stands) glassLayer.record(size = IntSize(paddedSize.width, paddedSize.height + stripSize.height).offGrid()) {
-                      if (frostInRecording) drawLayer(frostLayer) else backdropComposite()
+                      if (frostInRecording) drawLayer(frostLayer) else if (lifted != null) drawLayer(liftedLayer) else backdropComposite()
                       // The strip goes in LAST: the ground fill and the backdrop above are drawn
                       // over the whole layer, strip rows included, and would paint over it.
                       if (useWide) {
