@@ -29,10 +29,13 @@ import androidx.compose.ui.use
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
 
 /**
  * A held [Switch] inside glass shows its own track and the glass around it through the knob's lens, not the page behind.
@@ -134,7 +137,12 @@ class GlassKnobInGlassTest {
      */
     @Test fun everyFrameOfAPressInAMenu() {
         var place = Rect.Zero
-        ImageComposeScene(460, 260, Density(2f)) {
+        // As in a window: what composition starts waits for its turn. Run at once, it composes the lens again before the frame is drawn.
+        val waiting = ArrayDeque<Runnable>()
+        val turns = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) { waiting += block }
+        }
+        ImageComposeScene(460, 260, Density(2f), coroutineContext = turns) {
             Page(230, 130) {
                 Box(Modifier.offset(20.dp, 20.dp).size(20.dp)) {
                     DropdownMenu(true, {}) {
@@ -146,7 +154,11 @@ class GlassKnobInGlassTest {
             }
         }.use { scene ->
             var t = 0L
-            fun frame(ms: Long): BufferedImage { t += ms; return scene.render(t * 1_000_000).toComposeImageBitmap().toAwtImage() }
+            fun frame(ms: Long): BufferedImage {
+                t += ms
+                while (waiting.isNotEmpty()) waiting.removeFirst().run()
+                return scene.render(t * 1_000_000).toComposeImageBitmap().toAwtImage()
+            }
             repeat(10) { frame(100) }
             val at = Offset(place.left + 42.5f * 2, place.center.y)
             val wrong = ArrayList<String>()
