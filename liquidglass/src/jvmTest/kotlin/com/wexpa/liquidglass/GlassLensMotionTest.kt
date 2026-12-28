@@ -139,16 +139,20 @@ class GlassLensMotionTest {
 
     /** One piece, or many made at once, at 60 and at 20 frames a second: none grows older than the limit, and none is due the moment it is made. */
     @Test fun keptPicturesAreMadeAnewInTime() {
-        for (pieces in listOf(1, 2, 5, 30)) for (step in listOf(16L, 50L)) {
+        for (pieces in listOf(1, 2, 3, 5, 30)) for (step in listOf(16L, 50L)) {
+            var since = 1000L; var last = 0; var inARow = 0
             var ages = List(pieces) { 0L }; var most = 0; var made = 0
             assertTrue(keptGlassDue(ages.take(1), step) == 0, "one just made is due at $step ms")
             repeat(100) {
-                val due = keptGlassDue(ages, step); most = maxOf(most, due); made += due
+                val due = keptGlassDue(ages, step, since); most = maxOf(most, due); made += due
+                if (it > 20 && due > 0 && last > 0) inARow++
+                last = due; since = (if (due > 0) 0L else since) + step
                 ages = (ages.drop(due) + List(due) { 0L }).map { it + step }
                 assertTrue(ages.max() <= GlassKeptMillis, "$pieces pieces, $step ms: one is ${ages.max()} ms old")
             }
             val evenly = (pieces + 100 / step - 1) / (100 / step)
             assertTrue(most <= evenly, "$pieces pieces, $step ms: $most in one frame, $evenly would do")
+            if (pieces <= 3 && step == 16L) assertTrue(inARow == 0, "$pieces pieces: $inARow times two frames in a row, none left for the bar")
             println("KEPT $pieces pieces at $step ms: $made made in 100 frames, at most $most in one")
         }
         assertTrue(keptGlassDue(emptyList(), 16L) == 0)

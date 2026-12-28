@@ -129,6 +129,7 @@ internal actual class GlassOnce {
     internal companion object {
         private val aging = ArrayList<GlassOnce>()
         private var now = 0L
+        private var renewed = 0L
 
         fun renew(frameMillis: Long) {
             if (GlassTravel.lenses == 0) { aging.clear(); GlassTurn.none(); return }
@@ -136,7 +137,8 @@ internal actual class GlassOnce {
             now = frameMillis
             aging.removeAll { it.into?.isReleased != false || it.layer?.isReleased != false }
             aging.sortBy { it.madeAt }
-            val due = keptGlassDue(aging.map { now - it.madeAt }, step)
+            val due = keptGlassDue(aging.map { now - it.madeAt }, step, now - renewed)
+            if (due > 0) renewed = now
             GlassTurn.begin(taken = due > 0)
             for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, piece.follows!!, ages = true)
         }

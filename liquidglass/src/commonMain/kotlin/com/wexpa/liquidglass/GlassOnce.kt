@@ -72,11 +72,15 @@ internal val glassPiecesStand: Boolean get() = glassPiecesKept && GlassTravel.le
 
 /**
  * How many of the kept pictures to make anew in this frame, the oldest first, so that none passes [GlassKeptMillis] and they are spread
- * evenly over the frames there are until then. [ages] fall, in milliseconds, and a frame takes [step].
+ * evenly over the frames there are until then. [ages] fall, in milliseconds, and a frame takes [step]. Where there is time for it, every other
+ * frame is left to the pieces whose neck moves ([GlassTurn]): the last one here was made anew [since] milliseconds ago.
  */
-internal fun keptGlassDue(ages: List<Long>, step: Long): Int {
+internal fun keptGlassDue(ages: List<Long>, step: Long, since: Long = 0L): Int {
     val inTime = (GlassKeptMillis / step).toInt().coerceAtLeast(1)
     val aFrame = (ages.size + inTime - 1) / inTime
     // The one in place i has to be made anew within so many frames, and the ones before it as well.
-    return ages.indices.maxOfOrNull { i -> i + 1 - aFrame * ((GlassKeptMillis - ages[i]) / step).toInt() }?.coerceIn(0, ages.size) ?: 0
+    val must = ages.indices.maxOfOrNull { i -> i + 1 - aFrame * ((GlassKeptMillis - ages[i]) / step).toInt() }?.coerceIn(0, ages.size) ?: 0
+    if (must > 0 || since * 2 < step * 3) return must
+    val old = ages.count { it >= 2 * step }
+    return if ((0 until old).any { ages[it] + (2 * it + 1) * step >= GlassKeptMillis }) 1 else 0
 }
