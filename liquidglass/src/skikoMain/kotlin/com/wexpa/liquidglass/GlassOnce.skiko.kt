@@ -53,7 +53,8 @@ internal actual class GlassOnce {
     private var linking = false
     private var fresh = false
     private var madeAt = 0L
-    actual var times = 0; private set
+    private var recorded = 0
+    actual val times: Int get() = recorded
 
     private val drawable by lazy { object : Drawable() {
         override fun onGetBounds(): Rect = tile()
@@ -68,7 +69,7 @@ internal actual class GlassOnce {
     } }
 
     actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer, ages: Boolean) {
-        this.into = into; layer = of; this.follows = follows; this.size = size; taken = -1; times++
+        this.into = into; layer = of; this.follows = follows; this.size = size; taken = -1; recorded++
         if (ages) { madeAt = now; if (this !in aging) aging += this }
         drawable.notifyDrawingChanged()
         linking = true
