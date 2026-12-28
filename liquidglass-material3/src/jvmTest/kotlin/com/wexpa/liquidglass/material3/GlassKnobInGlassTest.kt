@@ -8,13 +8,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -71,8 +74,15 @@ class GlassKnobInGlassTest {
 
     private fun hold(name: String, inGlass: Boolean = true, width: Int = 230, height: Int = 130, content: @Composable BoxScope.() -> Unit) = runDesktopComposeUiTest(width * 2, height * 2, testTimeout = 4.minutes) {
         mainClock.autoAdvance = false
-        setContent { Page(width, height, content) }
-        mainClock.advanceTimeBy(1000)
+        // Between the frames it looks at the scene is composed, laid out and recorded but not one pixel is computed: that is nearly all the time.
+        var draws by mutableStateOf(false)
+        setContent { Box(Modifier.drawWithContent { if (draws) drawContent() else clipRect(right = 0f, bottom = 0f) { this@drawWithContent.drawContent() } }) { Page(width, height, content) } }
+        /** Lets [ms] pass, as many frames as [MainTestClock.advanceTimeBy] makes of them; the last one is drawn. */
+        fun settle(ms: Long) {
+            draws = false; Snapshot.sendApplyNotifications(); mainClock.advanceTimeBy(ms - 16)
+            draws = true; Snapshot.sendApplyNotifications(); mainClock.advanceTimeByFrame()
+        }
+        settle(1000)
         fun shot(save: String? = null): BufferedImage {
             val img = onAllNodes(isRoot())[0].captureToImage().toAwtImage()
             if (save != null) ImageIO.write(img, "png", File(out, "$label-$name-$save.png"))
@@ -110,13 +120,13 @@ class GlassKnobInGlassTest {
             val seen = img.knob(); println("KNOB_IN_GLASS $label $name press $f: $seen knob pixels over the track")
             if (seen < 60) wrong += "press $f: no knob on the track ($seen pixels)"
         }
-        mainClock.advanceTimeBy(500)
+        settle(500)
         check(shot("held"), "held", white = false)
         onNodeWithTag("switch").performTouchInput { moveBy(Offset(-2f, 0f)) }; mainClock.advanceTimeByFrame(); check(shot(), "drag", white = false)
         // The switch's state is fixed, so the knob stays in its place.
         onNodeWithTag("switch").performTouchInput { up() }
         for (f in 1..2) { mainClock.advanceTimeByFrame(); check(shot(), "release $f") }
-        mainClock.advanceTimeBy(600)
+        settle(600)
         check(shot("released"), "released", green = false)
         assertTrue(wrong.isEmpty(), "$name: " + wrong.joinToString("; "))
     }
