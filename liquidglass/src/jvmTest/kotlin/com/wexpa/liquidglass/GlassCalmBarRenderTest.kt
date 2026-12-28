@@ -23,8 +23,10 @@ import kotlin.time.Duration.Companion.minutes
 @OptIn(ExperimentalTestApi::class)
 class GlassCalmBarRenderTest {
     @Test fun wholeBarSurvivesFullScreenPullsWithoutMovingItsLayout() = runComposeUiTest(testTimeout = 6.minutes) {
+        // Only the pictures looked at are drawn; the frames of the drags in between are recorded.
+        val drawn = DrawnFrames()
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+            Box(drawn.modifier) { CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 // Match the gesture suite's source scale: full-size layout/coverage and actual
                 // shader optics, with less CPU backdrop sampling per simulated input frame.
                 val state = rememberLiquidGlassState(Color(0xff0a1829), renderScale = .25f)
@@ -40,14 +42,16 @@ class GlassCalmBarRenderTest {
                         Box(Modifier.size((32 + index * 4).dp).background(Color(0xffbbe5ee)))
                     }
                 }
-            }
+            } }
         }
         waitForIdle()
         val directory = File("build/reports/atlas").apply { mkdirs() }
         val node = onNodeWithTag(GlassTabBarSemantics.TAG, useUnmergedTree = true)
         val initial = onNodeWithTag("bar-layout").fetchSemanticsNode().boundsInRoot
         fun capture(name: String): BufferedImage {
+            drawn.on = true
             val image=onNodeWithTag("scene").captureToImage().toAwtImage()
+            drawn.on = false
             ImageIO.write(image, "png", File(directory, "bar-$name.png"))
             assertEquals(initial, onNodeWithTag("bar-layout").fetchSemanticsNode().boundsInRoot,
                 "drag moved the bar's layout or hit target")

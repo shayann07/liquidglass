@@ -34,19 +34,23 @@ import kotlin.time.Duration.Companion.minutes
 @OptIn(ExperimentalTestApi::class)
 class GlassBarTravelShiftTest {
     @Test fun aStillHoldLeavesTheBarInPlaceAndAStrokeMovesIt() = runComposeUiTest(testTimeout = 6.minutes) {
+        // Only the pictures looked at are drawn: painting every frame of the holds took a quarter of an hour.
+        val drawn = DrawnFrames()
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(3f)) {
+            Box(drawn.modifier) { CompositionLocalProvider(LocalDensity provides Density(3f)) {
                 val state = rememberLiquidGlassState(Color.Black, renderScale = .25f)
                 Box(Modifier.size(390.dp, 160.dp).testTag("scene")) {
                     Box(Modifier.fillMaxSize().background(Color.Black).liquidGlassSource(state))
                     GlassTabBar(state, 3, 0, {}, Modifier.offset(21.dp, 49.dp).width(348.dp),
                         style = GlassTabBarStyle.Calm().copy(height = 62.dp)) { _, _ -> Box(Modifier.size(20.dp).background(Color.White)) }
                 }
-            }
+            } }
         }
         /** The middle item's centre; the bar's growth is about its own middle, so it does not move this one. */
         fun middle(): Float {
+            drawn.on = true
             val image = onNodeWithTag("scene").captureToImage().toAwtImage()
+            drawn.on = false
             val lit = (465..705).filter { x -> ((image.getRGB(x, 240) shr 8) and 0xFF) > 200 }
             return (lit.first() + lit.last()) / 2f
         }
