@@ -1201,7 +1201,7 @@ internal fun Modifier.liquidGlassCore(
                     glassLayer.renderEffect = effect
                     // Glass lying on this glass looks through it: the material, evaluated once into a layer of its
                     // own and drawn here and in the picture, on the page as this panel sees it.
-                    val material = pictured?.also { it.take(glassLayer, paddedSize) }?.material
+                    val material = pictured?.also { with(it) { take(glassLayer, paddedSize) } }?.material
                         ?: if (made != null) keptLayer.also { if (!stands) { kept.record(it, glassLayer, paddedSize, follows = source, ages = true); keptOf.times = kept.times } } else glassLayer
                     if (pictured != null) {
                         val panel = size
@@ -1383,7 +1383,7 @@ private class GlassPictureLayers(val material: GraphicsLayer, val page: Graphics
      * Has [material] stand for [glass]. Skiko keeps no layer as pixels, whatever its strategy: on the web each control on a sheet had the
      * sheet's shader and all its blurs run again, several times over, and a control on that control as often again.
      */
-    fun take(glass: GraphicsLayer, size: IntSize) =
+    fun DrawScope.take(glass: GraphicsLayer, size: IntSize) =
         if (glassDrawsOnce) once.record(material, glass, size, follows = glass) else material.record(size = size) { drawLayer(glass) }
 }
 
