@@ -567,7 +567,7 @@ internal fun Modifier.liquidGlassCore(
     val dragShare = if (press.dragging) (interaction?.dragPressShare ?: 1f).coerceIn(0f, 1f) else 1f
     val pressAmount by animateFloatAsState(
         targetValue = if (pressDown) dragShare else 0f,
-        animationSpec = if (!pressDown && press.cancelled) {
+        animationSpec = GlassSteadySpec(if (!pressDown && press.cancelled) {
             // A scroll took the gesture: return without a ring.
             GlassMotion.CalmUp
         } else if (!pressDown && (interaction?.releaseStiffness ?: 0f) > 0f) {
@@ -582,7 +582,7 @@ internal fun Modifier.liquidGlassCore(
             GlassMotion.QuickActionDown
         } else if (pressDown) {
             if (sizeMix >= 1f) GlassMotion.CalmDown else if (growthPx > 0f) GlassMotion.BalloonDown else GlassMotion.PressDown
-        } else GlassMotion.PressUp,
+        } else GlassMotion.PressUp),
         label = "glass_press_scale",
     )
     // Reach toward the finger ([GlassInteraction.pressReach]): signed extra width share, the far

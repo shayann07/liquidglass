@@ -1,9 +1,14 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.MonotonicFrameClock
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 
 /** Frames that are timed by two clocks, as on Linux when the window has to draw at once: the app stopped with "Cannot round NaN value". */
 class GlassFrameClockTest {
@@ -28,6 +33,42 @@ class GlassFrameClockTest {
     @Test fun aClockThatDoesNotComeBackIsGoneOnWith() {
         val clock = GlassFrameClock()
         assertEquals(listOf(0, 1, 2, 2, 3, 4).map { it * frame }, times(6, setOf(3, 4, 5)).map(clock::at))
+    }
+
+    @Test fun aFirstFrameOnTheOtherClockDoesNotEndWhatJustBegan() {
+        val clock = GlassFrameClock()
+        assertEquals(listOf(0, 0, 1, 2, 2, 4).map { it * frame }, times(6, setOf(0, 4)).map(clock::at))
+        val way = GlassFollowing(0f, GlassFollowGoal(-50f, GlassMotion.CalmFollow))
+        times(3, setOf(0)).forEach { way.frame(it, null, 1f) }
+        assertTrue(way.value in -25f..-.1f, "${way.value}")
+        val handle = GlassPoseHandle(GlassPoseController(GlassPoseSpec.Calm))
+        assertEquals(frame / 1e9f, times(3, setOf(0)).map(handle::frameStep).sum(), 1e-5f)
+    }
+
+    @Test fun waitsLastAsLongOnTwoClocks() = runBlocking {
+        for (forced in listOf(emptySet(), setOf(0), setOf(4), setOf(2, 3, 7))) {
+            val frames = Frames(times(200, forced))
+            withContext(frames) { awaitGlassFrames(20 * frame) }
+            assertTrue(frames.drawn in 21..23, "$forced: ${frames.drawn} frames")
+        }
+    }
+
+    /** Compose's own animations with the library's springs: a frame on the other clock leaves the value in its place. */
+    @Test fun aSpringOfComposeStandsStillInAFrameOnAnotherClock() = runBlocking {
+        for (base in listOf(spring(1f, 400f), spring(.34f, 240f), GlassLeadingSpec(spring(.6f, 500f), GLASS_RELEASE_LEAD_NANOS))) {
+            suspend fun drawn(forced: Set<Int>) = mutableListOf<Float>().also { seen ->
+                withContext(Frames(times(400, forced))) { animate(0f, 1f, animationSpec = GlassSteadySpec(base)) { value, velocity -> seen += value; assertTrue(velocity.isFinite()) } }
+            }
+            val calm = drawn(emptySet())
+            val mixed = drawn(setOf(3, 8))
+            assertEquals(calm[2], mixed[3]); assertEquals(calm[7], mixed[8])
+            for (i in calm.indices) if (i != 3 && i != 8) assertEquals(calm[i], mixed[i], "$base, frame $i")
+        }
+    }
+
+    private class Frames(private val times: List<Long>) : MonotonicFrameClock {
+        var drawn = 0
+        override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R = onFrame(times[drawn++])
     }
 
     /** A drag as in that run: a new goal, then a frame on the other clock. */

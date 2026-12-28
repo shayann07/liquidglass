@@ -34,9 +34,12 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
   swing was handed to the landing it was 5.1 and 3.2, 13.6 at most. The trailing edge of four flicks (docs/2) is 5.1 to 7.3 px off.
 - Fixed, Compose: glass follows a finger that keeps moving. In a desktop replay with a touch in every frame, a pulled button or card
   stood still until the finger stopped, and then jumped.
-- Fixed, Linux desktop: Skiko 0.150 times a frame that it draws at once (a resize) by another clock than the others. Pulled glass then left
-  the screen and the app stopped with "Cannot round NaN value" (new since 1.0.0, never released); the tab bar's lens stood still until the
-  clocks met again, and a bar's press and the enlarged item under a long press waited as long. All of them count time across both clocks now.
+- Fixed, desktop with OpenGL (Linux; Windows only when OpenGL or ANGLE is chosen, not with its default Direct3D; not macOS): Skiko 0.150 times
+  a frame that it draws at once (`renderImmediately`) by the time since the app started and the others by `System.nanoTime`. Seen in the motion
+  capture on Linux, which forces frames (a resize does that only with Direct3D, whose frames all have one clock): a spring of Compose's is infinite at a time before its start, and the app stopped with "Cannot round
+  NaN value". The library's springs, its own frame loops and its waits now stay in their place for that frame. An animation that begins on such
+  a frame ends at once if it is one of Compose's. A shift that is not finite still stops the app where the lens is placed, on purpose: it is a
+  fault, not a place. The ports take one clock from the host and refuse or ignore a time that goes back; nothing to change there.
 - Authored: the blend between 80 and 160 dp, and leaving out the 6.7 pt an iOS menu travels when it is pulled away from the button it
   came out of. Not measured: pulls longer than 300 pt.
 

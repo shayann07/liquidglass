@@ -491,7 +491,7 @@ private class GlassTabBarGestureState(val scope: CoroutineScope, restingAt: Floa
                 initialValue = offsetX,
                 targetValue = target,
                 initialVelocity = initialVelocity,
-                animationSpec = spec,
+                animationSpec = GlassSteadySpec(spec),
             ) { value, velocity ->
                 offsetX = value
                 settleVelocity = velocity
@@ -844,11 +844,11 @@ private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBar
     // after the shape.
     val v2LiftState = animateFloatAsState(
         targetValue = if (v2Held) 1f else 0f,
-        animationSpec = when {
+        animationSpec = GlassSteadySpec(when {
             !motionEnabled -> snap()
             held -> style.form
             else -> style.subside
-        },
+        }),
         label = "glass_tab_bar_lift",
     )
     val v2Lift = v2LiftState.value
@@ -892,7 +892,7 @@ private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBar
             return@LaunchedEffect
         }
         barRimPulse.snapTo(1f)
-        barRimPulse.animateTo(0f, spring(dampingRatio = 0.34f, stiffness = 240f))
+        barRimPulse.animateTo(0f, GlassSteadySpec(spring(dampingRatio = 0.34f, stiffness = 240f)))
     }
     LaunchedEffect(held) {
         if (held && barRimPulse.value != 0f) barRimPulse.snapTo(0f)
@@ -930,7 +930,7 @@ private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBar
         // deformation, so nothing rasterised is ever scaled (V3-MODEL section 3's identity
         // invariant). The capsule path keeps the measured stretch it shipped with.
         targetValue = if (anyHandle) 0f else gelTarget,
-        animationSpec = style.gelSpring,
+        animationSpec = GlassSteadySpec(style.gelSpring),
         label = "glass_tab_bar_gel",
     )
     return GlassTabBarLook(held, lift, inkLiftState, v2LiftState, itemShare, touchAmount, tapGlow, barRimPulse, selectorWidth, selectorHeight,
@@ -2355,7 +2355,7 @@ private fun ItemCell(
         // frame starts anew each time and stands still (the tapped icon stayed at 71 px of 69 where iOS 27's is 80).
         val itemShare by animateFloatAsState(
             targetValue = if (index == emphasisIndex) 1f else 0f,
-            animationSpec = spring(dampingRatio = 0.85f, stiffness = 900f),
+            animationSpec = GlassSteadySpec(spring(dampingRatio = 0.85f, stiffness = 900f)),
             label = "glass_tab_bar_item_scale",
         )
         // A hovered tab's content lifts by GlassPoseSpec.hoverScale, in every copy of the row alike (the lens's
@@ -2366,7 +2366,7 @@ private fun ItemCell(
         val hoverTarget = if (ring != null && ring.hovered.intValue == index) ring.hoverScale else 1f
         val hoverScale by animateFloatAsState(
             targetValue = hoverTarget,
-            animationSpec = spring(dampingRatio = 0.85f, stiffness = 900f),
+            animationSpec = GlassSteadySpec(spring(dampingRatio = 0.85f, stiffness = 900f)),
             label = "glass_tab_bar_item_hover",
         )
         val measured = if (onMeasured != null) {

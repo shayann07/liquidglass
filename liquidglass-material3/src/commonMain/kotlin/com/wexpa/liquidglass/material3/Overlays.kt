@@ -151,8 +151,8 @@ class SheetState internal constructor(
             SheetValue.PartiallyExpanded -> partialProgress
             SheetValue.Expanded -> 1f
         }
-        progress.animateTo(to, if (value == SheetValue.Hidden) spring(dampingRatio = 1f, stiffness = 500f)
-        else spring(dampingRatio = .85f, stiffness = 380f))
+        progress.animateTo(to, SteadySpec(if (value == SheetValue.Hidden) spring(dampingRatio = 1f, stiffness = 500f)
+        else spring(dampingRatio = .85f, stiffness = 380f)))
     }
 
     /** Shows the sheet at its partially expanded stop, or expanded when it has none. */
