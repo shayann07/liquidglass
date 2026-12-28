@@ -3,7 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Avalonia's analysers want a newer compiler than the .NET 8 SDK's (4.14, it has 4.11). They only advise, so that is no error. -->
+    <!-- Avalonia's analysers want a newer compiler than the .NET 8 SDK's (4.14, it has 4.11). The compiler skips them, and the projects build and draw without. -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);CS9057</WarningsNotAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
