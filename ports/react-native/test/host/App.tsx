@@ -6,10 +6,11 @@ import type {SkImage} from '@shopify/react-native-skia';
 import {GlassLens, GlassSurface, createGlassPainter, recordGlass} from '@shayxo.dev/liquidglass-react-native';
 
 export default function App() {
-  const page = useRef<View>(null);
+  const page = useRef<React.ComponentRef<typeof View>>(null);
   const [backdrop, setBackdrop] = useState<SkImage | null>(null);
   const {width, height} = useWindowDimensions();
-  useEffect(() => { makeImageFromView(page as React.RefObject<View>).then(setBackdrop); }, []);
+  // The cast: React Native 0.89 types a view's ref as an element, which React Native Skia 2.14's types do not name yet.
+  useEffect(() => { makeImageFromView(page as unknown as Parameters<typeof makeImageFromView>[0]).then(setBackdrop); }, []);
   const bar = backdrop && recordGlass(createGlassPainter(), backdrop, (painter, canvas) =>
     painter.drawCalmBar(canvas, {x: 0, y: 0, width: 300, height: 60}, {dark: true}));
   return (
