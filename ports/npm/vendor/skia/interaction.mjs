@@ -314,7 +314,7 @@ function animated(initial) {
  * on its long side is the search button; from 160 dp it presses 2 dp a side and stretches at most 2 dp.
  */
 export function createFreeButton({size, width = size, height = size, radius, density = 1, pressScale = 1.26,
-  pressGrowth = 8, pressLift = .2, pullFollow = .2, pullElongation = .124, pullWidthRatio = 1, pullLimit = .5,
+  pressGrowth = 8, pressLift = .2, pullFollow = .047, pullElongation = .0348, pullWidthRatio = 1, pullLimit = .5,
   pullLiftShare = .65, pullReleaseDampingX = .3} = {}) {
   if (!(size > 0) || !(width > 0) || !(height > 0) || !(density > 0)) throw new RangeError('Positive size and density required');
   const r = radius ?? Math.min(width, height) / 2;
@@ -384,8 +384,9 @@ export function createFreeButton({size, width = size, height = size, radius, den
         const raw = Math.atan2(dy, dx) * 180 / Math.PI;
         anchor = raw;
       }
-      const travel = len * pullFollow;
-      const k = !(len > 1e-5) || pullFollow <= 0 ? 1 : limit * Math.tanh(travel / limit) / travel;
+      // iOS 27.3's soft start: half the rate at 60 dp (GlassFreePullSoftStartDp).
+      const start = len / (len + 60 * density), travel = len * pullFollow;
+      const k = !(len > 1e-5) || pullFollow <= 0 ? 1 : limit * Math.tanh(travel * start / limit) / travel;
       px.to(time, dx * k, FREE_SPECS.pullFollow); py.to(time, dy * k, FREE_SPECS.pullFollow);
     },
     up(time) {

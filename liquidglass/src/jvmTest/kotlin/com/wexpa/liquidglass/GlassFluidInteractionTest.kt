@@ -44,7 +44,7 @@ class GlassFluidInteractionTest {
         val sy = glassPressScale(h, growth, fluid.pressScale)
         val radius = minOf(w, h) / 2f
         val limit = minOf(w * sx, h * sy) * fluid.pullLimit
-        val k = glassPullTargetScale(kotlin.math.hypot(pullX, pullY), fluid.pullFollow, limit)
+        val k = glassPullTargetScale(kotlin.math.hypot(pullX, pullY), fluid.pullFollow, limit, GlassFreePullSoftStartDp * density)
         val raw = glassMaterialPull(w, h, radius, density, sx, sy, pullX * k, pullY * k, limit, fluid)
         return glassFreeSizeBlend(glassUprightPull(raw), fluid, w, h, density, sx, sy, radius, pullX * k, pullY * k)
     }
@@ -63,7 +63,7 @@ class GlassFluidInteractionTest {
             val pressed = glassPressScale(s, 8f * density, fluid.pressScale)
             val radius = s / 2f
             val limit = s * pressed * fluid.pullLimit
-            val k = glassPullTargetScale(kotlin.math.hypot(x, y), fluid.pullFollow, limit)
+            val k = glassPullTargetScale(kotlin.math.hypot(x, y), fluid.pullFollow, limit, GlassFreePullSoftStartDp * density)
             val raw = glassMaterialPull(s, s, radius, density, pressed, pressed, x * k, y * k, limit, fluid)
             val free = glassUprightPull(raw)
             assertEquals(free, glassFreeSizeBlend(free, fluid, s, s, density, pressed, pressed, radius, x * k, y * k))

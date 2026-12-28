@@ -40,12 +40,12 @@ enum class GlassPullShape {
      * iOS 27's held Phone bar does); a round surface takes the whole pull. */
     AreaPreserving,
     /**
-     * A free-standing button pulled off its place, as iOS 26's Phone search button is: the body
-     * follows the finger by [GlassInteraction.pullFollow] (resisted by [GlassInteraction.pullLimit]),
-     * stretching along the pull and thinning across it, and its content moves and stretches with
+     * A free-standing button pulled toward the finger, as iOS 27's Phone search button is: the body
+     * follows the finger by a little ([GlassInteraction.pullFollow], less over the first 60 dp, resisted by
+     * [GlassInteraction.pullLimit]), stretching along the pull and thinning across it, and its content moves and stretches with
      * it; on a wide control the content moves but keeps its proportions (authored). Drawing only: layout, hit targets and pointer coordinates stay where they were. The
-     * backdrop is still read at the button's layout position. Measured on IMG_6756 (display
-     * colours, 2026-10-15): the body rises up to 114 px, 297-303 px tall and 158-166 px wide.
+     * backdrop is still read at the button's layout position. Measured on iOS 27.3 with a known finger (28 December
+     * 2026): pulled 300 pt the 62 pt button's centre goes 12 pt, 87 pt long and 69 pt wide. iOS 26 let it leave its place (38 pt).
      */
     Free,
 }
@@ -181,10 +181,10 @@ data class GlassInteraction(
             // Original S01: 186 -> 238 peak -> 234 settled; independent K01: 234 -> 286
             // peak -> 282 settled. Eight points per side is the equilibrium, not 8.7.
             pressScale = 1.26f, pressGrowth = 8.dp, pressLift = 0.2f, pull = true,
-            // Authored input compliance; 0.124 / 0.2 = 0.62 length change per body travel. 0.2 since
-            // 18 October (was 0.35): the owner's device check found the held search button far too
-            // eager to follow a swipe against iOS's; the recordings have no finger trace to fit it.
-            pullFollow = 0.2f, pullElongation = 0.124f, pullWidthRatio = 1f, pullLimit = 0.5f,
+            // iOS 27.3's Phone search button under a known finger, seven held pulls of 50 to 300 pt (28 December 2026):
+            // it leans and stretches from its place, 0.74 of its travel longer and as much thinner. See
+            // [GlassFreePullSoftStartDp]. It was 0.2 and 0.124, fitted on iOS 26, whose button left its place.
+            pullFollow = 0.047f, pullElongation = 0.0348f, pullWidthRatio = 1f, pullLimit = 0.5f,
             // Released sideways, iOS's search button springs further past its place than upward (IMG_6756
             // 19-34 s, three releases: glyph +6 px against our +2 at 0.45; 18 October): x damping 0.3 scores
             // centre 2.3 px rms (2.6), half-width 2.2 (2.7) and its narrowest 83 px (86; iOS 78).
@@ -193,7 +193,7 @@ data class GlassInteraction(
         /**
          * The default response of [Glass.interactive]: the Phone search button's press and pull, measured on iOS 26
          * (IMG_6756, seven presses) and applied to every small interactive glass. The body balloons 8 dp a side
-         * on press (measured, S01 and the keypad's K01), follows the finger and stretches toward it, holds its far
+         * on press (measured, S01 and the keypad's K01), leans and stretches toward the finger (measured on iOS 27.3), holds its far
          * edge on landing and rings on release ([GlassPullShape.Free]; measured on the search button and
          * inherited by other small controls), and settles to 0.65 of its glow once dragged (measured, 0.61 to
          * 0.65). The response falls with size, which is authored: controls up to 80 dp answer in full, 80 to 160 dp

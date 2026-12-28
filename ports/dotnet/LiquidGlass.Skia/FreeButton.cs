@@ -101,7 +101,7 @@ public sealed class FreeButton
     /// by size).</summary>
 
     public FreeButton(double size, double density = 1, double pressScale = 1.26, double pressGrowth = 8, double pressLift = .2,
-        double pullFollow = .2, double pullElongation = .124, double pullWidthRatio = 1, double pullLimit = .5,
+        double pullFollow = .047, double pullElongation = .0348, double pullWidthRatio = 1, double pullLimit = .5,
         double pullLiftShare = .65, double pullReleaseDampingX = .3, double? width = null, double? height = null,
         double? radius = null)
     {
@@ -136,8 +136,9 @@ public sealed class FreeButton
             var raw = Math.Atan2(dy, dx) * 180 / Math.PI;
             anchor = raw;
         }
-        var travel = len * follow;
-        var k = !(len > 1e-5) || follow <= 0 ? 1 : limit * Math.Tanh(travel / limit) / travel;
+        // iOS 27.3's soft start: half the rate at 60 dp (Compose's GlassFreePullSoftStartDp).
+        double start = len / (len + 60 * density), travel = len * follow;
+        var k = !(len > 1e-5) || follow <= 0 ? 1 : limit * Math.Tanh(travel * start / limit) / travel;
         px.To(time, dx * k, PullFollow); py.To(time, dy * k, PullFollow);
     }
 

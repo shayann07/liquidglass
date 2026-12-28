@@ -60,9 +60,9 @@ internal fun glassMaterialPull(
  * What a press-and-pull does to a free piece of glass, as one transform: the body follows the
  * finger by a fraction, stretches along the pull and thins across it.
  *
- * IMG_6756 S01 shows a 234 px settled held body reaching 303 by 165 px at 112 px of centroid
- * displacement. This identifies deformation against BODY displacement, not finger travel:
- * the video contains no pointer trace. Input compliance is authored separately below.
+ * iOS 26 (IMG_6756 S01) shows a 234 px settled held body reaching 303 by 165 px at 112 px of centroid
+ * displacement, .62 of the displacement. iOS 27.3 under a known finger (28 December 2026) moves the body far less and
+ * stretches it .74 of the displacement: 208 by 260 px at 36 px ([GlassFreePullSoftStartDp]).
  */
 internal data class GlassPullDeformation(
     /** Scale along the pull's direction. */
@@ -83,9 +83,8 @@ internal data class GlassPullDeformation(
 /**
  * [pullX]/[pullY] are the finger's travel since it went down, in px; [extentPx] is the element's
  * extent along the pull's direction as it is while pressed. [elongation] and [follow] are
- * input gains; their ratio describes length change per unit of body displacement. The Pullable
- * preset uses 0.62 for that ratio, near S01's 69/112 and K01's 60/89. These observations
- * do not establish a finger-follow gain. Bound the target BEFORE animating it, so a long
+ * input gains; their ratio describes length change per unit of body displacement: 0.74 in the Pullable
+ * preset (iOS 27.3's search button, six pulls). Bound the target BEFORE animating it, so a long
  * over-pull cannot store invisible travel that delays the release.
  */
 internal fun glassPullDeformation(
@@ -182,15 +181,26 @@ internal fun glassAreaPreservingRoundness(width: Float, height: Float): Float =
  * a long horizontal bar does not shorten its vertical pull; every other shape resists the whole pull.
  */
 internal fun glassPullCompliance(pullX: Float, pullY: Float, width: Float, height: Float, shape: GlassPullShape?,
-    follow: Float, centreLimit: Float): Float {
+    follow: Float, centreLimit: Float, softStart: Float = 0f): Float {
     val x = if (shape == GlassPullShape.AreaPreserving && width > 0f && height > 0f)
         pullX * glassAreaPreservingRoundness(width, height) else pullX
-    return glassPullTargetScale(sqrt(x * x + pullY * pullY), follow, centreLimit)
+    return glassPullTargetScale(sqrt(x * x + pullY * pullY), follow, centreLimit, softStart)
 }
 
-internal fun glassPullTargetScale(length: Float, follow: Float, centreLimit: Float): Float {
-    if (!centreLimit.isFinite() || length <= 1e-5f || follow <= 0f) return 1f
-    return glassBoundedTravel(length * follow, centreLimit) / (length * follow)
+/**
+ * The finger travel in dp at which a [GlassPullShape.Free] control has reached half its full rate ([glassPullTargetScale]'s
+ * soft start). **Measured** on iOS 27.3's Phone search button (62 pt, held still at the end of each pull, 28 December 2026):
+ * pulled up 50 / 100 / 153 / 300 pt its centre rises 1 / 3 / 5.2 / 12 pt, pulled left 153 / 233 pt it goes 5 / 8.7 pt. With
+ * [GlassInteraction.Pullable]'s follow of .047 and its limit this gives 1.1 / 3.0 / 5.1 / 11.4 and 5.1 / 8.6. **Authored** for other sizes.
+ */
+internal const val GlassFreePullSoftStartDp = 60f
+
+/** The share of a pull that is followed: [follow] of it, less at first ([softStart] px, 0 for none), and never past [centreLimit]. */
+internal fun glassPullTargetScale(length: Float, follow: Float, centreLimit: Float, softStart: Float = 0f): Float {
+    if (length <= 1e-5f || follow <= 0f) return 1f
+    val start = length / (length + softStart.coerceAtLeast(0f))
+    if (!centreLimit.isFinite()) return start
+    return glassBoundedTravel(length * follow * start, centreLimit) / (length * follow)
 }
 
 /** Shared displacement resistance, applied to the target so no hidden over-pull accumulates. */

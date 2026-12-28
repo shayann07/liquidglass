@@ -575,7 +575,8 @@ internal fun Modifier.liquidGlassCore(
     val pullCentreLimit = minOf(measured.width * balloonX, measured.height * balloonY) *
         (interaction?.pullLimit ?: Float.POSITIVE_INFINITY)
     val compliance = glassPullCompliance(press.pullX, press.pullY, measured.width, measured.height,
-        interaction?.pullShape, interaction?.pullFollow ?: 0f, pullCentreLimit)
+        interaction?.pullShape, interaction?.pullFollow ?: 0f, pullCentreLimit,
+        softStart = if (interaction?.pullShape == GlassPullShape.Free) GlassFreePullSoftStartDp * density.density else 0f)
     val pullDown = pullEnabled && press.pulling
     // animateFloatAsState hands each retarget the running velocity. Cancelling a parent
     // LaunchedEffect first lets Animatable.endAnimation reset it to zero on EVERY move,

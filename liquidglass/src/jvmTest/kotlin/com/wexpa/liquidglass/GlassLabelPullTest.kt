@@ -61,7 +61,7 @@ class GlassLabelPullTest {
         val pressX = glassPressScale(width, growth, fluid.pressScale)
         val pressY = glassPressScale(height, growth, fluid.pressScale)
         val limit = minOf(width * pressX, height * pressY) * fluid.pullLimit
-        val share = glassPullCompliance(fingerX, fingerY, width, height, fluid.pullShape, fluid.pullFollow, limit)
+        val share = glassPullCompliance(fingerX, fingerY, width, height, fluid.pullShape, fluid.pullFollow, limit, GlassFreePullSoftStartDp * density)
         val x = fingerX * share; val y = fingerY * share
         val angle = atan2(y, x); val radius = minOf(width, height) / 2f
         val raw = glassMaterialPull(width, height, radius, density, pressX, pressY, x, y, limit, fluid)
@@ -83,10 +83,10 @@ class GlassLabelPullTest {
             assertEquals(p.body.translationX, p.content.pull.translationX, 0f, at)
             assertEquals(p.body.translationY, p.content.pull.translationY, 0f, at)
         }
-        // The body still stretches: "Shuffle" is 1.6 times as tall in the owner's pull.
+        // The body still stretches, by iOS 27's pull: "Shuffle" pressed is 1.26 times as tall, pulled 640 px 1.41 (1.63 with iOS 26's).
         val shuffle = pulled(242f, 116f, 0f, 640f)
-        assertEquals(1.63f, shuffle.bodyY, .02f)
-        assertEquals(.99f, shuffle.contentY, .02f)
+        assertEquals(1.408f, shuffle.bodyY, .01f)
+        assertEquals(1.094f, shuffle.contentY, .01f)
     }
 
     @Test fun aRoundControlsContentTakesTheBodysOwnTransform() {

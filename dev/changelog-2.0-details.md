@@ -16,6 +16,17 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](../docs/migratin
 - The default look changed in many places. The table lists every entry that says so.
 - No public Compose API was removed since 1.0.0.
 
+### A pull leans, as on iOS 27 (28 December)
+
+Glass that answers touch (`Glass.interactive()`: buttons, chips, the search button, small cards) floated away under a long
+pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, leans toward the finger and stretches.
+
+- Measured on an iPhone, finger known, seven held pulls. A 62 pt button pulled 50 / 100 / 153 / 300 pt moves 1 / 3 / 5 / 12 pt;
+  at 300 pt it is 87 pt long and 69 pt wide, from 78 pressed. Ours: 1.1 / 3.0 / 5.1 / 11.4 pt, 86 by 70.
+- `GlassInteraction.Pullable` and `Fluid`: `pullFollow` 0.2 -> 0.047 with a soft start (half the rate at 60 dp),
+  `pullElongation` 0.124 -> 0.0348. The press, the release and the size rule are unchanged. The web, CanvasKit and .NET copies are the same.
+- Authored: the 60 dp on other sizes. Not measured: pulls longer than 300 pt, and larger glass.
+
 ### Readable text under an open sheet, on the desktop and the web (28 December)
 
 - Fixed: when a sheet, dialog, menu or search opened over glass, the probe behind readable text drew glass shaders on the CPU. That stopped the
