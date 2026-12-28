@@ -379,6 +379,37 @@ test('material: the lens looks through the bar it sits on', async () => {
   } finally { painter.dispose(); image.delete(); surface.delete(); }
 });
 
+test('material: the lens copies its own part of the page, not all of it', async () => {
+  const kit = await CanvasKitInit();
+  const w = 900, h = 700, surface = kit.MakeSurface(w, h), canvas = surface.getCanvas();
+  // Two pages that are the same around the bar and nowhere else.
+  const page = far => {
+    const pixels = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const near = x >= 160 && x < 580 && y >= 270 && y < 400;
+      pixels.set(near ? [x % 256, y % 256, (x * 3 + y) % 256, 255] : [far, far, far, 255], (y * w + x) * 4);
+    }
+    return kit.MakeImage({width: w, height: h, alphaType: kit.AlphaType.Opaque, colorType: kit.ColorType.RGBA_8888,
+      colorSpace: kit.ColorSpace.SRGB}, pixels, w * 4);
+  };
+  const pages = [page(0), page(255)], painter = createGlassPainter(kit), c = heldLens(300, 1), made = [];
+  const rect = {x: 220, y: 304, width: 300, height: 62}, makeSurface = canvas.makeSurface.bind(canvas);
+  canvas.makeSurface = info => { made.push([info.width, info.height]); return makeSurface(info); };
+  const draw = (image, at) => {
+    painter.setSource(image); canvas.clear(kit.WHITE);
+    painter.drawSelector(canvas, at, {pose: c.render(), formation: c.formation}, {dark: false, through: image});
+    return canvas.readPixels(0, 0, {width: w, height: h, colorType: kit.ColorType.RGBA_8888, alphaType: kit.AlphaType.Premul,
+      colorSpace: kit.ColorSpace.SRGB});
+  };
+  try {
+    assert.deepEqual(draw(pages[0], rect), draw(pages[1], rect), 'the lens read the page beyond its own part');
+    assert.equal(made.length, 2);
+    for (const [mw, mh] of made) assert.ok(mw <= 300 * 1.4 && mh <= 62 * 2.4, `copied ${mw} x ${mh} of the page`);
+    // Half and wholly off the page there is still something to look at.
+    for (const at of [{...rect, x: -150, y: -30}, {...rect, x: 780, y: 670}, {...rect, x: 2000, y: 2000}]) assert.doesNotThrow(() => draw(pages[0], at));
+  } finally { painter.dispose(); pages.forEach(p => p.delete()); surface.delete(); }
+});
+
 test('ink: the selected ink shows only inside the selector', async () => {
   const kit = await CanvasKitInit();
   const w = 360, h = 140, surface = kit.MakeSurface(w, h), canvas = surface.getCanvas();

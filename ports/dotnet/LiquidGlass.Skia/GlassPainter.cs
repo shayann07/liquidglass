@@ -366,8 +366,12 @@ public sealed class GlassPainter : IDisposable
             DrawShadow(canvas, cast, castAlpha);
         }
         var origin = new SKPoint(node.Left - pad, node.Top - pad);
-        using var view = through is null && cast is null ? null : ComposeThrough(through, calm.RawShare, calm.RawBlur * options.Density, cast);
-        using var shader = Backdrop(origin, v["uWideKernel"][0], out var strip, view);
+        var composed = through is not null || cast is not null;
+        // A tone kernel would read the page farther out than the lens itself does.
+        var area = composed && v["uWideKernel"][0] < 1
+            ? LensArea(SKRect.Create(origin.X, origin.Y, node.Width + 2 * pad, node.Height + 2 * pad)) : new SKRectI(0, 0, source!.Width, source.Height);
+        using var view = composed ? ComposeThrough(area, through, calm.RawShare, calm.RawBlur * options.Density, cast) : null;
+        using var shader = Backdrop(new SKPoint(origin.X - area.Left, origin.Y - area.Top), v["uWideKernel"][0], out var strip, view);
         Set(v, "uWideStrip", v["uWideKernel"][0] >= 1 ? strip : 0);
         Draw(canvas, v, shader, origin);
     }
@@ -460,21 +464,32 @@ public sealed class GlassPainter : IDisposable
         target.Restore();
     }
 
+    // What of the page a lens in this rect reads: refraction ends inside it, a few px are for its edge and the filter.
+    private SKRectI LensArea(SKRect r)
+    {
+        const int reach = 8;
+        int left = Math.Clamp((int)Math.Floor(r.Left - reach), 0, source!.Width - 1), top = Math.Clamp((int)Math.Floor(r.Top - reach), 0, source.Height - 1);
+        return new SKRectI(left, top, Math.Clamp((int)Math.Ceiling(r.Right + reach), left + 1, source.Width),
+            Math.Clamp((int)Math.Ceiling(r.Bottom + reach), top + 1, source.Height));
+    }
+
     // The backdrop with the glass the lens looks through over it, plus rawShare of the raw page,
     // blurred by rawBlur (a Compose radius, device px) as Compose's GlassStyle.rawBlur. With a shadow,
     // the lens's own contact shadow at its inside share, where the bar does not cover it.
-    private SKImage ComposeThrough(SKImage? through, float rawShare, float rawBlur = 0, Shadow? shadow = null)
+    // Only the area of the page is made: the lens reads nothing outside it.
+    private SKImage ComposeThrough(SKRectI area, SKImage? through, float rawShare, float rawBlur = 0, Shadow? shadow = null)
     {
-        using var surface = SKSurface.Create(new SKImageInfo(source!.Width, source.Height, SKColorType.Rgba8888, SKAlphaType.Premul))
+        using var surface = SKSurface.Create(new SKImageInfo(area.Width, area.Height, SKColorType.Rgba8888, SKAlphaType.Premul))
             ?? throw new InvalidOperationException("Cannot allocate the selector backdrop");
         surface.Canvas.Clear(SKColors.Black);
-        surface.Canvas.DrawImage(through ?? source, 0, 0, Sampling);
+        surface.Canvas.Translate(-area.Left, -area.Top);
+        surface.Canvas.DrawImage(through ?? source!, 0, 0, Sampling);
         if (shadow is not null) DrawShadow(surface.Canvas, shadow, shadow.Alpha * shadow.Inside, true);
         if (through is not null && rawShare > .001f)
         {
             using var blur = rawBlur > .01f ? SKImageFilter.CreateBlur(Sigma(rawBlur), Sigma(rawBlur), SKShaderTileMode.Clamp) : null;
             using var add = new SKPaint { BlendMode = SKBlendMode.Plus, Color = SKColors.White.WithAlpha((byte)Math.Round(rawShare * 255)), ImageFilter = blur };
-            surface.Canvas.DrawImage(source, 0, 0, Sampling, add);
+            surface.Canvas.DrawImage(source!, 0, 0, Sampling, add);
         }
         surface.Canvas.Flush();
         return surface.Snapshot();
@@ -522,6 +537,8 @@ public sealed class GlassPainter : IDisposable
 
     private SKShader Backdrop(SKPoint origin, float sigma, out float strip, SKImage? view = null)
     {
+        // No tone kernel: the shader never reads the tone, so the sharp picture stands in for it.
+        if (!(sigma >= 1)) return Compose(view ?? source!, view ?? source!, origin, out strip);
         // A one-off view (the selector looking through the bar) gets its own tone image.
         if (view is not null)
         {

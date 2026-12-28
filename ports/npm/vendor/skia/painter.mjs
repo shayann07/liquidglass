@@ -42,13 +42,15 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
   // The backdrop with the glass the lens looks through over it, plus rawShare of the raw page,
   // blurred by rawBlur (a Compose radius, device px) as Compose's GlassStyle.rawBlur. With `shadow`,
   // the lens's own contact shadow at its inside share, where the bar does not cover it.
-  function composeThrough(canvas,through,rawShare,rawBlur=0,shadow=null) {
-    const surface=canvas.makeSurface({width:source.width(),height:source.height(),colorType:kit.ColorType.RGBA_8888,
+  // Only `area` of the page is made (whole px): the lens reads nothing outside it.
+  function composeThrough(canvas,area,through,rawShare,rawBlur=0,shadow=null) {
+    const surface=canvas.makeSurface({width:area.width,height:area.height,colorType:kit.ColorType.RGBA_8888,
       alphaType:kit.AlphaType.Premul,colorSpace:kit.ColorSpace.SRGB});
     if(!surface)throw new Error('Could not allocate the selector backdrop');
     const add=new kit.Paint();
     try {
-      const target=surface.getCanvas();target.clear(kit.BLACK);target.drawImage(through??source,0,0);
+      const target=surface.getCanvas();target.clear(kit.BLACK);target.translate(-area.x,-area.y);
+      target.drawImage(through??source,0,0);
       if(shadow)drawShadow(target,shadow,shadow.alpha*shadow.inside,shadow.bar);
       if(through&&rawShare>.001){
         add.setBlendMode(kit.BlendMode.Plus);add.setAlphaf(rawShare);
@@ -57,6 +59,13 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       }
       surface.flush();return surface.makeImageSnapshot();
     } finally {add.delete();surface.delete();}
+  }
+  // What of the page a lens in this rect reads: refraction ends inside it, a few px are for its edge and the filter.
+  function lensArea(x,y,width,height) {
+    const reach=8,w=source.width(),h=source.height();
+    const left=Math.min(Math.max(Math.floor(x-reach),0),w-1),top=Math.min(Math.max(Math.floor(y-reach),0),h-1);
+    return {x:left,y:top,width:Math.min(Math.max(Math.ceil(x+width+reach),left+1),w)-left,
+      height:Math.min(Math.max(Math.ceil(y+height+reach),top+1),h)-top};
   }
   // Consumes the temporary backdrop shader; both public drawing paths preserve identical
   // coverage, page coordinates, host canvas state and exception-safe shader lifetime.
@@ -233,13 +242,15 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       sampler??=createBackdropSampler(kit);
       let composed=null;
       try {
-        let view=source;
+        let view=source,area={x:0,y:0,width:source.width(),height:source.height()};
         if(through&&(typeof through.width!=='function'||through.width()!==source.width()||through.height()!==source.height()))
           throw new TypeError('through must be a live image the size of the source');
         if(through||cast){
-          composed=composeThrough(canvas,through,values.rawShare,(values.rawBlur??0)*density,cast);view=composed;
+          // A tone kernel would read the page farther out.
+          if(!(uniforms.uWideKernel>=1))area=lensArea(originX,originY,nodeW+2*pad,nodeH+2*pad);
+          composed=composeThrough(canvas,area,through,values.rawShare,(values.rawBlur??0)*density,cast);view=composed;
         }
-        const backdrop=sampler.shader(canvas,view,originX,originY,uniforms.uWideKernel);
+        const backdrop=sampler.shader(canvas,view,originX-area.x,originY-area.y,uniforms.uWideKernel);
         uniforms.uWideStrip=uniforms.uWideKernel>=1?backdrop.strip:0;
         draw(canvas,uniforms,backdrop.shader,originX,originY);
       } finally {
