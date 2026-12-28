@@ -19,6 +19,7 @@ import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -113,7 +114,7 @@ class GlassDrawOnceTest {
             Box(frames.modifier.fillMaxSize()) {
                 LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
                     Canvas(Modifier.fillMaxSize()) {
-                        for (y in 0 until 300) drawRect(bands(Offset(0f, y + .5f), size), Offset(0f, y.toFloat()), Size(360f, 1f))
+                        drawRect(Brush.verticalGradient(listOf(Color(0xFFE8A050), Color(0xFF402010))))
                     }
                     Box(Modifier.offset(20.dp, 230.dp).size(300.dp, 56.dp).glassEffect(Glass.Regular))
                     GlassOverlay {
@@ -144,16 +145,16 @@ class GlassDrawOnceTest {
         for (dark in listOf(true, false)) {
             val (before, often) = panel(false, dark); val (after, seldom) = panel(true, dark)
             println("ONCE panel dark=$dark: $often ms, now $seldom ms")
-            // A picture is rounded to whole levels, up to half a level off, and the button looks through five of them, one made from the other:
-            // the page under the panel, the panel, the page with the panel, the row, the page with the row. 5 x 0.5, and the frame is rounded too.
-            assertSame("a panel, dark=$dark", before, after, most = 3)
+            // The page has no hard edges: a copy at a quarter of the size takes other rows of those from a picture than from the page itself,
+            // which was up to 3 levels under the glass for bands, and none for a gradient.
+            assertSame("a panel, dark=$dark", before, after)
             assertTrue(seldom * 2 <= often, "$seldom ms, $often without")
         }
     }
 
     /** The page under a panel is drawn from a picture that is recorded once: the page moves in its own layer, and the panel's dimming changes. */
     @Test fun thePageUnderADimmedPanelIsFollowed() {
-        fun film(once: Boolean): List<IntArray> {
+        fun film(once: Boolean, smooth: Boolean): List<IntArray> {
             glassDrawnOnce = once
             val frames = DrawnFrames()
             var shift by mutableStateOf(0f); var dim by mutableStateOf(.1f)
@@ -161,7 +162,8 @@ class GlassDrawOnceTest {
                 Box(frames.modifier.fillMaxSize()) {
                     LiquidGlassTheme(dark = true, background = Color.Black) {
                         Canvas(Modifier.fillMaxSize().graphicsLayer { translationY = shift }) {
-                            for (y in 0 until 240) drawRect(bands(Offset(0f, y + .5f), size), Offset(0f, y.toFloat()), Size(300f, 1f))
+                            if (smooth) drawRect(Brush.verticalGradient(listOf(Color(0xFFE8A050), Color(0xFF402010))))
+                            else for (y in 0 until 240) drawRect(bands(Offset(0f, y + .5f), size), Offset(0f, y.toFloat()), Size(300f, 1f))
                         }
                         GlassOverlay {
                             Box(Modifier.fillMaxSize().graphicsLayer { alpha = dim }.background(Color.Black))
@@ -178,9 +180,14 @@ class GlassDrawOnceTest {
                 }
             }
         }
-        val before = film(false); val after = film(true)
-        for (i in 1 until before.size) assertTrue(!before[i].contentEquals(before[i - 1]), "nothing changed in picture $i")
-        for (i in before.indices) assertSame("picture $i", before[i], after[i])
+        val before = film(false, true); val after = film(true, true)
+        for (i in before.indices) assertSame("dimmed panel, picture $i", before[i], after[i])
+        // With hard edges, of which a small copy takes other rows from a picture: far nearer than the last picture is.
+        val bandsBefore = film(false, false); val bandsAfter = film(true, false)
+        for (i in bandsBefore.indices) assertSame("dimmed panel over bands, picture $i", bandsBefore[i], bandsAfter[i], most = 3)
+        for (i in 1 until before.size) for (pages in listOf(before, bandsBefore)) {
+            assertTrue(pages[i].indices.maxOf { k -> (0..16 step 8).maxOf { abs((pages[i][k] ushr it and 255) - (pages[i - 1][k] ushr it and 255)) } } > 30, "hardly anything changed in picture $i")
+        }
     }
 
     @Test fun aPageThatMovesInItsOwnLayerIsFollowed() {
