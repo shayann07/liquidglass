@@ -322,9 +322,9 @@ jobs:
         run: |
           version=$(sed -n 's/^VERSION_NAME=//p' ../../gradle.properties | tr -d '\r')
           grep -qx "version: ${version/-SNAPSHOT/-dev}" pubspec.yaml || { echo "::error::pubspec.yaml is not ${version/-SNAPSHOT/-dev}"; exit 1; }
-      - name: Install Flutter 3.47.7 (stable)
+      - name: Install Flutter 3.50.4 (stable)
         run: |
-          git clone --depth 1 --branch 3.47.7 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - name: Analyze; shader compiles and loads; uniforms equal the CanvasKit port's
         run: |
@@ -335,6 +335,14 @@ jobs:
           flutter test
           flutter pub publish --dry-run
           cd example && flutter pub get && flutter analyze
+      - name: Analyze and test on Flutter 3.35.0, the lowest the package accepts
+        run: |
+          git clone --depth 1 --branch 3.35.0 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter-lowest"
+          export PATH="$RUNNER_TEMP/flutter-lowest/bin:$PATH"
+          git clean -xfdq .
+          flutter pub get
+          flutter analyze
+          flutter test
 
   qt:
     runs-on: ubuntu-24.04

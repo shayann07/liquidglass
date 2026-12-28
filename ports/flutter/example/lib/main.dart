@@ -5,6 +5,9 @@
 // `--dart-define=GLASS=false` draws the same page without the two glass surfaces.
 import 'dart:ui' show FramePhase;
 
+// Flutter's own Material library, so that the example also runs on the lowest Flutter the package accepts;
+// its successor, package:material_ui, needs a newer one.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:liquiglass/liquiglass.dart';
