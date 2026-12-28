@@ -14,4 +14,4 @@ rendering backend (Vulkan)". `adb exec-out screencap`, cropped, not scaled.*
 above the glass.*
 
 At twice the size a fine weave is visible where the glass covers one flat colour. It comes from the turned samples. Judged by eye on two still
-pictures; not compared with an iPhone, and scrolling was not filmed. Source revision: the commit that adds this page.
+pictures; not compared with an iPhone, and scrolling was not filmed. Source revision: 92db0a1b.
