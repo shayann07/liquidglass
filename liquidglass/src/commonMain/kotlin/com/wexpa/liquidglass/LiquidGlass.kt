@@ -1042,7 +1042,7 @@ internal fun Modifier.liquidGlassCore(
                     val broadShare = minOf(0.5f * localWeight, style.rawShare)
                     // While the lens travels all it adds from the blurred page goes on in one draw ([GlassLift]).
                     val lifted = if (glassPiecesStand && blurRawLocal && !frostInRecording) state.keptOf(source) else null
-                    // For that draw they are recorded as small as their blur allows: at full size Skia shrinks a copy by halves first.
+                    // For that draw they are recorded small: at full size Skia shrinks a copy by halves, four times or more.
                     val localBlurPx = GlassBroadContentLiftBlur.toPx() * rs
                     val rawScale = if (lifted != null) glassBlurScale(rawBlurPx * rs) else 1f
                     val localScale = if (lifted != null) glassBlurScale(localBlurPx) else 1f
@@ -1319,8 +1319,11 @@ internal fun Modifier.liquidGlassCore(
         }
 }
 
-/** The scale at which Skia blurs by [sigmaPx] in one step: it shrinks what it blurs by more than four pixels. */
-private fun glassBlurScale(sigmaPx: Float): Float = if (sigmaPx > 3.9f) 3.9f / sigmaPx else 1f
+/**
+ * The scale at which Skia halves what it blurs by [sigmaPx] once only, as it does for more than four pixels. Without that one, too few of
+ * the page's pixels are read: a detailed page came out up to seven levels lighter under the lens.
+ */
+private fun glassBlurScale(sigmaPx: Float): Float = if (sigmaPx > 7.8f) 7.8f / sigmaPx else 1f
 
 private fun IntSize.scaledBy(share: Float): IntSize =
     if (share == 1f) this else IntSize(kotlin.math.ceil(width * share).toInt().coerceAtLeast(1), kotlin.math.ceil(height * share).toInt().coerceAtLeast(1))
