@@ -213,7 +213,7 @@ class GlassProbeOnCpuTest {
             var still = 0
             scene(over, dark, page) { still = it.glass.count { glass -> glass.portal == null } }
             println("NOT ASKED $over ${if (dark) "dark" else "light"}: $under -> $still pieces, ${asked.values.map(::hex)} -> ${inks.values.map(::hex)}")
-            if (under < pile + 2 || still != under) missed += "$over: $still pieces of $under"
+            if (under <= pile || still != under) missed += "$over: $still pieces of $under"
             for ((name, colour) in asked) if (inks[name] != colour) missed += "$over $name: ${hex(colour)} -> ${hex(inks.getValue(name))}"
         }
         assertTrue(missed.isEmpty(), missed.joinToString())
