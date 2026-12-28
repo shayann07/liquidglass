@@ -1205,7 +1205,7 @@ internal fun Modifier.liquidGlassCore(
                         ?: if (made != null) keptLayer.also { if (!stands) { kept.record(it, glassLayer, paddedSize, follows = source, ages = true); keptOf.times = kept.times } } else glassLayer
                     if (pictured != null) {
                         val panel = size
-                        pictured.page.record(size = state.sourceSize.roundToIntSize()) {
+                        recordOnce(pictured.page, pictured.whole, pictured.pageOnce, state.sourceSize.roundToIntSize()) {
                             drawLayer(source)
                             translate(effectiveDelta.x, effectiveDelta.y) {
                                 if (style.dimmingLayer > 0f) drawRoundRect(Color.Black.copy(alpha = style.dimmingLayer), size = panel,
@@ -1371,8 +1371,9 @@ private fun DrawScope.drawGlassPulled(
 private fun GlassUniforms.withoutPlaces(): GlassUniforms = copy(fuse = EMPTY_FUSE, fuseRadius = 0f, fuseWidth = sign(fuseWidth), touchX = 0f, touchY = 0f)
 
 /** The layers [GlassMorphHandle.picture] is made of. Each is drawn from while its element is composed, never after. */
-private class GlassPictureLayers(val material: GraphicsLayer, val page: GraphicsLayer) {
+private class GlassPictureLayers(val material: GraphicsLayer, val page: GraphicsLayer, val whole: GraphicsLayer) {
     private val once = GlassOnce()
+    val pageOnce = GlassOnce()
 
     init {
         // Kept as pixels: it is drawn on the screen and into every control on it, and the shader runs once for all of them.
@@ -1391,7 +1392,8 @@ private class GlassPictureLayers(val material: GraphicsLayer, val page: Graphics
 private fun rememberGlassPicture(of: GlassMorphHandle): GlassPictureLayers {
     val material = rememberGraphicsLayer()
     val page = rememberGraphicsLayer()
-    val layers = remember(material, page) { GlassPictureLayers(material, page) }
+    val whole = rememberGraphicsLayer()
+    val layers = remember(material, page, whole) { GlassPictureLayers(material, page, whole) }
     DisposableEffect(of, page) { onDispose { if (of.picture === page) of.picture = null } }
     return layers
 }

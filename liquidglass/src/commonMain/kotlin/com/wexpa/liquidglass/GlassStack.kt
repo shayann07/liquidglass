@@ -42,7 +42,9 @@ internal val GlassInside: Modifier = Modifier.layout { measurable, constraints -
  */
 @Composable
 internal fun GlassStack(entry: GlassPortalEntry, page: LiquidGlassState, content: @Composable BoxScope.() -> Unit) {
+    val whole = rememberGraphicsLayer()
     val ground = rememberGraphicsLayer()
+    val once = remember { GlassOnce() }
     val context = LocalGraphicsContext.current
     val plain = remember(context) { GlassStackLayers(context) }
     DisposableEffect(entry, ground) {
@@ -59,7 +61,7 @@ internal fun GlassStack(entry: GlassPortalEntry, page: LiquidGlassState, content
             val under = entry.under
             val used = plain.used
             val needed = source != null && (used > 0 || under.isNotEmpty())
-            if (needed) ground.record(size = page.sourceSize.roundToIntSize()) {
+            if (needed) recordOnce(ground, whole, once, page.sourceSize.roundToIntSize()) {
                 drawLayer(source!!)
                 for (layer in under) if (!layer.isReleased) drawLayer(layer)
                 for (i in 0 until used) drawLayer(plain[i])

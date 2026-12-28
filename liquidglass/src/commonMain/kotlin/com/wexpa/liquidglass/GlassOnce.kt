@@ -84,3 +84,13 @@ internal fun keptGlassDue(ages: List<Long>, step: Long, since: Long = 0L): Int {
     val old = ages.count { it >= 2 * step }
     return if ((0 until old).any { ages[it] + (2 * it + 1) * step >= GlassKeptMillis }) 1 else 0
 }
+
+/**
+ * Records [block] in [into]. On the web by way of [whole] and [once]: what glass looks through is drawn for every blur of every piece that
+ * looks through it, and all the glass in it would be worked out again each time.
+ */
+internal fun DrawScope.recordOnce(into: GraphicsLayer, whole: GraphicsLayer, once: GlassOnce, size: IntSize, block: DrawScope.() -> Unit) {
+    if (!glassDrawsOnce) return into.record(size = size, block = block)
+    whole.record(size = size, block = block)
+    once.record(into, whole, size, follows = whole)
+}
