@@ -180,11 +180,14 @@ class GlassLensCropTest {
         assertTrue(crop.size.width > small.width, "resized within a gesture")
         repeat(31) { crop.fit(panel, pad, frame, uniforms, pose) }
         assertTrue(crop.size == small, "still ${crop.size} after the pull, $small before it")
-        // The search button 400 px away, linked to the held lens and drawing itself: room for a neck, not for the button.
+        // The search button 400 px away, linked to the held lens and drawing itself, takes no room; 10 px away it takes the neck's.
         val linked = uniforms.copy(fuse = floatArrayOf(400f, 0f, 62f, 62f), fuseRadius = 62f, fuseWidth = 24f, fuseAnchored = 1f)
-        val joined = GlassLensCrop().apply { fit(panel, pad, frame, linked, pose) }
-        assertTrue(joined.size.width >= small.width + 2 * 24, "no room for the neck: ${joined.size}")
-        assertTrue(area(joined.size) * 3 < area(frame), "a far neighbour widens the lens's layer to ${joined.size} of $frame")
+        val apart = GlassLensCrop().apply { fit(panel, pad, frame, linked, pose) }
+        assertTrue(apart.size == small, "a far neighbour widens the lens's layer from $small to ${apart.size}")
+        val near = linked.copy(fuse = floatArrayOf(95f + 62f + 10f, 0f, 62f, 62f))
+        val joined = GlassLensCrop().apply { fit(panel, pad, frame, near, pose) }
+        assertTrue(joined.size.width >= 190 + 2 * 30, "no room for the neck: ${joined.size}")
+        assertTrue(area(joined.size) * 3 < area(frame), "a near neighbour widens the lens's layer to ${joined.size} of $frame")
         // Glass without a pose body keeps the whole frame.
         crop.fit(panel, pad, frame, uniforms, null)
         assertTrue(crop.size == frame && crop.inkSize == frame && crop.x == 0 && crop.inkY == 0)

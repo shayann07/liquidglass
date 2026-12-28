@@ -916,7 +916,7 @@ internal fun Modifier.liquidGlassCore(
                         tintAbsorb = style.tintAbsorption,
                         edgeLight = style.edgeLight,
                         bevelPeak = style.bevelPeak,
-                    )
+                    ).let { if (useEndpoint) it.copy(poseE = it.poseE.copyOf(4).also { e -> e[3] = it.lensReach() }) else it }
                 // Everything below happens in the reduced space if one is asked for: the layers
                 // are recorded smaller, the shader is told smaller lengths, and the result is
                 // drawn back up. See LiquidGlassState.renderScale.
@@ -1829,35 +1829,26 @@ internal class GlassLensCrop {
             x = 0; y = 0; size = frame; inkX = 0; inkY = 0; inkSize = frame
             return
         }
-        // The capsule's half extents through the map (GlassPoseFrame.verticalHalfExtent, made conservative for the taper).
-        val radius = pose.d[1]
-        val along = pose.d[0] + radius * maxOf(pose.d[2], 1f)
-        val taper = 1f + hypot(pose.c[2], pose.c[3]) * hypot(along, radius)
-        var halfX = abs(pose.c[0]) + (abs(pose.a[0]) * along + abs(pose.a[1]) * radius) * taper
-        var halfY = abs(pose.c[1]) + (abs(pose.a[2]) * along + abs(pose.a[3]) * radius) * taper
-        if (uniforms.fuseWidth > 0f) {
-            if (uniforms.fuseAnchored < 0.5f) {
-                halfX = maxOf(halfX, abs(uniforms.fuse[0]) + uniforms.fuse[2])
-                halfY = maxOf(halfY, abs(uniforms.fuse[1]) + uniforms.fuse[3])
-            }
+        val lens = lensHalf(pose.a, pose.c, pose.d)
+        var halfX = abs(pose.c[0]) + lens.width
+        var halfY = abs(pose.c[1]) + lens.height
+        if (uniforms.fuseWidth > 0f && uniforms.fuseAnchored < 0.5f) {
+            halfX = maxOf(halfX, abs(uniforms.fuse[0]) + uniforms.fuse[2])
+            halfY = maxOf(halfY, abs(uniforms.fuse[1]) + uniforms.fuse[3])
         }
-        // Room past the lens's outline. A neighbour that draws itself takes none: the lens adds its neck only, and the join reaches at
-        // most 1.25 smoothing widths out (smin bulges a quarter of the width, where the two distances lie within one). A held lens is
-        // linked to the bar's search button however far away that is. The rim shows the page from .29 of the band outside the lens,
-        // and Skia gives a layer's shader only what lies under the layer.
-        val room = maxOf(uniforms.fuseWidth * 1.5f, uniforms.refractBand * 0.5f)
-        halfX += room
-        halfY += room
+        // The rim shows the page from .29 of the band outside the lens, and Skia gives a layer's shader only what lies under the layer.
+        val neck = uniforms.lensNeck(lens, pose.c)
+        val room = maxOf(neck, uniforms.refractBand * 0.5f)
         val centreX = pad + panel.width / 2f
         val centreY = pad + panel.height / 2f
-        aperture.need(halfX + Contour, halfY + Contour)
+        aperture.need(halfX + room + Contour, halfY + room + Contour)
         x = corner(centreX, aperture.x)
         y = corner(centreY, aperture.y)
         size = IntSize(frame.width - 2 * x, frame.height - 2 * y)
         // The ink a rim pixel shows can lie outside the lens: the held map reaches out by a share of the band, the older one
         // by the refraction depth, and a touch draws everything toward the finger.
         val reach = maxOf(uniforms.refractBand * 1.5f, uniforms.refractDepth * 1.25f) * (1f + abs(uniforms.inkSplit)) +
-            0.08f * minOf(panel.width, panel.height) + Contour
+            0.08f * minOf(panel.width, panel.height) + neck + Contour
         ink.need(halfX + reach, halfY + reach)
         inkX = corner(centreX, ink.x)
         inkY = corner(centreY, ink.y)
@@ -1883,10 +1874,37 @@ internal class GlassLensCrop {
     private companion object {
         const val Step = 16f
         const val Patience = 30
-        /** The light contour ends 2.3 px outside the outline; the frame's own size is cut to whole pixels. */
-        const val Contour = 4f
     }
 }
+
+/** The light contour ends 2.3 px outside the outline; the frame's own size is cut to whole pixels. */
+private const val Contour = 4f
+
+/** Half the box round the pose body: the capsule's half extents through the map (GlassPoseFrame.verticalHalfExtent, made conservative for the taper). */
+private fun lensHalf(a: FloatArray, c: FloatArray, d: FloatArray): Size {
+    val radius = d[1]
+    val along = d[0] + radius * maxOf(d[2], 1f)
+    val taper = 1f + hypot(c[2], c[3]) * hypot(along, radius)
+    return Size((abs(a[0]) * along + abs(a[1]) * radius) * taper, (abs(a[2]) * along + abs(a[3]) * radius) * taper)
+}
+
+/**
+ * How far past its own outline a lens of half size [lens] about [c] draws its neck to the body it is joined to. The join changes a point
+ * where the two distances lie within one smoothing width and bulges a quarter of that width, so a body farther than 1.25 widths
+ * changes nothing: a held lens stays linked to the bar's search button however far away that is. A body that draws itself
+ * ([GlassUniforms.fuseAnchored]) takes no room of its own.
+ */
+private fun GlassUniforms.lensNeck(lens: Size, c: FloatArray): Float {
+    if (fuseWidth <= 0f) return 0f
+    val apart = maxOf(abs(fuse[0] - c[0]) - lens.width - fuse[2], abs(fuse[1] - c[1]) - lens.height - fuse[3])
+    return if (apart > fuseWidth * 1.25f) 0f else fuseWidth * 1.5f
+}
+
+/** What the three passes of a lens draw past the box round it, for beyondLens in [GLASS_POSE_SKSL]; 0 where they must look everywhere. */
+@OptIn(LiquidGlassDiagnosticApi::class)
+private fun GlassUniforms.lensReach(): Float =
+    if (bodyKind < 1.5f || shapeKind >= 0.5f || LiquidGlassDiagnostics.wholeLensFrame || (fuseWidth > 0f && fuseAnchored < 0.5f)) 0f
+    else lensNeck(lensHalf(poseA, poseC, poseD), poseC) + Contour
 
 /**
  * This size for a layer that carries a glass shader, one pixel larger where it would fill its texture exactly.
@@ -2131,6 +2149,8 @@ internal fun GlassUniforms.scaledBy(s: Float): GlassUniforms =
             // does. `spine`, `radius` and `band` are lengths; `scaleX` is not.
             poseC = floatArrayOf(poseC[0] * s, poseC[1] * s, poseC[2] / s, poseC[3] / s),
             poseD = floatArrayOf(poseD[0] * s, poseD[1] * s, poseD[2], poseD[3] * s),
+            // The lens's reach, and a pixel of this layer for the step back up to the screen's.
+            poseE = if (poseE[3] > 0f) floatArrayOf(poseE[0], poseE[1], poseE[2], poseE[3] * s + 1f) else poseE,
             fuseRadius = fuseRadius * s,
             fuseWidth = fuseWidth * s,
             layerScale = layerScale * s,
