@@ -219,13 +219,10 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
         LaunchedEffect(lifecycle) {
             // A minimised window, a hidden browser tab and an app in the background are all stopped.
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                var last = withFrameNanos { it }
+                val clock = DriftClock(withFrameNanos { it })
                 while (true) withFrameNanos { now ->
-                    val passed = (now - last) / 1e9f
-                    // On Linux a frame drawn at once is timed by another clock, and the next one by the first again: no time passed in either step.
-                    if (passed >= AtlasMotion.DriftStep || passed < 0f) {
-                        last = now
-                        val drifted = if (passed > OtherClockSeconds) 0f else passed.coerceIn(0f, .1f)
+                    val drifted = clock.step(now)
+                    if (drifted > 0f) {
                         drift.seconds += drifted
                         if (scene == 1) drift.typeAt += drifted * TypeDrift
                     }
@@ -329,8 +326,32 @@ fun LoupeScreen(reduceMotion: Boolean = false, modifier: Modifier = Modifier,
 
 /** Planets the Type page passes in a second. */
 private const val TypeDrift = .03f
-/** A longer step than this between two frames is another clock, as in the library's own. */
-private const val OtherClockSeconds = 10f
+
+/**
+ * How long the backdrop has drifted between frames, from the time of the first on, [last].
+ *
+ * On Linux a frame drawn at once is timed by another clock, and the next one by the first again. A step back or a long one may be that: it adds
+ * nothing, and the time to count from stays until the next frame says the same.
+ */
+internal class DriftClock(private var last: Long) {
+    private var odd = false
+
+    /** The seconds to drift on by at [now]; 0 until [AtlasMotion.DriftStep] has passed. */
+    fun step(now: Long): Float {
+        val passed = (now - last) / 1e9f
+        if (passed in 0f..OtherClockSeconds) {
+            odd = false
+            if (passed < AtlasMotion.DriftStep) return 0f
+            last = now
+            return passed.coerceAtMost(.1f)
+        }
+        if (odd) last = now
+        odd = !odd
+        return 0f
+    }
+
+    private companion object { const val OtherClockSeconds = .5f }
+}
 
 /** Drags the page itself: a swipe between planets, a scroll through the Type page, a push of the Lines drawing. */
 private fun Modifier.pageDrag(scene: Int, carousel: PlanetCarousel, drift: AtlasDrift, viewport: IntSize,

@@ -74,17 +74,23 @@ silicon each time, without it never. Linking the app to Skia's functions themsel
 (function () {
   if (typeof WebAssembly !== 'object' || !WebAssembly.compileStreaming) return;
   var instantiate = WebAssembly.instantiate, streaming = WebAssembly.instantiateStreaming, skia = null;
-  function note(result) { return result.then(function (r) { return (r.instance || r).exports; }); }
+  function note(result) {  // Remembers Skia's own functions. Another module, or one that did not load, leaves them as they were.
+    var before = skia;
+    skia = result.then(function (r) {
+      var own = (r.instance || r).exports;
+      return Object.keys(own).some(function (name) { return name.indexOf('org_jetbrains_sk') === 0; }) ? own : before;
+    }, function () { return before; });
+  }
   function pass(f) {  // WebAssembly leaves out the parameters a function does not have.
     return function (a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y) {
       var result = f(a, b, c, d, e, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y);
       return result;  // Not `return f(…)`: a tool that makes this strict code would bring the fault back.
     };
   }
-  function isSkia(imports) { return imports && imports.env && !imports['./skiko.mjs']; }
+  function mayBeSkia(imports) { return imports && imports.env && !imports['./skiko.mjs']; }
   WebAssembly.instantiate = function (source, imports, options) {
     var result = instantiate.call(WebAssembly, source, imports, options);
-    if (isSkia(imports)) skia = note(result);
+    if (mayBeSkia(imports)) note(result);
     return result;
   };
   WebAssembly.instantiateStreaming = function (source, imports, options) {
@@ -92,7 +98,7 @@ silicon each time, without it never. Linking the app to Skia's functions themsel
       return Promise.all([WebAssembly.compileStreaming(source, options), skia]).then(function (both) {
         var linked = Object.assign({}, imports['./skiko.mjs']);
         Object.keys(linked).forEach(function (name) {
-          var own = both[1][name];
+          var own = both[1] && both[1][name];
           if (typeof linked[name] === 'function' && typeof own === 'function' && own.length <= 24) linked[name] = pass(own);
         });
         return instantiate.call(WebAssembly, both[0], Object.assign({}, imports, { './skiko.mjs': linked }), options)
@@ -100,7 +106,7 @@ silicon each time, without it never. Linking the app to Skia's functions themsel
       });
     }
     var result = streaming.call(WebAssembly, source, imports, options);
-    if (isSkia(imports)) skia = note(result);
+    if (mayBeSkia(imports)) note(result);
     return result;
   };
 })();
