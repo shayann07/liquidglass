@@ -12,7 +12,9 @@ The packages ask for SkiaSharp 4.153.1, Avalonia 12.1.4 and MAUI 10.0.110 or new
 CI runs the checks and hosts on those versions, and again on .NET 11 with SkiaSharp 4.159.0, Avalonia 12.2.2 and MAUI 11.0.20
 (`-p:Newest=true`; [Host.props](Host.props) holds both sets).
 
-![Native Windows Forms glass view](../../review/atlas/dotnet-2026-10-10/native-0.png)
+![Earth behind a glass card and a glass tab bar in a WPF window](../../docs/assets/stacks/dotnet.webp)
+
+*A WPF window on Windows 11. [Source and settings](../../review/atlas/stack-renders-2026-12-27/README.md).*
 
 ## Run it
 

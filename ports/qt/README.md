@@ -5,10 +5,11 @@ library runs and measures against iOS recordings, as a `ShaderEffect`. `GlassSur
 behind it, live, every frame: a ListView scrolling under it, an image, video. Use it from QML in a C++
 app or from Python (PySide6). iOS is not a target.
 
-![The PySide6 example rendered offscreen in CI: a light glass card and a dark glass bar over a list](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/qt-2026-10-20/qt-glass.png)
+![The PySide6 example on Windows: a glass card, and a glass bar over a list](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/qt-2026-12-28/example.webp)
 
-*Our render: `examples/pyside` under Xvfb on Mesa llvmpipe (OpenGL 4.5, software) in CI. Details and
-limits in the [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-10-20/README.md).*
+*Our render: `examples/pyside` on Windows 11, Direct3D 11. Details and limits in the
+[evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-12-28/README.md); CI draws the same page in
+[software](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-10-20/README.md).*
 
 ## Use
 
