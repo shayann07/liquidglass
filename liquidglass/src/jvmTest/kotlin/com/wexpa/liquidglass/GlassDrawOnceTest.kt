@@ -145,9 +145,11 @@ class GlassDrawOnceTest {
         for (dark in listOf(true, false)) {
             val (before, often) = panel(false, dark); val (after, seldom) = panel(true, dark)
             println("ONCE panel dark=$dark: $often ms, now $seldom ms")
-            // The page has no hard edges: a copy at a quarter of the size takes other rows of those from a picture than from the page itself,
-            // which was up to 3 levels under the glass for bands, and none for a gradient.
-            assertSame("a panel, dark=$dark", before, after)
+            // The page has no hard edges: a copy at a quarter of the size takes other rows of those from a picture than from the page itself.
+            // A picture is rounded to whole levels, which is one level here, and two on the outline of the row's round ends: 41 pixels dark, 5 light.
+            assertSame("a panel, dark=$dark", before, after, most = 2)
+            val two = before.indices.count { i -> (0..16 step 8).any { abs((before[i] ushr it and 255) - (after[i] ushr it and 255)) > 1 } }
+            assertTrue(two <= 60, "$two pixels are off by two levels")
             assertTrue(seldom * 2 <= often, "$seldom ms, $often without")
         }
     }

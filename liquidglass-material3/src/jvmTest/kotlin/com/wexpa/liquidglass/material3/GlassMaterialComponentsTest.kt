@@ -37,6 +37,7 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.launch
@@ -312,14 +313,23 @@ class GlassMaterialComponentsTest {
     }
 
     /** Placed from its measured size, a piece must not wait a frame for it: it would show in the window's corner first. */
-    @Test fun aMenuAndATooltipAppearInTheirPlace() = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {
+    @Test fun aMenuAppearsInItsPlace() = appearsInPlace("menu") {
+        // Its start at its anchor's, 4 dp below it: 280 dp wide, it has room there.
+        assertEquals(androidx.compose.ui.geometry.Offset(90f, 344f), it)
+    }
+
+    @Test fun aTooltipAppearsInItsPlace() = appearsInPlace("tooltip") {
+        assertTrue(it.x in 100f..190f && it.y in 420f..500f, "the tooltip is over its anchor: $it")
+    }
+
+    private fun appearsInPlace(piece: String, check: (androidx.compose.ui.geometry.Offset) -> Unit) = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {
         var menu by mutableStateOf(false)
         // Where each was whenever it was drawn: once the scene is idle, a wrong first frame has been put right.
-        val drawn = mutableMapOf<String, MutableList<androidx.compose.ui.geometry.Offset>>()
-        fun Modifier.noted(tag: String): Modifier {
-            var at: androidx.compose.ui.geometry.Offset? = null
-            return testTag(tag).onGloballyPositioned { at = it.positionInRoot() }.drawWithContent { at?.let { drawn.getOrPut(tag) { mutableListOf() } += it }; drawContent() }
-        }
+        // Moved without being drawn again, it is found by where it lies in the end.
+        val drawn = mutableListOf<androidx.compose.ui.geometry.Offset>()
+        var lies: androidx.compose.ui.geometry.Offset? = null
+        fun Modifier.noted(tag: String): Modifier = if (tag != piece) this else
+            onGloballyPositioned { lies = it.positionInRoot() }.drawWithContent { lies?.let { drawn += it }; drawContent() }
         lateinit var tooltip: androidx.compose.material3.TooltipState
         lateinit var scope: kotlinx.coroutines.CoroutineScope
         setContent {
@@ -343,20 +353,13 @@ class GlassMaterialComponentsTest {
         }
         waitForIdle()
         mainClock.autoAdvance = false
-        fun appears(tag: String): androidx.compose.ui.geometry.Offset {
-            repeat(8) { mainClock.advanceTimeByFrame(); waitForIdle(); onRoot().captureToImage() }
-            val places = drawn[tag].orEmpty()
-            println("DRAWN $tag $places")
-            assertTrue(places.isNotEmpty(), "the $tag is never drawn")
-            assertEquals(1, places.toSet().size, "the $tag moves after it appears: $places")
-            return places[0]
-        }
-        // Its start at its anchor's, 4 dp below it: 280 dp wide, it has room there.
-        menu = true; assertEquals(androidx.compose.ui.geometry.Offset(90f, 344f), appears("menu"))
-        menu = false; mainClock.advanceTimeByFrame(); waitForIdle()
-        scope.launch { tooltip.show() }
-        val at = appears("tooltip")
-        assertTrue(at.x in 100f..190f && at.y in 420f..500f, "the tooltip is over its anchor: $at")
+        if (piece == "menu") menu = true else scope.launch { tooltip.show() }
+        repeat(8) { mainClock.advanceTimeByFrame(); waitForIdle(); onRoot().captureToImage() }
+        println("DRAWN $piece $drawn, lies at $lies")
+        val place = assertNotNull(lies, "the $piece is not there")
+        assertTrue(drawn.isNotEmpty(), "the $piece is never drawn")
+        assertTrue(drawn.all { it == place }, "the $piece is drawn at $drawn and lies at $place")
+        check(place)
     }
 
     /** The sheet comes to rest; it is not set down over the last pixels. */

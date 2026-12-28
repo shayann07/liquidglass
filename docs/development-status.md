@@ -28,6 +28,8 @@ research remains available; this page identifies which later changes supersede i
 - **Fixed:** a `DropdownMenu` and a tooltip stood in the window's corner for their first frame, a bottom sheet jumped its last pixels (6 px on a
   sheet of 780 dp), and a switch pressed inside a menu showed the page through a hole for one frame. Seen on the desktop, frame by frame, in the
   README's clips. The menu's, the sheet's and the switch's fixes each have a test that fails without them; the switch's was written on a Mac.
+- **Changed:** a menu that would lie nearer than 12 dp to the window's edge is moved in. It could touch the edge; the iOS 27 menus in the recordings
+  stand 12 pt from it or further in.
 - **Fixed:** when the theme changed under an open menu, the menu kept the old theme's glass for one frame, a flat grey. Compose skipped it, because
   the overlay's version number was a parameter its body did not use. Traced and confirmed on a Mac, in the clip's frames.
 
