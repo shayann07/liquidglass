@@ -1,14 +1,18 @@
 package com.wexpa.liquidglass
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
@@ -140,6 +144,38 @@ class GlassDrawOnceTest {
             assertSame("a panel, dark=$dark", before, after, most = 3)
             assertTrue(seldom * 2 <= often, "$seldom ms, $often without")
         }
+    }
+
+    /** The page under a panel is drawn from a picture that is recorded once: the page moves in its own layer, and the panel's dimming changes. */
+    @Test fun thePageUnderADimmedPanelIsFollowed() {
+        fun film(once: Boolean): List<IntArray> {
+            glassDrawnOnce = once
+            val frames = DrawnFrames()
+            var shift by mutableStateOf(0f); var dim by mutableStateOf(.1f)
+            return ImageComposeScene(300, 240, Density(1f)) {
+                Box(frames.modifier.fillMaxSize()) {
+                    LiquidGlassTheme(dark = true, background = Color.Black) {
+                        Canvas(Modifier.fillMaxSize().graphicsLayer { translationY = shift }) {
+                            for (y in 0 until 240) drawRect(bands(Offset(0f, y + .5f), size), Offset(0f, y.toFloat()), Size(300f, 1f))
+                        }
+                        GlassOverlay {
+                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = dim }.background(Color.Black))
+                            Box(Modifier.offset(20.dp, 60.dp).size(260.dp, 140.dp).glassEffect(Glass.Regular, RoundedCornerShape(32.dp)))
+                        }
+                    }
+                }
+            }.use { scene ->
+                repeat(6) { scene.render(it * 16_000_000L).close() }
+                frames.on = true
+                listOf(0f to .1f, 0f to .5f, 23f to .5f, 23f to .1f).mapIndexed { i, (y, d) ->
+                    shift = y; dim = d
+                    GlassLabScene.pixelsOf(scene.render((6 + i) * 16_000_000L))
+                }
+            }
+        }
+        val before = film(false); val after = film(true)
+        for (i in 1 until before.size) assertTrue(!before[i].contentEquals(before[i - 1]), "nothing changed in picture $i")
+        for (i in before.indices) assertSame("picture $i", before[i], after[i])
     }
 
     @Test fun aPageThatMovesInItsOwnLayerIsFollowed() {
