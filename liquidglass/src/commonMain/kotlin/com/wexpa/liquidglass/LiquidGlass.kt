@@ -1,6 +1,7 @@
 package com.wexpa.liquidglass
 
 import kotlin.math.abs
+import kotlin.math.sign
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
@@ -1047,14 +1048,15 @@ internal fun Modifier.liquidGlassCore(
                         rawLocalLayer.renderEffect = effects.rawLocal(GlassBroadContentLiftBlur.toPx() * rs)
                     }
                     val pictured = pictureLayers?.takeIf { picture!!.glassOnIt > 0 }
-                    // All that the recordings below are made from, for glass that stands still under a travelling lens. A pressed bar follows
-                    // the finger and is drawn again in every frame, but its material does not change: the kept picture is not made anew.
+                    // All that the recordings below are made from, for glass that stands still under a travelling lens. A pressed bar leans
+                    // to the finger and is drawn again in every frame; its picture is made anew once its neck has moved by a pixel. Where the
+                    // finger is only shifts the blurred page a little about it, and waits for the picture's age.
                     val made = if (glassPiecesStand && !refractContent && pictured == null && !blurRaw && !frostInRecording) listOf(
-                        effect, paddedSize, stripSize, effectiveDelta, pad, rs, state.background, source, contactShadowAlpha, style.contactShadowInside,
+                        uniforms.withoutPlaces(), paddedSize, stripSize, effectiveDelta, pad, rs, state.background, source, contactShadowAlpha, style.contactShadowInside,
                         throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare,
                     ) else null
-                    val stands = made != null && made == keptOf.value
-                    keptOf.value = made
+                    val stands = made != null && keptOf.stands(made, uniforms)
+                    if (made == null) keptOf.drop()
                     if (useWide && !stands) {
                         wideLayer.record(size = stripSize) {
                             drawRect(state.background)
@@ -1294,7 +1296,23 @@ internal fun Modifier.liquidGlassCore(
 }
 
 /** What a piece's kept picture was made from; null while it is drawn as it is. */
-private class GlassKeptOf { var value: List<Any?>? = null }
+private class GlassKeptOf {
+    private var value: List<Any?>? = null
+    private var neck = EMPTY_FUSE
+
+    /** Whether the picture still stands for a piece made from [made] and [uniforms]; if not, it is taken to be made from them now. */
+    fun stands(made: List<Any?>, uniforms: GlassUniforms): Boolean {
+        val now = uniforms.fuse + floatArrayOf(uniforms.fuseRadius, uniforms.fuseWidth)
+        if (made == value && now.indices.all { abs(now[it] - neck[it]) < 1f }) return true
+        value = made; neck = now
+        return false
+    }
+
+    fun drop() { value = null }
+}
+
+/** All but where the neck and the finger are; whether there is a neck, and whose, stays. */
+private fun GlassUniforms.withoutPlaces(): GlassUniforms = copy(fuse = EMPTY_FUSE, fuseRadius = 0f, fuseWidth = sign(fuseWidth), touchX = 0f, touchY = 0f)
 
 /** The layers [GlassMorphHandle.picture] is made of. Each is drawn from while its element is composed, never after. */
 private class GlassPictureLayers(val material: GraphicsLayer, val page: GraphicsLayer)
