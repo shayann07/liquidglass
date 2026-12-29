@@ -1,6 +1,6 @@
 # Development status and visual guide
 
-Updated **28 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
+Updated **29 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
@@ -22,7 +22,9 @@ research remains available; this page identifies which later changes supersede i
   web demo that stopped the app on an iPhone.
 - **Changed:** on the desktop and the web a panel's shader runs for the panel's own layer, not for the whole window.
 - **Verified:** on an iPhone 13 in Safari, dark theme, with a production build ([steps, colours and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-freeze-2026-12-28/README.md)).
-- **Not at 60 yet:** dragging the tab bar's selection on that iPhone takes about 20 ms a picture, some 50 a second (34 ms before the work of 28 December).
+- **Nearly 60:** dragging the tab bar's selection on that iPhone takes 18 ms a picture on average, some 55 a second (34 ms before the work of
+  28 December). One picture in six takes longer than 20 ms. A frosted card on the page was drawn anew in every one of them; since 29 December it keeps
+  its picture for a tenth of a second like all other glass there.
   A budget Android phone (Redmi Note 13) drew about 8 a second before it and has not been measured since.
 - **Faster, not smooth yet:** a sheet with glass controls on it takes about 72 ms a picture while it slides on that iPhone, 262 ms before. The page under
   a panel, and the panel as its controls see it, are worked out once a frame and no longer once for every piece of glass that looks through them.

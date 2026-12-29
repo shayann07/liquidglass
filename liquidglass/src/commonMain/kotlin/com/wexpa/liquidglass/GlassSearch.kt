@@ -335,7 +335,7 @@ fun GlassTabBar(
                 Modifier.offset(rects.fieldLeft.dp, (rects.centreY - rects.fieldHeight / 2f).dp)
                     .size(rects.fieldWidth.dp, rects.fieldHeight.dp)
                     .then(if (!expanded) Modifier.clickable(remember { MutableInteractionSource() }, null,
-                        role = Role.Button, onClickLabel = searchLabel) { searchState.expand() } else Modifier)
+                        role = Role.Button, onClickLabel = searchLabel) { glassExpectTyping(); searchState.expand() } else Modifier)
                     // The press outlives the tap that opens search (the click lands on the lift, so the release is still
                     // to be drawn): the glass stays interactive until the field has arrived, and only then is it a plain field.
                     .glassEffect(if (expanded && p >= 1f && !searchState.progress.isRunning) openGlass else glass, CircleShape, link = link)

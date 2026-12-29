@@ -2,13 +2,13 @@
 
 Before 2.0.0 (28 December):
 
-- [ ] The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December).
+- [ ] The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December, 55 on the 29th: 18 ms on average, one in six over 20 ms).
 - [ ] The same cuts on Android, measured on a budget phone (Redmi Note 13: about 8 a second).
 - [ ] The remaining differences from iOS (#247; its rows are in the sections below).
 - [x] Frosted panels blur what is behind them as far on the desktop and the web as on Android (#262).
 - [ ] The web demo's first visit shows the app before the glass is compiled (#78).
 - [ ] README: nine short clips of what the glass does.
-- [ ] A web demo tab in the background draws nothing: four of them made a sheet on the front one take 3 s instead of 0.7.
+- [x] A web demo tab in the background draws nothing and gives back its graphics memory (checked in Edge, 29 December: no frame in 12 s). Four of them made a sheet on the front one take 3 s instead of 0.7 on the iPhone; not measured there again.
 - [ ] A sheet's opening on the iPhone is three pictures; it should be smooth.
 - [ ] On an iPhone the open search has no caret at first, and typed letters are lost until the field is tapped.
 - [x] The ports copied the whole page for each drawing of the lens (`composeThrough` in the Skia port and its copies, `GlassPainter.cs`); they now copy what the lens reaches (React Native, npm, Skia, .NET).
