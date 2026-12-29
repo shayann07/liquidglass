@@ -65,7 +65,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.roundToIntSize
 
@@ -240,12 +239,13 @@ internal fun Modifier.liquidGlassSource(
         }
         // A page in a layer of its own is recorded when something on it has changed. In its parent's it was recorded with every step of whatever moved over
         // it, a sheet for one, and all the glass on it had to be worked out again. Android keeps no pieces and is left as it was: not measured there.
+        // The frame begins outside of it: within, one in which only the glass over the page changed would not count, and that glass would keep old pictures.
+        .drawWithContent { beginGlassFrame(); drawContent() }
         .then(if (keeps && glassPiecesKept) Modifier.graphicsLayer() else Modifier)
         .drawWithContent {
             layer.record { this@drawWithContent.drawContent() }
             state.layer = layer
             for (m in mirrors()) m.layer = layer
-            beginGlassFrame()
             val page = if (keeps && glassPiecesKept) GlassKeptPage(layer, keptLayer, kept) else null
             state.kept = page
             for (m in mirrors()) m.kept = page
@@ -1104,12 +1104,13 @@ internal fun Modifier.liquidGlassCore(
                     // finger is only shifts the blurred page a little about it, and waits for the picture's age.
                     // A button on a sheet that slides goes with it, and what it shows of the sheet's glass hardly changes on the way.
                     val rides = state.liesOn?.takeIf { it.travels }
-                    val place = if (rides == null) effectiveDelta else (effectiveDelta - rides.at).round()
+                    val place = if (rides == null) effectiveDelta else null
+                    val onIt = if (rides == null) null else (effectiveDelta - rides.at).let { uniforms.backdrop + floatArrayOf(it.x, it.y) }
                     val made = if (glassPiecesStand && !refractContent && pictured == null && !blurRaw && picture?.travels != true) listOf(
-                        uniforms.withoutPlaces(), paddedSize, stripSize, place, pad, rs, state.background, source, contactShadowAlpha, style.contactShadowInside,
+                        uniforms.withoutPlaces().let { if (rides == null) it else it.copy(backdrop = EMPTY_BODY) }, paddedSize, stripSize, place, pad, rs, state.background, source, contactShadowAlpha, style.contactShadowInside,
                         throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare, frostSigmaPx, frostRadiusPx,
                     ) else null
-                    val stands = made != null && keptOf.stands(made, uniforms, kept.times, rides != null)
+                    val stands = made != null && keptOf.stands(made, uniforms, kept.times, onIt)
                     if (made == null) keptOf.drop()
                     val throughIsFlat = glassPiecesStand && !stands && !frostInRecording && pictured == null && (useWide || rs != 1f) &&
                         throughLayer != null && effectiveThroughDelta != null
@@ -1384,6 +1385,8 @@ private class GlassKeptOf {
     private var value: List<Any?>? = null
     private var neck = EMPTY_FUSE
     private var madeAt = 0L
+    private var on: FloatArray? = null
+    private var lastOn: FloatArray? = null
 
     /** [GlassOnce.times] when it was last made from here; any more of them were its age, and took the neck as it was drawn then. */
     var times = 0
@@ -1393,22 +1396,29 @@ private class GlassKeptOf {
      * the button draw a neck each and yield within two pixels past its middle: half a pixel off on both sides, they still meet.
      * From a fifth of a pixel on it is made anew in a frame in which no other piece is.
      * One that [rides] on moving glass was recorded for where it was then, so it is made anew from here as it ages, not by [GlassOnce].
+     * [rides] is the part of the page it can see (four numbers) and its place on that glass. Coming in over the page's edge it sees more in every
+     * frame: it is made anew every [GlassKeptMillis] meanwhile, and once when that is over. Its place, the difference of two moving ones, flickers by a pixel.
      */
-    fun stands(made: List<Any?>, uniforms: GlassUniforms, times: Int, rides: Boolean): Boolean {
+    fun stands(made: List<Any?>, uniforms: GlassUniforms, times: Int, rides: FloatArray?): Boolean {
         val now = uniforms.fuse + floatArrayOf(uniforms.fuseRadius, uniforms.fuseWidth)
         val same = made == value; val renewed = same && times != this.times
         this.times = times
         if (!renewed) {
             val moved = if (same) now.indices.maxOf { abs(now[it] - neck[it]) } else Float.MAX_VALUE
-            val age = if (rides) GlassTurn.millis - madeAt else 0L
-            val stands = if (GlassTravel.lenses > GlassTravel.panels) GlassKeptMillis else GlassPanelKeptMillis
-            if (moved < .2f && age < stands / 2 || !GlassTurn.of(this, must = moved >= .5f || age >= stands)) return true
+            val age = if (rides != null) GlassTurn.millis - madeAt else 0L
+            val stands = if (GlassTravel.lenses > GlassTravel.panels) GlassKeptMillis else GlassRiderKeptMillis
+            val cut = rides != null && differ(rides, on, 0..3) > .5f && (age >= GlassKeptMillis || differ(rides, lastOn, 0..3) == 0f)
+            val gone = rides != null && differ(rides, on, 4..5) > 1.5f
+            lastOn = rides
+            if (moved < .2f && age < stands / 2 && !cut && !gone || !GlassTurn.of(this, must = moved >= .5f || age >= stands || cut || gone)) return true
         }
-        value = made; neck = now; madeAt = GlassTurn.millis
+        value = made; neck = now; madeAt = GlassTurn.millis; on = rides; lastOn = rides
         return renewed
     }
 
     fun drop() { value = null }
+
+    private fun differ(a: FloatArray, b: FloatArray?, of: IntRange) = if (b == null) Float.MAX_VALUE else of.maxOf { abs(a[it] - b[it]) }
 }
 
 /** What [withGlassMaterialPull] around the kept [layer] would show, with the pull in the sampling ([GlassPulled]). */

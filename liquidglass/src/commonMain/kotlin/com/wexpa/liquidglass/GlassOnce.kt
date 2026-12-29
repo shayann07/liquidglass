@@ -50,9 +50,12 @@ internal const val GlassKeptMillis = 100L
 
 /**
  * The same while only sheets travel. Nothing on the page leans towards a sheet, and what is known to change reaches a kept picture at once. Made anew every
- * tenth of a second, the bar and the buttons under a sheet cost an iPhone more than the sheet itself.
+ * tenth of a second, the bar and the buttons under a sheet cost an iPhone more than the sheet itself. A sheet takes 0.7 s to come in: longer than that.
  */
-internal const val GlassPanelKeptMillis = 500L
+internal const val GlassPanelKeptMillis = 1000L
+
+/** The same for what lies on a sheet: the sheet's own glass, which it shows, changes on the way. */
+internal const val GlassRiderKeptMillis = 500L
 
 /** Makes those kept pictures anew that would otherwise get older than [GlassKeptMillis], one a frame where that is enough; forgets them when no lens travels. */
 internal expect fun renewKeptGlass(frameMillis: Long)
