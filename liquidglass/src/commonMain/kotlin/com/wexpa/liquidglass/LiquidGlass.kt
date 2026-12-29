@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawOutline
@@ -763,8 +764,11 @@ internal fun Modifier.liquidGlassCore(
                 press.amount * (interaction?.illumination ?: 0f) == 0f && touchGlow == 0f && (picture == null || picture.glassOnIt == 0)) {
                 val outline = shape.createOutline(size, layoutDirection, this)
                 withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) { drawOutline(outline, flat) }
-                if (contentPull != null) withGlassMaterialPull(contentPull.pull, contentPull.pressX, contentPull.pressY) {
-                    this@drawWithContent.drawContent() } else drawContent()
+                // A lens's content is the whole row it lies over, of which it shows what is under it: the rest is the bar's own to draw.
+                val drawn: DrawScope.() -> Unit = {
+                    if (refractContent) clipPath(Path().apply { addOutline(outline) }) { this@drawWithContent.drawContent() } else this@drawWithContent.drawContent()
+                }
+                if (contentPull != null) withGlassMaterialPull(contentPull.pull, contentPull.pressX, contentPull.pressY, block = drawn) else drawn()
                 return@drawWithContent
             }
 
