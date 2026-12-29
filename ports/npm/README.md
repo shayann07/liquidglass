@@ -170,7 +170,7 @@ about 16); without WebGL CanvasKit's CPU raster surface is used.
 | :-- | :-- | :-- | :-- |
 | Chromium (Chrome, Edge, Opera, Samsung Internet) | lens (SVG refraction) | yes | Playwright Chromium 156 headless shell: the browser suite and the captures. Chrome and Edge (headless) for the backdrop-filter behaviour checks only |
 | Firefox | frost | yes (WebGL) | see [the review record](../../review/web-component-2026-10-18/README.md) |
-| Safari | frost (`-webkit-backdrop-filter`) | yes (WebGL) | not checked on Safari; see the review record for Playwright WebKit |
+| Safari | frost (`-webkit-backdrop-filter`) | yes (WebGL) | Safari on iOS 27.4 (iPhone 13): [both engines, dark and light](../../review/atlas/web-component-iphone-2026-12-29/README.md). Safari on a Mac: not checked |
 | No `backdrop-filter` | flat: the tint at 0.9 or more, no blur | | not checked |
 
 Lensing is detected with **both** `CSS.supports('backdrop-filter', 'url(#a)')` and a Chromium brand in
@@ -252,7 +252,7 @@ optional tint, and the shader does the rest.
 
 ## Open issues
 
-- No physical-device check; no Safari check; Firefox and WebKit as recorded in the review folder only.
+- Phones: one iPhone (iOS 27.4), pictures only; no Android phone. Safari on a Mac is not checked. Firefox as recorded in the review folder.
 - The HTML engine re-renders the displacement map on resize (tens of milliseconds for a large card
   on first use); it does not animate shape changes smoothly.
 

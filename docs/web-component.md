@@ -71,7 +71,7 @@ more` raise the material's opacity as the Kotlin library's settings do.
 | :-- | :-- | :-- | :-- |
 | Chromium (Chrome, Edge, Opera) | refraction | yes | browser suite in Playwright's Chromium 156 |
 | Firefox | frosted | yes (WebGL) | Playwright Firefox 157, headless: see below |
-| Safari | frosted | yes (WebGL) | not on Safari; Playwright WebKit 27.2 on Windows: see below |
+| Safari | frosted | yes (WebGL) | Safari on iOS 27.4: [pictures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-component-iphone-2026-12-29/README.md). Playwright WebKit 27.2 on Windows: see below |
 
 Lensing is used only when the CSS parser accepts `backdrop-filter: url(#…)` **and** the browser reports a
 Chromium brand through User-Agent Client Hints, because Firefox accepts the value but renders nothing.
@@ -96,4 +96,4 @@ the production shader does. The table is in the
 - The HTML engine does not reproduce the legibility term, dispersion, Clear's mirrored echo, inner
   shadow and Oklab highlight, or the press's backdrop swell; its rim is composited over the material
   rather than added.
-- No physical-device or Safari check yet.
+- Seen on one iPhone (iOS 27.4), in pictures. Not checked: Safari on a Mac, Android phones.
