@@ -1,0 +1,49 @@
+package com.wexpa.liquidglass
+
+import android.content.Context
+import android.os.StrictMode
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private var asked = false
+
+/** Beside Android's own store of linked programs: the system empties this folder with an update of the app, as it does that store. */
+private fun linkedOnce(context: Context) = File(context.codeCacheDir, "liquidglass-linked")
+
+/**
+ * On the first start after an install the page comes first, then the glass in view, then the programs that only a touch needs.
+ * All in the first frame, they kept a phone with a Mali-G57 on its start screen for 4.4 s and on a black one for 3.5 more.
+ */
+@Composable
+internal actual fun GlassAfterThePage() {
+    if (LocalInspectionMode.current) return
+    val context = LocalContext.current.applicationContext ?: return
+    if (!asked) {
+        asked = true
+        if (LiquidGlassSupport.hasShaders && !isLinked(context)) glassFirstStart = GlassFirstStart.Page
+    }
+    if (glassFirstStart != GlassFirstStart.Done) LaunchedEffect(Unit) {
+        // Two frames each: the first may be the one this was composed for.
+        repeat(2) { withFrameNanos {} }
+        if (glassFirstStart == GlassFirstStart.Page) glassFirstStart = GlassFirstStart.Glass
+        repeat(2) { withFrameNanos {} }
+        glassFirstStart = GlassFirstStart.Done
+        withContext(Dispatchers.IO) { runCatching { linkedOnce(context).createNewFile() } }
+    }
+}
+
+/** One look at one file, once in a process. */
+private fun isLinked(context: Context): Boolean {
+    val policy = StrictMode.allowThreadDiskReads()
+    try {
+        return runCatching { linkedOnce(context).exists() }.getOrDefault(true)
+    } finally {
+        StrictMode.setThreadPolicy(policy)
+    }
+}

@@ -538,6 +538,7 @@ internal fun Modifier.liquidGlassCore(
     // 23 versus 24 full-resolution pixels for a 22.5 px pad at half scale).
     // Measured once per shape and size, never per frame. Null for every shape that has a closed
     // form, which is all of them until someone reaches for a path.
+    GlassAfterThePage()
     val hasShaders = glassDrawsWithShaders
     val pathField = if (hasShaders && shape.needsSampledField(measured, direction, density)) {
         rememberGlassPathField(
@@ -1321,7 +1322,7 @@ internal fun Modifier.liquidGlassCore(
                                 // More than one draw, because a panel that is still transparent drops it too. The clip is what keeps it
                                 // to four pixels: the effect fills all of its clip, so without one it draws the whole panel here.
                                 // The endpoint layer is idle here: a resting panel never composites an endpoint.
-                                if (glassFullProgramWarmUps > 0 && coordinates.showsItsMiddle() &&
+                                if (glassFullProgramWarmUps > 0 && glassFirstStart == GlassFirstStart.Done && coordinates.showsItsMiddle() &&
                                     glassProgramFor(uniforms, canFuse = fuse != null || neckLink != null, joins).let {
                                         it == GlassProgram.Resting || it == GlassProgram.Joined
                                     }

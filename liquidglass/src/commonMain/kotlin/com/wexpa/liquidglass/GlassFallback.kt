@@ -22,9 +22,10 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.min
 
-/** False where glass is drawn by its stand-in: no shader on the device, or [LiquidGlassDiagnostics.standIn] in a test. */
+/** False where glass is drawn by its stand-in: no shader on the device, [LiquidGlassDiagnostics.standIn] in a test, or [GlassFirstStart.Page]. */
 @OptIn(LiquidGlassDiagnosticApi::class)
-internal val glassDrawsWithShaders: Boolean get() = LiquidGlassSupport.hasShaders && !LiquidGlassDiagnostics.standIn
+internal val glassDrawsWithShaders: Boolean get() = 
+    LiquidGlassSupport.hasShaders && !LiquidGlassDiagnostics.standIn && glassFirstStart != GlassFirstStart.Page
 
 /** What the stand-in follows besides the style: the theme's appearance and the accessibility settings, 0 to 1. */
 @Immutable
