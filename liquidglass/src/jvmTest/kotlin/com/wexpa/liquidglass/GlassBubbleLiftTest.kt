@@ -14,6 +14,7 @@ class GlassBubbleLiftTest {
     private inner class Control(track: DpSize, rest: DpSize, held: DpSize, stops: Int) {
         val controller = GlassPoseController(glassBubbleSpec(GlassBubbleTravel(track.height, rest, held, 9.dp)))
         val bar = glassBubbleTrackOf(Density(density), track, rest, held, stops)
+        private val extents = GlassPoseExtents()
         var t = 0.0
 
         init { controller.attach(bar, null, null, 0f); controller.snapToRest(0) }
@@ -21,8 +22,8 @@ class GlassBubbleLiftTest {
         fun frame(): Pair<Float, Float> {
             t += 1 / 60.0
             controller.advanceFrameTo(t.toFloat())
-            val at = GlassPoseHandle(controller).also { it.publish() }
-            return (at.bottom - at.top) / density to (at.right - at.left) / density
+            controller.extents(extents)
+            return extents.height / density to extents.width / density
         }
 
         fun frames(n: Int) = List(n) { frame() }
