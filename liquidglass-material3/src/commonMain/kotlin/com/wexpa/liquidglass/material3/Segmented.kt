@@ -62,7 +62,7 @@ private fun RegisterSegment(selected: Boolean, onClick: () -> Unit, enabled: Boo
 }
 
 /**
- * iOS's segmented control, built on [GlassTabBar]: a solid thumb that is a clear lens while it is held ([GlassTabBarStyle.Segmented]).
+ * iOS's segmented control, built on [GlassTabBar]: a solid thumb that is the tab bar's glass bubble while it is held ([GlassTabBarStyle.Segmented]).
  * On a glass panel its track is iOS's flat fill, for glass is not laid on glass; anywhere else it is a glass capsule.
  */
 @Composable
@@ -72,13 +72,16 @@ private fun GlassSegmentedControl(modifier: Modifier, content: @Composable () ->
     val slots = items.slots
     if (slots.isEmpty()) return
     val dark = MaterialTheme.colorScheme.isDark
+    val onPanel = LocalOnGlassPanel.current
+    val style = remember(dark, onPanel) {
+        GlassTabBarStyle.Segmented(dark).let { if (onPanel) it else it.copy(bar = GlassTabBarStyle.Calm(dark).bar) }
+    }
     GlassTabBar(
         itemCount = slots.size,
         selectedIndex = slots.indexOfFirst { it.selected }.coerceAtLeast(0),
         onSelected = { i -> slots.getOrNull(i)?.let { if (it.enabled) it.onClick() } },
         modifier = modifier,
-        style = GlassTabBarStyle.Segmented(dark)
-            .let { if (LocalOnGlassPanel.current) it else it.copy(bar = GlassTabBarStyle.Calm(dark).bar) },
+        style = style,
     ) { index, isSelected ->
         val slot = slots.getOrNull(index) ?: return@GlassTabBar
         val color = when {

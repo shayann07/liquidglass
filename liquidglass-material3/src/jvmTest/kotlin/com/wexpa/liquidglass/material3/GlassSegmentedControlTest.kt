@@ -39,6 +39,7 @@ class GlassSegmentedControlTest {
     private var selected by mutableIntStateOf(0)
     private val clicks = mutableStateListOf<Int>()
     private var striped by mutableStateOf(false)
+    private var disabled by mutableIntStateOf(-1)
 
     /** A control of three on a card, over a page of black and white stripes, 6 dp each, once [striped]. */
     private fun onACard(dark: Boolean, body: DesktopComposeUiTest.(row: Rect) -> Unit) = runDesktopComposeUiTest(340, 110, testTimeout = 4.minutes) {
@@ -52,7 +53,7 @@ class GlassSegmentedControlTest {
                     }
                     Card(Modifier.padding(10.dp).size(320.dp, 90.dp)) {
                         SingleChoiceSegmentedButtonRow(Modifier.padding(10.dp, 22.dp).testTag("row")) {
-                            for (i in 0..2) SegmentedButton(selected == i, { selected = i; clicks += i }, SegmentedButtonDefaults.itemShape(i, 3)) { Text("Item") }
+                            for (i in 0..2) SegmentedButton(selected == i, { selected = i; clicks += i }, SegmentedButtonDefaults.itemShape(i, 3), enabled = i != disabled) { Text("Item") }
                         }
                     }
                 }
@@ -101,6 +102,23 @@ class GlassSegmentedControlTest {
         onRoot().performTouchInput { up() }; run(900)
         assertEquals(listOf(1), clicks.toList())
     }
+
+    /** Tapped it does nothing, and a thumb that is carried to it goes back to where it was. */
+    @Test fun aDisabledSegmentIsNotSelected() { disabled = 1; onACard(dark = true) { row ->
+        val rest = picture()
+        val thumb = rest.beside(row.cell(0)); val track = rest.beside(row.cell(2))
+        onRoot().performTouchInput { down(row.cell(1)) }; run(100)
+        onRoot().performTouchInput { up() }; run(1500)
+        assertEquals(thumb, picture().beside(row.cell(0)), .02f, "tapped: the thumb has not moved")
+        onRoot().performTouchInput { down(row.cell(0)) }; run(400)
+        repeat(10) { i -> onRoot().performTouchInput { moveTo(row.cell(0) + (row.cell(1) - row.cell(0)) * ((i + 1) / 10f)) }; mainClock.advanceTimeBy(16) }
+        run(300)
+        onRoot().performTouchInput { up() }; run(2500)
+        val after = picture()
+        assertEquals(thumb, after.beside(row.cell(0)), .02f, "carried: the thumb is back")
+        assertEquals(track, after.beside(row.cell(1)), .02f, "and not on the disabled segment")
+        assertEquals(emptyList(), clicks.toList())
+    } }
 
     @Test fun theTrackShowsTheCardAndNotThePageBehindIt() {
         for (dark in listOf(true, false)) { selected = 0; striped = true; onACard(dark) { row ->
