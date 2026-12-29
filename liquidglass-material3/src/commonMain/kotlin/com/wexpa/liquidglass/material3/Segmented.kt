@@ -66,7 +66,7 @@ private fun RegisterSegment(selected: Boolean, onClick: () -> Unit, enabled: Boo
  * On a glass panel its track is iOS's flat fill, for glass is not laid on glass; anywhere else it is a glass capsule.
  */
 @Composable
-private fun GlassSegmentedControl(modifier: Modifier, height: Dp, content: @Composable () -> Unit) {
+private fun GlassSegmentedControl(modifier: Modifier, content: @Composable () -> Unit) {
     val items = remember { SegmentItems() }
     CompositionLocalProvider(LocalSegmentItems provides items) { Box(Modifier.size(0.dp)) { content() } }
     val slots = items.slots
@@ -77,7 +77,7 @@ private fun GlassSegmentedControl(modifier: Modifier, height: Dp, content: @Comp
         selectedIndex = slots.indexOfFirst { it.selected }.coerceAtLeast(0),
         onSelected = { i -> slots.getOrNull(i)?.let { if (it.enabled) it.onClick() } },
         modifier = modifier,
-        style = GlassTabBarStyle.Segmented(dark).copy(height = height)
+        style = GlassTabBarStyle.Segmented(dark)
             .let { if (LocalOnGlassPanel.current) it else it.copy(bar = GlassTabBarStyle.Calm(dark).bar) },
     ) { index, isSelected ->
         val slot = slots.getOrNull(index) ?: return@GlassTabBar
@@ -112,7 +112,7 @@ fun SingleChoiceSegmentedButtonRow(
     modifier: Modifier = Modifier,
     space: Dp = 0.dp,
     content: @Composable SingleChoiceSegmentedButtonRowScope.() -> Unit,
-) = GlassSegmentedControl(modifier.fillMaxWidth(), 40.dp) {
+) = GlassSegmentedControl(modifier.fillMaxWidth()) {
     Row { SegmentedScope(this).content() }
 }
 
@@ -211,7 +211,7 @@ fun PrimaryTabRow(
     indicator: @Composable TabIndicatorScope.() -> Unit = {},
     divider: @Composable () -> Unit = {},
     tabs: @Composable () -> Unit,
-) = GlassSegmentedControl(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), 44.dp) {
+) = GlassSegmentedControl(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
     CompositionLocalProvider(LocalTabsScrollable provides false) { tabs() }
 }
 
@@ -237,7 +237,7 @@ fun TabRow(
     indicator: @Composable (tabPositions: List<TabPosition>) -> Unit = {},
     divider: @Composable () -> Unit = {},
     tabs: @Composable () -> Unit,
-) = GlassSegmentedControl(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), 44.dp) {
+) = GlassSegmentedControl(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
     CompositionLocalProvider(LocalTabsScrollable provides false) { tabs() }
 }
 

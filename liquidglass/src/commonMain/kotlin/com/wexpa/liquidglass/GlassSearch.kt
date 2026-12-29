@@ -326,21 +326,18 @@ fun GlassTabBar(
                     }
                 }
             }
-            // The search button, which becomes the field.
+            // The search button, which becomes the field. Open too it answers a finger, and so do the tab and the button beside it, as iOS's do.
+            // Its glyphs, field and tab are in the bar's own colours, so it turns solid on the bar's side.
             val glass = remember(style) {
                 Glass(style.bar, light = style.light).onContrastSide(glassBarContrastSide(style.bar)).interactive(
                     response = GlassInteraction.Pullable.copy(pullShape = GlassPullShape.Free, pullLiftShare = 0.65f))
             }
-            // Its glyphs, field and tab are in the bar's own colours, so it turns solid on the bar's side.
-            val openGlass = remember(style) { Glass(style.bar, light = style.light).onContrastSide(glassBarContrastSide(style.bar)) }
             Box(
                 Modifier.offset(rects.fieldLeft.dp, (rects.centreY - rects.fieldHeight / 2f).dp)
                     .size(rects.fieldWidth.dp, rects.fieldHeight.dp)
                     .then(if (!expanded) Modifier.clickable(remember { MutableInteractionSource() }, null,
                         role = Role.Button, onClickLabel = searchLabel) { glassExpectTyping(); searchState.expand() } else Modifier)
-                    // The press outlives the tap that opens search (the click lands on the lift, so the release is still
-                    // to be drawn): the glass stays interactive until the field has arrived, and only then is it a plain field.
-                    .glassEffect(if (expanded && p >= 1f && !searchState.progress.isRunning) openGlass else glass, CircleShape, link = link)
+                    .glassEffect(glass, CircleShape, link = link)
                     .semantics { if (!expanded) contentDescription = searchLabel }
                     .clipToBounds(),
             ) {
@@ -362,7 +359,7 @@ fun GlassTabBar(
                 Box(
                     Modifier.offset(0.dp, (rects.centreY - rects.circleDiameter / 2f).dp).size(rects.circleDiameter.dp)
                         .clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { searchState.collapse() }
-                        .glassEffect(openGlass, CircleShape)
+                        .glassEffect(glass, CircleShape)
                         // The tab's own content names it; this says it is the selected one.
                         .semantics { selected = true },
                     contentAlignment = Alignment.Center,
@@ -376,7 +373,7 @@ fun GlassTabBar(
                     Modifier.offset((rects.closeCentreX - rects.closeDiameter / 2f).dp, (rects.centreY - rects.closeDiameter / 2f).dp)
                         .size(rects.closeDiameter.dp)
                         .clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClickLabel = closeLabel) { searchState.collapse() }
-                        .glassEffect(openGlass, CircleShape)
+                        .glassEffect(glass, CircleShape)
                         .semantics { contentDescription = closeLabel },
                     contentAlignment = Alignment.Center,
                 ) {

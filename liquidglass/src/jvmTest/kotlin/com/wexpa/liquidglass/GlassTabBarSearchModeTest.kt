@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
@@ -150,6 +151,34 @@ class GlassTabBarSearchModeTest {
         assertFalse(state.expanded)
         assertEquals(0, calls)
         assertEquals(0f, state.fraction, 1e-3f)
+    }
+
+    /** Open too, the field answers a finger, held and pulled, as iOS's does; so do the tab and the button beside it. */
+    @Test fun theOpenRowAnswersAFinger() = runComposeUiTest(testTimeout = 4.minutes) {
+        scene(GlassSearchState(initiallyExpanded = true))
+        mainClock.autoAdvance = false
+        step(400)
+        val spots = listOf("field" to onNodeWithTag("field"), "button" to onNodeWithContentDescription("Close search"), "tab" to onNode(isSelectable()))
+            .map { (name, node) -> name to node.fetchSemanticsNode().boundsInRoot.let { it.center } }
+        fun light(at: Offset): Float {
+            val map = onNodeWithTag("scene").captureToImage().toPixelMap()
+            return (-3..3).flatMap { x -> (13..16).map { y -> map[at.x.toInt() + x, at.y.toInt() - y].red } }.average().toFloat()
+        }
+        for ((name, at) in spots) {
+            val rest = light(at)
+            onNodeWithTag("scene").performTouchInput { down(at) }
+            step(600)
+            val held = light(at)
+            assertTrue(held > rest + .03f, "$name: $rest at rest, $held held")
+            if (name == "field") {
+                onNodeWithTag("scene").performTouchInput { moveBy(Offset(-30f, 0f)) }
+                step(200)
+                assertTrue(light(at) > rest + .03f, "pulled: ${light(at)}, $rest at rest")
+            }
+            onNodeWithTag("scene").performTouchInput { cancel() }
+            step(600)
+            assertEquals(rest, light(at), .01f, "$name after the finger")
+        }
     }
 
     @Test fun closingDuringTheOpeningReversesFromWhereItIs() = runComposeUiTest(testTimeout = 90.seconds) {
