@@ -149,7 +149,7 @@ both themes, in desktop renders. Merged glass follows the setting too; lenses st
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md), [Accessibility](accessibility.md).
 
 - Seen on a Pixel 7 at contrast levels 0.5 and 1.0, light and dark: one tone per element, tints kept, the held lens clear.
-- **Open:** the ports do not have the change yet.
+- The ports turn into the same solid.
 
 ## Right-to-left layouts (26 December)
 
@@ -169,7 +169,7 @@ right-to-left layout. Before, each was drawn away from it; 1.0.0 has the fault. 
   ([figures](accessibility.md#coloured-text-on-glass)).
 - In the sample's Phone scene the open search field sits above the keyboard in landscape too; it was behind it.
 - Seen on a Pixel 7, the old and the new build with one script; a light dialog's Cancel over the pink cover went from 2.6:1 to 3.3:1.
-- **Open:** the ports still carry the old corner blend. Accents stay below 4.5:1 over strong or dark art (a selected tab 1.9:1 over a dark
+- The ports have the new corner blend. **Open:** accents stay below 4.5:1 over strong or dark art (a selected tab 1.9:1 over a dark
   cover), and in a dark scheme so does all text over bright art (a dialog's body about 2:1 over the brightest part).
 
 ## Pressed and pulled glass (25 December)
@@ -370,7 +370,8 @@ composition but not placement. It now follows both, for `glassEffect`, container
   and 47 registers; `GlassTabBarMethodSizeTest` keeps it so.
 - **Verified:** on the Pixel 7 (Android 17, the shader path) and the Huawei (Android 9, the stand-in) the release build crashes
   on three screens before the split and runs on all three after it, taps and drags included; a desktop replay's 2212 frames in four styles are identical to `main`.
-- **Not verified yet:** the split release build on Android 14, where the crash was first seen.
+- The split release build also ran on the G-Tab C30 (Android 14), where the crash was first seen, with taps and drags of the bar
+  ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
 - **Not verified:** whether apps built from the published 1.0.0 are affected; other AGP versions; R8 builds.
 - [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-verify-error-2026-12-24/README.md).
 
