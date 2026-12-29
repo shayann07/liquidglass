@@ -42,8 +42,8 @@ test('Glass.Regular resolves to GlassStyle.inApp, edge line included', {skip}, a
   }
   assert.match(kt, /blurRadius = GlassMaterial\.fineKernel\(tintAmount\) \/ 0\.6f/, 'scatter radius = sigma / 0.6');
   const glass = await kotlin('glass');
-  assert.match(glass, /val Regular: Glass = Glass\(\{ dark -> GlassStyle\.inApp\(dark\) \}/);
-  assert.match(glass, /val Clear: Glass = Glass\(\{ GlassStyle\.Clear \}/);
+  assert.match(glass, /val Regular: Glass = Glass\(GlassLook\(hasClarity = true\) \{ dark, clarity -> GlassStyle\.regular\(GlassSurface\.Control, dark, clarity\) \}/);
+  assert.match(glass, /val Clear: Glass = Regular\.clarity\(1f\)/);
   assert.match(glass, /if \(tintColor == null\) s else s\.copy\(tint = tintColor\)/, 'tint replaces the style tint');
   const light = /data class GlassLight\(val x: Float = ([^,]+), val y: Float = ([^)]+)\)/.exec(kt);
   close(LIGHT.x, literal(light[1]), 'GlassLight.x'); close(LIGHT.y, literal(light[2]), 'GlassLight.y');
