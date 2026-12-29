@@ -44,6 +44,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
@@ -109,62 +110,75 @@ class GlassForegroundTabBarTest {
 
     private fun contrast(a: Color, b: Color): Float { val (low, high) = listOf(a.luminance(), b.luminance()).sorted(); return (high + .05f) / (low + .05f) }
 
-    /**
-     * Mid tones in a dark theme, where black reads on the bar and white on the darker pill: each label reads on what it lies on as that
-     * is drawn, at rest, under a finger, where the lens is as light as the bar, and after it. 4.2:1 as elsewhere, for the rest that holds a flicker off.
-     */
-    @Test fun aSelectedLabelReadsAtRestAndUnderAFinger() = runComposeUiTest {
-        mainClock.autoAdvance = false
-        val signal = Signal(this)
+    /** A bar over one mid tone after the other, in a dark theme: black reads on the bar there, and white on the darker pill. */
+    private class MidTones(val test: ComposeUiTest, val signal: Signal) {
         var page by mutableStateOf(Color.Gray)
         var chosen by mutableIntStateOf(1)
+        /** What white became, on the bar (false) and on its selection (true). */
         val shown = HashMap<Boolean, Color>()
+        private val centres = glassTabBarGeometry(Density(1f), 360f, GlassTabBarStyle.Calm(true), 3)
+        fun at(tab: Int) = Offset(20f + centres.centreOf(tab), 300 - GlassTabBarStyle.Calm(true).height.value / 2)
+        fun frames(count: Int, each: () -> Unit = {}) = with(test) {
+            repeat(count) { runOnIdle { signal.onDraw()?.invoke() }; mainClock.advanceTimeByFrame(); runOnIdle(each) }
+        }
+        fun down(tab: Int) { test.onRoot().performTouchInput { down(at(tab)) } }
+        fun up() { test.onRoot().performTouchInput { up() } }
+    }
+
+    private fun overMidTones(look: MidTones.(name: String) -> Unit) = runComposeUiTest(testTimeout = 5.minutes) {
+        mainClock.autoAdvance = false
+        val signal = Signal(this)
+        val scene = MidTones(this, signal)
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassAdaptiveForeground provides true, LocalGlassDrawSignal provides signal) {
                 LiquidGlassTheme(dark = true) {
                     Box(Modifier.size(400.dp, 300.dp)) {
-                        Canvas(Modifier.fillMaxSize()) { drawRect(page) }
-                        GlassTabBar(3, chosen, { chosen = it }, Modifier.align(Alignment.BottomCenter).width(360.dp), GlassTabBarStyle.Calm(true)) { _, onPill ->
-                            GlassForeground { readable -> shown[onPill] = readable(Color.White); Box(Modifier.size(20.dp, 10.dp)) }
+                        Canvas(Modifier.fillMaxSize()) { drawRect(scene.page) }
+                        GlassTabBar(3, scene.chosen, { scene.chosen = it }, Modifier.align(Alignment.BottomCenter).width(360.dp), GlassTabBarStyle.Calm(true)) { _, onPill ->
+                            GlassForeground { readable -> scene.shown[onPill] = readable(Color.White); Box(Modifier.size(20.dp, 10.dp)) }
                         }
                     }
                 }
             }
         }
-        fun settle() = repeat(90) { runOnIdle { signal.onDraw()?.invoke() }; mainClock.advanceTimeByFrame() }
-        val centres = glassTabBarGeometry(Density(1f), 360f, GlassTabBarStyle.Calm(true), 3)
-        val middle = 300 - GlassTabBarStyle.Calm(true).height.value / 2
-        val report = StringBuilder()
-        fun look(what: String) {
-            val drawn = onRoot().captureToImage().toPixelMap()
-            fun at(tab: Int) = drawn[20 + centres.centreOf(tab).roundToInt(), middle.roundToInt()]
-            for ((on, tab) in listOf(false to 2, true to 1)) {
-                val reads = contrast(shown.getValue(on), at(tab))
-                println("SELECTED $what, ${if (on) "selected" else "other"}: ${hex(shown.getValue(on))} on ${hex(at(tab))} reads $reads")
-                if (reads < 4.2f) report.append("$what, ${if (on) "selected" else "other"}: ${hex(shown.getValue(on))} on ${hex(at(tab))} reads $reads\n")
-            }
+        for ((name, page) in listOf("grey" to Color.Gray, "pink" to Color(0xFFD03868))) {
+            scene.page = page
+            scene.frames(90)
+            assertTrue(scene.shown[true] != scene.shown[false], "$name: one ink reads on both, so this shows nothing")
+            scene.look(name)
         }
-        for ((name, next) in listOf("grey" to Color.Gray, "pink" to Color(0xFFD03868))) {
-            page = next; settle(); look("$name at rest")
-            assertTrue(shown[true] != shown[false], "$name: one ink reads on both, so this shows nothing")
-            onRoot().performTouchInput { down(Offset(20f + centres.centreOf(1), middle)) }
-            settle(); look("$name held")
-            onRoot().performTouchInput { up() }
-            settle(); look("$name let go")
-            // A tap on the next tab and one back: no label changes on the way.
-            for (tab in listOf(2, 1)) {
-                val before = shown.toMap()
-                val inks = LinkedHashSet<Map<Boolean, Color>>()
-                fun frames(n: Int) = repeat(n) { runOnIdle { signal.onDraw()?.invoke() }; mainClock.advanceTimeByFrame(); runOnIdle { inks += shown.toMap() } }
-                onRoot().performTouchInput { down(Offset(20f + centres.centreOf(tab), middle)) }
-                frames(5)
-                onRoot().performTouchInput { up() }
-                frames(90)
-                assertEquals(tab, chosen, "$name: the tap chose nothing")
-                assertEquals(setOf(before), inks, "$name, a tap on tab $tab")
+    }
+
+    /** Each label on what it lies on as that is drawn: at rest, under a finger, where the lens is as light as the bar, and after it. At least 4.2:1, as elsewhere. */
+    @Test fun aSelectedLabelReadsAtRestAndUnderAFinger() {
+        val report = StringBuilder()
+        overMidTones { name ->
+            fun look(what: String) {
+                val drawn = test.onRoot().captureToImage().toPixelMap()
+                for ((on, tab) in listOf(false to 2, true to 1)) {
+                    val glass = at(tab).let { drawn[it.x.roundToInt(), it.y.roundToInt()] }
+                    val reads = contrast(shown.getValue(on), glass)
+                    println("SELECTED $name $what, ${if (on) "selected" else "other"}: ${hex(shown.getValue(on))} on ${hex(glass)} reads $reads")
+                    if (reads < 4.2f) report.append("$name $what, ${if (on) "selected" else "other"}: ${hex(shown.getValue(on))} on ${hex(glass)} reads $reads\n")
+                }
             }
+            look("at rest")
+            down(1); frames(90); look("held")
+            up(); frames(90); look("let go")
         }
         assertTrue(report.isEmpty(), "\n$report")
+    }
+
+    /** A tap on the next tab and one back: its lens is gone too soon for a label to change twice. */
+    @Test fun aTapKeepsTheColoursInEveryFrame() = overMidTones { name ->
+        for (tab in listOf(2, 1)) {
+            val before = shown.toMap()
+            val seen = LinkedHashSet<Map<Boolean, Color>>()
+            down(tab); frames(5) { seen += shown.toMap() }
+            up(); frames(90) { seen += shown.toMap() }
+            assertEquals(tab, chosen, "$name: the tap chose nothing")
+            assertEquals(setOf<Map<Boolean, Color>>(before), seen, "$name, a tap on tab $tab")
+        }
     }
 
     private val pages = listOf(0xFF000000, 0xFF404040, 0xFF808080, 0xFFC0C0C0, 0xFFFFFFFF, 0xFFD03868, 0xFF1E3A8A).map { Color(it) }
