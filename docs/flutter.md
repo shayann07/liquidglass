@@ -41,7 +41,7 @@ Stack(children: [
 `GlassSurface` takes the material's options:
 
 - `radius`;
-- `dark`, `tintAmount` and `tint`;
+- `dark`, `clarity` and `tint`;
 - `light` (`Offset(0, -1)` is iOS 27's overhead light);
 - `materialize`;
 - `reducedTransparency` and `increasedContrast`.
@@ -50,6 +50,18 @@ Call `LiquidGlass.ensureInitialized()` in `main` so the shader is ready for the 
 Impeller is unavailable, glass draws a frosted stand-in. The
 [package README](https://github.com/shayann07/liquidglass/blob/main/ports/flutter/README.md) has
 every option.
+
+## Regular, clear and everything between
+
+`clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
+Any step between works, and below zero, down to `-1`, the glass gets more solid than regular, like the tinted end of the iOS slider.
+Pass the same value to every piece, from your app's state, to set the whole app at once.
+
+```dart
+GlassSurface(clarity: 0.5, child: Row(children: icons))   // 0 is regular, 1 is clear
+```
+
+`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. It keeps working; a `clarity` that is given wins.
 
 ## How it works
 
