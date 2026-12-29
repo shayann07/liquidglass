@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
  * ```
  *
  * The actions draw no glass of their own: the capsule is the only glass here, so glass is not stacked.
- * The capsule is [glass] (the Photos toolbar's measured material by default) in a [CapsuleShape].
+ * The capsule is [glass] (the Photos toolbar's measured material by default, at the theme's clarity) in a [CapsuleShape].
  * The height, the item padding and the gap to a neighbouring round button are authored: no iOS
  * recording measures a toolbar's group geometry as a rule, only the Photos screen's own elements.
  * Needs a [LiquidGlassTheme] above it, like [glassEffect].

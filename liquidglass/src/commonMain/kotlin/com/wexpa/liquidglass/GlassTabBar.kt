@@ -160,7 +160,8 @@ fun GlassTabBar(
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    style: GlassTabBarStyle = GlassTabBarStyle.Calm(LocalGlassDefaults.current.dark),
+    /** `Calm` at the theme's clarity by default ([LiquidGlassTheme]). A style given here is drawn as it is given, whatever that is. */
+    style: GlassTabBarStyle = calmInTheme(),
     /** False when the user or the system has asked for less motion: no lens, no gel, no fling.
      * Follows the platform's Reduce Motion by default. */
     motionEnabled: Boolean = !rememberGlassSystemAccessibility().reduceMotion,
