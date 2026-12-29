@@ -43,7 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,11 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -73,7 +68,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.toSize
 import com.wexpa.liquidglass.GlassOverlay
 import com.wexpa.liquidglass.material3.Button
 import com.wexpa.liquidglass.material3.GlassMaterialDefaults
@@ -92,12 +86,13 @@ import com.wexpa.liquidglass.material3.rememberModalBottomSheetState
 internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onAllMoons: () -> Unit) =
     ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet"),
         // Half raised, a phone on its side would show the title and one row, with the buttons below the screen.
-        rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // The planet stays bright above the dark sheet for the zoom slider, and dark behind its text. Dimming the page under the sheet instead had the
+        // page and all the glass on it drawn anew in every frame of the slide.
+        glass = if (dark) GlassMaterialDefaults.sheet.tint(planetGround(dark).copy(alpha = .55f)) else GlassMaterialDefaults.sheet) {
         val scroll = rememberScrollState()
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
-        DisposableEffect(state) { onDispose { state.sheetBounds = Rect.Zero } }
-        Column(Modifier.onGloballyPositioned { state.sheetBounds = Rect(it.positionInRoot(), it.size.toSize()) }
-            .roomBelow(PressRoom).verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(start = 24.dp, end = 24.dp, bottom = PressRoom),
+        Column(Modifier.roomBelow(PressRoom).verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(start = 24.dp, end = 24.dp, bottom = PressRoom),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(planet.title, Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
             SingleChoiceSegmentedButtonRow {

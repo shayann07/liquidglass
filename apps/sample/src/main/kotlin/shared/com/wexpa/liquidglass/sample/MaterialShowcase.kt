@@ -24,10 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -108,15 +104,7 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
                 }
             }
         }) { padding ->
-            // The zoom slider needs the planet bright above the dark sheet, and the text on the sheet needs it dark under it:
-            // more than the sheet's own light scrim gives, so the page is dimmed where the sheet covers it.
-            Box(Modifier.fillMaxSize().drawWithContent {
-                drawContent()
-                if (state.sheet && dark) with(state.sheetBounds) {
-                    // The sheet's outline: its content with the grabber above and the padding below.
-                    drawRoundRect(planetGround(dark), Offset(left, top - 25.dp.toPx()), Size(width, height + 41.dp.toPx()), CornerRadius(38.dp.toPx()), alpha = .8f)
-                }
-            }) {
+            Box(Modifier.fillMaxSize()) {
                 when (state.tab) {
                     PlanetsTab.Planets -> PlanetsPage(state, pager, dark, reduceMotion, padding.calculateBottomPadding())
                     PlanetsTab.Moons -> MoonsScreen(state, dark, padding, startScroll, onSwitchScreen) { open(it, moons = true) }
