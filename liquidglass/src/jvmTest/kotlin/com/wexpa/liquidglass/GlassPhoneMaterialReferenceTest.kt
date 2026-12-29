@@ -52,27 +52,27 @@ class GlassPhoneMaterialReferenceTest {
             assertEquals(ios.second, ours.second, 8.0, "green over card $card")
             assertEquals(ios.third, ours.third, 8.0, "blue over card $card")
         }
-        // Calm keeps the Phone bar's glass: the same black level, 0.59 of the page.
-        assertEquals(32.0, restingBar(GlassTabBarStyle.Calm(dark = true), 0), 1.5)
-        assertEquals(46.0, restingBar(GlassTabBarStyle.Calm(dark = true), 23), 1.5)
-        // Dark: the measured in-app material with Calm's bar-only fields; everything else is Calm.
+        // Dark Calm is the same bar since 29 December: the measured in-app material with the bar's own fields.
         val calm = GlassTabBarStyle.Calm(dark = true)
-        assertEquals(calm.copy(bar = GlassStyle.toolbar(dark = true).copy(restMap = calm.bar.restMap, capFold = calm.bar.capFold,
+        assertEquals(calm, clear)
+        assertEquals(GlassStyle.toolbar(dark = true).copy(restMap = calm.bar.restMap, capFold = calm.bar.capFold,
             specular = calm.bar.specular, bevelPeak = calm.bar.bevelPeak, edgeFold = calm.bar.edgeFold,
-            softDetail = calm.bar.softDetail)), clear)
+            softDetail = calm.bar.softDetail), calm.bar)
         // Light: the same bar, WhatsApp's pill (236 over white against the Phone's 245).
         val lightCalm = GlassTabBarStyle.Calm(dark = false)
         assertEquals(lightCalm.copy(pill = lightCalm.pill.copy(tintLift = -19f / 255f)), GlassTabBarStyle.CalmClear(dark = false))
     }
 
-    @Test fun thePhoneBarKeepsItsEarlierMaterial() {
-        // #203: only CalmClear's dark bar moved to the lab material. Calm, its recorded-space preset and every light bar
-        // keep the earlier toolbar fit, which has no tone curve and no colour transfer.
-        for (style in listOf(GlassTabBarStyle.Calm(dark = true), GlassTabBarStyle.Calm(dark = false),
-            GlassTabBarStyle.CalmRecordedSpace(dark = true), GlassTabBarStyle.CalmRecordedSpace(dark = false),
-            GlassTabBarStyle.CalmClear(dark = false))) {
-            assertEquals(0f, style.bar.toneCurve, "toneCurve")
-            assertEquals(0f, style.bar.detailLift, "detailLift")
+    @Test fun onlyTheRecordedSpacePresetKeepsTheEarlierMaterial() {
+        // The owner chose the measured material for Calm in both appearances (29 December, beside iOS 27's App Store).
+        for (dark in listOf(true, false)) {
+            val lab = GlassStyle.toolbar(dark = dark)
+            for (style in listOf(GlassTabBarStyle.Calm(dark), GlassTabBarStyle.CalmClear(dark))) {
+                assertEquals(listOf(lab.tint, lab.tintLift, lab.toneCurve, lab.detailLift, lab.wideKernel, lab.blurRadius, lab.fineShare),
+                    style.bar.run { listOf(tint, tintLift, toneCurve, detailLift, wideKernel, blurRadius, fineShare) })
+            }
+            assertEquals(0f, GlassTabBarStyle.CalmRecordedSpace(dark).bar.toneCurve, "toneCurve")
+            assertEquals(0f, GlassTabBarStyle.CalmRecordedSpace(dark).bar.detailLift, "detailLift")
         }
     }
 
