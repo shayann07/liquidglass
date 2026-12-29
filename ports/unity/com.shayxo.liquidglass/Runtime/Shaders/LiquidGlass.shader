@@ -40,7 +40,7 @@ Shader "LiquidGlass/Surface"
                 return o;
             }
 
-            float4 sampleInput(float2 p) { return float4(tex2Dlod(_LiquidGlassGrab, float4(LiquidGlassScreenUV(p), 0, 0)).rgb, 1); }
+            float4 sampleInput(float2 p) { return float4(LiquidGlassFromScreen(tex2Dlod(_LiquidGlassGrab, float4(LiquidGlassScreenUV(p), 0, 0)).rgb), 1); }
             float4 sampleField(float2 p) { return float4(0, 0, 0, 0); }
 
             #include "LiquidGlassMaterial.hlsl"
@@ -48,8 +48,8 @@ Shader "LiquidGlass/Surface"
             float4 frag(v2f i) : SV_Target
             {
                 float2 p = LiquidGlassLayerPixel(i.uv);
-                LiquidGlassBeginFragment(p, i.grab.xy / i.grab.w);
-                return glassMain(p);
+                LiquidGlassBeginFragment(p, i.grab.xy / i.grab.w, i.pos.xy);
+                return LiquidGlassToScreen(glassMain(p));
             }
             ENDCG
         }

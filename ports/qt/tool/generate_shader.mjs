@@ -16,8 +16,9 @@
  * - `main(coord)` becomes `glassMain(coord)`, called with the padded layer's pixel
  *   (qt_TexCoord0 × uLayerSize).
  *
- * `wideAt`, the wide tone kernel, is replaced as for Flutter: thirteen taps of a Gaussian with the
- * kernel's sigma instead of a quarter-scale blurred copy. It sets tone only, never detail.
+ * `wideAt`, the wide tone kernel, is thirteen taps of a Gaussian with the kernel's sigma instead of a
+ * quarter-scale blurred copy. Each tap reads the mipmap level whose texels are as wide as the taps are
+ * apart: read sharp, the taps show as ghosts of every letter behind the glass. It sets tone only, never detail.
  */
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 
@@ -33,16 +34,22 @@ function replaceOnce(text, pattern, replacement, what) {
 let body = source;
 body = replaceOnce(body, /^uniform shader content;.*\n/m, '', 'the content child');
 body = replaceOnce(body, /^uniform shader field;.*\n/m, '', 'the field child');
-body = replaceOnce(body, /half3 wideAt\(float2 p\) \{\n(?:.*\n)*?\}\n/m, `half3 wideAt(float2 p) {
-    // Qt: thirteen taps of a Gaussian with the wide kernel's sigma (see generate_shader.mjs).
+body = replaceOnce(body, /half3 wideAt\(float2 p\) \{\n(?:.*\n)*?\}\n/m, `half3 wideTap(float2 p, float level) {
+    half4 c = sampleBlurred(clamp(p, uBackdrop.xy, uBackdrop.zw), level);
+    return c.rgb + (1.0 - c.a) * half3(uBase);  // averaged with what is transparent around it
+}
+
+half3 wideAt(float2 p) {
+    // Qt: thirteen taps of a Gaussian with the wide kernel's sigma, each already blurred (see generate_shader.mjs).
     float s = max(uWideKernel, 1.0);
-    half3 sum = backdropAt(p);
+    float level = log2(s);
+    half3 sum = wideTap(p, level);
     float w1 = 0.6065, w2 = 0.1353;
     for (int i = 0; i < 6; i++) {
         float a = float(i) * 1.0471976;
         float b = a + 0.5235988;
-        sum += backdropAt(p + float2(cos(a), sin(a)) * s) * half(w1);
-        sum += backdropAt(p + float2(cos(b), sin(b)) * (2.0 * s)) * half(w2);
+        sum += wideTap(p + float2(cos(a), sin(a)) * s, level) * half(w1);
+        sum += wideTap(p + float2(cos(b), sin(b)) * (2.0 * s), level) * half(w2);
     }
     return sum / half(1.0 + 6.0 * (w1 + w2));
 }
@@ -93,11 +100,16 @@ layout(location = 0) out vec4 fragColor;
 
 ${block}
 
-layout(binding = 1) uniform sampler2D source;  // the live backdrop under the padded layer
+layout(binding = 1) uniform sampler2D source;  // the live backdrop under the padded layer, with mipmaps
 layout(binding = 2) uniform sampler2D field;   // the sampled distance field
 
 vec4 sampleInput(vec2 p) {
-    return texture(source, p / uLayerSize);
+    return textureLod(source, p / uLayerSize, 0.0);
+}
+
+// The backdrop averaged over about 2^level pixels.
+vec4 sampleBlurred(vec2 p, float level) {
+    return textureLod(source, p / uLayerSize, level);
 }
 
 vec4 sampleField(vec2 p) {

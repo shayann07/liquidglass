@@ -32,7 +32,7 @@ From 1.0.0 it follows [Semantic Versioning](https://semver.org):
 
 **Previews, outside the promise until they are verified on their platform:** the Qt Quick port
 (`ports/qt`, rendered in software in CI and, since 22 December, on one Windows machine on Direct3D 11 and 12,
-OpenGL and Vulkan) and the Unity package (`ports/unity`, never run in Unity).
+OpenGL and Vulkan) and the Unity package (`ports/unity`, run in the editor and as a Windows app since 28 December).
 They are distributed from source, not from a registry, and may change in any release.
 
 **Never stable:** anything marked `@LiquidGlassDiagnosticApi` (it opts in at error level and exists for
@@ -54,18 +54,21 @@ To keep a look exactly as it is, pin the liquidglass version.
 
 ## Platforms
 
-| Platform | Minimum | Rendering |
-| :-- | :-- | :-- |
-| Android | API 24 | API 33+ (Android 13): the full shader (AGSL). API 24-32: a plain light or dark surface with the tint and an edge, no refraction. Screens built from Views: `LiquidGlassView`. |
-| Desktop JVM | JDK 11 | Skia (Skiko). Windows and Linux checked; macOS not yet checked. |
-| Web (Compose) | browsers with WebAssembly GC | Skia (Skiko), the same code as desktop. |
-| Web component | evergreen browsers | Live refraction in Chromium; frosted glass in Firefox and Safari; the canvas engine everywhere CanvasKit runs. |
-| React Native | React Native 0.78, React 19, React Native Skia 2 | Android and React Native Web. |
-| Flutter | Flutter 3.35, Dart 3.9 | Live glass on Impeller (Android); a frosted stand-in elsewhere. Heavy on a budget GPU: [14-17 fps in the example on a Mali-G57 tablet, a full 90 on a Pixel 7](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-frame-timing-2026-12-22/README.md). |
-| .NET | .NET 8 (`LiquidGlass`, Avalonia); .NET 10 (WinForms, WPF, MAUI) | SkiaSharp 4. MAUI on Android and Windows. |
-| Qt (preview) | Qt 6 | `ShaderEffect` through Qt's RHI. |
-| Unity (preview) | Unity 2022.3 | Built-in pipeline and URP. |
-| iOS | not a target | iOS 26 draws Liquid Glass natively. |
+Each row starts with the newest version the library was really run on. The older ones keep working: a release raises a
+minimum only when it has to, and says so in the changelog.
+
+| Platform | Tested on | Works back to | Rendering |
+| :-- | :-- | :-- | :-- |
+| Android | Android 17 (Pixel 7), 16 (realme), 14 (tablet) | API 24, Android 7 | API 33+ (Android 13): the full shader (AGSL). API 24-32: a plain light or dark surface with the tint and an edge, no refraction. Screens built from Views: `LiquidGlassView`. |
+| Desktop JVM | JDK 21 on Windows 11, Linux and macOS 26.7 (Intel) | JDK 11 | Skia (Skiko). On Apple silicon it has not been run yet. |
+| Web (Compose) | Chrome 159; Safari on iOS 27 | browsers with WebAssembly GC | Skia (Skiko), the same code as desktop. |
+| Web component | Chromium 156, Firefox 157, WebKit 27.2 | evergreen browsers | Live refraction in Chromium; frosted glass in Firefox and Safari; the canvas engine everywhere CanvasKit runs. |
+| React Native | React Native 0.89 (built and bundled), 0.87 (run); React 19.3; React Native Skia 2.14 | React Native 0.78, React 19, React Native Skia 2 | Android and React Native Web. |
+| Flutter | Flutter 3.50, Dart 3.14 | Flutter 3.35, Dart 3.9 | Live glass on Impeller (Android); a frosted stand-in elsewhere. Heavy on a budget GPU: [14-17 fps in the example on a Mali-G57 tablet, a full 90 on a Pixel 7](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-frame-timing-2026-12-22/README.md). |
+| .NET | .NET 11, SkiaSharp 4.159, Avalonia 12.2 | .NET 8 (`LiquidGlass`, Avalonia); .NET 10 (WinForms, WPF, MAUI) | SkiaSharp 4. MAUI on Android and Windows. WinForms, WPF and MAUI have run on .NET 10; on .NET 11 they are only built. |
+| Qt (preview) | Qt 6.12 | Qt 6.8 | `ShaderEffect` through Qt's RHI. |
+| Unity (preview) | Unity 6000.7 with URP 17.7, on Windows | Unity 2022.3 LTS with URP 14 | Built-in pipeline and URP. |
+| iOS | not a target | | iOS 26 draws Liquid Glass natively. |
 
 2.0 is built and tested with Compose Multiplatform 1.13 and Kotlin 2.5. An Android app needs `compileSdk` 37.1, which
 Compose 1.13 asks for, and an Android Gradle Plugin from 9.3.1 on ([how to set it](getting-started.md#what-your-app-needs)). Use Kotlin 2.5 in your app too if you can. By

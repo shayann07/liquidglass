@@ -6,6 +6,7 @@ publishes `liquiglass` at the same number. The full history is in the repository
 
 ## 2.0.0
 
+- Shapes behind the glass no longer show several times over: the wide tone is 24 taps turned per pixel, not 13 fixed ones.
 - Shorter package description (pub.dev allows 180 characters; 1.0.0 lost 10 pub points for it).
 
 ## 1.0.0

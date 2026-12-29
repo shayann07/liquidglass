@@ -9,6 +9,7 @@ Shader "LiquidGlass/Surface (URP)"
     }
     SubShader
     {
+        PackageRequirements { "com.unity.render-pipelines.universal" }   // skipped, not an error, without URP
         Tags { "RenderPipeline" = "UniversalPipeline" "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
 
         Pass
@@ -41,7 +42,7 @@ Shader "LiquidGlass/Surface (URP)"
 
             float4 sampleInput(float2 p)
             {
-                return float4(SAMPLE_TEXTURE2D_X_LOD(_CameraOpaqueTexture, sampler_CameraOpaqueTexture, LiquidGlassScreenUV(p), 0).rgb, 1);
+                return float4(LiquidGlassFromScreen(SAMPLE_TEXTURE2D_X_LOD(_CameraOpaqueTexture, sampler_CameraOpaqueTexture, LiquidGlassScreenUV(p), 0).rgb), 1);
             }
             float4 sampleField(float2 p) { return float4(0, 0, 0, 0); }
 
@@ -50,8 +51,8 @@ Shader "LiquidGlass/Surface (URP)"
             float4 frag(Varyings i) : SV_Target
             {
                 float2 p = LiquidGlassLayerPixel(i.uv);
-                LiquidGlassBeginFragment(p, i.screen.xy / i.screen.w);
-                return glassMain(p);
+                LiquidGlassBeginFragment(p, i.screen.xy / i.screen.w, i.positionCS.xy);
+                return LiquidGlassToScreen(glassMain(p));
             }
             ENDHLSL
         }

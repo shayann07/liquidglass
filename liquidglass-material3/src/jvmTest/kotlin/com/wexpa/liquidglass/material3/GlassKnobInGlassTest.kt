@@ -10,6 +10,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -18,18 +19,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.use
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
 
 /**
  * A held [Switch] inside glass shows its own track and the glass around it through the knob's lens, not the page behind.
@@ -131,6 +140,50 @@ class GlassKnobInGlassTest {
     @Test fun inADialog() = hold("dialog", width = 320, height = 190) { AlertDialog({}, confirmButton = {}, text = { Setting() }) }
 
     @Test fun inAMenu() = hold("menu") { Box(Modifier.offset(20.dp, 20.dp).size(20.dp)) { DropdownMenu(true, {}) { Setting() } } }
+
+    /**
+     * The frames after a press, each composed, laid out and drawn once as on a screen. The test host above runs a frame of its own
+     * before it takes a picture, and so never showed the first one, where the lens was the page under the menu: a hole in the switch.
+     */
+    @Test fun everyFrameOfAPressInAMenu() {
+        var place = Rect.Zero
+        // As in a window: what composition starts waits for its turn. Run at once, it composes the lens again before the frame is drawn.
+        val waiting = ArrayDeque<Runnable>()
+        val turns = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) { waiting += block }
+        }
+        ImageComposeScene(460, 260, Density(2f), coroutineContext = turns) {
+            Page(230, 130) {
+                Box(Modifier.offset(20.dp, 20.dp).size(20.dp)) {
+                    DropdownMenu(true, {}) {
+                        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Text("Bluetooth"); Switch(true, {}, Modifier.onGloballyPositioned { place = it.boundsInRoot() })
+                        }
+                    }
+                }
+            }
+        }.use { scene ->
+            var t = 0L
+            fun frame(ms: Long): BufferedImage {
+                t += ms
+                while (waiting.isNotEmpty()) waiting.removeFirst().run()
+                return scene.render(t * 1_000_000).toComposeImageBitmap().toAwtImage()
+            }
+            repeat(10) { frame(100) }
+            val at = Offset(place.left + 42.5f * 2, place.center.y)
+            val wrong = ArrayList<String>()
+            fun look(img: BufferedImage, frame: String) {
+                val p = img.getRGB(at.x.toInt(), at.y.toInt()); val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255
+                println("KNOB_IN_GLASS $label drawn once $frame: centre $r $g $b")
+                ImageIO.write(img, "png", File(out, "$label-once-${frame.replace(' ', '-')}.png"))
+                if (!(r > 230 && g > 230 && b > 230) && !(g > r + 60 && g > b + 40)) wrong += "$frame: the knob shows ($r, $g, $b)"
+            }
+            look(frame(16), "rest")
+            scene.sendPointerEvent(PointerEventType.Press, at, timeMillis = t)
+            for (f in 1..4) look(frame(16), "press $f")
+            assertTrue(wrong.isEmpty(), wrong.joinToString("; "))
+        }
+    }
 
     @Test fun inASheet() = hold("sheet") { ModalBottomSheet({}, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { Setting() } }
 }

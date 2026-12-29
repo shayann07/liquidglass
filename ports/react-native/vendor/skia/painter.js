@@ -11,6 +11,15 @@ import {calmSelectorMaterial, calmBarMaterial, calmMaterialUniforms, calmPillBlu
  * Production shaders are included; optional sources support advanced/custom shader hosts.
  * This object owns its effects and paint; it borrows, and never deletes, the source image.
  */
+/**
+ * uPoseE for a selector, with how far past the box round the lens its passes still draw: the light contour, which ends 2.3 px
+ * outside the outline. They skip what lies beyond, most of the bar. 0 where they must look everywhere: a neck to a free button.
+ */
+function lensBox(e, fusing) {
+  const [squircle, exponent, wall, reach] = e ?? [0, 3, 0, 0];
+  return [squircle, exponent, wall, fusing ? 0 : reach || 4];
+}
+
 export function createGlassPainter(kit, sources = glassShaderSources) {
   const effects = compileGlassEffects(kit, sources);
   let paint;
@@ -213,7 +222,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       const [cx,cy,bx,by]=pose.c;
       assignMaterial(uniforms,calmMaterialUniforms(values,density));
       Object.assign(uniforms,{
-        uFormation,uBodyKind:2,uPoseA:pose.a,uPoseAInv:pose.aInv,uPoseD:pose.d,uPoseE:pose.e??[0,3,0,0],
+        uFormation,uBodyKind:2,uPoseA:pose.a,uPoseAInv:pose.aInv,uPoseD:pose.d,uPoseE:lensBox(pose.e,fusing),
         // GlassStyle.bodyBandScale: the lens refracts over this share of the body's own band.
         uPoseC:[cx-width/2,cy-height/2,bx,by],uRefractBand:pose.d[3]*Math.min(Math.max(values.bodyBandScale??1,.25),4),uBandBottom:(values.bodyBandScale??1)>1?.3:0,
         uRadii:Array(4).fill(Math.min(nodeW,nodeH)/2),uScale:sizeFactor(nodeW,nodeH,density),
@@ -284,7 +293,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       const material=clearMaterialUniforms(effects,{width:nodeW,height:nodeH,pad,magnification:1});
       const [cx,cy,bx,by]=pose.c;
       Object.assign(material,px,{
-        uFormation,uBodyKind:2,uPoseA:pose.a,uPoseAInv:pose.aInv,uPoseD:pose.d,uPoseE:pose.e??[0,3,0,0],
+        uFormation,uBodyKind:2,uPoseA:pose.a,uPoseAInv:pose.aInv,uPoseD:pose.d,uPoseE:lensBox(pose.e,false),
         uPoseC:[cx-width/2,cy-height/2,bx,by],uRefractBand:pose.d[3]*Math.min(Math.max(values.bodyBandScale??1,.25),4),uBandBottom:(values.bodyBandScale??1)>1?.3:0,
         uRadii:Array(4).fill(Math.min(nodeW,nodeH)/2),uScale:sizeFactor(nodeW,nodeH,density),uMaterialize:materialize,
       });

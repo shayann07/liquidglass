@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QTimer, QUrl
-from PySide6.QtGui import QGuiApplication, QImage
+from PySide6.QtGui import QGuiApplication, QImage, QSurfaceFormat
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow
 import shiboken6
@@ -45,6 +45,11 @@ def mean_difference(a: QImage, b: QImage, x: int, y: int, w: int, h: int) -> flo
 def main() -> int:
     grab = sys.argv.index("--grab") if "--grab" in sys.argv else -1
     out = Path(sys.argv[grab + 1]) if grab >= 0 else None
+    if sys.platform == "darwin":  # read when Qt Quick draws with OpenGL: macOS gives 2.1 unless asked, and the shaders need 3.3
+        surface = QSurfaceFormat.defaultFormat()
+        surface.setVersion(4, 1)
+        surface.setProfile(QSurfaceFormat.OpenGLContextProfile.CoreProfile)
+        QSurfaceFormat.setDefaultFormat(surface)
     app = QGuiApplication(sys.argv)
     engine = QQmlApplicationEngine()
     engine.addImportPath(str(MODULES))
@@ -80,14 +85,17 @@ def main() -> int:
         n[0] += 1
         if n[0] == 1:  # first frames rendered
             shots["glass"] = window.grabWindow()
+            bar.setProperty("dark", True)
+        elif n[0] == 2:
+            shots["dark"] = window.grabWindow()
             card.setProperty("visible", False)
             bar.setProperty("visible", False)
-        elif n[0] == 2:
+        elif n[0] == 3:
             shots["bare"] = window.grabWindow()
             card.setProperty("visible", True)
             bar.setProperty("visible", True)
             view.setProperty("contentY", view.property("contentY") + 150)  # scroll: the glass must follow
-        elif n[0] == 3:
+        elif n[0] == 4:
             shots["scrolled"] = window.grabWindow()
             # Shader status, after several frames (compilation is lazy): Compiled 0, Uncompiled 1, Error 2.
             for name, glass in (("card", card), ("bar", bar)):
@@ -105,12 +113,15 @@ def main() -> int:
                 check(diff > 3, f"{name} changes the pixels under it (mean difference {diff:.1f} levels)")
                 mean, sd = region_stats(shots["glass"], *r)
                 check(sd > 2, f"{name} is not a flat fill (grey {mean:.0f}, spread {sd:.1f})")
-            # The dark bar darkens a light page; the light card stays light.
-            check(region_stats(shots["glass"], *regions["bar"])[0] < region_stats(shots["bare"], *regions["bar"])[0] - 10,
+            # Text on a transparent page is a little black in much that is clear: the bar's tone stays the page's.
+            check(region_stats(shots["dark"], *regions["bar"])[1] < 30, "the dark bar's tone is even over text")
+            # The dark bar darkens a light page; the light card and the light bar stay light.
+            check(region_stats(shots["dark"], *regions["bar"])[0] < region_stats(shots["bare"], *regions["bar"])[0] - 10,
                   "the dark bar is darker than the page under it")
             check(region_stats(shots["glass"], *regions["card"])[0] > 150, "the light card stays light")
+            check(region_stats(shots["glass"], *regions["bar"])[0] > 150, "the light bar stays light")
             # After scrolling, the glass shows different content: it follows the backdrop.
-            moved = mean_difference(shots["glass"], shots["scrolled"], *regions["bar"])
+            moved = mean_difference(shots["dark"], shots["scrolled"], *regions["bar"])
             check(moved > 2, f"the bar follows the scrolled page (mean difference {moved:.1f} levels)")
             for key, image in shots.items():
                 image.save(str(out / f"qt-{key}.png"))

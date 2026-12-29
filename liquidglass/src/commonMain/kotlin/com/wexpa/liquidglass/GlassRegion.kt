@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.Stable
@@ -202,10 +203,17 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     if (resolved.isInteractive && !inPlace) modifier = modifier.pointerInput(entry) { observePress(entry.press) }
     // The content is drawn over the glass by the overlay, so nothing is drawn here: what is recorded
     // as the backdrop holds neither this glass nor what sits on it.
-    modifier = modifier.drawWithContent {
+    if (!inPlace) return@composed modifier.drawWithContent {
         if (inOverlay && entry.within == null) drawContent() else entry.foreground.record { this@drawWithContent.drawContent() }
     }
-    if (inPlace) modifier.glassInPlace(state, shape, style, entry.light, entry.interaction, link, morph) else modifier
+    // A lens learns what it lies on after it was composed, and is drawn once before it is composed again. In that frame the glass in
+    // place would show the page under the glass the lens is on: it goes into a recording nobody draws, and only the content is kept.
+    val unseen = rememberGraphicsLayer()
+    modifier.drawWithContent {
+        if (entry.within == null) drawContent() else unseen.record { this@drawWithContent.drawContent() }
+    }.glassInPlace(state, shape, style, entry.light, entry.interaction, link, morph).drawWithContent {
+        if (entry.within == null) drawContent() else entry.foreground.record { this@drawWithContent.drawContent() }
+    }
 }
 
 /** Keeps [glass] in [GlassRegion.glass] while it is composed, also where [LocalGlassAdaptiveForeground] is off: a sheet over it may ask. */
@@ -615,8 +623,9 @@ private fun composableOf(region: GlassRegion, layer: GlassLayer, version: Int): 
     }
 }
 
-/** [version] is only there to change: Compose skips this otherwise. */
+/** Composed only for a new [version], and then never skipped, as [PortalContent]. */
 @Suppress("UNUSED_PARAMETER")
+@NonSkippableComposable
 @Composable
 private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry, version: Int) {
     val captureLayer = rememberGraphicsLayer()

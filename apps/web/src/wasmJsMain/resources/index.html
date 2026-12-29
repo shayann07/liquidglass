@@ -134,13 +134,23 @@
                 else if (loader.dataset.state === 'ready') fail('The demo has stopped.', message + '.');
             });
         }
+        // Safari ends the downloads of a page that is hidden, by a switch to another tab or app, and the start fails with "Load failed". Such a
+        // page starts again as soon as it is seen. It has not been hidden then, so an error that has another cause is shown.
+        var hidden = document.hidden, again = false;
+        document.addEventListener('visibilitychange', function () { if (document.hidden) hidden = true; });
+        function stopped(message) {
+            if (!hidden) { fail('The demo stopped while starting.', message + '.'); return; }
+            // Both downloads fail, one after the other, and one new start is enough.
+            function restart() { if (!document.hidden && !again) { again = true; location.reload(); } }
+            document.addEventListener('visibilitychange', restart); restart();
+        }
         addEventListener('error', function (e) {
             var message = String(e.message || e.error || 'Unknown error');
-            if (starting()) fail('The demo stopped while starting.', message + '.'); else check(message);
+            if (starting()) stopped(message); else check(message);
         });
         addEventListener('unhandledrejection', function (e) {
             var r = e.reason, message = String((r && r.message) || r || 'Unknown error');
-            if (starting()) fail('The demo stopped while starting.', message + '.'); else check(message);
+            if (starting()) stopped(message); else check(message);
         });
         // A first visit compiles the glass shaders on the main thread, three programs taking most of it: 36 to 66 s
         // for the whole first load on an RTX 3050 laptop through ANGLE/Direct3D 11 while other builds ran
@@ -225,7 +235,10 @@
                     });
                 }
                 var result = original.call(WebAssembly, source, imports && noteContext(imports), options);
-                if (imports && !app) skia = result.then(function (r) { var own = (r.instance || r).exports; return own.skia_memSetFloat ? own : null; }, function () { return null; });
+                if (imports && !app) {  // Another module, or one that did not load, leaves Skia's functions as they were.
+                    var before = skia;
+                    skia = result.then(function (r) { var own = (r.instance || r).exports; return own.skia_memSetFloat ? own : before; }, function () { return before; });
+                }
                 return result;
             };
         });

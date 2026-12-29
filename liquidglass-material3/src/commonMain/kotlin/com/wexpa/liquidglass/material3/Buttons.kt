@@ -359,7 +359,8 @@ fun Card(
 ) = GlassComponent {
     M3Card(onClick, modifier.glassEffect(if (enabled) glass.interactive() else glass, shape), enabled, shape,
         CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = contentColor),
-        CardDefaults.cardElevation(0.dp), border, interactionSource) { OnGlassPanel { InkInPlace { content() } } }
+        // Every state, not only the resting one: Material lifts a hovered card, and its shadow shows through glass.
+        CardDefaults.cardElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp, 0.dp), border, interactionSource) { OnGlassPanel { InkInPlace { content() } } }
 }
 
 /** Material 3's `ElevatedCard` as a glass panel; glass carries its own depth, so there is no shadow. */

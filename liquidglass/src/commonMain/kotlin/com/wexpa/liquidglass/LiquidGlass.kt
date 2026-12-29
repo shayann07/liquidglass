@@ -3,6 +3,7 @@ package com.wexpa.liquidglass
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.sign
 
 import androidx.compose.animation.core.animateFloatAsState
@@ -480,8 +481,7 @@ internal fun Modifier.liquidGlassCore(
     val keptOf = remember { GlassKeptOf() }
     // Medium-scale raw backdrop copy (18 dp sigma) for #72/#192 broad-content & light-page lift.
     val rawLocalLayer = rememberGraphicsLayer()
-    // The backdrop composite blurred on its own, where the platform cannot chain the frost ahead of
-    // the shader (see backdropBlurInRecording).
+    // The backdrop composite, frosted.
     val frostLayer = rememberGraphicsLayer()
     // Effects are rebuilt only when their inputs change: building one binds some fifty
     // uniforms and allocates, per panel, and on a scrolling screen the inputs are the same
@@ -504,6 +504,7 @@ internal fun Modifier.liquidGlassCore(
     val density = LocalDensity.current
     // A body's pad, held at its largest (see GlassPadFloor), per render scale and density.
     val padFloors = remember(density) { HashMap<Float, GlassPadFloor>() }
+    val lensCrop = remember(density) { GlassLensCrop() }
     val (press, pressModifier) = rememberGlassPress(
         enabled = interaction != null,
         source = pressSource,
@@ -919,7 +920,7 @@ internal fun Modifier.liquidGlassCore(
                         tintAbsorb = style.tintAbsorption,
                         edgeLight = style.edgeLight,
                         bevelPeak = style.bevelPeak,
-                    )
+                    ).let { if (useEndpoint) it.copy(poseE = it.poseE.copyOf(4).also { e -> e[3] = it.lensReach() }) else it }
                 // Everything below happens in the reduced space if one is asked for: the layers
                 // are recorded smaller, the shader is told smaller lengths, and the result is
                 // drawn back up. See LiquidGlassState.renderScale.
@@ -944,14 +945,14 @@ internal fun Modifier.liquidGlassCore(
                     wideStrip = if (useWide) paddedSize.height.toFloat() else 0f,
                     wideScale = wideScale,
                 )
-                // The frost (backdropSigma, or the legacy backdropBlur radius). Where the platform
-                // evaluates a blur chained ahead of the shader only inside the window, a panel whose
-                // strip of wide tone lies off-screen (a tall sheet at the bottom of the screen) loses
-                // the rows the shader samples there; there the frost is baked into the recording
-                // instead and the panel's own effect carries no blur.
+                // The frost (backdropSigma, or the legacy backdropBlur radius) is baked into the recording of
+                // the page, and the panel's own effect carries no blur. Chained ahead of the shader it blurred
+                // the strip of wide tone too, a quarter of the size, so there it reached four times as far (#262);
+                // and Android evaluates such a blur only inside the window, so a panel whose strip lies off-screen
+                // (a tall sheet at the bottom of the screen) lost the rows the shader samples there.
                 val frostSigmaPx = if (style.backdropSigma.isSpecified && style.backdropSigma.value > 0f) style.backdropSigma.toPx() * rs else 0f
                 val frostRadiusPx = style.backdropBlur.toPx() * rs
-                val frostInRecording = backdropBlurInRecording && (frostSigmaPx > 0f || frostRadiusPx > 0f)
+                val frostInRecording = frostSigmaPx > 0f || frostRadiusPx > 0f
                 // A neighbour that is there before the press and after it (a bar's search button, and that button's bar).
                 val joins = neckLink != null || fuse?.anchored == true
                 val effect = effects.panel(
@@ -969,8 +970,9 @@ internal fun Modifier.liquidGlassCore(
                             // Semantic ink is rasterised at native layer resolution whatever the
                             // backdrop's performance scale is: a label must not soften because the
                             // page behind it is being filtered cheaply.
-                            contentLayer.record(size = fullPadded.offGrid()) {
-                                translate(pad, pad) { this@drawWithContent.drawContent() }
+                            lensCrop.fit(size, pad, fullPadded, fullUniforms, poseBody)
+                            contentLayer.record(size = lensCrop.inkSize.offGrid()) {
+                                translate(pad - lensCrop.inkX, pad - lensCrop.inkY) { this@drawWithContent.drawContent() }
                             }
                         } else {
                             // The content, alone and transparent, at the same padded size as the
@@ -1061,9 +1063,9 @@ internal fun Modifier.liquidGlassCore(
                     // All that the recordings below are made from, for glass that stands still under a travelling lens. A pressed bar leans
                     // to the finger and is drawn again in every frame; its picture is made anew once its neck has moved by half a pixel. Where the
                     // finger is only shifts the blurred page a little about it, and waits for the picture's age.
-                    val made = if (glassPiecesStand && !refractContent && pictured == null && !blurRaw && !frostInRecording) listOf(
+                    val made = if (glassPiecesStand && !refractContent && pictured == null && !blurRaw) listOf(
                         uniforms.withoutPlaces(), paddedSize, stripSize, effectiveDelta, pad, rs, state.background, source, contactShadowAlpha, style.contactShadowInside,
-                        throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare,
+                        throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare, frostSigmaPx, frostRadiusPx,
                     ) else null
                     val stands = made != null && keptOf.stands(made, uniforms, kept.times)
                     if (made == null) keptOf.drop()
@@ -1104,7 +1106,7 @@ internal fun Modifier.liquidGlassCore(
                     val rawPage = if (glassDrawsOnce) rawOnceLayer else rawLayer
                     // The backdrop composite: the ground, the slice under the panel, its shadow and
                     // whatever sits between. Drawn straight into the panel's layer, or into the frost
-                    // layer first where the frost is baked in (frostInRecording).
+                    // layer first where the glass is frosted (frostInRecording).
                     val backdropComposite: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
                       scale(rs, rs, pivot = Offset.Zero) {
                     // Fill with the ground first. The padded slice reaches past the backdrop
@@ -1184,7 +1186,7 @@ internal fun Modifier.liquidGlassCore(
                         }
                       }
                     }
-                    if (frostInRecording) {
+                    if (frostInRecording && !stands) {
                         frostLayer.record(size = paddedSize) { backdropComposite() }
                         frostLayer.renderEffect = effects.frost(frostSigmaPx, frostRadiusPx)
                     }
@@ -1206,11 +1208,11 @@ internal fun Modifier.liquidGlassCore(
                     glassLayer.renderEffect = effect
                     // Glass lying on this glass looks through it: the material, evaluated once into a layer of its
                     // own and drawn here and in the picture, on the page as this panel sees it.
-                    val material = pictured?.material?.also { m -> m.record(size = paddedSize) { drawLayer(glassLayer) } }
+                    val material = pictured?.also { with(it) { take(glassLayer, paddedSize) } }?.material
                         ?: if (made != null) keptLayer.also { if (!stands) { kept.record(it, glassLayer, paddedSize, follows = source, ages = true); keptOf.times = kept.times } } else glassLayer
                     if (pictured != null) {
                         val panel = size
-                        pictured.page.record(size = state.sourceSize.roundToIntSize()) {
+                        recordOnce(pictured.page, pictured.whole, pictured.pageOnce, state.sourceSize.roundToIntSize()) {
                             drawLayer(source)
                             translate(effectiveDelta.x, effectiveDelta.y) {
                                 if (style.dimmingLayer > 0f) drawRoundRect(Color.Black.copy(alpha = style.dimmingLayer), size = panel,
@@ -1239,36 +1241,42 @@ internal fun Modifier.liquidGlassCore(
                         }
                     }
                     if (useEndpoint) {
-                        val inkEffect = effects.content(fullUniforms)
-                        val inkStrip = if (packedEndpoint) fullPadded.height.toFloat() else 0f
-                        val apertureEffect = effects.endpoint(fullUniforms.copy(inkStrip = inkStrip))
+                        val crop = lensCrop
+                        val inkEffect = effects.content(fullUniforms.copy(cropX = crop.inkX.toFloat(), cropY = crop.inkY.toFloat()))
+                        val inkStrip = if (packedEndpoint) crop.size.height.toFloat() else 0f
+                        val apertureEffect = effects.endpoint(
+                            fullUniforms.copy(inkStrip = inkStrip, cropX = crop.x.toFloat(), cropY = crop.y.toFloat()))
                         if (inkEffect != null && apertureEffect != null) {
                             contentLayer.renderEffect = inkEffect
                             // Calm keeps native-resolution B1 and ink in separate strips. The
                             // aperture composes them in float before the single output write.
                             // Legacy retains its original rounded C1 layer and pixels.
                             val endpointSize = if (packedEndpoint) {
-                                IntSize(fullPadded.width, fullPadded.height * 2)
-                            } else fullPadded
+                                IntSize(crop.size.width, crop.size.height * 2)
+                            } else crop.size
                             endpointLayer.record(size = endpointSize.offGrid()) {
-                                if (!packedEndpoint) {
-                                    scale(1f / rs, 1f / rs, pivot = Offset.Zero) { drawLayer(glassLayer) }
-                                    drawLayer(contentLayer)
-                                } else {
-                                    clipRect(0f, 0f, fullPadded.width.toFloat(), inkStrip) {
+                                val b1: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
+                                    translate(-crop.x.toFloat(), -crop.y.toFloat()) {
                                         scale(1f / rs, 1f / rs, pivot = Offset.Zero) { drawLayer(glassLayer) }
                                     }
+                                }
+                                val ink: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit = {
+                                    translate((crop.inkX - crop.x).toFloat(), (crop.inkY - crop.y).toFloat()) { drawLayer(contentLayer) }
+                                }
+                                if (!packedEndpoint) {
+                                    b1()
+                                    ink()
+                                } else {
+                                    clipRect(0f, 0f, crop.size.width.toFloat(), inkStrip) { b1() }
                                     translate(top = inkStrip) {
-                                        clipRect(0f, 0f, fullPadded.width.toFloat(), inkStrip) {
-                                            drawLayer(contentLayer)
-                                        }
+                                        clipRect(0f, 0f, crop.size.width.toFloat(), inkStrip) { ink() }
                                     }
                                 }
                             }
                             // Times aperture coverage: (m C1, m), replaced over C0 in one draw.
                             endpointLayer.renderEffect = apertureEffect
                             withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
-                                translate(-pad, -pad) { drawLayer(endpointLayer) }
+                                translate(crop.x - pad, crop.y - pad) { drawLayer(endpointLayer) }
                             }
                             return@drawWithContent
                         }
@@ -1376,17 +1384,29 @@ private fun DrawScope.drawGlassPulled(
 private fun GlassUniforms.withoutPlaces(): GlassUniforms = copy(fuse = EMPTY_FUSE, fuseRadius = 0f, fuseWidth = sign(fuseWidth), touchX = 0f, touchY = 0f)
 
 /** The layers [GlassMorphHandle.picture] is made of. Each is drawn from while its element is composed, never after. */
-private class GlassPictureLayers(val material: GraphicsLayer, val page: GraphicsLayer)
+private class GlassPictureLayers(val material: GraphicsLayer, val page: GraphicsLayer, val whole: GraphicsLayer) {
+    private val once = GlassOnce()
+    val pageOnce = GlassOnce()
+
+    init {
+        // Kept as pixels: it is drawn on the screen and into every control on it, and the shader runs once for all of them.
+        if (!glassDrawsOnce) material.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+    }
+
+    /**
+     * Has [material] stand for [glass]. Skiko keeps no layer as pixels, whatever its strategy: on the web each control on a sheet had the
+     * sheet's shader and all its blurs run again, several times over, and a control on that control as often again.
+     */
+    fun DrawScope.take(glass: GraphicsLayer, size: IntSize) =
+        if (glassDrawsOnce) once.record(material, glass, size, follows = glass) else material.record(size = size) { drawLayer(glass) }
+}
 
 @Composable
 private fun rememberGlassPicture(of: GlassMorphHandle): GlassPictureLayers {
     val material = rememberGraphicsLayer()
     val page = rememberGraphicsLayer()
-    val layers = remember(material, page) {
-        // Kept as pixels: it is drawn on the screen and into every control on it, and the shader runs once for all of them.
-        material.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
-        GlassPictureLayers(material, page)
-    }
+    val whole = rememberGraphicsLayer()
+    val layers = remember(material, page, whole) { GlassPictureLayers(material, page, whole) }
     DisposableEffect(of, page) { onDispose { if (of.picture === page) of.picture = null } }
     return layers
 }
@@ -1787,6 +1807,110 @@ internal class GlassPadFloor {
 }
 
 /**
+ * The part of the padded frame a pose lens's two native-resolution passes draw in: its ink ([GLASS_CONTENT_SHADER_SOURCE])
+ * and its aperture ([GLASS_ENDPOINT_SHADER_SOURCE]). The frame's margin is there for the material's wide kernel, which
+ * neither of the two reads, and it is most of the frame: 644 x 471 px round a 190 x 130 px lens on a 720 px phone, where
+ * the two cost 17 ms a frame whatever resolution the material ran at. Outside the outline and its contour both passes
+ * return nothing, so the crop changes no pixel.
+ *
+ * The corners are whole pixels and the sizes go in steps of [Step] about the node's centre. A size is held at its largest,
+ * so that the layers are not allocated anew on every frame of a gesture, until it was over twice the need for [Patience]
+ * frames: one far pull does not leave the lens slow.
+ */
+internal class GlassLensCrop {
+    var x = 0; private set
+    var y = 0; private set
+    var size = IntSize.Zero; private set
+    var inkX = 0; private set
+    var inkY = 0; private set
+    var inkSize = IntSize.Zero; private set
+    private val aperture = Held()
+    private val ink = Held()
+
+    @OptIn(LiquidGlassDiagnosticApi::class)
+    fun fit(panel: Size, pad: Float, frame: IntSize, uniforms: GlassUniforms, pose: GlassPoseRender?) {
+        if (pose == null || uniforms.shapeKind >= 0.5f || LiquidGlassDiagnostics.wholeLensFrame) {
+            x = 0; y = 0; size = frame; inkX = 0; inkY = 0; inkSize = frame
+            return
+        }
+        val lens = lensHalf(pose.a, pose.c, pose.d)
+        var halfX = abs(pose.c[0]) + lens.width
+        var halfY = abs(pose.c[1]) + lens.height
+        if (uniforms.fuseWidth > 0f && uniforms.fuseAnchored < 0.5f) {
+            halfX = maxOf(halfX, abs(uniforms.fuse[0]) + uniforms.fuse[2])
+            halfY = maxOf(halfY, abs(uniforms.fuse[1]) + uniforms.fuse[3])
+        }
+        // The rim shows the page from .29 of the band outside the lens, and Skia gives a layer's shader only what lies under the layer.
+        val neck = uniforms.lensNeck(lens, pose.c)
+        val room = maxOf(neck, uniforms.refractBand * 0.5f)
+        val centreX = pad + panel.width / 2f
+        val centreY = pad + panel.height / 2f
+        aperture.need(halfX + room + Contour, halfY + room + Contour)
+        x = corner(centreX, aperture.x)
+        y = corner(centreY, aperture.y)
+        size = IntSize(frame.width - 2 * x, frame.height - 2 * y)
+        // The ink a rim pixel shows can lie outside the lens: the held map reaches out by a share of the band, the older one
+        // by the refraction depth, and a touch draws everything toward the finger.
+        val reach = maxOf(uniforms.refractBand * 1.5f, uniforms.refractDepth * 1.25f) * (1f + abs(uniforms.inkSplit)) +
+            0.08f * minOf(panel.width, panel.height) + neck + Contour
+        ink.need(halfX + reach, halfY + reach)
+        inkX = corner(centreX, ink.x)
+        inkY = corner(centreY, ink.y)
+        inkSize = IntSize(frame.width - 2 * inkX, frame.height - 2 * inkY)
+    }
+
+    private fun corner(centre: Float, half: Float): Int = (centre - half).toInt().coerceAtLeast(0)
+
+    /** The half extents in use, in steps. */
+    private class Held {
+        var x = 0f; private set
+        var y = 0f; private set
+        private var loose = 0
+
+        fun need(halfX: Float, halfY: Float) {
+            val nx = ceil(halfX / Step) * Step
+            val ny = ceil(halfY / Step) * Step
+            loose = if (nx * ny * 2f < x * y) loose + 1 else 0
+            if (loose > Patience) { x = nx; y = ny; loose = 0 } else { x = maxOf(x, nx); y = maxOf(y, ny) }
+        }
+    }
+
+    private companion object {
+        const val Step = 16f
+        const val Patience = 30
+    }
+}
+
+/** The light contour ends 2.3 px outside the outline; the frame's own size is cut to whole pixels. */
+private const val Contour = 4f
+
+/** Half the box round the pose body: the capsule's half extents through the map (GlassPoseFrame.verticalHalfExtent, made conservative for the taper). */
+private fun lensHalf(a: FloatArray, c: FloatArray, d: FloatArray): Size {
+    val radius = d[1]
+    val along = d[0] + radius * maxOf(d[2], 1f)
+    val taper = 1f + hypot(c[2], c[3]) * hypot(along, radius)
+    return Size((abs(a[0]) * along + abs(a[1]) * radius) * taper, (abs(a[2]) * along + abs(a[3]) * radius) * taper)
+}
+
+/**
+ * How far past its own outline a lens of half size [lens] about [c] draws its neck to the body it is joined to. The join changes a point
+ * where the two distances lie within one smoothing width and bulges a quarter of that width, so a body farther than 1.25 widths
+ * changes nothing: a held lens stays linked to the bar's search button however far away that is. A body that draws itself
+ * ([GlassUniforms.fuseAnchored]) takes no room of its own.
+ */
+private fun GlassUniforms.lensNeck(lens: Size, c: FloatArray): Float {
+    if (fuseWidth <= 0f) return 0f
+    val apart = maxOf(abs(fuse[0] - c[0]) - lens.width - fuse[2], abs(fuse[1] - c[1]) - lens.height - fuse[3])
+    return if (apart > fuseWidth * 1.25f) 0f else fuseWidth * 1.5f
+}
+
+/** What the three passes of a lens draw past the box round it, for beyondLens in [GLASS_POSE_SKSL]; 0 where they must look everywhere. */
+@OptIn(LiquidGlassDiagnosticApi::class)
+private fun GlassUniforms.lensReach(): Float =
+    if (bodyKind < 1.5f || shapeKind >= 0.5f || LiquidGlassDiagnostics.wholeLensFrame || (fuseWidth > 0f && fuseAnchored < 0.5f)) 0f
+    else lensNeck(lensHalf(poseA, poseC, poseD), poseC) + Contour
+
+/**
  * This size for a layer that carries a glass shader, one pixel larger where it would fill its texture exactly.
  *
  * Android gives a layer a texture rounded up to [grid] pixels a side, and Skia builds a different GPU pipeline for an
@@ -1935,13 +2059,6 @@ expect object LiquidGlassSupport {
 /** The host can bind separately transformed material and ink inputs to one aperture effect. */
 internal expect val supportsGlassEndpointInputs: Boolean
 
-/**
- * True where a blur chained ahead of the glass shader is evaluated only inside the window (Android's
- * RenderEffect chain), so the frost has to be baked into the recording instead. Skia's image-filter
- * graph on desktop and the web blurs the backdrop as a separate input and keeps the chain.
- */
-internal expect val backdropBlurInRecording: Boolean
-
 /** The step, in pixels, the platform rounds a layer's texture up to; 0 where [glassSideFillsTexture] decides. See [offGrid]. */
 internal expect val glassLayerGrid: Int
 
@@ -2036,6 +2153,8 @@ internal fun GlassUniforms.scaledBy(s: Float): GlassUniforms =
             // does. `spine`, `radius` and `band` are lengths; `scaleX` is not.
             poseC = floatArrayOf(poseC[0] * s, poseC[1] * s, poseC[2] / s, poseC[3] / s),
             poseD = floatArrayOf(poseD[0] * s, poseD[1] * s, poseD[2], poseD[3] * s),
+            // The lens's reach, and a pixel of this layer for the step back up to the screen's.
+            poseE = if (poseE[3] > 0f) floatArrayOf(poseE[0], poseE[1], poseE[2], poseE[3] * s + 1f) else poseE,
             fuseRadius = fuseRadius * s,
             fuseWidth = fuseWidth * s,
             layerScale = layerScale * s,
@@ -2134,6 +2253,9 @@ internal data class GlassUniforms(
     val endpointAlpha: Float = 0f,
     /** Positive only for packed endpoints: native-pixel offset of the separate ink strip. */
     val inkStrip: Float = 0f,
+    /** The lens passes' own layer inside the padded frame ([GlassLensCrop]): its corner in whole native px. 0 is the whole frame. */
+    val cropX: Float = 0f,
+    val cropY: Float = 0f,
     /** Optional inverse affine rows into an alpha footprint bound as field for pose bodies. */
     val tintMaskX: FloatArray = EMPTY_FUSE,
     val tintMaskY: FloatArray = EMPTY_FUSE,
@@ -2263,7 +2385,7 @@ internal data class GlassUniforms(
             body.contentEquals(other.body) && bodyY == other.bodyY && bodyKind == other.bodyKind &&
             poseA.contentEquals(other.poseA) && poseAInv.contentEquals(other.poseAInv) &&
             poseC.contentEquals(other.poseC) && poseD.contentEquals(other.poseD) && poseE.contentEquals(other.poseE) &&
-            endpointAlpha == other.endpointAlpha && inkStrip == other.inkStrip &&
+            endpointAlpha == other.endpointAlpha && inkStrip == other.inkStrip && cropX == other.cropX && cropY == other.cropY &&
             tintMaskX.contentEquals(other.tintMaskX) && tintMaskY.contentEquals(other.tintMaskY) &&
             edgeFold == other.edgeFold &&
             inkSplit == other.inkSplit && heldInk == other.heldInk &&
@@ -2516,6 +2638,9 @@ object LiquidGlassDiagnostics {
     /** When set, the recorded pad in px before render-scale rounding; null in production. */
     var recordPadOverridePx: Float? = null
 
+    /** When true, a lens's ink and aperture passes draw its whole padded frame, as before [GlassLensCrop], to compare the two. */
+    internal var wholeLensFrame: Boolean = false
+
     /** When true, the panel shader outputs flat magenta times its coverage. */
     var coverageOnly: Boolean = false
 
@@ -2585,6 +2710,7 @@ object LiquidGlassDiagnostics {
         adaptiveDeadlineScale = null
         adaptiveQualityListener = null
         standIn = false
+        wholeLensFrame = false
     }
 
     /** Runs [block] with these settings and resets them afterwards, whatever [block] does. */

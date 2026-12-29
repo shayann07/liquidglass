@@ -24,6 +24,7 @@ uniform shader field;          // sampled distance field, used only when uShapeK
 
 uniform float2  uSize;
 uniform float   uPad;
+uniform float2  uCrop;         // this layer's corner inside the padded frame, whole px; every length below is in the padded frame
 uniform float4  uRadii;
 uniform float4  uFuse;
 uniform float2  uFuseShape;
@@ -59,7 +60,7 @@ uniform float4  uPoseA;        // the 2x2 pose matrix A, row major
 uniform float4  uPoseAInv;     // its inverse
 uniform float4  uPoseC;        // (cx, cy) reference centre, (bx, by) = k / R
 uniform float4  uPoseD;        // (spine, radius, scaleX, band)
-uniform float4  uPoseE;        // (squircle, exponent, wall, 0): the superellipse blend (#93), the end wall's press (#238)
+uniform float4  uPoseE;        // (squircle, exponent, wall, reach): the superellipse blend (#93), the end wall's press (#238), beyondLens
 uniform float   uEndpointAlpha;// 1 emits the ink premultiplied and unmasked, for endpoint composition
 uniform float   uEdgeFold;     // straight-run fold strength, shared with the panel pass
 uniform float   uInkSplit;     // per-channel split for semantic ink; 0 means one sharp sample
@@ -70,6 +71,8 @@ $GLASS_ANALYTIC_NORMAL_SKSL
 $GLASS_BODY_SKSL
 
 $GLASS_POSE_SKSL
+
+half4 inkAt(float2 p) { return content.eval(p - uCrop); }
 
 float sdRoundRect(float2 p, float2 halfSize, float4 r) {
     float2 rr = (p.x > 0.0) ? r.yz : r.xw;
@@ -183,17 +186,19 @@ float heldInkRimSplit(float u) {
 half4 heldInkSoft(float2 q, float2 along, float2 across, float r) {
     float2 d1 = (along + across) * (0.65 * r);
     float2 d2 = (along - across) * (0.65 * r);
-    return (content.eval(q) * half(4.0)
-        + (content.eval(q + along * r) + content.eval(q - along * r)
-            + content.eval(q + across * r) + content.eval(q - across * r)) * half(2.0)
-        + content.eval(q + d1) + content.eval(q - d1)
-        + content.eval(q + d2) + content.eval(q - d2)) * half(1.0 / 16.0);
+    return (inkAt(q) * half(4.0)
+        + (inkAt(q + along * r) + inkAt(q - along * r)
+            + inkAt(q + across * r) + inkAt(q - across * r)) * half(2.0)
+        + inkAt(q + d1) + inkAt(q - d1)
+        + inkAt(q + d2) + inkAt(q - d2)) * half(1.0 / 16.0);
 }
 
-half4 main(float2 coord) {
+half4 main(float2 at) {
+    float2 coord = at + uCrop;
     float2 local = coord - float2(uPad);
     float2 halfSize = uSize * 0.5;
     float2 p = local - halfSize;
+    if (uBodyKind > 1.5 && beyondLens(p, uPoseA, uPoseC, uPoseD, uPoseE.w)) return half4(0.0);
 
     float d = sdShape(p, halfSize);
     // A one-pixel box ramp across the outline: iOS 27 covers its outermost pixel fully and its AA spans 1.00 px
@@ -411,7 +416,7 @@ half4 main(float2 coord) {
         half4 r = heldInkSoft(base + pushR, n, across, 0.015 * inkSoft);
         half4 gg = heldInkSoft(base + push, n, across, 0.028 * inkSoft);
         half4 bSoft = heldInkSoft(base + pushB, n, across, 0.048 * inkSoft);
-        half4 bSharp = content.eval(base + pushB);
+        half4 bSharp = inkAt(base + pushB);
         half aProbe = max(max(r.a, gg.a), max(bSoft.a, bSharp.a));
         half rgbProbe = max(max(r.r, gg.g), max(bSoft.b, bSharp.b));
         half darkInk = clamp(half(1.0) - rgbProbe / max(aProbe, half(1e-4)), half(0.0), half(1.0));
@@ -427,13 +432,13 @@ half4 main(float2 coord) {
             col = max(col, half4(half(0.0), cyanAmt * half(0.92), cyanAmt, cyanAmt));
         }
     } else if (uInkSplit > 0.0001) {
-        half4 r = content.eval(base + pushR);
-        half4 gg = content.eval(base + push);
-        half4 b = content.eval(base + pushB) * half(inkBlue);
+        half4 r = inkAt(base + pushR);
+        half4 gg = inkAt(base + push);
+        half4 b = inkAt(base + pushB) * half(inkBlue);
         half a = max(max(r.a, gg.a), b.a);
         col = half4(min(half3(r.r, gg.g, b.b), half3(a)), a);
     } else {
-        col = content.eval(base + push);
+        col = inkAt(base + push);
         col.b *= half(inkBlue);
     }
     // Endpoint mode returns the ink premultiplied and unmasked, to be composited once over the

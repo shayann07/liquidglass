@@ -91,7 +91,7 @@ To draw all of them exactly as given, provide `LocalGlassAdaptiveForeground prov
 | `SearchBar`, `DockedSearchBar` | a glass capsule field and, while active, a glass results panel (the classic `query`/`active` parameters) |
 | `AlertDialog`, `BasicAlertDialog` | an iOS alert: a glass panel over a light scrim. Authored: no iOS recording of an alert exists, and a system alert may be an opaque card over a scrim rather than glass, so the glass panel is a design choice, not a measurement |
 | `ModalBottomSheet`, `rememberModalBottomSheetState` | an iOS sheet: a floating glass panel in the measured sheet material (`GlassMaterialDefaults.sheet`: a 7.17 / 8.67 dp blur and a compressed tone, no detail term); drag down or tap outside to dismiss; pass `glass = GlassMaterialDefaults.panel` for the card-like look before 2.0.0 |
-| `DropdownMenu`, `DropdownMenuItem` | an iOS menu: a glass panel under its anchor, in the measured menu material (`GlassMaterialDefaults.menu`: an 8.17 / 11.8 dp blur and a compressed tone, no detail term); pass `glass = GlassMaterialDefaults.panel` for the card-like look before 2.0.0 |
+| `DropdownMenu`, `DropdownMenuItem` | an iOS menu: a glass panel under its anchor, 250 dp wide on a phone and 224 dp where the window's shorter side is 600 dp or more (iOS's widths; a `modifier` with a width replaces them), in the measured menu material (`GlassMaterialDefaults.menu`: an 8.17 / 11.8 dp blur and a compressed tone, no detail term); pass `glass = GlassMaterialDefaults.panel` for the card-like look before 2.0.0 |
 | `Snackbar` (both) | a glass capsule |
 | `IconToggleButton`, `FilledIconToggleButton`, `FilledTonalIconToggleButton`, `OutlinedIconToggleButton` | round glass buttons: plain glass when off, prominent glass when on |
 | `ElevatedAssistChip`, `ElevatedFilterChip`, `ElevatedSuggestionChip` | the glass chips (glass carries its own depth) |
@@ -127,7 +127,8 @@ on a panel they take the panel's frost and look through the panel (a `Glass.Lens
   window. That is what lets their glass refract the screen behind them. The platform's back gesture
   dismisses them (and tooltips) through Compose's navigation-event dispatcher, which Compose
   provides everywhere. On Android it is the system back. On desktop and the web, Compose
-  Multiplatform sends Escape as back. A host that provides no dispatcher gets no back
+  Multiplatform sends Escape as back. Back and Escape also close an active `SearchBar`: it calls
+  `onActiveChange(false)`, as Material's does. A host that provides no dispatcher gets no back
   dismissal, and nothing fails.
 - `SheetState` supports `show()`, `hide()`, `expand()`, `partialExpand()`, `isVisible`,
   `currentValue`, `targetValue` and `hasPartiallyExpandedState`. A sheet taller than half the window

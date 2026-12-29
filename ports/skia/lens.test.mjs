@@ -162,3 +162,44 @@ test('a held dark lens has the same rim wherever it stands along the bar, lit al
     assert(high >= 1.15, `upper right is ${high} times upper left`);
   } finally { painter.dispose(); f.close(); }
 });
+
+test('a lens skips what lies outside it and draws the same picture, tilted, tapered and at the bar\'s end', t => {
+  const w = 200, h = 104, bar = {x: 24, y: 30, width: 152, height: 44}, cy = bar.height / 2;
+  const f = flat(w, h, 0), page = kit.MakeSurface(w, h), paint = new kit.Paint();
+  // Stripes both ways and coloured ink: a cut-off rim or a missing pixel shows anywhere.
+  page.getCanvas().clear(kit.Color(244, 242, 248, 1));
+  paint.setColor(kit.Color(192, 80, 112, 1));
+  for (let x = 0; x < w; x += 11) page.getCanvas().drawRect(kit.XYWHRect(x, 0, 3, h), paint);
+  for (let y = 0; y < h; y += 17) page.getCanvas().drawRect(kit.XYWHRect(0, y, w, 2), paint);
+  const image = page.makeImageSnapshot(), painter = createGlassPainter(kit);
+  const turn = (degrees, sx = 1, sy = 1) => {
+    const r = degrees * Math.PI / 180, cos = Math.cos(r), sin = Math.sin(r);
+    return {a: [cos * sx, -sin * sy, sin * sx, cos * sy], aInv: [cos / sx, sin / sx, -sin / sy, cos / sy]};
+  };
+  const poses = {
+    end: {...turn(0), c: [146, cy, 0, 0]},
+    tapered: {...turn(0, 1.2, .85), c: [60, cy, .009, 0]},
+    tilted: {...turn(-14, 1.1, .95), c: [90, cy - 12, .004, .006]},
+  };
+  try {
+    painter.setSource(image);
+    let drawn = 0;
+    for (const [name, dark, formation] of [['end', false, 1], ['tapered', true, .4], ['tilted', true, 1]]) {
+      const pose = poses[name];
+      // A reach past the whole bar skips nothing: the picture as it was without the box.
+      const draw = reach => {
+        const frame = {pose: {...pose, d: [16, 27, 1.05, 27], e: [.3, 3, .2, reach]}, formation, formedHold: true};
+        f.canvas.clear(kit.TRANSPARENT); f.canvas.drawImage(image, 0, 0);
+        painter.drawSelector(f.canvas, bar, frame, {dark, density: 1.5});
+        painter.drawSelectorInk(f.canvas, bar, frame, image, {dark, density: 1.5});
+        return f.read();
+      };
+      const whole = draw(1e6), boxed = draw(0);
+      let worst = 0;
+      for (let i = 0; i < whole.length; i++) worst = Math.max(worst, Math.abs(whole[i] - boxed[i]));
+      assert(worst === 0, `${name}, ${dark ? 'dark' : 'light'}, formed ${formation}: ${worst} levels apart`);
+      drawn++;
+    }
+    t.diagnostic(`${drawn} pictures equal`);
+  } finally { painter.dispose(); image.delete(); paint.delete(); page.delete(); f.close(); }
+});

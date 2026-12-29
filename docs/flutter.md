@@ -18,6 +18,8 @@ not a target; on iOS 26 the system's own glass is the native choice.
 flutter pub add liquiglass
 ```
 
+**Versions.** Flutter 3.50, run on a Pixel 7 and a realme RMX3939. The oldest the package accepts is 3.35, where its tests pass; it was not run on a phone there.
+
 !!! note "The name"
     pub.dev refuses `liquidglass` as too close to the existing `liquid_glass`, so the Flutter package
     is `liquiglass` ([pub.dev/packages/liquiglass](https://pub.dev/packages/liquiglass)). It follows
@@ -59,8 +61,8 @@ shader over the live backdrop.
 
 One part is approximated. Compose and the CanvasKit port read the wide tone kernel from a
 quarter-scale, Gaussian-blurred copy of the backdrop. A backdrop filter has a single input, so
-Flutter uses thirteen taps of a Gaussian with the same sigma instead. It sets the material's tone,
-never its detail.
+Flutter uses 24 taps of a Gaussian with the same sigma instead, turned from pixel to pixel so that
+they leave a fine grain, not ghosts. It sets the material's tone, never its detail.
 
 ## How it is checked
 

@@ -98,6 +98,29 @@ internal static class OwnerChecks
             int x = (int)(rect.Right + dx), y = (int)(rect.Top + 31);
             Check(Lum(fused, x, y) > Lum(open, x, y) + 4, $"No neck at {x}: {Lum(fused, x, y)} / {Lum(open, x, y)}");
         }
+        // The lens's passes skip what lies outside it: the picture is the one drawn with a reach past the whole bar.
+        byte[] Boxed(bool dark, float tilt, float reach)
+        {
+            using var bitmap = new SKBitmap(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Opaque));
+            for (var y = 0; y < h; y++) for (var x = 0; x < w; x++)
+                bitmap.SetPixel(x, y, x % 11 < 3 || y % 17 < 2 ? new SKColor(192, 80, 112) : new SKColor(244, 242, 248));
+            using var image = SKImage.FromBitmap(bitmap);
+            using var painter = new GlassPainter(); painter.SetSource(image);
+            using var surface = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul));
+            surface.Canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
+            var pose = c.Render(); float cos = MathF.Cos(tilt), sin = MathF.Sin(tilt);
+            pose = pose with { A = [cos, -sin, sin, cos], AInv = [cos, sin, -sin, cos], E = [pose.E![0], pose.E[1], pose.E[2], reach] };
+            var options = new GlassSurfaceOptions(Dark: dark);
+            painter.DrawSelector(surface.Canvas, rect, pose, (float)c.Formation, options);
+            painter.DrawSelectorInk(surface.Canvas, rect, pose, image, (float)c.Formation, options);
+            surface.Canvas.Flush();
+            using var read = new SKBitmap(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul));
+            Check(surface.ReadPixels(read.Info, read.GetPixels(), read.RowBytes, 0, 0), "Pixel read failed");
+            var pixels = new byte[w * h * 4]; Marshal.Copy(read.GetPixels(), pixels, 0, pixels.Length); return pixels;
+        }
+        foreach (var dark in new[] { false, true }) foreach (var tilt in new[] { 0f, .3f })
+            Check(Boxed(dark, tilt, 0).AsSpan().SequenceEqual(Boxed(dark, tilt, 1e6f)), $"Skipping what lies outside the lens changed it (dark {dark}, tilt {tilt})");
+
         var threw = false;
         try { Draw(ground, true, [1, 2, 3], true); } catch (ArgumentOutOfRangeException) { threw = true; }
         Check(threw, "A malformed fuse was accepted");

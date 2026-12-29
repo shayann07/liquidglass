@@ -245,8 +245,12 @@ monotonic continuous map without that internal fold; it is intended for free mag
 Atlas has native Windows Direct3D screenshots plus desktop-renderer gesture and optical tests in the
 [stabilization record](https://github.com/shayann07/liquidglass/blob/main/review/ATLAS-STABILIZATION.md).
 The record labels native captures separately from test-renderer images. Static redraw/submission
-timings do not establish presented-frame latency. macOS, Linux desktop GPUs and current Android
-physical-device behavior have not been verified for this revision.
+timings do not establish presented-frame latency. That record does not cover macOS or Linux.
+
+On Linux, Atlas Studio and the planets app were run on 28 December 2026 on an NVIDIA Tesla T4 under X11, on a
+virtual monitor, and under Wayland drawn by the processor ([pictures and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/linux-desktop-2026-12-28/README.md)).
+On macOS the library has run on one Intel Mac. Not run yet: Apple silicon, a graphics card under Wayland, AMD and
+Intel graphics on Linux, and a Linux PC with a physical monitor.
 
 ## Containers are chrome at rest
 
@@ -417,4 +421,4 @@ bound, not claimed as a recovered Apple input gain. Existing expressive presets 
 The dependency-free web preview supports the continuous lens only. The separate CanvasKit kit exports
 all three production passes, with a high-level clear-lens painter and lower-level material bindings.
 Both accept host-supplied backdrops; neither captures arbitrary DOM, protected video or other apps.
-Flutter, React Native, Qt Quick and Unity have ports with their own limits (Unity's has not been run in Unity yet); SwiftUI is not a target. See [porting](porting.md).
+Flutter, React Native, Qt Quick and Unity have ports with their own limits (Unity's has run in the editor, not yet in a player build or on a phone); SwiftUI is not a target. See [porting](porting.md).

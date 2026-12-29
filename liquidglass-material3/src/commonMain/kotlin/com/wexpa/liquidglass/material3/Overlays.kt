@@ -30,13 +30,12 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -151,8 +150,9 @@ class SheetState internal constructor(
             SheetValue.PartiallyExpanded -> partialProgress
             SheetValue.Expanded -> 1f
         }
-        progress.animateTo(to, SteadySpec(if (value == SheetValue.Hidden) spring(dampingRatio = 1f, stiffness = 500f)
-        else spring(dampingRatio = .85f, stiffness = 380f)))
+        // A spring ends within its threshold of the target and is set there: a hundredth, the default, was a jump of 6 px on a sheet of 780 dp.
+        progress.animateTo(to, SteadySpec(if (value == SheetValue.Hidden) spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = .0005f)
+        else spring(dampingRatio = .85f, stiffness = 380f, visibilityThreshold = .0005f)))
     }
 
     /** Shows the sheet at its partially expanded stop, or expanded when it has none. */
@@ -266,9 +266,20 @@ fun DragHandle(modifier: Modifier = Modifier, color: Color = MaterialTheme.color
 
 // ---- Menus -----------------------------------------------------------------------------------------
 
+/** Kept free at the window's edges: the iOS 27 menus in the recordings stand 36 px of 3x from the screen's edge or further in. */
+private val MenuMargin = 12.dp
+
+/** iOS's menus are as wide whatever they hold: 250 pt on every iPhone (375 to 440 pt), also on its side, and 224 pt on an iPad mini and a 13-inch iPad (iOS 26.4, 28 December). Where between 440 and 744 pt it changes was not measured. */
+@Composable
+private fun menuWidth(): Dp {
+    val window = LocalWindowInfo.current.containerSize
+    return if (with(LocalDensity.current) { minOf(window.width, window.height).toDp() } < 600.dp) 250.dp else 224.dp
+}
+
 /**
  * Material 3's `DropdownMenu` as an iOS menu: a glass panel below its anchor (the layout it is
- * placed in, as Material's), in the app's window. Tap outside to dismiss. The panel is
+ * placed in, as Material's), in the app's window. Tap outside to dismiss. It is 250 dp wide in a phone's window, upright or on its side, and
+ * 224 dp where the shorter side is 600 dp or more; a width in [modifier] replaces that. The panel is
  * [GlassMaterialDefaults.menu] (blurrier and more opaque than a card); pass [GlassMaterialDefaults.panel]
  * for the look before 2.0.0.
  */
@@ -283,47 +294,43 @@ fun DropdownMenu(
     glass: Glass = GlassMaterialDefaults.menu,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    var anchor by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    var anchor by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     // Where the anchor (this call's parent) is, in the window.
     Layout(Modifier.onGloballyPositioned { c -> c.parentLayoutCoordinates?.let { anchor = it.boundsInRoot() } }) { _, _ -> layout(0, 0) {} }
     if (!expanded) return
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-    var window by remember { mutableStateOf(IntSize.Zero) }
-    var menuSize by remember { mutableStateOf(IntSize.Zero) }
     GlassOverlay {
         DismissOnBack { onDismissRequest() }
-        Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot(); window = it.size }
+        Box(Modifier.fillMaxSize()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismissRequest))
-        Column(
-            modifier
-                .onSizeChanged { menuSize = it }
-                .offset {
-                    with(density) {
-                        // Below the anchor, starting at its start, as Material's; where that would
-                        // leave the window, ending at its end, and above it, then kept inside.
-                        val dx = offset.x.toPx(); val dy = offset.y.toPx()
-                        val left = anchor.left - origin.x; val right = anchor.right - origin.x
-                        // Measured from the window's start, as `offset` is.
-                        val start = if (rtl) window.width - right else left
-                        val end = if (rtl) window.width - left else right
-                        var x = start + dx
-                        if (x + menuSize.width > window.width) x = end - menuSize.width - dx
-                        var y = anchor.bottom - origin.y + dy
-                        if (y + menuSize.height > window.height) y = anchor.top - origin.y - menuSize.height - dy
-                        IntOffset(
-                            x.roundToInt().coerceIn(0, maxOf(0, window.width - menuSize.width)),
-                            y.roundToInt().coerceIn(0, maxOf(0, window.height - menuSize.height)),
-                        )
-                    }
+        PlacedInWindow({ origin, window, size ->
+            anchor?.let { anchor ->
+                with(density) {
+                    // Below the anchor, starting at its start, as Material's; where that would leave
+                    // the window, ending at its end, and above it, then kept inside.
+                    val dx = offset.x.toPx(); val dy = offset.y.toPx()
+                    val left = anchor.left - origin.x; val right = anchor.right - origin.x
+                    // Measured from the window's start, as `offset` is.
+                    val start = if (rtl) window.width - right else left
+                    val end = if (rtl) window.width - left else right
+                    var x = start + dx
+                    if (x + size.width > window.width) x = end - size.width - dx
+                    var y = anchor.bottom - origin.y + dy
+                    if (y + size.height > window.height) y = anchor.top - origin.y - size.height - dy
+                    IntOffset((if (rtl) window.width - x - size.width else x).roundToInt(), y.roundToInt())
                 }
-                .widthIn(min = 180.dp, max = 280.dp)
-                .glassEffect(glass, shape)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                .padding(vertical = 8.dp)
-                .verticalScroll(rememberScrollState()),
-        ) { OnGlassPanel { InkInPlace { content() } } }
+            }
+        }, margin = MenuMargin) {
+            Column(
+                modifier
+                    .width(menuWidth())
+                    .glassEffect(glass, shape)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                    .padding(vertical = 8.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) { OnGlassPanel { InkInPlace { content() } } }
+        }
     }
 }
 

@@ -13,8 +13,13 @@
   "homepage": "https://liquidglass.shayxo.dev/react-native/",
   "keywords": [
     "liquid glass",
+    "liquid-glass",
+    "liquidglass",
     "glass",
+    "glassmorphism",
+    "refraction",
     "react native",
+    "react-native",
     "react-native-skia",
     "skia",
     "shader",

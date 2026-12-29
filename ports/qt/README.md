@@ -5,10 +5,11 @@ library runs and measures against iOS recordings, as a `ShaderEffect`. `GlassSur
 behind it, live, every frame: a ListView scrolling under it, an image, video. Use it from QML in a C++
 app or from Python (PySide6). iOS is not a target.
 
-![The PySide6 example rendered offscreen in CI: a light glass card and a dark glass bar over a list](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/qt-2026-10-20/qt-glass.png)
+![The PySide6 example on Windows: a glass card, and a glass bar over a list](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/qt-2026-12-28/example.webp)
 
-*Our render: `examples/pyside` under Xvfb on Mesa llvmpipe (OpenGL 4.5, software) in CI. Details and
-limits in the [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-10-20/README.md).*
+*Our render: `examples/pyside` on Windows 11, Direct3D 11. Details and limits in the
+[evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-12-28/README.md); CI draws the same page in
+[software](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-10-20/README.md).*
 
 ## Use
 
@@ -64,8 +65,9 @@ for s in liquidglass.vert liquidglass.frag; do
 done
 ```
 
-(`qsb` from a C++ Qt install takes the same arguments.) The compiled `.qsb` files for the current
+(`pyside6-qsb` is in the `PySide6-Addons` package; `qsb` from a C++ Qt install takes the same arguments.) The compiled `.qsb` files for the current
 shaders are in CI's `qt-proof` artifact.
+CI renders the example with PySide6 6.12.1 and with 6.8.3, the oldest release checked.
 
 ### Windows
 
@@ -73,6 +75,19 @@ Run on a GPU on Windows 11 with Qt 6.12: Direct3D 11 (Qt Quick's default there),
 pass the example's checks ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-windows-2026-12-22/README.md)).
 Direct3D's compiler inlines every function call, so the material shader keeps its calls to the outline function to
 nine; a change that adds more must be tried on Direct3D (the Unity check in CI compiles the same HLSL with `fxc`).
+
+### macOS
+
+The example's checks pass on macOS 26.7 (Intel, Radeon Pro 5300M) with Metal, Qt Quick's default there, on 28 December 2026. With
+OpenGL (`QSG_RHI_BACKEND=opengl`) macOS gives a 2.1 context unless the app asks for more, and the glass does not draw. Ask for 4.1
+core before the application object is made, as `examples/pyside/main.py` does:
+
+```python
+surface = QSurfaceFormat.defaultFormat()
+surface.setVersion(4, 1)
+surface.setProfile(QSurfaceFormat.OpenGLContextProfile.CoreProfile)
+QSurfaceFormat.setDefaultFormat(surface)
+```
 
 ## How it works
 
@@ -83,8 +98,8 @@ nine; a change that adds more must be tried on Direct3D (the Unity check in CI c
 - **The backdrop is live.** A `ShaderEffectSource` renders the part of `backdrop` under the glass
   (plus two pixels for the outer contour) every frame it changes, and `GlassEffect` runs the material
   over it.
-- **One part is approximated: the wide tone kernel.** Thirteen Gaussian taps of the same sigma, as in
-  the Flutter port. It sets the material's tone, never its detail.
+- **One part is approximated: the wide tone kernel.** Thirteen Gaussian taps of the same sigma, read
+  from the backdrop's mipmaps so that no tap shows by itself. It sets the material's tone, never its detail.
 - **The material's numbers are shared.** `LiquidGlass/material.js` ports the in-app material; a Node
   test checks it against the fixture the Flutter and Unity ports are checked against.
 

@@ -42,7 +42,10 @@ internal val GlassInside: Modifier = Modifier.layout { measurable, constraints -
  */
 @Composable
 internal fun GlassStack(entry: GlassPortalEntry, page: LiquidGlassState, content: @Composable BoxScope.() -> Unit) {
+    val whole = rememberGraphicsLayer()
+    val behind = rememberGraphicsLayer()
     val ground = rememberGraphicsLayer()
+    val once = remember(behind) { GlassGroundOnce() }
     val context = LocalGraphicsContext.current
     val plain = remember(context) { GlassStackLayers(context) }
     DisposableEffect(entry, ground) {
@@ -59,10 +62,15 @@ internal fun GlassStack(entry: GlassPortalEntry, page: LiquidGlassState, content
             val under = entry.under
             val used = plain.used
             val needed = source != null && (used > 0 || under.isNotEmpty())
-            if (needed) ground.record(size = page.sourceSize.roundToIntSize()) {
-                drawLayer(source!!)
-                for (layer in under) if (!layer.isReleased) drawLayer(layer)
-                for (i in 0 until used) drawLayer(plain[i])
+            if (needed) {
+                val size = page.sourceSize.roundToIntSize()
+                val lies = listOf(source!!) + under.filterNot { it.isReleased }
+                // The picture is made without the dimming, which changes in every frame of a sheet that slides while the page stands still.
+                if (glassDrawsOnce && once.isNew(lies, size)) recordOnce(behind, whole, once.picture, size) { lies.forEach { drawLayer(it) } }
+                ground.record(size = size) {
+                    if (glassDrawsOnce) drawLayer(behind) else lies.forEach { drawLayer(it) }
+                    for (i in 0 until used) drawLayer(plain[i])
+                }
             }
             val next = if (needed) ground else null
             if (Snapshot.withoutReadObservation { entry.ground } !== next) entry.ground = next
@@ -82,6 +90,19 @@ internal fun GlassStack(entry: GlassPortalEntry, page: LiquidGlassState, content
                 if (i < first) child.placeWithLayer(at, plain[i]) else child.place(at)
             }
         }
+    }
+}
+
+/** The picture of what lies under a [GlassStack], and of what it was made. A change inside those layers reaches it by itself ([GlassOnce]). */
+private class GlassGroundOnce {
+    val picture = GlassOnce()
+    private var of: List<GraphicsLayer> = emptyList()
+    private var size = IntSize.Zero
+
+    fun isNew(layers: List<GraphicsLayer>, size: IntSize): Boolean {
+        if (layers == of && size == this.size) return false
+        of = layers; this.size = size
+        return true
     }
 }
 

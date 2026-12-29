@@ -1,19 +1,25 @@
 package com.wexpa.liquidglass
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -66,10 +72,10 @@ class GlassDrawOnceTest {
         }
     }
 
-    private fun assertSame(what: String, before: IntArray, after: IntArray) {
+    private fun assertSame(what: String, before: IntArray, after: IntArray, most: Int = 1) {
         val off = before.indices.map { i -> (0..16 step 8).maxOf { abs((before[i] ushr it and 255) - (after[i] ushr it and 255)) } }
         println("ONCE $what: ${off.count { it > 0 }} of ${off.size} differ, most ${off.max()}")
-        assertTrue(off.max() <= 1, "$what: ${off.count { it > 1 }} pixels, most ${off.max()}")
+        assertTrue(off.max() <= most, "$what: ${off.count { it > most }} pixels, most ${off.max()}")
     }
 
     @Test fun aHeldLensLooksTheSame() {
@@ -98,6 +104,92 @@ class GlassDrawOnceTest {
             }
         }
         assertSame("at rest", rest(false), rest(true))
+    }
+
+    /** A panel over a page with glass on it, with a row on the panel and a button on the row, as on a sheet; the picture, and the milliseconds a frame took. */
+    private fun panel(once: Boolean, dark: Boolean): Pair<IntArray, Long> {
+        glassDrawnOnce = once
+        val frames = DrawnFrames()
+        return ImageComposeScene(360, 300, Density(1f)) {
+            Box(frames.modifier.fillMaxSize()) {
+                LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        drawRect(Brush.verticalGradient(listOf(Color(0xFFE8A050), Color(0xFF402010))))
+                    }
+                    Box(Modifier.offset(20.dp, 230.dp).size(300.dp, 56.dp).glassEffect(Glass.Regular))
+                    GlassOverlay {
+                        Box(Modifier.offset(20.dp, 40.dp).size(320.dp, 220.dp).glassEffect(Glass.Regular, RoundedCornerShape(32.dp))) {
+                            Box(Modifier.offset(24.dp, 30.dp).size(270.dp, 60.dp).glassEffect(Glass.Regular, RoundedCornerShape(30.dp))) {
+                                Box(Modifier.offset(8.dp, 8.dp).size(120.dp, 44.dp).glassEffect(Glass.Regular))
+                            }
+                            Box(Modifier.offset(24.dp, 130.dp).size(160.dp, 48.dp).glassEffect(Glass.Regular))
+                        }
+                    }
+                }
+            }
+        }.use { scene ->
+            repeat(6) { scene.render(it * 16_000_000L).close() }
+            frames.on = true
+            // The least of four: other work on the machine only adds to it.
+            var least = Long.MAX_VALUE
+            val last = (6..9).map { i ->
+                val start = System.nanoTime()
+                GlassLabScene.pixelsOf(scene.render(i * 16_000_000L)).also { least = minOf(least, (System.nanoTime() - start) / 1_000_000) }
+            }.last()
+            last to least
+        }
+    }
+
+    /** Glass on glass on a panel: each looks through the panel, whose own glass is worked out once for all of them. */
+    @Test fun whatLiesOnAPanelDoesNotDrawThePanelAgain() {
+        for (dark in listOf(true, false)) {
+            val (before, often) = panel(false, dark); val (after, seldom) = panel(true, dark)
+            println("ONCE panel dark=$dark: $often ms, now $seldom ms")
+            // The page has no hard edges: a copy at a quarter of the size takes other rows of those from a picture than from the page itself.
+            // A picture is rounded to whole levels, which is one level here, and two on the outline of the row's round ends: 41 pixels dark, 5 light.
+            assertSame("a panel, dark=$dark", before, after, most = 2)
+            val two = before.indices.count { i -> (0..16 step 8).any { abs((before[i] ushr it and 255) - (after[i] ushr it and 255)) > 1 } }
+            assertTrue(two <= 60, "$two pixels are off by two levels")
+            assertTrue(seldom * 2 <= often, "$seldom ms, $often without")
+        }
+    }
+
+    /** The page under a panel is drawn from a picture that is recorded once: the page moves in its own layer, and the panel's dimming changes. */
+    @Test fun thePageUnderADimmedPanelIsFollowed() {
+        fun film(once: Boolean, smooth: Boolean): List<IntArray> {
+            glassDrawnOnce = once
+            val frames = DrawnFrames()
+            var shift by mutableStateOf(0f); var dim by mutableStateOf(.1f)
+            return ImageComposeScene(300, 240, Density(1f)) {
+                Box(frames.modifier.fillMaxSize()) {
+                    LiquidGlassTheme(dark = true, background = Color.Black) {
+                        Canvas(Modifier.fillMaxSize().graphicsLayer { translationY = shift }) {
+                            if (smooth) drawRect(Brush.verticalGradient(listOf(Color(0xFFE8A050), Color(0xFF402010))))
+                            else for (y in 0 until 240) drawRect(bands(Offset(0f, y + .5f), size), Offset(0f, y.toFloat()), Size(300f, 1f))
+                        }
+                        GlassOverlay {
+                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = dim }.background(Color.Black))
+                            Box(Modifier.offset(20.dp, 60.dp).size(260.dp, 140.dp).glassEffect(Glass.Regular, RoundedCornerShape(32.dp)))
+                        }
+                    }
+                }
+            }.use { scene ->
+                repeat(6) { scene.render(it * 16_000_000L).close() }
+                frames.on = true
+                listOf(0f to .1f, 0f to .5f, 23f to .5f, 23f to .1f).mapIndexed { i, (y, d) ->
+                    shift = y; dim = d
+                    GlassLabScene.pixelsOf(scene.render((6 + i) * 16_000_000L))
+                }
+            }
+        }
+        val before = film(false, true); val after = film(true, true)
+        for (i in before.indices) assertSame("dimmed panel, picture $i", before[i], after[i])
+        // With hard edges, of which a small copy takes other rows from a picture: far nearer than the last picture is.
+        val bandsBefore = film(false, false); val bandsAfter = film(true, false)
+        for (i in bandsBefore.indices) assertSame("dimmed panel over bands, picture $i", bandsBefore[i], bandsAfter[i], most = 3)
+        for (i in 1 until before.size) for (pages in listOf(before, bandsBefore)) {
+            assertTrue(pages[i].indices.maxOf { k -> (0..16 step 8).maxOf { abs((pages[i][k] ushr it and 255) - (pages[i - 1][k] ushr it and 255)) } } > 30, "hardly anything changed in picture $i")
+        }
     }
 
     @Test fun aPageThatMovesInItsOwnLayerIsFollowed() {

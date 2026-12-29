@@ -17,7 +17,7 @@ package com.wexpa.liquidglass
  * uPoseAInv (i00, i01, i10, i11)      its inverse
  * uPoseC    (cx, cy, bx, by)          reference centre, and b = k / R
  * uPoseD    (spine, radius, scaleX, band)
- * uPoseE    (squircle, exponent, wall, 0)  the superellipse blend (#93), 0 the capsule; the end wall's press
+ * uPoseE    (squircle, exponent, wall, reach)  the superellipse blend (#93), 0 the capsule; the end wall's press; beyondLens
  * ```
  *
  * `scaleX` is candidate A's horizontal accommodation and is exactly 1 for candidate B, whose
@@ -42,6 +42,20 @@ float3 poseInverse(float2 x, float4 uPoseAInv, float4 uPoseC) {
     // 2 / (1 + sqrt(1 + 4h)): the root that stays continuous at h = 0 instead of cancelling.
     float lambda = 2.0 / (1.0 + sqrt(disc));
     return float3(lambda * y, 1.0);
+}
+
+/**
+ * Whether [p] lies outside the box round the pose body by more than uPoseE.w px, where a lens drawn through its aperture shows
+ * nothing. 0 is off. A lens covers a twelfth of its padded frame, and three passes worked out the body's distance at every
+ * pixel of theirs. The same box as GlassLensCrop's.
+ */
+bool beyondLens(float2 p, float4 uPoseA, float4 uPoseC, float4 uPoseD, float reach) {
+    if (reach <= 0.0) return false;
+    float along = uPoseD.x + uPoseD.y * max(uPoseD.z, 1.0);
+    float taper = 1.0 + length(uPoseC.zw) * length(float2(along, uPoseD.y));
+    float2 box = float2(abs(uPoseA.x) * along + abs(uPoseA.y) * uPoseD.y, abs(uPoseA.z) * along + abs(uPoseA.w) * uPoseD.y) * taper + float2(reach);
+    float2 q = abs(p - uPoseC.xy);
+    return q.x > box.x || q.y > box.y;
 }
 
 /**

@@ -32,15 +32,20 @@ these entries, with the measurements and every changed default, are in
 - Material 3: text and icons on glass turn lighter or darker with the page behind it, so that they stay readable.
   `LocalGlassAdaptiveForeground provides false` keeps the colours as given.
 - Material 3: the switch, sliders, menus and sheets have iOS 27's sizes and materials.
+- Material 3: a menu keeps 12 dp from the window's edges and is as wide as iOS's: 250 dp on a phone, 224 dp on a tablet or desktop. It was up to 280 dp;
+  a width in its `modifier` replaces that.
+- Frosted glass (sheets, dialogs, search, any style with `backdropSigma` and a `wideKernel`) blurs the page as far on the desktop and the web as on
+  Android; it reached four times as far there. The same holds for merged glass on every platform.
 - Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
   glass cards 15 ms a frame instead of 25. The very first start after an install takes about 0.25 s longer.
+- Dragging a tab bar's bubble on a budget phone (realme RMX3939) takes 20 ms a frame instead of 44. It looks the same.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
 - Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1
   ([how to set it](docs/getting-started.md#what-your-app-needs)).
 - `<liquid-glass>` follows a change of size with less work: a large card pauses the page about half as long, and not at all
   when it returns to a size it had.
 - Web demo: in Chrome and Edge on a computer the page no longer freezes for most of a first visit, and Atlas Studio opens sooner.
-- Web demo: if the app stops, the page says so and offers to reload.
+- Web demo: if the app stops, the page says so and offers to reload. Left while it still downloads, it starts again by itself when you come back.
 
 ### Fixed
 
@@ -55,16 +60,29 @@ these entries, with the measurements and every changed default, are in
 - Material 3 1.13 removed the slider calls that `Slider` and `RangeSlider` were built on.
 - Desktop with OpenGL (Linux, or chosen on Windows): an app that forces a frame with `renderImmediately` while glass moves no longer stops.
 - Pulled glass follows the finger while it moves. With a touch in every frame it could stand still until the finger stopped.
-- Web: dragging a tab bar's bubble on a phone shows about 50 pictures a second instead of 30 (iPhone 13, Safari).
+- Web: dragging a tab bar's bubble on a phone shows about 55 pictures a second instead of 30 (iPhone 13, Safari).
+- Web: a sheet slides open on a phone at about 14 pictures a second instead of 4 (iPhone 13, Safari).
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.
 - The live demo starts in Safari 27.2 on a Mac. That browser garbles the numbers any Compose web app hands to Skia; your own page
   needs [the same few lines](docs/limitations.md#compose-web-apps-in-safari-272-on-a-mac).
 - Web component: glass out of sight is no longer drawn again for each frame of a video.
+- Material 3: a clickable `Card` no longer casts a grey shadow while a mouse is over it.
+- Material 3: back and Escape close an active `SearchBar`, as in Material. In a browser Escape did nothing while the field had the focus.
+- Material 3: a `DropdownMenu` and a tooltip appear in their place, not for one frame in the window's corner, and a bottom sheet no longer jumps the last pixels.
+- A lens on glass in a menu, dialog or sheet no longer shows the page for its first frame: a pressed switch had a hole there.
+- An open menu, dialog or sheet follows a changed theme in the same frame, not one frame later.
+- Avalonia: the projects build with the .NET 8 SDK. Qt Quick: the example draws its glass with OpenGL on macOS too.
+- Qt Quick: letters behind the glass no longer show several times over.
+- Unity: right colours in a Linear project, where a dark bar came out lighter than the page.
+- Unity: glass on a UI Image stays after it is switched off and on, or a scene is saved and opened again. It turned into a plain white Image.
+- Unity: no error in a project without URP, no compiler warnings, and one warning when URP's Opaque Texture is off.
+- Unity: text under the glass blurs smoothly; the few blur samples showed it as repeated ghosts. Flutter's glass does the same ([on a phone](review/atlas/flutter-2026-12-28/README.md)).
+- Flutter: the example builds with Flutter 3.50.
 
 ### Known problems
 
 - A long list of glass cards still misses frames at 90 Hz on a Pixel 7, and budget phones and tablets are slow.
-- Frosted panels blur about four times as far on the desktop and the web as on Android ([#262](https://github.com/shayann07/liquidglass/issues/262)).
+- On the web, a sheet with glass controls on it does not slide smoothly on a phone yet.
 - On the web, a first press on some Material 3 controls can still pause the page while the browser compiles a shader.
 - The tab bar is close to iOS, not identical. [The differences](review/atlas/reference-replay-2026-10-13/README.md#remaining-differences)
 
@@ -72,7 +90,8 @@ these entries, with the measurements and every changed default, are in
 
 - [@itsaqeeldev](https://github.com/itsaqeeldev) found three faults in theme settings and custom shapes and fixed them
   ([#83](https://github.com/shayann07/liquidglass/pull/83)), and also fixed the first tap on Android ([#86](https://github.com/shayann07/liquidglass/pull/86)), slider tracks ([#84](https://github.com/shayann07/liquidglass/pull/84)) and the web demo's
-  loading screen ([#85](https://github.com/shayann07/liquidglass/pull/85)).
+  loading screen ([#85](https://github.com/shayann07/liquidglass/pull/85)). For 2.0.0 he had the library, Avalonia, Qt Quick and the website checked on
+  a Mac, and the Unity package opened in Unity for the first time ([#74](https://github.com/shayann07/liquidglass/issues/74)). Both found faults that are fixed here.
 - [@lukesmith-eng](https://github.com/lukesmith-eng) tested the library on four Samsung phones, 76 cold starts in all, and measured its speed on each ([#65](https://github.com/shayann07/liquidglass/issues/65)).
 - [@SumaibH](https://github.com/SumaibH) worked out glass for Android Views and XML ([#127](https://github.com/shayann07/liquidglass/pull/127)), which 2.0.0 has in a smaller form, compared the
   dragged lens with the iOS recordings ([#121](https://github.com/shayann07/liquidglass/issues/121)) and reviewed three pull requests.

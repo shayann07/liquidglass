@@ -1,0 +1,26 @@
+<Project>
+  <!-- What the hosts of the packages (Checks and the demos) are built with. By default: the lowest versions
+       the packages accept, as the lock files record them. With -p:Newest=true: the newest released ones.
+       The packages keep their own minimums either way, so a newest run checks what an app that has moved
+       on gets: the package as published, on newer dependencies and a newer runtime. -->
+  <PropertyGroup>
+    <HostFramework>net8.0</HostFramework>
+    <DesktopHostFramework>net10.0</DesktopHostFramework>
+    <SkiaSharpVersion>4.153.1</SkiaSharpVersion>
+    <AvaloniaVersion>12.1.4</AvaloniaVersion>
+    <MauiVersion>10.0.110</MauiVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Newest)' == 'true'">
+    <HostFramework>net11.0</HostFramework>
+    <DesktopHostFramework>net11.0</DesktopHostFramework>
+    <SkiaSharpVersion>4.159.0</SkiaSharpVersion>
+    <AvaloniaVersion>12.2.2</AvaloniaVersion>
+    <MauiVersion>11.0.20</MauiVersion>
+    <!-- packages.lock.json belongs to the lowest versions. -->
+    <NuGetLockFilePath>obj/newest.lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+  <!-- Without these a host would get the lower versions the packages ask for. -->
+  <ItemGroup Condition="'$(Newest)' == 'true'">
+    <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
+  </ItemGroup>
+</Project>

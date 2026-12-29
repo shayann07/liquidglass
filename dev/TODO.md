@@ -2,18 +2,18 @@
 
 Before 2.0.0 (28 December):
 
-- [ ] The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December).
+- [ ] The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December, 55 on the 29th: 18 ms on average, one in six over 20 ms).
 - [ ] The same cuts on Android, measured on a budget phone (Redmi Note 13: about 8 a second).
 - [ ] The remaining differences from iOS (#247; its rows are in the sections below).
-- [ ] Frosted panels blur what is behind them on the desktop and the web (#262).
+- [x] Frosted panels blur what is behind them as far on the desktop and the web as on Android (#262).
 - [ ] The web demo's first visit shows the app before the glass is compiled (#78).
 - [ ] README: nine short clips of what the glass does.
-- [ ] A web demo tab in the background draws nothing: four of them made a sheet on the front one take 3 s instead of 0.7.
+- [x] A web demo tab in the background draws nothing and gives back its graphics memory (checked in Edge, 29 December: no frame in 12 s). Four of them made a sheet on the front one take 3 s instead of 0.7 on the iPhone; not measured there again.
 - [ ] A sheet's opening on the iPhone is three pictures; it should be smooth.
 - [ ] On an iPhone the open search has no caret at first, and typed letters are lost until the field is tapped.
 - [x] The ports copied the whole page for each drawing of the lens (`composeThrough` in the Skia port and its copies, `GlassPainter.cs`); they now copy what the lens reaches (React Native, npm, Skia, .NET).
 
-Open after 2.0.0, by group; none stops the release. Slow budget phones: #250. Devices nobody here has: #63, #64, #67, #74, #75 (#65 was tried on a Galaxy A51 and stays open). The rows
+Open, by group. Owner, 28 December: all of it belongs to 2.0.0; a line leaves this list only when it is done or shown to be out of date. Slow budget phones: #250. Devices nobody here has: #63, #64, #67, #74, #75 (#65 was tried on a Galaxy A51 and stays open). The rows
 of October and November further down are the record of their day: check one against the code before working on it.
 
 - [ ] Release day: delete `extra.published` in `mkdocs.yml` and the line "2.0.0 is not published yet" in `README.md`; set
@@ -39,10 +39,8 @@ of October and November further down are the record of their day: check one agai
   labels of a bar 40 dp high (`GlassTopShade.at`).
 - [x] Readable text on a one-line tooltip at the edge of the page (4.07:1 over pink in a dark theme): the glass shows the app's background there,
   and the prediction left it out (`GlassPageEdge`).
-- [ ] The frost of a panel (`backdropSigma`) reaches four times as far on the desktop and the web as on Android: chained ahead of the material, it blurs the
-  quarter-size wide copy too (`LiquidGlass.skiko.kt`, `backdropBlurInRecording`). 28 dp of glass 12 dp from the page's edge is 16 levels darker in a dark
-  theme than in the middle of the page, 2 without the frost. To make them alike changes how panels look there: first left for after 2.0.0, now in 2.0.0 by the owner's decision of 27 December (#262).
-  `GlassStyle.toneBlur` counts on the four times and has to change with it. The Android half is read from the code, not measured.
+- [x] The frost of a panel (`backdropSigma`) reached four times as far on the desktop and the web as on Android: chained ahead of the material, it
+  blurred the quarter-size wide copy too. It is baked into the recording of the page on every platform, for merged glass as well (#262).
 - [ ] `GlassTravel` counts the travelling lenses of the whole process. With two separate `LiquidGlassTheme` roots on one web page a lens in one has the
   other draw from kept pictures too (at most 100 ms old, a level or so off). Belongs to the `GlassRegion` (review of #264).
 - [ ] Readable text on a crowded screen (Pixel 7, 40-odd pieces of glass): p90 frame +1.31 ms, limit +1.0; main thread per frame p90 +0.48 ms. Not explained. First

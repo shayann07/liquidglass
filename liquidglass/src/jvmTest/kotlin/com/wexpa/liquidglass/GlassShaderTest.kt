@@ -76,7 +76,7 @@ class GlassContentShaderTest {
             .map { it.groupValues[1] }
             .toSet()
         val setByHost = setOf(
-            "uSize", "uPad", "uRadii", "uCornerPower", "uShapeKind", "uFieldRange", "uFieldScale",
+            "uSize", "uPad", "uCrop", "uRadii", "uCornerPower", "uShapeKind", "uFieldRange", "uFieldScale",
             "uRefractBand", "uBandBottom", "uRefractDepth", "uIor", "uBevelPower", "uAberration", "uScale",
             "uMaterialize", "uTouch", "uTouchAmt", "uProfile", "uFormation", "uHeldLens", "uHeldMagnification", "uRestMap",
             "uFuse", "uFuseShape",

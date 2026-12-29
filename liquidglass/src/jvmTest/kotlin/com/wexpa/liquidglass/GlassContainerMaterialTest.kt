@@ -1,5 +1,6 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -99,6 +100,24 @@ class GlassContainerMaterialTest {
         val out = render(IntArray(width * height) { argb })
         val zone = zoneRows.flatMap { y -> zoneColumns.flatMap { xs -> xs.map { x -> out[y * width + x] } } }
         return DoubleArray(3) { ch -> zone.map { ((it ushr (16 - 8 * ch)) and 0xFF).toDouble() }.average() }
+    }
+
+    /** Frost blurs the page and not the quarter-size copy the tone is read from, where it reached four times as far (#262). */
+    @Test
+    fun aFrostedContainerBlursThePageAsFarAsALonePiece() {
+        for (dark in listOf(true, false)) {
+            val app = if (dark) "dark" else "light"
+            val style = GlassStyle.inApp(dark = dark).copy(backdropSigma = 9.5.dp)
+            fun GlassLabScene.edge() = render(IntArray(width * height) { GlassLabScene.grey(if (it % width < width / 2) 0 else 255) })
+            val (width, rows) = GlassLabScene(style).use { it.width to it.zoneRows }
+            val alone = GlassLabScene(style).use { it.edge() }
+            val merged = GlassLabScene(style, container = true).use { it.edge() }
+            fun mean(out: IntArray, x: Int) = rows.map { y -> (out[y * width + x] ushr 8) and 0xFF }.average()
+            val at = (width / 2 - 200..width / 2 + 200 step 4).maxBy { abs(mean(alone, it) - mean(merged, it)) }
+            check(abs(mean(alone, at) - mean(merged, at)) <= 2.0,
+                "$app frosted, %d px from a black and white edge: alone %.1f, container %.1f".format(at - width / 2, mean(alone, at), mean(merged, at)))
+        }
+        assertTrue(failures.isEmpty(), failures.joinToString("; "))
     }
 
     @Test

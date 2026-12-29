@@ -33,6 +33,7 @@ uniform shader field;          // sampled distance field, used only when uShapeK
 
 uniform float2  uSize;
 uniform float   uPad;
+uniform float2  uCrop;         // this layer's corner inside the padded frame, whole px
 uniform float   uInkStrip;     // 0 = composed C1; positive = B1 above a separate premultiplied ink strip
 uniform float4  uRadii;
 uniform float4  uFuse;
@@ -49,7 +50,7 @@ uniform float4  uPoseA;        // the 2x2 pose matrix A, row major
 uniform float4  uPoseAInv;     // its inverse
 uniform float4  uPoseC;        // (cx, cy) reference centre, (bx, by) = k / R
 uniform float4  uPoseD;        // (spine, radius, scaleX, band)
-uniform float4  uPoseE;        // (squircle, exponent, wall, 0): the superellipse blend (#93), the end wall's press (#238)
+uniform float4  uPoseE;        // (squircle, exponent, wall, reach): the superellipse blend (#93), the end wall's press (#238), beyondLens
 uniform float4  uContour;      // the pose body's light outer contour (GlassStyle.outerContour below 0): strength, share at the lit poles, light x, y
 
 $GLASS_ANALYTIC_NORMAL_SKSL
@@ -116,9 +117,10 @@ float poseContour(float2 p, float d) {
 half4 main(float2 coord) {
     // A packed input stores ink below the visible material. Storage is never visible output.
     if (uInkStrip > 0.0 && coord.y >= uInkStrip) return half4(0.0);
-    float2 local = coord - float2(uPad);
+    float2 local = coord + uCrop - float2(uPad);
     float2 halfSize = uSize * 0.5;
     float2 p = local - halfSize;
+    if (uBodyKind > 1.5 && beyondLens(p, uPoseA, uPoseC, uPoseD, uPoseE.w)) return half4(0.0);
     float d = sdShape(p, halfSize);
     // A one-pixel box ramp across the outline: iOS 27 covers its outermost pixel fully and its AA spans 1.00 px
     // (Safari lab circles and capsules, m202c, 0.017 rms). The earlier 1.5 px smoothstep let 2/27 of the backdrop

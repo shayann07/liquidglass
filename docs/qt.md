@@ -11,7 +11,7 @@ a C++ app or from Python with PySide6. iOS is not a target.
 <p align="center"><img src="assets/stacks/qt.webp" width="760" alt="Uranus behind a glass card and a glass bar in a Qt Quick window"></p>
 
 *Our capture: a QML scene on Windows 11, Direct3D 11. [Source and settings](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/README.md). The CI render of the PySide6 example and its limits:
-[evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-10-20/README.md).*
+[evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-10-20/README.md), and [on a graphics card](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-12-28/README.md).*
 
 The first GPU run, on Windows 11 on Direct3D 11 and 12, OpenGL and Vulkan, is
 [recorded here](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-windows-2026-12-22/README.md).
@@ -35,4 +35,5 @@ command, every property and how it works.
 **How it is checked.** The shaders are generated from the production SkSL (`--check` in CI), the
 material's numbers equal the CanvasKit port's, and CI compiles the shaders with `qsb` on Linux and renders
 the example offscreen, checking that the glass changes the pixels under it the way glass does and follows
-the list as it scrolls. Not checked: a GPU, Windows or macOS hosts, frame timing, Qt 5.
+the list as it scrolls. CI runs Qt 6.12 and 6.8, the oldest it works on. It has
+also run on graphics cards on Windows, Linux and an Intel Mac. Not checked: Qt 5, phones.

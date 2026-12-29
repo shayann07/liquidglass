@@ -59,7 +59,10 @@ import kotlinx.coroutines.swing.Swing
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.IRect
 import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Paint
+import org.jetbrains.skia.PaintMode
 import org.jetbrains.skia.Surface
 import org.jetbrains.skiko.SkiaLayer
 import org.jetbrains.skiko.SkikoRenderDelegate
@@ -73,7 +76,8 @@ import javax.swing.SwingUtilities
  * takes a fraction of a second here and minutes on the CPU raster of the UI tests. Each picture comes with the
  * bounds of its texts (`<name>.csv`), so contrast can be read at the text itself.
  *
- * `:desktop:planetsCapture -Patlas.planets.out=<dir> -Patlas.planets.set=stills,contrast,motion,readme` (any of them)
+ * `:desktop:planetsCapture -Patlas.planets.out=<dir> -Patlas.planets.set=stills,rtl,contrast,motion,readme,clips` (any of them, or one
+ * clip of PlanetsClips.kt by its name, as `clip-menu`)
  */
 fun main(args: Array<String>) {
     val out = File(args[0]).apply { mkdirs() }
@@ -83,8 +87,10 @@ fun main(args: Array<String>) {
             "contrast" -> contrast(stage)
             "motion" -> motion(stage)
             "stills" -> stills(stage)
+            "rtl" -> rightToLeft(stage)
             "readme" -> readme(stage)
-            else -> error("Unknown set $set")
+            "clips" -> planetsClips.forEach { stage.play(it.key) }
+            else -> stage.play(set.removePrefix("clip-"))
         }
         kotlin.system.exitProcess(0)
     } catch (e: Throwable) {
@@ -93,27 +99,50 @@ fun main(args: Array<String>) {
     }
 }
 
-private fun stills(stage: CaptureStage) {
+/** Every page, sheet, menu and dialog, on a phone and in a wide window, in both themes. */
+private fun screens(stage: CaptureStage, rtl: Boolean = false) {
+    val side = if (rtl) "rtl-" else ""
     for (dark in listOf(true, false)) {
         val theme = if (dark) "dark" else "light"
-        stage.app(390, 844, 2f, dark) {
-            save("phone-$theme")
+        stage.app(390, 844, 2f, dark, rtl = rtl) {
+            save("${side}phone-$theme")
             state.toggleSaved(Planet.Jupiter); state.toggleSaved(Planet.Saturn); state.toggleSaved(Planet.Neptune)
-            state.sheet = true; run(60); save("phone-$theme-sheet")
-            state.sheetMoons = true; run(60); save("phone-$theme-sheet-moons")
-            state.sheet = false; state.tab = PlanetsTab.Moons; run(60); save("phone-$theme-moons")
-            tap("settings"); run(60); save("phone-$theme-menu")
-            tap(text = "Clear saved planets"); run(60); save("phone-$theme-dialog")
-            tap(text = "Cancel"); state.tab = PlanetsTab.Saved; run(60); save("phone-$theme-saved")
-            state.saved.clear(); run(30); save("phone-$theme-saved-empty")
-            state.tab = PlanetsTab.Planets; state.searching = true; state.query = "o"; run(60); save("phone-$theme-search")
+            state.sheet = true; run(60); save("${side}phone-$theme-sheet")
+            state.sheetMoons = true; run(60); save("${side}phone-$theme-sheet-moons")
+            state.sheet = false; state.tab = PlanetsTab.Moons; run(60); save("${side}phone-$theme-moons")
+            tap("settings"); run(60); save("${side}phone-$theme-menu")
+            tap(text = "Clear saved planets"); run(60); save("${side}phone-$theme-dialog")
+            tap(text = "Cancel"); state.tab = PlanetsTab.Saved; run(60); save("${side}phone-$theme-saved")
+            state.saved.clear(); run(30); save("${side}phone-$theme-saved-empty")
+            state.tab = PlanetsTab.Planets; state.searching = true; state.query = "o"; run(60); save("${side}phone-$theme-search")
         }
-        stage.app(1200, 750, 1.5f, dark) {
-            save("wide-$theme")
-            state.tab = PlanetsTab.Moons; run(60); save("wide-$theme-moons")
-            tap(text = "Oberon"); run(60); save("wide-$theme-sheet")
+        stage.app(1200, 750, 1.5f, dark, rtl = rtl) {
+            save("${side}wide-$theme")
+            state.tab = PlanetsTab.Moons; run(60); save("${side}wide-$theme-moons")
+            tap(text = "Oberon"); run(60); save("${side}wide-$theme-sheet")
         }
     }
+}
+
+/** The same in right-to-left, and what a hand does there: the lens held on the second tab from the right, and the menu in a wide window. */
+private fun rightToLeft(stage: CaptureStage) {
+    screens(stage, rtl = true)
+    stage.app(390, 844, 2f, true, Planet.Neptune, rtl = true) {
+        val bar = bounds("tab-bar"); val y = bar.center.y
+        pointer(PointerEventType.Press, Offset(bar.right - bar.width * .12f, y), true); run(40)
+        repeat(24) { i -> pointer(PointerEventType.Move, Offset(bar.right - bar.width * (.12f + .254f * (i + 1) / 24f), y), true); run(1) }
+        run(40); save("rtl-phone-dark-held")
+        pointer(PointerEventType.Release, Offset(bar.right - bar.width * .374f, y), false)
+    }
+    stage.app(1200, 750, 1.5f, true, rtl = true) {
+        state.tab = PlanetsTab.Moons; run(60); tap("settings"); run(60); save("rtl-wide-dark-menu")
+    }
+    stage.app(844, 390, 2f, true, rtl = true) { save("rtl-landscape-dark") }
+    stage.app(390, 844, 2f, false, Planet.Saturn, 1.3f, rtl = true) { save("rtl-phone-light-saturn-font13") }
+}
+
+private fun stills(stage: CaptureStage) {
+    screens(stage)
     stage.app(844, 390, 2f, true) { save("landscape-dark") }
     stage.app(844, 390, 2f, false, Planet.Saturn, 1.3f) { save("landscape-light-saturn-font13") }
     stage.app(844, 390, 2f, true, fontScale = 2f) {
@@ -238,14 +267,16 @@ private fun motionPhone(stage: CaptureStage) = stage.app(390, 844, 1f, true) {
     run(40, "g-fling-back")
 }
 
-private class Capture(private val stage: CaptureStage, private val scene: ImageComposeScene, val state: PlanetsState) {
+internal class Capture(private val stage: CaptureStage, private val scene: ImageComposeScene, val state: PlanetsState) {
     lateinit var pager: PagerState
+    /** Where the finger of a clip is. */
+    var at = Offset.Zero
     private var frame = 0
 
     /** Draws [count] frames of 1/60 s; with [record], writes each one. */
     fun run(count: Int, record: String? = null) = repeat(count) {
         val bitmap = stage.draw()
-        if (record != null) stage.write(bitmap, "%s-%04d".format(record, frame))
+        if (record != null) stage.write(bitmap, "%s-%04d".format(java.util.Locale.ROOT, record, frame))
         bitmap.close()
         frame++
         // The pictures load on real threads while the frames run on a virtual clock.
@@ -284,6 +315,8 @@ private class Capture(private val stage: CaptureStage, private val scene: ImageC
 
     fun bounds(tag: String) = onSwing { nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == tag }.boundsInRoot }
 
+    fun text(text: String) = onSwing { nodes().first { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true }.boundsInRoot }
+
     fun tap(tag: String? = null, text: String? = null) {
         val at = onSwing {
             nodes().first { n ->
@@ -296,6 +329,7 @@ private class Capture(private val stage: CaptureStage, private val scene: ImageC
     }
 
     fun pointer(type: PointerEventType, at: Offset, down: Boolean) = SwingUtilities.invokeAndWait {
+        stage.finger(at, down)
         scene.sendPointerEvent(type, listOf(ComposeScenePointer(PointerId(1), at, down, PointerType.Touch)), timeMillis = stage.nanos / 1_000_000)
     }
 }
@@ -307,13 +341,36 @@ private fun <T> onSwing(block: () -> T): T {
 }
 
 /** An off-screen GPU surface that never takes focus, as the phone replay's. */
-private class CaptureStage(val out: File) {
+internal class CaptureStage(val out: File) {
     var nanos = 0L
     private val pictures = resourcePlanetPictures()
     private var draw: ((Surface) -> Unit)? = null
     private var width = 0
     private var height = 0
     private var captured: Bitmap? = null
+    /** Draws the finger as a soft disc, so that a clip shows what the glass answers to; its diameter in px, 0 for none. */
+    var fingerSize = 0f
+    /** The part of the picture that [write] keeps, in px; all of it when null. */
+    var crop: IRect? = null
+    private var fingerAt = Offset.Zero
+    private var fingerDown = false
+    private var fingerShown = 0f
+
+    fun finger(at: Offset, down: Boolean) { fingerAt = at; fingerDown = down }
+
+    private fun drawFinger(canvas: Canvas) {
+        fingerShown = (fingerShown + if (fingerDown) .25f else -.1f).coerceIn(0f, 1f)
+        if (fingerSize <= 0f || fingerShown <= 0f) return
+        val radius = fingerSize / 2f * (1.25f - .25f * fingerShown)
+        Paint().use { paint ->
+            paint.isAntiAlias = true
+            paint.color = org.jetbrains.skia.Color.makeARGB((92 * fingerShown).toInt(), 255, 255, 255)
+            canvas.drawCircle(fingerAt.x, fingerAt.y, radius, paint)
+            paint.mode = PaintMode.STROKE; paint.strokeWidth = fingerSize * .035f
+            paint.color = org.jetbrains.skia.Color.makeARGB((110 * fingerShown).toInt(), 0, 0, 0)
+            canvas.drawCircle(fingerAt.x, fingerAt.y, radius, paint)
+        }
+    }
     private val layer = SkiaLayer()
 
     init {
@@ -325,6 +382,7 @@ private class CaptureStage(val out: File) {
                     Surface.makeRenderTarget(checkNotNull(gpuContext(layer)) { "No GPU context" }, false, info).use { surface ->
                         surface.canvas.clear(org.jetbrains.skia.Color.BLACK)
                         content(surface)
+                        drawFinger(surface.canvas)
                         captured = Bitmap().apply { allocPixels(info); check(surface.readPixels(this, 0, 0)) { "GPU readback failed" } }
                     }
                 }
@@ -350,8 +408,12 @@ private class CaptureStage(val out: File) {
         return checkNotNull(captured) { "No frame" }.also { captured = null }
     }
 
-    fun write(bitmap: Bitmap, name: String) = org.jetbrains.skia.Image.makeFromBitmap(bitmap).use { image ->
-        File(out, "$name.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+    fun write(bitmap: Bitmap, name: String) {
+        val part = crop?.let { Bitmap().apply { check(bitmap.extractSubset(this, it)) { "Crop outside the picture" } } }
+        org.jetbrains.skia.Image.makeFromBitmap(part ?: bitmap).use { image ->
+            File(out, "$name.png").writeBytes(image.encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        }
+        part?.close()
     }
 
     /** The app at [w] x [h] dp, settled and with its pictures loaded, for [block] to drive. */

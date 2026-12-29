@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +26,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
@@ -34,8 +37,10 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.launch
 
 /**
  * The Material 3 glass components in one app (Phase 3, 18 October): rendered for the record, and
@@ -272,6 +277,115 @@ class GlassMaterialComponentsTest {
         assertTrue(top in 300f..400f, "the partial stop shows half the window; the sheet's top is at $top")
         back.backCompleted()
         waitUntil(timeoutMillis = 120_000) { !sheet }
+    }
+
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @Test fun escapeAndBackCloseAnActiveSearchBar() = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {
+        val dispatcher = androidx.navigationevent.NavigationEventDispatcher()
+        val back = androidx.navigationevent.DirectNavigationEventInput()
+        dispatcher.addInput(back)
+        val owner = object : androidx.navigationevent.NavigationEventDispatcherOwner {
+            override val navigationEventDispatcher = dispatcher
+        }
+        var active by mutableStateOf(false)
+        val asked = mutableListOf<Boolean>()
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f),
+                androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner provides owner) {
+                MaterialTheme(colorScheme = lightColorScheme()) {
+                    Scaffold(Modifier.size(390.dp, 700.dp)) { _ ->
+                        SearchBar("", {}, {}, active, { active = it; asked += it }, Modifier.testTag("bar")) { Text("Result") }
+                    }
+                }
+            }
+        }
+        val field = onNode(androidx.compose.ui.test.hasSetTextAction())
+        field.performClick(); waitForIdle()
+        assertTrue(active, "the focused field opens the results")
+        field.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Escape) }; waitForIdle()
+        assertTrue(!active, "Escape in the field closes the results")
+        // Once, although a key goes down and up; and an inactive bar leaves the key to others.
+        field.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Escape) }; waitForIdle()
+        assertEquals(listOf(true, false), asked)
+        active = true; waitForIdle()
+        back.backCompleted(); waitForIdle()
+        assertTrue(!active, "back closes the results")
+    }
+
+    /** Placed from its measured size, a piece must not wait a frame for it: it would show in the window's corner first. */
+    @Test fun aMenuAppearsInItsPlace() = appearsInPlace("menu") {
+        // Its start at its anchor's, 4 dp below it: 250 dp wide, it has room there.
+        assertEquals(androidx.compose.ui.geometry.Offset(90f, 344f), it)
+    }
+
+    @Test fun aTooltipAppearsInItsPlace() = appearsInPlace("tooltip") {
+        assertTrue(it.x in 100f..190f && it.y in 420f..500f, "the tooltip is over its anchor: $it")
+    }
+
+    private fun appearsInPlace(piece: String, check: (androidx.compose.ui.geometry.Offset) -> Unit) = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {
+        var menu by mutableStateOf(false)
+        // Where each was whenever it was drawn: once the scene is idle, a wrong first frame has been put right.
+        // Moved without being drawn again, it is found by where it lies in the end.
+        val drawn = mutableListOf<androidx.compose.ui.geometry.Offset>()
+        var lies: androidx.compose.ui.geometry.Offset? = null
+        fun Modifier.noted(tag: String): Modifier = if (tag != piece) this else
+            onGloballyPositioned { lies = it.positionInRoot() }.drawWithContent { lies?.let { drawn += it }; drawContent() }
+        lateinit var tooltip: androidx.compose.material3.TooltipState
+        lateinit var scope: kotlinx.coroutines.CoroutineScope
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MaterialTheme(colorScheme = lightColorScheme()) {
+                    Scaffold(Modifier.size(390.dp, 700.dp)) { _ ->
+                        scope = rememberCoroutineScope()
+                        tooltip = androidx.compose.material3.rememberTooltipState(isPersistent = true)
+                        Box(Modifier.fillMaxSize()) {
+                            Box(Modifier.offset(90.dp, 300.dp).size(40.dp)) {
+                                DropdownMenu(menu, {}, remember { Modifier.noted("menu") }) { DropdownMenuItem({ Text("First") }, {}) }
+                            }
+                            Box(Modifier.offset(150.dp, 500.dp)) {
+                                TooltipBox(androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
+                                    { PlainTooltip(remember { Modifier.noted("tooltip") }) { Text("Help") } }, tooltip) { Box(Modifier.size(40.dp)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        if (piece == "menu") menu = true else scope.launch { tooltip.show() }
+        repeat(8) { mainClock.advanceTimeByFrame(); waitForIdle(); onRoot().captureToImage() }
+        println("DRAWN $piece $drawn, lies at $lies")
+        val place = assertNotNull(lies, "the $piece is not there")
+        assertTrue(drawn.isNotEmpty(), "the $piece is never drawn")
+        assertTrue(drawn.all { it == place }, "the $piece is drawn at $drawn and lies at $place")
+        check(place)
+    }
+
+    /** The sheet comes to rest; it is not set down over the last pixels. */
+    @Test fun aSheetSettlesWithoutAJump() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
+        var open by mutableStateOf(false)
+        setContent {
+            // Only the places are looked at, and nearly all the time goes into drawing the glass.
+            CompositionLocalProvider(LocalDensity provides Density(1f)) { Box(Modifier.drawWithContent { }) {
+                MaterialTheme(colorScheme = lightColorScheme()) {
+                    Scaffold(Modifier.size(390.dp, 900.dp)) { _ ->
+                        if (open) ModalBottomSheet({ open = false }, Modifier.testTag("sheet"), rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                            Box(Modifier.fillMaxWidth().height(780.dp))
+                        }
+                    }
+                }
+            } }
+        }
+        waitForIdle(); mainClock.autoAdvance = false; open = true
+        val tops = mutableListOf<Float>()
+        repeat(90) {
+            mainClock.advanceTimeByFrame(); waitForIdle()
+            onAllNodesWithTag("sheet", useUnmergedTree = true).fetchSemanticsNodes().forEach { tops += it.positionInRoot.y }
+        }
+        val steps = tops.zipWithNext { a, b -> kotlin.math.abs(b - a) }
+        assertTrue(steps.max() > 20f, "it rises: $tops")
+        assertTrue(steps.last { it > 0f } <= 1f, "the last step is ${steps.last { it > 0f }} px: ${tops.takeLast(60)}")
     }
 
     @Test fun aMenuAtTheWindowsEdgeStaysInside() = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {

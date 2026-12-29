@@ -3,9 +3,12 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Avalonia's analysers want a newer compiler than the .NET 8 SDK's (4.14, it has 4.11). The compiler skips them, and the projects build and draw without. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS9057</WarningsNotAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <PackageId>LiquidGlass.Avalonia</PackageId>
+    <PackageTags>$(PackageTags);avalonia;avaloniaui</PackageTags>
     <Description>Avalonia adapter for LiquidGlass: glass over native Avalonia content on Windows, macOS and Linux, with backdrops captured from the visuals the host owns and glass drawn into a WriteableBitmap.</Description>
   </PropertyGroup>
   <ItemGroup>

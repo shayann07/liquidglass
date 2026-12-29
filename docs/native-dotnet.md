@@ -9,10 +9,9 @@ JavaScript or a browser. It supplies a painter, a whole-surface interaction cont
 Windows-specific control-backdrop helper. On NuGet from 0.2.1: `LiquidGlass`, `LiquidGlass.WinForms`,
 `LiquidGlass.Wpf` and `LiquidGlass.Avalonia`; `LiquidGlass.Maui` from 1.0.0 ([below](#net-maui)).
 
-![Native card press, pull, recovery and reduced motion](https://raw.githubusercontent.com/shayann07/liquidglass/b46207d665725a0aa841102bfbdcbe74aaf4ac3c/review/atlas/dotnet-calm-2026-10-13/native-phases.png)
+<p align="center"><img src="assets/stacks/dotnet.webp" width="760" alt="Earth behind a glass card and a glass tab bar in a WPF window"></p>
 
-Nine app-owned CPU-rendered phases. Text and hit targets stay anchored. These are deterministic
-snapshots, not continuous timing or displayed-frame measurements.
+*Our capture: a WPF window on Windows 11. [Source and settings](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/README.md).*
 
 ## Projects and prerequisites
 
@@ -25,7 +24,7 @@ snapshots, not continuous timing or displayed-frame measurements.
 | `ports/dotnet/LiquidGlass.Maui` | .NET 10; Android and Windows (not iOS); `GlassSurface` over your own MAUI views |
 | `ports/dotnet/MauiDemo` | .NET 10 Android; glass card and bar over a scrolling page |
 
-SkiaSharp is pinned to 4.153.1 with dependency locks. Linux rendering needs matching native assets,
+The packages ask for SkiaSharp 4.153.1 or newer, and the checks also run on 4.159. Linux rendering needs matching native assets,
 fontconfig and fonts. Windows Forms is Windows-only; other SkiaSharp host frameworks need their own
 native assets and lifecycle wiring. The painter embeds the exported production shaders at build time.
 
@@ -102,6 +101,11 @@ Canvas state is restored. Recreate the painter and sources after GPU context los
 host evidence is CPU-based; it does not verify arbitrary GPU hosts or wide-gamut/HDR conversion.
 
 ## Calm interaction
+
+![Native card press, pull, recovery and reduced motion](https://raw.githubusercontent.com/shayann07/liquidglass/b46207d665725a0aa841102bfbdcbe74aaf4ac3c/review/atlas/dotnet-calm-2026-10-13/native-phases.png)
+
+Nine app-owned CPU-rendered phases. Text and hit targets stay anchored. These are deterministic
+snapshots, not continuous timing or displayed-frame measurements.
 
 `CalmInteraction` takes `CalmGeometry` in logical pixels, optional `CalmOptions`, and monotonic
 timestamps in **seconds**. Pointer movement is cumulative displacement since down, never a delta.

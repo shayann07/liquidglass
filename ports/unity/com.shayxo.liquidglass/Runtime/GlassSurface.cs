@@ -2,6 +2,7 @@
 // screen pixels every frame and sets the material's uniforms (GlassMaterial, GlassUniforms).
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace LiquidGlass
@@ -15,7 +16,7 @@ namespace LiquidGlass
     [ExecuteAlways]
     [DisallowMultipleComponent]
     [AddComponentMenu("LiquidGlass/Glass Surface")]
-    public sealed class GlassSurface : MonoBehaviour
+    public sealed class GlassSurface : MonoBehaviour, IMaterialModifier
     {
         [Tooltip("Corner radius, dp; clamped to half the shorter side.")]
         public float radius = 20;
@@ -23,7 +24,9 @@ namespace LiquidGlass
         public bool dark;
         [Range(0, 100)] public float tintAmount = 50;
         [Tooltip("Toward the light, y up negative. (0, -1) is iOS 27's measured overhead light.")]
+#pragma warning disable CS0108 // older Unity versions still have the obsolete Component.light
         public Vector2 light = new Vector2(0f, -1f);
+#pragma warning restore CS0108
         [Tooltip("Replace the tint colour and opacity (alpha is the opacity).")]
         public bool useTint;
         public Color tint = new Color(1, 1, 1, .5f);
@@ -36,17 +39,38 @@ namespace LiquidGlass
         public Camera targetCamera;
 
         static readonly int LayerSize = Shader.PropertyToID("_LayerSize");
+#if UNITY_6000_7_OR_NEWER
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // property ids stay valid across play sessions
+#endif
         static readonly Dictionary<string, int> Ids = new Dictionary<string, int>();
+#if UNITY_6000_7_OR_NEWER
+        [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup] // once is enough for an editor session
+#endif
+        static bool opaqueTextureWarned;
+        bool opaqueTextureChecked;
         readonly Vector3[] corners = new Vector3[4];
         MaterialPropertyBlock block;
-        Material graphicMaterial;
+        Material graphicMaterial, graphicSource;
 
         void LateUpdate() => Apply();
 
-        void OnDisable()
+        void OnDestroy()
         {
             if (graphicMaterial != null) DestroyImmediate(graphicMaterial);
-            graphicMaterial = null;
+        }
+
+        /// <summary>Gives the Graphic its own copy of the material to draw with. The Graphic's material itself stays
+        /// the asset it was given, so the glass survives being switched off and on, and a saved scene.</summary>
+        Material IMaterialModifier.GetModifiedMaterial(Material baseMaterial)
+        {
+            if (baseMaterial == null || !baseMaterial.shader.name.StartsWith("LiquidGlass/")) return baseMaterial;
+            if (graphicMaterial == null || graphicSource != baseMaterial)
+            {
+                if (graphicMaterial != null) DestroyImmediate(graphicMaterial);
+                graphicMaterial = new Material(baseMaterial) { hideFlags = HideFlags.HideAndDontSave };
+                graphicSource = baseMaterial;
+            }
+            return graphicMaterial;
         }
 
         /// <summary>Measures the glass and sets every uniform. Runs each frame; call it after moving the glass
@@ -66,12 +90,8 @@ namespace LiquidGlass
 
             if (TryGetComponent<Graphic>(out var graphic))
             {
-                if (graphicMaterial == null || graphic.material != graphicMaterial)
-                {
-                    if (graphic.material == null || graphic.material.shader == null || !graphic.material.shader.name.StartsWith("LiquidGlass/")) return;
-                    graphicMaterial = new Material(graphic.material) { hideFlags = HideFlags.HideAndDontSave };
-                    graphic.material = graphicMaterial;
-                }
+                var drawn = graphic.materialForRendering; // asks GetModifiedMaterial for the copy
+                if (drawn == null || drawn != graphicMaterial) return;
                 Set(graphicMaterial, null, values, width, height);
                 graphic.SetMaterialDirty();
             }
@@ -133,6 +153,7 @@ namespace LiquidGlass
             else return false;
             if (cam == null) cam = Camera.main;
             if (cam == null) return false;
+            if (!opaqueTextureChecked) WarnWithoutOpaqueTexture(cam);
             var p0 = cam.WorldToScreenPoint(corners[0]);
             var p1 = cam.WorldToScreenPoint(corners[1]);
             var p3 = cam.WorldToScreenPoint(corners[3]);
@@ -140,5 +161,21 @@ namespace LiquidGlass
             height = Vector2.Distance(p0, p1);
             return true;
         }
+
+        // By reflection, so the package needs no reference to URP. Says nothing when it cannot tell.
+        void WarnWithoutOpaqueTexture(Camera cam)
+        {
+            opaqueTextureChecked = true;
+            if (!Debug.isDebugBuild) return; // the editor and development builds only
+            var pipeline = GraphicsSettings.currentRenderPipeline;
+            if (opaqueTextureWarned || pipeline == null) return;
+            var cameraData = cam.GetComponent("UniversalAdditionalCameraData"); // the camera's own choice, else the asset's
+            var on = cameraData != null ? IsOn(cameraData, "requiresColorTexture") : IsOn(pipeline, "supportsCameraOpaqueTexture");
+            if (on != false) return;
+            opaqueTextureWarned = true;
+            Debug.LogWarning("LiquidGlass: Opaque Texture is off, so the glass has nothing to refract and shows as a flat grey card. Turn on Opaque Texture in the URP asset, or on the camera under Rendering.", this);
+        }
+
+        static bool? IsOn(Object target, string property) => target.GetType().GetProperty(property)?.GetValue(target) as bool?;
     }
 }

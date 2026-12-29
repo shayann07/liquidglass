@@ -1,6 +1,6 @@
 // web_demo_states.mjs <dist> <outdir>: forces each of the web demo's loader states in Playwright's Chromium
 // and screenshots it (#78): loading, no WebAssembly GC (`WebAssembly.validate` stubbed), a failed download
-// (every .wasm request aborted), an uncaught error while starting and after it, with an app that goes on and one that has stopped, a lost WebGL context, a tab in the background, and a slow start
+// (every .wasm request aborted), an uncaught error while starting and after it, with an app that goes on and one that has stopped, a lost WebGL context, a tab in the background, a page left while it downloads, and a slow start
 // before the app has started (atlas.js held for 20 s: the loader's notice says it is still downloading, not compiling)
 // and after it (the same hold with the loader marked started, as Main.kt does: "still compiling"). Prints the
 // loader's state and text and how many .wasm requests each made (none, for a browser that cannot run it).
@@ -115,6 +115,22 @@ await scenario('hidden-tab', p => p.addInitScript(() => {
     if (!ok) process.exitCode = 1
     return `${ok ? 'ok' : 'WRONG'} ${JSON.stringify({ used, hidden, again })}`
 })
+// The page is left while it downloads, and the browser ends the downloads, as Safari does. Nothing is said while nobody sees it; seen again the
+// page starts anew. A download that then fails too is reported.
+for (const twice of [false, true]) await scenario(twice ? 'left-while-loading-and-offline' : 'left-while-loading', p => {
+    p.loads = 0; const left = new Promise(r => { p.leave = r })
+    p.on('domcontentloaded', () => { p.loads++ })
+    return p.route(/\.wasm$/, async r => { if (p.loads > 1 && !twice) return r.continue(); await left; return r.abort() })
+}, async p => {
+    const show = hidden => p.evaluate(hidden => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden }); document.dispatchEvent(new Event('visibilitychange')) }, hidden)
+    await show(true); p.leave(); await p.waitForTimeout(1500)
+    const away = await p.getAttribute('#loader', 'data-state')
+    await Promise.all([p.waitForEvent('domcontentloaded'), show(false).catch(() => {})])
+    const late = await waitState(twice ? 'failed' : 'ready')(p), state = await p.getAttribute('#loader', 'data-state')
+    const ok = away === null && !late && p.loads === 2 && state === (twice ? 'failed' : 'ready')
+    if (!ok) process.exitCode = 1
+    return `${ok ? 'ok' : 'WRONG'} away=${away} loads=${p.loads}`
+}, { waitUntil: 'domcontentloaded' })
 await scenario('error-app-goes-on', null, p => errorLater(p, false))
 await scenario('error-app-stopped', p => p.addInitScript(() => addEventListener('liquidglass-ask', e => e.stopImmediatePropagation())), p => errorLater(p, true))
 // The app answers once and stops, and the second error comes before the page has seen that answer.

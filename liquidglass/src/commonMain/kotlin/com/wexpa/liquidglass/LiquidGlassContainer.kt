@@ -77,6 +77,9 @@ internal fun LiquidGlassContainer(
     val glassLayer = rememberGraphicsLayer()
     // The wide tone kernel's strip; see Modifier.liquidGlass.
     val wideLayer = rememberGraphicsLayer()
+    // The page under the members, frosted; see Modifier.liquidGlass.
+    val frostLayer = rememberGraphicsLayer()
+    val effects = remember { GlassEffectCache() }
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val themeDark = LocalGlassDefaults.current.dark
 
@@ -150,6 +153,10 @@ internal fun LiquidGlassContainer(
                     } else {
                         IntSize.Zero
                     }
+                    // The frost is baked into the recording of the page, as a single panel's is (#262).
+                    val frostSigmaPx = if (style.backdropSigma.isSpecified && style.backdropSigma.value > 0f) style.backdropSigma.toPx() else 0f
+                    val frostRadiusPx = style.backdropBlur.toPx()
+                    val frosted = frostSigmaPx > 0f || frostRadiusPx > 0f
                     val effect = createGlassContainerRenderEffect(
                         GlassContainerUniforms(
                             width = size.width,
@@ -190,7 +197,7 @@ internal fun LiquidGlassContainer(
                             chroma = GlassMaterial.chromaOf(style.detailLift.coerceIn(-1f, 1f), style.chromaGain),
                             contrast = state.contrast,
                             contrastSolid = glassContrastSolid(style, state.contrast, themeDark),
-                            backdropSigma = if (style.backdropSigma.isSpecified) style.backdropSigma.toPx() else 0f,
+                            backdropSigma = 0f,
                             refractDepth = style.refractionDepth.toPx(),
                             aberration = style.dispersion,
                             ior = style.indexOfRefraction,
@@ -206,7 +213,7 @@ internal fun LiquidGlassContainer(
                             innerShadow = style.innerShadow,
                             adaptivity = style.adaptivity,
                             blurRadius = style.blurRadius.toPx(),
-                            backdropBlur = style.backdropBlur.toPx(),
+                            backdropBlur = 0f,
                             counterLight = style.counterLight,
                             edgeShadow = style.edgeShadow,
                             outerContour = style.outerContour,
@@ -229,13 +236,20 @@ internal fun LiquidGlassContainer(
                             }
                             wideLayer.renderEffect = createWideKernelEffect(wideKernelPx * wideScale)
                         }
+                        // See the note in Modifier.liquidGlass: the blur needs an
+                        // opaque image or the fused body grows a halo.
+                        val page: DrawScope.() -> Unit = {
+                            drawRect(state.background)
+                            translate(-delta.x + pad, -delta.y + pad) { drawLayer(source) }
+                        }
+                        if (frosted) {
+                            frostLayer.record(size = paddedSize) { page() }
+                            frostLayer.renderEffect = effects.frost(frostSigmaPx, frostRadiusPx)
+                        }
                         glassLayer.record(
                             size = IntSize(paddedSize.width, paddedSize.height + stripSize.height).offGrid(),
                         ) {
-                            // See the note in Modifier.liquidGlass: the blur needs an
-                            // opaque image or the fused body grows a halo.
-                            drawRect(state.background)
-                            translate(-delta.x + pad, -delta.y + pad) { drawLayer(source) }
+                            if (frosted) drawLayer(frostLayer) else page()
                             // The strip goes in last, or the ground fill above covers it.
                             if (useWide) {
                                 translate(0f, paddedSize.height.toFloat()) { drawLayer(wideLayer) }

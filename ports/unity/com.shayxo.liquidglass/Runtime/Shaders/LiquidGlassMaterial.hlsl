@@ -4,6 +4,7 @@
 // Include it after defining:
 //   float4 sampleInput(float2 p)   the backdrop at the padded layer's pixel p (premultiplied, opaque)
 //   float4 sampleField(float2 p)   the sampled distance field (unread while uShapeKind is 0, analytic)
+//   float LiquidGlassTurn()        this screen pixel's angle for the wide kernel (LiquidGlassScreen.hlsl)
 // then return glassMain(layerPixel) from the fragment shader. GlassSurface.cs sets the uniforms.
 #ifndef LIQUIDGLASS_MATERIAL_INCLUDED
 #define LIQUIDGLASS_MATERIAL_INCLUDED
@@ -103,7 +104,7 @@ float4 uPoseA;        // the 2x2 pose matrix A, row major
 float4 uPoseAInv;     // its inverse
 float4 uPoseC;        // (cx, cy) reference centre, (bx, by) = k / R
 float4 uPoseD;        // (spine, radius, scaleX, band)
-float4 uPoseE;        // (squircle, exponent, wall, 0): the superellipse blend (#93), the end wall's press (#238)
+float4 uPoseE;        // (squircle, exponent, wall, reach): the superellipse blend (#93), the end wall's press (#238), beyondLens
 float uEndpointAlpha;// 1 emits the opaque endpoint B1 instead of B1 premultiplied by coverage
 float uEdgeFold;     // straight-run fold strength a in f(u) = u + a (1-u)^3; 0 keeps the shallow rest offset
 
@@ -235,6 +236,20 @@ float3 poseInverse(float2 x, float4 uPoseAInv, float4 uPoseC) {
     // 2 / (1 + sqrt(1 + 4h)): the root that stays continuous at h = 0 instead of cancelling.
     float lambda = 2.0 / (1.0 + sqrt(disc));
     return float3(lambda * y, 1.0);
+}
+
+/**
+ * Whether [p] lies outside the box round the pose body by more than uPoseE.w px, where a lens drawn through its aperture shows
+ * nothing. 0 is off. A lens covers a twelfth of its padded frame, and three passes worked out the body's distance at every
+ * pixel of theirs. The same box as GlassLensCrop's.
+ */
+bool beyondLens(float2 p, float4 uPoseA, float4 uPoseC, float4 uPoseD, float reach) {
+    if (reach <= 0.0) return false;
+    float along = uPoseD.x + uPoseD.y * max(uPoseD.z, 1.0);
+    float taper = 1.0 + length(uPoseC.zw) * length(float2(along, uPoseD.y));
+    float2 box = float2(abs(uPoseA.x) * along + abs(uPoseA.y) * uPoseD.y, abs(uPoseA.z) * along + abs(uPoseA.w) * uPoseD.y) * taper + ((float2)(reach));
+    float2 q = abs(p - uPoseC.xy);
+    return q.x > box.x || q.y > box.y;
 }
 
 /**
@@ -869,17 +884,16 @@ float measuredSource(float u, float formation, float corner) {
 // real Gaussian blur into a strip below the sharp copy; sampling it is one bilinear tap. It only
 // ever decides the material's tone, never its detail.
 float3 wideAt(float2 p) {
-    // Unity: thirteen taps of a Gaussian with the wide kernel's sigma (see generate_shader.mjs).
+    // Unity: 24 equal taps of a Gaussian with the wide kernel's sigma, on a spiral (see generate_shader.mjs).
     float s = max(uWideKernel, 1.0);
-    float3 sum = backdropAt(p);
-    float w1 = 0.6065, w2 = 0.1353;
-    for (int i = 0; i < 6; i++) {
-        float a = float(i) * 1.0471976;
-        float b = a + 0.5235988;
-        sum += backdropAt(p + float2(cos(a), sin(a)) * s) * float(w1);
-        sum += backdropAt(p + float2(cos(b), sin(b)) * (2.0 * s)) * float(w2);
+    float turn = LiquidGlassTurn();
+    float3 sum = ((float3)(0.0));
+    for (int i = 0; i < 24; i++) {
+        float a = turn + float(i) * 2.3999632;
+        float r = s * sqrt(-2.0 * log(1.0 - (float(i) + 0.5) / 24.0));
+        sum += backdropAt(p + float2(cos(a), sin(a)) * r);
     }
-    return sum / float(1.0 + 6.0 * (w1 + w2));
+    return sum / 24.0;
 }
 
 // Tone-map one tint colour across the backdrop's brightness, the way a pane of coloured glass
@@ -953,6 +967,7 @@ float4 glassMain(float2 coord) {
     float2 local = coord - ((float2)(uPad));
     float2 halfSize = uSize * 0.5;
     float2 p = local - halfSize;
+    if (uBodyKind > 1.5 && beyondLens(p, uPoseA, uPoseC, uPoseD, uPoseE.w)) return ((float4)(0.0));
 
     float d = sdShape(p, halfSize);
     // A one-pixel box ramp across the outline: iOS 27 covers its outermost pixel fully and its AA spans 1.00 px

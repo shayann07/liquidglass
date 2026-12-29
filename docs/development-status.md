@@ -1,6 +1,6 @@
 # Development status and visual guide
 
-Updated **28 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
+Updated **29 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
@@ -22,8 +22,40 @@ research remains available; this page identifies which later changes supersede i
   web demo that stopped the app on an iPhone.
 - **Changed:** on the desktop and the web a panel's shader runs for the panel's own layer, not for the whole window.
 - **Verified:** on an iPhone 13 in Safari, dark theme, with a production build ([steps, colours and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-freeze-2026-12-28/README.md)).
-- **Not at 60 yet:** dragging the tab bar's selection on that iPhone takes about 20 ms a picture, some 50 a second (34 ms before the work of 28 December).
+- **Nearly 60:** dragging the tab bar's selection on that iPhone takes 18 ms a picture on average, some 55 a second (34 ms before the work of
+  28 December). One picture in six takes longer than 20 ms. A frosted card on the page was drawn anew in every one of them; since 29 December it keeps
+  its picture for a tenth of a second like all other glass there.
   A budget Android phone (Redmi Note 13) drew about 8 a second before it and has not been measured since.
+- **Faster, not smooth yet:** a sheet with glass controls on it takes about 72 ms a picture while it slides on that iPhone, 262 ms before. The page under
+  a panel, and the panel as its controls see it, are worked out once a frame and no longer once for every piece of glass that looks through them.
+  Open and still it takes 18 to 27 ms. The glass was seen to follow the page while the page changed under an open sheet, in a desktop browser.
+
+## A dragged bubble on budget phones (28 December)
+
+- **Faster:** the held lens covers a twelfth of its padded frame, and its three shaders worked over all of it. Its layers are now as large as the lens
+  needs, and what lies outside the lens is skipped at once.
+- **Measured:** on a realme RMX3939 a drag of the showcase's bar takes 20.0 ms a frame instead of 44.4 (medians of three drags each in an open app
+  compiled ahead of time, in one build that switches between the two). With `LocalGlassAdaptiveQuality` off it is 100 instead of 133. An app that was
+  just installed over `adb` is not compiled yet and slower.
+- **Verified:** every frame of four filmed drags is the same with and without it, joined to a search button and alone.
+- **No gain** on an iPhone 13 in Safari, where the drag stays at 17 to 21 ms a frame. Not at 60 a second on either phone yet.
+
+## Frosted panels (28 December, #262)
+
+- **Fixed:** a panel's frost blurs the page as far on the desktop and the web as on Android; it reached four times as far there. Merged glass
+  had the same fault on every platform.
+- **Changes the default look** of sheets, dialogs and the search on the desktop and the web: more of the page shows through them. A menu is unchanged.
+- **Seen:** [before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/frost-2026-12-28/README.md), dark and light, on Linux with OpenGL.
+
+## First and last frames of Material 3 panels (28 December)
+
+- **Fixed:** a `DropdownMenu` and a tooltip stood in the window's corner for their first frame, a bottom sheet jumped its last pixels (6 px on a
+  sheet of 780 dp), and a switch pressed inside a menu showed the page through a hole for one frame. Seen on the desktop, frame by frame, in the
+  README's clips. The menu's, the sheet's and the switch's fixes each have a test that fails without them; the switch's was written on a Mac.
+- **Changed:** a menu that would lie nearer than 12 dp to the window's edge is moved in. It could touch the edge; the iOS 27 menus in the recordings
+  stand 12 pt from it or further in.
+- **Fixed:** when the theme changed under an open menu, the menu kept the old theme's glass for one frame, a flat grey. Compose skipped it, because
+  the overlay's version number was a parameter its body did not use. Traced and confirmed on a Mac, in the clip's frames.
 
 ## Kotlin 2.5 and Compose 1.13 (27 December)
 
@@ -612,11 +644,11 @@ See [verification and limits](https://github.com/shayann07/liquidglass/blob/main
 
 - **Qt Quick** (`ports/qt`): `GlassSurface` over a live `ShaderEffectSource` of the item behind it.
   Shaders generated from the production SkSL, compiled with `qsb` and rendered offscreen under Xvfb on
-  Mesa's software OpenGL in CI, with pixel checks. Not checked: a GPU, Windows/macOS hosts, frame timing.
-  [Guide](qt.md).
+  Mesa's software OpenGL in CI, with pixel checks. Since then it has run on graphics
+  cards on Windows, Linux and an Intel Mac, and CI covers Qt 6.8 to 6.12. [Guide](qt.md).
 - **Unity** (`ports/unity`): Built-in and URP shaders plus `GlassSurface`. The generated HLSL compiles
-  with FXC (`ps_5_0`) and renders on D3D11 WARP in CI; the material equals the CanvasKit port's. **Never
-  run in Unity** (not installed here): ShaderLab, GrabPass, URP and the component are unverified.
+  with FXC (`ps_5_0`) and renders on D3D11 WARP in CI; the material equals the CanvasKit port's. On
+  28 December it ran in the Unity editor (6000.7, 6000.3 LTS and 2022.3 LTS, Built-in and URP). No player build or phone yet.
   [Guide](unity.md).
 
 ## .NET MAUI (20 October)

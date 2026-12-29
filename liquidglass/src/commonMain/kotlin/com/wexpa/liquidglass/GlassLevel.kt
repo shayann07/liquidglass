@@ -11,7 +11,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import kotlin.math.abs
 import kotlin.math.exp
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -54,15 +53,9 @@ internal fun glassLevel(style: GlassStyle, page: Color, sizeFactor: Float, frost
     return Color(out[0], out[1], out[2])
 }
 
-/**
- * How far this glass blurs the page where its tone is concerned. Where the frost is chained ahead of the material it blurs the wide
- * copy too, and that one is a quarter of the size: there it reaches four times as far.
- */
-internal val GlassStyle.toneBlur: Dp get() {
-    if (profile == GlassProfile.Legacy || !hasWideKernel) return blurRadius
-    val wide = maxOf(wideKernel, blurRadius)
-    return if (backdropBlurInRecording || !backdropSigma.isSpecified) wide else hypot(wide.value, backdropSigma.value * 4f).dp
-}
+/** How far this glass blurs the page where its tone is concerned; the frost does not reach the wide copy of the page. */
+internal val GlassStyle.toneBlur: Dp get() =
+    if (profile == GlassProfile.Legacy || !hasWideKernel) blurRadius else maxOf(wideKernel, blurRadius)
 
 private val GlassStyle.hasWideKernel: Boolean get() = wideKernel.isSpecified && wideKernel > 0.dp
 
