@@ -161,10 +161,13 @@ internal class LiquidGlassState(
 
     private var ownKept: GlassKeptPage? by mutableStateOf(null)
 
-    /** The recording and the kept picture of it while a lens travels ([GlassOnce]). */
+    /**
+     * The recording and the kept picture of it while a lens travels ([GlassOnce]). Set when the page is first drawn and left there: written when a lens
+     * sets out or arrives, while the page is drawn, it had all the glass that reads it drawn a second time in the next frame.
+     */
     internal var kept: GlassKeptPage?
-        get() = if (page == null) ownKept else page.kept
-        set(value) { ownKept = value }
+        get() = if (!glassPiecesStand) null else if (page == null) ownKept else page.kept
+        set(value) { if (value != ownKept) ownKept = value }
 
     /** The kept picture of [source], or [source] where there is none: it may be other glass, or what lies under a portal. */
     internal fun standsFor(source: GraphicsLayer): GraphicsLayer = keptOf(source)?.picture ?: source
@@ -239,11 +242,10 @@ internal fun Modifier.liquidGlassSource(
             state.layer = layer
             for (m in mirrors()) m.layer = layer
             beginGlassFrame()
-            val stands = if (keeps && glassPiecesStand) GlassKeptPage(layer, keptLayer, kept) else null
-            if (stands != state.kept) state.kept = stands
-            // Each by itself: a view that came while a lens travels has none yet.
-            for (m in mirrors()) if (m.kept != stands) m.kept = stands
-            if (stands != null) {
+            val page = if (keeps && glassPiecesKept) GlassKeptPage(layer, keptLayer, kept) else null
+            state.kept = page
+            for (m in mirrors()) m.kept = page
+            if (page != null && glassPiecesStand) {
                 kept.record(keptLayer, layer, layer.size, follows = layer, ages = true)
                 drawLayer(keptLayer)
                 // What the page draws past its own edges is not in the picture.
