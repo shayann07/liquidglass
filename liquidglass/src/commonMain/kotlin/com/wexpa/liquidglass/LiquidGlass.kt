@@ -975,7 +975,9 @@ internal fun Modifier.liquidGlassCore(
                 )
                 val scaled = fullUniforms.scaledBy(rs)
                 val useWide = style.profile != GlassProfile.Legacy && scaled.wideKernel >= 1f
-                val wideScale = 0.25f
+                // A sheet on its way keeps the resolution of its wide tone: an eighth of the page's is too coarse for the lines on it, and the sheet
+                // would change its tone when it is there and sharp again.
+                val wideScale = if (motion == null && inMotion < 1f) (0.25f / inMotion).coerceAtMost(1f) else 0.25f
                 val stripSize = if (useWide) {
                     IntSize(
                         kotlin.math.ceil(paddedSize.width * wideScale).toInt().coerceAtLeast(1),

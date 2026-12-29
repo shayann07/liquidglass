@@ -211,6 +211,7 @@ class GlassLensMotionTest {
     /** Its glass is a blur, so half the resolution shows only at its rim: the means of five by five pixels stay within what
      * [aSlidingSheetTakesItsButtonsAlong] allows, and the whole as light as [onlyATravellingLensIsSofter] asks of a lens. */
     @Test fun aSlidingSheetIsSofterAndSharpOnceItIsThere() {
+        val wrong = mutableListOf<String>()
         for (dark in listOf(true, false)) {
             val sharp = sheet(dark, true); val half = sheet(dark, true, share = .5f)
             for (i in sharp.indices) {
@@ -221,11 +222,10 @@ class GlassLensMotionTest {
                 val even = if (inside.isEmpty()) 0.0 else mean(IntArray(inside.size) { half[i][inside[it]] }) - mean(IntArray(inside.size) { sharp[i][inside[it]] })
                 val says = "dark $dark, $i: ${off.count { it > 0 }} differ, most ${off.max()}, softened $soft, mean $mean, inside $even"
                 println("HALF $says")
-                assertTrue(abs(even) <= .5, "its middle changes: $says")
-                if (i == 0 || i == sharp.lastIndex) assertEquals(0, off.max(), says)
-                else { assertTrue(off.max() > 0, "as sharp in motion as at rest: $says"); assertTrue(soft <= 16 && abs(mean) < 1.0, says) }
+                if (if (i == 0 || i == sharp.lastIndex) off.max() > 0 else off.max() == 0 || soft > 16 || abs(mean) >= 1.0 || abs(even) > .5) wrong += says
             }
         }
+        assertTrue(wrong.isEmpty(), wrong.joinToString("; "))
     }
 
     /** One piece, or many made at once, at 60 and at 20 frames a second: none grows older than the limit, and none is due the moment it is made. */
