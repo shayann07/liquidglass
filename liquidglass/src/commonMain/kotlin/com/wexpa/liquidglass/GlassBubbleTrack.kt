@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.max
@@ -62,6 +63,9 @@ import kotlin.math.roundToInt
 
 /** The rim's margin round a bubble on a control: the tab bar's `lensOverflow`. */
 private val BubbleMargin = 4.dp
+
+/** How long a control has to answer a tap with a change for its bubble to go there lifted. Authored. */
+private const val TapAnswerMillis = 500L
 
 /**
  * The bubble on a control's own track: a plain thumb at [rest], iOS's glass bubble while the control is held.
@@ -131,6 +135,9 @@ fun GlassBubbleTrack(
         repeat(2) { withFrameNanos { } }
         bubble.goTo(bubble.chosen)
     }
+
+    // What changes long after a tap was not asked for by it.
+    LaunchedEffect(bubble, bubble.taps) { if (bubble.taps > 0) { delay(TapAnswerMillis); bubble.forgetTap() } }
 
     Box(modifier.onSizeChanged { bubble.size = it }
         .then(if (enabled && stops > 0 && onCarried != null) Modifier.carries(bubble) { stop -> carried.value?.invoke(stop) } else Modifier)) {
@@ -412,10 +419,17 @@ private class TrackBubble(given: BubbleTravel) {
         if (h != null && byFinger) { h.controller.beginDrag(from + travelled - fromTravelled, track().centreY); h.wake() }
     }
 
+    /** Touches that ended without a carry; each is a tap the control may answer with a change ([forgetTap]). */
+    var taps: Int by mutableIntStateOf(0)
+        private set
+
+    fun forgetTap() { if (!touching) tapped = false }
+
     /** The finger is off it; a [lifted] one that carried it leaves it at the nearest stop. True when that is another one than before. */
     fun leave(lifted: Boolean): Boolean {
         touching = false
-        if (!carrying) return false
+        if (!lifted) tapped = false
+        if (!carrying) { if (lifted) taps++; return false }
         val before = stop
         if (lifted) stop = track().stopNearest(centreNow())
         carrying = false

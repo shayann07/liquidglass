@@ -210,6 +210,21 @@ class GlassKnobTest {
         assertTrue(travelled.max() <= 22f + .5f, "overshoot ${travelled.max() - 22f} dp (measured none, gate 0.5 dp)")
     }
 
+    /** The app declines a tap and changes the switch itself a second later: no finger asked for that, so a plain knob goes there. */
+    @Test fun aChangeLongAfterADeclinedTapLiftsNothing() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
+        mainClock.autoAdvance = false
+        var checked by mutableStateOf(false)
+        setContent { Frame { Switch(checked, {}, Modifier.testTag("sw")) } }
+        mainClock.advanceTimeBy(500)
+        onNodeWithTag("sw").performTouchInput { down(center) }
+        mainClock.advanceTimeBy(60)
+        onNodeWithTag("sw").performTouchInput { up() }
+        mainClock.advanceTimeBy(1500)
+        checked = true
+        val heights = List(40) { mainClock.advanceTimeByFrame(); onNodeWithTag(GlassKnobTestTag, useUnmergedTree = true).inDp(scale).height }
+        assertTrue(heights.all { it in 23.7f..24.3f }, "the knob was lifted: $heights")
+    }
+
     @Test fun aTapTogglesOnceAndADisabledSwitchNeverGrowsALens() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
         var changes = 0
         var enabled by mutableStateOf(true)

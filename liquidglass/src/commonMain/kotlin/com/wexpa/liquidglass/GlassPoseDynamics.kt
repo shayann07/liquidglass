@@ -793,10 +793,12 @@ internal fun poseHeldPressure(heldHeightRatio: Float, barHeight: Float, referenc
 internal enum class GlassPoseMode { Rest, TapTransit, PressPending, Held, Released }
 
 /**
- * A tapped control's bubble on its way: flatter while it brakes, by the square of how hard, and a fifth of that longer. One law fitted to iOS 27's segmented
+ * A tapped control's bubble on its way: flatter while it brakes and taller while it gathers speed, by the square of how hard, and longer or shorter by a fifth
+ * of that. One law fitted to iOS 27's segmented
  * control (30 single pictures of taps in Settings, 27.4, read against the share of the way, which needs no clock) and to five filmed taps of its switch
- * (sxs/iosrig/fitbrake2.py, 30 December): 2 px rms of 171 in the segment's height all the way, 2 px of 115 in the switch's. [LIFT_FLAT] is for a braking in held
- * heights a second squared; [LIFT_FLAT_MOST] is authored and only a throw reaches it. When a tapped bubble starts down is [GlassPoseSpec.liftLanding].
+ * (30 December): 2.6 px rms of 171 in the segment's height all the way, 2.0 px of 115 in the switch's, whose lens stands
+ * over its track for 303 ms (filmed 283 to 300). [LIFT_FLAT] is for a braking in held
+ * heights a second squared; [LIFT_FLAT_MOST] is authored; a throw and a segment's first 35 ms come near it. When a tapped bubble starts down is [GlassPoseSpec.liftLanding].
  */
 private const val LIFT_FLAT = 2.53e-5f
 private const val LIFT_FLAT_MOST = .3f
