@@ -19,6 +19,8 @@ import androidx.compose.material3.Scaffold as M3Scaffold
  *
  * As on iOS, [content] runs under the bars; pass the [PaddingValues] it receives to a list's
  * `contentPadding` so the list scrolls under them rather than stopping at their edge.
+ *
+ * Everything glass in it takes the `clarity` of a [LiquidGlassTheme] around it: `LiquidGlassTheme(clarity = 0.5f) { Scaffold(...) { ... } }`.
  */
 @Composable
 fun Scaffold(

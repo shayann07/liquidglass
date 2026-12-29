@@ -1,3 +1,5 @@
+@file:OptIn(LiquidGlassDiagnosticApi::class)
+
 package com.wexpa.liquidglass.material3
 
 import androidx.compose.foundation.clickable
@@ -19,11 +21,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.GlassForComponents
 import com.wexpa.liquidglass.GlassInteraction
 import com.wexpa.liquidglass.GlassPullShape
 import com.wexpa.liquidglass.GlassTabBar
 import com.wexpa.liquidglass.GlassTabBarAccessory
-import com.wexpa.liquidglass.GlassTabBarStyle
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import com.wexpa.liquidglass.glassEffect
 import com.wexpa.liquidglass.rememberGlassAccessoryLink
 import androidx.compose.material3.NavigationBar as M3NavigationBar
@@ -89,7 +92,7 @@ fun NavigationBar(
             selectedIndex = selected,
             onSelected = { i -> slots.getOrNull(i)?.let { if (it.enabled) it.onClick() } },
             modifier = Modifier.weight(1f),
-            style = GlassTabBarStyle.Calm(dark).copy(height = barHeight),
+            style = GlassForComponents.tabBar(dark).copy(height = barHeight),
             trailingAccessory = if (accessory != null) GlassTabBarAccessory(barHeight, gap = gap, yieldsToLens = true,
                 lensFusion = 12.dp, link = link) else null,
         ) { index, isSelected ->

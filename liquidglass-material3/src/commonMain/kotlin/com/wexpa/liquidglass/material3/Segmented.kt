@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, LiquidGlassDiagnosticApi::class)
 
 package com.wexpa.liquidglass.material3
 
@@ -26,8 +26,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.CapsuleShape
 import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.GlassForComponents
 import com.wexpa.liquidglass.GlassTabBar
 import com.wexpa.liquidglass.GlassTabBarStyle
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import com.wexpa.liquidglass.glassEffect
 import androidx.compose.material3.ScrollableTabRow as M3ScrollableTabRow
 import androidx.compose.material3.SegmentedButtonDefaults as M3SegmentedButtonDefaults
@@ -73,9 +75,9 @@ private fun GlassSegmentedControl(modifier: Modifier, content: @Composable () ->
     if (slots.isEmpty()) return
     val dark = MaterialTheme.colorScheme.isDark
     val onPanel = LocalOnGlassPanel.current
-    val style = remember(dark, onPanel) {
-        GlassTabBarStyle.Segmented(dark).let { if (onPanel) it else it.copy(bar = GlassTabBarStyle.Calm(dark).bar) }
-    }
+    // The flat fill has no clarity: only the glass track follows the theme's.
+    val track = if (onPanel) null else GlassForComponents.tabBar(dark).bar
+    val style = remember(dark, track) { GlassTabBarStyle.Segmented(dark).let { if (track == null) it else it.copy(bar = track) } }
     GlassTabBar(
         itemCount = slots.size,
         selectedIndex = slots.indexOfFirst { it.selected }.coerceAtLeast(0),
