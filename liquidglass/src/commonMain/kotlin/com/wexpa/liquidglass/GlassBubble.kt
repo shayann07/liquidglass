@@ -1,9 +1,14 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * What the bubble is made of: a fill at [rest], a [lens] while it is held, and how it passes from one to the other.
@@ -250,4 +255,54 @@ internal fun GlassBubbleMaterial.inkScale(formation: Float, appearance: Float): 
     // A folding transit band has no interior zoom (the fold family ignores heldMagnification).
     val gain=if (fold(f,appearance)>0f) 1f else lensGain(optical)
     return if (optical<=f) scale else scale*gain/lensGain(f)
+}
+
+/** The bubble's element: the widest and tallest body it can have, plus the rim's margin. */
+internal class GlassBubbleNode(
+    val overflowTopPx: Int,
+    val envelopePx: Float,
+    val envelopeDp: Dp,
+    val nodeHeightPx: Float,
+    val nodeHeightDp: Dp,
+)
+
+/**
+ * Sizes the bubble's element for the [track] it moves on, and tells [handle] about it.
+ *
+ * The bubble occupies a **stable** node: never resized and never re-placed for a change of shape. The body moves and deforms inside it
+ * as continuous floating-point geometry, so the moving optical origin is never rounded to a whole pixel and the raster allocation
+ * never churns. The node follows the body by whole pixels.
+ *
+ * It is just big enough for the widest body the motion allows. A finite allocation is a safety limit, not a material wall: the body
+ * is never shrunk to hide missing pixels (parity brief section 5.1), so the height comes from the pose and not from the 4 dp a style
+ * calls its overflow. Sizing it to a whole bar would be simpler and would put five times the pixels through three shader passes
+ * every frame for no gain.
+ *
+ * [margin] is the rim's optical one, on each side; it does not follow the vertical excursion, which would add about 200 px of width
+ * for nothing: the widest body already contains every horizontal term there is. [room] is the most the element may be wide.
+ */
+@Composable
+internal fun glassBubbleNode(density: Density, handle: GlassPoseHandle, track: GlassSelectorBar, press: GlassPressSource,
+                             margin: Dp, room: Float): GlassBubbleNode {
+    val pose = handle.controller.spec
+    val marginPx = with(density) { margin.toPx() }
+    // **One** rounded overflow for the node, the ink in it and the body. With two, at a fractional density, the contour stood in a
+    // different vertical frame from the aperture and the ink it is supposed to be registered with.
+    val overflowPx = remember(track, pose, marginPx) { max(marginPx, glassPoseOverflow(track, pose)) }
+    val overflowTopPx = overflowPx.roundToInt()
+    val widest = remember(track, pose) { glassPoseWidest(track, pose) }
+    val envelopePx = min(room, widest.coerceAtLeast(2f * track.baseHalfWidth) + 4f * marginPx + 8f)
+    val nodeHeightPx = (track.height + 2f * overflowPx).roundToInt().toFloat()
+    // The frame this displayed frame uses, published to the handle so the body, the aperture, the native ink and the touch point all
+    // read the same origin instead of each resolving a moving centre for itself.
+    val changed = handle.envelopeWidth != envelopePx || handle.nodeHeight != nodeHeightPx
+    handle.envelopeWidth = envelopePx
+    handle.nodeHeight = nodeHeightPx
+    handle.overflowTop = overflowTopPx.toFloat()
+    handle.barWidth = track.width
+    handle.pressSource = press
+    // The first composition seeds the body before this has told the handle how big its node is, so that first snapshot carries a
+    // translation built from zeros. Republish now that the frame is known, or one frame renders from it.
+    if (changed || handle.render == null) handle.publish()
+    return with(density) { GlassBubbleNode(overflowTopPx, envelopePx, envelopePx.toDp(), nodeHeightPx, nodeHeightPx.toDp()) }
 }

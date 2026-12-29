@@ -586,15 +586,6 @@ private class GlassTabBarLook(
     fun selectorTop() = (barHeightPx - selectorHeightPx) / 2f - selectorRisePx
 }
 
-/** The selector node's size: the widest and tallest body the style allows, plus the rim's margin. */
-private class GlassSelectorNodeSize(
-    val overflowTopPx: Int,
-    val envelopePx: Float,
-    val envelopeDp: Dp,
-    val nodeHeightPx: Float,
-    val nodeHeightDp: Dp,
-)
-
 /** Remembers the bar's state and selector controller and gathers them for the rest of the body. */
 @Composable
 private fun glassTabBarFrame(inputs: GlassTabBarInputs, layout: GlassTabBarLayout, onSelected: (Int) -> Unit): GlassTabBarFrame {
@@ -1737,81 +1728,28 @@ private fun glassTabBarSelectorStyle(frame: GlassTabBarFrame, style: GlassStyle)
 
 /** Sizes the selector's stable node and tells the handle about it. */
 @Composable
-private fun glassSelectorNodeSize(frame: GlassTabBarFrame): GlassSelectorNodeSize {
+private fun glassSelectorNodeSize(frame: GlassTabBarFrame): GlassBubbleNode {
     val style = frame.inputs.style
     val density = frame.layout.density
     val barWidthPx = frame.layout.barWidthPx
     val barHeightPx = frame.layout.barHeightPx
     val press = frame.press
-    val spec = frame.spec
-    val usePose = frame.usePose
-    val handle = frame.handle
     val poseHandle = frame.poseHandle
     val selectorBar = frame.selectorBar
-    // The V3 selector occupies a **stable** node: the bar plus the held overflow,
-    // never resized and never re-placed. The body moves and deforms inside it as
-    // continuous floating-point geometry, so the moving optical origin is never
-    // rounded to a whole pixel and the raster allocation never churns.
-    // **One** rounded overflow. The node was placed at `-round(overflow)`, its native
-    // ink at `+round(overflow)`, and the body translated by the unrounded value: at a
-    // fractional density that put the contour in a different vertical frame from the
-    // aperture and the ink it is supposed to be registered with.
-    // The style's `lensOverflow` is a 4 dp constant that predates the pose model and
-    // has no relation to how far the held body actually grows. Section 5.1's rule -
-    // a finite allocation is a safety limit, not a material wall - applies to this
-    // axis exactly as it does to the width, so the pose path sizes it from the pose.
-    val overflowPx = remember(selectorBar, spec, style.lensOverflow, usePose) { max(
-        with(density) { style.lensOverflow.toPx() },
-        if (usePose) spec!!.maxAccommodationOverflow(selectorBar, poseHandle!!.controller.spec) else 0f,
-    ) }
+    if (poseHandle != null) return glassBubbleNode(density, poseHandle, selectorBar!!, press, margin = style.lensOverflow, room = barWidthPx)
+    // The older body: as wide as its own controller lets it grow, and no higher than the style says.
+    val handle = frame.handle!!
+    val overflowPx = with(density) { style.lensOverflow.toPx() }
     val overflowTopPx = overflowPx.roundToInt()
-    // A node just big enough for the widest body this style allows, plus the held
-    // overflow. It is a **stable** size - never reallocated - and it follows the body
-    // by whole pixels while the body's own centre stays continuous inside it, so the
-    // moving optical origin is never rounded and the raster never churns. Sizing it
-    // to the whole bar would be simpler and would put five times the pixels through
-    // three shader passes every frame for no gain.
-    // A finite allocation is a safety limit, not a material wall: the node is sized
-    // for the widest body this style can produce so the body is never shrunk to hide
-    // missing pixels (parity brief section 5.1).
-    val widest = remember(selectorBar, spec, barWidthPx) {
-        handle?.controller?.maxBodyWidth()
-            ?: spec!!.maxAccommodationWidth(selectorBar, barWidthPx, poseHandle!!.controller.spec)
-    }
-    // The horizontal pad is the rim's optical margin - it was always the style's own
-    // overflow - and must not follow the vertical excursion the pose path now sizes
-    // the node's HEIGHT from. Letting it do so added about 200 px of node width for
-    // nothing: `widest` already contains every horizontal term the body has.
-    val sidePx = with(density) { style.lensOverflow.toPx() }
-    val envelopePx = min(
-        barWidthPx,
-        widest.coerceAtLeast(2f * (selectorBar?.baseHalfWidth ?: 0f)) +
-            4f * sidePx + 8f,
-    )
-    val envelopeDp = with(density) { envelopePx.toDp() }
+    val widest = remember(selectorBar, frame.spec, barWidthPx) { handle.controller.maxBodyWidth() }
+    val envelopePx = min(barWidthPx, widest.coerceAtLeast(2f * (selectorBar?.baseHalfWidth ?: 0f)) + 4f * overflowPx + 8f)
     val nodeHeightPx = (barHeightPx + 2f * overflowPx).roundToInt().toFloat()
-    val nodeHeightDp = with(density) { nodeHeightPx.toDp() }
-    // The frame this displayed frame uses, published to the handle so the body, the
-    // aperture, the native ink and the touch point all read the same origin instead
-    // of each resolving a moving centre for itself. `nodeLeft()` is computed once,
-    // from the body snapshot this composition is drawing.
-    handle?.envelopeWidth = envelopePx
-    handle?.nodeHeight = nodeHeightPx
-    handle?.overflowTop = overflowTopPx.toFloat()
-    handle?.barWidth = barWidthPx
-    handle?.pressSource = press
-    val poseFrameChanged = poseHandle != null &&
-        (poseHandle.envelopeWidth != envelopePx || poseHandle.nodeHeight != nodeHeightPx)
-    poseHandle?.envelopeWidth = envelopePx
-    poseHandle?.nodeHeight = nodeHeightPx
-    poseHandle?.overflowTop = overflowTopPx.toFloat()
-    poseHandle?.barWidth = barWidthPx
-    poseHandle?.pressSource = press
-    // The first composition seeds the body before this block has told the handle how
-    // big its node is, so that first snapshot carries a translation built from zeros.
-    // Republish now that the frame is known, or one frame renders from it.
-    if (poseHandle != null && (poseFrameChanged || poseHandle.render == null)) poseHandle.publish()
-    return GlassSelectorNodeSize(overflowTopPx, envelopePx, envelopeDp, nodeHeightPx, nodeHeightDp)
+    handle.envelopeWidth = envelopePx
+    handle.nodeHeight = nodeHeightPx
+    handle.overflowTop = overflowTopPx.toFloat()
+    handle.barWidth = barWidthPx
+    handle.pressSource = press
+    return with(density) { GlassBubbleNode(overflowTopPx, envelopePx, envelopePx.toDp(), nodeHeightPx, nodeHeightPx.toDp()) }
 }
 
 /** The drawn body follows the bar's pressed content. */
@@ -1883,7 +1821,7 @@ private fun BoxScope.GlassTabBarBodySelector(frame: GlassTabBarFrame, look: Glas
 /** The lens: the body's material, looking through the bar, with the selected ink inside it. */
 @Composable
 @NonRestartableComposable
-private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarLook, node: GlassSelectorNodeSize, accessoryFuse: GlassFuse?) {
+private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarLook, node: GlassBubbleNode, accessoryFuse: GlassFuse?) {
     val state = frame.inputs.state
     val style = frame.inputs.style
     val motionEnabled = frame.inputs.motionEnabled
@@ -2060,7 +1998,7 @@ private fun glassLensAccessoryFuse(
 private fun GlassTabBarLensInk(
     frame: GlassTabBarFrame,
     look: GlassTabBarLook,
-    node: GlassSelectorNodeSize,
+    node: GlassBubbleNode,
     selNodeLeftPx: Int,
     selNodeTopPx: Int,
     selBarScale: Float,

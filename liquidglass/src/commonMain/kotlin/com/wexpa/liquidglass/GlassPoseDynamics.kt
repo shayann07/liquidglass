@@ -3365,12 +3365,7 @@ internal class GlassPoseController(
  * body, all at their declared maxima, so it is conservative by construction rather than a guess
  * with a margin.
  */
-internal fun GlassSelectorSpec.maxAccommodationWidth(
-    bar: GlassSelectorBar?,
-    barWidthPx: Float,
-    pose: GlassPoseSpec = GlassPoseSpec(),
-): Float {
-    if (bar == null) return barWidthPx
+internal fun glassPoseWidest(bar: GlassSelectorBar, pose: GlassPoseSpec): Float {
     val r = max(bar.baseHalfHeight, 1f)
     val a = max(bar.baseHalfWidth - r, 0f)
     val held = exp(max(poseHeldPressure(pose.heldHeightRatio, bar.height, 2f * r), 0f))
@@ -3382,16 +3377,12 @@ internal fun GlassSelectorSpec.maxAccommodationWidth(
 /**
  * How far above and below the bar a pose selector's node must reach, in px.
  *
- * The same safety-limit rule as [maxAccommodationWidth], for the vertical axis. Growth past the
+ * The same safety-limit rule as [glassPoseWidest], for the vertical axis. Growth past the
  * bar, the centre's follow of the finger and the spine's reach across the bar all share the one
  * envelope [GlassPoseSpec.heldExcursionRatio] declares, so that envelope — or the calm growth,
  * if a layout makes that larger — is what the node needs, plus a little for spring overshoot.
  */
-internal fun GlassSelectorSpec.maxAccommodationOverflow(
-    bar: GlassSelectorBar?,
-    pose: GlassPoseSpec = GlassPoseSpec(),
-): Float {
-    if (bar == null) return 0f
+internal fun glassPoseOverflow(bar: GlassSelectorBar, pose: GlassPoseSpec): Float {
     val r = max(bar.baseHalfHeight, 1f)
     val held = exp(max(poseHeldPressure(pose.heldHeightRatio, bar.height, 2f * r), 0f))
     val growth = r * held * (1f + pose.maxTaper) - bar.height / 2f
@@ -3400,3 +3391,8 @@ internal fun GlassSelectorSpec.maxAccommodationOverflow(
     val support = (halfSpine * kotlin.math.sinh(pose.maxStrain) + r * held * exp(pose.maxStrain)) * (1f + pose.maxTaper)
     return max(support - bar.height / 2f, growth) + 8f
 }
+
+/** [glassPoseOverflow] with the pose model's own numbers; the selector's are the older controller's and count for nothing here. */
+@Suppress("UnusedReceiverParameter")
+internal fun GlassSelectorSpec.maxAccommodationOverflow(bar: GlassSelectorBar, pose: GlassPoseSpec = GlassPoseSpec()): Float =
+    glassPoseOverflow(bar, pose)
