@@ -10,9 +10,11 @@ const copyBounds = bounds => ({...bounds, ...(Array.isArray(bounds.radius) ? {ra
  * Bounds and pointer displacement are logical pixels; timestamps are monotonic seconds.
  * The host supplies a pixelRatio-scaled Skia canvas and opaque image in the same coordinates.
  * Owns the painter and motion state, never the borrowed image, canvas, events or labels.
+ * `options.clarity` (0 regular, 1 clear, -1 tinted) is the page's: every surface and bar whose material names none takes it.
  */
 export function createGlassScene(kit, options) {
   let size = viewport(options), reduced = !!options.reducedMotion, disposed = false, image = null, clock = 0;
+  let clarity = options.clarity ?? null;
   const painter = createGlassPainter(kit, options.sources);
   const layers = new Set();
   function alive() { if (disposed) throw new Error('Glass scene disposed'); }
@@ -51,6 +53,9 @@ export function createGlassScene(kit, options) {
       remove() { layers.delete(layer); },
     };
   }
+  // A material that says how clear it is keeps that; any other takes the scene's. A bar never read `tintAmount`.
+  const settled = ({kind, material: m}) => clarity == null || m.clarity != null || m.clear || (kind === 'surface' && m.tintAmount != null)
+    ? m : {...m, clarity};
   // A lens's options (all optional): `lighting` (default true) is the Compose clear-lens preset, false the bare lens; density scales by the pixel ratio.
   const lensOptions = (m, ratio) => ({lighting: m.lighting ?? true, shadow: m.shadow ?? true,
     density: (m.density ?? 1) * ratio, ...(m.light ? {light: m.light} : {})});
@@ -103,6 +108,8 @@ export function createGlassScene(kit, options) {
       }
       reduced = !!value; clock = current;
     },
+    /** The clarity of every surface and bar that has none of its own; null for none. Draw again after it. */
+    setClarity(value) { alive(); clarity = value ?? null; },
     /** Draw in insertion order. True requests another frame; a settled hold can stop drawing. */
     draw(canvas, time, {drawBackdrop = true} = {}) {
       const current = timeAt(time, true);
@@ -118,7 +125,7 @@ export function createGlassScene(kit, options) {
       for (const layer of layers) {
         if (layer.driver) {
           drawNavigation(kit, painter, canvas, {bounds: layer.bounds, pixelRatio: ratio, source: image},
-            {selector: layer.nav.state(), feedback: layer.state}, {material: layer.material, ink: layer.ink});
+            {selector: layer.nav.state(), feedback: layer.state}, {material: settled(layer), ink: layer.ink});
           continue;
         }
         const state = layer.state;
@@ -135,7 +142,7 @@ export function createGlassScene(kit, options) {
           canvas.translate(-cx, -cy);
           if (layer.kind === 'lens') painter.drawLens(canvas, deviceBounds, lensOptions(layer.material, ratio));
           else painter.drawSurface(canvas, deviceBounds,
-            {...layer.material, density: (layer.material.density ?? 1) * ratio});
+            {...settled(layer), density: (layer.material.density ?? 1) * ratio});
         } finally { canvas.restore(); }
       }
       return active;

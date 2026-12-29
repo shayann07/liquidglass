@@ -19,7 +19,7 @@ try {
   glass.addLens({x:80,y:24,width:180,magnification:1.25});
   glass.addLens({x:365,y:40,width:200,height:145,magnification:1.6});
   glass.addSurface({x:40,y:240,width:260,height:88,radius:22},{dark:true});
-  glass.addSurface({x:340,y:240,width:260,height:88,radius:22},{dark:false,tintAmount:35});
+  glass.addSurface({x:340,y:240,width:260,height:88,radius:22},{dark:false,clarity:.3});
   glass.draw(canvas,0);
   surface.flush();
   const capture=surface.makeImageSnapshot();

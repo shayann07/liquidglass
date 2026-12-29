@@ -120,6 +120,25 @@ test('resize cancels stale gestures, failed geometry is atomic, and source/layer
   } finally { scene.dispose(); f.close(); }
 });
 
+test('the scene clarity reaches every surface and bar without one of its own', () => {
+  const surface = {x: 20, y: 16, width: 180, height: 56, radius: 20}, bar = {x: 20, y: 90, width: 200, height: 50};
+  // Draws a scene of one surface and one bar: `page` is the scene's clarity, `card` and `nav` the materials.
+  const render = (page, card = {}, nav = {}, then = () => {}) => {
+    const f = fixture(), scene = createGlassScene(kit, {width: 240, height: 160, ...page});
+    try {
+      scene.setSource(f.image); scene.addSurface(surface, {dark: true, ...card});
+      scene.addNavigation(bar, {count: 3, material: {dark: true, ...nav}});
+      then(scene); f.canvas.clear(kit.TRANSPARENT); scene.draw(f.canvas, 0); return f.read();
+    } finally { scene.dispose(); f.close(); }
+  };
+  const regular = render({}), clear = render({}, {clarity: 1}, {clarity: 1});
+  assert.notDeepEqual(clear, regular);
+  assert.deepEqual(render({clarity: 1}), clear);
+  assert.deepEqual(render({}, {}, {}, scene => scene.setClarity(1)), clear);
+  assert.deepEqual(render({clarity: 1}, {clarity: 0}, {clarity: 0}), regular, 'its own clarity wins');
+  assert.deepEqual(render({clarity: 1}, {tintAmount: 50}, {clarity: 0}), regular, 'and so does the older name on a surface');
+});
+
 test('drawing restores the host canvas even when a material fails validation', () => {
   const f = fixture(), scene = createGlassScene(kit, {width: 240, height: 160});
   try {
