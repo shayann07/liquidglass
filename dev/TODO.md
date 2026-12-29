@@ -230,7 +230,7 @@ of October and November further down are the record of their day: check one agai
 ## #250 weak GPUs (24 December, `p3/adapt250`)
 
 - [x] Adaptive resolution on by default, any frame rate, floor 0.25, rule tests, docs.
-- [ ] Device run on the G-Tab C30 (not attached on 24 December): fixed `renderScale` 1 / 0.5 / 0.25 and adaptive on `MaterialConversionActivity`, adaptive on and off on `GalleryActivity` (both log steps under "GlassAdaptive").
+- [x] Device run on the G-Tab C30 (29 December, three scrolls down and up, median frame): `MaterialConversionActivity` at fixed `renderScale` 1 / 0.5 / 0.25: 350 / 150 / 113 ms, adaptive 133 (it settles on 0.25); `GalleryActivity` adaptive off 850, on 350.
 - [x] Pixel 7 (25 December): the tab bar never steps; a list of glass cards steps to 0.5625 and late frames fall from 80 % to 15 % (`review/atlas/adaptive-default-2026-12-25`).
 - [x] A step no longer lands under a press held motionless: it waits for the lift (`GlassHeldPresses`, 25 December). Unit tests of the count only; not seen on a device.
 - [x] Where the frame time goes on the tablet (26 December): the resting bar and search button, redrawn with every frame of a lens drag. Joined program: -21 % at full resolution, no proven change at a quarter.
