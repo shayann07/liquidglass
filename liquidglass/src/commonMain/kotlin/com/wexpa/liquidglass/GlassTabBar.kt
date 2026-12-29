@@ -2422,6 +2422,8 @@ private fun ItemCell(
             modifier = (if (unboundedWidth) Modifier.wrapContentWidth(unbounded = true) else Modifier)
                 .then(measured)
                 .drawWithContent {
+                    // Read here too: on the web what is recorded round the layer below does not hear of its alpha, and went on showing the label as it was.
+                    markedAlpha
                     if (hoverScale == 1f) drawContent()
                     else scale(hoverScale) { this@drawWithContent.drawContent() }
                 }

@@ -61,8 +61,11 @@ internal const val GlassPanelKeptMillis = 1000L
  */
 internal val GlassPictureBeyond = 112.dp
 
-/** The same for what lies on a sheet: the sheet's own glass, which it shows, changes on the way. */
+/** The same for what lies on a sheet that hardly moves, as at the end of its way. */
 internal const val GlassRiderKeptMillis = 500L
+
+/** What lies on a sheet that has moved by more than this shows the sheet's glass as it was at most [GlassKeptMillis] ago: over another part of the page. */
+internal val GlassRiderMoves = 8.dp
 
 /** Makes those kept pictures anew that would otherwise get older than [GlassKeptMillis], one a frame where that is enough; forgets them when no lens travels. */
 internal expect fun renewKeptGlass(frameMillis: Long)

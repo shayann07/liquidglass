@@ -1106,12 +1106,12 @@ internal fun Modifier.liquidGlassCore(
                     // A button on a sheet that slides goes with it, and what it shows of the sheet's glass hardly changes on the way.
                     val rides = state.liesOn?.takeIf { it.travels }
                     val place = if (rides == null) effectiveDelta else null
-                    val onIt = if (rides == null) null else (effectiveDelta - rides.at).let { uniforms.backdrop + floatArrayOf(it.x, it.y) }
+                    val onIt = if (rides == null) null else (effectiveDelta - rides.at).let { uniforms.backdrop + floatArrayOf(it.x, it.y, rides.at.x, rides.at.y) }
                     val made = if (glassPiecesStand && !refractContent && pictured == null && !blurRaw && picture?.travels != true) listOf(
                         uniforms.withoutPlaces().let { if (rides == null) it else it.copy(backdrop = EMPTY_BODY) }, paddedSize, stripSize, place, pad, rs, state.background, source, contactShadowAlpha, style.contactShadowInside,
                         throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare, frostSigmaPx, frostRadiusPx,
                     ) else null
-                    val stands = made != null && keptOf.stands(made, uniforms, kept.times, onIt)
+                    val stands = made != null && keptOf.stands(made, uniforms, kept.times, onIt, GlassRiderMoves.toPx())
                     if (made == null) keptOf.drop()
                     val throughIsFlat = glassPiecesStand && !stands && !frostInRecording && pictured == null && (useWide || rs != 1f) &&
                         throughLayer != null && effectiveThroughDelta != null
@@ -1398,10 +1398,10 @@ private class GlassKeptOf {
      * the button draw a neck each and yield within two pixels past its middle: half a pixel off on both sides, they still meet.
      * From a fifth of a pixel on it is made anew in a frame in which no other piece is.
      * One that [rides] on moving glass was recorded for where it was then, so it is made anew from here as it ages, not by [GlassOnce].
-     * [rides] is the part of that glass's picture it can see (four numbers) and its place on the glass, which as the difference of two moving ones
-     * flickers by a pixel.
+     * [rides] is the part of that glass's picture it can see (four numbers), its place on the glass, which as the difference of two moving ones
+     * flickers by a pixel, and the glass's place on the page: once that is [far] from where it was, the glass itself shows another part of the page.
      */
-    fun stands(made: List<Any?>, uniforms: GlassUniforms, times: Int, rides: FloatArray?): Boolean {
+    fun stands(made: List<Any?>, uniforms: GlassUniforms, times: Int, rides: FloatArray?, far: Float): Boolean {
         val now = uniforms.fuse + floatArrayOf(uniforms.fuseRadius, uniforms.fuseWidth)
         val same = made == value; val renewed = same && times != this.times
         this.times = times
@@ -1410,7 +1410,8 @@ private class GlassKeptOf {
             val age = if (rides != null) GlassTurn.millis - madeAt else 0L
             val stands = if (GlassTravel.lenses > GlassTravel.panels) GlassKeptMillis else GlassRiderKeptMillis
             val elsewhere = rides != null && (differ(rides, on, 0..3) > .5f || differ(rides, on, 4..5) > 1.5f)
-            if (moved < .2f && age < stands / 2 && !elsewhere || !GlassTurn.of(this, must = moved >= .5f || age >= stands || elsewhere)) return true
+            val late = age >= GlassKeptMillis && differ(rides!!, on, 6..7) > far
+            if (moved < .2f && age < stands / 2 && !elsewhere && !late || !GlassTurn.of(this, must = moved >= .5f || age >= stands || elsewhere || late)) return true
         }
         value = made; neck = now; madeAt = GlassTurn.millis; on = rides
         return renewed
