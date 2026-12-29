@@ -1512,7 +1512,7 @@ data class GlassStyle(
          * A candidate for clear glass on the measured model, to be looked at beside [Clear], which it does not replace: regular
          * glass that lets the page through. Its rim, its bend and its light are [inApp]'s own, INHERITED.
          *
-         * iOS's clear variant is NOT MEASURED: no recording or still of it exists. Apple says that it does not adapt and is
+         * iOS's clear variant is NOT MEASURED: the research notes hold no reading of it. Apple says that it does not adapt and is
          * "permanently more transparent", and gives no number but the 35 % black an app lays under it over bright content,
          * which is the app's to draw and is not in this style.
          *
