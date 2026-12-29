@@ -33,6 +33,20 @@ fun main() {
 @OptIn(ExperimentalWasmJsInterop::class)
 private fun glassReady(): Promise<JsAny?> = js("window.glassReady || Promise.resolve()")
 
+/**
+ * Holds the focus in an unseen field until the search's own takes it a few frames after the tap: Safari on an iPhone gives a field its caret and keyboard
+ * only within a tap, or from another field that has them.
+ */
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun expectTyping(): Unit = js(
+    """(function () {
+        var held = document.createElement('input');
+        held.setAttribute('aria-hidden', 'true'); held.autocomplete = 'off';
+        held.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;border:0;padding:0;opacity:0;font-size:16px;pointer-events:none';
+        document.body.appendChild(held); held.focus({ preventScroll: true });
+        setTimeout(function () { held.remove(); }, 1000);
+    })()""")
+
 @OptIn(ExperimentalComposeUiApi::class)
 private fun showApp() {
     // Not the body: Compose replaces its container's children, and the loader must outlive the first frames.
@@ -55,7 +69,8 @@ private fun showApp() {
         CompositionLocalProvider(LocalPlanetPictures provides pictures) {
             if (atlas) LoupeScreen(onSwitchScreen = { window.location.hash = "material3" }) else MaterialShowcase(onSwitchScreen = { window.location.hash = "atlas" },
                 reduceMotion = remember { window.matchMedia("(prefers-reduced-motion: reduce)").matches },
-                onThemeShown = { dark -> document.documentElement?.setAttribute("data-theme", if (dark) "dark" else "light") })
+                onThemeShown = { dark -> document.documentElement?.setAttribute("data-theme", if (dark) "dark" else "light") },
+                onSearchTap = ::expectTyping)
         }
     }
 }
