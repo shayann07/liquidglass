@@ -274,7 +274,7 @@ private class GlassPageReader(
             val dark = host.ground?.dark ?: continue
             if (host.ink.isMadeFor(dark)) continue
             val view = views.of(host) ?: continue
-            pixels.levelsUnder(view)?.let { host.ink.guess(it, view.ground, scope) }
+            pixels.levelsUnder(view)?.let { host.ink.guess(it, view.ground, scope, host.raise?.bar) }
         }
     }
 
@@ -287,7 +287,7 @@ private class GlassPageReader(
         for (host in probe.readers.keys) if (host.ink.undecided) {
             val view = views.of(host)
             val levels = view?.let(pixels::levelsUnder)
-            if (view == null || levels == null) host.ink.drop() else host.ink.judge(levels, view.ground.dark, signal.now(), scope, fade(), view.ground.startsLight)
+            if (view == null || levels == null) host.ink.drop() else host.ink.judge(levels, view.ground.dark, signal.now(), scope, fade(), view.ground.startsLight, host.raise?.bar)
         }
     }
 
@@ -376,7 +376,7 @@ private class GlassPageReader(
             // A platform that refuses to read a layer back: the ink stays as it is.
             return
         }
-        for ((host, ground, level) in levels) if (level != null) host.ink.judge(level, ground.dark, at, scope, fade(), ground.startsLight)
+        for ((host, ground, level) in levels) if (level != null) host.ink.judge(level, ground.dark, at, scope, fade(), ground.startsLight, host.raise?.bar)
     }
 }
 

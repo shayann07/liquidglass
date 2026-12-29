@@ -186,16 +186,18 @@ internal class GlassInk {
     fun drop() { choice = null; madeFor = null }
 
     /** Glass that has just come takes the page as it was last read, until the next sample decides as the first one does. */
-    fun guess(levels: GlassInkLevels, ground: GlassInkGround, scope: CoroutineScope) {
+    fun guess(levels: GlassInkLevels, ground: GlassInkGround, scope: CoroutineScope, bar: GlassInk? = null) {
         if (madeFor == ground.dark) return
-        judge(levels, ground.dark, 0L, scope, GlassMotion.Ink, ground.startsLight)
+        judge(levels, ground.dark, 0L, scope, GlassMotion.Ink, ground.startsLight, bar)
         choice = null
     }
 
     /** Takes what the glass over the page was predicted to look like at [now], in milliseconds. */
-    fun judge(levels: GlassInkLevels, themeDark: Boolean, now: Long, scope: CoroutineScope, fadeWith: FiniteAnimationSpec<Float>, startsLight: Boolean = themeDark) {
+    fun judge(levels: GlassInkLevels, themeDark: Boolean, now: Long, scope: CoroutineScope, fadeWith: FiniteAnimationSpec<Float>, startsLight: Boolean = themeDark, bar: GlassInk? = null) {
         val known = choice?.takeIf { it.themeDark == themeDark }
-        val next = known ?: GlassInkChoice(themeDark, startsLight).also { choice = it }
+        // A selection has the bar's side unless the other one is clearly better: black and white tabs side by side only where they must be.
+        val side = bar?.takeIf { it.madeFor == themeDark }?.let { it.white.targetValue == 1f }
+        val next = known ?: GlassInkChoice(themeDark, side ?: startsLight, keeps = side != null).also { choice = it }
         next.judge(levels, now)
         fun Animatable<Float, *>.follow(target: Float, fades: Boolean = known != null) {
             // Undispatched: the first answer is there at once.

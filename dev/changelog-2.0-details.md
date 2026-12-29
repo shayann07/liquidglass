@@ -89,7 +89,8 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
 
 - Fixed: over mid tones in a dark theme the selected tab, segment and tab-row label read 3.5:1. The bar and its selection now decide for themselves
   between black and white (`GlassInkRaise` leads the lens under a finger over to the bar's).
-  - Default look changed: the selected label over mid tones on the dark `Calm()` bar only: black before, white now. Pages where one colour reads on both are unchanged.
+  - Default look changed: the selected label over mid tones on the dark `Calm()` bar: black before, white now. The others over some of them (a mid blue): white before, black now.
+    Greys and accents may move by a shade in both themes, because each is judged on what it lies on. The selection keeps the bar's side unless the other one is 1.15 times better.
 - Fixed: a crash in Skia on the desktop while the page behind glass is read (`GlassPageProbe.skiko.kt`).
 
 ### Readable text under an open sheet, on the desktop and the web (28 December)

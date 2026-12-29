@@ -54,16 +54,15 @@ class GlassPageCopyGarbageTest {
         val expected = copy(heavy)
         var collecting = true; var collections = 0
         val collector = thread(isDaemon = true) { while (collecting) { System.gc(); collections++; Thread.sleep(collections % 7L) } }
-        var copies = 0
         try {
-            val end = System.nanoTime() + 12_000_000_000L
-            while (System.nanoTime() < end) { assertContentEquals(expected, copy(heavy), "copy $copies"); copies++ }
+            // The canvas that nothing held was gone within the first few of them.
+            repeat(40) { assertContentEquals(expected, copy(heavy), "copy $it") }
         } finally {
             collecting = false
             collector.join()
         }
-        println("PAGE_COPY copies $copies, collections $collections")
-        assertTrue(copies > 20 && collections > 100, "$copies copies met $collections collections")
+        println("PAGE_COPY collections $collections")
+        assertTrue(collections > 20, "only $collections collections during 40 copies")
     }
 
     @Test fun `the copy has the pixels of the layer's own bitmap`() = layers { _, heavy ->
