@@ -54,9 +54,9 @@ private fun ScrollEdgeFixture(dark: Boolean, item: Int, offset: Int) {
 private fun FixtureRow(index: Int) {
     if (index % 2 == 0) {
         val level = (32 * (1 + (index / 2) % 7)) / 255f
-        Box(Modifier.fillMaxWidth().height(96.dp).background(Color(level, level, level)))
+        Box(Modifier.fillMaxWidth().height(128.dp).background(Color(level, level, level)))
     } else {
-        Row(Modifier.fillMaxWidth().height(96.dp)) {
+        Row(Modifier.fillMaxWidth().height(128.dp)) {
             repeat(8) { i -> Box(Modifier.weight(1f).fillMaxSize().background(if (i % 2 == 0) Color.Black else Color.White)) }
         }
     }

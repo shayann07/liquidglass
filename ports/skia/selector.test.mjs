@@ -123,7 +123,7 @@ test('material: the pigment tail below 0.45 recovers fuller than the plain fade 
   for (const t of [.45, .6, .8, 1]) assert.ok(Math.abs(alpha(t) - Math.round(rest * (1 - Math.min(t, .95)) * 255) / 255) <= 1 / 255 + 1e-9, `plain at ${t}`);
 });
 
-test('clear bar (GlassTabBarStyle.CalmClear): the dark bar is the measured in-app toolbar material, light bar unchanged', () => {
+test('clear bar (GlassTabBarStyle.CalmClear): its bar is the Calm bar, on the measured in-app toolbar material, in both appearances', () => {
   const calm = calmBarMaterial({dark: true}), clear = calmBarMaterial({dark: true, clear: true});
   assert.deepEqual([...clear.uTint].slice(0, 3), [0, 0, 0]);
   assert.ok(Math.abs(clear.uTint[3] - 102 / 255) < 1e-6, 'black at the toolbar opacity 0.40 (8-bit)');
@@ -131,8 +131,8 @@ test('clear bar (GlassTabBarStyle.CalmClear): the dark bar is the measured in-ap
   assert.equal(clear.uWideKernel, 15.5, 'the lab wide kernel, 15.5 dp');
   assert.ok(Math.abs(clear.uToneCurve - 101.01 / 255) < 1e-6, 'the lab tone bow');
   assert.equal(clear.uDetailCross, 1, 'the four-tap detail kernel of the lab material');
-  assert.equal(calm.uDetailCross, 0, 'the Calm bar keeps the earlier fit (reach 1.46 dp): the scatter, not the four taps');
-  assert.notDeepEqual(clear, calm, 'the dark clear bar is no longer Calm with a tint');
+  assert.equal(calm.uDetailCross, 1, 'the Calm bar is on the measured material too (29 December), so the four taps');
+  assert.deepEqual(clear, calm, 'the clear bar and the Calm bar are one material');
   assert.deepEqual(calmBarMaterial({dark: false, clear: true}), calmBarMaterial({dark: false}));
 });
 

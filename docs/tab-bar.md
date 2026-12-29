@@ -55,31 +55,24 @@ The motion is internal and needs no tuning.
 
 | Style | What it is |
 | :-- | :-- |
-| `GlassTabBarStyle.Calm(dark)` | The default. The Phone app's bar on iOS 27, dark or light; it follows the theme's appearance. |
-| `GlassTabBarStyle.CalmClear(dark)` | A clearer bar, as in WhatsApp and the App Store. [More](#a-clearer-bar) |
+| `GlassTabBarStyle.Calm(dark)` | The default. iOS 27's tab bar, dark or light; it follows the theme's appearance. |
+| `GlassTabBarStyle.CalmClear(dark)` | The same, with WhatsApp's darker resting pill in light appearance. |
 | `Measured()`, `Dark`, `Ios27`, `V3()`, `CalmRecordedSpace()` | Earlier fits, kept for apps that use them. [More](#the-measured-bar) |
 
 A style is a data class: start from one and `copy` what you need.
 
-## A clearer bar
+## The bar's glass
 
-`Calm()` lets about 0.6 of the page through. WhatsApp's and the App Store's bars let through about 0.9, and `CalmClear()` is that bar:
+The bar is the same measured glass as `GlassStyle.toolbar`: it lets the page's colour through and bends its tone as iOS's does. How close it is
+in the dark appearance, in display levels of 255 on a desktop render:
 
-```kotlin
-GlassTabBar(itemCount = 5, selectedIndex = selected, onSelected = { selected = it },
-    style = GlassTabBarStyle.CalmClear().copy(slotWidth = 71.5.dp, pillWidth = 78.dp, pillInset = 4.dp),
-    modifier = Modifier.width(348.dp)) { index, isSelected -> Tab(index, isSelected) }
-```
+| At rest | iOS | `Calm()` |
+| :-- | --: | --: |
+| Over flat pages 0 / 10 / 23 / 28 | 32 / 43 / 54 / 58 | 32 / 42 / 54 / 59 |
+| Over a blue card (R / G / B) | 116 / 167 / 219 | 122 / 170 / 220 |
+| Over an orange card (R / G / B) | 209 / 162 / 79 | 211 / 164 / 85 |
 
-How close it is, in display levels of 255 on a desktop render (a Pixel 7 is within 1):
-
-| At rest | iOS | `CalmClear()` | `Calm()` |
-| :-- | --: | --: | --: |
-| Over flat pages 0 / 10 / 23 / 28 | 32 / 43 / 54 / 58 | 32 / 42 / 54 / 59 | 32 / 38 / 46 / - |
-| Over a blue card (R / G / B) | 116 / 167 / 219 | 122 / 170 / 220 | - |
-| Over an orange card (R / G / B) | 209 / 162 / 79 | 211 / 164 / 85 | - |
-
-In light appearance it is `Calm()` with a darker resting pill. [Pictures and method](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-material-2026-11-18/README.md).
+Before 2.0 `Calm()` let less of the page through and `CalmClear()` was the clearer bar. [Pictures and method](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-material-2026-11-18/README.md).
 
 ## Light appearance
 

@@ -1,6 +1,9 @@
 package com.wexpa.liquidglass.material3
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -18,4 +21,16 @@ internal fun DismissOnBack(enabled: Boolean = true, onBack: () -> Unit) {
     if (LocalNavigationEventDispatcherOwner.current == null) return
     val state = rememberNavigationEventState(NavigationEventInfo.None)
     NavigationBackHandler(state, isBackEnabled = enabled, onBackCompleted = onBack)
+}
+
+/** Asks for "back" as the platform does, so that the topmost open panel takes it. Null in a host without a navigation-event dispatcher. */
+@Composable
+internal fun rememberBackRequest(): (() -> Unit)? {
+    val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher ?: return null
+    val input = remember(dispatcher) { DirectNavigationEventInput() }
+    DisposableEffect(dispatcher, input) {
+        dispatcher.addInput(input)
+        onDispose { dispatcher.removeInput(input) }
+    }
+    return input::backCompleted
 }

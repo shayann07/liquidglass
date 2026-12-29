@@ -17,10 +17,10 @@ import androidx.compose.ui.unit.IntSize
 internal expect class GlassOnce() {
     /**
      * Records the picture of [of], as far as [size] reaches from its corner, into [into], which is then drawn in the place of [of].
-     * A change in [follows], [of] itself or a layer in it, is seen in the next frame. [ages]: it is made anew every [GlassKeptMillis] while a
-     * lens travels. The button beside a pressed bar follows the page only: the bar's edge in its rim moves a pixel or two in that time.
+     * A change in [follows], [of] itself or a layer in it, is seen in the next frame. [ages]: it is made anew every [GlassKeptMillis] while
+     * glass travels. Null [follows]: whoever records it says when it has changed. The button beside a pressed bar follows the page only: the bar's edge in its rim moves a pixel or two in that time.
      */
-    fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer, ages: Boolean = false)
+    fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean = false)
 
     /** How often it was recorded or renewed. */
     val times: Int
@@ -28,6 +28,13 @@ internal expect class GlassOnce() {
 
 /** Whether [GlassOnce] does more here than draw the layer. */
 internal expect val glassDrawsOnce: Boolean
+
+/**
+ * Whether the renderer keeps what a layer's effect came to for the last area it was drawn in only. Android's does (HWUI,
+ * `RenderNode::updateSnapshotIfRequired`): a bar on the screen and again under a lens, each with a clip of its own, had its shader run anew for
+ * every one of them, in every frame. There [GlassOnce] records into a layer that is kept as pixels, and all draw that.
+ */
+internal expect val glassEffectsKeepOneArea: Boolean
 
 /** A frame begins here. Drawn on the screen before any glass. */
 internal expect fun DrawScope.beginGlassFrame()
@@ -44,7 +51,7 @@ internal const val GlassKeptMillis = 100L
 /** Makes those kept pictures anew that would otherwise get older than [GlassKeptMillis], one a frame where that is enough; forgets them when no lens travels. */
 internal expect fun renewKeptGlass(frameMillis: Long)
 
-/** The lenses under way. Read while drawing only. */
+/** The lenses, and the sheets, under way. Read while drawing only. */
 internal object GlassTravel { var lenses by mutableIntStateOf(0) }
 
 /**
@@ -57,8 +64,12 @@ internal object GlassTurn {
     /** Whether [waiting] has asked in this frame. */
     private var asked = false
 
+    /** The time of this frame, in milliseconds. */
+    var millis = 0L
+        private set
+
     /** A piece that did not ask again in the last frame waits no longer: it is gone, or stands as it is. */
-    fun begin(taken: Boolean) { this.taken = taken; if (!asked) waiting = null; asked = false }
+    fun begin(taken: Boolean, millis: Long = 0L) { this.millis = millis; this.taken = taken; if (!asked) waiting = null; asked = false }
     fun none() { taken = false; waiting = null; asked = false }
 
     /** Whether [piece], which would like to be made anew or [must] be, is to be now. */

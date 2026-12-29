@@ -17,9 +17,10 @@ internal data class GlassInkLevels(val low: Float, val high: Float) {
 
 /**
  * Whether the content on a piece of glass is light or dark: at first as the theme has it, or as [light] says, and then whichever can be read.
- * Pure: the same levels at the same times give the same answers. Every threshold is authored.
+ * With [keeps] the first sample needs as good a reason as every later one to leave that side. Pure: the same levels at the same times
+ * give the same answers. Every threshold is authored.
  */
-internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark) {
+internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark, private val keeps: Boolean = false) {
     /** Light content. */
     var white = light
         private set
@@ -38,7 +39,7 @@ internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark
     /** Feeds one sample taken at [now], in milliseconds; returns [white]. The first one decides at once. */
     fun judge(levels: GlassInkLevels, now: Long): Boolean {
         val mine = levels.reach(white)
-        val wants = mine < Readable && levels.reach(!white) > mine * (if (judged) Margin else 1f)
+        val wants = mine < Readable && levels.reach(!white) > mine * (if (judged || keeps) Margin else 1f)
         wanted = if (wants) wanted + 1 else 0
         if (wants && (!judged || wanted >= Samples && (changedAt == Never || now - changedAt >= HoldMillis))) {
             white = !white
@@ -65,8 +66,10 @@ internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark
     }
 
     companion object {
-        /** WCAG AA for body text; what a [GlassForeground]'s colours are brought to. */
+        /** WCAG AA for body text. */
         const val Readable = 4.5f
+        /** What a [GlassForeground]'s text is brought to: the glass's tone is a prediction, up to a twentieth of the ratio too good at the worst pixel. */
+        const val Aimed = 4.6f
         /** WCAG AA for icons and other graphics. */
         const val ReadableIcon = 3f
         /** How much better the other ink must be once there is one. Asking 4.5 of both leaves a band two grey levels wide, too narrow to stop flicker. */

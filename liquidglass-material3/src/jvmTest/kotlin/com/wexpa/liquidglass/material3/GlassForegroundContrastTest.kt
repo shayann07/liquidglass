@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -52,12 +55,20 @@ import kotlin.time.Duration.Companion.minutes
  * reads 4.5:1 and icons 3:1 over flat pages. Each label is replaced by an empty box that notes its colour, so the picture
  * holds only glass in its place.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class)
 class GlassForegroundContrastTest {
     private val pages = listOf("black" to Color.Black, "dark art" to Color(108, 29, 92), "pink art" to Color(208, 56, 104), "grey" to Color.Gray, "white" to Color.White)
 
     /** The colours each tag was drawn in, by copy: a tab is composed twice. */
-    private class Seen { val inks = LinkedHashMap<String, MutableMap<Any, Color>>() }
+    private class Seen {
+        val inks = LinkedHashMap<String, MutableMap<Any, Color>>()
+        /** The copy on the bar, or the one in the selection, which is composed after it. */
+        fun of(tag: String, selected: Boolean): Color {
+            val copies = inks.getValue(tag).values
+            assertEquals(2, copies.size, tag)
+            return if (selected) copies.last() else copies.first()
+        }
+    }
 
     @Composable private fun Spot(tag: String, seen: Seen, height: Dp = 10.dp) {
         seen.inks.getOrPut(tag) { LinkedHashMap() }[remember { Any() }] = LocalContentColor.current
@@ -145,9 +156,8 @@ class GlassForegroundContrastTest {
             val on = "${if (dark) "dark" else "light"}, $name${if (atBottom) ", at the bottom" else ""}"
             for (what in listOf("icon", "label")) {
                 val least = if (what == "icon") 3f else 4.5f
-                // The selected tab is on the pill, in the accent; the others are on the bar, in a grey.
-                check("$on, selected $what", seen.inks.getValue("$what 0").values.maxBy(::chroma), glass.under("$what 0"), least)
-                check("$on, other $what", seen.inks.getValue("$what 2").values.minBy(::chroma), glass.under("$what 2"), least)
+                check("$on, selected $what", seen.of("$what 0", selected = true), glass.under("$what 0"), least)
+                check("$on, other $what", seen.of("$what 2", selected = false), glass.under("$what 2"), least)
             }
             check("$on, accessory", seen.inks.getValue("accessory").values.single(), glass.under("accessory"), 3f)
         }
@@ -226,8 +236,8 @@ class GlassForegroundContrastTest {
             }
             val on = "${if (dark) "dark" else "light"}, $name"
             for (what in listOf("segment", "tab")) {
-                check("$on, selected $what", seen.inks.getValue("$what 0").values.maxBy(::chroma), glass.under("$what 0"), 4.5f)
-                check("$on, other $what", seen.inks.getValue("$what 1").values.minBy(::chroma), glass.under("$what 1"), 4.5f)
+                check("$on, selected $what", seen.of("$what 0", selected = true), glass.under("$what 0"), 4.5f)
+                check("$on, other $what", seen.of("$what 1", selected = false), glass.under("$what 1"), 4.5f)
             }
             for (i in 0..1) check("$on, choice $i", seen.inks.getValue("choice $i").values.single(), glass.under("choice $i"), 4.5f)
         }
@@ -253,6 +263,11 @@ class GlassForegroundContrastTest {
     @Test fun theActionsOfPanelsAreReadable() {
         actionsRead("dialog", "ok") { seen -> AlertDialog({}, { TextButton({}) { Spot("ok", seen) } }, text = { Spot("text", seen) }) }
         actionsRead("picker", "ok") { seen -> DatePickerDialog({}, { TextButton({}) { Spot("ok", seen) } }) { Spot("day", seen) } }
+        // Material's own days and years take their colours from the same set as the title.
+        actionsRead("date picker", "title") { seen -> DatePickerDialog({}, {}) {
+            DatePicker(rememberDatePickerState(), title = { Spot("title", seen) }, headline = null,
+                colors = DatePickerDefaults.colors(containerColor = Color.Transparent, titleContentColor = MaterialTheme.colorScheme.primary))
+        } }
         actionsRead("snackbar", "undo") { seen -> Snackbar(action = { TextButton({}) { Spot("undo", seen) } }) { Spot("message", seen) } }
         actionsRead("tooltip", "more") { seen -> with(Tips) { RichTooltip(action = { TextButton({}) { Spot("more", seen) } }) { Spot("body", seen) } } }
     }

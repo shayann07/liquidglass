@@ -4,7 +4,7 @@ The dark bar of `ports/qt/examples/pyside/main.py --grab` over the page's text, 
 
 ![Three pairs of bars, one version above the other: repeated letters, a nearly black patch, an even grey](bars.png)
 
-*Our renders. From top to bottom: `79803a75`, `f843b365`, `8202095e`. Left: at the start. Right: after scrolling 150 px.*
+*Our renders, taken with `QQuickWindow.grabWindow`. From top to bottom: `79803a75`, `f843b365`, `8202095e`. Left: at the start. Right: after scrolling 150 px.*
 
 | Version | What the bar shows | Mean grey | Spread | Whole window |
 | :-- | :-- | --: | --: | :-- |

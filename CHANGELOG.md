@@ -23,6 +23,8 @@ these entries, with the measurements and every changed default, are in
 ### Changed
 
 - Regular glass is refitted to iOS 27: greys, colour, rim and outline. The light now comes from straight above.
+- The `Calm()` tab bar's glass lets more of the page's colour through, as iOS's does, in both themes. `CalmClear()` had this glass in dark; there
+  the two are now the same.
 - The `Calm()` tab bar moves and looks closer to iOS: taps, the held lens, landing after a throw, and the way it joins the
   search button.
 - Interactive glass presses and pulls like iOS 27's search button. `GlassInteraction.Calm` keeps the old response.
@@ -37,14 +39,18 @@ these entries, with the measurements and every changed default, are in
 - Frosted glass (sheets, dialogs, search, any style with `backdropSigma` and a `wideKernel`) blurs the page as far on the desktop and the web as on
   Android; it reached four times as far there. The same holds for merged glass on every platform.
 - Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
-  glass cards 15 ms a frame instead of 25. The very first start after an install takes about 0.25 s longer.
-- Dragging a tab bar's bubble on a budget phone (realme RMX3939) takes 20 ms a frame instead of 44. It looks the same.
+  glass cards 15 ms a frame instead of 25.
+- Android: on the very first start after an install the page appears first and its glass follows, once the graphics chip has prepared it. On a budget
+  phone (realme RMX3939) the page is there after about 1 s and the glass about 5 s later; every other start has both at once.
+- Dragging a tab bar's bubble on a budget phone (realme RMX3939) runs at 60 frames a second; it took 44 ms a frame. On an Android 14 tablet with a
+  weak GPU a frame takes about 22 ms instead of 34. It looks the same.
+- Material 3: the date pickers' own days, years and labels are readable on glass, like other text.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
 - Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1
   ([how to set it](docs/getting-started.md#what-your-app-needs)).
 - `<liquid-glass>` follows a change of size with less work: a large card pauses the page about half as long, and not at all
   when it returns to a size it had.
-- Web demo: in Chrome and Edge on a computer the page no longer freezes for most of a first visit, and Atlas Studio opens sooner.
+- Web demo: in Chrome and Edge on a computer a first visit opens in about 2 seconds instead of 20. It starts on plain surfaces; the glass follows once the graphics card has compiled it.
 - Web demo: if the app stops, the page says so and offers to reload. Left while it still downloads, it starts again by itself when you come back.
 
 ### Fixed
@@ -55,13 +61,15 @@ these entries, with the measurements and every changed default, are in
 - Glass on a sheet, dialog or menu shows what is under it, not the bare page. Pressed glass stays above its neighbours.
 - Right-to-left: glass that does not fill its width is drawn in its place, as are menus, tooltips and the tab bar's selection.
 - Text stays readable with Increase Contrast on, and on light filled buttons and dialogs.
+- A light tab bar in a dark app (or the reverse) keeps its search button, close button and their icons on the bar's side.
 - Web: the first press of a switch or a segmented control no longer freezes the page for seconds.
 - Desktop: a shader that failed to compile with "division by zero".
+- Desktop: an app whose glass follows the page could, rarely, stop at once, when Java freed memory while the page was being read.
 - Material 3 1.13 removed the slider calls that `Slider` and `RangeSlider` were built on.
 - Desktop with OpenGL (Linux, or chosen on Windows): an app that forces a frame with `renderImmediately` while glass moves no longer stops.
 - Pulled glass follows the finger while it moves. With a touch in every frame it could stand still until the finger stopped.
 - Web: dragging a tab bar's bubble on a phone shows about 55 pictures a second instead of 30 (iPhone 13, Safari).
-- Web: a sheet slides open on a phone at about 14 pictures a second instead of 4 (iPhone 13, Safari).
+- Web: a sheet slides open and shut on a phone at about 25 pictures a second instead of 4 (iPhone 13, Safari).
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.
 - The live demo starts in Safari 27.2 on a Mac. That browser garbles the numbers any Compose web app hands to Skia; your own page
   needs [the same few lines](docs/limitations.md#compose-web-apps-in-safari-272-on-a-mac).
@@ -72,17 +80,21 @@ these entries, with the measurements and every changed default, are in
 - A lens on glass in a menu, dialog or sheet no longer shows the page for its first frame: a pressed switch had a hole there.
 - An open menu, dialog or sheet follows a changed theme in the same frame, not one frame later.
 - Avalonia: the projects build with the .NET 8 SDK. Qt Quick: the example draws its glass with OpenGL on macOS too.
-- Qt Quick: letters behind the glass no longer show several times over.
+- Qt Quick: letters behind the glass no longer show several times over. New: an example program in C++ (`ports/qt/examples/cpp`).
 - Unity: right colours in a Linear project, where a dark bar came out lighter than the page.
 - Unity: glass on a UI Image stays after it is switched off and on, or a scene is saved and opened again. It turned into a plain white Image.
 - Unity: no error in a project without URP, no compiler warnings, and one warning when URP's Opaque Texture is off.
 - Unity: text under the glass blurs smoothly; the few blur samples showed it as repeated ghosts. Flutter's glass does the same ([on a phone](review/atlas/flutter-2026-12-28/README.md)).
+- On an iPhone, the tab bar's search opens with its cursor and the keyboard after one tap. The first letters were lost before.
+- At a lowered resolution the glass's outline keeps the shape it has at full resolution, in every port too.
+- Material 3: Escape in a `SearchBar` closes a menu that is open over it first, and a closed bar opens again at the next click on its field.
+- React Native: `GlassLens` takes `lighting={false}`, as the other ports do.
 - Flutter: the example builds with Flutter 3.50.
 
 ### Known problems
 
 - A long list of glass cards still misses frames at 90 Hz on a Pixel 7, and budget phones and tablets are slow.
-- On the web, a sheet with glass controls on it does not slide smoothly on a phone yet.
+- On the web, a sheet with glass controls on it reaches about 25 pictures a second on a phone while it slides, not 60.
 - On the web, a first press on some Material 3 controls can still pause the page while the browser compiles a shader.
 - The tab bar is close to iOS, not identical. [The differences](review/atlas/reference-replay-2026-10-13/README.md#remaining-differences)
 

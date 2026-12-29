@@ -29,6 +29,8 @@ internal var glassDrawnOnce = skikoKeepsRecordings
 
 internal actual val glassDrawsOnce: Boolean get() = glassDrawnOnce
 
+internal actual val glassEffectsKeepOneArea: Boolean get() = false
+
 /**
  * Whether Skiko keeps what a layer recorded as a picture and draws that until something in the layer changes. It does on the web and not on
  * the desktop. Where it does, a drawable in the layer is asked once per change; where it does not, at every drawing of the layer.
@@ -76,9 +78,9 @@ internal actual class GlassOnce {
         }
     } }
 
-    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer, ages: Boolean) {
+    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean) {
         this.into = into; layer = of; this.follows = follows; this.size = size; taken = -1; recorded++
-        if (ages) { madeAt = now; if (this !in aging) aging += this }
+        if (ages) { madeAt = now; if (this !in aging) aging += this } else aging -= this
         drawable.notifyDrawingChanged()
         linking = true
         try {
@@ -149,8 +151,8 @@ internal actual class GlassOnce {
             aging.sortBy { it.madeAt }
             val due = keptGlassDue(aging.map { now - it.madeAt }, step, now - renewed)
             if (due > 0) renewed = now
-            GlassTurn.begin(taken = due > 0)
-            for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, piece.follows!!, ages = true)
+            GlassTurn.begin(taken = due > 0, frameMillis)
+            for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, piece.follows, ages = true)
         }
     }
 }

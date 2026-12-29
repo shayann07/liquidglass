@@ -50,6 +50,7 @@ import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -265,13 +266,19 @@ internal fun GlassTabBar(
     val lensThroughLayer = if (reachesAccessory) androidx.compose.ui.graphics.rememberGraphicsLayer() else null
     val glassRegion = LocalGlassRegion.current
 
-    // What a sheet or menu over the bar sees of it, and one decision for the ink of every copy of the tabs, on the bar and in the lens alike ([GlassForeground]).
+    // What a sheet or menu over the bar sees of it, and the ink of the tabs on it ([GlassForeground]).
     val known = remember { GlassMorphHandle(inkOnly = true) }
     val ink = known.takeIf { LocalGlassAdaptiveForeground.current }
     KnowGlass(known)
     known.portal = LocalGlassPortal.current
     // The bar at rest: its lift under a finger lasts too short to choose another ink for.
-    known.madeOf(GlassInkGround(style.bar, state, glassBarContrastSide(style.bar) ?: LocalGlassDefaults.current.dark, style.pill, glassBarTopShade(style)))
+    val ground = GlassInkGround(style.bar, state, glassBarContrastSide(style.bar) ?: LocalGlassDefaults.current.dark, topShade = glassBarTopShade(style))
+    known.madeOf(ground)
+    // The selection has a tone of its own: over a mid-grey page no colour reads on both. It is not in [KnowGlass], where the bar would count twice.
+    val selection = remember { GlassMorphHandle(inkOnly = true) }
+    val selectionInk = selection.takeIf { ink != null }
+    selection.portal = known.portal
+    selection.madeOf(ground.copy(pill = style.pill))
 
     // The keyboard focus ring (#117) is drawn over everything the bar draws, the selector included:
     // drawn on the interactive row it sat under the pill or lens of the selected tab.
@@ -281,7 +288,7 @@ internal fun GlassTabBar(
     // Nothing here clips: the lens stands proud of the bar while it is held.
     BoxWithConstraints(
         modifier = modifier.height(style.height)
-            .onGloballyPositioned { focusRing.bar = it; known.place = it }
+            .onGloballyPositioned { focusRing.bar = it; known.place = it; selection.place = it }
             // A pointer press anywhere on the bar hides the ring until the next key: the desktop stays in keyboard
             // input mode under touch and synthetic presses, which focus the tab they press (#143 regression in replays).
             .pointerInput(Unit) {
@@ -345,7 +352,7 @@ internal fun GlassTabBar(
             },
     ) {
         val inputs = GlassTabBarInputs(state, itemCount, style, motionEnabled, materialize, trailingAccessory, item, barShape,
-            selectorShape, lensCarriesInk, barState, reachesAccessory, accessoryLink, lensThrough, lensThroughLayer, glassRegion, focusRing, ink)
+            selectorShape, lensCarriesInk, barState, reachesAccessory, accessoryLink, lensThrough, lensThroughLayer, glassRegion, focusRing, ink, selectionInk)
         val layout = GlassTabBarLayout(LocalDensity.current,
             // The accessory's side follows the app's direction, also when the bar is drawn mirrored (#161).
             rtl = mirrored || LocalLayoutDirection.current == LayoutDirection.Rtl,
@@ -426,8 +433,9 @@ private class GlassTabBarInputs(
     val lensThroughLayer: androidx.compose.ui.graphics.layer.GraphicsLayer?,
     val glassRegion: GlassRegion?,
     val focusRing: GlassFocusRingState,
-    /** What a [GlassForeground] in a tab finds as its glass; null while [LocalGlassAdaptiveForeground] is off. */
+    /** What a [GlassForeground] in a tab finds as its glass, on the bar and on its selection; null while [LocalGlassAdaptiveForeground] is off. */
     val ink: GlassMorphHandle?,
+    val selectionInk: GlassMorphHandle?,
 )
 
 /** The bar's measured size and the item layout that follows from it. */
@@ -856,6 +864,14 @@ private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBar
     // the protruding held lens: only an eligible press that outlives the hold threshold, or
     // a recognized drag, forms it.
     val lift = poseHandle?.formation ?: handle?.formation ?: v2Lift
+    val inks = frame.inputs
+    val raise = remember(inks.ink, poseHandle, handle, v2LiftState) {
+        inks.ink?.let { bar -> GlassInkRaise(bar.ink, derivedStateOf {
+            // Not for a tap, whose lens is gone sooner than a label can change twice; the older selector does not tell the two apart.
+            glassInkRaiseShare(poseHandle?.holdLean ?: if (handle != null) handle.formation else v2LiftState.value)
+        }) }
+    }
+    inks.selectionInk?.raise = raise
     // Capture the accessory button into a layer only while the selector is actually raised (#107),
     // keeping resting and search-button-only frames bit-for-bit identical to the direct draw path.
     androidx.compose.runtime.SideEffect { accessoryLink?.captured = reachesAccessory && lift > 0.005f }
@@ -1634,6 +1650,7 @@ private fun BoxScope.GlassTabBarPlate(frame: GlassTabBarFrame, look: GlassTabBar
                     body = null,
                     endpointComposite = false,
                     materialDrawing = barDrawing,
+                    lent = { true },
                     topShade = glassBarTopShade(style),
                     contrastSide = glassBarContrastSide(style.bar),
                     touchGlow = look.tapGlow,
@@ -1697,7 +1714,8 @@ private fun BoxScope.GlassTabBarPlateItems(frame: GlassTabBarFrame, look: GlassT
             emphasisIndex = activeIndex,
             emphasis = glassTransitInkScale(style,lift,transitAppearance),
             onMeasured = if (anyHandle) { index, width -> itemInk.widths[index] = width } else null,
-            ink = frame.inputs.ink,
+            // Without a lens to carry its own copy, the selected tab is drawn here, on the pill.
+            inkOf = { index -> if (!lensCarriesInk && index == activeIndex) frame.inputs.selectionInk else frame.inputs.ink },
         )
     }
 }
@@ -2103,10 +2121,16 @@ private fun GlassTabBarLensInk(
             emphasisIndex = selActiveIndex,
             emphasis = emphasis,
             allScale = 1f / (1f - selInkZoom),
-            ink = frame.inputs.ink,
+            inkOf = { frame.inputs.selectionInk },
         )
     }
 }
+
+/**
+ * How much of the way the ink in the selector is from the pill's to the bar's at [lift]: around the middle of it, where the pill's
+ * fill gives way to the lens, and in a third of it, for black that becomes white is grey on grey in between. Authored.
+ */
+internal fun glassInkRaiseShare(lift: Float): Float = ((lift - .35f) / .3f).coerceIn(0f, 1f)
 
 /** The capsule selector. */
 @Composable
@@ -2213,7 +2237,7 @@ private fun BoxScope.GlassTabBarCapsuleSelector(frame: GlassTabBarFrame, look: G
                             item = item,
                             emphasisIndex = activeIndex,
                             emphasis = glassTransitInkScale(style,lift,transitAppearance),
-                            ink = frame.inputs.ink,
+                            inkOf = { frame.inputs.selectionInk },
                         )
                     }
                 }
@@ -2244,8 +2268,8 @@ private fun ItemRow(
     geometry: GlassTabBarGeometry? = null,
     /** Every item grown by this about its own centre, on top of [emphasis]: the lens's ink zoom, taken per tab. */
     allScale: Float = 1f,
-    /** The bar as the glass the tabs' ink lies on. */
-    ink: GlassMorphHandle? = null,
+    /** The glass the ink of each tab lies on: the bar, or its selection. */
+    inkOf: (Int) -> GlassMorphHandle? = { null },
 ) {
     // The interactive row is the one accessibility sees: a group of tabs. Every other copy
     // (the lens's refracted row, the V3 selected ink) is decoration and is hidden, or a
@@ -2254,7 +2278,6 @@ private fun ItemRow(
     val mirrorCount = LocalGlassTabMirrorCount.current
     val group = Modifier
         .fillMaxSize()
-        .then(if (ink != null) Modifier.modifierLocalProvider(ModifierLocalGlassMorph) { ink } else Modifier)
         .then(if (onClick != null) Modifier.selectableGroup() else Modifier.clearAndSetSemantics {})
         .then(if (onClick != null && mirrorCount > 0) Modifier.semantics { isTraversalGroup = true } else Modifier)
     val fixed = geometry?.takeIf { it.fixed }
@@ -2263,7 +2286,7 @@ private fun ItemRow(
         // target half the gap to the nearer neighbour, so a closed-up end never overlaps the next.
         Layout(
             modifier = group,
-            content = { repeat(count) { index -> ItemCell(index, Modifier, true, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale) } },
+            content = { repeat(count) { index -> ItemCell(index, Modifier.inkOn(inkOf(index)), true, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale) } },
         ) { measurables, constraints ->
             val h = constraints.maxHeight
             val placeables = measurables.mapIndexed { index, m ->
@@ -2285,11 +2308,14 @@ private fun ItemRow(
             // Keyed by the app's own tab, so a mirrored bar (#161) whose item count changes keeps each tab's state
             // and focus with that tab, not with the slot it was drawn in.
             androidx.compose.runtime.key(if (mirrorCount > 0) mirrorCount - 1 - index else index) {
-                ItemCell(index, Modifier.weight(1f), false, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale)
+                ItemCell(index, Modifier.inkOn(inkOf(index)).weight(1f), false, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale)
             }
         }
     }
 }
+
+private fun Modifier.inkOn(glass: GlassMorphHandle?): Modifier =
+    if (glass != null) modifierLocalProvider(ModifierLocalGlassMorph) { glass } else this
 
 @Composable
 private fun ItemCell(
@@ -2714,10 +2740,10 @@ data class GlassTabBarStyle(
         /** Recommended navigation preset. Material responds gently; the selector deforms
          * along travel only. Existing V3/Measured presets remain available for comparison.
          *
-         * The dark bar's tone is the earlier toolbar fit, inherited rather than re-measured: every rest moment of iOS's
-         * Phone bar on the recordings sits over black, where this fit and the measured in-app material both read 32, and
-         * the one touched-bar point over a lit avatar (slope 0.66-0.69) does not separate them (#203). [CalmClear] carries
-         * the measured material. A held bar answers only the vertical part of a pull (it rises toward an upward drag, the
+         * The bar is the measured in-app material of [GlassStyle.toolbar] in both appearances since 29 December (#203). The
+         * earlier toolbar fit was scored over black and pale pages only, where both read the same; over the App Store's coloured
+         * cards on iOS 27 it was off by 26 / 13 / 30 levels a channel in dark and 10 / 4 / 20 in light, the measured material
+         * by 13 / 9 / 13 and 7 / 7 / 8. A held bar answers only the vertical part of a pull (it rises toward an upward drag, the
          * IMG_6756 T04 law); a drag along it leaves its edges where they are and moves the lens instead. */
         fun Calm(dark: Boolean = true): GlassTabBarStyle = CalmRecordedSpace(dark).let { recorded ->
             if (!dark) calmLight(recorded) else recorded.copy(
@@ -2734,8 +2760,8 @@ data class GlassTabBarStyle(
                 // first row read 106, so it is 0.226: 100, 84, 63, 45. The bar's line inside a held lens is iOS's too.
                 // It rests on the measured map (#247, 25 December): within ~10 px of its bottom edge, and round its ends,
                 // iOS shows the page text ~79 px further in, upside down and soft (docs/2 0.5 s, IMG_7049 5.0 s).
-                bar = recorded.bar.copy(tintLift = 32f / 255f, softDetail = 1f, capFold = 1f, specular = 0.226f,
-                    restMap = GlassRestMap.Measured),
+                bar = recorded.bar.copy(softDetail = 1f, capFold = 1f, specular = 0.226f, restMap = GlassRestMap.Measured)
+                    .onLabMaterial(dark = true),
                 // Pass 16 (all five recordings, catalogued from the touches the bar shows): iOS's held
                 // bar 45-47 (ours 42-43 at 10/255), its held lens on a black page only ~2 above its
                 // bar (ours +12: 55 against 48-49), its resting pill 10 on black pages and 15 on
@@ -2796,9 +2822,9 @@ data class GlassTabBarStyle(
 
         /**
          * Light [Calm], measured on the owner's light recording (IMG_7048, display colours, 17 October;
-         * Phone keypad page 36-60 s, App Store 64-100 s, WhatsApp 108-140 s). The bar passes 0.58 of
-         * the page plus ~116 (seven page levels 171-245 under the bar, least squares), the dark Phone
-         * bar's slope: white at 0.41 plus 10/255. Over white it reads 255. Its rim is iOS 27's
+         * Phone keypad page 36-60 s, App Store 64-100 s, WhatsApp 108-140 s). The bar is the measured light in-app
+         * material ([GlassStyle.toolbar], 29 December); until then white at 0.41 plus 10/255, fitted to seven grey levels of
+         * the page (171-245), left coloured pages up to 20 levels off in blue. Its rim is iOS 27's
          * light contour just outside the glass ([GlassStyle.outerContour] -0.30, floor 0.13, both measured; 25 December):
          * over white the ends read 178-180 and 215-219 in the first two pixels, ours 179 and 217, the straight runs
          * 246 above and 242 below, ours 245 and 243. The highlight is off: over white it only clips. It casts a faint
@@ -2819,11 +2845,7 @@ data class GlassTabBarStyle(
          * [CalmRecordedSpace] (false) keeps the light preset this replaced.
          */
         private fun calmLight(recorded: GlassTabBarStyle): GlassTabBarStyle = recorded.copy(
-            bar = recorded.bar.copy(tint = Color.White.copy(alpha = 0.41f), tintLift = 10f / 255f, softDetail = 1f,
-                wideKernel = GlassMaterial.labWideKernel,
-                fineShare = 0.01f,
-                blurRadius = 15.dp,
-                edgeShadow = 0f, specular = 0f, bevelPeak = 0f, capFold = 1f,
+            bar = recorded.bar.copy(softDetail = 1f, edgeShadow = 0f, specular = 0f, bevelPeak = 0f, capFold = 1f,
                 // At rest it lies on the measured map, as dark Calm does: iOS's light bar mirrors the page's text along its lower
                 // edge (IMG_7048 75 s) and keeps a page line near its top edge out of the glass (IMG_7049 48.85 s: 255 on every row
                 // of the bar at x 250, where the old map drew a 251 veil).
@@ -2839,7 +2861,7 @@ data class GlassTabBarStyle(
                 // first two pixels outside its ends, over white and over a coloured page alike, and 9-13 and 4-8 along its
                 // straight runs (IMG_7049 36.0 and 48.9 s). Until then a line 1.5 px inside the edge (edgeShadow 0.12,
                 // capEdgeShadow 2) stood in for it: too thin, and pale over the lifted held bar.
-                outerContour = -0.3f, outerContourFloor = 0.13f),
+                outerContour = -0.3f, outerContourFloor = 0.13f).onLabMaterial(dark = false),
             barInteraction = recorded.barInteraction?.copy(releaseStiffness = 530f, releaseDamping = 0.6f),
             touchLift = true,
             itemsFollowBarPress = false,
@@ -2867,36 +2889,36 @@ data class GlassTabBarStyle(
         )
 
         /**
-         * [Calm] with the clearer bar of WhatsApp's and the App Store's iOS 26 tab bars. Those bars pass more of the page
-         * under them than the Phone bar [Calm] is fitted to; over a black page both read the same.
+         * [Calm] as WhatsApp's and the App Store's tab bars show it. Since 29 December [Calm] carries the measured in-app
+         * material itself, so in dark appearance the two are the same bar; before, only this preset had it.
          *
-         * In dark appearance the bar is the measured in-app material of [GlassStyle.toolbar] (the #200 lab fit at Tint 50:
-         * black at 0.40 over a 31.7/255 lift with the concave tone curve, the lab detail copy and its colour transfer),
-         * keeping [Calm]'s bar-only fields (the legacy rest map and cap lens, the halved rim, `edgeFold` 0, the soft detail
-         * copy). Measured against these bars in display colours on the owner's recordings (#203): 32 over black, 43-47
+         * Measured against these bars in display colours on the owner's recordings (#203): 32 over black, 43-47
          * over WhatsApp's chats page (10), 54 over its grey card (23), 57-60 over the App Store's card (28), and over the App
          * Store's bright cards 157.6 (blue, 116/167/219) and 166.6 (orange, 209/162/79); the real bar reads 32, 42, 54, 59,
          * 163 (122/170/220) and 169 (211/164/85) over the same flat pages (`tools/tab_bar_tone.py`). The earlier fit (black
          * at 0.10, `legibility` 2 and a 7 dp blur, fitted on the four points up to 28) read 30-45 levels too bright over the
-         * cards. The pill and held lens look through the bar as in [Calm], so they follow it.
+         * cards.
          *
-         * In light appearance the bar is [Calm]'s (fitted on the App Store's cards) and the resting pill is WhatsApp's,
+         * In light appearance the bar is [Calm]'s and the resting pill is WhatsApp's,
          * 19/255 below the bar (iOS 236 over its white page, IMG_7048 108-140 s; 18 October). The App Store's light pill
          * is invisible over white: give it a `tintLift` of 0.
          */
         fun CalmClear(dark: Boolean = true): GlassTabBarStyle = Calm(dark).let { calm ->
-            if (!dark) calm.copy(pill = calm.pill.copy(tintLift = -19f / 255f))
-            else calm.copy(bar = calm.bar.onLabMaterial())
+            if (dark) calm else calm.copy(pill = calm.pill.copy(tintLift = -19f / 255f))
         }
 
         /**
-         * This bar on the measured dark in-app material ([GlassStyle.toolbar], #200), keeping the fields that belong to
-         * the tab bar rather than to the material: the rest map, cap lens, rim, edge fold and soft detail copy (#203).
+         * This bar on the measured in-app material ([GlassStyle.toolbar], #200), keeping the fields that belong to the tab
+         * bar rather than to the material: the rest map, cap lens, rim, edge fold and soft detail copy (#203), and in light
+         * appearance its outline and shadow.
          */
-        internal fun GlassStyle.onLabMaterial(): GlassStyle = GlassStyle.toolbar(dark = true).copy(
+        private fun GlassStyle.onLabMaterial(dark: Boolean): GlassStyle = GlassStyle.toolbar(dark = dark).copy(
             restMap = restMap, capFold = capFold, specular = specular, bevelPeak = bevelPeak, edgeFold = edgeFold,
             softDetail = softDetail,
-        )
+        ).let { lab ->
+            if (dark) lab else lab.copy(edgeShadow = edgeShadow, contactShadow = contactShadow, contactShadowBlur = contactShadowBlur,
+                contactShadowOffset = contactShadowOffset, outerContour = outerContour, outerContourFloor = outerContourFloor)
+        }
 
         /**
          * [Calm] as calibrated before 15 October 2026, against the owner's recordings decoded as

@@ -38,8 +38,23 @@ sample's gallery and 700 ms on its Material list, every frame late
 On such a device the theme lowers the glass's resolution by itself, down to a quarter
 ([how](performance.md#letting-the-theme-lower-it-by-itself)). Expect softer rims there. Measured on that tablet on 26 December, in the
 sample's planets app (a bar, a search button, a card and a round button), with the theme choosing the resolution: 37 to 41 ms a frame while the bar's lens is dragged and 53 while a sheet is
-(a build from before that day's last changes; [figures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)). That is usable, not smooth. The two screens above, which are full of glass, have not
-been measured again. Use fewer pieces of glass on a screen that must run on such hardware.
+(a build from before that day's last changes; [figures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)). That is usable, not smooth. Use fewer pieces of glass on a screen that must run on such hardware.
+
+The two screens above are full of glass. On 29 December they were scrolled again, 1.0.0 against the 2.0.0 candidate (`cd6e729a`), each as it comes
+out of the box: release builds, compiled ahead of time, six half-second swipes, one round. Pictures drawn, and the median time from a frame's start to the
+screen (`gfxinfo`, not the cost of a frame):
+
+| Phone | Screen | 1.0.0 | 2.0.0 candidate |
+| :-- | :-- | :-- | :-- |
+| G-Tab C30 (Mali-G57) | Material list | 25, 750 ms | 100, 109 ms |
+| G-Tab C30 (Mali-G57) | Gallery | 26, 750 ms | 62, 250 ms |
+| realme RMX3939 (Mali-G57) | Material list | 52, 150 ms | 149, 16 ms |
+| realme RMX3939 (Mali-G57) | Gallery | 45, 200 ms | 147, 40 ms |
+
+The tablet's gallery is still not smooth. Part of the gain is the lower resolution the theme now chooses by itself.
+
+The very first start after an install is slow on such chips, because they prepare the glass's programs then. The page comes first and its glass follows:
+the page after about 1 s on both devices, the glass 4 to 5 s later. Every other start has both at once.
 
 [@lukesmith-eng](https://github.com/lukesmith-eng) measured the release sample (commit `c2bfbbd3`) on four Samsung phones on 27 and 28 December, two runs
 each ([Galaxy A51](https://github.com/shayann07/liquidglass/issues/65#issuecomment-8119697505),
@@ -184,11 +199,11 @@ analogue, followed by default by `GlassTabBar` only: other glass controls need t
 `LocalGlassAdaptiveForeground` (on by default) makes text and icons lighter or darker with the page behind the glass. It is not Apple's
 vibrancy:
 
-- One colour for the whole piece of glass. Half over black and half over white, a bar's text can stay under 4.5:1.
+- One colour for the whole piece of glass, and one more for a tab bar's selection. Half over black and half over white, a bar's text can stay under 4.5:1.
 - It is late: up to half a second after the page, plus a 0.18 s fade. On Android 13, and while a device cannot keep up, it waits until the page rests.
 - It sees what the page draws with Compose. Video and other surfaces the page's recording does not hold are not followed.
 - The glass keeps its appearance. Apple also turns small glass light or dark.
-- Not covered: text and icons with a colour set on them directly, Material's date and time pickers, `LiquidGlassView`, the ports, and the built-in icons of the tab bar's search field.
+- Not covered: text and icons with a colour set on them directly, Material's time picker, `LiquidGlassView`, the ports, and the built-in icons of the tab bar's search field.
 
 See [Text that follows the page](accessibility.md#text-that-follows-the-page).
 
@@ -364,8 +379,8 @@ pill and the toolbar capsule), and the light white end is clipped, so its slope 
   The transfer rides on `detailLift`, so a style morphing between the light and dark lab materials
   passes through the per-channel tone at the midpoint, where c is zero. The **rim band**'s outer 6 px
   are measured (#202); its rim light and the gate against the lab stills are open.
-- **The tab bar** still uses the earlier toolbar fit (`GlassTabBarStyle.Measured`) until #203. It
-  already runs the new shader (no along-axis term), as do the V3 tab bar and merged glass.
+- **The earlier tab bar styles** (`Measured`, `V3`, `CalmRecordedSpace`) keep the earlier toolbar fit on the new shader
+  (no along-axis term). `Calm()` and `CalmClear()` use the measured material.
 - **Merged glass** (`GlassEffectContainer`) draws the same three-term material, colour transfer,
   legibility term, rim fringe, absorbing tint, rotated `softDetail` scatter and `Glass.light` as a lone
   piece (#211). It deliberately leaves out the legacy mirror echo, the per-size tint scale, the tint

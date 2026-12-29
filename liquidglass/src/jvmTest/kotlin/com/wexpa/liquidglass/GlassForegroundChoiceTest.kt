@@ -102,4 +102,11 @@ class GlassForegroundChoiceTest {
         val faint = Color.White.copy(alpha = .4f).on(white = false)
         assertEquals(.4f, faint.alpha, .01f); assertEquals(0f, faint.red, .01f)
     }
+
+    /** A tab bar's selection, which starts on the bar's side: a page where that reads 4.4 and the other 4.7 is no reason to leave it, one where it reads 3.6 is. */
+    @Test fun aSelectionKeepsTheBarsSideUnlessTheOtherIsClearlyBetter() {
+        assertTrue(GlassInkChoice(themeDark = false).judge(flat(115), 0), "without a bar the better side is taken")
+        assertFalse(GlassInkChoice(themeDark = false, light = false, keeps = true).judge(flat(115), 0))
+        assertTrue(GlassInkChoice(themeDark = true, light = false, keeps = true).judge(flat(102), 0))
+    }
 }

@@ -11,7 +11,7 @@ Windows-specific control-backdrop helper. On NuGet from 0.2.1: `LiquidGlass`, `L
 
 <p align="center"><img src="assets/stacks/dotnet.webp" width="760" alt="Earth behind a glass card and a glass tab bar in a WPF window"></p>
 
-*Our capture: a WPF window on Windows 11. [Source and settings](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/README.md).*
+*Our capture: a WPF window on Windows 11, taken with `PrintWindow`. [Source and settings](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/README.md).*
 
 ## Projects and prerequisites
 

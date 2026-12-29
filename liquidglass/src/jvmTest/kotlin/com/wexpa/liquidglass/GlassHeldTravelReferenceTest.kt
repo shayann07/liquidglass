@@ -248,7 +248,8 @@ class GlassHeldTravelReferenceTest {
         var at20W = 0f; var at20H = 0f
         var minHTime = 0.0
         var firstW = -Float.MAX_VALUE
-        run(GlassPoseSpec.Calm, 18580, 22000, 0) { t, c ->
+        // Until the finger lifts: at 21.956 s since the fingers follow the lens's rim (22.288 s before), when the lens starts to close.
+        run(GlassPoseSpec.Calm, 18580, 21950, 0) { t, c ->
             c.extents(e)
             if (t > 18.8 && e.height < minH) { minH = e.height; minHTime = t }
             if (e.height > maxH) maxH = e.height

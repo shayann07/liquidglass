@@ -362,14 +362,15 @@ class GlassTabBarSearchModeTest {
 
     /**
      * Opened by a tap, the field is one unbroken piece of glass, and nothing is drawn between it and the bar on the way.
-     * The ground is pure green, so ground seen inside the field is a hole in the glass.
+     * The ground is black, so ground seen inside the field is a hole in the glass, which reads 32 there. (It was pure green;
+     * the measured glass keeps a pure colour pure, so there the two no longer differ.)
      */
     @Test fun theFieldOpenedByATapHasNoHoleAndLeavesNoGhost() = runComposeUiTest(testTimeout = 8.minutes) {
         val state = GlassSearchState()
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassSearchKeyboard provides 1f) {
-                LiquidGlassTheme(dark = true, background = Color(0xFF00FF00), renderScale = .25f) {
-                    Box(Modifier.size(400.dp, 160.dp).background(Color(0xFF00FF00)).testTag("scene")) {
+                LiquidGlassTheme(dark = true, background = Color.Black, renderScale = .25f) {
+                    Box(Modifier.size(400.dp, 160.dp).background(Color.Black).testTag("scene")) {
                         GlassTabBar(3, 1, {}, state, {}, Modifier.offset(14.dp, 49.dp).width(372.dp),
                             style = GlassTabBarStyle.Calm().copy(height = 62.dp), motionEnabled = true) { _, _ -> }
                     }
@@ -382,7 +383,7 @@ class GlassTabBarSearchModeTest {
         fun covered(from: Float, to: Float): Pair<Int, Int> {
             val map = onNodeWithTag("scene").captureToImage().toPixelMap()
             val columns = (14f + from).toInt()..(14f + to).toInt()
-            return columns.count { x -> val c = map[x, 80]; c.red + (1f - c.green) + c.blue > .12f } to columns.count()
+            return columns.count { x -> val c = map[x, 80]; maxOf(c.red, c.green, c.blue) > .06f } to columns.count()
         }
         onNodeWithContentDescription("Search").performTouchInput { down(center) }
         repeat(6) { mainClock.advanceTimeBy(16, ignoreFrameDuration = true) }

@@ -35,7 +35,7 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
 - Fixed, Compose: glass follows a finger that keeps moving. In a desktop replay with a touch in every frame, a pulled button or card
   stood still until the finger stopped, and then jumped.
 - Fixed, desktop with OpenGL (Linux; Windows only when OpenGL or ANGLE is chosen, not with its default Direct3D; not macOS): Skiko 0.150 times
-  a frame that it draws at once (`renderImmediately`) by the time since the app started and the others by `System.nanoTime`. Seen in the motion
+  a frame that it draws at once (`renderImmediately`) by the time since the app started and the others by `System.nanoTime` ([SKIKO-1250](https://youtrack.jetbrains.com/issue/SKIKO-1250)). Seen in the motion
   capture on Linux, which forces frames (a resize does that only with Direct3D, whose frames all have one clock): a spring of Compose's is infinite at a time before its start, and the app stopped with "Cannot round
   NaN value". The library's springs, its own frame loops and its waits now stay in their place for that frame. An animation that begins on such
   a frame ends at once if it is one of Compose's. A shift that is not finite still stops the app where the lens is placed, on purpose: it is a
@@ -50,6 +50,12 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
   times as far.
 - Test: a frosted container blurs the page as far as a lone piece does.
   - Default look changed: sheets, dialogs, search and every style with a frost and a wide kernel (the menu has none and is unchanged), on the desktop and the web; merged frosted glass everywhere.
+
+### Flutter: the wide tone without repeated shapes (28 December)
+
+- The tone under Flutter's glass is 24 taps turned per pixel instead of 13 fixed ones, so what lies behind no longer shows several times over.
+  - Default look changed: fine grain in place of faint copies, on a phone at full resolution
+    ([captures](../review/atlas/flutter-2026-12-28/README.md)). No way to keep the old look.
 
 ### A tapped tab, against iOS 27 (28 December)
 
@@ -78,6 +84,14 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
   - Default look changed: a travelling bubble on the web is softer. Scored against the same drag at full resolution (test
     `onlyATravellingLensIsSofter`): the same pixels before the touch and after it stops; in motion the mean brightness differs by 0.7 of 255,
     single pixels on hard edges by up to 118. No way to keep the old look.
+
+### The selected tab's label, and a desktop crash (29 December)
+
+- Fixed: over mid tones in a dark theme the selected tab, segment and tab-row label read 3.5:1. The bar and its selection now decide for themselves
+  between black and white (`GlassInkRaise` leads the lens under a finger over to the bar's).
+  - Default look changed: the selected label over mid tones on the dark `Calm()` bar: black before, white now. The others over some of them (a mid blue): white before, black now.
+    Greys and accents may move by a shade in both themes, because each is judged on what it lies on. The selection keeps the bar's side unless the other one is 1.15 times better.
+- Fixed: a crash in Skia on the desktop while the page behind glass is read (`GlassPageProbe.skiko.kt`).
 
 ### Readable text under an open sheet, on the desktop and the web (28 December)
 

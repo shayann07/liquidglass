@@ -5,6 +5,16 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## The tab bar's glass (29 December, #203)
+
+- **Changed:** `Calm()`'s bar is the measured in-app material (`GlassStyle.toolbar`) in both appearances. The earlier toolbar fit was scored over black
+  and pale pages, where both read the same. The project owner chose it from pictures beside iOS 27.
+- **Measured** on one still of the App Store on an iPhone 13 against a desktop render of a page with the same colours, mean difference a channel over the
+  bar (red / green / blue): dark 13 / 9 / 13, was 26 / 13 / 30; light 7 / 7 / 8, was 10 / 4 / 20. Over a black page nothing changes.
+- **Known difference:** over black type on a white page the dark bar reads 180 where iOS reads 174 to 177, depending on the lines under it (the earlier fit read 167).
+- **Ports:** CanvasKit, npm, React Native and .NET draw the tab bar from the same exported numbers and follow.
+- [Pictures before and after, and the measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-grey-2026-12-29/README.md).
+
 ## The live demo in Safari on a Mac (28 December)
 
 - **Fixed:** the demo did not start in Safari 27.2 on a Mac. The browser garbles decimal numbers in the small pass-through functions between the app and
@@ -26,9 +36,45 @@ research remains available; this page identifies which later changes supersede i
   28 December). One picture in six takes longer than 20 ms. A frosted card on the page was drawn anew in every one of them; since 29 December it keeps
   its picture for a tenth of a second like all other glass there.
   A budget Android phone (Redmi Note 13) drew about 8 a second before it and has not been measured since.
+- 29 December: what lies on a sliding sheet goes with it as a picture, renewed every tenth of a second. On that iPhone the sheet then takes 35 to 42 ms a
+  picture on average over four openings and closings each (median 29 to 35, slowest tenth 65 to 75), where the build before it took 62 (median 57), with 85
+  to 147 render passes instead of 280. At rest every pixel is the same. The first pictures of an opening still take 55 to 70 ms, and the one in which it lands 100.
 - **Faster, not smooth yet:** a sheet with glass controls on it takes about 72 ms a picture while it slides on that iPhone, 262 ms before. The page under
   a panel, and the panel as its controls see it, are worked out once a frame and no longer once for every piece of glass that looks through them.
   Open and still it takes 18 to 27 ms. The glass was seen to follow the page while the page changed under an open sheet, in a desktop browser.
+
+## Glass under a lens is worked out once a frame on Android (29 December, #250)
+
+- **Cause:** Android keeps what a layer's effect came to for one clip area only. A bar under a held lens is drawn on the screen and again for every
+  blur of the lens, so its shader ran each time. A piece's shadow had the same fault.
+- **Fixed:** glass a lens borrows, and every shadow, is drawn from a layer kept as pixels. Glass no lens looks at has no extra layer.
+- **Measured** by turns in one build, medians of a 1.3 s drag of the showcase's bar: a tablet (Android 14, 1200 x 1920) 34 to 22 ms between two
+  pictures and 135 to 72 ms from a frame's start to the screen; a realme RMX3939 21.3 to 17.3 ms and 70 to 49 ms. The final build reads 16.6 ms and 25 ms
+  on the realme, three drags. The tablet slows itself down when it is hot, and then takes 25 to 33 ms.
+- **Looks the same** at rest and in the middle of the drag ([pictures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-once-2026-12-29/README.md)).
+
+## Search on an iPhone (29 December)
+
+- **Fixed:** Safari gives a field its cursor and the keyboard only from inside the tap, and Compose focuses its field a few frames later. An unseen
+  field takes the focus within the tap and hands it on. In the library for the tab bar's own search, and in the demo's.
+- **Verified** on an iPhone 13 (iOS 27.4): one tap, then two letters typed find the planet; the build without it shows neither cursor nor keyboard
+  ([picture](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-search-2026-12-29/README.md)).
+
+## Small faults (29 December)
+
+- **A crash on the desktop.** Compose's `GraphicsLayer.toImageBitmap()` draws through a canvas that nothing holds, so a garbage collection during
+  that draw frees it and the process stops in Skia. The library now holds the canvas itself. A test that collects garbage without pause during the
+  copy dies in Skia with the old code and passes with the new. Version 1.0.0 makes the same call where its glass turns light or
+  dark with the page; it was not tried there. An app that calls `toImageBitmap()` itself on the desktop runs the same risk
+  ([SKIKO-1251](https://youtrack.jetbrains.com/issue/SKIKO-1251)). The test survived over 500 collections.
+- **A selected tab's label** has its own decision between black and white. The tab bar's new glass is lighter over mid tones, where black reads on
+  the bar and white on the darker selection; one decision for both left the selected label at 3.5:1 in a dark theme. Held under a finger, where the
+  lens is as light as the bar, it follows the bar; a tap does not change it. [Before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/selected-label-2026-12-29/README.md),
+  on the desktop; not looked at on a phone.
+- Date pickers: the colours Material sets itself (days, years, labels, the typed date) are made readable on glass, except on the filled circles it
+  draws. The time picker's are not.
+- Text on glass aims at 4.6:1, because the glass's tone is a prediction: a light dialog over a black page read 4.45:1 at its worst pixel.
+- The outline at a lowered render scale is the full-scale profile averaged over the larger pixel; it was an older, straight one. Shaders of all ports.
 
 ## A dragged bubble on budget phones (28 December)
 
@@ -38,7 +84,7 @@ research remains available; this page identifies which later changes supersede i
   compiled ahead of time, in one build that switches between the two). With `LocalGlassAdaptiveQuality` off it is 100 instead of 133. An app that was
   just installed over `adb` is not compiled yet and slower.
 - **Verified:** every frame of four filmed drags is the same with and without it, joined to a search button and alone.
-- **No gain** on an iPhone 13 in Safari, where the drag stays at 17 to 21 ms a frame. Not at 60 a second on either phone yet.
+- **No gain** on an iPhone 13 in Safari, where the drag stays at 17 to 21 ms a frame.
 
 ## Frosted panels (28 December, #262)
 
@@ -124,8 +170,9 @@ the page. Black or white content on plain glass keeps at least 4.5:1 at its wors
 both themes, in desktop renders. Merged glass follows the setting too; lenses stay lenses.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md), [Accessibility](accessibility.md).
 
+- The search button, the close button and the tab circle beside a bar take the bar's side, and so do their icons (29 December, desktop renders).
 - Seen on a Pixel 7 at contrast levels 0.5 and 1.0, light and dark: one tone per element, tints kept, the held lens clear.
-- **Open:** the ports do not have the change yet.
+- The ports turn into the same solid.
 
 ## Right-to-left layouts (26 December)
 
@@ -145,7 +192,7 @@ right-to-left layout. Before, each was drawn away from it; 1.0.0 has the fault. 
   ([figures](accessibility.md#coloured-text-on-glass)).
 - In the sample's Phone scene the open search field sits above the keyboard in landscape too; it was behind it.
 - Seen on a Pixel 7, the old and the new build with one script; a light dialog's Cancel over the pink cover went from 2.6:1 to 3.3:1.
-- **Open:** the ports still carry the old corner blend. Accents stay below 4.5:1 over strong or dark art (a selected tab 1.9:1 over a dark
+- The ports have the new corner blend. **Open:** accents stay below 4.5:1 over strong or dark art (a selected tab 1.9:1 over a dark
   cover), and in a dark scheme so does all text over bright art (a dialog's body about 2:1 over the brightest part).
 
 ## Pressed and pulled glass (25 December)
@@ -346,8 +393,14 @@ composition but not placement. It now follows both, for `glassEffect`, container
   and 47 registers; `GlassTabBarMethodSizeTest` keeps it so.
 - **Verified:** on the Pixel 7 (Android 17, the shader path) and the Huawei (Android 9, the stand-in) the release build crashes
   on three screens before the split and runs on all three after it, taps and drags included; a desktop replay's 2212 frames in four styles are identical to `main`.
-- **Not verified yet:** the split release build on Android 14, where the crash was first seen.
-- **Not verified:** whether apps built from the published 1.0.0 are affected; other AGP versions; R8 builds.
+- The split release build also ran on the G-Tab C30 (Android 14), where the crash was first seen, with taps and drags of the bar
+  ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
+- **The published 1.0.0 is not affected** (29 December): its release sample built with AGP 9.5.1 passes the tablet's own class check (`dex2oat`, Android
+  14), where a build known to crash is refused in the tab bar's method.
+- **Other D8 versions** (29 December): the crashing build's classes get the fault from every version tried up to 9.4.34 and 9.5.29, and from none from
+  9.4.36 and 9.5.31 on. AGP 9.5.3 carries 9.5.29. This library and the published 1.0.0 are free of it in fourteen versions from 8.7.18 to 9.7.0-alpha04
+  ([method and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-verify-error-2026-12-24/README.md#which-d8-versions-29-december)).
+- **Not verified:** R8 builds.
 - [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-verify-error-2026-12-24/README.md).
 
 ## Screens built from Views (22 December, #140)
@@ -366,7 +419,7 @@ composition but not placement. It now follows both, for `glassEffect`, container
 
 ## Main after 1.0 (24 October)
 
-- 28 December: on the desktop with OpenGL (Linux, or chosen on Windows) a frame that an app forces (`renderImmediately`) is timed by another clock than the others. Glass that moved in that frame could stop the app; it now stays in its place. Found with the motion capture on Linux with a graphics card.
+- 28 December: on the desktop with OpenGL (Linux, or chosen on Windows) a frame that an app forces (`renderImmediately`) is timed by another clock than the others. Glass that moved in that frame could stop the app; it now stays in its place. Found with the motion capture on Linux with a graphics card, and reported to Skiko as [SKIKO-1250](https://youtrack.jetbrains.com/issue/SKIKO-1250).
 - 28 December: pulls (#196, #247): glass leans and stretches toward the finger as on iOS 27.3 (search button on average 1.5 px off over a whole 300 pt pull with the same finger, a constant delay left out; one menu for cards), also while the finger moves; a tapped tab's icon grows as iOS's (81 px against 80, was 71). Replays on the desktop, not a device capture.
 - 22 December: Scroll edge, bottom (#207, #247): measured on a native Settings take, iOS 27 draws none under a floating search field (84 frames, text 255 and steps of 199-221 levels a pixel in every band to the last row; the same estimator reads 33-46 and 1-5 under the top bar). Dark, one app; the App Store in light shows sharp black text in its last 14 dp. No code change: `Bottom` stays authored. Not matched: that take's top bar is iOS's hard style (black 0 -> 10, card 28.7 -> 21, white -> about 65, flat over the bar's 101 dp, a one-pixel line at its end); `GlassScrollEdgeStyle.Hard` is still authored. Control Center tile content (#113) measured and documented; nothing is built for it.
 - 22 December: Slider and RangeSlider on the native slider's numbers (#205, #247): thumb 37 x 24 dp, track 6 dp, unfilled 0.10, measured on two Settings stills (dark, at rest); shadow fitted. Desktop software renders only. Not measured: the native slider held, dragged or in light; held timing needs a device and a recording.
@@ -542,6 +595,9 @@ composition but not placement. It now follows both, for `glassEffect`, container
 
 ## Web demo first load (20 October, #78)
 
+- 29 December: a first visit in Chrome on a computer opens the app after about 2 s on plain surfaces; the glass comes in when it is compiled, after about 20 s.
+  Before, the app came with the glass. No first press stops the page for more than 0.22 s, the glass coming in for 0.7 to 1.1 s:
+  [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-app-first-2026-12-29/README.md). Other browsers start as before.
 - 27 December: Chromium on a computer links the five large glass programs in a hidden context, in the background, before the app starts; the loader counts them.
   Medians on a busy laptop, first visit: `#material3` 19.9 to 15.3 s, `#atlas` 36.5 to 22.1 s, longest freeze 13.6 to 0.67 s and 35.4 to 1.38 s; repeat visits
   unchanged. A second measurement on a calmer computer: `#material3` 15.6 to 16.2 s, `#atlas` 15.9 to 10.2 s, longest freeze 11.2 to 0.40 s and 15.3 to 0.60 s.
@@ -975,7 +1031,7 @@ trace was produced and no permission changes were made. See [performance](perfor
    it lifts over content as iOS's does (text p50 83 against 82, black unchanged); its top band near
    the rim still reads 11 below iOS's. `GlassTabBarStyle.slotWidth` lays tabs on set slots as
    WhatsApp's bar does (all five centres within 2 px), in Compose and both ports.
-   `GlassTabBarStyle.CalmClear()` is the clearer bar of WhatsApp and the App Store (bar 53 against
+   `GlassTabBarStyle.CalmClear()` was the clearer bar of WhatsApp and the App Store (bar 53 against
    iOS's 54 over a grey card, Calm 46), in Compose and both ports; with `legibility` 2.5 it compresses
    text under it (p50 / p75 67 / 98 against iOS's 69 / 80). WhatsApp's motion lands 14/14 and settles a
    median 21 ms early, read by one tracker on both sides with inferred input. Light `Calm()` is measured

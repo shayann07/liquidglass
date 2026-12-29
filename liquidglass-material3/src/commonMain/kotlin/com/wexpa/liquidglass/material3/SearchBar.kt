@@ -9,6 +9,11 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -19,6 +24,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.CapsuleShape
@@ -50,10 +56,15 @@ fun SearchBar(
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     DismissOnBack(active) { onActiveChange(false) }
-    // A text field with the focus keeps Escape from becoming "back" on the web.
+    // A text field with the focus keeps Escape from becoming "back" on the web. A menu that is open over the bar is closed first.
+    val back = rememberBackRequest()
     val escape = Modifier.onPreviewKeyEvent {
-        (active && it.key == Key.Escape).also { mine -> if (mine && it.type == KeyEventType.KeyDown) onActiveChange(false) }
+        (active && it.key == Key.Escape).also { mine -> if (mine && it.type == KeyEventType.KeyDown) back?.invoke() ?: onActiveChange(false) }
     }
+    // As Material's: a closed bar has no focus, so that the next tap on the field opens it again.
+    val focus = LocalFocusManager.current
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(active) { if (!active && focused) focus.clearFocus() }
     Column(modifier.then(escape).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).glassEffect(glass, shape).padding(horizontal = 14.dp),
@@ -76,7 +87,7 @@ fun SearchBar(
                             cursorBrush = SolidColor(cursor),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
-                            modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) onActiveChange(true) },
+                            modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused; if (it.isFocused) onActiveChange(true) },
                         )
                     }
                 }

@@ -935,19 +935,23 @@ float outerContourLine(float d) {
     return max(min(0.67 + 0.66 * d, max(2.3 - 1.2 * d, 1.35 - 0.6 * d)), 0.0);
 }
 
-// The contour's profile in one layer pixel, [d] layer pixels outside the outline. Below full scale it is a line of the same
-// darkness, 1 up to 0.5 SCREEN px and falling linearly to 0 at 2.5, averaged over the part of the layer pixel that lies outside: at a
-// lowered render scale the contour keeps its darkness instead of growing with the pixels.
+// The contour's profile in one layer pixel, [d] layer pixels outside the outline. Below full scale it is outerContourLine in SCREEN px,
+// averaged over the part of the layer pixel that lies outside: at a lowered render scale the contour keeps its darkness instead of
+// growing with the pixels. This is that line's integral from the outline to [t].
 float outerContourArea(float t) {
-    float u = clamp(t - 0.5, 0.0, 2.0);
-    return min(t, 0.5) + u - 0.25 * u * u;
+    float v = clamp(t - 0.5, 0.0, 2.0);
+    if (uOuterContour.x >= 0.995) return min(t, 0.5) + v - 0.25 * v * v;
+    float u = clamp(t, 0.0, 2.25);
+    if (u < 0.8763) return u * (0.67 + 0.33 * u);
+    if (u < 1.5833) return u * (2.3 - 0.6 * u) - 0.7142;
+    return u * (1.35 - 0.3 * u) + 0.0379;
 }
 float outerContourBand(float d) {
     if (uLayer.x <= 0.0 || uLayer.x >= 1.0) return outerContourLine(d);
     float a = max(d - 0.5, 0.0);
     float b = d + 0.5;
     if (b - a < 0.001) return 0.0;
-    return clamp((outerContourArea(b / uLayer.x) - outerContourArea(a / uLayer.x)) * uLayer.x / (b - a), 0.0, 1.0);
+    return clamp((outerContourArea(b / uLayer.x) - outerContourArea(a / uLayer.x)) * uLayer.x / (b - a), 0.0, 1.25);
 }
 
 // What this body draws of its joined outline when the neighbour draws itself (uLayer.y): its own body and the neck, never

@@ -18,7 +18,7 @@ World Space canvases. iOS is not a target.
 
 ![A Windows app built with Unity: a dark glass card and a tab bar over Jupiter](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/unity-2026-12-28/player-urp.webp)
 
-*A release build for Windows: Unity 6000.7, URP, Direct3D 11.
+*A release build for Windows: Unity 6000.7, URP, Direct3D 11. How the window was captured was not noted.
 [Evidence and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/unity-2026-12-28/README.md).*
 
 Package Manager → **Add package from git URL**:

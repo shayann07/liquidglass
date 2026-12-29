@@ -64,12 +64,14 @@ fun MaterialShowcase(
     startPlanet: Planet = Planet.Jupiter,
     reduceMotion: Boolean = false,
     onThemeShown: (Boolean) -> Unit = {},
+    /** Within the tap that opens the search, before its field is there: a browser on a phone gives out the keyboard only then. */
+    onSearchTap: () -> Unit = {},
 ) {
     val state = rememberSaveable(saver = PlanetsState.Saver) {
         PlanetsState(if (startScroll > 0.dp) PlanetsTab.Moons else PlanetsTab.Planets, startSheet, startDark)
     }
     val pager = rememberPagerState(startPlanet.ordinal) { Planet.entries.size }
-    PlanetsApp(state, pager, onSwitchScreen, startScroll, reduceMotion, onThemeShown)
+    PlanetsApp(state, pager, onSwitchScreen, startScroll, reduceMotion, onThemeShown, onSearchTap)
 }
 
 /** How long a theme change waits for the other theme's picture before it goes ahead without it. */
@@ -77,7 +79,7 @@ private const val ThemeWaitMillis = 1500L
 
 @Composable
 internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: () -> Unit, startScroll: Dp = 0.dp,
-                        reduceMotion: Boolean = false, onThemeShown: (Boolean) -> Unit = {}) {
+                        reduceMotion: Boolean = false, onThemeShown: (Boolean) -> Unit = {}, onSearchTap: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     // The settled page, not the current one: a new accent recomposes the whole theme, which must not fall into a swipe.
     val planet = Planet.entries[pager.settledPage]
@@ -98,7 +100,7 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
         Scaffold(bottomBar = {
             Box(Modifier.fillMaxWidth(), Alignment.Center) {
                 NavigationBar(Modifier.widthIn(max = TabBarWidth).testTag("tab-bar"), accessory = { Icon(PlanetIcons.Search, "Search") },
-                    onAccessoryClick = { state.searching = true }) {
+                    onAccessoryClick = { onSearchTap(); state.searching = true }) {
                     PlanetsTab.entries.forEach { tab ->
                         NavigationBarItem(selected = state.tab == tab, onClick = { state.tab = tab },
                             icon = { Icon(tab.icon, null) }, label = { Text(tab.name) })

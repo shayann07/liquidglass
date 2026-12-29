@@ -29,6 +29,8 @@ export interface GlassLensProps {
   x: number; y: number; width: number; height?: number;
   /** 1 to 2.5; 1.25 by default. */
   magnification?: number;
+  /** The rim, tint and shadow of Compose's clear lens; true by default. False draws the magnification alone. */
+  lighting?: boolean;
   pixelRatio?: number;
 }
 

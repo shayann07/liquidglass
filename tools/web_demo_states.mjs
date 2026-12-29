@@ -172,8 +172,10 @@ async function glass(name, expected, { setup, needsParallel = true, least = 0, m
         })
         await setup?.(p)
     }, async p => {
-        if (repeat) { await waitState('ready')(p); await p.waitForTimeout(700); await p.reload() }
-        const late = await waitState('ready')(p)
+        // With programs still linking the app opens on plain surfaces first, and glass follows.
+        const whole = () => p.waitForFunction(() => { const l = document.getElementById('loader').dataset; return l.state === 'ready' && l.surface !== 'plain' }, null, { timeout: 120_000 }).then(() => '').catch(() => '(timed out)')
+        if (repeat) { await whole(); await p.waitForTimeout(700); await p.reload() }
+        const late = await whole()
         const got = await p.evaluate(() => ({ state: document.getElementById('loader').dataset.state, glass: document.getElementById('loader').dataset.glass, end: window.__end, heavy: window.__links.filter(l => l.size > 8000).map(l => Math.round(l.ms)) }))
         const held = got.end[got.glass] ?? 0, wrong = []
         if (got.state !== 'ready') wrong.push(`the app is not on screen ${late}`)

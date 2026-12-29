@@ -118,7 +118,7 @@ internal class GlassPagePixels(val argb: IntArray, val width: Int, val height: I
 /** How many places under one piece of glass are looked at. */
 private const val MostSamples = 256
 
-/** What [view]'s glass looks like over this page; null while none of it is on it. */
+/** What the content of [view]'s glass lies on over this page, all along the glass wherever a pill on it is; null while none of it is on the page. */
 internal fun GlassPagePixels.levelsUnder(view: GlassInkView): GlassInkLevels? {
     val b = view.bounds
     val left = (b.left / step).roundToInt().coerceIn(0, width); val right = (b.right / step).roundToInt().coerceIn(0, width)
@@ -127,16 +127,12 @@ internal fun GlassPagePixels.levelsUnder(view: GlassInkView): GlassInkLevels? {
     // Percentiles need no more than a few hundred of them.
     val every = sqrt((right - left) * (bottom - top) / MostSamples.toFloat()).toInt() + 1
     val levels = FloatArray(((right - left - 1) / every + 1) * ((bottom - top - 1) / every + 1))
-    val onPill = if (view.ground.pill != null) FloatArray(levels.size) else null
     var n = 0
     for (y in top until bottom step every) for (x in left until right step every) {
         val own = seenThrough(view, x, y, view.contentPlace((x + .5f) * step, (y + .5f) * step))
-        if (onPill != null) onPill[n] = (view.ground.onPill(own, view.frost) ?: own).luminance()
-        levels[n++] = own.luminance()
+        levels[n++] = (view.ground.onPill(own, view.frost) ?: own).luminance()
     }
-    val own = levels.tenthAndNinetieth()
-    val pill = onPill?.tenthAndNinetieth() ?: return own
-    return GlassInkLevels(minOf(own.low, pill.low), maxOf(own.high, pill.high))
+    return levels.tenthAndNinetieth()
 }
 
 private fun FloatArray.tenthAndNinetieth(): GlassInkLevels {

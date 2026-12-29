@@ -76,6 +76,25 @@ test('GlassSurface and GlassLens render inside a React Native Skia tree', async 
   assert.ok(block(420, 290, 10) < 1, `no glass far from both (${block(420, 290, 10).toFixed(1)})`);
 });
 
+test('a lens with lighting off leaves the page round it as it is', async () => {
+  const source = pageImage(), page = pagePixels().pixels;
+  // Just under the lens, where the clear lens casts its shadow.
+  const round = async lighting => {
+    const image = await headless.drawOffscreen(headless.makeOffscreenSurface(W, H), React.createElement(headless.Group, null,
+      React.createElement(headless.Image, {image: source, x: 0, y: 0, width: W, height: H}),
+      React.createElement(glass.GlassLens, {source, x: 60, y: 40, width: 140, lighting, pixelRatio: 1})));
+    const shot = pixelsOf(image);
+    let most = 0;
+    for (let y = 184; y < 190; y++) for (let x = 110; x < 150; x++) for (let c = 0; c < 3; c++) {
+      const i = (y * W + x) * 4 + c; most = Math.max(most, Math.abs(shot[i] - page[i]));
+    }
+    return most;
+  };
+  const off = await round(false), on = await round(true);
+  assert.ok(off <= 1, `lighting off changed the page by ${off}`);
+  assert.ok(on > off + 1, `lighting on draws no shadow (${on})`);
+});
+
 test('glass that moves over an unchanged page blurs the page once', () => {
   const page = pageImage(), other = pageImage(), painter = glass.createPainter(), {Surface} = Skia, make = Surface.Make;
   const record = (p, source, y) => glass.recordGlass(p, source, (q, canvas) =>

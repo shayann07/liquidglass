@@ -19,14 +19,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
@@ -39,6 +44,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
@@ -54,8 +60,8 @@ class GlassForegroundTabBarTest {
 
     private val purple = Color(0xFF6750A4)
 
-    /** Black, white, pink and black pages, and another tab chosen on the way: every copy of every tab shows the same colours in every frame. */
-    @Test fun bothCopiesOfATabAreTheSameColourInEveryFrame() = runComposeUiTest {
+    /** Black, white, pink and black pages, and another tab chosen on the way: the tabs on the bar show the same colours in every frame, and so do those in the lens. */
+    @Test fun theTabsOfEachRowAreTheSameColourInEveryFrame() = runComposeUiTest {
         mainClock.autoAdvance = false
         val signal = Signal(this)
         val undrawn = DrawnFrames()
@@ -71,8 +77,9 @@ class GlassForegroundTabBarTest {
                 Box(undrawn.modifier) { LiquidGlassTheme(dark = true) {
                     Box(Modifier.size(400.dp, 300.dp)) {
                         Canvas(Modifier.fillMaxSize()) { drawRect(page) }
-                        GlassTabBar(3, selected, {}, Modifier.align(Alignment.BottomCenter).width(360.dp), GlassTabBarStyle.Calm(true)) { _, _ ->
-                            Column { Note("white label", Color.White, false); Note("accent label", purple, false); Note("accent icon", purple, true) }
+                        GlassTabBar(3, selected, {}, Modifier.align(Alignment.BottomCenter).width(360.dp), GlassTabBarStyle.Calm(true)) { _, onPill ->
+                            val on = if (onPill) "on the pill" else "on the bar"
+                            Column { Note("white label $on", Color.White, false); Note("accent label $on", purple, false); Note("accent icon $on", purple, true) }
                         }
                     }
                 } }
@@ -86,17 +93,92 @@ class GlassForegroundTabBarTest {
                 mainClock.advanceTimeByFrame()
                 runOnIdle {
                     for ((what, copies) in shown) {
-                        assertEquals(6, copies.size, "$what: three tabs on the bar and three in the lens")
+                        assertEquals(3, copies.size, "$what: three tabs")
                         assertEquals(1, copies.values.toSet().size, "$what, frame $frame over $next: ${copies.values}")
                         seen.getOrPut(what) { HashSet() } += copies.values.first()
                     }
                 }
             }
         }
-        assertEquals(3, shown.size)
-        assertTrue(seen.getValue("white label").let { Color.White in it && Color.Black in it && it.size > 4 }, "the label did not fade both ways: ${seen["white label"]}")
-        assertTrue(seen.getValue("accent label").size > 4, "${seen["accent label"]}")
-        assertTrue(seen.getValue("accent icon").size > 4, "${seen["accent icon"]}")
+        assertEquals(6, shown.size)
+        for (on in listOf("on the bar", "on the pill")) {
+            assertTrue(seen.getValue("white label $on").let { Color.White in it && Color.Black in it && it.size > 4 }, "the label did not fade both ways $on: ${seen["white label $on"]}")
+            assertTrue(seen.getValue("accent label $on").size > 4, "$on: ${seen["accent label $on"]}")
+            assertTrue(seen.getValue("accent icon $on").size > 4, "$on: ${seen["accent icon $on"]}")
+        }
+    }
+
+    private fun contrast(a: Color, b: Color): Float { val (low, high) = listOf(a.luminance(), b.luminance()).sorted(); return (high + .05f) / (low + .05f) }
+
+    /** A bar over one mid tone after the other, in a dark theme: black reads on the bar there, and white on the darker pill. */
+    private class MidTones(val test: ComposeUiTest, val signal: Signal) {
+        var page by mutableStateOf(Color.Gray)
+        var chosen by mutableIntStateOf(1)
+        /** What white became, on the bar (false) and on its selection (true). */
+        val shown = HashMap<Boolean, Color>()
+        private val centres = glassTabBarGeometry(Density(1f), 360f, GlassTabBarStyle.Calm(true), 3)
+        fun at(tab: Int) = Offset(20f + centres.centreOf(tab), 300 - GlassTabBarStyle.Calm(true).height.value / 2)
+        fun frames(count: Int, each: () -> Unit = {}) = with(test) {
+            repeat(count) { runOnIdle { signal.onDraw()?.invoke() }; mainClock.advanceTimeByFrame(); runOnIdle(each) }
+        }
+        fun down(tab: Int) { test.onRoot().performTouchInput { down(at(tab)) } }
+        fun up() { test.onRoot().performTouchInput { up() } }
+    }
+
+    private fun overMidTones(look: MidTones.(name: String) -> Unit) = runComposeUiTest(testTimeout = 5.minutes) {
+        mainClock.autoAdvance = false
+        val signal = Signal(this)
+        val scene = MidTones(this, signal)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassAdaptiveForeground provides true, LocalGlassDrawSignal provides signal) {
+                LiquidGlassTheme(dark = true) {
+                    Box(Modifier.size(400.dp, 300.dp)) {
+                        Canvas(Modifier.fillMaxSize()) { drawRect(scene.page) }
+                        GlassTabBar(3, scene.chosen, { scene.chosen = it }, Modifier.align(Alignment.BottomCenter).width(360.dp), GlassTabBarStyle.Calm(true)) { _, onPill ->
+                            GlassForeground { readable -> scene.shown[onPill] = readable(Color.White); Box(Modifier.size(20.dp, 10.dp)) }
+                        }
+                    }
+                }
+            }
+        }
+        for ((name, page) in listOf("grey" to Color.Gray, "pink" to Color(0xFFD03868))) {
+            scene.page = page
+            scene.frames(90)
+            assertTrue(scene.shown[true] != scene.shown[false], "$name: one ink reads on both, so this shows nothing")
+            scene.look(name)
+        }
+    }
+
+    /** Each label on what it lies on as that is drawn: at rest, under a finger, where the lens is as light as the bar, and after it. At least 4.2:1, as elsewhere. */
+    @Test fun aSelectedLabelReadsAtRestAndUnderAFinger() {
+        val report = StringBuilder()
+        overMidTones { name ->
+            fun look(what: String) {
+                val drawn = test.onRoot().captureToImage().toPixelMap()
+                for ((on, tab) in listOf(false to 2, true to 1)) {
+                    val glass = at(tab).let { drawn[it.x.roundToInt(), it.y.roundToInt()] }
+                    val reads = contrast(shown.getValue(on), glass)
+                    println("SELECTED $name $what, ${if (on) "selected" else "other"}: ${hex(shown.getValue(on))} on ${hex(glass)} reads $reads")
+                    if (reads < 4.2f) report.append("$name $what, ${if (on) "selected" else "other"}: ${hex(shown.getValue(on))} on ${hex(glass)} reads $reads\n")
+                }
+            }
+            look("at rest")
+            down(1); frames(90); look("held")
+            up(); frames(90); look("let go")
+        }
+        assertTrue(report.isEmpty(), "\n$report")
+    }
+
+    /** A tap on the next tab and one back: its lens is gone too soon for a label to change twice. */
+    @Test fun aTapKeepsTheColoursInEveryFrame() = overMidTones { name ->
+        for (tab in listOf(2, 1)) {
+            val before = shown.toMap()
+            val seen = LinkedHashSet<Map<Boolean, Color>>()
+            down(tab); frames(5) { seen += shown.toMap() }
+            up(); frames(90) { seen += shown.toMap() }
+            assertEquals(tab, chosen, "$name: the tap chose nothing")
+            assertEquals(setOf<Map<Boolean, Color>>(before), seen, "$name, a tap on tab $tab")
+        }
     }
 
     private val pages = listOf(0xFF000000, 0xFF404040, 0xFF808080, 0xFFC0C0C0, 0xFFFFFFFF, 0xFFD03868, 0xFF1E3A8A).map { Color(it) }

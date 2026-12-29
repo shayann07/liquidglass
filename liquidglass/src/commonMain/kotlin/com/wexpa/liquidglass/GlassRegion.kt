@@ -165,11 +165,11 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     if (!lens) state?.lens = null
     morph.place = null
     morph.portal = portal
-    morph.madeOf(state?.let { GlassInkGround(style, it, defaults.dark) })
+    morph.madeOf(state?.let { GlassInkGround(style, it, resolved.contrastSide ?: defaults.dark) })
     if (region != null && state != null && inOverlay && !lens) {
         morph.entry = null
         return@composed GlassLiesOn(state).then(GlassInside).then(withMorph).glassInPlace(state, shape, style, resolved.light(defaults.dark),
-            if (resolved.isInteractive) responseInUse else null, link, morph)
+            if (resolved.isInteractive) responseInUse else null, link, morph, resolved.contrastSide)
     }
     if (region == null || state == null) {
         GlassWarnings.missingRoot()
@@ -186,7 +186,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     entry.portal = portal
     if (lens) state.lens = entry
     val changed = entry.show(shape, style, resolved.light(defaults.dark), if (resolved.isInteractive) responseInUse else null,
-        state, defaults, link)
+        state, defaults, link, resolved.contrastSide)
     if (changed) SideEffect { entry.changed() }
     // In the overlay only a lens lying on other glass is drawn from the registry, over that glass; the rest in place.
     val inPlace = inOverlay && entry.within == null
@@ -211,7 +211,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val unseen = rememberGraphicsLayer()
     modifier.drawWithContent {
         if (entry.within == null) drawContent() else unseen.record { this@drawWithContent.drawContent() }
-    }.glassInPlace(state, shape, style, entry.light, entry.interaction, link, morph).drawWithContent {
+    }.glassInPlace(state, shape, style, entry.light, entry.interaction, link, morph, resolved.contrastSide).drawWithContent {
         if (entry.within == null) drawContent() else entry.foreground.record { this@drawWithContent.drawContent() }
     }
 }
@@ -232,7 +232,8 @@ internal fun KnowGlass(glass: GlassMorphHandle) {
  */
 @Composable
 private fun Modifier.glassInPlace(state: LiquidGlassState, shape: Shape, style: GlassStyle, light: GlassLight,
-                                  interaction: GlassInteraction?, link: GlassAccessoryLink?, morph: GlassMorphHandle): Modifier {
+                                  interaction: GlassInteraction?, link: GlassAccessoryLink?, morph: GlassMorphHandle,
+                                  contrastSide: Boolean?): Modifier {
     val captureLayer = rememberGraphicsLayer()
     PublishDrawn(morph, captureLayer)
     return onGloballyPositioned { morph.drawn.sourceCoordinates = it }
@@ -242,7 +243,7 @@ private fun Modifier.glassInPlace(state: LiquidGlassState, shape: Shape, style: 
                 drawLayer(captureLayer)
             } else drawContent()
         }
-        .liquidGlass(state, shape, style, light, interaction = interaction, link = link, picture = morph)
+        .liquidGlass(state, shape, style, light, interaction = interaction, link = link, contrastSide = contrastSide, picture = morph)
 }
 
 /** Names [layer] as the recording of [morph]'s element before anything is in it, so a lens's first frame already has it. */
@@ -489,6 +490,8 @@ internal class GlassOverlayEntry(
     /** The settings where the element is composed, which a nested theme may have changed; the overlay is outside that theme. */
     var defaults: GlassDefaults? by mutableStateOf(null)
     var link: GlassAccessoryLink? by mutableStateOf(null)
+    /** [Glass.contrastSide]. */
+    var contrastSide: Boolean? by mutableStateOf(null)
     val press = GlassPressSource()
     /** The element left composition: its layers may already be released. */
     var disposed = false
@@ -509,13 +512,15 @@ internal class GlassOverlayEntry(
 
     /** Takes what the element looks like now; true when any of it is new. Unobserved: the element composes for its own reasons. */
     fun show(shape: Shape, style: GlassStyle, light: GlassLight, interaction: GlassInteraction?, state: LiquidGlassState,
-             defaults: GlassDefaults, link: GlassAccessoryLink?): Boolean {
+             defaults: GlassDefaults, link: GlassAccessoryLink?, contrastSide: Boolean? = null): Boolean {
         val same = Snapshot.withoutReadObservation {
             this.shape == shape && this.style == style && this.light == light && this.interaction == interaction &&
-                this.state === state && this.defaults == defaults && this.link === link
+                this.state === state && this.defaults == defaults && this.link === link &&
+                this.contrastSide == contrastSide
         }
         this.shape = shape; this.style = style; this.light = light; this.interaction = interaction
         this.state = state; this.defaults = defaults; this.link = link
+        this.contrastSide = contrastSide
         return !same
     }
 
@@ -693,7 +698,7 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry, version:
             }
             .liquidGlass(entry.state ?: region.state, entry.shape, entry.style, entry.light, interaction = entry.interaction,
                 pressSource = entry.press, link = entry.link, through = entry.link?.barState ?: entry.within?.drawn,
-                initialSize = initialSize, picture = entry.morph)
+                contrastSide = entry.contrastSide, initialSize = initialSize, picture = entry.morph)
             // A released layer is recycled for other content: drawing it could draw anything, even
             // the recording this overlay sits over, so a departed element's layer is never drawn.
             .drawWithContent {

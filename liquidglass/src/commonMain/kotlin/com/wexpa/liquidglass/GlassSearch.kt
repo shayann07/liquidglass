@@ -286,7 +286,8 @@ fun GlassTabBar(
             focusManager.clearFocus()
         }
     }
-    val ink = if (LocalGlassDefaults.current.dark) Color.White else Color(0xFF1D1D1D)
+    // The bar's own side where it has one, as its items: a light bar in a dark app has dark glyphs beside it.
+    val ink = if (glassBarContrastSide(style.bar) ?: LocalGlassDefaults.current.dark) Color.White else Color(0xFF1D1D1D)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     BoxWithConstraints(
         modifier.height(style.height).onPreviewKeyEvent {
@@ -327,15 +328,16 @@ fun GlassTabBar(
             }
             // The search button, which becomes the field.
             val glass = remember(style) {
-                Glass(style.bar, light = style.light).interactive(
+                Glass(style.bar, light = style.light).onContrastSide(glassBarContrastSide(style.bar)).interactive(
                     response = GlassInteraction.Pullable.copy(pullShape = GlassPullShape.Free, pullLiftShare = 0.65f))
             }
-            val openGlass = remember(style) { Glass(style.bar, light = style.light) }
+            // Its glyphs, field and tab are in the bar's own colours, so it turns solid on the bar's side.
+            val openGlass = remember(style) { Glass(style.bar, light = style.light).onContrastSide(glassBarContrastSide(style.bar)) }
             Box(
                 Modifier.offset(rects.fieldLeft.dp, (rects.centreY - rects.fieldHeight / 2f).dp)
                     .size(rects.fieldWidth.dp, rects.fieldHeight.dp)
                     .then(if (!expanded) Modifier.clickable(remember { MutableInteractionSource() }, null,
-                        role = Role.Button, onClickLabel = searchLabel) { searchState.expand() } else Modifier)
+                        role = Role.Button, onClickLabel = searchLabel) { glassExpectTyping(); searchState.expand() } else Modifier)
                     // The press outlives the tap that opens search (the click lands on the lift, so the release is still
                     // to be drawn): the glass stays interactive until the field has arrived, and only then is it a plain field.
                     .glassEffect(if (expanded && p >= 1f && !searchState.progress.isRunning) openGlass else glass, CircleShape, link = link)

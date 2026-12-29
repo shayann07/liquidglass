@@ -83,6 +83,7 @@ internal fun LiquidGlassContainer(
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val themeDark = LocalGlassDefaults.current.dark
 
+    GlassAfterThePage()
     val standIn = GlassStandInSettings(LocalGlassDefaults.current.dark, state.frost, state.contrast)
     // Without a theme there is never a backdrop. Under one, a frame without it is only the first.
     val noBackdrop = LocalGlassRegion.current == null

@@ -69,6 +69,7 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
 .lg-stage { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 32rem; overflow: clip; isolation: isolate; }
 .lg-try { position: absolute; left: var(--edge); top: 5.4rem; width: min(17rem, calc(100% - 2.4rem)); }
 .lg-try p { margin: 1rem 0 0; font-size: .85rem; line-height: 1.5; color: var(--quiet); }
+.lg-still { display: none; }
 .lg-worlds { position: absolute; inset: 0; z-index: -1; }
 .lg-world { position: absolute; inset: 0; }
 .lg-world:not(:first-child) { visibility: hidden; }
@@ -245,7 +246,8 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
   .lg-title { display: none; } /* The bar names the planet; there is no room beside it. */
   #lg-planets { bottom: 1.4rem; }
   .lg-panel { top: auto; bottom: 6rem; right: 50%; margin-right: -6.75rem; }
-  .lg-ball { top: 48%; width: calc(min(74vw, 35vh) * var(--size, 1)); }
+  /* Below the words, behind the glass; "Closer" makes it grow downwards, not into the words. */
+  .lg-ball { top: 61%; transform-origin: 50% 0; width: calc(min(74vw, 35vh) * var(--size, 1)); }
   .lg-film { grid-template-columns: minmax(0, 1fr); padding-block: 4rem; }
   .lg-film > video { margin-inline: auto; width: min(19rem, 88%); }
   .lg-stacks { padding-block: 5rem 3rem; }
@@ -255,7 +257,7 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
   .lg-show[data-kind=none] .lg-shots { display: none; }
   .lg-home .lg-shot figcaption, .lg-home .lg-shot[data-kind=window] figcaption { margin: 0 auto .7rem; text-align: center; }
   .lg-shot, .lg-shot.lg-leaving { display: flex; flex-direction: column-reverse; }
-  .lg-show .lg-code, .lg-show[data-kind=window] .lg-code { flex: none; align-self: stretch; margin: -.9rem 0 0; }
+  .lg-show .lg-code, .lg-show[data-kind=window] .lg-code { flex: none; align-self: stretch; margin: 1rem 0 0; }
   .lg-show[data-kind=none] .lg-code { margin: 0; }
   .lg-code [role=tabpanel] { min-height: 0; }
   .lg-code > div { padding: 1.3rem 1.1rem; }
@@ -266,5 +268,7 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
 }
 @media (prefers-reduced-motion: reduce) {
   .lg-home *, .lg-home *::before { transition: none !important; animation: none !important; }
-  .lg-space { height: auto; }
+  .lg-space { height: auto; } /* Nothing rides on the scroll then. */
+  .lg-try .lg-ride { display: none; }
+  .lg-try .lg-still { display: inline; }
 }
