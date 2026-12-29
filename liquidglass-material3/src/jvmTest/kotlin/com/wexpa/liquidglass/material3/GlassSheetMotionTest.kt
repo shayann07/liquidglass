@@ -49,7 +49,10 @@ class GlassSheetMotionTest {
 
     /** The glass panel's own bounds: the semantics' are those of the content, which is laid out at its new height at once. */
     private var panel = Rect.Zero
-    private val sheet = Modifier.onGloballyPositioned { panel = Rect(it.positionInRoot(), it.size.toSize()) }
+    private val sheet = Modifier.testTag("sheet").onGloballyPositioned { panel = Rect(it.positionInRoot(), it.size.toSize()) }
+
+    /** Where the sheet stands now that a finger may have moved it: [panel] is the place it was given. */
+    private val ComposeUiTest.top get() = onNodeWithTag("sheet", useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
 
     /** The sheet's bounds in each of [frames] frames. */
     private fun ComposeUiTest.follow(frames: Int) = List(frames) { mainClock.advanceTimeByFrame(); waitForIdle(); panel }
@@ -107,17 +110,17 @@ class GlassSheetMotionTest {
             }
         } } }
         waitForIdle()
-        val raised = panel
+        val raised = top
         val button = onNodeWithTag("button", useUnmergedTree = true)
         button.performTouchInput { down(center); repeat(12) { moveBy(Offset(0f, -2f)) } }
         waitForIdle()
-        assertEquals(raised.top, panel.top, .5f)
+        assertEquals(raised, top, .5f)
         assertTrue(pressed, "a pull up let the button go")
         // Back to where it went down, and on: from there the sheet has the finger.
         button.performTouchInput { repeat(6) { moveBy(Offset(0f, 20f)) } }
         waitForIdle()
         assertFalse(pressed, "the sheet has the finger and the button is still pressed")
-        assertTrue(panel.top > raised.top + 40f, "the sheet did not come down: ${panel.top} from ${raised.top}")
+        assertTrue(top > raised + 40f, "the sheet did not come down: $top from $raised")
         button.performTouchInput { cancel() }
     }
 }

@@ -185,6 +185,9 @@
         HTMLCanvasElement.prototype.getContext = function (type) {
             if (/webgl/.test(type) && !watched.has(this)) {
                 watched.add(this);
+                // Compose lets the browser take every finger that moves up or down, to scroll the page around the app. This page has nothing to
+                // scroll, and pressed glass pulled up or down was dropped after a few pixels. Two fingers still zoom it.
+                this.style.touchAction = 'pinch-zoom';
                 this.addEventListener('webglcontextlost', function () {
                     fail('The graphics context was lost.', 'The GPU was reset or ran out of memory.');
                 });
