@@ -30,5 +30,8 @@ between tabs mid-sweep. They hold only finger times and x positions; **the timin
 On 15 October the rightward moves of the reversal's first second (18.7-19.6 s) were moved 20 ms
 earlier, so the replayed lens reaches each icon when iOS's does (scored on the times the selected
 ink first reaches each icon).
+On 25 December the held touches of `v2-script.txt` were fitted anew: the finger now follows the rim of iOS's lens instead of the
+ink, which jumps from tab to tab, and is set so that our lens runs along iOS's while held. `v2script.py` still writes the older
+fingers; do not replace the file with its output.
 Script format: `select <tab>`, then `<ms> down|move|up <x> <y>` in scene pixels at 3 px/pt, and
 `end <ms>`.

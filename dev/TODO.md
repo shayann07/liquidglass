@@ -73,7 +73,7 @@ of October and November further down are the record of their day: check one agai
 - [x] Letting go: quick flicks at docs/2 8.62, 10.99, 15.77 and 24.06 s, 1-7 px rms off on the same rows (iOS's own far flicks: 7 apart). The replay's finger was wrong, and a
       lens let go far from an end closed too early (`releaseCarriedWidth`); its height does not matter. `review/atlas/held-lens-2026-12-26`, "Quick flicks".
 - [x] `releaseCarriedWidth` is in the canvas and .NET selectors, held by two far flicks in the port fixture; seen on a Pixel 7.
-- [ ] `tools/reference-replay/v2-script.txt` still has the old fingers.
+- [x] `tools/reference-replay/v2-script.txt` has the fingers fitted to the rim of iOS's lens (29 December).
 - [ ] Far flicks in the first 0.15 s after the lift: iOS's trailing edge is 12-37 px from ours. Needs a recording that shows the finger, for the moment of the lift.
 - [x] (out of date, 29 December) iOS's lens is flatter and wider where it stands below the bar's middle (docs/2 18.89-19.10 s, 6-12 px low). Why it stands low is not
       in the recording; a clip with a known finger height would tell. Ours stays centred by decision.
@@ -151,7 +151,7 @@ of October and November further down are the record of their day: check one agai
       dark. The bar is 302 px (101 dp) tall and flat over its whole height: black 0 -> 10, card 28.7 -> 21, green (47, 210, 88) ->
       about (22, 64, 34), white 255 -> about 65, the content blurred, and one brighter pixel row (44) at its lower edge.
 - [ ] Recordings: a native slider held and dragged, a native light switch and slider, held timing on a device.
-- [ ] Scroll edge at offset 200: the fixture needs a flat block at least 45 dp tall under the edge there, so the blur
+- [x] (rows are 128 dp since 29 December; not read again on a phone) Scroll edge at offset 200: the fixture needs a flat block at least 45 dp tall under the edge there, so the blur
       (sigma 3.3 dp over a 35 dp band) cannot carry the stripes below into the tint reading.
 - [ ] `GlassStyle.controlCenterTile` content: text, inset and secondary glyph levels are documented, nothing draws them.
 - Kept: the light title pill's 6.9 against a gate of 6 (#97) is a conflict between two recordings; the lab model stays.
