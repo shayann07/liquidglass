@@ -10,7 +10,7 @@ Before 2.0.0 (28 December):
 - [x] The web demo's first visit shows the app before the glass is compiled (#78; 2 s instead of 20, Chrome on a computer, 29 December).
 - [x] README: nine short clips of what the glass does.
 - [x] A web demo tab in the background draws nothing and gives back its graphics memory (checked in Edge, 29 December: no frame in 12 s). Four of them made a sheet on the front one take 3 s instead of 0.7 on the iPhone; not measured there again.
-- [ ] A sheet's opening on the iPhone is three pictures; it should be smooth.
+- [x] A sheet's opening on the iPhone was three pictures; it is about 20 now (29 December, about 25 a second). A half-resolution sheet was tried and gained nothing.
 - [x] On an iPhone the open search has its caret and the keyboard after one tap (29 December).
 - [x] The ports copied the whole page for each drawing of the lens (`composeThrough` in the Skia port and its copies, `GlassPainter.cs`); they now copy what the lens reaches (React Native, npm, Skia, .NET).
 

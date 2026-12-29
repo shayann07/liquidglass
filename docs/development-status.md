@@ -26,6 +26,9 @@ research remains available; this page identifies which later changes supersede i
   28 December). One picture in six takes longer than 20 ms. A frosted card on the page was drawn anew in every one of them; since 29 December it keeps
   its picture for a tenth of a second like all other glass there.
   A budget Android phone (Redmi Note 13) drew about 8 a second before it and has not been measured since.
+- 29 December: what lies on a sliding sheet goes with it as a picture, renewed every tenth of a second. On that iPhone the sheet then takes 35 to 42 ms a
+  picture on average over four openings and closings each (median 29 to 35, slowest tenth 65 to 75), where the build before it took 62 (median 57), with 85
+  to 147 render passes instead of 280. At rest every pixel is the same. The first pictures of an opening still take 55 to 70 ms, and the one in which it lands 100.
 - **Faster, not smooth yet:** a sheet with glass controls on it takes about 72 ms a picture while it slides on that iPhone, 262 ms before. The page under
   a panel, and the panel as its controls see it, are worked out once a frame and no longer once for every piece of glass that looks through them.
   Open and still it takes 18 to 27 ms. The glass was seen to follow the page while the page changed under an open sheet, in a desktop browser.
