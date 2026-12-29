@@ -194,7 +194,7 @@ Two obligations, and both fail as *apparent shader bugs*. They were both bugs he
 
 One bubble serves the tab bar, the segmented control, the switch and the slider. A control gives it a colour, its two sizes and how far
 it travels; what it does to the page and how it moves are the bubble's own. It has two ways to come up, by its size, as iOS 27's has: a small one
-(38 dp held: switch, slider) rises at 25.4/s with a damping of .57, passes its size by a tenth and comes back, and falls at 12.4/s and .68; a large one
+(38 dp held: switch, slider) rises at 25.4/s with a damping of .57, passes its size by a tenth and comes back, and falls at 14.2/s and .67; a large one
 (57 dp and more: segment) rises and falls at 25.1/s without passing it. The figures are read from recordings and single pictures of iOS 27 (30 December 2026), those between the
 two sizes are authored. A tap's trip is one curve for all, 17.4/s and .92, whether it is 22 dp long or 240.
 

@@ -101,7 +101,8 @@ internal data class GlassBubbleTravel(
  * | segment, 57 dp | 25.1/s, 1.00 | 20/s, 1 |
  * | tab bar, 73 dp | 28.5/s, 1.19 | 28.2/s, .96 |
  *
- * The first two are one, their mean; so are the last two, at the segment's rate. Between 38 and 57 dp nothing was measured, and what lies
+ * A small one comes up at the mean of the first two and goes down as the switch, filmed at 60 frames a second: the slider's, from single pictures, would have
+ * begun 50 ms before the finger left, and fits the switch's from the lift on. A large one is the segment both ways. Between 38 and 57 dp nothing was measured, and what lies
  * there is taken from both. The trip is one for all, from 22 to 240 dp long: 17.4/s at .92.
  */
 internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
@@ -122,7 +123,7 @@ internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
         hoverScale = 1f,
         restsBare = true,
         liftOmega = 25.4f + (25.1f - 25.4f) * large, liftZeta = .57f + .43f * large,
-        dropOmega = 12.4f + (25.1f - 12.4f) * large, dropZeta = .68f + .32f * large,
+        dropOmega = 14.2f + (25.1f - 14.2f) * large, dropZeta = .67f + .33f * large,
         centreOmega = 17.4f, centreZeta = .92f,
         // The lift is all that a tap or a landing does to it. What the tab bar's pill does on its way was measured there and stays there.
         tapAreaGain = 0f, tapElongationSlots = 0f, tapRecoilArea = false, tapRecoilGain = 0f,
