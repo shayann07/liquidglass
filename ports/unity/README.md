@@ -37,7 +37,7 @@ URP's glass refracts opaque geometry; transparent objects and other glass are no
 var glass = quad.AddComponent<LiquidGlass.GlassSurface>();
 glass.radius = 28;        // dp
 glass.dark = true;
-glass.tintAmount = 50;    // 0 to 100
+glass.clarity = 0;        // 0 is regular, 1 is clear
 glass.light = new Vector2(0, -1);   // iOS 27's measured overhead light
 ```
 
@@ -45,7 +45,8 @@ glass.light = new Vector2(0, -1);   // iOS 27's measured overhead light
 | :-- | :-- | :-- |
 | `radius` | 20 | corner radius in dp, clamped to half the shorter side |
 | `dark` | false | the dark material |
-| `tintAmount` | 50 | 0 to 100 |
+| `clarity` | 0 | how clear the glass is: 0 regular, 1 clear, -1 tinted |
+| `tintAmount` | 50 | the older name of `clarity`, 0 to 100 |
 | `light` | (0, -1) | toward the light |
 | `useTint`, `tint` | off | replace the tint; alpha is its opacity |
 | `materialize`, `reducedTransparency`, `increasedContrast` | 1, 0, 0 | 0 to 1 |
@@ -57,6 +58,19 @@ contour. Labels on the glass are ordinary UI drawn after it.
 
 A **Screen Space - Overlay** canvas draws after every camera, so it has nothing to refract; the
 component turns itself off there with a warning.
+
+## Regular, clear and everything between
+
+`clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
+Any step between works, and below zero, down to `-1`, the glass gets more solid than regular, like the tinted end of the iOS slider.
+Set it in the inspector, in a prefab that all your glass shares, or from code.
+
+```csharp
+foreach (var glass in root.GetComponentsInChildren<LiquidGlass.GlassSurface>()) glass.clarity = 0.5f;   // everything under root
+```
+
+`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. A `clarity` other than `0` wins; at `0` `tintAmount` is read,
+so scenes saved with one keep their look. Leave it at 50 when you use `clarity`.
 
 ## How it works
 
