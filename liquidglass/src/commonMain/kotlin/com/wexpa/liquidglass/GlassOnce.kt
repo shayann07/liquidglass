@@ -29,6 +29,13 @@ internal expect class GlassOnce() {
 /** Whether [GlassOnce] does more here than draw the layer. */
 internal expect val glassDrawsOnce: Boolean
 
+/**
+ * Whether the renderer keeps what a layer's effect came to for the last area it was drawn in only. Android's does (HWUI,
+ * `RenderNode::updateSnapshotIfRequired`): a bar on the screen and again under a lens, each with a clip of its own, had its shader run anew for
+ * every one of them, in every frame. There [GlassOnce] records into a layer that is kept as pixels, and all draw that.
+ */
+internal expect val glassEffectsKeepOneArea: Boolean
+
 /** A frame begins here. Drawn on the screen before any glass. */
 internal expect fun DrawScope.beginGlassFrame()
 

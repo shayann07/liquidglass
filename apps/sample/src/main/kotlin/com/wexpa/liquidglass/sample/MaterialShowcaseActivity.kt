@@ -11,14 +11,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 
 /** The planets app, the sample's first screen, shared with the desktop app and the web demo. See [MaterialShowcase]. */
+@OptIn(com.wexpa.liquidglass.LiquidGlassDiagnosticApi::class)
 class MaterialShowcaseActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        com.wexpa.liquidglass.LiquidGlassDiagnostics.off = intent?.getIntExtra("off", 0) ?: 0
+        val adaptive = adaptiveQuality()
         // The system's "Remove animations" switch sets the animator scale to 0.
         val reduceMotion = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         setContent {
-            CompositionLocalProvider(LocalPlanetPictures provides planetPictures(this)) {
+            CompositionLocalProvider(LocalPlanetPictures provides planetPictures(this), com.wexpa.liquidglass.LocalGlassAdaptiveQuality provides adaptive) {
                 MaterialShowcase(
                     onSwitchScreen = { startActivity(Intent(this, LoupeActivity::class.java)) },
                     reduceMotion = reduceMotion,

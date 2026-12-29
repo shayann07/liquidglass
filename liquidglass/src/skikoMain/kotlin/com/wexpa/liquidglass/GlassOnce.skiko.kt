@@ -29,6 +29,8 @@ internal var glassDrawnOnce = skikoKeepsRecordings
 
 internal actual val glassDrawsOnce: Boolean get() = glassDrawnOnce
 
+internal actual val glassEffectsKeepOneArea: Boolean get() = false
+
 /**
  * Whether Skiko keeps what a layer recorded as a picture and draws that until something in the layer changes. It does on the web and not on
  * the desktop. Where it does, a drawable in the layer is asked once per change; where it does not, at every drawing of the layer.
