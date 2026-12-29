@@ -42,7 +42,8 @@ of October and November further down are the record of their day: check one agai
   and the prediction left it out (`GlassPageEdge`).
 - [x] The frost of a panel (`backdropSigma`) reached four times as far on the desktop and the web as on Android: chained ahead of the material, it
   blurred the quarter-size wide copy too. It is baked into the recording of the page on every platform, for merged glass as well (#262).
-- [ ] `GlassTravel` counts the travelling lenses of the whole process. With two separate `LiquidGlassTheme` roots on one web page a lens in one has the
+- [x] (kept as it is, 29 December: two roots on one page share its main thread and GPU, so the saving helps both; a kept picture is 100 ms old at most)
+  `GlassTravel` counts the travelling lenses of the whole process. With two separate `LiquidGlassTheme` roots on one web page a lens in one has the
   other draw from kept pictures too (at most 100 ms old, a level or so off). Belongs to the `GlassRegion` (review of #264).
 - [ ] Readable text on a crowded screen (Pixel 7, 40-odd pieces of glass): p90 frame +1.31 ms, limit +1.0; main thread per frame p90 +0.48 ms. Not explained. First
   suspects: accents are worked out anew in every frame of a fade (`onGlass`), and all pieces change at once.
