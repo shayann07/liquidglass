@@ -1514,7 +1514,9 @@ data class GlassStyle(
          *
          * iOS's clear variant is NOT MEASURED: the research notes hold no reading of it. Apple says that it does not adapt and is
          * "permanently more transparent", and gives no number but the 35 % black an app lays under it over bright content,
-         * which is the app's to draw and is not in this style.
+         * which is the app's to draw and is not in this style. The clear end of the user's own setting (Settings > Appearance >
+         * Liquid Glass) is regular glass at Tint 0, `inApp(dark, 0f)`, and no reading of this kind: there iOS keeps regular glass's
+         * tone and only sharpens the page.
          *
          * AUTHORED: the page is sharp (all of its detail over no wide blur, softened by the 1 px reach [inApp]'s own detail
          * has), and [strength] is the share of regular glass's measured tone laid over it: the output is `(1 - strength)` of the page
