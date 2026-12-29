@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -52,7 +55,7 @@ import kotlin.time.Duration.Companion.minutes
  * reads 4.5:1 and icons 3:1 over flat pages. Each label is replaced by an empty box that notes its colour, so the picture
  * holds only glass in its place.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class)
 class GlassForegroundContrastTest {
     private val pages = listOf("black" to Color.Black, "dark art" to Color(108, 29, 92), "pink art" to Color(208, 56, 104), "grey" to Color.Gray, "white" to Color.White)
 
@@ -253,6 +256,11 @@ class GlassForegroundContrastTest {
     @Test fun theActionsOfPanelsAreReadable() {
         actionsRead("dialog", "ok") { seen -> AlertDialog({}, { TextButton({}) { Spot("ok", seen) } }, text = { Spot("text", seen) }) }
         actionsRead("picker", "ok") { seen -> DatePickerDialog({}, { TextButton({}) { Spot("ok", seen) } }) { Spot("day", seen) } }
+        // Material's own days and years take their colours from the same set as the title.
+        actionsRead("date picker", "title") { seen -> DatePickerDialog({}, {}) {
+            DatePicker(rememberDatePickerState(), title = { Spot("title", seen) }, headline = null,
+                colors = DatePickerDefaults.colors(containerColor = Color.Transparent, titleContentColor = MaterialTheme.colorScheme.primary))
+        } }
         actionsRead("snackbar", "undo") { seen -> Snackbar(action = { TextButton({}) { Spot("undo", seen) } }) { Spot("message", seen) } }
         actionsRead("tooltip", "more") { seen -> with(Tips) { RichTooltip(action = { TextButton({}) { Spot("more", seen) } }) { Spot("body", seen) } } }
     }

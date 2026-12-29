@@ -129,7 +129,7 @@ Box(Modifier.glassEffect()) {
 - White, black and grey ink turns light or dark with the glass. Greys and colours are made only as much lighter or darker as they need, and a
   colour keeps its hue.
 - Text aims at 4.5:1 and icons at 3:1, so an icon keeps more of its colour. Colours you pass to a component are adjusted too; how see-through they are is kept.
-- What sets a colour of its own is left alone: a `Text` with a `color`, a `tint` on an `Icon`, and the days and hours of Material's date and time pickers.
+- What sets a colour of its own is left alone: a `Text` with a `color`, a `tint` on an `Icon`, and the hours of Material's time picker. The date pickers' colours are adjusted, except on the filled circles Material draws itself.
 - The glass itself does not change. Switches, sliders and lenses are left alone, and so are pictures and badges with colours of their own.
 - A label on strongly tinted glass, such as a prominent button's, starts from the tint and not from the theme: white on purple stays white while it reads 4.5:1.
 - One piece of glass has one answer. A bar that lies half over black and half over white can stay below 4.5:1, and over strong stripes a label can

@@ -188,7 +188,7 @@ vibrancy:
 - It is late: up to half a second after the page, plus a 0.18 s fade. On Android 13, and while a device cannot keep up, it waits until the page rests.
 - It sees what the page draws with Compose. Video and other surfaces the page's recording does not hold are not followed.
 - The glass keeps its appearance. Apple also turns small glass light or dark.
-- Not covered: text and icons with a colour set on them directly, Material's date and time pickers, `LiquidGlassView`, the ports, and the built-in icons of the tab bar's search field.
+- Not covered: text and icons with a colour set on them directly, Material's time picker, `LiquidGlassView`, the ports, and the built-in icons of the tab bar's search field.
 
 See [Text that follows the page](accessibility.md#text-that-follows-the-page).
 
