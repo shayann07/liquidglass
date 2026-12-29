@@ -298,6 +298,9 @@ of October and November further down are the record of their day: check one agai
 
 ## #203 PR A (18 November, `feat/203a-tone-table`)
 
+- [ ] The dark tone curve belongs before the blur: over black type on white iOS's bar reads 169. The curve on the blurred page gives 180, the
+      curve on the page itself 168 (computed, 29 December). Check it on the lab's edges, then see what it costs.
+
 - [x] Flat-backdrop knob, `+barlab`, tone table for Calm, CalmClear, Measured, V3, CalmRecordedSpace at 8 levels, card colours.
 - [x] Step 0 (a)(b)(d): no inner band on the bar (the earlier reading averaged in pill columns), so `+barshade` is dropped. Open: the avatar re-read (touched bar, backdrop under it not yet measured) and the pill's edge falloff over black (iOS starts 1.5-2 dp further out; separate from #203).
 - [x] Owner question 1 (Calm onto the lab material): yes, in both appearances (29 December, pictures beside iOS 27's App Store).
