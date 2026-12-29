@@ -268,7 +268,7 @@ class GlassCalmBarRenderTest {
         val whiteHeldLens = pct(patch(whiteHeld, pillX, midY), 0.5)
         node.performTouchInput { up() }; waitForIdle()
 
-        // 2) Light page with black type (T192-dark: bar 169-170, pill ~131-133, held lens over black text p10 >= 205).
+        // 2) Light page with black type (T192-dark: bar 174-177, pill ~131-133, held lens over black text p10 >= 205).
         pageMode = 1; waitForIdle()
         val textRest = onNodeWithTag("spec192-scene").captureToImage().toAwtImage()
         val textBar = pct(patch(textRest, barX, midY), 0.5)
@@ -306,8 +306,8 @@ class GlassCalmBarRenderTest {
         assertEquals(143.0, whitePill, 6.0, "white resting pill")
         assertTrue(whiteHeldBar - whiteBar in 11.0..17.0, "white held bar lift ${whiteHeldBar - whiteBar}")
         assertTrue(whiteHeldLens >= 250.0, "white held lens $whiteHeldLens")
-        // iOS 169, ours 180 with the measured material the owner chose for this bar (29 December; the earlier fit read 167). Its tone
-        // curve is applied to the blurred page; applied to the page before the blur it would give 168 on this black and white one.
+        // iOS 174 to 177 on the bar alone, by the lines under it (169 with the selected tab's surroundings in the patch). Ours is 180 with
+        // the measured material the owner chose for this bar (29 December; the earlier fit read 167).
         assertEquals(180.0, textBar, 3.0, "text bar body")
         assertEquals(131.0, textPill, 6.0, "text resting pill")
         assertTrue(

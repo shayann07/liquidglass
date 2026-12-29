@@ -11,7 +11,7 @@ research remains available; this page identifies which later changes supersede i
   and pale pages, where both read the same. The project owner chose it from pictures beside iOS 27.
 - **Measured** on one still of the App Store on an iPhone 13 against a desktop render of a page with the same colours, mean difference a channel over the
   bar (red / green / blue): dark 13 / 9 / 13, was 26 / 13 / 30; light 7 / 7 / 8, was 10 / 4 / 20. Over a black page nothing changes.
-- **Known difference:** over black type on a white page the dark bar reads 180 where iOS reads 169 (the earlier fit read 167).
+- **Known difference:** over black type on a white page the dark bar reads 180 where iOS reads 174 to 177, depending on the lines under it (the earlier fit read 167).
 - **Ports:** CanvasKit, npm, React Native and .NET draw the tab bar from the same exported numbers and follow.
 
 ## The live demo in Safari on a Mac (28 December)

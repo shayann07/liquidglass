@@ -299,8 +299,10 @@ of October and November further down are the record of their day: check one agai
 
 ## #203 PR A (18 November, `feat/203a-tone-table`)
 
-- [ ] The dark tone curve belongs before the blur: over black type on white iOS's bar reads 169. The curve on the blurred page gives 180, the
-      curve on the page itself 168 (computed, 29 December). Check it on the lab's edges, then see what it costs.
+- [x] Whether the dark tone curve belongs before the blur: no (29 December). Over black and white stripes 2 px wide, which the blur
+      flattens, iOS 27's lossless stills read 134; the curve after the blur gives 134, before it 108. Over the text page of the
+      recording the present order predicts a median of 176 and a tenth percentile of 140, the other 166 and 118; iOS reads 174 and 134.
+      The 169 noted before was read partly across the selected tab. The bar alone reads 174 to 177, ours 180 on the test's page.
 
 - [x] Flat-backdrop knob, `+barlab`, tone table for Calm, CalmClear, Measured, V3, CalmRecordedSpace at 8 levels, card colours.
 - [x] Step 0 (a)(b)(d): no inner band on the bar (the earlier reading averaged in pill columns), so `+barshade` is dropped. Open: the avatar re-read (touched bar, backdrop under it not yet measured) and the pill's edge falloff over black (iOS starts 1.5-2 dp further out; separate from #203).
