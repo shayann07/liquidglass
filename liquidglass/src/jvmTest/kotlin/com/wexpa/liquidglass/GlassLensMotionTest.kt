@@ -26,6 +26,7 @@ import androidx.compose.ui.use
 import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** The web draws a tab bar's lens at half its resolution while it travels ([GlassLensMotion]). */
@@ -74,6 +75,7 @@ class GlassLensMotionTest {
      */
     private fun kept(dark: Boolean, keeps: Boolean, rtl: Boolean): List<IntArray> {
         glassPiecesKept = keeps
+        underWay = 0
         val frames = DrawnFrames(); val shift = mutableFloatStateOf(0f)
         return ImageComposeScene(400, 300, Density(1f)) {
             CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
@@ -101,12 +103,25 @@ class GlassLensMotionTest {
             scene.sendPointerEvent(PointerEventType.Press, Offset(x, 231f), timeMillis = t)
             repeat(38) { step().close() }
             fun move() { x += if (rtl) -5f else 5f; scene.sendPointerEvent(PointerEventType.Move, Offset(x, 231f), timeMillis = t) }
-            for (page in listOf(0f, -4f, 7f, 7f)) { repeat(9) { move(); step().close() }; move(); shift.floatValue = page; shots += shot() }
+            for (page in listOf(0f, -4f, 7f, 7f)) { repeat(9) { move(); step().close() }; move(); shift.floatValue = page; shots += shot(); underWay = GlassOnce.keptPieces }
             scene.sendPointerEvent(PointerEventType.Release, Offset(x, 231f), timeMillis = t)
             repeat(70) { step().close() }
             assertTrue(GlassTravel.lenses == 0, "a lens still counts as under way")
             shots.apply { add(shot()) }
         }
+    }
+
+    /** The kept pictures there were in the last moment under way of [kept]. */
+    private var underWay = 0
+
+    /**
+     * The page, a card, a round button, the bar and the button beside it. The card is frosted, and frosted glass was left out until
+     * 29 December: its shader ran in every frame of a drag, a third of an iPhone 13's time for one (#78, #262).
+     */
+    @Test fun everyPieceAtRestIsKeptWhileALensTravels() {
+        for (dark in listOf(true, false)) { kept(dark, keeps = true, rtl = false); assertEquals(5, underWay, "kept pictures, dark $dark") }
+        kept(dark = true, keeps = false, rtl = false)
+        assertEquals(0, underWay, "pictures are kept where they should not be")
     }
 
     /** [a] with every pixel the mean of the [n] by [n] about it, a channel at a time. */
