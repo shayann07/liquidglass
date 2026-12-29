@@ -5,6 +5,8 @@ Before 2.0.0 (28 December):
 - [ ] The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December, 55 on the 29th: 18 ms on average, one in six over 20 ms).
 - [x] The same cuts on Android, measured on a budget phone: the realme RMX3939 drags at 60 pictures a second (29 December).
 - [ ] The Redmi Note 13 with those cuts (about 8 a second before them; it is no longer here).
+- [ ] A tap on the sheet's segments at 60 pictures a second on an iPhone 13 (20 to 25 on 30 December: the sheet, the fade and the lens move at once).
+- [ ] The switch, slider and segments by finger on an Android phone with the new bubble.
 - [ ] The remaining differences from iOS (#247; its rows are in the sections below).
 - [x] Frosted panels blur what is behind them as far on the desktop and the web as on Android (#262).
 - [x] The web demo's first visit shows the app before the glass is compiled (#78; 2 s instead of 20, Chrome on a computer, 29 December).

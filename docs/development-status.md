@@ -12,7 +12,18 @@ research remains available; this page identifies which later changes supersede i
 - **Measured** on an iPhone 13: buttons, bars and menus at iOS's Tint Amount 0, 50 and 100. A menu stays a pure blur at every step.
 - **Authored:** the straight line between the measured steps, a sheet away from regular (the menu's changes on its own numbers), how a card's frost goes, and that
   Reduce Transparency allows no glass clearer than regular.
-- **Not verified yet:** the tests are written and have not been run, and it has not been looked at on a phone.
+- **Looked at** on pictures of every component at three steps, dark and light ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/clarity-2026-12-30/README.md)). At half, a segmented
+  control's selected word reads 3.8:1 on a dark sheet; it is 4.6 at the default.
+- **Not verified:** on a phone.
+
+## One bubble, at iOS's pace (30 December)
+
+- **Changed:** the switch, the slider and the segmented control lift the tab bar's own bubble. A small one passes its size and comes back, a large one does not; a tap keeps it up until it is nearly
+  there. The springs are read from iOS 27 ([the record](research/the-record.md), X.5).
+- **Changed:** in a control the bubble shows nothing of the page behind the panel it lies on. On a sheet it had a bright patch inside.
+- **Changed:** the words of a segmented control choose light or dark together.
+- **Looked at** on an iPhone 13 in the web demo: held segment and slider beside iOS's own, a tap between segments, presses of 2 seconds. A tap that also resizes the sheet runs at 40 to 50 ms a picture there.
+- **Not verified:** on an Android device.
 
 ## Segmented controls and search fields (30 December)
 

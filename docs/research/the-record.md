@@ -1653,6 +1653,32 @@ kind, and 107 decoded `.npy` band stacks (63.5 GB) deleted because `tools/scan2.
 | `~/.m2/repository/dev/shayxo/liquidglass/` | the local Maven publish. `./gradlew publishToMavenLocal` writes it; the consumer app's `0.2.0-SNAPSHOT` resolves against it. Build output, not source — deleting it breaks that build until you publish again |
 | Maven Central | `dev.shayxo.liquidglass:liquidglass`, released by tag since 0.1.0 |
 
+### X.5 Addendum, 30 December 2026: controls and the clear end
+
+**What was deleted.** On the owner's word the films, the frames cut from them, the decoded arrays and the old builds under `datasets/` and `analysis/` were deleted (10,456 files,
+10.2 GB), and the eight cloned projects under `competitors/`. `datasets/ios27-phone/` and `datasets/calibration-targets/` are still there, as are all texts, tables, gesture logs and
+figures. The November films (`ios27-1116`) were of an iOS build that the phone no longer has, so what was read from them cannot be read again. The rows for `mac-rig`,
+`device-captures` and `competitors` in X.3 describe what was there until then.
+
+**Measured, iPhone 13, iOS 27.4, dark, unless it says otherwise.** Single lossless pictures at chosen times after a synthetic touch; a picture shows the page 22 to 43 ms before it was
+asked for, calibrated on a page that draws its own clock. The switch is from the November film, at 60 pictures a second. Damped springs from rest, omega in 1/s:
+
+| Held control | Held height | Comes up | Goes down | Misfit |
+| :-- | :-- | :-- | :-- | :-- |
+| Switch | 38 dp | 26.9, damping .56 | 14.2, .67 | 0.5 and 0.4 px |
+| Slider | 38 dp | 23.9, .58 | 10.6, .69 | 1.2 and 1.9 px |
+| Segment | 57 dp | 25.1, 1.00 | 20, 1 | 1.0 and 2.0 px |
+| Tab bar | 73 dp | 28.5, 1.19 | 28.2, .96 | 0.7 and 0.8 px |
+
+- A tap's trip is one curve for all of them, from 22 to 240 dp: 17.4, .92. The switch is 90 % there 206 to 221 ms after it sets off; seven frames, as an earlier test had it, was Safari's own switch.
+- A tapped segment is 47 to 50 dp high on its way, where a held one is 57, and lower the harder it brakes.
+- A held segment leaves the track under it as it is (61 levels on 61). A held slider makes the card 12 to 27 levels lighter, 18 as a whole.
+- A menu over iOS's Tint Amount (0, 50, 100), black and white page: dark 49 and 147, 49 and 124, 47 and 80; light 109 and 250, 140 and 250, 186 and 249. Its blur is 6.0, 9.3, 16.7 dp in the dark and
+  9.3, 12.7, 16.0 in light. It shows no detail of the page at any step.
+
+**Authored:** the line between two measured Tint Amounts, a sheet away from the default (the menu's changes on its own numbers), what lies between a held height of 38 and 57 dp, that a control
+waits 80 ms for a hold, and all of it in light beyond the menu.
+
 ---
 
 *Compiled 2026-09-14 from the primary documents in this folder. Owner visual acceptance pending; one
