@@ -36,7 +36,7 @@ research remains available; this page identifies which later changes supersede i
   blur of the lens, so its shader ran each time. A piece's shadow had the same fault.
 - **Fixed:** glass a lens borrows, and every shadow, is drawn from a layer kept as pixels. Glass no lens looks at has no extra layer.
 - **Measured** by turns in one build, medians of a 1.3 s drag of the showcase's bar: a tablet (Android 14, 1200 x 1920) 34 to 22 ms between two
-  pictures and 135 to 72 ms from the touch to the screen; a realme RMX3939 21.3 to 17.3 ms and 70 to 49 ms. The final build reads 16.6 ms and 25 ms
+  pictures and 135 to 72 ms from a frame's start to the screen; a realme RMX3939 21.3 to 17.3 ms and 70 to 49 ms. The final build reads 16.6 ms and 25 ms
   on the realme, three drags. The tablet slows itself down when it is hot, and then takes 25 to 33 ms.
 - **Looks the same** at rest and in the middle of the drag ([pictures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-once-2026-12-29/README.md)).
 
