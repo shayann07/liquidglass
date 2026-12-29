@@ -97,7 +97,7 @@ private fun rememberGlassInkSeat(): GlassInkSeat {
 internal class GlassInkSeat {
     var host: GlassMorphHandle? by mutableStateOf(null)
     /** One object each for the seat's life: whoever calls it reads the states behind it, and is composed or drawn again with them. */
-    val readable: (Color) -> Color = { colour -> readable(colour, GlassInkChoice.Readable) }
+    val readable: (Color) -> Color = { colour -> readable(colour, GlassInkChoice.Aimed) }
     val readableIcon: (Color) -> Color = { colour -> readable(colour, GlassInkChoice.ReadableIcon) }
 
     /** [colour] brought to a contrast of [ratio] on this glass, as far as it can be. */

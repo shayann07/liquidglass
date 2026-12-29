@@ -65,8 +65,10 @@ internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark
     }
 
     companion object {
-        /** WCAG AA for body text; what a [GlassForeground]'s colours are brought to. */
+        /** WCAG AA for body text. */
         const val Readable = 4.5f
+        /** What a [GlassForeground]'s text is brought to: the glass's tone is a prediction, up to a twentieth of the ratio too good at the worst pixel. */
+        const val Aimed = 4.6f
         /** WCAG AA for icons and other graphics. */
         const val ReadableIcon = 3f
         /** How much better the other ink must be once there is one. Asking 4.5 of both leaves a band two grey levels wide, too narrow to stop flicker. */
