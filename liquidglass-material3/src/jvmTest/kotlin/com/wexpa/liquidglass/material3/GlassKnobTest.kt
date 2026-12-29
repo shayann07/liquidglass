@@ -121,7 +121,7 @@ class GlassKnobTest {
         val first = heights.indexOfFirst { it > 28.5f }
         val peak = heights.indices.maxBy { heights[it] }
         val peakFrames = peak - first
-        // The PressSpring (zeta .55, omega 25) stepped at 16 ms and quantised to whole pixels at 4x puts the
+        // The bubble's spring for its size (zeta .57, 25.4/s) stepped at 16 ms and quantised to whole pixels at 4x puts the
         // peak 6 frames after the first frame above 28.5 dp, for either alignment of the first animation frame.
         // The recording has 5 +- 1, so the window is that +-1 frame (the old 100 ms +-1 frame bound), not wider.
         assertTrue(peakFrames in 4..6, "the lens peaked $peakFrames frames after clearing the track (measured 5 +-1, spring gives 6): $heights")
@@ -136,8 +136,11 @@ class GlassKnobTest {
         assertEquals(1.63f, widths[peak] / 37f, .03f, "peak width over the 37 dp rest knob (measured 1.62-1.64): $widths")
     }
 
-    /** Release from a hold: 115 -> 84 px (38.3 dp -> the 28 dp track) in 8 frames (133 ms), never below the rest knob. */
-    @Test fun releaseReachesTheTrackHeightIn133MsAndTheKnobNeverUndershoots() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
+    /**
+     * Release from a hold: 115 -> 84 px (38.3 dp -> the 28 dp track) in 8 frames (133 ms), then 2 px below the rest knob and back.
+     * Until 30 December it had to stay over 23.5 dp; read column by column, both recorded holds and three of five taps go to 70 px.
+     */
+    @Test fun releaseReachesTheTrackHeightIn133MsAndTheKnobPassesItsRestALittle() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
         mainClock.autoAdvance = false
         setContent { Frame { Switch(false, {}, Modifier.testTag("sw")) } }
         mainClock.advanceTimeBy(100)
@@ -145,7 +148,7 @@ class GlassKnobTest {
         mainClock.advanceTimeBy(1000)
         onNodeWithTag("sw").performTouchInput { up() }
         val heights = ArrayList<Float>()
-        repeat(16) {
+        repeat(40) {
             mainClock.advanceTimeByFrame()
             heights += onNodeWithTag(GlassKnobTestTag, useUnmergedTree = true).inDp(scale).height
         }
@@ -153,15 +156,15 @@ class GlassKnobTest {
         val onTrack = heights.indexOfFirst { it <= 28.4f }
         val frames = onTrack - first + 1
         assertTrue(onTrack >= 0 && frames in 7..9, "the lens took $frames frames to fall to the track (measured 8 = 133 ms): $heights")
-        assertTrue(heights.all { it >= 23.5f }, "the knob shrank below its rest size: $heights")
+        assertEquals(23.3f, heights.min(), .5f, "the lowest (measured 70 px of 72, 23.3 dp): $heights")
+        assertEquals(24f, heights.last(), .3f, "back at its size: $heights")
     }
 
     /**
      * A whole tap in I-menus-dark (tap A, 24.012-24.328 s, 60 fps): the lens outline is taller than the 84 px
      * track from 24.012 to 24.295 (18 frames, 300 ms), with its peak
-     * (118 px, 39 dp incl. shadow) 80-130 ms in. The recording does not show the finger, so the 200 ms touch (down to up, which
-     * includes the 40 ms the growth is hidden inside the track) is inferred from where the shrink starts (24.18 s): the assertion is that a touch of that length reproduces
-     * the measured lifetime, not that real taps last 200 ms.
+     * (118 px, 39 dp incl. shadow) 80-130 ms in. The finger was down for about 60 ms (30 December; before, a touch of 200 ms was
+     * inferred from where the shrink starts). The lens outlives it: it stays up until the knob is nearly there.
      */
     @Test fun aTapsLensLivesAbout300MsFromTheTouch() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
         mainClock.autoAdvance = false
@@ -171,7 +174,7 @@ class GlassKnobTest {
         onNodeWithTag("sw").performTouchInput { down(center) }
         val heights = ArrayList<Float>()
         repeat(30) { i ->
-            if (i == 12) { onNodeWithTag("sw").performTouchInput { up() }; checked = true }
+            if (i == 4) { onNodeWithTag("sw").performTouchInput { up() }; checked = true }
             mainClock.advanceTimeByFrame()
             heights += onNodeWithTag(GlassKnobTestTag, useUnmergedTree = true).inDp(scale).height
         }
@@ -182,7 +185,11 @@ class GlassKnobTest {
         assertEquals(40.3f, heights.max(), 1.5f, "peak lens height")
     }
 
-    @Test fun travelIs90PercentIn7FramesAtRestBy11AndNeverOvershoots() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
+    /**
+     * The native switch in I-menus-dark, five taps: 90 % of the 22 dp 206 to 221 ms after the last still frame, 95 % at 267 ms, there at about 330.
+     * Until 30 December this test asked for 90 % in 7 frames and rest in 11, which are Safari's web switch.
+     */
+    @Test fun travelIs90PercentIn13FramesAndNeverOvershoots() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
         mainClock.autoAdvance = false
         var checked by mutableStateOf(false)
         setContent { Frame { Switch(checked, { checked = it }, Modifier.testTag("sw")) } }
@@ -190,16 +197,16 @@ class GlassKnobTest {
         val start = onNodeWithTag(GlassKnobTestTag, useUnmergedTree = true).inDp(scale).left
         checked = true
         val travelled = ArrayList<Float>()
-        repeat(16) {
+        repeat(40) {
             mainClock.advanceTimeByFrame()
             travelled += onNodeWithTag(GlassKnobTestTag, useUnmergedTree = true).inDp(scale).left - start
         }
-        // Counted from the last frame at rest, as the recording's 7 and 10-11 frames are.
+        // Counted from the last frame at rest, as the recording's are.
         val rest = travelled.indexOfLast { it == 0f }
         val ninety = travelled.indexOfFirst { it >= 22f * .9f } - rest
         val atRest = travelled.indexOfFirst { it >= 22f - .5f } - rest
-        assertTrue(ninety in 6..8, "90 percent after $ninety frames (measured 7 +-1): $travelled")
-        assertTrue(atRest in 8..12, "at rest after $atRest frames (measured 10-11): $travelled")
+        assertTrue(ninety in 12..14, "90 percent after $ninety frames (measured 12.4 to 13.3): $travelled")
+        assertTrue(atRest in 15..20, "within half a dp after $atRest frames (measured 18): $travelled")
         assertTrue(travelled.max() <= 22f + .5f, "overshoot ${travelled.max() - 22f} dp (measured none, gate 0.5 dp)")
     }
 

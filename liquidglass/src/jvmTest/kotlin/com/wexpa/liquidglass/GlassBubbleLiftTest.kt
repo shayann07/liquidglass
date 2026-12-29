@@ -1,0 +1,99 @@
+package com.wexpa.liquidglass
+
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** A control's bubble comes up, travels and goes down as iOS 27's do: a small one with a bounce, a large one without. */
+class GlassBubbleLiftTest {
+    private val density = 3f
+
+    private inner class Control(track: DpSize, rest: DpSize, held: DpSize, stops: Int) {
+        val controller = GlassPoseController(glassBubbleSpec(GlassBubbleTravel(track.height, rest, held, 9.dp)))
+        val bar = glassBubbleTrackOf(Density(density), track, rest, held, stops)
+        var t = 0.0
+
+        init { controller.attach(bar, null, null, 0f); controller.snapToRest(0) }
+
+        fun frame(): Pair<Float, Float> {
+            t += 1 / 60.0
+            controller.advanceFrameTo(t.toFloat())
+            val at = GlassPoseHandle(controller).also { it.publish() }
+            return (at.bottom - at.top) / density to (at.right - at.left) / density
+        }
+
+        fun frames(n: Int) = List(n) { frame() }
+        fun down() = controller.pointerDown(controller.centreX, bar.centreY, t, eligible = true)
+        fun trip() = (controller.centreX - bar.centreOf(0)) / (bar.centreOf(1) - bar.centreOf(0))
+    }
+
+    private fun switch() = Control(DpSize(63.dp, 28.dp), DpSize(37.dp, 24.dp), DpSize(57.7.dp, 38.4.dp), 2)
+    private fun segments() = Control(DpSize(348.dp, 45.dp), DpSize(112.dp, 41.dp), DpSize(137.dp, 57.dp), 3)
+
+    @Test fun aSmallOnePassesItsSizeAndComesBackBothWays() {
+        val c = switch(); c.down()
+        val up = c.frames(60).map { it.first }
+        assertEquals(40f, up.max(), .4f, "the highest (measured 39.9 dp): $up")
+        assertEquals(38.4f, up.last(), .2f, "held")
+        c.controller.pointerUp(0)
+        val fall = c.frames(60).map { it.first }
+        assertEquals(23.3f, fall.min(), .3f, "the lowest (measured 23.3 dp): $fall")
+        assertEquals(24f, fall.last(), .05f)
+        assertTrue(c.controller.isIdle, "it sleeps once it is there")
+    }
+
+    @Test fun aLargeOnePassesNeither() {
+        val c = segments(); c.down()
+        val up = c.frames(60)
+        assertEquals(57f, up.maxOf { it.first }, .15f, "height: $up")
+        assertEquals(137f, up.last().second, .5f, "width")
+        // Half of its growth 67 ms after it began (measured 60 to 75), which is .045 s after the touch.
+        val half = up.indexOfFirst { it.first > 49f }
+        assertTrue(half in 6..8, "half grown in frame $half: ${up.map { it.first }}")
+        c.controller.pointerUp(0)
+        assertTrue(c.frames(60).minOf { it.first } > 40.9f, "it does not shrink under its size")
+        assertTrue(c.controller.isIdle)
+    }
+
+    /** Settings > VPN > Proxy, 30 pictures of taps: clear until nine tenths of its way, flatter and longer in the fast middle. */
+    @Test fun aTapKeepsALargeOneUpUntilItIsNearlyThere() {
+        val c = segments(); c.controller.retarget(1)
+        val seen = List(60) { val (h, w) = c.frame(); Triple(c.trip(), h, w) }
+        println("LIFT ${seen.joinToString { "%.2f %.1f %.1f".format(it.first, it.second, it.third) }}")
+        val middle = seen.minBy { kotlin.math.abs(it.first - .7f) }
+        assertEquals(49f, middle.second, 2f, "height at seven tenths (measured 49 dp)")
+        assertEquals(141.5f, middle.third, 4f, "width there (measured 141 to 143)")
+        val fall = seen.indexOfFirst { it.first > .88f }
+        assertTrue(seen.drop(fall + 14).all { it.second < 43.5f }, "it is down 0.23 s after nine tenths")
+        assertEquals(41f, seen.last().second, .1f); assertEquals(112f, seen.last().third, .3f); assertEquals(1f, seen.last().first, .003f)
+    }
+
+    @Test fun aSwitchTappedForSixtyMillisecondsShowsItsWholeLens() {
+        val c = switch(); c.down(); val before = c.frames(4)
+        c.controller.pointerUp(0); c.controller.retarget(1)
+        val seen = before + c.frames(60)
+        println("LIFT switch ${seen.joinToString { "%.1f".format(it.first) }}")
+        assertEquals(39.4f, seen.maxOf { it.first }, .8f, "the highest (measured 39.4 dp)")
+        assertEquals(24f, seen.last().first, .05f)
+    }
+
+    /** What the app sets, no finger asked for: a plain thumb goes there. */
+    @Test fun aValueTheAppSetsLiftsNothing() {
+        val c = switch(); c.controller.liftsTrips = false; c.controller.retarget(1)
+        assertTrue(c.frames(60).all { it.first < 24.05f && it.first > 23.95f })
+        assertEquals(1f, c.trip(), .01f)
+    }
+
+    /** At the top of its bounce it stands still for a moment and must not fall asleep there. */
+    @Test fun itStaysAwakeUntilItIsStill() {
+        val c = switch(); c.down()
+        val asleep = List(60) { val h = c.frame().first; h to c.controller.isIdle }.filter { it.second }
+        assertTrue(asleep.all { kotlin.math.abs(it.first - 38.4f) < .1f }, "$asleep")
+        c.controller.pointerUp(0)
+        val after = List(90) { val h = c.frame().first; h to c.controller.isIdle }.filter { it.second }
+        assertTrue(after.isNotEmpty() && after.all { kotlin.math.abs(it.first - 24f) < .05f }, "$after")
+    }
+}
