@@ -85,8 +85,12 @@ internal object GlassTurn {
     var millis = 0L
         private set
 
+    /** How many frames there have been. */
+    var frame = 0
+        private set
+
     /** A piece that did not ask again in the last frame waits no longer: it is gone, or stands as it is. */
-    fun begin(taken: Boolean, millis: Long = 0L) { this.millis = millis; this.taken = taken; if (!asked) waiting = null; asked = false }
+    fun begin(taken: Boolean, millis: Long = 0L) { this.millis = millis; frame++; this.taken = taken; if (!asked) waiting = null; asked = false }
     fun none() { taken = false; waiting = null; asked = false }
 
     /** Whether [piece], which would like to be made anew or [must] be, is to be now. */

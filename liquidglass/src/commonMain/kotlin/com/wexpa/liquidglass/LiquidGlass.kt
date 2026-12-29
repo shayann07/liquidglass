@@ -796,7 +796,9 @@ internal fun Modifier.liquidGlassCore(
                     ?: style.bandPx(radii, size, this)
                 // Coordinate contract: the recorded layer, the shader's pad uniform, the sampled
                 // field and the draw-back translate all use this one pad (see recordPad).
-                val renderScale = motion?.scale?.takeIf { it < 1f }?.let { (state.drawScale * it).coerceAtLeast(0.25f) } ?: state.drawScale
+                // A sheet that slides is drawn like a lens that travels: on a phone's browser its glass is two thirds of all the pixels of such a frame.
+                val inMotion = motion?.scale ?: if (picture?.travels == true && glassPiecesStand) glassLensShareInMotion else 1f
+                val renderScale = inMotion.takeIf { it < 1f }?.let { (state.drawScale * it).coerceAtLeast(0.25f) } ?: state.drawScale
                 val rs = renderScale.coerceIn(0.25f, 1f)
                 // A diagnostic pad override is taken as given, never raised by the held floor.
                 // Only the body's own pad is held: a fuse's neck margin grows with the gap to the
@@ -1392,6 +1394,7 @@ private class GlassKeptOf {
     private var value: List<Any?>? = null
     private var neck = EMPTY_FUSE
     private var madeAt = 0L
+    private var madeIn = 0
     private var on: FloatArray? = null
 
     /** [GlassOnce.times] when it was last made from here; any more of them were its age, and took the neck as it was drawn then. */
@@ -1414,9 +1417,12 @@ private class GlassKeptOf {
             val age = if (rides != null) GlassTurn.millis - madeAt else 0L
             val stands = if (GlassTravel.lenses > GlassTravel.panels || rides != null && differ(rides, on, 6..7) > far) GlassKeptMillis else GlassRiderKeptMillis
             val elsewhere = rides != null && (differ(rides, on, 0..3) > .5f || differ(rides, on, 4..5) > 1.5f)
-            if (moved < .2f && age < stands / 2 && !elsewhere || !GlassTurn.of(this, must = moved >= .5f || age >= stands || elsewhere)) return true
+            // Never in two frames of three for its age alone: where frames are slow, making it in each of them is what keeps them slow.
+            val rests = rides != null && same && GlassTurn.frame - madeIn < 3
+            if (moved < .2f && (age < stands / 2 || rests) && !elsewhere ||
+                !GlassTurn.of(this, must = moved >= .5f || age >= stands && !rests || elsewhere)) return true
         }
-        value = made; neck = now; madeAt = GlassTurn.millis; on = rides
+        value = made; neck = now; madeAt = GlassTurn.millis; madeIn = GlassTurn.frame; on = rides
         return renewed
     }
 

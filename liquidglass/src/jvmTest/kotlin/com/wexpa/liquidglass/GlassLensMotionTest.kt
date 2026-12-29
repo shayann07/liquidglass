@@ -155,8 +155,9 @@ class GlassLensMotionTest {
     }
 
     /** A sheet with two buttons on it over glass and a page, before it comes in, in four moments on its way up, and at rest. */
-    private fun sheet(dark: Boolean, keeps: Boolean): List<IntArray> {
+    private fun sheet(dark: Boolean, keeps: Boolean, share: Float = 1f): List<IntArray> {
         glassPiecesKept = keeps
+        glassLensShareInMotion = share
         underWay = 0
         val frames = DrawnFrames(); val down = mutableFloatStateOf(260f)
         return ImageComposeScene(400, 300, Density(1f)) {
@@ -205,6 +206,20 @@ class GlassLensMotionTest {
             }
         }
         assertTrue(wrong.isEmpty(), wrong.joinToString("; "))
+    }
+
+    /** Its glass is a blur, so half the resolution shows only at its rim: the means of five by five pixels stay within what [aSlidingSheetTakesItsButtonsAlong] allows. */
+    @Test fun aSlidingSheetIsSofterAndSharpOnceItIsThere() {
+        for (dark in listOf(true, false)) {
+            val sharp = sheet(dark, true); val half = sheet(dark, true, share = .5f)
+            for (i in sharp.indices) {
+                val off = off(sharp[i], half[i]); val soft = off(soft(sharp[i], 400), soft(half[i], 400)).max(); val mean = mean(half[i]) - mean(sharp[i])
+                val says = "dark $dark, $i: ${off.count { it > 0 }} differ, most ${off.max()}, softened $soft, mean $mean"
+                println("HALF $says")
+                if (i == 0 || i == sharp.lastIndex) assertEquals(0, off.max(), says)
+                else { assertTrue(off.max() > 0, "as sharp in motion as at rest: $says"); assertTrue(soft <= 16 && abs(mean) <= .3, says) }
+            }
+        }
     }
 
     /** One piece, or many made at once, at 60 and at 20 frames a second: none grows older than the limit, and none is due the moment it is made. */
