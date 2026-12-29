@@ -39,6 +39,7 @@ fun LiquidGlassTheme(
     renderScale: Float = 1f,
     reduceTransparency: Float = 0f,
     increaseContrast: Float = 0f,
+    clarity: Float = 0f, // in a nested theme, its parent's
     content: @Composable () -> Unit,
 )
 ```
@@ -64,6 +65,7 @@ Children using the same settings share one view.
 | `renderScale` | 0.25 to 1. The fraction of full resolution the glass renders at. See [Performance](performance.md#rendering-at-reduced-resolution). On Android the theme lowers it by itself while frames are missed; see `LocalGlassAdaptiveQuality`. |
 | `reduceTransparency` | 0 to 1. Reduce Transparency: raises the material's opacity. Android has no system setting; drive it from your own. See [Accessibility](accessibility.md). |
 | `increaseContrast` | 0 to 1. Increase Contrast: the material goes predominantly white (light theme) or black (dark theme) with a contrasting border; tinted glass keeps its tint. See [Accessibility](accessibility.md#increase-contrast-a-partial-analogue). |
+| `clarity` | How clear the glass below is: 0 regular, 1 clear, down to -1 more solid than regular. Every bar, button, card, menu and sheet takes it, except glass with a `clarity` of its own and glass made from a `GlassStyle` or a `GlassTabBarStyle` you pass. A nested theme that does not set it has its parent's. It can be animated. The two accessibility settings have the last word: under full Reduce Transparency no glass is clearer than regular. |
 
 ### `LocalGlassAdaptiveQuality`
 
@@ -144,6 +146,7 @@ stays clear, without magnifying.
 ```kotlin
 @Immutable
 class Glass {
+    fun clarity(amount: Float): Glass
     fun tint(color: Color?): Glass
     fun interactive(enabled: Boolean = true, response: GlassInteraction = GlassInteraction.Fluid): Glass
     val isIdentity: Boolean
@@ -169,12 +172,16 @@ A kind of glass, as SwiftUI's `Glass` is. Start from a variant and refine it:
 | Variant | |
 | :--- | :--- |
 | `Regular` | Apple's regular glass: the measured in-app material (`GlassStyle.inApp(dark)`), for navigation pills, buttons and panels. |
-| `Clear` | Apple's clear glass (`GlassStyle.Clear`): permanently more transparent, no adaptive behaviour. Needs content behind it that is dimmed or calm enough to stay legible. |
+| `Clear` | Clear glass, the same as `Glass.Regular.clarity(1f)`: the page stays sharp behind it. In 1.0 it was the preset `GlassStyle.Clear`. |
 | `Identity` | No glass: the element draws its content only. For switching glass off without changing the layout. |
 | `TabBar` | iOS 26's tab bar material, measured on recordings (`GlassTabBarStyle.Calm(dark).bar`, with its light). |
-| `Toolbar` | A toolbar's material (`GlassStyle.toolbar(dark)`): the pill's, more opaque. |
+| `Toolbar` | A toolbar's material (`GlassStyle.toolbar(dark)`): the same glass as `Regular`, as on iOS. |
 | `Lens(magnification)` | A clear magnifier (`GlassStyle.clearLens`): `magnification` at the centre, easing back to none at the rim, 1 to 2.5. |
 | `Glass(style, dark, light)` | Every optical parameter given: see `GlassStyle`. `dark` is used in a dark appearance when given, `style` otherwise; `light` is where the light comes from. |
+
+`clarity` is how clear the glass is, on the scale iOS 27 has in its settings: 0 regular, 1 clear, and down to -1 more solid than regular. What is past an
+end counts as the end. Glass without one takes the theme's. The two ends and regular are measured on iOS 27's bars, buttons and menus; the steps between are
+a straight line, and a sheet's ends are taken from the menu's. `Lens`, `ControlCenterTile`, `Identity` and `Glass(style)` have no clarity: there it changes nothing.
 
 `tint` colours the glass, as `.tint(_:)` does; use it to carry meaning, not as decoration. Null
 removes a tint. `interactive` makes the glass respond to touch and pointer, as `.interactive()`
@@ -255,7 +262,7 @@ now; the library still uses several of them underneath the API above.
 | :--- | :--- |
 | `rememberLiquidGlassState(background, inversion, frost, contrast)`, `LiquidGlassState` | `LiquidGlassTheme(background = …, reduceTransparency = …, increaseContrast = …)` around the app. Backdrop-driven inversion has no public replacement yet; choose the appearance with `dark`. |
 | `Modifier.liquidGlassSource(state)` (both forms) | Nothing: `LiquidGlassTheme` records the screen. |
-| `Modifier.liquidGlass(state, shape, style, …)` (both forms) | `Modifier.glassEffect(Glass(style), shape)`, or a named variant: `GlassStyle.inApp(dark)` ≈ `Glass.Regular`, `GlassStyle.Clear` = `Glass.Clear`, `GlassStyle.clearLens(m)` = `Glass.Lens(m)`, `GlassStyle.toolbar(dark)` = `Glass.Toolbar`, `GlassTabBarStyle.Calm(dark).bar` = `Glass.TabBar`. `interaction = I` becomes `.interactive(response = I)`; `light` moves into `Glass(style, light = …)`. `materialize`, `pressSource`, `refractContent`, `through`, `fuse`, `lensFormation` have no public replacement. |
+| `Modifier.liquidGlass(state, shape, style, …)` (both forms) | `Modifier.glassEffect(Glass(style), shape)`, or a named variant: `GlassStyle.inApp(dark)` ≈ `Glass.Regular`, `GlassStyle.Clear` = `Glass(GlassStyle.Clear)`, `GlassStyle.clearLens(m)` = `Glass.Lens(m)`, `GlassStyle.toolbar(dark)` = `Glass.Toolbar`, `GlassTabBarStyle.Calm(dark).bar` = `Glass.TabBar`. `interaction = I` becomes `.interactive(response = I)`; `light` moves into `Glass(style, light = …)`. `materialize`, `pressSource`, `refractContent`, `through`, `fuse`, `lensFormation` have no public replacement. |
 | `GlassScene`, `GlassSceneScope`, `Modifier.glass()` | `LiquidGlassTheme(background = …) { Box { backdrop content; … Modifier.glassEffect(…) } }` |
 | `LiquidGlassScene`, `ProvideLiquidGlassState`, `LocalLiquidGlassState`, `currentLiquidGlassState` | `LiquidGlassTheme` |
 | `LiquidGlassContainer(state, mergeDistance = d) { Modifier.glassMember(shape) }`, `LiquidGlassContainerScope`, `GlassMember` | `GlassEffectContainer(spacing = d) { Modifier.glassEffect(shape = shape) }` |
@@ -1038,7 +1045,9 @@ findViewById<View>(R.id.card).glassBackground(null)                             
 | XML attribute | On | Meaning |
 | :-- | :-- | :-- |
 | `app:liquidGlassAppearance` | `LiquidGlassView` | `system` (default), `light` or `dark`. In code: `dark`, a `Boolean?`. |
+| `app:liquidGlassClarity` | `LiquidGlassView` | How clear its glass is: 0 regular (default), 1 clear, down to -1 more solid. In code: `clarity`. |
 | `app:layout_liquidGlass` | a direct child | `regular`, `clear`, `toolbar`, `tabBar`, or `none`. |
+| `app:layout_liquidGlassClarity` | a direct child | That child's own clarity; the view's when absent. |
 | `app:layout_liquidGlassCornerRadius` | a direct child | The corner radius; a capsule when absent. |
 | `app:layout_liquidGlassInteractive` | a direct child | `true` for a glass that answers a press. Off by default. |
 

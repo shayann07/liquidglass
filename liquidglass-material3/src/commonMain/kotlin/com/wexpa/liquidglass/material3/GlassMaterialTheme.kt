@@ -96,14 +96,15 @@ object GlassMaterialDefaults {
      * Safari `<select>` panel (#204). A pure blur, then a compressed tone, with no detail term; more frosted and more
      * opaque than [control]. The rim is [control]'s iOS 27 rim, and no scrim is added: iOS dims the page behind the
      * Photos long-press menu (0.52, measured) but not behind the title-pill menu, and dimming is the host's job.
-     * [DropdownMenu] draws it by default; pass [panel] for the earlier look.
+     * [DropdownMenu] draws it by default; pass [panel] for the earlier look. It stays a pure blur at every clarity, as iOS's does (measured): toward
+     * clear it blurs less and lets more of the page's light through.
      */
     val menu: Glass = GlassForComponents.menu(Overhead, ::Ios27Rim)
 
     /**
      * A sheet's material ([GlassStyle.sheet], measured on iOS 27's share sheet, #102): a pure blur, then a compressed
      * tone, with no detail term, in both appearances. The rim is [control]'s iOS 27 rim. [ModalBottomSheet] draws it
-     * by default; pass [panel] for the earlier look.
+     * by default; pass [panel] for the earlier look. Its clarity changes it as it changes a [menu] (authored).
      */
     val sheet: Glass = GlassForComponents.sheet(Overhead, ::Ios27Rim)
 

@@ -84,7 +84,8 @@ import kotlin.math.roundToInt
  *   platform's setting by default.
  * @param clarity how clear the glass below is, as iOS 27's Liquid Glass slider sets it for a phone: 0 regular, the default, 1 clear, and down
  *   to -1 more solid than regular. Every bar, button, card, menu and sheet takes it, except glass with a [Glass.clarity] of its own
- *   and glass made from a [GlassStyle] or a [GlassTabBarStyle] you pass. A nested theme that does not say has its parent's. It can be animated: only
+ *   and glass made from a [GlassStyle] or a [GlassTabBarStyle] you pass. Menus and sheets stay soft at every step, as iOS's do, and let more
+ *   of the page's light through. A nested theme that does not say has its parent's. It can be animated: only
  *   the glass is composed again, and nothing is built anew. [reduceTransparency] and [increaseContrast] have the last word over it.
  */
 @Composable

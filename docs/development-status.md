@@ -5,6 +5,15 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## One number for how clear the glass is (30 December)
+
+- **Added:** `Glass.clarity` and `LiquidGlassTheme(clarity = …)`: 0 regular, 1 clear, -1 more solid ([how to use it](getting-started.md#regular-clear-and-between)).
+- **Changed:** `Glass.Clear` is regular glass at the clear end of iOS 27's own setting; it was the preset `GlassStyle.Clear`.
+- **Measured** on an iPhone 13: buttons, bars and menus at iOS's Tint Amount 0, 50 and 100. A menu stays a pure blur at every step.
+- **Authored:** the straight line between the measured steps, a sheet away from regular (the menu's changes on its own numbers), how a card's frost goes, and that
+  Reduce Transparency allows no glass clearer than regular.
+- **Not verified yet:** the tests are written and have not been run, and it has not been looked at on a phone.
+
 ## Segmented controls and search fields (30 December)
 
 - **Changed:** Material 3's segmented buttons and tab rows follow iOS 27.3's segmented control (Settings > VPN, dark, iPhone 13): 45 pt high, a plain thumb
