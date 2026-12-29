@@ -10,7 +10,9 @@ export interface GlassSurfaceProps {
   x: number; y: number; width: number; height: number;
   radius?: CornerRadii;
   dark?: boolean;
-  /** 0 to 100; 50 by default. */
+  /** How clear the glass is: 0 regular (the default), 1 clear, any step between, down to -1, the tinted end. Clamped. */
+  clarity?: number | null;
+  /** The older name of `clarity`: 0 to 100, 50 (1 - clarity). A `clarity` that is given wins. */
   tintAmount?: number;
   /** Replaces the tint ([r, g, b, a], sRGB 0..1), as Compose's `Glass.tint(color)`. */
   tint?: readonly [number, number, number, number] | null;
@@ -51,7 +53,7 @@ export interface GlassPainter {
   drawLens(canvas: GlassCanvas, bounds: {x: number; y: number; width: number; height?: number; magnification?: number},
     options?: {lighting?: boolean; shadow?: boolean; density?: number; light?: readonly [number, number]}): void;
   drawCalmBar(canvas: GlassCanvas, bar: GlassRect, options?: {dark?: boolean; density?: number; formation?: number;
-    touch?: number; clear?: boolean; materialize?: number}): void;
+    touch?: number; clarity?: number | null; /** The same as `clarity: 1`. */ clear?: boolean; materialize?: number}): void;
   /** The tab selector's glass, in a pose from a baked navigation track. */
   drawSelector(canvas: GlassCanvas, bar: GlassRect, state: {pose: object; formation?: number; [state: string]: unknown},
     options?: {[option: string]: unknown}): void;

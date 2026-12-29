@@ -38,13 +38,25 @@ useEffect(() => { makeImageFromView(pageRef).then(setBackdrop); }, []);
 device resolution, its top-left at the canvas's origin; positions and sizes are in the canvas's units. `GlassSurface` takes the material's options:
 
 - `radius`;
-- `dark`, `tintAmount` and `tint`;
+- `dark`, `clarity` and `tint`;
 - `light` (`[0, -1]` is iOS 27's overhead light);
 - the accessibility settings (`reducedTransparency`, `increasedContrast`).
 
 `GlassLens` takes `magnification` and `lighting` (on by default). For the navigation bar and its selector, `createGlassPainter()` and
 `recordGlass()` expose the full painter. The [package README](https://github.com/shayann07/liquidglass/blob/main/ports/react-native/README.md)
 has every prop.
+
+## Regular, clear and everything between
+
+`clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
+Any step between works, and below zero, down to `-1`, the glass gets more solid than regular, like the tinted end of the iOS slider.
+It is a plain prop: keep it in your app's state or a context to set every piece at once.
+
+```jsx
+<GlassSurface source={backdrop} x={16} y={40} width={200} height={64} clarity={0.5} />
+```
+
+`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. A `clarity` that is given wins.
 
 ## How it is checked
 
