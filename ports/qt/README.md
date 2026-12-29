@@ -38,7 +38,8 @@ engine.addImportPath("path/to/ports/qt")      # the folder that holds LiquidGlas
 engine.load("main.qml")
 ```
 
-In C++, `engine.addImportPath(...)` the same way.
+In C++, `engine.addImportPath(...)` the same way. `examples/cpp` is a whole program: its CMake file puts the module and its shaders into the executable.
+It was built and drawn on Linux with Qt 6.8.3 and 6.12.1 and a software OpenGL; CI does not build it.
 
 | `GlassSurface` | Default | |
 | :-- | :-- | :-- |

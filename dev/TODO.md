@@ -213,7 +213,7 @@ of October and November further down are the record of their day: check one agai
 - [x] The split release build runs on Android 9 and 17 (`main` crashes there).
 - [x] Launch it on the Android 14 tablet (it was away).
 - [x] Is the published 1.0.0 affected? No (29 December): the tablet's `dex2oat` passes it and refuses the known bad build.
-- [ ] `liquidGlassCore`'s draw function has 394 registers: split it too, or show D8 is safe there.
+- [ ] `liquidGlassCore`'s draw function has 394 registers. A strict class check (`dex2oat --compiler-filter=verify --abort-on-hard-verifier-error`, Android 14 tablet) accepts the whole sample app of 29 December; the fault moves with any code change, so run it again on the release build.
 - [ ] Reduce the D8 fault to a small case and report it upstream.
 
 ## #140 Views interop (22 December)
@@ -234,7 +234,7 @@ of October and November further down are the record of their day: check one agai
 - [x] Pixel 7 (25 December): the tab bar never steps; a list of glass cards steps to 0.5625 and late frames fall from 80 % to 15 % (`review/atlas/adaptive-default-2026-12-25`).
 - [x] A step no longer lands under a press held motionless: it waits for the lift (`GlassHeldPresses`, 25 December). Unit tests of the count only; not seen on a device.
 - [x] Where the frame time goes on the tablet (26 December): the resting bar and search button, redrawn with every frame of a lens drag. Joined program: -21 % at full resolution, no proven change at a quarter.
-- [ ] The first start after an install was about a second slower on the tablet with the lens's clip (5.5 s, was 4.4). Without the clip the Galaxy S24+ is back at the old figure; measure the tablet and the Pixel 7.
+- [x] The first start after an install (found by Claude, 29 December): everything waited for one frame in which the graphics chip linked five glass programs, 8.9 s on a realme RMX3939. The page now comes first (`GlassFirstStart`): 0.9 to 1.0 s on the realme (was 4.6) and 0.9 to 1.0 s on the tablet, the glass 4.4 to 4.7 s later. Not measured with it: the Pixel 7 and the Galaxy S24+.
 - [x] **Best next step for speed on Adreno: draw the held lens only where it is, without a second pipeline.** Its node is as wide as the widest lens; clipping its three passes to the body, with a smaller
       backdrop, works but was taken out before 2.0.0. The code is commit 709a4f02 on the local branch `p5/phone-steps` (not pushed; it is lost with that branch).
       Gain: Galaxy S24+ median clock 366 MHz in taps and 500 in drags and holds, 578 / 629 / 720 without; late frames after the first 1.7 % instead of 5.4 % in taps, 3.6 instead of 7.6 in holds. Pixel 7
