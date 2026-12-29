@@ -88,7 +88,7 @@ internal static class SelectorChecks
         Check(clearBar["uWideKernel"][0] == 15.5f, "clear bar wide kernel");
         Check(Math.Abs(clearBar["uToneCurve"][0] - 101.01f / 255) < 1e-6f, "clear bar tone bow");
         // The Calm bar keeps the earlier fit (reach 1.46 dp, no four-tap kernel); the clear bar uses the lab material's.
-        Check(calmBar["uDetailCross"][0] == 0f && clearBar["uDetailCross"][0] == 1f, "bar detail kernel");
+        Check(calmBar["uDetailCross"][0] == 1f && clearBar["uDetailCross"][0] == 1f, "bar detail kernel");
         Check(CalmSelectorMaterial.Bar(false, 0, clear: true).Values.All(p => p.Value.SequenceEqual(CalmSelectorMaterial.Bar(false, 0).Values[p.Key])),
             "light clear bar must equal Calm");
         HoldGrowthChecks();

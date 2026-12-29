@@ -210,7 +210,7 @@ of October and November further down are the record of their day: check one agai
 - [x] Split the bar's body; guard test; pixel-identical replay.
 - [x] The split release build runs on Android 9 and 17 (`main` crashes there).
 - [x] Launch it on the Android 14 tablet (it was away).
-- [ ] Is the published 1.0.0 affected? Build an app against it in release and launch it.
+- [x] Is the published 1.0.0 affected? No (29 December): the tablet's `dex2oat` passes it and refuses the known bad build.
 - [ ] `liquidGlassCore`'s draw function has 394 registers: split it too, or show D8 is safe there.
 - [ ] Reduce the D8 fault to a small case and report it upstream.
 
@@ -299,7 +299,7 @@ of October and November further down are the record of their day: check one agai
 
 - [x] Flat-backdrop knob, `+barlab`, tone table for Calm, CalmClear, Measured, V3, CalmRecordedSpace at 8 levels, card colours.
 - [x] Step 0 (a)(b)(d): no inner band on the bar (the earlier reading averaged in pill columns), so `+barshade` is dropped. Open: the avatar re-read (touched bar, backdrop under it not yet measured) and the pill's edge falloff over black (iOS starts 1.5-2 dp further out; separate from #203).
-- [ ] Owner question 1 (Calm onto the lab material) once the Phone-gate replays run on `+barlab`.
+- [x] Owner question 1 (Calm onto the lab material): yes, in both appearances (29 December, pictures beside iOS 27's App Store).
 
 ## #191 lens preset, #193 frame at any time (18 November, `feat/191-193-skia`, PR #221)
 

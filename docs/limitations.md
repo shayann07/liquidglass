@@ -364,8 +364,8 @@ pill and the toolbar capsule), and the light white end is clipped, so its slope 
   The transfer rides on `detailLift`, so a style morphing between the light and dark lab materials
   passes through the per-channel tone at the midpoint, where c is zero. The **rim band**'s outer 6 px
   are measured (#202); its rim light and the gate against the lab stills are open.
-- **The tab bar** still uses the earlier toolbar fit (`GlassTabBarStyle.Measured`) until #203. It
-  already runs the new shader (no along-axis term), as do the V3 tab bar and merged glass.
+- **The earlier tab bar styles** (`Measured`, `V3`, `CalmRecordedSpace`) keep the earlier toolbar fit on the new shader
+  (no along-axis term). `Calm()` and `CalmClear()` use the measured material.
 - **Merged glass** (`GlassEffectContainer`) draws the same three-term material, colour transfer,
   legibility term, rim fringe, absorbing tint, rotated `softDetail` scatter and `Glass.light` as a lone
   piece (#211). It deliberately leaves out the legacy mirror echo, the per-size tint scale, the tint

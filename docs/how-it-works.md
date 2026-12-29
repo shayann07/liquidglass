@@ -122,7 +122,7 @@ Dark glass boosts saturation (g0 about 1.3) and light glass keeps it (about 0.97
 Regular glass reads 255, 17, 15 where the per-channel tone read 185, 32, 32. Greys are unchanged. The
 gains are measured at Tint 50 and fade with the same authored weight as the rest of the lab material; they
 are derived from `detailLift` (its sign picks the appearance, its size the weight), so a style with no
-`detailLift`, such as the tab bar's earlier fit, keeps the per-channel tone. Merged glass applies the same
+`detailLift`, such as the earlier tab bar styles, keeps the per-channel tone. Merged glass applies the same
 correction. Section 2f of the [measured model](research/measured-model.md) has the fit and its provenance.
 
 ## 5. Lighting

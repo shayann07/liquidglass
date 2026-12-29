@@ -23,6 +23,8 @@ these entries, with the measurements and every changed default, are in
 ### Changed
 
 - Regular glass is refitted to iOS 27: greys, colour, rim and outline. The light now comes from straight above.
+- The `Calm()` tab bar's glass lets more of the page's colour through, as iOS's does, in both themes. `CalmClear()` had this glass in dark; there
+  the two are now the same.
 - The `Calm()` tab bar moves and looks closer to iOS: taps, the held lens, landing after a throw, and the way it joins the
   search button.
 - Interactive glass presses and pulls like iOS 27's search button. `GlassInteraction.Calm` keeps the old response.

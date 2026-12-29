@@ -172,7 +172,11 @@ which Calm does not follow), and iOS smears the content at the bubble's ends mor
 
 ## A clearer bar
 
-`Calm()` is fitted to the Phone app's bar, which passes about 0.59 of the page under it. WhatsApp's
+*Since 29 December `Calm()` itself carries the measured material in both appearances (the owner's choice beside iOS 27's App Store:
+mean difference a channel 13 / 9 / 13 against 26 / 13 / 30 in dark, 7 / 7 / 8 against 10 / 4 / 20 in light). What follows is the
+state before that.*
+
+`Calm()` was fitted to the Phone app's bar, which passes about 0.59 of the page under it. WhatsApp's
 and the App Store's bars on the same device pass about 0.9: over a grey card WhatsApp's bar reads 54
 where the Phone material gives 46, while over black both read 32. `CalmClear()` is dark Calm with
 that bar; its resting pill and held lens look through the bar, so they follow it. Since 18 November

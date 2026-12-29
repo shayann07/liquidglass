@@ -5,6 +5,14 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## The tab bar's glass (29 December, #203)
+
+- **Changed:** `Calm()`'s bar is the measured in-app material (`GlassStyle.toolbar`) in both appearances. The earlier toolbar fit was scored over black
+  and pale pages, where both read the same. The project owner chose it from pictures beside iOS 27.
+- **Measured** on one still of the App Store on an iPhone 13 against a desktop render of a page with the same colours, mean difference a channel over the
+  bar (red / green / blue): dark 13 / 9 / 13, was 26 / 13 / 30; light 7 / 7 / 8, was 10 / 4 / 20. Over a black page nothing changes.
+- **Ports:** CanvasKit, npm, React Native and .NET draw the tab bar from the same exported numbers and follow.
+
 ## The live demo in Safari on a Mac (28 December)
 
 - **Fixed:** the demo did not start in Safari 27.2 on a Mac. The browser garbles decimal numbers in the small pass-through functions between the app and
@@ -375,7 +383,9 @@ composition but not placement. It now follows both, for `glassEffect`, container
   on three screens before the split and runs on all three after it, taps and drags included; a desktop replay's 2212 frames in four styles are identical to `main`.
 - The split release build also ran on the G-Tab C30 (Android 14), where the crash was first seen, with taps and drags of the bar
   ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
-- **Not verified:** whether apps built from the published 1.0.0 are affected; other AGP versions; R8 builds.
+- **The published 1.0.0 is not affected** (29 December): its release sample built with AGP 9.5.1 passes the tablet's own class check (`dex2oat`, Android
+  14), where a build known to crash is refused in the tab bar's method.
+- **Not verified:** other AGP versions; R8 builds.
 - [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-verify-error-2026-12-24/README.md).
 
 ## Screens built from Views (22 December, #140)
@@ -1006,7 +1016,7 @@ trace was produced and no permission changes were made. See [performance](perfor
    it lifts over content as iOS's does (text p50 83 against 82, black unchanged); its top band near
    the rim still reads 11 below iOS's. `GlassTabBarStyle.slotWidth` lays tabs on set slots as
    WhatsApp's bar does (all five centres within 2 px), in Compose and both ports.
-   `GlassTabBarStyle.CalmClear()` is the clearer bar of WhatsApp and the App Store (bar 53 against
+   `GlassTabBarStyle.CalmClear()` was the clearer bar of WhatsApp and the App Store (bar 53 against
    iOS's 54 over a grey card, Calm 46), in Compose and both ports; with `legibility` 2.5 it compresses
    text under it (p50 / p75 67 / 98 against iOS's 69 / 80). WhatsApp's motion lands 14/14 and settles a
    median 21 ms early, read by one tracker on both sides with inferred input. Light `Calm()` is measured
