@@ -1,7 +1,7 @@
 # The README's nine clips (28 December 2026)
 
 Each clip is the planets app (`apps/desktop`) drawn frame by frame by its own code, with a scripted finger. Nothing is
-filmed or edited. Source revision `79803a75`; `clip-menu` and `clip-theme` are from `f843b365`, with the menu at its new width.
+filmed or edited. Source revision `4de34e44`, drawn on 29 December with the tab bar's new grey; the first set was of 28 December.
 
 | Clip | What the finger does |
 | :-- | :-- |
@@ -18,7 +18,8 @@ filmed or edited. Source revision `79803a75`; `clip-menu` and `clip-theme` are f
 ## How they were made
 
 - `:desktop:planetsCapture` with the set `clip-<name>` (`PlanetsClips.kt`): one picture for every 1/60 s of the app's
-  own clock, at two pixels per dp. Rendered on an Intel Mac by [@itsaqeeldev](https://github.com/itsaqeeldev).
+  own clock, at two pixels per dp. Rendered on Linux with an NVIDIA T4, in the app's own Inter lettering.
+  The first set was rendered on an Intel Mac by [@itsaqeeldev](https://github.com/itsaqeeldev).
 - The `.mp4` files are 60 frames a second, 780 pixels wide. The `.webp` files are the same frames, 540 wide.
 
 ## Limits
