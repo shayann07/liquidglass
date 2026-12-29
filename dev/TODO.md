@@ -214,7 +214,7 @@ of October and November further down are the record of their day: check one agai
 - [x] Launch it on the Android 14 tablet (it was away).
 - [x] Is the published 1.0.0 affected? No (29 December): the tablet's `dex2oat` passes it and refuses the known bad build.
 - [ ] `liquidGlassCore`'s draw function has 394 registers. A strict class check (`dex2oat --compiler-filter=verify --abort-on-hard-verifier-error`, Android 14 tablet) accepts the whole sample app of 29 December; the fault moves with any code change, so run it again on the release build.
-- [ ] Reduce the D8 fault to a small case and report it upstream.
+- [x] Report the D8 fault upstream: not needed, D8 9.4.36 and 9.5.31 no longer make it (R8 commit `c2ca194d`, b/582226640, fits). AGP 9.5.3 still carries 9.5.29, so the split stays ([versions](../review/atlas/tab-bar-verify-error-2026-12-24/README.md#which-d8-versions-29-december)).
 
 ## #140 Views interop (22 December)
 

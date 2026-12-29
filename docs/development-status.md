@@ -388,7 +388,10 @@ composition but not placement. It now follows both, for `glassEffect`, container
   ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-gpu-2026-12-26/README.md)).
 - **The published 1.0.0 is not affected** (29 December): its release sample built with AGP 9.5.1 passes the tablet's own class check (`dex2oat`, Android
   14), where a build known to crash is refused in the tab bar's method.
-- **Not verified:** other AGP versions; R8 builds.
+- **Other D8 versions** (29 December): the crashing build's classes get the fault from every version tried up to 9.4.34 and 9.5.29, and from none from
+  9.4.36 and 9.5.31 on. AGP 9.5.3 carries 9.5.29. This library and the published 1.0.0 are free of it in fourteen versions from 8.7.18 to 9.7.0-alpha04
+  ([method and limits](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-verify-error-2026-12-24/README.md#which-d8-versions-29-december)).
+- **Not verified:** R8 builds.
 - [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-verify-error-2026-12-24/README.md).
 
 ## Screens built from Views (22 December, #140)
