@@ -171,6 +171,8 @@ internal class GlassMorphHandle(
     var place: LayoutCoordinates? = null
     /** The colours of the content on it, one decision for all of it; made when the first [GlassForeground] asks. */
     val ink: GlassInk by lazy(LazyThreadSafetyMode.NONE) { GlassInk() }
+    /** For the ink on a tab bar's selection: what it follows while the selection is raised. */
+    var raise: GlassInkRaise? = null
 
     /** Unobserved: the element composes for its own reasons. */
     fun madeOf(next: GlassInkGround?) = Snapshot.withoutReadObservation { if (ground != next) ground = next }

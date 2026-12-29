@@ -8,6 +8,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +29,7 @@ import androidx.compose.ui.modifier.ModifierLocalReadScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * Text and icons on glass take a colour that can be read over what is behind the glass: in a [GlassForeground] and
@@ -62,7 +64,8 @@ val LocalGlassAdaptiveForeground: ProvidableCompositionLocal<Boolean> = staticCo
  * black page and half over a white one, no colour reaches that everywhere.
  *
  * The function returns its colour unchanged while [LocalGlassAdaptiveForeground] is off, and where there is no glass
- * under this element. All the elements on one piece of glass change together. Call the function where the colour is used,
+ * under this element. All the elements on one piece of glass change together; on a tab bar, those on its selection and the
+ * others each do. Call the function where the colour is used,
  * so that only that part is composed or drawn again while a colour changes.
  *
  * @param icon true for an icon or another graphic, which can be recognised at less contrast than text and so keeps more of
@@ -105,7 +108,7 @@ internal class GlassInkSeat {
         val host = host
         val ground = host?.ground ?: return colour
         if (colour.isUnspecified) return colour
-        if (ground.followsThePage && host.ink.isMadeFor(ground.dark)) return host.ink.readable(colour, ground.dark, ratio)
+        if (ground.followsThePage && host.ink.isMadeFor(ground.dark)) return host.ink.readable(colour, ground.dark, ratio, host.raise)
         // Before the page was read: as if there were only the app's background under the glass.
         val levels = ground.fixedLevels() ?: return colour
         val choice = GlassInkChoice(ground.dark, ground.startsLight)
@@ -123,9 +126,8 @@ private data class GlassUnderInk(val seat: GlassInkSeat) : ModifierLocalConsumer
 }
 
 /**
- * What a piece of glass is made of, as far as the ink on it is concerned. [pill] is what lies on part of it and carries the
- * same content, a tab bar's selection: the ink is chosen to be readable on both, wherever the pill is. [topShade] darkens the
- * upper part of it.
+ * What a piece of glass is made of, as far as the ink on it is concerned. [pill] is what lies on it under this ink, a tab bar's
+ * selection: the ink is chosen for that, wherever on the glass it is. [topShade] darkens the upper part of the glass.
  */
 @Immutable
 internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlassState, val dark: Boolean, val pill: GlassStyle? = null, val topShade: GlassTopShade? = null) {
@@ -157,6 +159,12 @@ internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlass
 
 /** From this opacity a tint is the glass's own colour rather than its frost: the weakest tint of a prominent button. Authored. */
 private const val StrongTint = .6f
+
+/**
+ * The bar's own ink, for the ink on its selection, and how much the selection looks like the bar now: a pill at rest is darker or
+ * lighter than the bar, and the lens it becomes under a finger is not.
+ */
+internal class GlassInkRaise(val bar: GlassInk, val share: State<Float>)
 
 /** The one decision all the content on a piece of glass shares. */
 @Stable
@@ -199,11 +207,23 @@ internal class GlassInk {
         madeFor = themeDark
     }
 
-    fun readable(colour: Color, themeDark: Boolean, ratio: Float): Color {
+    fun readable(colour: Color, themeDark: Boolean, ratio: Float, raise: GlassInkRaise? = null): Color {
         if (madeFor != themeDark) return colour
+        val bar = raise?.bar?.takeIf { it.madeFor == themeDark } ?: return readable(colour, ratio, null, 0f)
+        // Where one side reads on both, nothing changes under a finger: an accent takes the lesser contrast of the two.
+        val apart = abs(white.value - bar.white.value)
+        val own = readable(colour, ratio, bar, 1f - apart)
+        if (apart == 0f) return own
+        val share = raise.share.value
+        return if (share == 0f) own else lerp(own, bar.readable(colour, ratio, this, 1f - apart), share)
+    }
+
+    /** [colour] on this glass, with [alike] of the way to the lesser contrast of this one and [other]. */
+    private fun readable(colour: Color, ratio: Float, other: GlassInk?, alike: Float): Color {
         val w = white.value
-        val pale = { accents = true; whiteReach.value }
-        val dark = { accents = true; blackReach.value }
+        fun reach(own: Animatable<Float, *>, others: Animatable<Float, *>?) = own.value.let { if (others == null || alike == 0f) it else it + (minOf(it, others.value) - it) * alike }
+        val pale = { accents = true; other?.accents = true; reach(whiteReach, other?.whiteReach) }
+        val dark = { accents = true; other?.accents = true; reach(blackReach, other?.blackReach) }
         // A reach is read only where it shows: white text composes and draws nothing again when only the reach has changed.
         return when (w) {
             1f -> colour.onGlass(true, ratio, pale)

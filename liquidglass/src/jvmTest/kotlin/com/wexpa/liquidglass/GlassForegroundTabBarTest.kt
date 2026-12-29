@@ -19,14 +19,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
@@ -54,8 +59,8 @@ class GlassForegroundTabBarTest {
 
     private val purple = Color(0xFF6750A4)
 
-    /** Black, white, pink and black pages, and another tab chosen on the way: every copy of every tab shows the same colours in every frame. */
-    @Test fun bothCopiesOfATabAreTheSameColourInEveryFrame() = runComposeUiTest {
+    /** Black, white, pink and black pages, and another tab chosen on the way: the tabs on the bar show the same colours in every frame, and so do those in the lens. */
+    @Test fun theTabsOfEachRowAreTheSameColourInEveryFrame() = runComposeUiTest {
         mainClock.autoAdvance = false
         val signal = Signal(this)
         val undrawn = DrawnFrames()
@@ -71,8 +76,9 @@ class GlassForegroundTabBarTest {
                 Box(undrawn.modifier) { LiquidGlassTheme(dark = true) {
                     Box(Modifier.size(400.dp, 300.dp)) {
                         Canvas(Modifier.fillMaxSize()) { drawRect(page) }
-                        GlassTabBar(3, selected, {}, Modifier.align(Alignment.BottomCenter).width(360.dp), GlassTabBarStyle.Calm(true)) { _, _ ->
-                            Column { Note("white label", Color.White, false); Note("accent label", purple, false); Note("accent icon", purple, true) }
+                        GlassTabBar(3, selected, {}, Modifier.align(Alignment.BottomCenter).width(360.dp), GlassTabBarStyle.Calm(true)) { _, onPill ->
+                            val on = if (onPill) "on the pill" else "on the bar"
+                            Column { Note("white label $on", Color.White, false); Note("accent label $on", purple, false); Note("accent icon $on", purple, true) }
                         }
                     }
                 } }
@@ -86,17 +92,66 @@ class GlassForegroundTabBarTest {
                 mainClock.advanceTimeByFrame()
                 runOnIdle {
                     for ((what, copies) in shown) {
-                        assertEquals(6, copies.size, "$what: three tabs on the bar and three in the lens")
+                        assertEquals(3, copies.size, "$what: three tabs")
                         assertEquals(1, copies.values.toSet().size, "$what, frame $frame over $next: ${copies.values}")
                         seen.getOrPut(what) { HashSet() } += copies.values.first()
                     }
                 }
             }
         }
-        assertEquals(3, shown.size)
-        assertTrue(seen.getValue("white label").let { Color.White in it && Color.Black in it && it.size > 4 }, "the label did not fade both ways: ${seen["white label"]}")
-        assertTrue(seen.getValue("accent label").size > 4, "${seen["accent label"]}")
-        assertTrue(seen.getValue("accent icon").size > 4, "${seen["accent icon"]}")
+        assertEquals(6, shown.size)
+        for (on in listOf("on the bar", "on the pill")) {
+            assertTrue(seen.getValue("white label $on").let { Color.White in it && Color.Black in it && it.size > 4 }, "the label did not fade both ways $on: ${seen["white label $on"]}")
+            assertTrue(seen.getValue("accent label $on").size > 4, "$on: ${seen["accent label $on"]}")
+            assertTrue(seen.getValue("accent icon $on").size > 4, "$on: ${seen["accent icon $on"]}")
+        }
+    }
+
+    private fun contrast(a: Color, b: Color): Float { val (low, high) = listOf(a.luminance(), b.luminance()).sorted(); return (high + .05f) / (low + .05f) }
+
+    /**
+     * Mid tones in a dark theme, where black reads on the bar and white on the darker pill: each label reads on what it lies on as that
+     * is drawn, at rest, under a finger, where the lens is as light as the bar, and after it. 4.2:1 as elsewhere, for the rest that holds a flicker off.
+     */
+    @Test fun aSelectedLabelReadsAtRestAndUnderAFinger() = runComposeUiTest {
+        mainClock.autoAdvance = false
+        val signal = Signal(this)
+        var page by mutableStateOf(Color.Gray)
+        val shown = HashMap<Boolean, Color>()
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassAdaptiveForeground provides true, LocalGlassDrawSignal provides signal) {
+                LiquidGlassTheme(dark = true) {
+                    Box(Modifier.size(400.dp, 300.dp)) {
+                        Canvas(Modifier.fillMaxSize()) { drawRect(page) }
+                        GlassTabBar(3, 1, {}, Modifier.align(Alignment.BottomCenter).width(360.dp), GlassTabBarStyle.Calm(true)) { _, onPill ->
+                            GlassForeground { readable -> shown[onPill] = readable(Color.White); Box(Modifier.size(20.dp, 10.dp)) }
+                        }
+                    }
+                }
+            }
+        }
+        fun settle() = repeat(90) { runOnIdle { signal.onDraw()?.invoke() }; mainClock.advanceTimeByFrame() }
+        val centres = glassTabBarGeometry(Density(1f), 360f, GlassTabBarStyle.Calm(true), 3)
+        val middle = 300 - GlassTabBarStyle.Calm(true).height.value / 2
+        val report = StringBuilder()
+        fun look(what: String) {
+            val drawn = onRoot().captureToImage().toPixelMap()
+            fun at(tab: Int) = drawn[20 + centres.centreOf(tab).roundToInt(), middle.roundToInt()]
+            for ((on, tab) in listOf(false to 2, true to 1)) {
+                val reads = contrast(shown.getValue(on), at(tab))
+                println("SELECTED $what, ${if (on) "selected" else "other"}: ${hex(shown.getValue(on))} on ${hex(at(tab))} reads $reads")
+                if (reads < 4.2f) report.append("$what, ${if (on) "selected" else "other"}: ${hex(shown.getValue(on))} on ${hex(at(tab))} reads $reads\n")
+            }
+        }
+        for ((name, next) in listOf("grey" to Color.Gray, "pink" to Color(0xFFD03868))) {
+            page = next; settle(); look("$name at rest")
+            assertTrue(shown[true] != shown[false], "$name: one ink reads on both, so this shows nothing")
+            onRoot().performTouchInput { down(Offset(20f + centres.centreOf(1), middle)) }
+            settle(); look("$name held")
+            onRoot().performTouchInput { up() }
+            settle(); look("$name let go")
+        }
+        assertTrue(report.isEmpty(), "\n$report")
     }
 
     private val pages = listOf(0xFF000000, 0xFF404040, 0xFF808080, 0xFFC0C0C0, 0xFFFFFFFF, 0xFFD03868, 0xFF1E3A8A).map { Color(it) }
