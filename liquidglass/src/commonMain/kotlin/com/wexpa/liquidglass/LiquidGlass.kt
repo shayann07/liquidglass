@@ -1013,7 +1013,8 @@ internal fun Modifier.liquidGlassCore(
                         val ringWidthPx = shadowRing?.width?.toPx() ?: 0f
                         // Recorded again only when it changes: a shadow keeps its picture while its glass moves over the page,
                         // and Android then keeps the blurred result too instead of blurring it in every frame (#250).
-                        if (effects.shadowChanged(shadowLayer, paddedSize, rs, pad, shadowOffset, contactShadowAlpha, caster, shadowRing, ringWidthPx)) shadowLayer.record(size = paddedSize) {
+                        if (effects.shadowChanged(shadowLayer, paddedSize, rs, pad, shadowOffset, contactShadowAlpha, caster, shadowRing, ringWidthPx)) {
+                        shadowLayer.record(size = paddedSize) {
                             scale(rs, rs, pivot = Offset.Zero) {
                             translate(pad, pad + shadowOffset) {
                                 if (shadowRing != null) {
@@ -1028,11 +1029,12 @@ internal fun Modifier.liquidGlassCore(
                             }
                             }
                         }
+                        // It is drawn into the backdrop and again on the page.
+                        if (glassEffectsKeepOneArea) shadowOnce.record(shadowOnceLayer, shadowLayer, paddedSize, follows = shadowLayer)
+                        }
                         shadowLayer.renderEffect = effects.shadow(shadowBlur * rs)
                     }
-                    // It is drawn into the backdrop and again on the page.
-                    val shadow = if (glassEffectsKeepOneArea && contactShadowAlpha > 0f && !LiquidGlassDiagnostics.off(131072))
-                        shadowOnceLayer.also { shadowOnce.record(it, shadowLayer, paddedSize, follows = shadowLayer) } else shadowLayer
+                    val shadow = if (glassEffectsKeepOneArea) shadowOnceLayer else shadowLayer
                     // A travelling lens takes the page from the picture the screen is drawn from. Glass at rest is itself kept, page and all.
                     val page = if (refractContent) state.standsFor(source) else source
                     val throughLayer = through?.layer
@@ -1048,7 +1050,6 @@ internal fun Modifier.liquidGlassCore(
                     val broadShare = minOf(0.5f * localWeight, style.rawShare)
                     // While the lens travels all it adds from the blurred page goes on in one draw ([GlassLift]).
                     val lifted = if (glassPiecesStand && blurRawLocal && !frostInRecording) state.keptOf(source) else null
-                    val rawIsKept = glassDrawsOnce || glassEffectsKeepOneArea && !LiquidGlassDiagnostics.off(262144)
                     if (blurRaw) {
                         rawLayer.record(size = paddedSize) {
                             drawRect(state.background)
@@ -1057,7 +1058,7 @@ internal fun Modifier.liquidGlassCore(
                             }
                         }
                         rawLayer.renderEffect = effects.raw(rawBlurPx * rs)
-                        if (rawIsKept && lifted == null) rawOnce.record(rawOnceLayer, rawLayer, paddedSize, follows = rawLayer)
+                        if (glassDrawsOnce && lifted == null) rawOnce.record(rawOnceLayer, rawLayer, paddedSize, follows = rawLayer)
                     }
                     if (blurRawLocal) {
                         rawLocalLayer.record(size = paddedSize) {
@@ -1112,7 +1113,7 @@ internal fun Modifier.liquidGlassCore(
                         }
                         wideLayer.renderEffect = effects.wide(uniforms.wideKernel * wideScale)
                     }
-                    val rawPage = if (rawIsKept) rawOnceLayer else rawLayer
+                    val rawPage = if (glassDrawsOnce) rawOnceLayer else rawLayer
                     // The backdrop composite: the ground, the slice under the panel, its shadow and
                     // whatever sits between. Drawn straight into the panel's layer, or into the frost
                     // layer first where the glass is frosted (frostInRecording).
@@ -1220,7 +1221,7 @@ internal fun Modifier.liquidGlassCore(
                     val material = pictured?.also { with(it) { take(glassLayer, paddedSize) } }?.material
                         ?: if (made != null) keptLayer.also { if (!stands) { kept.record(it, glassLayer, paddedSize, follows = source, ages = true); keptOf.times = kept.times } }
                         // A lens draws what lies under it several times over.
-                        else if (glassEffectsKeepOneArea && !refractContent && lent() && !LiquidGlassDiagnostics.off(65536)) keptLayer.also { kept.record(it, glassLayer, paddedSize, follows = glassLayer) }
+                        else if (glassEffectsKeepOneArea && !refractContent && lent()) keptLayer.also { kept.record(it, glassLayer, paddedSize, follows = glassLayer) }
                         else glassLayer
                     if (pictured != null) {
                         val panel = size
@@ -2707,8 +2708,6 @@ object LiquidGlassDiagnostics {
 
     /** When true, glass draws the stand-in of a device without shaders (Android 12 and older), so it can be tested on one that has them. */
     var standIn: Boolean = false
-    var off: Int = 0
-    internal fun off(bit: Int) = off and bit != 0
 
     /** Back to the production defaults: no pad override, no coverage-only rendering, no split override. */
     fun reset() {
