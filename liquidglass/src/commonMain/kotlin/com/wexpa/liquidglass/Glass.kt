@@ -28,10 +28,12 @@ class Glass private constructor(
     internal val interaction: GlassInteraction,
     private val name: String,
     private val lightFor: (dark: Boolean) -> GlassLight = { GlassLight.Default },
+    /** The side its solid takes under Increase Contrast, true for dark; the theme's when null ([glassContrastSolid]). */
+    internal val contrastSide: Boolean? = null,
 ) {
     /** Colours the glass, as `.tint(_:)` does. Use it to carry meaning (a primary action), not as
      * decoration. Null removes a tint. */
-    fun tint(color: Color?): Glass = Glass(resolve, color, isInteractive, interaction, name, lightFor)
+    fun tint(color: Color?): Glass = Glass(resolve, color, isInteractive, interaction, name, lightFor, contrastSide)
 
     /**
      * Makes the glass respond to touch and pointer: it lifts, glows where it is pressed and, with
@@ -41,7 +43,10 @@ class Glass private constructor(
 
      */
     fun interactive(enabled: Boolean = true, response: GlassInteraction = GlassInteraction.Fluid): Glass =
-        Glass(resolve, tintColor, enabled, response, name, lightFor)
+        Glass(resolve, tintColor, enabled, response, name, lightFor, contrastSide)
+
+    /** For glass that shows a tab bar's item colours beside it: it turns solid on the bar's side ([glassBarContrastSide]). */
+    internal fun onContrastSide(side: Boolean?): Glass = Glass(resolve, tintColor, isInteractive, interaction, name, lightFor, side)
 
     /** No glass at all: [glassEffect] draws only the content. For switching glass off without
      * changing the layout. */
@@ -56,9 +61,10 @@ class Glass private constructor(
     fun light(dark: Boolean): GlassLight = lightFor(dark)
 
     override fun equals(other: Any?): Boolean = other is Glass && other.name == name &&
-        other.tintColor == tintColor && other.isInteractive == isInteractive && other.interaction == interaction
-    override fun hashCode(): Int = ((name.hashCode() * 31 + tintColor.hashCode()) * 31 +
-        isInteractive.hashCode()) * 31 + interaction.hashCode()
+        other.tintColor == tintColor && other.isInteractive == isInteractive && other.interaction == interaction &&
+        other.contrastSide == contrastSide
+    override fun hashCode(): Int = (((name.hashCode() * 31 + tintColor.hashCode()) * 31 +
+        isInteractive.hashCode()) * 31 + interaction.hashCode()) * 31 + contrastSide.hashCode()
     override fun toString(): String = "Glass.$name" + (tintColor?.let { ".tint($it)" } ?: "") +
         (if (isInteractive) ".interactive()" else "")
 

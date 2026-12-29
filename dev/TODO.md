@@ -58,7 +58,7 @@ of October and November further down are the record of their day: check one agai
 ## Increase Contrast (26 December, `p4/contrast`)
 
 - [x] Ports: regenerate the shaders and set `uContrastSolid` in every hand-written setter; until a port sets it, its increased contrast draws no solid.
-- [ ] Search row with a light bar style under a dark theme: its round button for the current tab turns dark. Decide whether it takes the bar's side.
+- [x] Search row with a light bar style under a dark theme: search button, close button and tab circle take the bar's side, and so do their glyphs (29 December).
 
 ## #247 remaining iPhone rows (25 December, `p4/rows247b`)
 

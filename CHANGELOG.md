@@ -59,6 +59,7 @@ these entries, with the measurements and every changed default, are in
 - Glass on a sheet, dialog or menu shows what is under it, not the bare page. Pressed glass stays above its neighbours.
 - Right-to-left: glass that does not fill its width is drawn in its place, as are menus, tooltips and the tab bar's selection.
 - Text stays readable with Increase Contrast on, and on light filled buttons and dialogs.
+- A light tab bar in a dark app (or the reverse) keeps its search button, close button and their icons on the bar's side.
 - Web: the first press of a switch or a segmented control no longer freezes the page for seconds.
 - Desktop: a shader that failed to compile with "division by zero".
 - Material 3 1.13 removed the slider calls that `Slider` and `RangeSlider` were built on.

@@ -160,6 +160,7 @@ the page. Black or white content on plain glass keeps at least 4.5:1 at its wors
 both themes, in desktop renders. Merged glass follows the setting too; lenses stay lenses.
 [Evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/increase-contrast-2026-12-25/README.md), [Accessibility](accessibility.md).
 
+- The search button, the close button and the tab circle beside a bar take the bar's side, and so do their icons (29 December, desktop renders).
 - Seen on a Pixel 7 at contrast levels 0.5 and 1.0, light and dark: one tone per element, tints kept, the held lens clear.
 - The ports turn into the same solid.
 
