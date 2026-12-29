@@ -1507,6 +1507,26 @@ data class GlassStyle(
             // A sheet is a large surface: it adapts to its backdrop but never flips polarity.
             invertsWithBackdrop = false,
         )
+
+        /**
+         * A candidate for clear glass on the measured model, to be looked at beside [Clear], which it does not replace: regular
+         * glass that lets the page through. Its rim, its bend and its light are [inApp]'s own, INHERITED.
+         *
+         * iOS's clear variant is NOT MEASURED: no recording or still of it exists. Apple says that it does not adapt and is
+         * "permanently more transparent", and gives no number but the 35 % black an app lays under it over bright content,
+         * which is the app's to draw and is not in this style.
+         *
+         * AUTHORED: the page is sharp (all of its detail over no wide blur, softened by the 1 px reach [inApp]'s own detail
+         * has), and [strength] is the share of regular glass's measured tone laid over it: the output is `(1 - strength)` of the page
+         * plus [strength] of what regular glass makes of flat grey, 0 being plain see-through and 1 regular's tone. The 0.1
+         * puts the tint at 0.04 dark and 0.05 light, where [Clear] (0.04) and a third-party library matched to iOS 26 by
+         * eye (0.047, `docs/research/parameters.md`) have it.
+         */
+        internal fun clearCandidate(dark: Boolean, strength: Float = 0.1f): GlassStyle {
+            val regular = GlassSurface.Control.interior(dark, GlassMaterial.DEFAULT_TINT_AMOUNT)
+            return inApp(dark).made(
+                GlassInterior(regular.opacity * strength, regular.lift * strength, regular.toneCurve * strength, wideKernel = 0.dp, detailShare = 1f), dark)
+        }
     }
 }
 
