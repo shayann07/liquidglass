@@ -24,6 +24,15 @@ object GlassMaterial {
     /** The Tint Amount slider's default position. */
     const val DEFAULT_TINT_AMOUNT: Float = 50f
 
+    /** A clarity as the library uses it: 0 regular, 1 clear, -1 the tinted end of iOS's slider. What is past an end is the end, and NaN is 0. */
+    internal fun clarityOf(amount: Float): Float = if (amount.isNaN()) 0f else amount.coerceIn(-1f, 1f) + 0f
+
+    /**
+     * The Tint Amount of a clarity, `50 (1 - c)`: regular glass (0) is iOS's default 50, clear glass (1) its slider's clear end 0 and -1 its tinted
+     * end 100. The material is measured at those three; the line between them is AUTHORED, as the tables below are.
+     */
+    internal fun tintAmountOf(clarity: Float): Float = DEFAULT_TINT_AMOUNT * (1f - clarityOf(clarity))
+
     /** Bevel width as a fraction of the corner radius: 0.55 ± 0.11 from icons to the sheet. */
     const val BEVEL_RATIO: Float = 0.6f
 
@@ -78,6 +87,24 @@ object GlassMaterial {
     /** The tint's opacity at a Tint Amount: dark 0.401, 0.3985, 0.703 and light 0.382, 0.498, 0.682 at 0, 50 and 100. */
     internal fun measuredOpacity(dark: Boolean, tintAmount: Float): Float =
         interpolate(measuredNodes(if (dark) floatArrayOf(0.401f, 0.703f) else floatArrayOf(0.382f, 0.682f), labOpacity(dark)), tintAmount)
+
+    /** The Tint Amount at which light glass shows [detailShare] of the page's detail: [measuredDetailShare] read the other way. */
+    internal fun lightTintAmountAt(detailShare: Float): Float {
+        val clear = measuredDetailShare(dark = false, 0f)
+        val regular = labDetailShare(dark = false)
+        return if (detailShare >= regular) DEFAULT_TINT_AMOUNT * ((clear - detailShare) / (clear - regular)).coerceIn(0f, 1f)
+        else DEFAULT_TINT_AMOUNT * (2f - (detailShare / regular).coerceIn(0f, 1f))
+    }
+
+    /**
+     * The frost under a panel (a card, a dialog). 7.7 dp is measured on iOS's system backdrops ([systemBackdropSigma]); putting it under an
+     * in-app panel is AUTHORED, and so is the way it goes: evenly to none at the clear end, and unchanged on the tinted side.
+     */
+    internal fun panelFrost(tintAmount: Float): Dp = when {
+        tintAmount >= DEFAULT_TINT_AMOUNT -> 7.7.dp
+        tintAmount <= 0f -> Dp.Unspecified
+        else -> 7.7.dp * (tintAmount / DEFAULT_TINT_AMOUNT)
+    }
 
     /** Lab fit, Tint 50: sigma of the wide kernel B, 46.5 px at 3x (the fit is flat from 44 to 52 px). */
     internal val labWideKernel: Dp = 15.5.dp

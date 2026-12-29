@@ -1106,7 +1106,7 @@ data class GlassStyle(
          * stripes, the tint colour and lift per appearance, the edge line per appearance.
          */
         fun inApp(dark: Boolean, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle =
-            regular(GlassSurface.Control, dark, tintAmount)
+            atTint(GlassSurface.Control, dark, tintAmount)
 
         /**
          * The lab material (#199, #200; `tools/glass_model.py`) at a Tint Amount: measured at Tint 50 in the Safari lab
@@ -1197,10 +1197,16 @@ data class GlassStyle(
 
         /**
          * Regular glass on [surface]: one glass, whose rim, bend and light are the same everywhere, with the six numbers of
-         * its interior chosen by what it is drawn as ([GlassSurface]). [inApp], [toolbar], [menu] and [sheet] are this.
+         * its interior chosen by what it is drawn as ([GlassSurface]) and by [clarity]: 0 regular, 1 clear, -1 tinted ([Glass.clarity]).
+         * Every component of the library is drawn as this, and [inApp], [toolbar], [menu] and [sheet] are it at clarity 0.
          */
-        internal fun regular(surface: GlassSurface, dark: Boolean, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle =
-            inAppEarlier(dark, tintAmount).towardLab(dark, tintAmount, surface)
+        internal fun regular(surface: GlassSurface, dark: Boolean, clarity: Float = 0f): GlassStyle =
+            atTint(surface, dark, GlassMaterial.tintAmountOf(clarity))
+
+        private fun atTint(surface: GlassSurface, dark: Boolean, tintAmount: Float): GlassStyle =
+            inAppEarlier(dark, tintAmount).towardLab(dark, tintAmount, surface).let {
+                if (surface == GlassSurface.Panel) it.copy(backdropSigma = GlassMaterial.panelFrost(tintAmount)) else it
+            }
 
         /**
          * A full-screen system backdrop: Control Center, App Library, the Today view. A 7.7 dp
@@ -1549,7 +1555,7 @@ internal data class GlassInterior(
 
 /**
  * What regular glass is drawn as. iOS gives each its own tone and blur, all three measured in both appearances
- * ([GlassMaterial]): the larger surfaces are more opaque and show no detail of the page. It is a choice and not a function
+ * ([GlassMaterial]): at the default clarity the larger surfaces are more opaque and show no detail of the page. It is a choice and not a function
  * of the size in dp, because no size between these was measured and the numbers do not run in one direction (the light menu
  * blurs more than the light sheet, 11.8 against 8.67 dp, and is less opaque).
  */
@@ -1557,19 +1563,46 @@ internal enum class GlassSurface {
     /** Buttons, pills, toolbars and the tab bar's bar; the one surface measured over the Tint Amount. */
     Control,
 
-    /** A menu or popover, measured at the default Tint Amount only, which it keeps. */
+    /** Cards and dialogs: [Control] over a page that is blurred first ([GlassMaterial.panelFrost]). */
+    Panel,
+
+    /** A menu or popover, measured at the default Tint Amount only ([overTheScale]). */
     Menu,
 
-    /** A sheet, measured at the default Tint Amount only, which it keeps. */
+    /** A sheet, measured at the default Tint Amount only ([overTheScale]). */
     Sheet;
 
     fun interior(dark: Boolean, tintAmount: Float): GlassInterior = when (this) {
-        Control -> GlassInterior(
+        Control, Panel -> GlassInterior(
             GlassMaterial.measuredOpacity(dark, tintAmount), GlassMaterial.labLift(dark), GlassMaterial.measuredToneCurve(dark, tintAmount),
             GlassMaterial.labWideKernel, GlassMaterial.measuredDetailShare(dark, tintAmount), GlassMaterial.measuredDetailLift(dark, tintAmount),
         )
         Menu -> GlassInterior(GlassMaterial.menuOpacity(dark), GlassMaterial.menuLift(dark), GlassMaterial.menuToneCurve(dark), GlassMaterial.menuWideKernel(dark))
+            .overTheScale(dark, tintAmount)
         Sheet -> GlassInterior(GlassMaterial.sheetOpacity(dark), GlassMaterial.sheetLift(dark), GlassMaterial.sheetToneCurve(dark), GlassMaterial.sheetWideKernel(dark))
+            .overTheScale(dark, tintAmount)
+    }
+
+    /**
+     * AUTHORED, all of it: a menu's and a sheet's measured interior taken to another Tint Amount, until iOS's own are measured there. Then this
+     * function goes and the measured figures take its place.
+     *
+     * The opacity and the bow change in the proportion [Control]'s measured ones do between the default and [tintAmount]. On the tinted side that
+     * would take the dark opacity past 1, so there the share of the page that is let through changes in proportion instead. The lift and the
+     * blur stay. Toward clear the page's detail comes in by as much as it gains on a [Control]; its one-sided term, which carries the colour transfer
+     * too, stays out, as it is at the default.
+     */
+    private fun GlassInterior.overTheScale(dark: Boolean, tintAmount: Float): GlassInterior {
+        if (tintAmount == GlassMaterial.DEFAULT_TINT_AMOUNT) return this
+        val from = Control.interior(dark, GlassMaterial.DEFAULT_TINT_AMOUNT)
+        val to = Control.interior(dark, tintAmount)
+        val clearer = tintAmount < GlassMaterial.DEFAULT_TINT_AMOUNT
+        return copy(
+            opacity = if (clearer) opacity * (to.opacity / from.opacity) else 1f - (1f - opacity) * ((1f - to.opacity) / (1f - from.opacity)),
+            // Light glass has no bow on a control at any Tint Amount, so there is nothing to follow.
+            toneCurve = if (from.toneCurve == 0f) toneCurve else toneCurve * (to.toneCurve / from.toneCurve),
+            detailShare = if (clearer) to.detailShare - from.detailShare else 0f,
+        )
     }
 }
 
