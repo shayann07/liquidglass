@@ -55,7 +55,7 @@ fun Switch(
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val travel by animateFloatAsState(if (checked) 1f else 0f, KnobSpec.TravelSpring, label = "switch")
+    val travel by animateFloatAsState(if (checked) 1f else 0f, SteadySpec(KnobSpec.TravelSpring), label = "switch")
     val target = when {
         !enabled -> if (checked) colors.disabledCheckedTrackColor else colors.disabledUncheckedTrackColor
         checked -> colors.checkedTrackColor

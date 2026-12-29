@@ -34,6 +34,12 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
   swing was handed to the landing it was 5.1 and 3.2, 13.6 at most. The trailing edge of four flicks (docs/2) is 5.1 to 7.3 px off.
 - Fixed, Compose: glass follows a finger that keeps moving. In a desktop replay with a touch in every frame, a pulled button or card
   stood still until the finger stopped, and then jumped.
+- Fixed, desktop with OpenGL (Linux; Windows only when OpenGL or ANGLE is chosen, not with its default Direct3D; not macOS): Skiko 0.150 times
+  a frame that it draws at once (`renderImmediately`) by the time since the app started and the others by `System.nanoTime`. Seen in the motion
+  capture on Linux, which forces frames (a resize does that only with Direct3D, whose frames all have one clock): a spring of Compose's is infinite at a time before its start, and the app stopped with "Cannot round
+  NaN value". The library's springs, its own frame loops and its waits now stay in their place for that frame. An animation that begins on such
+  a frame ends at once if it is one of Compose's. A shift that is not finite still stops the app where the lens is placed, on purpose: it is a
+  fault, not a place. The ports take one clock from the host and refuse or ignore a time that goes back; nothing to change there.
 - Authored: the blend between 80 and 160 dp, and leaving out the 6.7 pt an iOS menu travels when it is pulled away from the button it
   came out of. Not measured: pulls longer than 300 pt.
 
@@ -56,7 +62,8 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
 ### A press on the selected tab (27 December, #247)
 
 - The lens begins 45 ms after the touch instead of 110, and the bar swells sooner. A short tap raises a lens too, at .8 of a hold's strength,
-  which stays until 225 ms after the touch. A press that is cancelled raises none.
+  which stays until 225 ms after the touch. A press cancelled before the lens begins raises none; cancelled after that, the lens falls back from
+  where it is.
   - Default look changed: presses and taps on the selected tab of `Calm()` and `CalmClear()` bars. Scored against five iOS 27.4 takes: the bar is
     half swollen 78 to 107 ms after the touch there (ours was at 162 to 170), the lens half as bright at 78 to 103 (ours at 125); a 61 ms tap has
     a lens of .75 to .8 of a hold's brightness from about 0.1 to 0.27 s. The phone's clock lies on the touch log to about 15 ms. No way to keep
@@ -316,6 +323,8 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 | Glass with corners short of a half circle, beside each corner | lens ends in 0.2 radius, a visible line | fades over one radius | — |
 | Light glass's outer contour while pressed or pulled | the page at its resting place, less a share | what is under it, darkened by that share | — |
 | Light Calm bar outline and join to the search button (#239) | line inside the edge, join 9.4 dp | iOS 27 contour outside the edge, join 6 dp | — |
+| A press on the selected Calm tab (#247) | lens after 110 ms; none on a short tap | after 45 ms; a short tap raises one too | — |
+| A travelling bubble on the web (#78) | full resolution | half, sharp again when it stands | — |
 | Every Calm tab-bar tap (#247) | — | moves, stretches and lands as measured | — |
 | Calm bars' round ends; dark Calm glow and held lens (#247) | — | ease as iOS's; new glow and rim | — |
 | `Slider`, `RangeSlider` size | thumb 24 x 16 dp, track 4 dp | thumb 37 x 24 dp, track 6 dp | — |

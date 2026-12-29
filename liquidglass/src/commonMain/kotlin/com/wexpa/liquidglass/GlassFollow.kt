@@ -13,7 +13,42 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.channels.Channel
 
-private class GlassFollowGoal(val target: Float, val spec: FiniteAnimationSpec<Float>)
+internal class GlassFollowGoal(val target: Float, val spec: FiniteAnimationSpec<Float>)
+
+/** The way from [value] to [goal], one frame at a time. */
+internal class GlassFollowing(var value: Float, private var goal: GlassFollowGoal) {
+    private val clock = GlassFrameClock()
+    private var from = value
+    private var fromVelocity = 0f
+    private var velocity = 0f
+    private var start = -1L
+    private var last = -1L
+
+    /** The frame timed [now], with the newest goal if there is one. False once the goal is reached. */
+    fun frame(now: Long, next: GlassFollowGoal?, scale: Float): Boolean {
+        val time = clock.at(now)
+        if (next != null && next.target != goal.target) {
+            goal = next
+            from = value
+            fromVelocity = velocity
+            start = last
+        }
+        if (start < 0L) start = time
+        last = time
+        val spring = goal.spec.vectorize(Float.VectorConverter)
+        val a = AnimationVector1D(from)
+        val b = AnimationVector1D(goal.target)
+        val v = AnimationVector1D(fromVelocity)
+        val play = if (scale <= 0f) Long.MAX_VALUE else ((time - start) / scale.toDouble()).toLong()
+        if (play >= spring.getDurationNanos(a, b, v)) {
+            value = goal.target
+            return false
+        }
+        value = spring.getValueFromNanos(play, a, b, v).value
+        velocity = spring.getVelocityFromNanos(play, a, b, v).value
+        return true
+    }
+}
 
 /**
  * `animateFloatAsState` for a target that moves by itself, such as a finger. Compose starts a new animation for each new target,
@@ -28,36 +63,11 @@ internal fun glassFollowAsState(target: Float, spec: FiniteAnimationSpec<Float>)
     LaunchedEffect(goals) {
         for (first in goals) {
             if (first.target == value.floatValue) continue
-            var goal = first
-            var from = value.floatValue
-            var fromVelocity = 0f
-            var velocity = 0f
-            var startNanos = -1L
-            var lastNanos = -1L
+            val way = GlassFollowing(value.floatValue, first)
             var running = true
             while (running) withFrameNanos { now ->
-                val next = goals.tryReceive().getOrNull()
-                if (next != null && next.target != goal.target) {
-                    goal = next
-                    from = value.floatValue
-                    fromVelocity = velocity
-                    startNanos = lastNanos
-                }
-                if (startNanos < 0L) startNanos = now
-                lastNanos = now
-                val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-                val spring = goal.spec.vectorize(Float.VectorConverter)
-                val a = AnimationVector1D(from)
-                val b = AnimationVector1D(goal.target)
-                val v = AnimationVector1D(fromVelocity)
-                val play = if (scale <= 0f) Long.MAX_VALUE else ((now - startNanos) / scale.toDouble()).toLong()
-                if (play >= spring.getDurationNanos(a, b, v)) {
-                    value.floatValue = goal.target
-                    running = false
-                } else {
-                    value.floatValue = spring.getValueFromNanos(play, a, b, v).value
-                    velocity = spring.getVelocityFromNanos(play, a, b, v).value
-                }
+                running = way.frame(now, goals.tryReceive().getOrNull(), coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f)
+                value.floatValue = way.value
             }
         }
     }

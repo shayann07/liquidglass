@@ -200,7 +200,7 @@ internal class MorphTracker(private val id: Any, private val namespace: GlassNam
         val end = androidx.compose.runtime.snapshotFlow { target }.first { it != null }!!
         if (start == null || start == end) { shown = end; return }
         val anim = Animatable(start, Rect.VectorConverter)
-        anim.animateTo(end, spring(dampingRatio = .8f, stiffness = Spring.StiffnessMediumLow)) { shown = value }
+        anim.animateTo(end, GlassSteadySpec(spring(dampingRatio = .8f, stiffness = Spring.StiffnessMediumLow))) { shown = value }
         shown = null
     }
 }

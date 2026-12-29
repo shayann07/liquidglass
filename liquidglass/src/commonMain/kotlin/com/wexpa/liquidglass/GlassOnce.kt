@@ -54,13 +54,20 @@ internal object GlassTravel { var lenses by mutableIntStateOf(0) }
 internal object GlassTurn {
     private var taken = false
     private var waiting: Any? = null
+    /** Whether [waiting] has asked in this frame. */
+    private var asked = false
 
-    fun begin(taken: Boolean) { this.taken = taken }
-    fun none() { taken = false; waiting = null }
+    /** A piece that did not ask again in the last frame waits no longer: it is gone, or stands as it is. */
+    fun begin(taken: Boolean) { this.taken = taken; if (!asked) waiting = null; asked = false }
+    fun none() { taken = false; waiting = null; asked = false }
 
     /** Whether [piece], which would like to be made anew or [must] be, is to be now. */
     fun of(piece: Any, must: Boolean): Boolean {
-        if (!must && (taken || waiting != null && waiting !== piece)) { if (waiting == null) waiting = piece; return false }
+        if (!must && (taken || waiting != null && waiting !== piece)) {
+            if (waiting == null) waiting = piece
+            if (waiting === piece) asked = true
+            return false
+        }
         taken = true
         if (waiting === piece) waiting = null
         return true

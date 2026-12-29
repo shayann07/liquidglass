@@ -13,7 +13,7 @@ Before 2.0.0 (28 December):
 - [ ] On an iPhone the open search has no caret at first, and typed letters are lost until the field is tapped.
 - [x] The ports copied the whole page for each drawing of the lens (`composeThrough` in the Skia port and its copies, `GlassPainter.cs`); they now copy what the lens reaches (React Native, npm, Skia, .NET).
 
-Open after 2.0.0, by group; none stops the release. Slow budget phones: #250. Devices nobody here has: #63, #64, #67, #74, #75 (#65 was tried on a Galaxy A51 and stays open). The rows
+Open, by group. Owner, 28 December: all of it belongs to 2.0.0; a line leaves this list only when it is done or shown to be out of date. Slow budget phones: #250. Devices nobody here has: #63, #64, #67, #74, #75 (#65 was tried on a Galaxy A51 and stays open). The rows
 of October and November further down are the record of their day: check one against the code before working on it.
 
 - [ ] Release day: delete `extra.published` in `mkdocs.yml` and the line "2.0.0 is not published yet" in `README.md`; set

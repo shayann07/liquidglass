@@ -292,7 +292,8 @@ internal suspend fun captureAtlasMotion(window: Container, probe: AtlasMotionPro
             capture("10-window-$label")
             send(MouseEvent.MOUSE_RELEASED, target, false)
             delay(700)
-            val expected = if (target.x > bounds.center.x) 2 else 0
+            // The tab under the release: past the bar's centre is not yet the last one (28 December, 1280 px wide: 640 px lies in the middle tab).
+            val expected = ((target.x - bounds.left) / (bounds.width / 3f)).toInt().coerceIn(0, 2)
             check(probe.scene == expected) { "Window-$label pull lost selection: ${probe.scene}" }
         }
         // Each photographed end state replays several continuous held reversals first.

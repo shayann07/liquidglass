@@ -151,8 +151,8 @@ class SheetState internal constructor(
             SheetValue.Expanded -> 1f
         }
         // A spring ends within its threshold of the target and is set there: a hundredth, the default, was a jump of 6 px on a sheet of 780 dp.
-        progress.animateTo(to, if (value == SheetValue.Hidden) spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = .0005f)
-        else spring(dampingRatio = .85f, stiffness = 380f, visibilityThreshold = .0005f))
+        progress.animateTo(to, SteadySpec(if (value == SheetValue.Hidden) spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = .0005f)
+        else spring(dampingRatio = .85f, stiffness = 380f, visibilityThreshold = .0005f)))
     }
 
     /** Shows the sheet at its partially expanded stop, or expanded when it has none. */

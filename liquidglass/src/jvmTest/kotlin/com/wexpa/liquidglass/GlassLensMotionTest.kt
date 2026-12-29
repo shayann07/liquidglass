@@ -175,6 +175,9 @@ class GlassLensMotionTest {
         assertTrue(frames == listOf(listOf(true, false), listOf(false, true), listOf(true, false), listOf(false, true)), "$frames")
         GlassTurn.begin(taken = true)
         assertTrue(!GlassTurn.of("bar", false) && GlassTurn.of("button", true))
+        // The bar waits and goes away: for one frame its turn is kept, then the button has it.
+        val alone = List(3) { GlassTurn.begin(taken = false); GlassTurn.of("button", false) }
+        assertTrue(alone == listOf(false, true, true), "$alone")
         GlassTurn.none()
     }
 }

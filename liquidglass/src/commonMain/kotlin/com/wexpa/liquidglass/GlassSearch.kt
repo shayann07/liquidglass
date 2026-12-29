@@ -251,7 +251,7 @@ fun GlassTabBar(
     LaunchedEffect(searchState, expanded, motionEnabled) {
         val target = if (expanded) 1f else 0f
         if (!motionEnabled) searchState.progress.snapTo(target)
-        else searchState.progress.animateTo(target, GlassSearchMotion.Morph)
+        else searchState.progress.animateTo(target, GlassSteadySpec(GlassSearchMotion.Morph))
     }
     val p = searchState.fraction
     // The open row's layout follows the keyboard's own travel, so it needs no animation of its own.

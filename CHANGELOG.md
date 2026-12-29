@@ -58,10 +58,13 @@ these entries, with the measurements and every changed default, are in
 - Web: the first press of a switch or a segmented control no longer freezes the page for seconds.
 - Desktop: a shader that failed to compile with "division by zero".
 - Material 3 1.13 removed the slider calls that `Slider` and `RangeSlider` were built on.
+- Desktop with OpenGL (Linux, or chosen on Windows): an app that forces a frame with `renderImmediately` while glass moves no longer stops.
 - Pulled glass follows the finger while it moves. With a touch in every frame it could stand still until the finger stopped.
 - Web: dragging a tab bar's bubble on a phone shows about 50 pictures a second instead of 30 (iPhone 13, Safari).
 - Web: a sheet slides open on a phone at about 14 pictures a second instead of 4 (iPhone 13, Safari).
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.
+- The live demo starts in Safari 27.2 on a Mac. That browser garbles the numbers any Compose web app hands to Skia; your own page
+  needs [the same few lines](docs/limitations.md#compose-web-apps-in-safari-272-on-a-mac).
 - Web component: glass out of sight is no longer drawn again for each frame of a video.
 - Material 3: a clickable `Card` no longer casts a grey shadow while a mouse is over it.
 - Material 3: back and Escape close an active `SearchBar`, as in Material. In a browser Escape did nothing while the field had the focus.

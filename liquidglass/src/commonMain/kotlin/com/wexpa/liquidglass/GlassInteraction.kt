@@ -445,19 +445,19 @@ internal fun rememberGlassPress(
         val shareMoved = pullLiftShare < 1f && movedNow
         val amount by animateFloatAsState(
             targetValue = if (!source.isPressed) 0f else if (shareMoved) pullLiftShare.coerceIn(0f, 1f) else 1f,
-            animationSpec = when {
+            animationSpec = GlassSteadySpec(when {
                 source.isPressed && shareMoved -> GlassMotion.FreeGlow
                 source.isPressed -> if (quickAction) GlassMotion.QuickActionGlowIn else GlassMotion.GlowIn
                 quickAction -> GlassMotion.QuickActionGlowOut
                 freeGlow -> GlassMotion.FreeGlow
                 else -> GlassMotion.GlowOut
-            },
+            }),
             label = "glass_press_amount_external",
         )
         val stillTarget = if (source.isPressed && !movedNow && !source.dragging && source.graded) 1f else 0f
         val still by animateFloatAsState(
             targetValue = stillTarget,
-            animationSpec = if (stillTarget > 0f) GlassMotion.GlowIn else if (freeGlow) GlassMotion.FreeGlow else GlassMotion.GlowOut,
+            animationSpec = GlassSteadySpec(if (stillTarget > 0f) GlassMotion.GlowIn else if (freeGlow) GlassMotion.FreeGlow else GlassMotion.GlowOut),
             label = "glass_press_still_external",
         )
         return GlassPress(source.localPosition.x, source.localPosition.y, amount,
@@ -475,23 +475,23 @@ internal fun rememberGlassPress(
     var pressCount by remember { mutableIntStateOf(0) }
     val amount by animateFloatAsState(
         targetValue = if (!down) 0f else if (moved) pullLiftShare.coerceIn(0f, 1f) else 1f,
-        animationSpec = when {
+        animationSpec = GlassSteadySpec(when {
             down && moved -> GlassMotion.FreeGlow
             down -> if (quickAction) GlassMotion.QuickActionGlowIn else GlassMotion.GlowIn
             quickAction -> GlassMotion.QuickActionGlowOut
             freeGlow -> GlassMotion.FreeGlow
             else -> GlassMotion.GlowOut
-        },
+        }),
         label = "glass_press_amount",
     )
 
     val still by animateFloatAsState(
         targetValue = if (down && !moved) 1f else 0f,
-        animationSpec = when {
+        animationSpec = GlassSteadySpec(when {
             down && !moved -> GlassMotion.GlowIn
             freeGlow -> GlassMotion.FreeGlow
             else -> GlassMotion.GlowOut
-        },
+        }),
         label = "glass_press_still",
     )
 
