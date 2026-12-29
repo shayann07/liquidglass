@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 private var asked = false
@@ -34,7 +35,8 @@ internal actual fun GlassAfterThePage() {
         if (glassFirstStart == GlassFirstStart.Page) glassFirstStart = GlassFirstStart.Glass
         repeat(2) { withFrameNanos {} }
         glassFirstStart = GlassFirstStart.Done
-        withContext(Dispatchers.IO) {
+        // Done takes this effect out of the composition, which must not take the note with it.
+        withContext(NonCancellable + Dispatchers.IO) {
             // Where it cannot be written, the next start is another first one.
             runCatching { linkedOnce(context).createNewFile() }.isSuccess
         }
