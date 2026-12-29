@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
-/** The clear glass to be looked at is regular glass with another interior, and the public clear glass is as it was. */
+/** The clear glass that was to be looked at is regular glass with another interior, and the preset [GlassStyle.Clear] is as it was. */
 class GlassClearCandidateTest {
     @Test fun itsRimItsBendAndItsLightAreRegularGlasss() {
         for (dark in listOf(true, false)) {
@@ -26,7 +26,7 @@ class GlassClearCandidateTest {
         )
     }
 
-    @Test fun thePublicClearGlassIsUnchanged() {
+    @Test fun thePresetIsUnchangedAndIsNoLongerWhatClearGlassDraws() {
         assertEquals(
             GlassStyle(
                 profile = GlassProfile.Legacy, blurRadius = 4.dp, refractionBand = 28.dp, refractionDepth = 16.dp, dispersion = 0.030f, mirror = 0.22f,
@@ -36,7 +36,9 @@ class GlassClearCandidateTest {
             GlassStyle.Clear,
         )
         for (dark in listOf(true, false)) {
-            assertEquals(GlassStyle.Clear, Glass.Clear.style(dark))
+            assertEquals(GlassStyle.Clear, Glass(GlassStyle.Clear).style(dark))
+            // Clear glass is regular glass at the clear end of iOS's own slider (the owner's decision of 30 December 2026); until then it drew the preset.
+            assertEquals(GlassStyle.inApp(dark, 0f), Glass.Clear.style(dark))
             assertNotEquals(GlassStyle.clearCandidate(dark), Glass.Clear.style(dark))
         }
     }

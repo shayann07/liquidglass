@@ -30,6 +30,6 @@ object GlassForComponents {
 /** What a tab bar, a search row and a segmented control's glass track are drawn as when the app gives no style: [GlassTabBarStyle.Calm] at the theme's clarity. */
 @Composable
 internal fun calmInTheme(dark: Boolean = LocalGlassDefaults.current.dark): GlassTabBarStyle {
-    val clarity = LocalGlassClarity.current
+    val clarity = GlassMaterial.clarityUnder(LocalGlassClarity.current, LocalGlassDefaults.current.reduceTransparency)
     return remember(dark, clarity) { GlassTabBarStyle.Calm(dark, clarity) }
 }

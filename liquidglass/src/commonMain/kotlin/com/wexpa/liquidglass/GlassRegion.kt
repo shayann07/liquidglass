@@ -291,7 +291,8 @@ internal val LocalGlassClarity = compositionLocalOf { 0f }
 /** What this glass is drawn with here: at its own clarity, else the theme's. Glass that does not follow the theme does not read it. */
 @Composable
 @ReadOnlyComposable
-internal fun Glass.styleInTheme(dark: Boolean): GlassStyle? = style(dark, if (followsTheme) LocalGlassClarity.current else 0f)
+internal fun Glass.styleInTheme(dark: Boolean): GlassStyle? =
+    style(dark, if (followsTheme) LocalGlassClarity.current else 0f, LocalGlassDefaults.current.reduceTransparency)
 
 /** One recording of the screen and the glass drawn over it. */
 @Stable

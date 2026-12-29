@@ -79,14 +79,15 @@ class GlassToolbarGroupTest {
 
     /** The group draws Glass.Toolbar unless told otherwise. Toolbar and Regular share the lab material by measurement (#200:
      * `GlassStyle.toolbar` and `GlassStyle.inApp` both resolve through `towardLab`), so the two cannot be told apart by pixels;
-     * the check is that the default renders exactly as an explicit Glass.Toolbar, and visibly unlike Glass.Clear. */
+     * the check is that the default renders exactly as an explicit Glass.Toolbar, and visibly unlike the preset GlassStyle.Clear.
+     * Glass.Clear itself is no use here since 30 December 2026: it has the toolbar's own lift, so over a black page the two read alike. */
     @Test fun theDefaultMaterialIsTheToolbars() = runComposeUiTest(testTimeout = 4.minutes) {
         setContent {
             LiquidGlassTheme(dark = true, background = Color.Black) {
                 Row(Modifier.size(420.dp, 100.dp).background(Color.Black), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     GlassToolbarGroup(Modifier.testTag("default")) { Box(Modifier.size(80.dp, 32.dp)) }
                     GlassToolbarGroup(Modifier.testTag("toolbar"), glass = Glass.Toolbar) { Box(Modifier.size(80.dp, 32.dp)) }
-                    GlassToolbarGroup(Modifier.testTag("clear"), glass = Glass.Clear) { Box(Modifier.size(80.dp, 32.dp)) }
+                    GlassToolbarGroup(Modifier.testTag("clear"), glass = Glass(GlassStyle.Clear)) { Box(Modifier.size(80.dp, 32.dp)) }
                 }
             }
         }

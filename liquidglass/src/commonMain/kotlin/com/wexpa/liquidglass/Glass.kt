@@ -79,8 +79,8 @@ class Glass private constructor(
      * under a theme that has none either. */
     fun style(dark: Boolean): GlassStyle? = style(dark, 0f)
 
-    /** The same under a theme of [themeClarity]. */
-    internal fun style(dark: Boolean, themeClarity: Float): GlassStyle? = look?.style(dark, ownClarity ?: themeClarity)?.let { s ->
+    /** The same under a theme of [themeClarity] and of [reduceTransparency], which has the last word over any clarity ([GlassMaterial.clarityUnder]). */
+    internal fun style(dark: Boolean, themeClarity: Float, reduceTransparency: Float = 0f): GlassStyle? = look?.style(dark, GlassMaterial.clarityUnder(ownClarity ?: themeClarity, reduceTransparency))?.let { s ->
         if (tintColor == null) s else s.copy(tint = tintColor)
     }
 
