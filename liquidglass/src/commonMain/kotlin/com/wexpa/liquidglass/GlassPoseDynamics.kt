@@ -557,6 +557,11 @@ internal data class GlassPoseSpec(
      * off. Authored: iPadOS's glass responds to a pointer, but no recording here measures it. Touch never hovers.
      */
     val hoverScale: Float = 1f,
+    /**
+     * A resting body keeps nothing of the lens: a formation under [GlassPoseController.REST_FORMATION] goes to 0. For a control's thumb, which
+     * rests as a plain colour. A tab bar's pill is glass at rest too and keeps the thousandth that is left, which is nothing to see there.
+     */
+    val restsBare: Boolean = false,
 ) {
     internal val spineLimitSlots: Float get() = max(elongationSlots, tapSpineLimitSlots)
 
@@ -1751,7 +1756,7 @@ internal class GlassPoseController(
         } else spec.formOmega
         form.step(dt, if (formTarget > form.value) riseOmega else fallOmega, spec.formZeta)
         // At rest nothing of the lens is left: a formation that only nears nothing would keep a control's plain thumb a glass one.
-        if (mode == GlassPoseMode.Rest && formTarget < 1e-4f && form.value < REST_FORMATION && abs(form.velocity) < .05f) form.snapTo(0f)
+        if (spec.restsBare && mode == GlassPoseMode.Rest && formTarget < 1e-4f && form.value < REST_FORMATION && abs(form.velocity) < .05f) form.snapTo(0f)
         // A tap that formed the selector past half keeps the formed lens's family until it settles (#70).
         @OptIn(LiquidGlassDiagnosticApi::class)
         val keepFormed = LiquidGlassDiagnostics.tapKeepsFormedLens ?: spec.tapKeepsFormedLens

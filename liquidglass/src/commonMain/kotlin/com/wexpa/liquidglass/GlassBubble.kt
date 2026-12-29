@@ -104,6 +104,7 @@ internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
         heldEndWallReach = max(own.heldEndWallReach, ((held.width - rest.width) / 2 + travel.give) / travel.track),
         graspFollowAcross = if (travel.across) 1f else 0f,
         hoverScale = 1f,
+        restsBare = true,
     )
 }
 
