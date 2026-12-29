@@ -35,6 +35,9 @@ class GlassSelectionColourTest {
      */
     private val clear = .1f
 
+    /** Two inks this close were not told apart on the phone, see [clear]. */
+    private val alike = .04f
+
     private fun distance(a: Color, b: Color): Float {
         val p = a.convert(ColorSpaces.Oklab)
         val q = b.convert(ColorSpaces.Oklab)
@@ -78,7 +81,8 @@ class GlassSelectionColourTest {
             }
             for ((name, inks) in seen) {
                 println("dark $dark, $name: $inks")
-                if (name == "segment" || name == "tab") { assertEquals(setOf(scheme.onSurface), inks, "dark $dark, $name"); continue }
+                // On the thumb a label may be a little lighter or darker to stay readable; [alike] is what two inks may differ by.
+                if (name == "segment" || name == "tab") { for (ink in inks) assertTrue(distance(ink, scheme.onSurface) < alike, "dark $dark, $name: $ink"); continue }
                 assertEquals(2, inks.size, "dark $dark, $name: one colour for the selected and one for the others, not $inks")
                 val apart = distance(inks.first(), inks.last())
                 // A rail's other items are Material's own onSurfaceVariant, which is nearer (.08 in its dark scheme) and not ours to move.

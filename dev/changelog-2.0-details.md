@@ -47,8 +47,8 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
 
 Found by the project owner on an iPhone: a held segment did not behave like iOS's.
 
-- Measured on the iPhone's own Settings in a dark theme, one control, finger known: a flat track of (118, 118, 128) at .24, a solid thumb of (235, 235, 245) at
-  .30 with 2 pt round it, 45 pt high in all. Held, the thumb becomes a clear lens 25 pt wider and 17 pt higher that follows the finger; 72 pt past the end it
+- Measured on the iPhone's own Settings in a dark theme, one control, finger known: a flat track, (61, 61, 65) over a card of (44, 44, 45), and a solid thumb,
+  (113, 113, 120), with 2 pt round it, 45 pt high in all; drawn here as (118, 118, 128) at .24 and (235, 235, 245) at .30, which give those colours (worked out). Held, the thumb becomes a clear lens 25 pt wider and 17 pt higher that follows the finger; 72 pt past the end it
   goes 9 pt further. A finger on another segment dims that label to about half, and the thumb comes when the finger lifts. Every label is white.
 - Not measured: the light colours (Apple's published ones), where the give past the end stops (12 dp, authored), the springs of the thumb's way.
 - On a glass panel (a card, dialog or sheet) the track is that flat fill, on a page it stays a glass capsule.

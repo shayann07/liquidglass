@@ -1,10 +1,7 @@
 package com.wexpa.liquidglass.material3
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -43,28 +40,25 @@ class GlassSegmentedControlTest {
     private val clicks = mutableStateListOf<Int>()
     private var striped by mutableStateOf(false)
 
-    /** A control of three in a sheet, over a page of black and white stripes, 6 dp each, once [striped]. */
-    private fun onASheet(dark: Boolean, body: DesktopComposeUiTest.(row: Rect) -> Unit) = runDesktopComposeUiTest(390, 600, testTimeout = 6.minutes) {
+    /** A control of three on a card, over a page of black and white stripes, 6 dp each, once [striped]. */
+    private fun onACard(dark: Boolean, body: DesktopComposeUiTest.(row: Rect) -> Unit) = runDesktopComposeUiTest(340, 110, testTimeout = 4.minutes) {
         mainClock.autoAdvance = false
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) { MaterialTheme(if (dark) darkColorScheme() else lightColorScheme()) {
-                Scaffold(Modifier.size(390.dp, 600.dp)) { _ ->
+                Scaffold(Modifier.size(340.dp, 110.dp)) { _ ->
                     Canvas(Modifier.fillMaxSize()) {
                         drawRect(Color.Gray)
                         if (striped) for (i in 0..32) drawRect(if (i % 2 == 0) Color.White else Color.Black, Offset(i * 12f, 0f), Size(12f, size.height))
                     }
-                    ModalBottomSheet(onDismissRequest = {}) {
-                        Column(Modifier.height(200.dp).padding(horizontal = 20.dp)) {
-                            SingleChoiceSegmentedButtonRow(Modifier.testTag("row")) {
-                                for (i in 0..2) SegmentedButton(selected == i, { selected = i; clicks += i }, SegmentedButtonDefaults.itemShape(i, 3)) { Text("Item") }
-                            }
-                            Box(Modifier.size(1.dp))
+                    Card(Modifier.padding(10.dp).size(320.dp, 90.dp)) {
+                        SingleChoiceSegmentedButtonRow(Modifier.padding(10.dp, 22.dp).testTag("row")) {
+                            for (i in 0..2) SegmentedButton(selected == i, { selected = i; clicks += i }, SegmentedButtonDefaults.itemShape(i, 3)) { Text("Item") }
                         }
                     }
                 }
             } }
         }
-        run(1200)
+        run(400)
         body(onNodeWithTag("row", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot)
     }
 
@@ -77,7 +71,7 @@ class GlassSegmentedControlTest {
     private fun PixelMap.ink(at: Offset): Float { val on = beside(at); var most = 0f
         for (x in -16..16) for (y in -7..7) most = maxOf(most, abs(this[(at.x + x).roundToInt(), (at.y + y).roundToInt()].red - on)); return most }
 
-    @Test fun aPressOnAnotherSegmentOnlyDimsItsLabelUntilTheFingerLifts() = onASheet(dark = true) { row ->
+    @Test fun aPressOnAnotherSegmentOnlyDimsItsLabelUntilTheFingerLifts() = onACard(dark = true) { row ->
         val rest = picture()
         val thumb = rest.beside(row.cell(0)); val track = rest.beside(row.cell(2))
         assertTrue(thumb - track > .08f, "a thumb at rest: $thumb on a track of $track")
@@ -88,7 +82,7 @@ class GlassSegmentedControlTest {
         assertEquals(.5f, held.ink(row.cell(2)) / rest.ink(row.cell(2)), .12f, "the pressed label is half as strong")
         assertEquals(1f, held.ink(row.cell(1)) / rest.ink(row.cell(1)), .05f, "and only that one")
         assertEquals(emptyList(), clicks.toList(), "nothing is selected yet")
-        onRoot().performTouchInput { up() }; run(1200)
+        onRoot().performTouchInput { up() }; run(900)
         assertEquals(listOf(2), clicks.toList())
         val after = picture()
         assertEquals(thumb, after.beside(row.cell(2)), .02f, "the thumb has come")
@@ -96,7 +90,7 @@ class GlassSegmentedControlTest {
         assertEquals(rest.ink(row.cell(0)), after.ink(row.cell(2)), .06f, "the label is itself again")
     }
 
-    @Test fun aHeldThumbIsCarriedAndItsLabelsAreNotDimmed() = onASheet(dark = true) { row ->
+    @Test fun aHeldThumbIsCarriedAndItsLabelsAreNotDimmed() = onACard(dark = true) { row ->
         val rest = picture()
         onRoot().performTouchInput { down(row.cell(0)) }; run(400)
         repeat(10) { i -> onRoot().performTouchInput { moveTo(row.cell(0) + (row.cell(1) - row.cell(0)) * ((i + 1) / 10f)) }; mainClock.advanceTimeBy(16) }
@@ -104,18 +98,18 @@ class GlassSegmentedControlTest {
         val held = picture()
         assertTrue(held.ink(row.cell(1)) > rest.ink(row.cell(1)) * .85f, "the label under the lens: ${held.ink(row.cell(1))} of ${rest.ink(row.cell(1))}")
         assertEquals(emptyList(), clicks.toList(), "nothing is selected before the finger lifts")
-        onRoot().performTouchInput { up() }; run(1200)
+        onRoot().performTouchInput { up() }; run(900)
         assertEquals(listOf(1), clicks.toList())
     }
 
-    @Test fun theTrackShowsTheSheetAndNotThePageBehindIt() {
-        for (dark in listOf(true, false)) { selected = 0; striped = true; onASheet(dark) { row ->
+    @Test fun theTrackShowsTheCardAndNotThePageBehindIt() {
+        for (dark in listOf(true, false)) { selected = 0; striped = true; onACard(dark) { row ->
             val p = picture()
-            // How far the page's stripes come through, over three of them: on the sheet just over the row, and on the track.
+            // How far the page's stripes come through, over three of them: on the card just over the row, and on the track.
             fun swing(y: Float): Float { val reds = (0 until 72).map { p[(row.left + row.width / 3f + 12f).roundToInt() + it / 2, y.roundToInt()].red }; return reds.max() - reds.min() }
-            val sheet = swing(row.top - 8f); val track = swing(row.top + 6f)
-            println("dark $dark: stripes ${sheet} on the sheet, $track on the track")
-            assertTrue(track <= sheet + .02f, "dark $dark: the track is a hole in the sheet, $track against $sheet")
+            val card = swing(row.top - 8f); val track = swing(row.top + 6f)
+            println("dark $dark: stripes $card on the card, $track on the track")
+            assertTrue(track <= card + .02f, "dark $dark: the track is a hole in the card, $track against $card")
         } }
     }
 }
