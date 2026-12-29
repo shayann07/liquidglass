@@ -237,6 +237,9 @@ internal fun Modifier.liquidGlassSource(
             state.sourceSize = size
             for (m in mirrors()) { m.sourceCoordinates = coords; m.sourceSize = size }
         }
+        // A page in a layer of its own is recorded when something on it has changed. In its parent's it was recorded with every step of whatever moved over
+        // it, a sheet for one, and all the glass on it had to be worked out again.
+        .then(if (keeps) Modifier.graphicsLayer() else Modifier)
         .drawWithContent {
             layer.record { this@drawWithContent.drawContent() }
             state.layer = layer

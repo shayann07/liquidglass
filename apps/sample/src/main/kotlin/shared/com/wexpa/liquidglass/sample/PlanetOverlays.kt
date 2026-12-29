@@ -89,7 +89,7 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
         rememberModalBottomSheetState(skipPartiallyExpanded = true),
         // The planet stays bright above the dark sheet for the zoom slider, and dark behind its text. Dimming the page under the sheet instead had the
         // page and all the glass on it drawn anew in every frame of the slide.
-        glass = if (dark) GlassMaterialDefaults.sheet.tint(planetGround(dark).copy(alpha = .55f)) else GlassMaterialDefaults.sheet) {
+        glass = if (dark) GlassMaterialDefaults.sheet.tint(planetGround(dark).copy(alpha = .9f)) else GlassMaterialDefaults.sheet) {
         val scroll = rememberScrollState()
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
         Column(Modifier.roomBelow(PressRoom).verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(start = 24.dp, end = 24.dp, bottom = PressRoom),
