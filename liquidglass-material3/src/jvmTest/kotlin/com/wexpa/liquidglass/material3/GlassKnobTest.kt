@@ -268,9 +268,13 @@ class GlassKnobTest {
         assertRgb(200, c.red, "custom red"); assertRgb(10, c.green, "custom green")
     }
 
-    // ---- slider, measured on the native slider at rest; the held behaviour on Safari's web slider ----
+    // ---- slider, measured on the native slider, at rest and held ----
 
-    @Test fun theSliderThumbIs37By24AndDoesNotChangeWhileDragged() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
+    /**
+     * Held it is the switch's bubble: 174 x 114 px in iOS 27.4's Settings, a white pill here, where nothing can refract. Until
+     * 30 December it was held to its resting size, which Safari's web slider keeps; no native one had been recorded held.
+     */
+    @Test fun theSliderThumbIs37By24AndTheSwitchsBubbleWhileHeld() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
         mainClock.autoAdvance = false
         var value by mutableStateOf(.5f)
         setContent { Frame { Slider(value, { value = it }, Modifier.width(100.dp).testTag("sl")) } }
@@ -281,8 +285,10 @@ class GlassKnobTest {
         onNodeWithTag("sl").performTouchInput { down(center) }
         mainClock.advanceTimeBy(1000)
         val held = onNodeWithTag(SliderThumbTestTag, useUnmergedTree = true).inDp(scale)
-        assertEquals(1f, held.width / rest.width, .02f, "the thumb scaled while held (measured on the web slider: no press scale)")
-        assertEquals(1f, held.height / rest.height, .02f)
+        assertEquals(57.7f, held.width, 1f, "held width (measured 58 dp native)")
+        assertEquals(38.3f, held.height, 1.5f, "held height (measured 38 dp native)")
+        assertEquals(rest.centerX, held.centerX, .5f, "it grows about its own middle")
+        assertEquals(rest.centerY, held.centerY, .5f)
     }
 
     @Test fun theSliderTrackIs6DpThick() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
