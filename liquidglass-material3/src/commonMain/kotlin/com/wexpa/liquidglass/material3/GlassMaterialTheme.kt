@@ -48,8 +48,7 @@ object GlassMaterialDefaults {
      * above (0.0 degrees), and no dispersion (iOS 27's glass has none to 0.002 px). Choosing iOS 27's rim for Material components is authored; the core's
      * [Glass.Regular] keeps the iOS 26 material.
      */
-    val control: Glass = Glass(Ios27Rim(GlassStyle.inApp(dark = false), dark = false),
-        dark = Ios27Rim(GlassStyle.inApp(dark = true), dark = true), light = Overhead)
+    val control: Glass = ios27Glass { dark -> GlassStyle.inApp(dark) }
 
     /**
      * Prominent glass, as SwiftUI's `.glassProminent` button style: glass tinted with [color] (the
@@ -65,11 +64,10 @@ object GlassMaterialDefaults {
         else regular.tint(container.copy(alpha = (container.alpha * tintStrength).coerceAtMost(tintStrength)))
 
     /**
-     * A toolbar's or rail's material: the Photos toolbar's measured role ([GlassStyle.toolbar], the
-     * pill's material more opaque) with the same iOS 27 rim as [control].
+     * A toolbar's or rail's material ([GlassStyle.toolbar]) with the same iOS 27 rim as [control]. The two are the same
+     * glass: iOS's toolbar, address pill and buttons share one measured material (#200).
      */
-    val toolbar: Glass = Glass(Ios27Rim(GlassStyle.toolbar(dark = false), dark = false),
-        dark = Ios27Rim(GlassStyle.toolbar(dark = true), dark = true), light = Overhead)
+    val toolbar: Glass = ios27Glass { dark -> GlassStyle.toolbar(dark) }
 
     /**
      * The frost under [panel]: 7.7 dp, measured on iOS's system backdrops (Control Center, App
@@ -83,11 +81,7 @@ object GlassMaterialDefaults {
      * it, a panel's wide rim band compresses the text beside it into a sharp, smeared copy along the
      * edge. The blur is the measured system-backdrop sigma ([PanelBackdropSigma]).
      */
-    val panel: Glass = Glass(
-        Ios27Rim(GlassStyle.inApp(dark = false), dark = false).copy(backdropSigma = PanelBackdropSigma),
-        dark = Ios27Rim(GlassStyle.inApp(dark = true), dark = true).copy(backdropSigma = PanelBackdropSigma),
-        light = Overhead,
-    )
+    val panel: Glass = ios27Glass { dark -> GlassStyle.inApp(dark).copy(backdropSigma = PanelBackdropSigma) }
 
     /**
      * A menu's material ([GlassStyle.menu]): in the dark appearance iOS 27's pop-up menu (#102), in the light one the
@@ -96,16 +90,14 @@ object GlassMaterialDefaults {
      * Photos long-press menu (0.52, measured) but not behind the title-pill menu, and dimming is the host's job.
      * [DropdownMenu] draws it by default; pass [panel] for the earlier look.
      */
-    val menu: Glass = Glass(Ios27Rim(GlassStyle.menu(dark = false), dark = false),
-        dark = Ios27Rim(GlassStyle.menu(dark = true), dark = true), light = Overhead)
+    val menu: Glass = ios27Glass { dark -> GlassStyle.menu(dark) }
 
     /**
      * A sheet's material ([GlassStyle.sheet], measured on iOS 27's share sheet, #102): a pure blur, then a compressed
      * tone, with no detail term, in both appearances. The rim is [control]'s iOS 27 rim. [ModalBottomSheet] draws it
      * by default; pass [panel] for the earlier look.
      */
-    val sheet: Glass = Glass(Ios27Rim(GlassStyle.sheet(dark = false), dark = false),
-        dark = Ios27Rim(GlassStyle.sheet(dark = true), dark = true), light = Overhead)
+    val sheet: Glass = ios27Glass { dark -> GlassStyle.sheet(dark) }
 
     /** How strongly prominent glass carries its tint in a dark appearance; stronger in a light one. Authored, not measured. */
     const val ProminentAlpha = 0.62f
@@ -122,6 +114,10 @@ object GlassMaterialDefaults {
 
 /** iOS 27's measured light: parallel, straight up the screen (0.0 +- 0.3 degrees). */
 private val Overhead = GlassLight(0f, -1f)
+
+/** Glass of [style] in each appearance, with iOS 27's rim and light: what every glass of [GlassMaterialDefaults] is. */
+private fun ios27Glass(style: (dark: Boolean) -> GlassStyle): Glass =
+    Glass(Ios27Rim(style(false), dark = false), dark = Ios27Rim(style(true), dark = true), light = Overhead)
 
 /**
  * [style] with iOS 27's measured rim (`docs/research/ios27-measurements-raw.md` 4.5 and 5, on 44 pt

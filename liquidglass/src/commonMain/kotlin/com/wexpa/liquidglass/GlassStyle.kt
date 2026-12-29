@@ -1106,33 +1106,33 @@ data class GlassStyle(
          * stripes, the tint colour and lift per appearance, the edge line per appearance.
          */
         fun inApp(dark: Boolean, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle =
-            inAppEarlier(dark, tintAmount).towardLab(dark, tintAmount)
+            regular(GlassSurface.Control, dark, tintAmount)
 
         /**
          * The lab material (#199, #200; `tools/glass_model.py`) at a Tint Amount: measured at Tint 50 in the Safari lab
          * and at Tint 0 and 100 on the Photos chrome (#208), piecewise-linear between those three (authored); see
          * [GlassMaterial.measuredDetailShare]. The material is `lin = B + k (D - B) + c |D - B|`, then the appearance's
          * tone; the toolbar, the address pill and plain in-app glass share it. The earlier fit no longer reaches these
-         * styles at any tint.
+         * styles at any tint. A menu and a sheet are the same glass with their own six numbers ([GlassSurface]).
          */
-        private fun GlassStyle.towardLab(dark: Boolean, tintAmount: Float): GlassStyle {
-            val t = tintAmount.coerceIn(0f, 100f)
-            val labTint = (if (dark) Color.Black else Color.White).copy(alpha = GlassMaterial.measuredOpacity(dark, t))
-            return copy(
-                tint = labTint,
-                tintLift = GlassMaterial.labLift(dark),
-                fineShare = GlassMaterial.measuredDetailShare(dark, t),
-                wideKernel = GlassMaterial.labWideKernel,
-                // Held, not blended: at this reach the host picks the four-tap detail kernel (uDetailCross), and a
-                // wider reach would draw four displaced copies.
-                blurRadius = GlassMaterial.labDetailReach,
-                detailLift = GlassMaterial.measuredDetailLift(dark, t),
-                toneCurve = GlassMaterial.measuredToneCurve(dark, t),
-                // The lab stills show no extra tint over busy content: the stripes keep k at every contrast.
-                legibility = 0f,
-                softDetail = 1f,
-            )
-        }
+        private fun GlassStyle.towardLab(dark: Boolean, tintAmount: Float, surface: GlassSurface = GlassSurface.Control): GlassStyle =
+            made(surface.interior(dark, tintAmount.coerceIn(0f, 100f)), dark)
+
+        /** This glass with [interior] inside it: its rim, its bend and its shadow are kept. */
+        private fun GlassStyle.made(interior: GlassInterior, dark: Boolean): GlassStyle = copy(
+            tint = (if (dark) Color.Black else Color.White).copy(alpha = interior.opacity),
+            tintLift = interior.lift,
+            toneCurve = interior.toneCurve,
+            wideKernel = interior.wideKernel,
+            fineShare = interior.detailShare,
+            detailLift = interior.detailLift,
+            // Held, not blended: at this reach the host picks the four-tap detail kernel (uDetailCross), and a
+            // wider reach would draw four displaced copies.
+            blurRadius = GlassMaterial.labDetailReach,
+            // The lab stills show no extra tint over busy content: the stripes keep k at every contrast.
+            legibility = 0f,
+            softDetail = 1f,
+        )
 
         private fun inAppEarlier(dark: Boolean, tintAmount: Float): GlassStyle {
             val a = GlassMaterial.opacity(dark, tintAmount)
@@ -1179,14 +1179,14 @@ data class GlassStyle(
          * Tint 0 and 100 on the Photos chrome (#208), linear between the three nodes (authored). At every Tint Amount,
          * Tint 0 and 100 included, `toolbar` therefore has the same white or black tint at the fitted opacity as
          * [inApp]; the toolbar's own role values (white 0.55-0.67 and black 0.41-0.63, solved from the Photos stripes)
-         * survive only in [toolbarEarlier], which the tab bar's bar keeps.
+         * survive only in [toolbarEarlier], which `GlassTabBarStyle.Measured` keeps.
          */
         fun toolbar(dark: Boolean, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle =
-            toolbarEarlier(dark, tintAmount).towardLab(dark, tintAmount)
+            inApp(dark, tintAmount)
 
         /**
-         * The toolbar on the earlier fit (before the #200 lab material). The tab bar's bar keeps it: the tab bar is
-         * scored against its own recordings and moves to the lab material in #203.
+         * The toolbar on the earlier fit (before the #200 lab material). `GlassTabBarStyle.Measured` and the presets made from
+         * it keep it; the bar of `GlassTabBarStyle.Calm` moved to the lab material in #203.
          */
         internal fun toolbarEarlier(dark: Boolean, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle {
             val a = GlassMaterial.toolbarOpacity(dark, tintAmount)
@@ -1194,6 +1194,13 @@ data class GlassStyle(
                 tint = if (dark) Color.Black.copy(alpha = a) else GlassMaterial.toolbarLightTint.copy(alpha = a),
             )
         }
+
+        /**
+         * Regular glass on [surface]: one glass, whose rim, bend and light are the same everywhere, with the six numbers of
+         * its interior chosen by what it is drawn as ([GlassSurface]). [inApp], [toolbar], [menu] and [sheet] are this.
+         */
+        internal fun regular(surface: GlassSurface, dark: Boolean, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle =
+            inAppEarlier(dark, tintAmount).towardLab(dark, tintAmount, surface)
 
         /**
          * A full-screen system backdrop: Control Center, App Library, the Today view. A 7.7 dp
@@ -1228,18 +1235,7 @@ data class GlassStyle(
          * the Photos long-press menu dims it to 0.52 (measured), which is the host's job. [menu] without an argument is
          * the earlier dark fit on the Photos context menu.
          */
-        fun menu(dark: Boolean): GlassStyle = inAppEarlier(dark, GlassMaterial.DEFAULT_TINT_AMOUNT).copy(
-            tint = (if (dark) Color.Black else Color.White).copy(alpha = GlassMaterial.menuOpacity(dark)),
-            tintLift = GlassMaterial.menuLift(dark),
-            toneCurve = GlassMaterial.menuToneCurve(dark),
-            wideKernel = GlassMaterial.menuWideKernel(dark),
-            fineShare = 0f,
-            detailLift = 0f,
-            // As the lab material: one short reach, so the host takes the four-tap detail kernel.
-            blurRadius = GlassMaterial.labDetailReach,
-            legibility = 0f,
-            softDetail = 1f,
-        )
+        fun menu(dark: Boolean): GlassStyle = regular(GlassSurface.Menu, dark)
 
         /**
          * A sheet, measured on iOS 27's share sheet (#102) in both appearances: a pure blur (7.17 dp dark, 8.67 dp
@@ -1248,17 +1244,7 @@ data class GlassStyle(
          * are [inApp]'s. iOS does not dim the page behind its share sheet, but this style carries no scrim: Material 3's
          * `ModalBottomSheet` draws the sheet with this style and keeps its own scrim, a known difference.
          */
-        fun sheet(dark: Boolean): GlassStyle = inAppEarlier(dark, GlassMaterial.DEFAULT_TINT_AMOUNT).copy(
-            tint = (if (dark) Color.Black else Color.White).copy(alpha = GlassMaterial.sheetOpacity(dark)),
-            tintLift = GlassMaterial.sheetLift(dark),
-            toneCurve = GlassMaterial.sheetToneCurve(dark),
-            wideKernel = GlassMaterial.sheetWideKernel(dark),
-            fineShare = 0f,
-            detailLift = 0f,
-            blurRadius = GlassMaterial.labDetailReach,
-            legibility = 0f,
-            softDetail = 1f,
-        )
+        fun sheet(dark: Boolean): GlassStyle = regular(GlassSurface.Sheet, dark)
 
         /**
          * A menu or popover, the earlier fit on the Photos context menu: the system blur (9.5 dp sigma) with a dark
@@ -1521,6 +1507,69 @@ data class GlassStyle(
             // A sheet is a large surface: it adapts to its backdrop but never flips polarity.
             invertsWithBackdrop = false,
         )
+
+        /**
+         * A candidate for clear glass on the measured model, to be looked at beside [Clear], which it does not replace: regular
+         * glass that lets the page through. Its rim, its bend and its light are [inApp]'s own, INHERITED.
+         *
+         * iOS's clear variant is NOT MEASURED: the research notes hold no reading of it. Apple says that it does not adapt and is
+         * "permanently more transparent", and gives no number but the 35 % black an app lays under it over bright content,
+         * which is the app's to draw and is not in this style. The clear end of the user's own setting (Settings > Appearance >
+         * Liquid Glass) is regular glass at Tint 0, `inApp(dark, 0f)`, and no reading of this kind: there iOS keeps regular glass's
+         * tone and only sharpens the page.
+         *
+         * AUTHORED: the page is sharp (all of its detail over no wide blur, softened by the 1 px reach [inApp]'s own detail
+         * has), and [strength] is the share of regular glass's measured tone laid over it: the output is `(1 - strength)` of the page
+         * plus [strength] of what regular glass makes of flat grey, 0 being plain see-through and 1 regular's tone. The 0.1
+         * puts the tint at 0.04 dark and 0.05 light, where [Clear] (0.04) and a third-party library matched to iOS 26 by
+         * eye (0.047, `docs/research/parameters.md`) have it.
+         */
+        internal fun clearCandidate(dark: Boolean, strength: Float = 0.1f): GlassStyle {
+            val regular = GlassSurface.Control.interior(dark, GlassMaterial.DEFAULT_TINT_AMOUNT)
+            return inApp(dark).made(
+                GlassInterior(regular.opacity * strength, regular.lift * strength, regular.toneCurve * strength, wideKernel = 0.dp, detailShare = 1f), dark)
+        }
+    }
+}
+
+/**
+ * What a glass does to the page inside its rim, `lin = B + k (D - B) + c |D - B|` and then the tone: the tint's [opacity] and
+ * [lift] and the [toneCurve]'s bow, the sigma of B ([wideKernel]), k ([detailShare]) and c ([detailLift]). A menu
+ * and a sheet differ from a button in these six and in nothing else.
+ */
+@Immutable
+internal data class GlassInterior(
+    val opacity: Float,
+    val lift: Float,
+    val toneCurve: Float,
+    val wideKernel: Dp,
+    val detailShare: Float = 0f,
+    val detailLift: Float = 0f,
+)
+
+/**
+ * What regular glass is drawn as. iOS gives each its own tone and blur, all three measured in both appearances
+ * ([GlassMaterial]): the larger surfaces are more opaque and show no detail of the page. It is a choice and not a function
+ * of the size in dp, because no size between these was measured and the numbers do not run in one direction (the light menu
+ * blurs more than the light sheet, 11.8 against 8.67 dp, and is less opaque).
+ */
+internal enum class GlassSurface {
+    /** Buttons, pills, toolbars and the tab bar's bar; the one surface measured over the Tint Amount. */
+    Control,
+
+    /** A menu or popover, measured at the default Tint Amount only, which it keeps. */
+    Menu,
+
+    /** A sheet, measured at the default Tint Amount only, which it keeps. */
+    Sheet;
+
+    fun interior(dark: Boolean, tintAmount: Float): GlassInterior = when (this) {
+        Control -> GlassInterior(
+            GlassMaterial.measuredOpacity(dark, tintAmount), GlassMaterial.labLift(dark), GlassMaterial.measuredToneCurve(dark, tintAmount),
+            GlassMaterial.labWideKernel, GlassMaterial.measuredDetailShare(dark, tintAmount), GlassMaterial.measuredDetailLift(dark, tintAmount),
+        )
+        Menu -> GlassInterior(GlassMaterial.menuOpacity(dark), GlassMaterial.menuLift(dark), GlassMaterial.menuToneCurve(dark), GlassMaterial.menuWideKernel(dark))
+        Sheet -> GlassInterior(GlassMaterial.sheetOpacity(dark), GlassMaterial.sheetLift(dark), GlassMaterial.sheetToneCurve(dark), GlassMaterial.sheetWideKernel(dark))
     }
 }
 
