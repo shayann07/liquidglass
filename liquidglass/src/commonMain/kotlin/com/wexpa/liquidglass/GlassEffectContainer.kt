@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -154,6 +155,9 @@ internal class GlassMorphHandle(
      * lying on this glass bends at its rim ([LiquidGlassState.liesOn]). Recorded only while [glassOnIt] > 0; null until then.
      */
     var picture: androidx.compose.ui.graphics.layer.GraphicsLayer? by mutableStateOf(null)
+    /** Whether this element is under way with the glass lying on it, as a sheet that slides in, and where it was drawn on the page. */
+    var travels = false
+    var at = Offset.Zero
     /** How many glass elements lie on this one now, lenses apart. */
     var glassOnIt by mutableIntStateOf(0)
 

@@ -78,9 +78,9 @@ internal actual class GlassOnce {
         }
     } }
 
-    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer, ages: Boolean) {
+    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean) {
         this.into = into; layer = of; this.follows = follows; this.size = size; taken = -1; recorded++
-        if (ages) { madeAt = now; if (this !in aging) aging += this }
+        if (ages) { madeAt = now; if (this !in aging) aging += this } else aging -= this
         drawable.notifyDrawingChanged()
         linking = true
         try {
@@ -151,8 +151,8 @@ internal actual class GlassOnce {
             aging.sortBy { it.madeAt }
             val due = keptGlassDue(aging.map { now - it.madeAt }, step, now - renewed)
             if (due > 0) renewed = now
-            GlassTurn.begin(taken = due > 0)
-            for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, piece.follows!!, ages = true)
+            GlassTurn.begin(taken = due > 0, frameMillis)
+            for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, piece.follows, ages = true)
         }
     }
 }

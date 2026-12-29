@@ -20,10 +20,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -147,6 +149,57 @@ class GlassLensMotionTest {
                 val says = "${if (dark) "dark" else "light"}${if (rtl) ", right to left" else ""} $i: ${off.count { it > 0 }} differ, most ${off.max()}, softened $soft, mean $mean"
                 println("KEPT $says")
                 if (if (i == 0 || i == drawn.lastIndex) off.max() > 0 else soft > 8 || abs(mean) > 0.1) wrong += says
+            }
+        }
+        assertTrue(wrong.isEmpty(), wrong.joinToString("; "))
+    }
+
+    /** A sheet with two buttons on it over glass and a page, before it comes in, in four moments on its way up, and at rest. */
+    private fun sheet(dark: Boolean, keeps: Boolean): List<IntArray> {
+        glassPiecesKept = keeps
+        underWay = 0
+        val frames = DrawnFrames(); val down = mutableFloatStateOf(260f)
+        return ImageComposeScene(400, 300, Density(1f)) {
+            Box(frames.modifier.fillMaxSize()) {
+                LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
+                    Canvas(Modifier.fillMaxSize()) { for (y in 0 until 300 step 11) drawRect(if (y / 11 % 2 == 0) Color(0xFFE8A050) else Color(0xFF402010), Offset(0f, y.toFloat()), Size(400f, 11f)) }
+                    Box(Modifier.offset(20.dp, 20.dp).size(200.dp, 90.dp).glassEffect(Glass.Regular))
+                    GlassOverlay {
+                        Canvas(Modifier.fillMaxSize()) { drawRect(Color.Black.copy(alpha = .3f * (1f - down.floatValue / 260f))) }
+                        Box(Modifier.offset { IntOffset(10, 50 + down.floatValue.roundToInt()) }.size(380.dp, 240.dp).glassEffect(Glass(GlassStyle.inApp(dark).copy(backdropSigma = 9.5.dp)))) {
+                            Box(Modifier.offset(20.dp, 30.dp).size(150.dp, 46.dp).glassEffect(Glass.Regular))
+                            Box(Modifier.offset(200.dp, 130.dp).size(56.dp).glassEffect(Glass.Regular))
+                        }
+                    }
+                }
+            }
+        }.use { scene ->
+            var t = 0L
+            fun step() = scene.render((t * 1_000_000L).also { t += 16 })
+            fun shot(): IntArray { frames.on = true; return GlassLabScene.pixelsOf(step()).also { frames.on = false } }
+            frames.on = false
+            repeat(8) { step().close() }
+            val shots = mutableListOf(shot())
+            repeat(4) { repeat(7) { down.floatValue -= 8f; step().close() }; down.floatValue -= 8f; shots += shot(); underWay = GlassTravel.lenses }
+            down.floatValue = 0f
+            repeat(30) { step().close() }
+            assertEquals(0, GlassTravel.lenses, "the sheet still counts as under way")
+            shots.apply { add(shot()) }
+        }
+    }
+
+    /** What lies on a sheet goes with it as a picture. The sheet's glass changes on the way, so a button may show it as it was a tenth of a second ago. */
+    @Test fun aSlidingSheetTakesItsButtonsAlong() {
+        val wrong = mutableListOf<String>()
+        for (dark in listOf(true, false)) {
+            val drawn = sheet(dark, false); assertEquals(0, underWay, "a sheet counts as under way where nothing is kept")
+            val kept = sheet(dark, true); assertEquals(1, underWay, "the sheet does not count as under way")
+            assertTrue(off(soft(drawn[2], 400), soft(drawn[3], 400)).max() > 40, "the sheet does not move")
+            for (i in drawn.indices) {
+                val off = off(drawn[i], kept[i]); val soft = off(soft(drawn[i], 400), soft(kept[i], 400)).max(); val mean = mean(kept[i]) - mean(drawn[i])
+                val says = "${if (dark) "dark" else "light"} $i: ${off.count { it > 0 }} differ, most ${off.max()}, softened $soft, mean $mean"
+                println("SHEET $says")
+                if (if (i == 0 || i == drawn.lastIndex) off.max() > 0 else soft > 12 || abs(mean) > 0.3) wrong += says
             }
         }
         assertTrue(wrong.isEmpty(), wrong.joinToString("; "))

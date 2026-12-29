@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
@@ -38,20 +39,27 @@ internal fun rememberGlassLensMotion(place: Int): GlassLensMotion {
     val now by rememberUpdatedState(place)
     val share = glassLensShareInMotion
     val keeps = glassPiecesKept
-    if (share < 1f || keeps) LaunchedEffect(motion, share, keeps) {
-        // Counted once however often its place changes under way.
-        var counted = false
-        fun travels(yes: Boolean) { if (keeps && yes != counted) { counted = yes; GlassTravel.lenses += if (yes) 1 else -1; if (GlassTravel.lenses == 0) renewKeptGlass(0L) } }
-        if (keeps) launch { while (true) { snapshotFlow { GlassTravel.lenses }.first { it > 0 }; withFrameMillis { renewKeptGlass(it) } } }
-        try {
-            snapshotFlow { now }.drop(1).collectLatest {
-                motion.scale = share
-                travels(true)
-                awaitGlassFrames(GlassLensRestMillis * 1_000_000L)
-                motion.scale = 1f
-                travels(false)
-            }
-        } finally { motion.scale = 1f; travels(false) }
-    }
+    if (share < 1f || keeps) LaunchedEffect(motion, share, keeps) { glassTravels(keeps, { now }) { motion.scale = if (it) share else 1f } }
     return motion
+}
+
+/**
+ * Tells [moving] when [place] begins to change and when it has stayed the same for [GlassLensRestMillis]. Where that [keeps] glass, what does
+ * not change meanwhile is drawn from kept pictures ([glassPiecesStand]).
+ */
+internal suspend fun glassTravels(keeps: Boolean, place: () -> Any?, moving: (Boolean) -> Unit) = coroutineScope {
+    // Counted once however often its place changes under way.
+    var counted = false
+    fun travels(yes: Boolean) {
+        moving(yes)
+        if (keeps && yes != counted) { counted = yes; GlassTravel.lenses += if (yes) 1 else -1; if (GlassTravel.lenses == 0) renewKeptGlass(0L) }
+    }
+    if (keeps) launch { while (true) { snapshotFlow { GlassTravel.lenses }.first { it > 0 }; withFrameMillis { renewKeptGlass(it) } } }
+    try {
+        snapshotFlow(place).drop(1).collectLatest {
+            travels(true)
+            awaitGlassFrames(GlassLensRestMillis * 1_000_000L)
+            travels(false)
+        }
+    } finally { travels(false) }
 }
