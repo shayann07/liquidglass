@@ -88,7 +88,22 @@ internal data class GlassBubbleTravel(
     val across: Boolean = false,
 )
 
-/** The bubble's motion with a control's [travel]; null is the tab bar's, where it was measured. */
+/**
+ * The bubble's motion with a control's [travel]; null is the tab bar's, where it was measured.
+ *
+ * iOS has one bubble and two ways for it to come up, by its size. A small one passes its held size and comes back, and let go it passes its
+ * resting size too; a large one does neither. Measured at 60 frames a second or by single pictures on iOS 27 (30 December), as damped springs:
+ *
+ * | held height | comes up | goes down |
+ * | :-- | :-- | :-- |
+ * | switch, 38 dp | 26.9/s, .56 | 14.2/s, .67 |
+ * | slider, 38 dp | 23.9/s, .58 | 10.6/s, .69 |
+ * | segment, 57 dp | 25.1/s, 1.00 | 20/s, 1 |
+ * | tab bar, 73 dp | 28.5/s, 1.19 | 28.2/s, .96 |
+ *
+ * The first two are one, their mean; so are the last two, at the segment's rate. Between 38 and 57 dp nothing was measured, and what lies
+ * there is taken from both. The trip is one for all, from 22 to 240 dp long: 17.4/s at .92.
+ */
 internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
     val own = GlassPoseSpec.Calm
     if (travel == null) return own
@@ -96,6 +111,7 @@ internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
     val held = travel.held
     // A held bubble keeps the straight run it has at rest and grows in radius. What that leaves short of its width goes to the run.
     val run = (held.width - held.height) / 2 - (rest.width - rest.height) / 2
+    val large = ((held.height - 38.4.dp) / (57.dp - 38.4.dp)).coerceIn(0f, 1f)
     return own.copy(
         heldHeightRatio = held.height / travel.track,
         heldSpineGrow = run / travel.track,
@@ -105,6 +121,13 @@ internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
         graspFollowAcross = if (travel.across) 1f else 0f,
         hoverScale = 1f,
         restsBare = true,
+        liftOmega = 25.4f + (25.1f - 25.4f) * large, liftZeta = .57f + .43f * large,
+        dropOmega = 12.4f + (25.1f - 12.4f) * large, dropZeta = .68f + .32f * large,
+        centreOmega = 17.4f, centreZeta = .92f,
+        // The lift is all that a tap or a landing does to it. What the tab bar's pill does on its way was measured there and stays there.
+        tapAreaGain = 0f, tapElongationSlots = 0f, tapRecoilArea = false, tapRecoilGain = 0f,
+        releaseTravel = false, releaseImpactGain = 0f, releaseTrailingEdge = false, releaseEdgeAnchor = false,
+        releaseSquash = 0f, releaseSquashHeld = 0f, releaseSquashMiddle = 0f,
     )
 }
 

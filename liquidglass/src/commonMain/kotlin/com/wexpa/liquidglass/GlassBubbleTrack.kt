@@ -202,6 +202,8 @@ private class TrackBubble(given: BubbleTravel) {
     private var carrying = false
     /** The finger on a control with stops: whether it is down, how far it has come and when. */
     private var touching = false
+    /** A finger has been on the control since it last changed: what changes it now is a tap, and the bubble goes there lifted. */
+    private var tapped = false
     private var travelled = 0f
     private var touchedAt = 0.0
     /** The hold under way: the bubble's middle and the finger's way when it began, and whether the finger drives it. */
@@ -387,7 +389,7 @@ private class TrackBubble(given: BubbleTravel) {
         h.wake()
     }
 
-    fun touch(seconds: Double) { touching = true; travelled = 0f; touchedAt = seconds }
+    fun touch(seconds: Double) { touching = true; tapped = true; travelled = 0f; touchedAt = seconds }
 
     fun move(by: Float, seconds: Double) {
         travelled = by
@@ -431,6 +433,8 @@ private class TrackBubble(given: BubbleTravel) {
         if (next == stop) return
         val h = wake() // Where it still is.
         stop = next
+        h?.controller?.liftsTrips = tapped
+        tapped = false
         h?.controller?.retarget(next)
         h?.wake()
     }

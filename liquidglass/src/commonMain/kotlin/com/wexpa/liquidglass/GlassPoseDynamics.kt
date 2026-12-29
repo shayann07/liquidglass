@@ -564,8 +564,8 @@ internal data class GlassPoseSpec(
     val restsBare: Boolean = false,
     /**
      * How a control's bubble comes up and goes down: ONE spring for all that grows, its height, its width and its glass, at [liftOmega] and
-     * [liftZeta] from the moment it is held and at [dropOmega] and [dropZeta] from the moment it is let go. It passes its held size and, let
-     * go, its resting size, and comes back. 0 is the tab bar's own way, which rises without a bounce ([heldFormRiseOmega], [heldGrowthOmega])
+     * [liftZeta] from the moment it is held and at [dropOmega] and [dropZeta] from the moment it is let go. A tap that sends it elsewhere
+     * keeps it up until it is nearly there ([GlassPoseController.liftsTrips]). 0 is the tab bar's own way, which rises without a bounce ([heldFormRiseOmega], [heldGrowthOmega])
      * and lands as [releaseSquash] says. See [glassBubbleSpec] for the numbers and where they were measured.
      */
     val liftOmega: Float = 0f,
@@ -789,6 +789,17 @@ internal fun poseHeldPressure(heldHeightRatio: Float, barHeight: Float, referenc
 /** Which of the controller's states owns the body right now. */
 internal enum class GlassPoseMode { Rest, TapTransit, PressPending, Held, Released }
 
+/**
+ * A tapped control's bubble on its way, iOS 27.4's segmented control in Settings, 30 pictures of a tap (30 December): 349 px in the tab bar's
+ * own time, clear and up until about nine tenths of it, 147 px high and 424 to 430 wide in its fastest stretch, where a held one is 171 by 412. Let go of or landed, it
+ * falls. A switch's, four times slower for its size, stays within 2 px of its height. [LIFT_FLAT] and [LIFT_FLAT_PACE], in held heights a second, are
+ * the curve through those two; [LIFT_LONGER] is what the first is longer by.
+ */
+private const val LIFT_LANDING = .12f
+private const val LIFT_FLAT = .3f
+private const val LIFT_FLAT_PACE = 14.5f
+private const val LIFT_LONGER = .42f
+
 /** Tolerance, in seconds, for a frame boundary to count as on the fine (1/960 s) substep grid. */
 private const val FINE_GRID_NOISE = 2e-5f
 
@@ -856,6 +867,12 @@ internal class GlassPoseController(
     private var liftPVelocity = 0f
     private var liftDx = 0f
     private var liftDxVelocity = 0f
+    /** How much flatter a bubble on its way is, as a share of its height ([LIFT_FLAT]). */
+    private val liftFlat = GlassSpring()
+    /** The way of the trip that keeps it up, px; 0 for none. */
+    private var liftTrip = 0f
+    /** Whether the next trip is one a finger asked for. Only such a one lifts a control's bubble; a value the app sets moves a plain thumb. */
+    var liftsTrips = true
     val formation: Float get() = form.value.coerceIn(0f, 1f)
     private val transit = GlassSpring()
     /** Tap pigment/ink response; not held formation, bar growth, band optics or pointer ownership. */
@@ -1214,6 +1231,8 @@ internal class GlassPoseController(
         pose.dy = 0f
         form.snapTo(0f)
         lift.snapTo(0f)
+        liftFlat.snapTo(0f)
+        liftTrip = 0f
         liftP = 0f; liftPVelocity = 0f
         liftDx = 0f; liftDxVelocity = 0f
         transit.snapTo(0f)
@@ -1240,6 +1259,9 @@ internal class GlassPoseController(
         if (index != requestedIndex) {
             selectedPress = false
             finishLateRelease()
+            // A hold of some length has shown its lens: let go, it falls on the way. After a tap it is still coming up.
+            val held = mode == GlassPoseMode.Held || mode == GlassPoseMode.Released && releasedFromHold && tapPressSeconds >= spec.selectedTapSeconds
+            liftTrip = if (lifts && liftsTrips && !held && motionEnabled) abs(bar.centreOf(index.coerceIn(0, max(bar.count - 1, 0))) - pose.cx) else 0f
         }
         if (index != requestedIndex && mode != GlassPoseMode.Held && mode != GlassPoseMode.Released) {
             val targetIdx = index.coerceIn(0, max(bar.count - 1, 0))
@@ -1633,7 +1655,7 @@ internal class GlassPoseController(
         val speed = sqrt(speed2)
         val tapMotion = mode != GlassPoseMode.Held &&
             (mode != GlassPoseMode.Released || spec.releaseTravel)
-        val maturingHold = spec.tapDistanceLaw && mode == GlassPoseMode.PressPending && pressEligible &&
+        val maturingHold = !lifts && spec.tapDistanceLaw && mode == GlassPoseMode.PressPending && pressEligible &&
             pointerDownActive && (now - pressStart) >= 0.062f
         val coupleTapArea = motionEnabled && spec.tapAreaGain > 0f && tapDistance > .25f &&
             (mode == GlassPoseMode.TapTransit || (mode == GlassPoseMode.PressPending && !maturingHold))
@@ -1777,8 +1799,14 @@ internal class GlassPoseController(
         } else spec.formOmega
         if (lifts) {
             // The glass is formed by as much as the body has grown: one movement, not two that must agree.
-            lift.target = if (heldNow) 1f else 0f
-            lift.step(dt, if (heldNow) spec.liftOmega else spec.dropOmega, if (heldNow) spec.liftZeta else spec.dropZeta)
+            if (abs(bar.centreOf(restIndex) - pose.cx) <= LIFT_LANDING * liftTrip) liftTrip = 0f
+            val up = heldNow || liftTrip > 0f
+            lift.target = if (up) 1f else 0f
+            if (motionEnabled) lift.step(dt, if (up) spec.liftOmega else spec.dropOmega, if (up) spec.liftZeta else spec.dropZeta)
+            else lift.snapTo(0f)
+            val pace = if (heldNow) 0f else velocity.cx / max(spec.heldHeightRatio * bar.height, 1f)
+            liftFlat.target = LIFT_FLAT * pace * pace / (pace * pace + LIFT_FLAT_PACE * LIFT_FLAT_PACE) * lift.value.coerceIn(0f, 1f)
+            liftFlat.step(dt, 60f, 1f)
             form.target = lift.target
             form.value = lift.value.coerceIn(0f, 1f)
             form.velocity = if (lift.value in 0f..1f) lift.velocity else 0f
@@ -2119,10 +2147,14 @@ internal class GlassPoseController(
             // The height goes with the lift, the pressure is its logarithm.
             val grown = heldPressure.let { exp(it) } - 1f
             val height = max(1f + grown * lift.value, .5f)
-            liftP = kotlin.math.ln(height)
-            liftPVelocity = grown * lift.velocity / height
-            liftDx = spec.heldSpineGrow * bar.height * lift.value
-            liftDxVelocity = spec.heldSpineGrow * bar.height * lift.velocity
+            val flat = 1f - liftFlat.value
+            liftP = kotlin.math.ln(height * flat)
+            liftPVelocity = grown * lift.velocity / height - liftFlat.velocity / flat
+            // What flattening takes off its two ends goes back on, and a little more: it is longer on its way than when it is held.
+            val run = spec.heldSpineGrow * bar.height
+            val longer = reference.r * (1f + grown) * (1f + LIFT_LONGER) + (reference.a + run) * LIFT_LONGER
+            liftDx = run * lift.value + longer * liftFlat.value
+            liftDxVelocity = run * lift.velocity + longer * liftFlat.velocity
             pose.p += liftP; velocity.p += liftPVelocity
             pose.dx += liftDx; velocity.dx += liftDxVelocity
         }
@@ -3217,6 +3249,7 @@ internal class GlassPoseController(
             transitAppearance < .0001f && heldTravel < .0001f && quietSteps >= QUIET_STEPS && !holdingStill &&
             !holdLookSettling && !holdFringeSettling && strainDrive.value == 0f && abs(form.target - form.value) < .001f &&
             abs(wallCushion.target - wallCushion.value) < .001f && abs(wallCushion.velocity) < .01f &&
+            (!lifts || abs(lift.target - lift.value) < .001f && abs(lift.velocity) < .01f) &&
             (mode == GlassPoseMode.Held || heldRecoil.value == 0f && heldRecoil.velocity == 0f) &&
             (wallRebound == 0f || (mode == GlassPoseMode.Held && wallCompression > 0.25f))
 
