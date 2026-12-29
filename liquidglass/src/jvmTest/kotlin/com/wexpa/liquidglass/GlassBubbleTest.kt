@@ -79,6 +79,51 @@ class GlassBubbleTest {
         assertEquals(42.5f * 3f, track.centreOf(1), .01f)
     }
 
+    /** iOS 27's slider, 259 dp wide as in Settings: the switch's thumb on a track it may rest on anywhere. */
+    private val slider = Sizes(DpSize(263.dp, 28.dp), DpSize(37.dp, 24.dp), DpSize(57.7.dp, 38.3.dp), stops = 0)
+
+    @Test fun aTrackWithoutStopsHasItsEndsAndAnyPlaceBetween() {
+        val track = Hold(slider).track
+        track.restAt = 300f
+        assertEquals(20.5f * 3f, track.firstCentre, .01f)
+        assertEquals((263f - 20.5f) * 3f, track.lastCentre, .01f)
+        assertEquals(300f, track.centreOf(1), 0f)
+        // A new value is not a new layout: the controller keeps its body and its grasp.
+        val same = glassBubbleTrackOf(Density(3f), slider.track, slider.rest, slider.held, 0)
+        assertTrue(track.sameFrameAs(same))
+        assertTrue(Hold(switch).track.restAt.isNaN())
+    }
+
+    @Test fun aSlidersBubbleIsTheSwitchsAndRestsWhereItIsPutDown() {
+        val hold = Hold(slider)
+        fun check(wanted: DpSize, what: String) {
+            val got = hold.size()
+            assertTrue(abs(got.width.value - wanted.width.value) < .6f && abs(got.height.value - wanted.height.value) < .6f, "$what: $got for $wanted")
+        }
+        hold.track.restAt = 100f * 3f
+        hold.controller.snapToRest(1)
+        assertEquals(300f, hold.controller.centreX, .01f)
+        hold.down(300f, hold.track.centreY)
+        check(slider.held, "held")
+        hold.move(480f, hold.track.centreY)
+        assertEquals(480f, hold.controller.centreX, 1f, "the bubble stays under the finger")
+        hold.track.restAt = 480f
+        hold.controller.pointerUp(1)
+        hold.run(2f)
+        check(slider.rest, "put down")
+        assertEquals(480f, hold.controller.centreX, .5f)
+        assertTrue(hold.controller.isIdle, "it does not come to rest")
+    }
+
+    @Test fun aSlidersBubbleGivesAtItsEndsWhatTheSwitchsDoes() {
+        val hold = Hold(slider)
+        val last = hold.track.lastCentre
+        hold.controller.snapToRest(2)
+        hold.down(last, hold.track.centreY)
+        hold.move(last + 72f * 3f, hold.track.centreY)
+        assertEquals(9f, (hold.controller.centreX - last) / 3f, .5f)
+    }
+
     /** Only the colour at rest is a control's own; the lens and its laws are the tab bar's. */
     @Test fun aControlsBubbleIsTheTabBarsWithAnotherColourAtRest() {
         for (dark in listOf(true, false)) {
