@@ -3,6 +3,8 @@ package com.wexpa.liquidglass.sample.web
 import androidx.compose.runtime.*
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
+import com.wexpa.liquidglass.LiquidGlassDiagnostics
 import com.wexpa.liquidglass.sample.LocalPlanetPictures
 import com.wexpa.liquidglass.sample.LoupeScreen
 import com.wexpa.liquidglass.sample.MaterialShowcase
@@ -13,23 +15,36 @@ import kotlin.js.js
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import org.w3c.dom.events.Event
 
 /**
  * The live demo: the planets app, built from `liquidglass-material3` (also at `#material3`, its address
  * before it opened first), or Atlas Studio at `#atlas`. Each links to the other. index.html shows a loader until [awaitSettledFrames] returns.
  */
-@OptIn(ExperimentalWasmJsInterop::class)
+@OptIn(ExperimentalWasmJsInterop::class, LiquidGlassDiagnosticApi::class)
 fun main() {
     // The Wasm has downloaded and started; what is left is the first frames.
     document.getElementById("loader-title")?.textContent = "Preparing the glass"
     // The loader's long-wait notice reads this: before it, the wait is the download, after it the shader compile (#78).
     document.getElementById("loader")?.setAttribute("data-stage", "started")
     // Skia's runtime goes on loading meanwhile. An error in there reaches the loader as an unhandled rejection.
-    glassReady().then<JsAny?> { showApp(); null }
+    glassBegun().then<JsAny?> {
+        // While the browser compiles the glass in the background, the app is there already, on the plain surfaces of a device without shaders.
+        if (document.getElementById("loader")?.getAttribute("data-glass") == "linking") {
+            LiquidGlassDiagnostics.standIn = true
+            document.getElementById("loader")?.setAttribute("data-surface", "plain")
+            glassReady().then<JsAny?> { LiquidGlassDiagnostics.standIn = false; null }
+        }
+        showApp(); null
+    }
 }
 
-/** index.html's promise that the large glass programs are linked, or that the wait for them is over. It never rejects (#78). */
+/** index.html's promise that the large glass programs are linking, or that they will not be linked ahead. It never rejects (#78). */
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun glassBegun(): Promise<JsAny?> = js("window.glassBegun || Promise.resolve()")
+
+/** That they are linked, or that the wait for them is over. It never rejects either. */
 @OptIn(ExperimentalWasmJsInterop::class)
 private fun glassReady(): Promise<JsAny?> = js("window.glassReady || Promise.resolve()")
 
@@ -47,7 +62,7 @@ private fun expectTyping(): Unit = js(
         setTimeout(function () { held.remove(); }, 1000);
     })()""")
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, LiquidGlassDiagnosticApi::class)
 private fun showApp() {
     // Not the body: Compose replaces its container's children, and the loader must outlive the first frames.
     ComposeViewport(document.getElementById("app")!!) {
@@ -56,6 +71,11 @@ private fun showApp() {
             // A failure index.html reported while the frames settled stays on screen.
             val loader = document.getElementById("loader")
             if (loader?.getAttribute("data-state") != "failed") loader?.setAttribute("data-state", "ready")
+            if (loader?.getAttribute("data-surface") == "plain") {
+                snapshotFlow { LiquidGlassDiagnostics.standIn }.first { !it }
+                awaitSettledFrames()
+                loader.setAttribute("data-surface", "glass")
+            }
         }
         AnswerWhenAsked()
         val pictures = remember { fetchedPlanetPictures() }

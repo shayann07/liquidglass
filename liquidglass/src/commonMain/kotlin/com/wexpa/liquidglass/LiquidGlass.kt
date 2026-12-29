@@ -2706,8 +2706,11 @@ object LiquidGlassDiagnostics {
     /** Called with the factor in force whenever [LocalGlassAdaptiveQuality] changes it (#118), at rest and back included; null in production. */
     var adaptiveQualityListener: ((Float) -> Unit)? = null
 
-    /** When true, glass draws the stand-in of a device without shaders (Android 12 and older), so it can be tested on one that has them. */
-    var standIn: Boolean = false
+    /**
+     * When true, glass draws the stand-in of a device without shaders (Android 12 and older), so it can be tested on one that has them. It can
+     * change while the app runs: the web demo starts with it and turns it off when the browser has compiled the glass (#78).
+     */
+    var standIn: Boolean by mutableStateOf(false)
 
     /** Back to the production defaults: no pad override, no coverage-only rendering, no split override. */
     fun reset() {

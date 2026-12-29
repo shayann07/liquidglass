@@ -1,6 +1,7 @@
 // measure_web_link_ahead.mjs <before> <after> [rounds] [routes] [cold|warm]: two builds of the web demo in turns, for #78.
 //   cold  one new browser per visit (nothing cached), before then after in each round. Prints for each visit
 //           ready   when the loader left, on the page's clock
+//           glassy  when the app was drawn with real glass: `ready`, unless it opened on plain surfaces
 //           link    how long the app's own context waited for linked programs (the page's hidden one, which links ahead, is left out)
 //           freeze  the longest gap between two animation frames up to `ready`, with when it began, and the longest main-thread task
 //           glass   how linking ahead ended (data-glass on the loader), with when; nothing for a build without it
@@ -65,6 +66,7 @@ const hook = () => {
         const l = document.getElementById('loader'); if (!l) return
         if (l.dataset.stage && !m.started) m.started = Math.round(performance.now())
         if (l.dataset.glass && l.dataset.glass !== 'linking' && !m.glass) m.glass = [l.dataset.glass, Math.round(performance.now())]
+        if (l.dataset.surface === 'glass' && !m.glassy) m.glassy = Math.round(performance.now())
         if (/ready|failed/.test(l.dataset.state) && !m.ready) { m.state = l.dataset.state; m.ready = Math.round(performance.now()) }
     }).observe(document, { subtree: true, attributes: true, childList: true })
 }
@@ -74,17 +76,19 @@ async function visit(context, server, route, shot) {
     try {
         await page.addInitScript(hook)
         await page.goto(`http://127.0.0.1:${server.address().port}/#${route}`, { waitUntil: 'commit' })
-        await page.waitForFunction(() => window.__m?.ready, null, { timeout: 180_000, polling: 250 })
+        await page.waitForFunction(() => window.__m?.ready && (window.__m.state !== 'ready' || document.getElementById('loader').dataset.surface !== 'plain'), null, { timeout: 180_000, polling: 250 })
         if (shot) { await page.waitForTimeout(1000); await page.screenshot({ path: shot }) }
         const m = await page.evaluate(() => window.__m)
         if (m.state !== 'ready') throw new Error('the demo failed to start')
-        const until = list => list.filter(g => g[0] < m.ready), links = m.links.filter(l => l.at < m.ready)
-        return { ready: m.ready, link: Math.round(links.reduce((a, l) => a + l.ms, 0)), programs: links.length, freeze: longest(until(m.gaps)), task: longest(until(m.tasks)), started: m.started, glass: m.glass }
+        // A build that opens on plain surfaces is finished, and its freezes counted, once its glass is there.
+        m.glassy ??= m.ready
+        const until = list => list.filter(g => g[0] < m.glassy), links = m.links.filter(l => l.at < m.glassy)
+        return { ready: m.ready, glassy: m.glassy, link: Math.round(links.reduce((a, l) => a + l.ms, 0)), programs: links.length, freeze: longest(until(m.gaps)), task: longest(until(m.tasks)), started: m.started, glass: m.glass }
     } finally { await page.close() }
 }
 const load = () => process.env.LOAD_COMMAND ? execSync(process.env.LOAD_COMMAND).toString().trim() : undefined
 const median = list => { const s = [...list].sort((a, b) => a - b), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2 }
-const say = (route, build, round, r) => console.log(`${route} ${round} ${build.padEnd(6)} ready ${r.ready}  link ${r.link} (${r.programs})  freeze ${r.freeze[1]} at ${r.freeze[0]}  task ${r.task[1]} at ${r.task[0]}  started ${r.started}${r.glass ? `  glass ${r.glass.join(' at ')}` : ''}${r.load ? `  load ${r.load}` : ''}`)
+const say = (route, build, round, r) => console.log(`${route} ${round} ${build.padEnd(6)} ready ${r.ready}  glassy ${r.glassy}  link ${r.link} (${r.programs})  freeze ${r.freeze[1]} at ${r.freeze[0]}  task ${r.task[1]} at ${r.task[0]}  started ${r.started}${r.glass ? `  glass ${r.glass.join(' at ')}` : ''}${r.load ? `  load ${r.load}` : ''}`)
 
 const servers = { before: await serve(before), after: await serve(after) }, launch = { channel, executablePath, args }
 for (const route of routes) {
