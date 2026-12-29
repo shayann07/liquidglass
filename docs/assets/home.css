@@ -256,7 +256,7 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
   .lg-show[data-kind=none] .lg-shots { display: none; }
   .lg-home .lg-shot figcaption, .lg-home .lg-shot[data-kind=window] figcaption { margin: 0 auto .7rem; text-align: center; }
   .lg-shot, .lg-shot.lg-leaving { display: flex; flex-direction: column-reverse; }
-  .lg-show .lg-code, .lg-show[data-kind=window] .lg-code { flex: none; align-self: stretch; margin: -.9rem 0 0; }
+  .lg-show .lg-code, .lg-show[data-kind=window] .lg-code { flex: none; align-self: stretch; margin: 1rem 0 0; }
   .lg-show[data-kind=none] .lg-code { margin: 0; }
   .lg-code [role=tabpanel] { min-height: 0; }
   .lg-code > div { padding: 1.3rem 1.1rem; }
