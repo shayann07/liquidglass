@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.GlassOverlay
 import com.wexpa.liquidglass.material3.Button
 import com.wexpa.liquidglass.material3.GlassMaterialDefaults
@@ -80,6 +81,15 @@ import com.wexpa.liquidglass.material3.SingleChoiceSegmentedButtonRow
 import com.wexpa.liquidglass.material3.Slider
 import com.wexpa.liquidglass.material3.rememberModalBottomSheetState
 
+/**
+ * The planet stays bright above the dark sheet for the zoom slider, and dark behind its text and its white labels. The page was dimmed under the sheet
+ * for that, which had it and all the glass on it drawn anew in every frame of the slide. This is the sheet's material with that dimming in its own tint;
+ * without the tone curve, which lifts the middle greys of a page that is not dimmed.
+ */
+private val DarkSheet: Glass = GlassMaterialDefaults.sheet.let { sheet ->
+    Glass(checkNotNull(sheet.style(dark = true)).copy(tint = planetGround(dark = true).copy(alpha = .93f), toneCurve = 0f), light = sheet.light(dark = true))
+}
+
 /** [planet]'s figures and moons. The planet stays in sight above the sheet, so the zoom slider shows what it does. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -87,9 +97,7 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
     ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet"),
         // Half raised, a phone on its side would show the title and one row, with the buttons below the screen.
         rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        // The planet stays bright above the dark sheet for the zoom slider, and dark behind its text. Dimming the page under the sheet instead had the
-        // page and all the glass on it drawn anew in every frame of the slide.
-        glass = if (dark) GlassMaterialDefaults.sheet.tint(planetGround(dark).copy(alpha = .9f)) else GlassMaterialDefaults.sheet) {
+        glass = if (dark) DarkSheet else GlassMaterialDefaults.sheet) {
         val scroll = rememberScrollState()
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
         Column(Modifier.roomBelow(PressRoom).verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(start = 24.dp, end = 24.dp, bottom = PressRoom),
