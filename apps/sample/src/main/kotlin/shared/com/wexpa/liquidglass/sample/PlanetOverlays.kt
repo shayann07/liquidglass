@@ -1,7 +1,16 @@
 package com.wexpa.liquidglass.sample
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +57,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -58,7 +68,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import com.wexpa.liquidglass.GlassOverlay
@@ -84,7 +97,7 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
         DisposableEffect(state) { onDispose { state.sheetBounds = Rect.Zero } }
         Column(Modifier.onGloballyPositioned { state.sheetBounds = Rect(it.positionInRoot(), it.size.toSize()) }
-            .verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 24.dp),
+            .roomBelow(PressRoom).verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(start = 24.dp, end = 24.dp, bottom = PressRoom),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(planet.title, Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
             SingleChoiceSegmentedButtonRow {
@@ -92,11 +105,14 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
                     SegmentedButton(state.sheetMoons == (i == 1), { state.sheetMoons = i == 1 }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
                 }
             }
-            if (state.sheetMoons) Column {
+            // The two halves fade into each other while the sheet grows or shrinks between their heights; the buttons below stay where they are.
+            AnimatedContent(state.sheetMoons, Modifier.fillMaxWidth(), {
+                (fadeIn(tween(PictureFadeMillis)) togetherWith fadeOut(tween(PictureFadeMillis))) using SizeTransform(clip = true) { _, _ -> SheetHeightSpring }
+            }, label = "facts or moons") { moons -> if (moons) Column {
                 if (planet.moons.isEmpty()) Text("${planet.title} has no moons.", Modifier.padding(vertical = 16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 planet.moons.forEach { moon -> ListRow({ MoonDisc(moon, dark) }, moon.name, kilometres(moon.diameterKm) + " across") }
-            } else Column {
+            } else Column(Modifier.fillMaxWidth()) {
                 Figure("Diameter", kilometres(planet.diameterKm))
                 Figure("Year", planet.year)
                 Figure("Day", planet.day)
@@ -105,16 +121,30 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
                     Slider(state.zoom, { state.zoom = it }, Modifier.weight(1f).semantics { contentDescription = "Zoom" }.testTag("zoom"),
                         valueRange = PlanetsState.ZoomRange)
                 }
-            }
+            } }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ state.toggleSaved(planet) }, Modifier.heightIn(min = 48.dp), glass = GlassMaterialDefaults.prominent()) {
                     Text(if (planet in state.saved) "Unsave ${planet.title}" else "Save ${planet.title}")
                 }
-                if (state.sheetMoons && planet.moons.isNotEmpty())
+                AnimatedVisibility(state.sheetMoons && planet.moons.isNotEmpty(), enter = fadeIn(tween(PictureFadeMillis)), exit = fadeOut(tween(PictureFadeMillis))) {
                     OutlinedButton(onAllMoons, Modifier.heightIn(min = 48.dp)) { Text("Open in Moons") }
+                }
             }
         }
     }
+
+/** What a pressed button needs below it, inside the scroll: the scroll's edge would cut it. */
+private val PressRoom = 16.dp
+
+/** Lets the content reach [room] further down than it reports, into the padding the sheet has there. */
+private fun Modifier.roomBelow(room: Dp) = layout { measurable, constraints ->
+    val extra = room.roundToPx()
+    val placeable = measurable.measure(constraints.offset(vertical = extra))
+    layout(placeable.width, (placeable.height - extra).coerceAtLeast(0)) { placeable.place(0, 0) }
+}
+
+/** How the sheet goes from the height of the facts to that of the moons: no overshoot. */
+private val SheetHeightSpring = spring(Spring.DampingRatioNoBouncy, 380f, IntSize.VisibilityThreshold)
 
 /** One figure; with a large font the value moves under its label. */
 @OptIn(ExperimentalLayoutApi::class)

@@ -6,9 +6,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -192,7 +190,9 @@ fun rememberModalBottomSheetState(
 
 /**
  * Material 3's `ModalBottomSheet` as an iOS sheet: a floating glass panel inset from the screen's
- * edges, over a light scrim, in the app's window. Drag it down or tap the scrim to dismiss. It draws
+ * edges, over a light scrim, in the app's window. Drag it down or tap the scrim to dismiss. When its content gets another height
+ * the panel grows or shrinks to it. Pressed glass is larger than its place: in a scrolling [content] keep some of the padding
+ * inside the scroll, or its edge cuts a pressed button there. It draws
  * [GlassMaterialDefaults.sheet], measured on iOS 27's share sheet; pass [GlassMaterialDefaults.panel] for the
  * card-like look before 2.0.0. iOS draws no scrim behind the share sheet (measured); this one keeps its scrim.
  */
@@ -213,12 +213,16 @@ fun ModalBottomSheet(
     val scope = rememberCoroutineScope()
     var height by remember { mutableIntStateOf(0) }
     var window by remember { mutableIntStateOf(0) }
+    var dragged by remember { mutableStateOf(false) }
     // The partial stop shows half the window: the sheet's top at the window's middle. Set as soon
     // as both are measured, before the sheet is first shown.
     fun measured() {
         if (height > 0 && window > 0) {
             val partialOffset = (height - window / 2f).coerceAtLeast(0f)
             sheetState.partialProgress = (1f - partialOffset / (height + 64f)).coerceIn(0f, 1f)
+            // Half raised, it goes on showing half the window while its content changes height.
+            if (sheetState.targetValue == SheetValue.PartiallyExpanded && sheetState.isVisible && !sheetState.progress.isRunning && !dragged)
+                scope.launch { sheetState.progress.snapTo(sheetState.partialProgress) }
         }
     }
     LaunchedEffect(sheetState) {
@@ -226,9 +230,7 @@ fun ModalBottomSheet(
         sheetState.show()
     }
     val dismiss: () -> Unit = { scope.launch { sheetState.hide(); onDismissRequest() } }
-    val drag = rememberDraggableState { delta ->
-        scope.launch { sheetState.progress.snapTo((sheetState.progress.value - delta / (height + 64f)).coerceIn(0f, 1f)) }
-    }
+    val currentDismiss by rememberUpdatedState(dismiss)
     GlassOverlay {
         DismissOnBack { dismiss() }
         Box(Modifier.fillMaxSize().onSizeChanged { window = it.height; measured() }.graphicsLayer { alpha = sheetState.progress.value }.background(scrimColor)
@@ -242,14 +244,21 @@ fun ModalBottomSheet(
                 .padding(8.dp)
                 .onSizeChanged { height = it.height.coerceAtLeast(1); measured() }
                 .offset { IntOffset(0, ((1f - sheetState.progress.value) * (height + 64)).roundToInt()) }
-                .draggable(drag, Orientation.Vertical, onDragStopped = { velocity ->
-                    when (sheetState.restingValue(velocity)) {
-                        SheetValue.Hidden -> dismiss()
-                        SheetValue.PartiallyExpanded -> sheetState.partialExpand()
-                        SheetValue.Expanded -> sheetState.expand()
+                .pointerInput(sheetState) {
+                    sheetDrags(isUp = { sheetState.progress.value > .999f }, onDrag = { delta ->
+                        dragged = true
+                        scope.launch { sheetState.progress.snapTo((sheetState.progress.value - delta / (height + 64f)).coerceIn(0f, 1f)) }
+                    }) { velocity ->
+                        dragged = false
+                        when (sheetState.restingValue(velocity)) {
+                            SheetValue.Hidden -> currentDismiss()
+                            SheetValue.PartiallyExpanded -> scope.launch { sheetState.partialExpand() }
+                            SheetValue.Expanded -> scope.launch { sheetState.expand() }
+                        }
                     }
-                })
+                }
                 .glassEffect(glass, shape)
+                .heightWithoutJumps(shape)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(bottom = 16.dp),
         ) {
