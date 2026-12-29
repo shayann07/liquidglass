@@ -574,7 +574,7 @@ internal data class GlassPoseSpec(
     val dropOmega: Float = 0f,
     val dropZeta: Float = 1f,
     /** The share of a tapped trip that is left when the bubble starts down. */
-    val liftLanding: Float = .17f,
+    val liftLanding: Float = .18f,
 ) {
     internal val spineLimitSlots: Float get() = max(elongationSlots, tapSpineLimitSlots)
 

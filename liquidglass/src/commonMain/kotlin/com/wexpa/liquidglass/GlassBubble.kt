@@ -104,7 +104,7 @@ internal data class GlassBubbleTravel(
  * A small one comes up at the mean of the first two and goes down as the switch, filmed at 60 frames a second: the slider's, from single pictures, would have
  * begun 50 ms before the finger left, and fits the switch's from the lift on. A large one is the segment both ways. Between 38 and 57 dp nothing was measured, and what lies
  * there is taken from both. The segment's fall is read at 20 to 25/s, and the one of its rise serves for both. The trip is one for all, from 22 to 240 dp
- * long: 17.4/s at .92. A tap's bubble starts down with .08 (switch) or .17 (segment) of the way left, both fitted.
+ * long: 17.4/s at .92. A tap's bubble starts down with .08 (switch) or .18 (segment) of the way left, both fitted.
  */
 internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
     val own = GlassPoseSpec.Calm
@@ -125,7 +125,10 @@ internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
         restsBare = true,
         liftOmega = 25.4f + (25.1f - 25.4f) * large, liftZeta = .57f + .43f * large,
         dropOmega = 14.2f + (25.1f - 14.2f) * large, dropZeta = .67f + .33f * large,
-        liftLanding = .08f + .09f * large,
+        liftLanding = .08f + .10f * large,
+        // A tap's bubble comes up as it sets off, within a frame of it (five filmed taps of the switch, the finger down for 60 ms): it waits that long and a
+        // little more for a hold. How long iOS waits is not known; Settings, which scrolls, takes longer. Authored.
+        selectedPressSeconds = .080f,
         centreOmega = 17.4f, centreZeta = .92f,
         // The lift is all that a tap or a landing does to it. What the tab bar's pill does on its way was measured there and stays there.
         tapAreaGain = 0f, tapElongationSlots = 0f, tapRecoilArea = false, tapRecoilGain = 0f,
