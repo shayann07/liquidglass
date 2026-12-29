@@ -102,7 +102,7 @@ response altogether.
 
 This is what the Material components do with [text that follows the page](#text-that-follows-the-page) turned off.
 
-On iOS the accent stays vivid on glass, and here too: a selected tab or segment and a glass button's label are drawn in your scheme's
+On iOS the accent stays vivid on glass, and here too: a tab bar's selected item and a glass button's label are drawn in your scheme's
 primary colour, light and dark. Glass takes much of its tone from the page, so no fixed colour reads equally well on all of it. Worst
 cases with Material's default purple in a light scheme, measured on a Pixel 7: 1.9:1 for the selected tab over dark album art.
 

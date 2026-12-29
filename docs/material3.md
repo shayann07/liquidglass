@@ -84,7 +84,7 @@ To draw all of them exactly as given, provide `LocalGlassAdaptiveForeground prov
 | `AssistChip`, `FilterChip`, `InputChip`, `SuggestionChip` | glass capsules; a selected chip is prominent glass |
 | `Switch` | an iOS switch: a 63 x 28 dp track (iOS's on green and off grey: measured on the native switch in a dark scheme, on Safari's in a light one) and a 37 x 24 dp knob (measured) that turns into a clear glass lens 1.56 x 1.6 times larger while pressed; on a glass card, dialog, sheet or menu the lens shows the track and the panel's glass |
 | `Slider` | iOS's continuous 6 dp track, filled in the primary colour, running under the thumb's whole travel, and a 37 x 24 dp opaque white thumb (both measured on iOS 27's native slider at rest) that does not change while dragged (Safari's slider; the native one was not recorded held) |
-| `SingleChoiceSegmentedButtonRow`, `SegmentedButton` | iOS's segmented control: a glass capsule with a lens selection |
+| `SingleChoiceSegmentedButtonRow`, `SegmentedButton` | iOS's segmented control: a solid thumb that turns into a clear lens while it is held and dragged; a press on another segment dims its label and selects it on release. On a card, dialog or sheet the track is iOS's flat fill, elsewhere a glass capsule. Every label has the same colour, as on iOS; `activeContentColor` sets another for the selected one |
 | `MultiChoiceSegmentedButtonRow`, `SegmentedButton(checked)` | a glass capsule; checked segments are prominent glass |
 | `PrimaryTabRow`, `SecondaryTabRow`, `TabRow`, `Tab` | the same segmented control |
 | `ScrollableTabRow` | Material's tabs scrolling inside a glass capsule |

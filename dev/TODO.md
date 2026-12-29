@@ -227,6 +227,16 @@ of October and November further down are the record of their day: check one agai
 - [x] Dark-type pass refitted on real type: `186 + 0.33` (was `114 + 0.65`); changelog, status, tab-bar guide.
 - [ ] Device capture; mid-grey and coloured type against iOS (not recorded); a clear bar over a light page (not recorded); ports do not carry the pass.
 
+## Found by the owner on an iPhone 13 (29 December, `p9/feel`)
+
+- [x] First press of the bubble, first drag to the corner tab, first sheet: a hitch, never again after. The demo links their programs while it loads (`index.html`, `tools/record_web_programs.mjs`). Longest frame, cold: 1340 -> 106 to 124 ms, -> 52 ms, 460 -> 92 ms.
+- [x] Glass pulled up let go: Compose web leaves vertical moves to the browser. `touch-action` in the demo, a note in `docs/limitations.md`. Seen on the iPhone.
+- [x] The search field did not press or pull. `SearchBar` is interactive. Seen on the iPhone.
+- [x] A held button in the sheet was cut at the sheet's edge: room for the press in the sample (`PressRoom`). Seen on the iPhone.
+- [x] The sheet jumped when Facts and Moons changed places: `heightWithoutJumps`. Not yet seen on the iPhone.
+- [ ] The Facts/Moons switch behaves unlike iOS's: `GlassTabBarStyle.Segmented`, measured on iOS 27.3's Settings in dark. Written; pictures, tests and the iPhone are open. Light is Apple's published colour, not measured.
+- [ ] The sheet opens slowly on the iPhone: 90 to 115 ms a frame with nothing left to link.
+
 ## #250 weak GPUs (24 December, `p3/adapt250`)
 
 - [x] Adaptive resolution on by default, any frame rate, floor 0.25, rule tests, docs.

@@ -44,6 +44,9 @@ these entries, with the measurements and every changed default, are in
   phone (realme RMX3939) the page is there after about 1 s and the glass about 5 s later; every other start has both at once.
 - Dragging a tab bar's bubble on a budget phone (realme RMX3939) runs at 60 frames a second; it took 44 ms a frame. On an Android 14 tablet with a
   weak GPU a frame takes about 22 ms instead of 34. It looks the same.
+- Material 3: segmented buttons and tab rows work like iOS 27's segmented control: a solid thumb that turns into a clear lens while it is held. A press on
+  another segment dims its label and selects it when the finger lifts. Every label has the same colour; `activeContentColor` sets another for the selected one.
+- Material 3: a sheet grows and shrinks smoothly when its content changes height, and the search field presses and pulls like the buttons.
 - Material 3: the date pickers' own days, years and labels are readable on glass, like other text.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
 - Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1
@@ -70,6 +73,9 @@ these entries, with the measurements and every changed default, are in
 - Pulled glass follows the finger while it moves. With a touch in every frame it could stand still until the finger stopped.
 - Web: dragging a tab bar's bubble on a phone shows about 55 pictures a second instead of 30 (iPhone 13, Safari).
 - Web: a sheet slides open and shut on a phone at about 25 pictures a second instead of 4 (iPhone 13, Safari).
+- Web demo, on an iPhone: the first press of the tab bar, the first drag to its corner and the first sheet no longer stop the page for up to 1.3 seconds.
+- Web: a pull up or down on glass was taken for a scroll and let go. A full-page app needs
+  [one line of CSS](docs/limitations.md#compose-web-apps-pulls-up-and-down-on-a-touch-screen); the demo has it.
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.
 - The live demo starts in Safari 27.2 on a Mac. That browser garbles the numbers any Compose web app hands to Skia; your own page
   needs [the same few lines](docs/limitations.md#compose-web-apps-in-safari-272-on-a-mac).

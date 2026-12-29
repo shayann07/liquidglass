@@ -62,7 +62,8 @@ class GlassSelectionColourTest {
         return seen
     }
 
-    @Test fun aSelectedTabOrSegmentIsTheAccentAndTheOthersAreNot() {
+    /** The accent marks a tab of the bar and of the rail. In a segmented control the thumb alone does, as on iOS: every label has one colour (29 December 2026). */
+    @Test fun aSelectedTabIsTheAccentAndASegmentIsNot() {
         for (dark in listOf(false, true)) {
             val scheme = if (dark) darkColorScheme() else lightColorScheme()
             val seen = inks(dark) { seen ->
@@ -77,6 +78,7 @@ class GlassSelectionColourTest {
             }
             for ((name, inks) in seen) {
                 println("dark $dark, $name: $inks")
+                if (name == "segment" || name == "tab") { assertEquals(setOf(scheme.onSurface), inks, "dark $dark, $name"); continue }
                 assertEquals(2, inks.size, "dark $dark, $name: one colour for the selected and one for the others, not $inks")
                 val apart = distance(inks.first(), inks.last())
                 // A rail's other items are Material's own onSurfaceVariant, which is nearer (.08 in its dark scheme) and not ours to move.
@@ -84,7 +86,7 @@ class GlassSelectionColourTest {
                 assertTrue(scheme.primary in inks, "dark $dark, $name: the selected one is not the accent, $inks")
             }
             assertEquals(6, seen.size)
-            for (name in listOf("bar icon", "bar label", "segment", "tab")) assertTrue(scheme.onSurface in seen.getValue(name), "dark $dark, $name")
+            for (name in listOf("bar icon", "bar label")) assertTrue(scheme.onSurface in seen.getValue(name), "dark $dark, $name")
         }
     }
 

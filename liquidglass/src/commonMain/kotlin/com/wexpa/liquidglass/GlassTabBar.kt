@@ -106,6 +106,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -469,6 +470,8 @@ private class GlassTabBarGestureState(val scope: CoroutineScope, restingAt: Floa
     // builds a screen per tab crossed, which can starve the gesture on a slow screen;
     // committing once on release is also what the gesture means.
     val dragIndexState = mutableIntStateOf(-1)
+    // The item a finger is on without having brought the selection there ([GlassTabBarStyle.Segmented]), or -1.
+    val markedState = mutableIntStateOf(-1)
     // True from a finger's down to the end of its gesture, however that ends.
     val gestureDownState = mutableStateOf(false)
 
@@ -668,7 +671,7 @@ private fun GlassTabBarHaptics(frame: GlassTabBarFrame) {
 private fun GlassTabBarLargeContent(frame: GlassTabBarFrame, held: Boolean) {
     val itemCount = frame.inputs.itemCount
     val item = frame.inputs.item
-    val activeIndex = frame.activeIndex
+    val activeIndex = frame.gesture.markedState.intValue.takeIf { it >= 0 } ?: frame.activeIndex
     val handle = frame.handle
     val poseHandle = frame.poseHandle
     // At accessibility text sizes a held tab shows itself magnified in the middle of the window (#145), once the
@@ -1243,10 +1246,12 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
             val downSelected = touch.currentSelected.value
             var committed = false
             var tapped = -1
+            // A segmented control's thumb is only carried by a finger that comes down on it.
+            val marks = style.isSegmented && lastIndex != downSelected
             gestureDown = true
             try {
-                motion?.cancel()
-                dragIndex = lastIndex
+                if (marks) frame.gesture.markedState.intValue = lastIndex
+                else { motion?.cancel(); dragIndex = lastIndex }
                 touch.pressAt(down.position.x, down.position.y)
                 if (poseHandle != null) {
                     // Down is a press indication and a travel target. It is not the
@@ -1269,9 +1274,9 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
                     handle.controller.retarget(lastIndex)
                     handle.wake()
                 } else {
-                    v2Held = true
+                    v2Held = !marks
                 }
-                if (anyHandle) {
+                if (anyHandle || marks) {
                     // no capsule spring to aim; the controller owns the centre
                 } else if (motionEnabled) {
                     // Carry whatever velocity the lens still has: a press during a release
@@ -1310,11 +1315,12 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
                     return@awaitEachGesture
                 }
 
-                committed = glassTabBarDrag(frame, touch, down, grabbed, tracker, lastIndex, flingVelocity)
+                committed = glassTabBarDrag(frame, touch, down, grabbed, tracker, lastIndex, flingVelocity, marks)
             } finally {
                 // However the gesture ends — lift, cancel, or the node going away —
                 // the finger is no longer on the glass.
                 gestureDown = false
+                frame.gesture.markedState.intValue = -1
                 if (committed) {
                     v2Held = false
                     dragging = false
@@ -1344,6 +1350,8 @@ private suspend fun AwaitPointerEventScope.glassTabBarDrag(
     tracker: VelocityTracker,
     firstIndex: Int,
     flingVelocity: Float,
+    /** Whether the finger only marks an item, and leaves the selection where it is until it lifts. */
+    marks: Boolean,
 ): Boolean {
     val style = frame.inputs.style
     val geometry = frame.layout.geometry
@@ -1358,7 +1366,7 @@ private suspend fun AwaitPointerEventScope.glassTabBarDrag(
     var dragging by frame.gesture.draggingState
     var liveVelocity by frame.gesture.liveVelocityState
     var lastIndex = firstIndex
-    motion?.cancel()
+    if (!marks) motion?.cancel()
     dragging = true
     handle?.controller?.beginDrag(down.position.x)
     handle?.wake()
@@ -1385,14 +1393,15 @@ private suspend fun AwaitPointerEventScope.glassTabBarDrag(
             poseHandle != null ->
                 x.coerceIn(geometry.firstCentre, geometry.lastCentre)
             handle != null -> handle.controller.grabCentreFor(x)
+            marks -> x
             else -> (x + grabOffset).coerceIn(geometry.firstCentre, geometry.lastCentre)
         }
-        if (!anyHandle) offsetX = centre
+        if (!anyHandle && !marks) offsetX = if (style.isSegmented) centre + segmentGive(x + grabOffset - centre) else centre
         touch.pressAt(x, y)
         val index = geometry.nearestIndex(centre)
         if (index != lastIndex) {
             lastIndex = index
-            dragIndex = index
+            if (marks) frame.gesture.markedState.intValue = index else dragIndex = index
         }
     }
 
@@ -1465,7 +1474,7 @@ private suspend fun AwaitPointerEventScope.glassTabBarDrag(
     } else {
         // Settle first, so the effect watching the selection sees a spring
         // already aimed at the right place and leaves its velocity alone.
-        frame.gesture.settleTo(geometry.centreOf(projected), released, style.settle)
+        frame.gesture.settleTo(geometry.centreOf(projected), if (marks) 0f else released, style.settle)
     }
     dragIndex = projected
     select(projected)
@@ -1714,6 +1723,7 @@ private fun BoxScope.GlassTabBarPlateItems(frame: GlassTabBarFrame, look: GlassT
             emphasisIndex = activeIndex,
             emphasis = glassTransitInkScale(style,lift,transitAppearance),
             onMeasured = if (anyHandle) { index, width -> itemInk.widths[index] = width } else null,
+            marked = frame.gesture.markedState.intValue,
             // Without a lens to carry its own copy, the selected tab is drawn here, on the pill.
             inkOf = { index -> if (!lensCarriesInk && index == activeIndex) frame.inputs.selectionInk else frame.inputs.ink },
         )
@@ -2268,6 +2278,8 @@ private fun ItemRow(
     geometry: GlassTabBarGeometry? = null,
     /** Every item grown by this about its own centre, on top of [emphasis]: the lens's ink zoom, taken per tab. */
     allScale: Float = 1f,
+    /** The item a finger is on without having moved the selection there: a segmented control dims it. */
+    marked: Int = -1,
     /** The glass the ink of each tab lies on: the bar, or its selection. */
     inkOf: (Int) -> GlassMorphHandle? = { null },
 ) {
@@ -2286,7 +2298,7 @@ private fun ItemRow(
         // target half the gap to the nearer neighbour, so a closed-up end never overlaps the next.
         Layout(
             modifier = group,
-            content = { repeat(count) { index -> ItemCell(index, Modifier.inkOn(inkOf(index)), true, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale) } },
+            content = { repeat(count) { index -> ItemCell(index, Modifier.inkOn(inkOf(index)), true, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale, index == marked) } },
         ) { measurables, constraints ->
             val h = constraints.maxHeight
             val placeables = measurables.mapIndexed { index, m ->
@@ -2308,7 +2320,7 @@ private fun ItemRow(
             // Keyed by the app's own tab, so a mirrored bar (#161) whose item count changes keeps each tab's state
             // and focus with that tab, not with the slot it was drawn in.
             androidx.compose.runtime.key(if (mirrorCount > 0) mirrorCount - 1 - index else index) {
-                ItemCell(index, Modifier.inkOn(inkOf(index)).weight(1f), false, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale)
+                ItemCell(index, Modifier.inkOn(inkOf(index)).weight(1f), false, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale, index == marked)
             }
         }
     }
@@ -2330,6 +2342,7 @@ private fun ItemCell(
     onMeasured: ((index: Int, width: Float) -> Unit)?,
     semanticSelected: Int,
     allScale: Float = 1f,
+    marked: Boolean = false,
 ) {
     // Search mode (#112) collapsing the bar: see LocalGlassTabBarCollapsed.
     val collapsed = if (onClick != null) LocalGlassTabBarCollapsed.current else null
@@ -2395,6 +2408,8 @@ private fun ItemCell(
             animationSpec = GlassSteadySpec(spring(dampingRatio = 0.85f, stiffness = 900f)),
             label = "glass_tab_bar_item_hover",
         )
+        // AUTHORED timing; the half is read off one still.
+        val markedAlpha by animateFloatAsState(if (marked) .5f else 1f, GlassSteadySpec(tween(if (marked) 80 else 200)), label = "glass_tab_bar_item_marked")
         val measured = if (onMeasured != null) {
             Modifier.onGloballyPositioned { onMeasured(index, it.size.width.toFloat()) }
         } else {
@@ -2414,6 +2429,7 @@ private fun ItemCell(
                     val itemScale = 1f + (emphasis - 1f) * itemShare
                     scaleX = itemScale * allScale
                     scaleY = itemScale * allScale
+                    alpha = markedAlpha
                 },
         ) {
             item(index, selectedFor(index))
@@ -3001,6 +3017,31 @@ data class GlassTabBarStyle(
                 dragPressShare = 1f,
             ),
         ) }
+        /**
+         * iOS 27's segmented control: a flat track, a solid thumb, and a clear lens in the thumb's place while it is held.
+         *
+         * Sizes and colours are MEASURED on one native control (Settings, a proxy switch of three segments on an opaque dark card,
+         * lossless stills at 3 px per pt, 29 December): the track is 45 pt high and reads (61, 61, 65) over (44, 44, 45), the
+         * thumb fills its segment less 2 pt on every side and reads (113, 113, 120), and the held lens is 25 pt wider and
+         * 17 pt higher than the thumb, so it stands 6.5 pt over the track. The label under it keeps its size and its colour.
+         * The two dark fills are Apple's published system colours to within a level: (118, 118, 128) at 0.24 and
+         * (235, 235, 245) at 0.30; the light ones are those colours' light versions, not measured. INHERITED from the native
+         * switch's recording: how fast the lens forms and goes. AUTHORED: the travel to another segment.
+         *
+         * A held thumb follows the finger along the track only, and gives a little past the ends. A finger on
+         * another segment dims that segment's label and moves nothing until it lifts.
+         */
+        fun Segmented(dark: Boolean = true): GlassTabBarStyle = GlassTabBarStyle(
+            bar = flatFill(if (dark) Color(118, 118, 128).copy(alpha = .24f) else Color(118, 118, 128).copy(alpha = .12f)),
+            pill = if (dark) SegmentThumbDark else SegmentThumbLight,
+            lens = SegmentLens,
+            height = 45.dp, contentPadding = 2.dp, pillInset = 2.dp, lensOverflow = 6.5.dp, lensExtraWidth = 25.dp,
+            lensInteraction = GlassInteraction(pressScale = 1f, illumination = 0f, gel = false),
+            form = spring(dampingRatio = .55f, stiffness = 625f), subside = spring(dampingRatio = 1f, stiffness = 361f),
+            arrive = spring(dampingRatio = 1f, stiffness = 500f), settle = spring(dampingRatio = 1f, stiffness = 500f),
+            flingVelocity = Dp.Infinity, gel = 0f,
+        )
+
         // Declaration order matters here: the constructor's defaults read RestingInset and
         // HeldLens, so Dark has to come after them or it is built while they are still null.
 
@@ -3530,6 +3571,22 @@ private val GlassLensBlur = 0.5.dp
  * across the landing lens (docs/2 6.95 s). The resting pill keeps all of it. */
 internal fun glassPillBlur(blur: Dp, room: Float): Dp =
     if (blur <= GlassLensBlur) blur else GlassLensBlur + (blur - GlassLensBlur) * room
+
+/** [color] over what lies under it, with no optics at all. */
+private fun flatFill(color: Color): GlassStyle = GlassTabBarStyle.RestingInsetMeasured.copy(tint = color, tintLift = 0f, softDetail = 0f)
+
+private val SegmentThumbDark by lazy { flatFill(Color(235, 235, 245).copy(alpha = .30f)) }
+private val SegmentThumbLight by lazy { flatFill(Color.White) }
+private val SegmentLens by lazy { GlassTabBarStyle.HeldLens.copy(tint = Color.Transparent) }
+
+/** Whether the selection is a segmented control's thumb ([GlassTabBarStyle.Segmented]) and answers a finger as that does. */
+private val GlassTabBarStyle.isSegmented: Boolean get() = selector == null && (pill == SegmentThumbDark || pill == SegmentThumbLight)
+
+/** How far a segmented control's thumb goes past its last place for a finger [over] past it: 9 pt for 72 on iOS 27, measured once. */
+internal fun Density.segmentGive(over: Float): Float {
+    val most = 12.dp.toPx()
+    return sign(over) * most * (1f - 1f / (abs(over) * .55f / most + 1f))
+}
 
 /** Light `Calm()`'s bar as the preset builds it: the top shade is for exactly this bar (#128). */
 private val CalmLightBar by lazy { GlassTabBarStyle.Calm(dark = false).bar }

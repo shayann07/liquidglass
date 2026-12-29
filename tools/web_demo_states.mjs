@@ -119,7 +119,8 @@ await scenario('hidden-tab', p => p.addInitScript(() => {
 // page starts anew. A download that then fails too is reported.
 for (const twice of [false, true]) await scenario(twice ? 'left-while-loading-and-offline' : 'left-while-loading', p => {
     p.loads = 0; const left = new Promise(r => { p.leave = r })
-    p.on('domcontentloaded', () => { p.loads++ })
+    // At the page's own request: its downloads begin before `domcontentloaded`, and those of the second load must go through.
+    p.on('request', r => { if (r.isNavigationRequest()) p.loads++ })
     return p.route(/\.wasm$/, async r => { if (p.loads > 1 && !twice) return r.continue(); await left; return r.abort() })
 }, async p => {
     const show = hidden => p.evaluate(hidden => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden }); document.dispatchEvent(new Event('visibilitychange')) }, hidden)

@@ -61,7 +61,10 @@ private fun RegisterSegment(selected: Boolean, onClick: () -> Unit, enabled: Boo
     DisposableEffect(items, slot) { items.slots += slot; onDispose { items.slots -= slot } }
 }
 
-/** iOS 26's segmented control: a glass capsule whose selection is a lens, built on [GlassTabBar]. */
+/**
+ * iOS's segmented control, built on [GlassTabBar]: a solid thumb that is a clear lens while it is held ([GlassTabBarStyle.Segmented]).
+ * On a glass panel its track is iOS's flat fill, for glass is not laid on glass; anywhere else it is a glass capsule.
+ */
 @Composable
 private fun GlassSegmentedControl(modifier: Modifier, height: Dp, content: @Composable () -> Unit) {
     val items = remember { SegmentItems() }
@@ -74,12 +77,13 @@ private fun GlassSegmentedControl(modifier: Modifier, height: Dp, content: @Comp
         selectedIndex = slots.indexOfFirst { it.selected }.coerceAtLeast(0),
         onSelected = { i -> slots.getOrNull(i)?.let { if (it.enabled) it.onClick() } },
         modifier = modifier,
-        style = GlassTabBarStyle.Calm(dark).copy(height = height),
+        style = GlassTabBarStyle.Segmented(dark).copy(height = height)
+            .let { if (LocalOnGlassPanel.current) it else it.copy(bar = GlassTabBarStyle.Calm(dark).bar) },
     ) { index, isSelected ->
         val slot = slots.getOrNull(index) ?: return@GlassTabBar
         val color = when {
             !slot.enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
-            isSelected -> slot.selectedColor ?: MaterialTheme.colorScheme.primary
+            isSelected -> slot.selectedColor ?: MaterialTheme.colorScheme.onSurface
             else -> slot.unselectedColor ?: MaterialTheme.colorScheme.onSurface
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -100,8 +104,8 @@ interface MultiChoiceSegmentedButtonRowScope : RowScope
 private class SegmentedScope(row: RowScope) : SingleChoiceSegmentedButtonRowScope, MultiChoiceSegmentedButtonRowScope, RowScope by row
 
 /**
- * Material 3's `SingleChoiceSegmentedButtonRow` as iOS 26's segmented control: a glass capsule with a
- * lens selection that you can tap or drag between segments. The segments are [SegmentedButton]s.
+ * Material 3's `SingleChoiceSegmentedButtonRow` as iOS's segmented control: a thumb that
+ * you can tap or drag between segments, a clear lens while it is held. The segments are [SegmentedButton]s.
  */
 @Composable
 fun SingleChoiceSegmentedButtonRow(
@@ -157,21 +161,24 @@ fun MultiChoiceSegmentedButtonRowScope.SegmentedButton(
     icon: @Composable () -> Unit = {},
     label: @Composable () -> Unit,
 ) {
-    // A checked segment is prominent glass, tinted with the primary colour, so the default active
-    // colour (primary) would vanish into it: take onPrimary, as Button does, unless the caller chose.
+    // A checked segment is prominent glass, tinted with the primary colour, so neither the default active colour
+    // (onSurface) nor Material's own (primary) reads on it: take onPrimary, as Button does, unless the caller chose.
     val scheme = MaterialTheme.colorScheme
     val color = if (!checked) colors.inactiveContentColor
-        else if (colors.activeContentColor == scheme.primary) scheme.onPrimary else colors.activeContentColor
+        else if (colors.activeContentColor == scheme.primary || colors.activeContentColor == scheme.onSurface) scheme.onPrimary else colors.activeContentColor
     TextButton(onClick = { onCheckedChange(!checked) }, modifier = modifier.weight(1f), enabled = enabled, shape = CapsuleShape,
         glass = if (checked) GlassMaterialDefaults.prominent() else Glass.Identity, contentColor = color,
         contentPadding = contentPadding, interactionSource = interactionSource) { label() }
 }
 
-/** Material 3's `SegmentedButtonDefaults`, for code that passes its shapes, colours and icon. */
+/**
+ * Material 3's `SegmentedButtonDefaults`, for code that passes its shapes, colours and icon. The selected segment's text is the
+ * colour of the others, as on iOS, where the thumb alone shows the selection.
+ */
 object SegmentedButtonDefaults {
     @Composable
     fun colors(
-        activeContentColor: Color = MaterialTheme.colorScheme.primary,
+        activeContentColor: Color = MaterialTheme.colorScheme.onSurface,
         inactiveContentColor: Color = MaterialTheme.colorScheme.onSurface,
     ): SegmentedButtonColors = M3SegmentedButtonDefaults.colors(activeContentColor = activeContentColor,
         inactiveContentColor = inactiveContentColor, activeContainerColor = Color.Transparent,
@@ -192,7 +199,7 @@ object SegmentedButtonDefaults {
 internal val LocalTabsScrollable = staticCompositionLocalOf { false }
 
 /**
- * Material 3's `PrimaryTabRow` as iOS 26's segmented control: a glass capsule with a lens selection.
+ * Material 3's `PrimaryTabRow` as iOS's segmented control: a thumb that is a clear lens while it is held.
  * [indicator] and [divider] belong to Material's layout and are not drawn.
  */
 @Composable
@@ -256,7 +263,7 @@ fun LeadingIconTab(
     icon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    selectedContentColor: Color = MaterialTheme.colorScheme.primary,
+    selectedContentColor: Color = selectedTabColor,
     unselectedContentColor: Color = MaterialTheme.colorScheme.onSurface,
     interactionSource: MutableInteractionSource? = null,
 ) = Tab(selected, onClick, modifier, enabled,
@@ -302,6 +309,10 @@ fun SecondaryScrollableTabRow(
     tabs: @Composable () -> Unit,
 ) = PrimaryScrollableTabRow(selectedTabIndex, modifier, scrollState, containerColor, contentColor, edgePadding, indicator, divider, tabs)
 
+/** The text of the selected tab: as the others' in a segmented control, whose thumb shows it, and the accent over Material's own underline. */
+private val selectedTabColor: Color @Composable @ReadOnlyComposable get() =
+    if (LocalTabsScrollable.current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+
 /** Material 3's `Tab`: a segment of a glass tab row. */
 @Composable
 fun Tab(
@@ -311,7 +322,7 @@ fun Tab(
     enabled: Boolean = true,
     text: @Composable (() -> Unit)? = null,
     icon: @Composable (() -> Unit)? = null,
-    selectedContentColor: Color = MaterialTheme.colorScheme.primary,
+    selectedContentColor: Color = selectedTabColor,
     unselectedContentColor: Color = MaterialTheme.colorScheme.onSurface,
     interactionSource: MutableInteractionSource? = null,
 ) {

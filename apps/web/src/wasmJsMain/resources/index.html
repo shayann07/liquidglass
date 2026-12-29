@@ -333,8 +333,8 @@
                     untouched(function () { end('linked'); });
                     if (later.length) { behind = true; link(later, function () {}, function () { behind = false; }); }
                 });
-                // A browser that has the programs is through in a moment; do not flash a text for that.
-                (function progress() {
+                // A browser that has the programs is through in a moment; do not flash a text for that. A phone is through in 4 s, and the text would cover its title.
+                if (!apple) (function progress() {
                     var note = document.getElementById('glass-note'), wait = starting();
                     if (loader.dataset.glass !== 'linking' || loader.dataset.state === 'failed') { note.removeAttribute('data-shown'); return; }
                     if (performance.now() - began > 600) (wait ? document.getElementById('loader-detail') : note).textContent =
