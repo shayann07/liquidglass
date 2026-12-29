@@ -4,7 +4,9 @@
 // Skia writes a program's text at run time, so the only true copy is the one the build itself hands to WebGL. This opens the demo at
 // several window sizes, both routes, both themes, and keeps the programs over 8000 characters that every visit to a route links before
 // `ready`. One that only some windows link is left to the app, so that nobody waits for a program they do not need. So are the programs of the
-// first presses: the page cannot link those behind the running app, because leaving it would then hold up the browser until the link is done.
+// first presses: Chromium cannot link those behind the running app, because leaving it would then hold up the browser until the link is done.
+// For an iPhone it keeps every program, whatever its size, of a visit at several phone sizes: those of the start and of the first press of the
+// tab bar (`touch.first`), and those a finger brings after that, in the heart, the sheet and the search (`touch.later`).
 // Nothing is drawn: every draw call is a no-op, so software rendering is quick, and the texts are the same. No GPU is needed.
 //
 // The page is written only after a check with the finished file, so a failure or a kill leaves a demo that loads as it did before:
@@ -30,6 +32,9 @@ if (!dist) { console.error('usage: node tools/record_web_programs.mjs <dist>'); 
 const Large = 8000
 const Views = [[1280, 800, 1], [1920, 1080, 1], [1440, 900, 2], [480, 900, 1]]
 const UnseenView = [1366, 700, 1.25]
+// Which edges of a blurred copy need a clamp depends on where the glass lies, and with it the text: hence several sizes.
+const TouchViews = [[390, 760, 3], [375, 620, 3], [402, 700, 3], [430, 790, 3]]
+const UnseenTouchView = [393, 700, 3]
 const Routes = { planets: 'material3', atlas: 'atlas' }
 const began = Date.now()
 const root = path.resolve(dist)
@@ -93,13 +98,19 @@ const hook = check => {
     }
 }
 
+const iPhone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1'
 const executablePath = process.env.MEASURE_EXECUTABLE || undefined
 const args = (process.env.MEASURE_ARGS ?? '--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader').split(' ').filter(Boolean)
 const browser = await chromium.launch({ executablePath, args })
-async function open(route, [width, height, deviceScaleFactor], colorScheme, check, use) {
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, colorScheme })
+async function open(route, [width, height, deviceScaleFactor], colorScheme, check, use, touch = false) {
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, colorScheme, ...(touch && { isMobile: true, hasTouch: true, userAgent: iPhone }) })
     try {
         const page = await context.newPage()
+        if (touch) await page.addInitScript(() => {
+            Object.defineProperty(Navigator.prototype, 'vendor', { get: () => 'Apple Computer, Inc.' })
+            Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined })
+            Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 })
+        })
         await page.addInitScript(hook, check)
         await page.goto(`http://127.0.0.1:${server.address().port}/#${Routes[route]}`)
         const state = await page.waitForFunction(() => { const l = document.getElementById('loader').dataset; return l.state === 'failed' || l.state === 'ready' && l.surface !== 'plain' ? l.state : null }, null, { timeout: 90_000 }).then(h => h.jsonValue())
@@ -107,13 +118,42 @@ async function open(route, [width, height, deviceScaleFactor], colorScheme, chec
         return await use(page)
     } finally { await context.close() }
 }
-// What was linked since the last call, large programs only, by context.
-const linked = page => page.evaluate(large => window.__contexts.map(({ gl, links, ...c }) =>
-    ({ ...c, programs: links.splice(0).filter(l => l.fragment.length > large) })), Large)
+// What was linked since the last call, large programs only unless told otherwise, by context.
+const linked = (page, over = Large) => page.evaluate(large => window.__contexts.map(({ gl, links, ...c }) =>
+    ({ ...c, programs: links.splice(0).filter(l => l.fragment.length > large) })), over)
+// A finger on the planets page, laid out from the bottom up for every phone. `first` is what the first press of the bar shows, `later` the rest.
+async function finger(page, [width, height]) {
+    const session = await page.context().newCDPSession(page), wait = ms => page.waitForTimeout(ms)
+    const touch = (type, x, y) => session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+    const tab = i => 20 + (width - 110) / 3 * (i + .5), bar = height - 40, planets = tab(0), saved = tab(2)
+    const move = async (x0, y0, x1, y1) => { for (let i = 1; i <= 24; i++) { await touch('touchMove', x0 + (x1 - x0) * i / 24, y0 + (y1 - y0) * i / 24); await wait(16) } await wait(250) }
+    const tap = async (x, y) => { await touch('touchStart', x, y); await wait(60); await touch('touchEnd'); await wait(1200) }
+    const hold = async (x, y, dx, dy) => { await touch('touchStart', x, y); await wait(600); await move(x, y, x + dx, y + dy); await touch('touchEnd'); await wait(700) }
+    return {
+        async first() {
+            await touch('touchStart', planets, bar); await wait(700)
+            await move(planets, bar, saved, bar); await move(saved, bar, saved + 40, bar); await touch('touchEnd'); await wait(900)
+            await hold(saved, bar, planets - saved - 30, 0)
+        },
+        async later() {
+            await hold(width - 48, 48, 0, 80) // the heart
+            await tap(width - 48, 48)
+            await tap(width / 2, height - 130) // the card opens the sheet
+            await tap(width * .7, height - 304) // Moons
+            await hold(width * .7, height - 304, -40, 0) // the switch's thumb is a lens while it is held
+            await hold(width * .62, height - 48, 0, -80) // Open in Moons
+            await tap(width * .3, height - 412) // Facts
+            await tap(width / 2, 60) // above the sheet: closes it
+            await tap(tab(1), bar); await tap(saved, bar); await tap(planets, bar)
+            await hold(width - 52, bar, 0, -60) // the search button, then the opened field
+            await tap(width - 52, bar)
+        },
+    }
+}
 const supported = page => page.evaluate(() => document.createElement('canvas').getContext('webgl2').getSupportedExtensions())
 const known = new Map(), key = p => JSON.stringify([p.vertex, p.fragment, p.attributes])
 const note = list => list.map(p => { const k = key(p); if (!known.has(k)) known.set(k, p); return k })
-const always = {}, extensions = new Set(enabledFrom(listed[0]))
+const always = {}, touched = Object.fromEntries(Object.keys(Routes).map(r => [r, { first: new Set(), later: new Set() }])), extensions = new Set(enabledFrom(listed[0]))
 let attributes
 try {
     for (const view of Views) for (const theme of ['dark', 'light']) for (const route of Object.keys(Routes)) await open(route, view, theme, false, async page => {
@@ -128,16 +168,33 @@ try {
         const keys = note(app[0].programs)
         always[route] = always[route]?.filter(k => keys.includes(k)) ?? keys
     })
+    // One load of each route, turned into the other sizes and the other theme as it runs: a context links a program once.
+    await Promise.all(Object.keys(Routes).map(route => open(route, TouchViews[0], 'dark', false, async page => {
+        const keep = async into => note((await linked(page, 0)).filter(c => c.app).flatMap(c => c.programs)).forEach(k => into.add(k))
+        // Nearly every program shows at the first size in either theme; the other sizes add the odd variant.
+        const visit = async (light, dark, what) => { for (const [colorScheme, sizes] of [['light', light], ['dark', dark]]) {
+            await page.emulateMedia({ colorScheme })
+            for (const [width, height] of TouchViews.slice(0, sizes)) { await page.setViewportSize({ width, height }); await page.waitForTimeout(700); await what?.(await finger(page, [width, height])) }
+        } }
+        await visit(4, 4); await keep(touched[route].first)
+        if (route !== 'planets') return
+        await visit(1, 4, f => f.first()); await keep(touched[route].first)
+        await visit(1, 2, f => f.later()); await keep(touched[route].later)
+    }, true)))
+    for (const t of Object.values(touched)) t.first.forEach(k => t.later.delete(k))
+    if (touched.planets.first.size < 20 || touched.planets.later.size < 5) fail(`a phone's visit linked only ${touched.planets.first.size} and ${touched.planets.later.size} programs: do the fingers still hit?`)
     for (const route of Object.keys(Routes)) if (!always[route].some(k => known.get(k).fragment.length > 20000)) fail(`no large glass program was recorded for ${route}`)
 
     // Largest first: it decides how long the wait is.
-    const keys = [...new Set(Object.values(always).flat())].sort((a, b) => known.get(b).fragment.length - known.get(a).fragment.length)
-    const first = Object.fromEntries(Object.entries(always).map(([route, list]) => [route, keys.flatMap((k, i) => list.includes(k) ? [i] : [])]))
+    const keys = [...new Set([...Object.values(always).flat(), ...Object.values(touched).flatMap(t => [...t.first, ...t.later])])].sort((a, b) => known.get(b).fragment.length - known.get(a).fragment.length)
+    const numbersOf = has => keys.flatMap((k, i) => has(k) ? [i] : [])
+    const first = Object.fromEntries(Object.entries(always).map(([route, list]) => [route, numbersOf(k => list.includes(k))]))
+    const touch = Object.fromEntries(Object.entries(touched).map(([route, t]) => [route, { first: numbersOf(k => t.first.has(k)), later: numbersOf(k => t.later.has(k)) }]))
     // The texts differ in a few lines each: every line once, and a program is a list of line numbers. A quarter of the size, zipped.
     const lines = [], numbers = new Map()
     const numbered = text => text.split('\n').map(l => numbers.get(l) ?? (numbers.set(l, lines.length), lines.push(l) - 1))
     const programs = keys.map(k => known.get(k)).map(p => ({ vertex: numbered(p.vertex), fragment: numbered(p.fragment), attributes: p.attributes }))
-    const file = JSON.stringify({ wasm, attributes, extensions: [...extensions], ...first, programs, lines })
+    const file = JSON.stringify({ wasm, attributes, extensions: [...extensions], ...first, touch, programs, lines })
     const name = `programs-${crypto.createHash('sha256').update(file).digest('hex').slice(0, 16)}.json`
 
     served.set('/index.html', Buffer.from(withFile(name))); served.set('/' + name, Buffer.from(file))
@@ -154,10 +211,21 @@ try {
         console.log(`${route}: ${app.programs.length} large programs linked by the app, all of them linked ahead`)
     })
 
+    await open('planets', UnseenTouchView, 'dark', true, async page => {
+        const glass = await page.getAttribute('#loader', 'data-glass')
+        if (glass !== 'linked') fail(`a phone: the page did not link the recorded programs (${glass})`)
+        const f = await finger(page, UnseenTouchView)
+        await f.first(); await f.later()
+        const contexts = await linked(page, 0), has = new Set(keys), app = contexts.filter(c => c.app).flatMap(c => c.programs), absent = app.filter(p => !has.has(key(p)))
+        if (absent.some(p => p.fragment.length > Large)) fail(`a phone: a large program is not in the file (${absent.map(p => p.fragment.length).join(', ')} characters)`)
+        if (contexts.some(c => !c.app && c.failed)) fail('a phone: recorded programs do not link')
+        console.log(`a phone: ${app.length} programs linked by the app, ${app.length - absent.length} of them linked ahead`)
+    }, true)
+
     for (const old of fs.readdirSync(root).filter(f => /^programs-[0-9a-f]+\.json$/.test(f))) fs.rmSync(path.join(root, old))
     fs.writeFileSync(path.join(root, name), file)
     fs.writeFileSync(indexFile, withFile(name))
-    console.log(`${name}: ${keys.length} programs, ${(zlib.gzipSync(file).length / 1024).toFixed(0)} kB gzipped; ${Object.entries(first).map(([r, l]) => `${r} ${l.length}`).join(', ')}${known.size > keys.length ? `; ${known.size - keys.length} more in some windows only, left to the app` : ''}; ${((Date.now() - began) / 1000).toFixed(0)} s`)
+    console.log(`${name}: ${keys.length} programs, ${(zlib.gzipSync(file).length / 1024).toFixed(0)} kB gzipped; ${Object.entries(first).map(([r, l]) => `${r} ${l.length}`).join(', ')}; on a phone ${Object.entries(touch).map(([r, t]) => `${r} ${t.first.length} + ${t.later.length}`).join(', ')}${known.size > keys.length ? `; ${known.size - keys.length} more in some windows only, left to the app` : ''}; ${((Date.now() - began) / 1000).toFixed(0)} s`)
 } finally {
     await browser.close(); server.close()
 }

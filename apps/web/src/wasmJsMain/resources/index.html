@@ -256,7 +256,7 @@
         });
         // Links the large glass programs before the app needs them (#78). Skia links a program on the main thread when it
         // first draws with it, one after another: that is most of a first visit, and the page stands still meanwhile.
-        // Chrome links side by side in the background and shares linked programs between a page's contexts, so a hidden
+        // Chrome and Safari link in the background and share linked programs between a page's contexts, so a hidden
         // context links the same texts first and Skia then finds them ready. The texts are recorded from this very build by
         // tools/record_web_programs.mjs, which also fills in the file's name below. Main.kt starts the app once `glassBegun`
         // resolves: with plain surfaces if data-glass on the loader is `linking` then, and with glass from the moment `glassReady`
@@ -267,6 +267,8 @@
         window.glassReady = new Promise(function (resolve) {
             var file = /* glass-programs */null, gl = null, limit;
             var route = location.hash === '#atlas' ? 'atlas' : 'planets', browser = navigator.userAgentData;
+            // An iPhone or iPad, whatever the browser is called: all of them are Safari inside.
+            var apple = /^Apple/.test(navigator.vendor) && navigator.maxTouchPoints > 1, behind = false;
             // Ends the wait, once; `why` is what data-glass says from then on.
             function end(why) {
                 if (loader.dataset.glass && loader.dataset.glass !== 'linking') return;
@@ -282,15 +284,15 @@
             // the programs since, the app links them itself, as it did before.
             function linked(now) {
                 try {
-                    var key = 'liquidglass-linked-' + route, value = file + ' ' + browser.brands.map(function (b) { return b.brand + b.version; }).join();
+                    var key = 'liquidglass-linked-' + route, value = file + ' ' + (apple ? navigator.userAgent : browser.brands.map(function (b) { return b.brand + b.version; }).join());
                     if (now) localStorage.setItem(key, value);
                     return localStorage.getItem(key) === value;
                 } catch (e) { return false; }
             }
             if (!file) return end('no-file');
-            // Only where the gain was measured. Safari may not share programs between contexts (the wait would then come
-            // on top), Firefox cannot link in the background, and phones were not tried.
-            if (!browser || browser.mobile) return end('not-measured');
+            // Only where the gain was measured: Chromium on a desktop, and an iPhone. Firefox cannot link in the background, and
+            // Android phones were not tried.
+            if (!apple && (!browser || browser.mobile)) return end('not-measured');
             shown();
             if (linked()) return end('remembered');
             allow(10000, 'no-file');
@@ -312,10 +314,14 @@
                 loader.dataset.glass = 'linking'; begun();
                 // The file holds every line once, and a program as line numbers.
                 function text(numbers) { return numbers.map(function (n) { return data.lines[n]; }).join('\n'); }
-                var programs = data[route].map(function (i) {
+                function read(i) {
                     var p = data.programs[i];
                     return { vertex: text(p.vertex), fragment: text(p.fragment), attributes: p.attributes };
-                });
+                }
+                // On a phone every program counts, the small ones too: the first press of the bar linked a dozen, one after another, and
+                // froze an iPhone for 1.3 s. The glass waits for those of the first press; the ones of the sheet and the search follow.
+                // The small ones go first: the app's first picture needs some, and behind the large ones it waited 1 s for them.
+                var programs = (apple ? data.touch[route].first.slice().reverse() : data[route]).map(read), later = apple ? data.touch[route].later.map(read) : [];
                 var count = 0, ready = 0, began = performance.now();
                 var size = programs.reduce(function (sum, p) { return sum + p.fragment.length; }, 0);
                 // The smallest is done within a second even on a busy laptop. If none is after 15 s, none will be.
@@ -323,7 +329,10 @@
                 link(programs, function (done) {
                     count++; ready += done.fragment.length; allow(45000, 'timeout');
                     loader.style.setProperty('--ready', ready / size);
-                }, function () { untouched(function () { end('linked'); }); });
+                }, function () {
+                    untouched(function () { end('linked'); });
+                    if (later.length) { behind = true; link(later, function () {}, function () { behind = false; }); }
+                });
                 // A browser that has the programs is through in a moment; do not flash a text for that.
                 (function progress() {
                     var note = document.getElementById('glass-note'), wait = starting();
@@ -336,10 +345,10 @@
                 })();
             }
             // Once the app is on screen with its glass its programs are linked, by whom ever. The hidden context goes only now: giving it up while it
-            // links would hold up the whole browser until it is through. For the same reason nothing links from here on. The programs of
-            // the first presses did, in a trial, and leaving the page then took up to 27 s.
+            // links would hold up the whole browser until it is through. For the same reason nothing links from here on in Chromium. The
+            // programs of the first presses did, in a trial, and leaving the page then took up to 27 s. On an iPhone it costs the next such page about 3 s.
             function shown() {
-                if (starting() || loader.dataset.surface === 'plain' && loader.dataset.state === 'ready') { setTimeout(shown, 500); return; }
+                if (starting() || behind || loader.dataset.surface === 'plain' && loader.dataset.state === 'ready') { setTimeout(shown, 500); return; }
                 if (loader.dataset.state === 'ready') linked(true);
                 release();
             }
