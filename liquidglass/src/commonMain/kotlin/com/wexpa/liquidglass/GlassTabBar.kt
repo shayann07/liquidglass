@@ -616,8 +616,8 @@ private fun glassTabBarFrame(inputs: GlassTabBarInputs, layout: GlassTabBarLayou
         null
     }
     val poseHandle = if (spec != null && usePose) {
-        remember(spec) { GlassPoseHandle(GlassPoseController(
-            if (spec?.response == GlassResponse.Calm) GlassPoseSpec.Calm else GlassPoseSpec())) }
+        if (spec.response == GlassResponse.Calm) rememberGlassBubbleHandle(spec)
+        else remember(spec) { GlassPoseHandle(GlassPoseController(GlassPoseSpec())) }
     } else {
         null
     }

@@ -12,9 +12,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
@@ -50,7 +52,52 @@ internal data class GlassBubbleMaterial(
     val tapTransitFold: Float,
     /** Whether its shadow is the one measured under the light lens ([glassBubbleShadow]) and not a rounded rectangle's. */
     val ringShadow: Boolean = false,
+) {
+    /** Whether it is a plain colour at rest, and is drawn as one: no picture of what lies under it has to be made for it. */
+    val restsPlain: Boolean by lazy(LazyThreadSafetyMode.NONE) { rest.flatColor != null }
+}
+
+/**
+ * What a control decides about how the bubble moves on it. Everything else in its motion is the bubble's own ([GlassPoseSpec.Calm]).
+ *
+ * The [held] size is given and not derived: measured on iOS 27, the bubble stands 5.2 to 6.5 pt over what it lies on, and is 5 to 11 %
+ * wider on a segmented control and a switch than the tab bar's own law makes it from their resting sizes.
+ */
+@Immutable
+internal data class GlassBubbleTravel(
+    /** The height of the track it lies on. */
+    val track: Dp,
+    val rest: DpSize,
+    val held: DpSize,
+    /** How far a finger pulls it past its last place. */
+    val give: Dp,
+    /** Whether it grows about the finger, above or below the track's middle, as in the tab bar. False keeps it on the middle. */
+    val across: Boolean = false,
 )
+
+/** The bubble's motion with a control's [travel]; null is the tab bar's, where it was measured. */
+internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
+    val own = GlassPoseSpec.Calm
+    if (travel == null) return own
+    val rest = travel.rest
+    val held = travel.held
+    // A held bubble keeps the straight run it has at rest and grows in radius. What that leaves short of its width goes to the run.
+    val run = (held.width - held.height) / 2 - (rest.width - rest.height) / 2
+    return own.copy(
+        heldHeightRatio = held.height / travel.track,
+        heldSpineGrow = run / travel.track,
+        endTravelCapRatio = travel.give / travel.track,
+        // The wall is behind the give: a bubble at its last place already stands past the track by half of what it grew.
+        heldEndWallReach = max(own.heldEndWallReach, ((held.width - rest.width) / 2 + travel.give) / travel.track),
+        graspFollowAcross = if (travel.across) 1f else 0f,
+        hoverScale = 1f,
+    )
+}
+
+/** The bubble's body and its motion, kept for as long as [key] is the same. */
+@Composable
+internal fun rememberGlassBubbleHandle(key: Any?, travel: GlassBubbleTravel? = null): GlassPoseHandle =
+    remember(key, travel) { GlassPoseHandle(GlassPoseController(glassBubbleSpec(travel))) }
 
 /**
  * The bubble's glass for a formation and tap transit appearance. Optics may form further
@@ -433,6 +480,9 @@ internal fun BoxScope.GlassBubble(
                 inkFoldCorners = material.inkFold(transit, handle.holdFormed, handle.flickLanding),
                 body = null,
                 poseBody = handle.render,
+                resting = if (material.restsPlain && formation == 0f && transit == 0f) {
+                    Rect(handle.left - left, handle.top - top, handle.right - left, handle.bottom - top)
+                } else null,
                 motion = motion,
                 endpointComposite = refracts,
                 packedEndpoint = supportsGlassEndpointInputs,

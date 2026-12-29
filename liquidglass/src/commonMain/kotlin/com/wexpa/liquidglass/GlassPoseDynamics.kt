@@ -285,7 +285,8 @@ internal data class GlassPoseSpec(
      * ([maxStrain]) with room for the springs.
      */
     val heldExcursionRatio: Float = 0.50f,
-    /** Calm growth is about the touched material point; off-axis travel is separately anchored. */
+    /** Calm growth is about the touched material point; off-axis travel is separately anchored. At 1 a finger above the middle leaves
+     * the grown body below it; at 0 the body grows about the bar's centre line and never leaves it. */
     val graspFollowAcross: Float = 1f,
 
     /** Grasp tracking. Fast and critical: this is a response, not a smoothing filter. */
@@ -2215,10 +2216,10 @@ internal class GlassPoseController(
             val response = tanh(spec.pullFollow * pull / cap)
             val follow = glassBoundedTravel(spec.pullFollow * pull, cap)
             pose.cx = graspX.value - shapeX
-            pose.cy = graspY0 + follow - shapeY
+            pose.cy = across(graspY0 + follow - shapeY)
             updateShapeVelocity()
             velocity.cx = graspX.velocity - shapeVel[0]
-            velocity.cy = spec.pullFollow * (1f - response * response) * graspY.velocity - shapeVel[1]
+            velocity.cy = (spec.pullFollow * (1f - response * response) * graspY.velocity - shapeVel[1]) * spec.graspFollowAcross
         } else if (coupleReleaseEdge) {
             val leadBefore = releaseEdge.value
             releaseEdge.step(dt, spec.centreOmega, spec.centreZeta)
@@ -3074,7 +3075,7 @@ internal class GlassPoseController(
             probePose.cx = graspX.value - (scratch[0] - probePose.cx)
             val cap = (spec.pullFollowCapRatio * bar.height).coerceAtLeast(1e-4f)
             val follow = glassBoundedTravel(spec.pullFollow * (graspY.value - graspY0), cap)
-            probePose.cy = graspY0 + follow - (scratch[1] - probePose.cy)
+            probePose.cy = across(graspY0 + follow - (scratch[1] - probePose.cy))
             probeFrame.update(reference, probePose)
         }
         val halfH = inkHalfHeight
@@ -3238,6 +3239,10 @@ internal class GlassPoseController(
         val u = ((x - e0) / (e1 - e0)).coerceIn(0f, 1f)
         return u * u * (3f - 2f * u)
     }
+
+    /** Where the centre stands across the bar for a grasp that would put it at [y] ([GlassPoseSpec.graspFollowAcross]). */
+    private fun across(y: Float): Float =
+        if (spec.graspFollowAcross == 1f) y else bar.centreY + spec.graspFollowAcross * (y - bar.centreY)
 
     @OptIn(LiquidGlassDiagnosticApi::class)
     private fun anchoredCentre(x: Float): Float = glassAnchoredTravel(
