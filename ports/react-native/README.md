@@ -51,7 +51,7 @@ useEffect(() => { makeImageFromView(pageRef).then(setBackdrop); }, []);
 | `light` | `[0, -1]` | toward the light; straight overhead, as every measured resting iOS 27 rim is lit |
 | `materialize`, `reducedTransparency`, `increasedContrast` | 1, 0, 0 | 0 to 1 |
 
-`GlassLens` takes `magnification` (1 to 2.5, 1.25 by default).
+`GlassLens` takes `magnification` (1 to 2.5, 1.25 by default) and `lighting` (on by default; off leaves the magnification alone).
 
 For the navigation bar and its selector, use the painter directly. `createGlassPainter()` returns the
 [CanvasKit port's painter](../skia/README.md) running on React Native Skia (`drawSurface`, `drawLens`,

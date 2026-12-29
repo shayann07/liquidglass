@@ -1634,6 +1634,7 @@ private fun BoxScope.GlassTabBarPlate(frame: GlassTabBarFrame, look: GlassTabBar
                     body = null,
                     endpointComposite = false,
                     materialDrawing = barDrawing,
+                    lent = { true },
                     topShade = glassBarTopShade(style),
                     contrastSide = glassBarContrastSide(style.bar),
                     touchGlow = look.tapGlow,

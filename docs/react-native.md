@@ -42,7 +42,7 @@ device resolution, its top-left at the canvas's origin; positions and sizes are 
 - `light` (`[0, -1]` is iOS 27's overhead light);
 - the accessibility settings (`reducedTransparency`, `increasedContrast`).
 
-`GlassLens` takes `magnification`. For the navigation bar and its selector, `createGlassPainter()` and
+`GlassLens` takes `magnification` and `lighting` (on by default). For the navigation bar and its selector, `createGlassPainter()` and
 `recordGlass()` expose the full painter. The [package README](https://github.com/shayann07/liquidglass/blob/main/ports/react-native/README.md)
 has every prop.
 

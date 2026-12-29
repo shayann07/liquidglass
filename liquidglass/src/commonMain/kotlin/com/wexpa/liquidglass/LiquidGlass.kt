@@ -374,6 +374,7 @@ internal fun Modifier.liquidGlass(
     contrastSide = contrastSide,
     initialSize = initialSize,
     picture = picture,
+    lent = { link?.captured == true || (picture?.lenses ?: 0) > 0 },
 )
 
 /**
@@ -443,6 +444,8 @@ internal fun Modifier.liquidGlassCore(
     pressTranslateShare: Float = 0f,
     /** A tab bar's lens: its resolution while it travels. */
     motion: GlassLensMotion? = null,
+    /** Whether a lens draws this glass again, in its own picture. Read while drawing. */
+    lent: () -> Boolean = { false },
     /** Under Increase Contrast, the side this element's content is coloured for, true for dark, where the caller knows
      * better than the theme ([glassBarContrastSide]); null asks the style and the theme. */
     contrastSide: Boolean? = null,
@@ -1217,7 +1220,7 @@ internal fun Modifier.liquidGlassCore(
                     val material = pictured?.also { with(it) { take(glassLayer, paddedSize) } }?.material
                         ?: if (made != null) keptLayer.also { if (!stands) { kept.record(it, glassLayer, paddedSize, follows = source, ages = true); keptOf.times = kept.times } }
                         // A lens draws what lies under it several times over.
-                        else if (glassEffectsKeepOneArea && !refractContent && !LiquidGlassDiagnostics.off(65536)) keptLayer.also { kept.record(it, glassLayer, paddedSize, follows = glassLayer) }
+                        else if (glassEffectsKeepOneArea && !refractContent && lent() && !LiquidGlassDiagnostics.off(65536)) keptLayer.also { kept.record(it, glassLayer, paddedSize, follows = glassLayer) }
                         else glassLayer
                     if (pictured != null) {
                         val panel = size
