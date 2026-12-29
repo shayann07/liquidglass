@@ -1063,9 +1063,9 @@ internal fun Modifier.liquidGlassCore(
                     // All that the recordings below are made from, for glass that stands still under a travelling lens. A pressed bar leans
                     // to the finger and is drawn again in every frame; its picture is made anew once its neck has moved by half a pixel. Where the
                     // finger is only shifts the blurred page a little about it, and waits for the picture's age.
-                    val made = if (glassPiecesStand && !refractContent && pictured == null && !blurRaw && !frostInRecording) listOf(
+                    val made = if (glassPiecesStand && !refractContent && pictured == null && !blurRaw) listOf(
                         uniforms.withoutPlaces(), paddedSize, stripSize, effectiveDelta, pad, rs, state.background, source, contactShadowAlpha, style.contactShadowInside,
-                        throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare,
+                        throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare, frostSigmaPx, frostRadiusPx,
                     ) else null
                     val stands = made != null && keptOf.stands(made, uniforms, kept.times)
                     if (made == null) keptOf.drop()
@@ -1186,7 +1186,7 @@ internal fun Modifier.liquidGlassCore(
                         }
                       }
                     }
-                    if (frostInRecording) {
+                    if (frostInRecording && !stands) {
                         frostLayer.record(size = paddedSize) { backdropComposite() }
                         frostLayer.renderEffect = effects.frost(frostSigmaPx, frostRadiusPx)
                     }
