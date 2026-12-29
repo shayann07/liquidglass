@@ -23,8 +23,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * The lit rim of a dark round button at lower render scales. Its lines are given in pixels from the edge, and in a layer with
- * half the pixels they came out twice as wide, so glass that moved at a lower scale had a heavier rim than the same glass at rest.
+ * The lit rim of a dark round button at lower render scales, at which glass is drawn while it moves on slow devices. Its outermost
+ * line is two layer pixels wide at every scale; the rim's light still stays within 10 % at a half and 19 % at a quarter (29 December).
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassRimScaleTest {

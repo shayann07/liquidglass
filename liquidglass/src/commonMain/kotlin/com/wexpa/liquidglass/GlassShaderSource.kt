@@ -452,15 +452,6 @@ float outerContourBand(float d) {
     return clamp((outerContourArea(b / uLayer.x) - outerContourArea(a / uLayer.x)) * uLayer.x / (b - a), 0.0, 1.25);
 }
 
-// A step along the rim whose ends are screen pixels from the edge. A layer drawn at a lower scale has fewer pixels
-// there: it takes the mean over the part of the rim each of them covers, so the lines keep their width and light.
-float rimStep(float e0, float e1, float depth) {
-    if (uLayer.x <= 0.0 || uLayer.x >= 1.0) return smoothstep(e0, e1, depth);
-    float d = depth / uLayer.x;
-    float q = 0.25 / uLayer.x;
-    return 0.5 * (smoothstep(e0, e1, d - q) + smoothstep(e0, e1, d + q));
-}
-
 // What this body draws of its joined outline when the neighbour draws itself (uLayer.y): its own body and the neck, never
 // a second copy of the neighbour. The neck is where the join bulges past the neighbour's own outline, other - d; it ends
 // where the bulge does. It is whole at half the bulge the rim's mute takes, or a neck one layer pixel wide loses its joint.
@@ -1300,7 +1291,7 @@ half4 main(float2 coord) {
     }
     key = key * bevelBand;
     counter = counter * bevelBand * counterLight;
-    float edge = rimStep(2.0, 0.0, depth);
+    float edge = smoothstep(2.0, 0.0, depth);
     float edgeLine = edge * 0.5 * (faceUp + counterLight * faceDown);
 
     // The measured rim line trails a faint glow inward, decaying over about a bevel width: on
@@ -1346,10 +1337,6 @@ half4 main(float2 coord) {
     // whatever is outside — invisible when that is dark. The reference's step is one solid
     // pixel just inside the boundary.
     float rimDark = clamp(1.0 - abs(depth - 1.5) / 1.5, 0.0, 1.0);
-    if (uLayer.x > 0.0 && uLayer.x < 1.0) { // as rimStep
-        float2 near = (depth + float2(-0.25, 0.25)) / uLayer.x;
-        rimDark = 0.5 * dot(clamp(1.0 - abs(near - 1.5) / 1.5, 0.0, 1.0), float2(1.0));
-    }
     float heldSide = heldAmt * step(0.001, uHeldEdgeRecovery);
     if (heldSide > 0.0) {
         // Original IMG_6756 settled side profiles (#92 row 92.3) drop steeply just inside the
@@ -1403,8 +1390,8 @@ half4 main(float2 coord) {
         float lineWide = 1.0 - step(0.5, uHeldEdgeTone);
         // The dark lens's line is 0.3 px narrower than the light one's (#238): summed over its rows iOS's crown reads 215-298,
         // 253 on average (IMG_6756 35.5 / 35.9 s, LOLL8185 21.82 s), ours read 308-344.
-        float line = rimStep(3.0 - 0.3 * lineWide, 1.5 - 0.3 * lineWide, depth) * heldAmt * mat;
-        float lineExtra = max(rimStep(3.7, 1.7, depth) * heldAmt * mat - line, 0.0) * lineWide;
+        float line = smoothstep(3.0 - 0.3 * lineWide, 1.5 - 0.3 * lineWide, depth) * heldAmt * mat;
+        float lineExtra = max(smoothstep(3.7, 1.7, depth) * heldAmt * mat - line, 0.0) * lineWide;
         float capOuter = 0.0;
         if (lineWide > 0.5 && uTintMaskX.w > 0.5) {
             float2 capPoint = float2(dot(uTintMaskX.xy, local) + uTintMaskX.z, dot(uTintMaskY.xy, local) + uTintMaskY.z);
@@ -1447,7 +1434,7 @@ half4 main(float2 coord) {
     // edges (hue 30-100, IMG_6756 35.5 / 43.79 s, hue108.py); the ramp is centred there with the
     // same hue top and bottom (#108 item 112; was 0.35 + 0.55 x + 0.15 sign(y), bottom cyan).
     if (heldAmt > 0.0 && uAberration > 0.0) {
-        float rimBand = rimStep(0.5, 1.5, depth) * (1.0 - rimStep(3.0, 5.0, depth));
+        float rimBand = smoothstep(0.5, 1.5, depth) * (1.0 - smoothstep(3.0, 5.0, depth));
         // Only where the rim stands clear of the glass the lens rides on (its tint footprint, the tab bar's own
         // silhouette): iOS's rainbow sits on the arcs that hang over the bar, against the page. A selector travelling
         // inside its bar after a tap shows no coloured line on iOS (docs/1 0.95-1.05 s and 1.90-2.00 s), where this ramp
@@ -1491,7 +1478,7 @@ half4 main(float2 coord) {
         // direction and not the phone's tilt. Ours was even all round. By position and not by the normal alone: iOS's is at
         // its brightest half way out along the straight run, where the normal is still upright.
         float rimDiagonal = clamp(-2.0 * lensX * n.y, 0.0, 1.0);
-        float rimLine = 1.0 - rimStep(3.0, 5.0, depth); // rimBand without its ramp: the line's crest is the outermost pixel
+        float rimLine = 1.0 - smoothstep(3.0, 5.0, depth); // rimBand without its ramp: the line's crest is the outermost pixel
         col *= half(1.0 + 0.45 * rimDiagonal * darkRim * rimLine * rimClear * heldAmt * mat);
     }
 

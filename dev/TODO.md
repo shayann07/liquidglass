@@ -185,7 +185,8 @@ of October and November further down are the record of their day: check one agai
 - [x] A control on a glass sheet bent the sharp page at its rim (`GlassInFrostedGlassTest`).
 - [x] A menu opened over a sheet, the scrim under a sheet, a sheet over glass on the page, and a control on a card of the page (26 December).
 - [ ] Two separate pieces of glass on the page that overlap: the upper one still samples the bare page.
-- [ ] The rim highlight and the edge light are still a fixed number of layer pixels wide while the scale is lowered and the glass moves.
+- [x] The rim highlight and the edge light are a fixed number of layer pixels wide at a lowered scale: measured on 29 December, a dark button's rim
+      keeps 90 % of its light at a half and 81 % at a quarter (`GlassRimScaleTest`), so it stays. Not measured: the held lens's outline.
 
 ## The first tap after a cold start (#71, 25 December, `p3/perf100`)
 
