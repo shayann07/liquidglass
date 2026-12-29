@@ -13,6 +13,7 @@ research remains available; this page identifies which later changes supersede i
   bar (red / green / blue): dark 13 / 9 / 13, was 26 / 13 / 30; light 7 / 7 / 8, was 10 / 4 / 20. Over a black page nothing changes.
 - **Known difference:** over black type on a white page the dark bar reads 180 where iOS reads 174 to 177, depending on the lines under it (the earlier fit read 167).
 - **Ports:** CanvasKit, npm, React Native and .NET draw the tab bar from the same exported numbers and follow.
+- [Pictures before and after, and the measurements](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-grey-2026-12-29/README.md).
 
 ## The live demo in Safari on a Mac (28 December)
 
