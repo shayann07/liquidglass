@@ -770,7 +770,8 @@ internal fun Modifier.liquidGlassCore(
                     ?: style.bandPx(radii, size, this)
                 // Coordinate contract: the recorded layer, the shader's pad uniform, the sampled
                 // field and the draw-back translate all use this one pad (see recordPad).
-                val renderScale = motion?.scale?.takeIf { it < 1f }?.let { (state.drawScale * it).coerceAtLeast(0.25f) } ?: state.drawScale
+                // A sheet under way is drawn at the travelling lens's share of its resolution; its text and icons are not in this picture.
+                val renderScale = (motion?.scale ?: glassLensShareInMotion.takeIf { picture?.travels == true })?.takeIf { it < 1f }?.let { (state.drawScale * it).coerceAtLeast(0.25f) } ?: state.drawScale
                 val rs = renderScale.coerceIn(0.25f, 1f)
                 // A diagnostic pad override is taken as given, never raised by the held floor.
                 // Only the body's own pad is held: a fuse's neck margin grows with the gap to the

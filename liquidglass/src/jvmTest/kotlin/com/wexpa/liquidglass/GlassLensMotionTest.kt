@@ -156,7 +156,7 @@ class GlassLensMotionTest {
 
     /** A sheet with two buttons on it over glass and a page, before it comes in, in four moments on its way up, and at rest. */
     private fun sheet(dark: Boolean, keeps: Boolean): List<IntArray> {
-        glassPiecesKept = keeps
+        glassPiecesKept = keeps; glassLensShareInMotion = if (keeps) .5f else 1f
         underWay = 0
         val frames = DrawnFrames(); val down = mutableFloatStateOf(260f)
         return ImageComposeScene(400, 300, Density(1f)) {

@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * The share of its resolution that a tab bar's lens is drawn at while it travels; 1 is all of it. A phone's browser spends most of a
+ * The share of its resolution that a tab bar's lens, and a sheet's glass, is drawn at while it travels; 1 is all of it. A phone's browser spends most of a
  * drag's frame on the lens. Android has its adaptive render scale for that, and a desktop's graphics card does not need it.
  */
 internal expect val glassLensMotionShare: Float
