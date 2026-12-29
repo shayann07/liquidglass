@@ -1,9 +1,20 @@
 # Development status and visual guide
 
-Updated **29 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
+Updated **30 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
+
+## Segmented controls and search fields (30 December)
+
+- **Changed:** Material 3's segmented buttons and tab rows follow iOS 27.3's segmented control (Settings > VPN, dark, iPhone 13): 45 pt high, a plain thumb
+  2 pt inside its track that becomes a clear lens of 137 x 58 pt while it is held, labels of one colour, and a press on another segment that dims its
+  label to half and selects it when the finger lifts. The track and the resting thumb are plain colours; no glass is drawn for them.
+- **Authored:** the split of those colours into a tint and its opacity, the light theme's colours (iOS's light control was not recorded), and how fast a label dims.
+- **Changed:** a finger that has rested on glass keeps it when something within the glass, such as a text field's long press, takes the finger. A
+  scroll or a drag round the glass still ends the press. The tab bar's open search field and its two buttons are interactive too.
+- **Verified** by tests on the desktop renderer: carrying the thumb, a press elsewhere, and a pull on a field held for longer than its long press.
+- **Not verified:** a long hold on the search field and the new thumb by finger on an iPhone or an Android phone, and the control right to left.
 
 ## The tab bar's glass (29 December, #203)
 

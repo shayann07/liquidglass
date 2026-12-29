@@ -46,6 +46,7 @@ these entries, with the measurements and every changed default, are in
   weak GPU a frame takes about 22 ms instead of 34. It looks the same.
 - Material 3: segmented buttons and tab rows work like iOS 27's segmented control: a solid thumb that turns into a clear lens while it is held. A press on
   another segment dims its label and selects it when the finger lifts. Every label has the same colour; `activeContentColor` sets another for the selected one.
+  Both are 45 dp high, as iOS's is; they were 40 and 44.
 - Material 3: a sheet grows and shrinks smoothly when its content changes height, and the search field presses and pulls like the buttons.
 - Material 3: the date pickers' own days, years and labels are readable on glass, like other text.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
@@ -74,6 +75,8 @@ these entries, with the measurements and every changed default, are in
 - Web: dragging a tab bar's bubble on a phone shows about 55 pictures a second instead of 30 (iPhone 13, Safari).
 - Web: a sheet slides open and shut on a phone at about 25 pictures a second instead of 4 (iPhone 13, Safari).
 - Web demo, on an iPhone: the first press of the tab bar, the first drag to its corner and the first sheet no longer stop the page for up to 1.3 seconds.
+- A finger resting on a text field in glass keeps hold of the glass. After half a second the field's own long press took it, and a pull did nothing.
+- Tab bar search: once open, the field and the buttons on both sides answer a press and a pull, as iOS's do.
 - Web: a pull up or down on glass was taken for a scroll and let go. A full-page app needs
   [a short script](docs/limitations.md#compose-web-apps-pulls-up-and-down-on-a-touch-screen); the demo has it.
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.
