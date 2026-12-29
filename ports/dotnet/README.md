@@ -73,7 +73,7 @@ glass.SetSource(backdropImage); // borrowed opaque sRGB SKImage
 // Draw the ordinary page first. Bounds are in backdrop/device pixels.
 glass.DrawLens(canvas, SKRect.Create(360, 50, 180, 180), magnification: 1.4f);
 glass.DrawSurface(canvas, SKRect.Create(30, 260, 300, 100), radius: 24,
-    options: new(Dark: true, TintAmount: 50, Density: 1));
+    options: new(Dark: true, Density: 1) { Clarity = 0 });   // 0 is regular glass, 1 is clear
 // Draw ordinary labels afterward; they keep their host layout and semantics.
 ```
 
@@ -232,6 +232,24 @@ dotnet build ports/dotnet/MauiDemo -c Release
 adb install -r ports/dotnet/MauiDemo/bin/Release/net10.0-android/dev.shayxo.liquidglass.mauidemo-Signed.apk
 ```
 
+## Regular, clear and everything between
+
+`Clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
+Any step between works, and below zero, down to `-1`, the glass gets more solid than regular, like the tinted end of the iOS slider.
+Set it on one piece, or, in .NET MAUI, for the whole app with a style in `App.xaml`.
+
+```csharp
+glass.DrawSurface(canvas, bounds, radius: 24, options: new(Dark: true) { Clarity = 0.5f });   // any SkiaSharp host
+var bar = new GlassSurface { Backdrop = backdrop, Clarity = 0.5, Content = tabs };            // .NET MAUI
+```
+
+```xml
+<Style TargetType="glass:GlassSurface"><Setter Property="Clarity" Value="0.5" /></Style>
+```
+
+`TintAmount` (0 to 100) is the older name of the number: `TintAmount = 50 * (1 - Clarity)`. It keeps working; a `Clarity` that is set wins.
+The bar takes `Clarity` too (`DrawCalmBar`), and its `clear: true` is `Clarity = 1`; the selector is clear glass already and does not change.
+
 ## Navigation: the Calm selector
 
 `CalmNavigation` runs the Compose `GlassTabBar` gesture protocol over `CalmSelectorController`, a
@@ -256,9 +274,8 @@ in the bar, as Compose's `GlassTabBarStyle.slotWidth` does: the end tabs close u
 sits `pillInset` inside the bar's end. Draw your items at `bar.CentreOf(i)`; `NearestTab` maps a
 bar-local x to a tab.
 
-`DrawCalmBar(..., clear: true)` (and `CalmSelectorMaterial.Bar(..., clear: true)`) draws Compose's
-`GlassTabBarStyle.CalmClear()` bar. Since 29 December (#203) the plain bar carries the same glass, the measured in-app
-material with Calm's bar-only fields in both appearances, so the two draw alike.
+`options.Clarity` is how clear the bar's glass is, and `DrawCalmBar(..., clear: true)` (and `CalmSelectorMaterial.Bar(..., clear: true)`)
+is `Clarity = 1`. The bar has the in-app material with Calm's bar-only fields, and clarity moves the same numbers on it as on a surface.
 
 `DrawSelector` follows Compose's held lens fully (18 October): its rim band is the material's
 `bodyBandScale` share of the body's own (0.3 in Calm), and light Calm's lens casts its contact shadow
@@ -371,7 +388,9 @@ capture remains Windows-specific; GPU and other host frameworks remain unverifie
 | `DrawLens(..., new GlassLensOptions(Lighting, Shadow, Density, LightX, LightY), magnification)` | `Lighting: false` is the bare magnification map (at magnification 1 pixel-identical to the source, the lens before 2.0.0); `Shadow` false skips the contact shadow; `Density` is px per dp; `LightX`/`LightY` point toward the light. |
 | `NavigationBaker.Bake(bar, events, duration, step)` | Runs a scripted gesture through `CalmNavigation` and the bar's `CalmInteraction` at a fixed step (default 1/240 s) and keeps every step; `track.Sample(t)` is the bar's state at any time, in any order, for `DrawCalmBar` / `DrawSelector`. See below. |
 | `DrawSurface(..., radius)` | Rounded in-app material; one radius or four values in top-left, top-right, bottom-right, bottom-left order. |
-| `Dark`, `TintAmount` | Default false / 50; tint is 0–100 and follows the production in-app calibration. |
+| `Dark` | Default false. |
+| `Clarity` | Default none, which is 0: regular glass. 1 is clear, -1 the tinted end; clamped. |
+| `TintAmount` | The older name of `Clarity`, 0–100, default 50. Surfaces only. |
 | `Density` | Default 1; scales dp material constants. Bounds and radii remain physical pixels. |
 | `Materialize` | Default 1, range 0–1. This is appearance, not a gesture controller. |
 | `ReducedTransparency`, `IncreasedContrast` | Default 0, range 0–1; supply current host preferences. |
