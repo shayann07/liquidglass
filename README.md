@@ -69,6 +69,31 @@ LiquidGlassTheme {
 The names follow SwiftUI's: `glassEffect`, `Glass.Regular`, `Glass.Clear`, and
 `GlassEffectContainer` for pieces that melt together when they come close.
 
+### Regular, clear and everything between
+
+There are two kinds of glass, as on iOS. **Regular** softens the page and keeps text on it easy to read. **Clear** leaves the
+page sharp behind it, for photos, video and maps. iOS 27 has a slider from one to the other in its settings, and so do you:
+
+| Write | You get |
+| :-- | :-- |
+| `Glass.Regular` | regular glass, the default |
+| `Glass.Regular.clarity(0.5f)` | any step between, here halfway |
+| `Glass.Clear` | clear glass, the same as `clarity(1f)` |
+| `.tint(color)` | that glass in a colour |
+| `.interactive()` | that glass answers a finger |
+
+One line sets it for the whole app: every bar, button, card, menu and sheet follows, and a piece with a `clarity` of its own keeps it.
+
+```kotlin
+LiquidGlassTheme(clarity = 0.5f) {   // 0f is regular, 1f is clear
+    App()
+}
+```
+
+It is a plain number, so you can put it on a slider of your own or animate it. Below zero, down to `-1f`, the glass gets more solid
+than regular, like the tinted end of the iOS slider. You never choose a kind of glass for a component: a tab bar, a sheet or a
+switch knows what it is drawn as.
+
 The tab bar:
 
 ```kotlin

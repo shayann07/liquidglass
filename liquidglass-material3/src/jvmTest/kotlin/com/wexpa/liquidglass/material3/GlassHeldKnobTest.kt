@@ -187,7 +187,7 @@ class GlassHeldKnobTest {
 
     // ---- slider ----
 
-    /** The thumb's middle on a slider 200 dp wide. The tag is on a box round it: Material widens a slider's own semantics by 10 dp a side. */
+    /** The thumb's middle on a slider 200 dp wide. The tag is on a box of that width: a tag on the slider itself reads a box that begins 10 dp further left. */
     private fun at(value: Float) = 18.5f + value * 163f
 
     @Test fun aHeldSliderThumbFollowsTheValueAndRestsThere() = run {
