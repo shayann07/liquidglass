@@ -56,7 +56,7 @@ test('Glass.Regular resolves to GlassStyle.inApp, edge line included', {skip}, a
   close(s.legibility, ctorDefault(ctor, 'legibility'), 'legibility');
 });
 
-test('Glass.Clear resolves to GlassStyle.Clear (legacy profile)', {skip}, async () => {
+test('clearStyle is GlassStyle.Clear (legacy profile)', {skip}, async () => {
   const kt = await kotlin('style');
   const text = block(kt, 'val Clear = GlassStyle(', 'val Thick');
   const clear = namedArgs(text), s = clearStyle();
@@ -71,6 +71,20 @@ test('Glass.Clear resolves to GlassStyle.Clear (legacy profile)', {skip}, async 
   for (const key of ['specularPower', 'counterLight', 'edgeLight', 'bevelPeak', 'highlightChroma']) {
     assert.ok(!(key in clear), `${key} is set by Clear; update clearStyle`);
     close(s[key], ctorDefault(ctor, key), `${key} default`);
+  }
+});
+
+test('clarity: 0 is regular glass, and towards 1 there is less tint and less blur', () => {
+  for (const dark of [false, true]) {
+    assert.deepEqual(regularStyle(dark, 0), regularStyle(dark));
+    const clear = regularStyle(dark, 1), tinted = regularStyle(dark, -1);
+    close(clear.tint[3], quantize(dark ? 0.416 : 0.435), 'clear tint'); close(clear.fineShare, 0.95, 'clear share'); close(clear.fineSigma, 0.5, 'clear fine kernel');
+    close(tinted.tint[3], quantize(dark ? 0.737 : 0.733), 'tinted tint'); close(tinted.fineShare, 0, 'tinted share'); close(tinted.fineSigma, 2, 'tinted fine kernel');
+    const steps = [-1, -0.5, 0, 0.5, 1].map(c => regularStyle(dark, c));
+    steps.slice(1).forEach((s, i) => assert.ok(s.tint[3] < steps[i].tint[3] && s.fineShare > steps[i].fineShare && s.fineSigma < steps[i].fineSigma, `step ${i}`));
+    // The bend, the rim and the lift are regular glass's at any clarity.
+    const {tint, fineSigma, fineShare: share, ...rest} = regularStyle(dark), {tint: t, fineSigma: f, fineShare: s, ...clearRest} = clear;
+    assert.deepEqual(clearRest, rest);
   }
 });
 

@@ -97,7 +97,7 @@ export function createCanvasRenderer(kit, target, onRestore) {
   let disposed = false;
   return {
     get backend() { return s.raster ? 'raster' : 'webgl'; },
-    draw({source, hostRect, sourceRect, width, height, radius, dpr, dark, tint = null,
+    draw({source, hostRect, sourceRect, width, height, radius, dpr, dark, clarity = 0, tint = null,
       reducedTransparency = 0, increasedContrast = 0, ground = '#000'}) {
       if (disposed) throw new Error('Renderer disposed');
       const ctx = sharedContext(kit);
@@ -125,7 +125,7 @@ export function createCanvasRenderer(kit, target, onRestore) {
         try {
           canvas.translate(-pad * dpr, -pad * dpr);
           ctx.painter.drawSurface(canvas, {x: pad * dpr, y: pad * dpr, width: width * dpr, height: height * dpr,
-            radius: radius * dpr}, {dark, density: dpr, tintAmount: 50, tint, reducedTransparency, increasedContrast});
+            radius: radius * dpr}, {dark, density: dpr, clarity, tint, reducedTransparency, increasedContrast});
         } finally { canvas.restore(); }
         surface.flush();
         if (target.width !== w) target.width = w;
