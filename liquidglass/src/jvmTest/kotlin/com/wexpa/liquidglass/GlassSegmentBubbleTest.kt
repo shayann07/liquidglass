@@ -132,7 +132,7 @@ class GlassSegmentBubbleTest {
         assertEquals(rest, node.bubble, "slid to the next segment")
         slide(node, Offset(middle(1), 22.5f), at)
         assertEquals(rest, node.bubble, "and back")
-        assertEquals(emptyList(), calls, "nothing is selected yet")
+        assertEquals(emptyList<Int>(), calls, "nothing is selected yet")
         node.performTouchInput { up() }
         wait(1500)
         assertEquals(listOf(2), calls)
@@ -146,7 +146,7 @@ class GlassSegmentBubbleTest {
             val rest = node.bubble
             node.performTouchInput { down(Offset(middle(1), 22.5f)) }; wait(200)
             node.performTouchInput { cancel() }; wait(600)
-            assertEquals(rest, node.bubble); assertEquals(emptyList(), calls)
+            assertEquals(rest, node.bubble); assertEquals(emptyList<Int>(), calls)
         }
         declines = true
         control { node ->
@@ -283,7 +283,7 @@ class GlassSegmentBubbleTest {
         val twice = lettersShownTwice(now)
         println("LETTERS twice in the old capsule: $twiceBefore, in the bubble: $twice")
         assertTrue(twiceBefore.isNotEmpty(), "the old capsule shows no letter twice: this test does not see the fault")
-        assertEquals(emptyList(), twice)
+        assertEquals(emptyList<String>(), twice)
     }
 
     private fun lettersShownTwice(style: GlassTabBarStyle): List<String> {
