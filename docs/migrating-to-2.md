@@ -40,6 +40,7 @@ exactly, stay on `1.0.0`. The full list is in the
 | Text and icons on Material components | lighter or darker with the page behind the glass | `LocalGlassAdaptiveForeground provides false` |
 | `Switch` | 63 x 28 dp, iOS's green and grey tracks, a larger clear lens while held | `colors` for the colours |
 | `Slider`, `RangeSlider` | a 37 x 24 dp white thumb that stays opaque while dragged (was a glass lens) | no switch |
+| Single-choice segmented buttons, tab rows that do not scroll | iOS's solid thumb that turns into a clear lens while held; the selected label has the others' colour | `activeContentColor` or `selectedContentColor` for the label |
 | `DropdownMenu` | menu material, 34 dp corners (was 24) | `glass = GlassMaterialDefaults.panel` for the material |
 | `ModalBottomSheet` | frosted sheet material | `glass = GlassMaterialDefaults.panel` |
 

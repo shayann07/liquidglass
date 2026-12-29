@@ -43,6 +43,18 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
 - Authored: the blend between 80 and 160 dp, and leaving out the 6.7 pt an iOS menu travels when it is pulled away from the button it
   came out of. Not measured: pulls longer than 300 pt.
 
+### Segmented buttons and tab rows as on iOS 27 (29 December)
+
+Found by the project owner on an iPhone: a held segment did not behave like iOS's.
+
+- Measured on the iPhone's own Settings in a dark theme, one control, finger known: a flat track of (118, 118, 128) at .24, a solid thumb of (235, 235, 245) at
+  .30 with 2 pt round it, 45 pt high in all. Held, the thumb becomes a clear lens 25 pt wider and 17 pt higher that follows the finger; 72 pt past the end it
+  goes 9 pt further. A finger on another segment dims that label to about half, and the thumb comes when the finger lifts. Every label is white.
+- Not measured: the light colours (Apple's published ones), where the give past the end stops (12 dp, authored), the springs of the thumb's way.
+- On a glass panel (a card, dialog or sheet) the track is that flat fill, on a page it stays a glass capsule.
+  - Default look changed: `SegmentedButton` in a single-choice row, `Tab` and `LeadingIconTab` in rows that do not scroll: the thumb and its lens, and the selected
+    label in `onSurface` like the others (was `primary`). `activeContentColor` or `selectedContentColor` sets another.
+
 ### Frost reaches equally far on every platform (28 December, #262)
 
 - `backdropSigma` is baked into the picture of the page that the glass samples. On the desktop and the web, and in merged glass (`LiquidGlassContainer`) on
@@ -326,6 +338,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
+| Segmented buttons and tab rows | the tab bar's tinted lens; selected label in the accent colour | iOS's solid thumb, a clear lens while held; one label colour | `activeContentColor` or `selectedContentColor` for the label |
 | Text and accents on a sheet, dialog, menu or open search, desktop and web | from a drawn copy of the glass below | worked out: black and white text same, some accents up to 1.17 to 1 apart | pass your own colours with `LocalGlassAdaptiveForeground provides false` |
 | Held Calm lens: dragged, let go, bar pulled; dark crescents and rim colours (#247) | flattens at speed; straight cuts | keeps its shape; curled ends | — |
 | Glass under Increase Contrast | black or white per pixel, from the page | one tone, the theme's side; tints kept | — |
