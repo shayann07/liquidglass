@@ -189,8 +189,8 @@ class GlassLensMotionTest {
         }
     }
 
-    /** What lies on a sheet goes with it as a picture. The sheet's glass changes on the way, so a button may show it as it was a tenth of a second ago:
-     * over these stripes that is up to 14 levels in the mean of five by five pixels (the first run, light); 16 is the limit. */
+    /** What lies on a sheet goes with it as a picture. The sheet's glass changes on the way, so a button may show it as it was half a second ago:
+     * over these stripes 16 levels in the mean of five by five pixels is the limit. */
     @Test fun aSlidingSheetTakesItsButtonsAlong() {
         val wrong = mutableListOf<String>()
         for (dark in listOf(true, false)) {

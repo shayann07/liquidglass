@@ -32,6 +32,7 @@ class GlassFlatFillTest {
             val style = GlassTabBarStyle.Segmented(dark)
             assertNotNull(style.bar.flatColor, "track, dark $dark")
             assertEquals(style.pill.tint, glassSelectorMaterial(style, 0f, 0f).flatColor, "thumb at rest, dark $dark")
+            assertNotNull(glassSelectorStandIn(style.pill, style.bar, dark, shaders = true).flatColor, "with a stand-in named, dark $dark")
             assertNull(glassSelectorMaterial(style, .02f, 0f).flatColor, "a thumb that is becoming a lens, dark $dark")
             val calm = GlassTabBarStyle.Calm(dark)
             assertNull(calm.bar.flatColor); assertNull(glassSelectorMaterial(calm, 0f, 0f).flatColor)
