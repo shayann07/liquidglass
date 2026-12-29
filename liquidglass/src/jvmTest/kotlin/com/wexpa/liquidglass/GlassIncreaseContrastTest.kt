@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -288,6 +289,44 @@ class GlassIncreaseContrastTest {
                 println("INCREASE_CONTRAST bar $name dark=$dark tab=$tab: bar %.2f, selected tab %.2f".format(bar, selected))
                 if (bar < 4.5) misses += "$name dark=$dark tab=$tab: bar %.2f:1".format(bar)
                 if (selected < 4.5) misses += "$name dark=$dark tab=$tab: selected tab %.2f:1".format(selected)
+            }
+        }
+        check(misses)
+    }
+
+    /** The search button, and once open the close button and the selected tab's circle, turn solid on the bar's side with the bar. */
+    @Test fun theSearchRowTakesItsBarsSide() {
+        val misses = ArrayList<String>()
+        for (barDark in listOf(false, true)) for (open in listOf(false, true)) {
+            val style = GlassTabBarStyle.Calm(dark = barDark)
+            val ink = inkOf(barDark)
+            val img = capture {
+                CompositionLocalProvider(LocalGlassSearchKeyboard provides 0f) {
+                    LiquidGlassTheme(dark = !barDark, increaseContrast = 1f) {
+                        Box(Modifier.size(400.dp, 150.dp)) {
+                            AllPages()
+                            GlassTabBar(3, 1, {}, remember { GlassSearchState(initiallyExpanded = open) }, {}, Modifier.offset(10.dp, 44.dp).width(380.dp),
+                                style = style, motionEnabled = false) { _, _ -> }
+                        }
+                    }
+                }
+            }
+            val r = glassSearchRects(380f, style.height.value, 8f, if (open) 1f else 0f, docked = 1f)
+            val y = 44 + r.centreY.toInt()
+            // Beside each circle's middle, clear of its glyph and of its rim.
+            fun body(centre: Float, diameter: Float) = (10 + centre - diameter * .36f).toInt().let { Area(it, y - 5, it + 4, y + 5) }
+            val parts = if (!open) listOf(Triple("search button", body(r.fieldLeft + r.fieldWidth / 2f, r.fieldWidth), 14))
+                else listOf(Triple("close button", body(r.closeCentreX, r.closeDiameter), 10), Triple("tab circle", body(r.circleDiameter / 2f, r.circleDiameter), 0))
+            for ((part, area, glyph) in parts) {
+                val worst = img.worst(area, ink)
+                println("INCREASE_CONTRAST search row, bar dark=$barDark, $part: worst %.2f".format(worst))
+                if (worst < 4.5) misses += "bar dark=$barDark $part: %.2f:1".format(worst)
+                if (glyph == 0) continue
+                // The glyph is drawn in the ink that reads on that side.
+                val centre = 10 + (if (open) r.closeCentreX else r.fieldLeft + r.fieldWidth / 2f).toInt()
+                val ground = img.getRGB(area.left + 2, y)
+                val best = img.pixels(Area(centre - glyph, y - glyph, centre + glyph, y + glyph)).maxOf { ratio(it, ground) }
+                if (best < 4.5) misses += "bar dark=$barDark $part: its glyph %.2f:1".format(best)
             }
         }
         check(misses)
