@@ -798,7 +798,7 @@ internal fun Modifier.liquidGlassCore(
                 // field and the draw-back translate all use this one pad (see recordPad).
                 // A sheet that slides is drawn like a lens that travels: on a phone's browser its glass is two thirds of all the pixels of such a frame.
                 // Not on a screen of few pixels: half of them does not hold its rim, and there are not many to save.
-                val inMotion = motion?.scale ?: if (picture?.travels == true && glassPiecesStand && this.density >= 2f) glassLensShareInMotion else 1f
+                val inMotion = motion?.scale ?: if (picture?.travels == true && glassPiecesStand) glassSheetShareInMotion(this.density) else 1f
                 val renderScale = inMotion.takeIf { it < 1f }?.let { (state.drawScale * it).coerceAtLeast(0.25f) } ?: state.drawScale
                 val rs = renderScale.coerceIn(0.25f, 1f)
                 // A diagnostic pad override is taken as given, never raised by the held floor.

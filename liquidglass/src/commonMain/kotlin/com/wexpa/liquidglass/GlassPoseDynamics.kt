@@ -562,6 +562,16 @@ internal data class GlassPoseSpec(
      * rests as a plain colour. A tab bar's pill is glass at rest too and keeps the thousandth that is left, which is nothing to see there.
      */
     val restsBare: Boolean = false,
+    /**
+     * How a control's bubble comes up and goes down: ONE spring for all that grows, its height, its width and its glass, at [liftOmega] and
+     * [liftZeta] from the moment it is held and at [dropOmega] and [dropZeta] from the moment it is let go. It passes its held size and, let
+     * go, its resting size, and comes back. 0 is the tab bar's own way, which rises without a bounce ([heldFormRiseOmega], [heldGrowthOmega])
+     * and lands as [releaseSquash] says. See [glassBubbleSpec] for the numbers and where they were measured.
+     */
+    val liftOmega: Float = 0f,
+    val liftZeta: Float = 1f,
+    val dropOmega: Float = 0f,
+    val dropZeta: Float = 1f,
 ) {
     internal val spineLimitSlots: Float get() = max(elongationSlots, tapSpineLimitSlots)
 
@@ -838,6 +848,14 @@ internal class GlassPoseController(
 
     /** 0 the flat resting inset, 1 the fully formed held material. */
     private val form = GlassSpring()
+    /** What a control's bubble has grown, as a share of what it grows by ([GlassPoseSpec.liftOmega]); past 1 and under 0 for a moment. */
+    private val lift = GlassSpring()
+    private val lifts: Boolean get() = spec.liftOmega > 0f
+    /** The part of the pressure and of the half-spine that is [lift]'s, with their speeds. */
+    private var liftP = 0f
+    private var liftPVelocity = 0f
+    private var liftDx = 0f
+    private var liftDxVelocity = 0f
     val formation: Float get() = form.value.coerceIn(0f, 1f)
     private val transit = GlassSpring()
     /** Tap pigment/ink response; not held formation, bar growth, band optics or pointer ownership. */
@@ -1195,6 +1213,9 @@ internal class GlassPoseController(
         pose.dx = reference.a
         pose.dy = 0f
         form.snapTo(0f)
+        lift.snapTo(0f)
+        liftP = 0f; liftPVelocity = 0f
+        liftDx = 0f; liftDxVelocity = 0f
         transit.snapTo(0f)
         graspX.snapTo(pose.cx)
         graspY.snapTo(pose.cy)
@@ -1754,7 +1775,14 @@ internal class GlassPoseController(
         } else if (mode == GlassPoseMode.Released && !releasedStill && spec.releaseMovingFadeOmega > 0f) {
             spec.releaseMovingFadeOmega
         } else spec.formOmega
-        form.step(dt, if (formTarget > form.value) riseOmega else fallOmega, spec.formZeta)
+        if (lifts) {
+            // The glass is formed by as much as the body has grown: one movement, not two that must agree.
+            lift.target = if (heldNow) 1f else 0f
+            lift.step(dt, if (heldNow) spec.liftOmega else spec.dropOmega, if (heldNow) spec.liftZeta else spec.dropZeta)
+            form.target = lift.target
+            form.value = lift.value.coerceIn(0f, 1f)
+            form.velocity = if (lift.value in 0f..1f) lift.velocity else 0f
+        } else form.step(dt, if (formTarget > form.value) riseOmega else fallOmega, spec.formZeta)
         // At rest nothing of the lens is left: a formation that only nears nothing would keep a control's plain thumb a glass one.
         if (spec.restsBare && mode == GlassPoseMode.Rest && formTarget < 1e-4f && form.value < REST_FORMATION && abs(form.velocity) < .05f) form.snapTo(0f)
         // A tap that formed the selector past half keeps the formed lens's family until it settles (#70).
@@ -1889,7 +1917,8 @@ internal class GlassPoseController(
         val reboundPressure = if (mode == GlassPoseMode.Held && wallRebound > 0f) {
             WALL_REBOUND_PRESSURE * wallRebound * reboundRelease * formation
         } else 0f
-        equilibrium.p = if (motionEnabled) heldPressure * pressureFormation - formedSqueeze + pullPressure + reboundPressure else 0f
+        val grownPressure = if (lifts) 0f else heldPressure * pressureFormation
+        equilibrium.p = if (motionEnabled) grownPressure - formedSqueeze + pullPressure + reboundPressure else 0f
         val recoilPressure = !coupleTapArea && transitPressure && spec.tapRecoilArea && motionEnabled &&
             kotlin.math.hypot(pose.dx, pose.dy) < reference.a
         if (recoilPressure) {
@@ -2017,10 +2046,15 @@ internal class GlassPoseController(
             } else 1f
             ex += (if (maturingHold) 0.16f else if (tapMotion) spec.tapElongationSlots else spec.elongationSlots * holdBrake) * slot * travel
         }
-        if (mode == GlassPoseMode.Held && motionEnabled) ex += spec.heldSpineGrow * bar.height * formation
+        if (mode == GlassPoseMode.Held && motionEnabled && !lifts) ex += spec.heldSpineGrow * bar.height * formation
         equilibrium.dx = ex
         equilibrium.dy = ey
 
+        // What grows with the hold is taken out of the states while the springs of everything else step them.
+        if (lifts) {
+            pose.p -= liftP; velocity.p -= liftPVelocity
+            pose.dx -= liftDx; velocity.dx -= liftDxVelocity
+        }
         // ---- step the shape states
         val so = spec.shapeOmega
         val sz = spec.shapeZeta
@@ -2081,6 +2115,17 @@ internal class GlassPoseController(
             abs(pose.dx - equilibrium.dx) < .02f * reference.width
         stepState(dt, pose.dx, velocity.dx, equilibrium.dx, if (spineFinishing) 3f * spo else spo, if (spineFinishing) 1f else spz).let { pose.dx = it[0]; velocity.dx = it[1] }
         stepState(dt, pose.dy, velocity.dy, equilibrium.dy, spo, spz).let { pose.dy = it[0]; velocity.dy = it[1] }
+        if (lifts) {
+            // The height goes with the lift, the pressure is its logarithm.
+            val grown = heldPressure.let { exp(it) } - 1f
+            val height = max(1f + grown * lift.value, .5f)
+            liftP = kotlin.math.ln(height)
+            liftPVelocity = grown * lift.velocity / height
+            liftDx = spec.heldSpineGrow * bar.height * lift.value
+            liftDxVelocity = spec.heldSpineGrow * bar.height * lift.velocity
+            pose.p += liftP; velocity.p += liftPVelocity
+            pose.dx += liftDx; velocity.dx += liftDxVelocity
+        }
         if (tapWallEngaged) {
             // The shadow spine follows the same law as the real one, minus the wall's take.
             val fo = if (equilibrium.dx < tapFreeDx) spec.tapSpineFallOmega * tapClock * twoSlotFall else spec.tapAreaSpineOmega * tapClock
@@ -2352,7 +2397,7 @@ internal class GlassPoseController(
         // ---- contact
         // Held has NO resting-bar contact: a held body is permitted to protrude. A released body
         // regains it only once it is entirely back inside the margin.
-        val wantsContact = when (mode) {
+        val wantsContact = if (lifts) false else when (mode) {
             // The new tap-only source protrudes on a short trip. Resting-bar contact is
             // therefore not a valid constraint on every travelling tap frame.
             GlassPoseMode.TapTransit, GlassPoseMode.PressPending -> !coupleTapArea && !maturingHold
@@ -2440,7 +2485,8 @@ internal class GlassPoseController(
             val slowTapQuiet = maxOf(abs(velocity.cx), abs(radiusVelocity),
                 abs(velocity.dx + radiusVelocity)) < reference.width * .002f
             val recoilSettled = abs(tapRecoil.value) < .1f && abs(tapRecoil.velocity) < 1.5f
-            val canFinish = recoilSettled && releaseSquash.value == 0f && if (coupleTapArea && tapClock < 1f && (!spec.tapDistanceLaw || tripBodies < 2.2f))
+            val liftSettled = !lifts || abs(lift.value) < REST_FORMATION && abs(lift.velocity) < .05f
+            val canFinish = liftSettled && recoilSettled && releaseSquash.value == 0f && if (coupleTapArea && tapClock < 1f && (!spec.tapDistanceLaw || tripBodies < 2.2f))
                 visuallySettledArea && slowTapQuiet else settled || visuallySettledArea
             if (canFinish) {
                 if (coupleArea) {

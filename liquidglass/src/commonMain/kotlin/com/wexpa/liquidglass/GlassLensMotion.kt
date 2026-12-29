@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import kotlin.math.max
 
 /**
  * The share of its resolution that a tab bar's lens, or a sheet's glass, is drawn at while it travels; 1 is all of it. A phone's browser spends most of a
@@ -25,6 +26,12 @@ internal expect val glassLensMotionShare: Float
 
 /** What is in use; replaced in tests. */
 internal var glassLensShareInMotion = glassLensMotionShare
+
+/**
+ * The share of its resolution a sheet on its way is drawn with: the lens's, but never less than 1.5 px to a dp, under which its thin rim
+ * goes visibly soft (21 to 26 of 255 at 1 px to a dp, over five by five pixels). So half on a phone of three, and all of it on a screen of one. Authored.
+ */
+internal fun glassSheetShareInMotion(density: Float): Float = max(glassLensShareInMotion, 1.5f / density).coerceAtMost(1f)
 
 /** How long the lens has to stay in its place before it is sharp again. Authored. */
 internal const val GlassLensRestMillis = 100L
