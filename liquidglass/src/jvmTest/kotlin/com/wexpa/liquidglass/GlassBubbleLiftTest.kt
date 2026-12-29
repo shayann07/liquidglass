@@ -59,16 +59,19 @@ class GlassBubbleLiftTest {
         assertTrue(c.controller.isIdle)
     }
 
-    /** Settings > VPN > Proxy, 30 pictures of taps: clear until nine tenths of its way, flatter and longer in the fast middle. */
+    /** Settings > VPN > Proxy, 30 pictures of taps, read against the share of the way: its height all along, its width from the middle on. */
     @Test fun aTapKeepsALargeOneUpUntilItIsNearlyThere() {
         val c = segments(); c.controller.retarget(1)
         val seen = List(60) { val (h, w) = c.frame(); Triple(c.trip(), h, w) }
         println("LIFT ${seen.joinToString { "%.2f %.1f %.1f".format(it.first, it.second, it.third) }}")
-        val middle = seen.minBy { kotlin.math.abs(it.first - .7f) }
-        assertEquals(49f, middle.second, 2f, "height at seven tenths (measured 49 dp)")
-        assertEquals(141.5f, middle.third, 4f, "width there (measured 141 to 143)")
-        val fall = seen.indexOfFirst { it.first > .88f }
-        assertTrue(seen.drop(fall + 14).all { it.second < 43.5f }, "it is down 0.23 s after nine tenths")
+        fun at(share: Float, of: (Triple<Float, Float, Float>) -> Float): Float {
+            val i = seen.indexOfFirst { it.first >= share }; val a = seen[i - 1]; val b = seen[i]
+            return of(a) + (of(b) - of(a)) * (share - a.first) / (b.first - a.first)
+        }
+        for ((share, height) in listOf(.16f to 47f, .37f to 49.7f, .47f to 50.3f, .63f to 49.7f, .69f to 49.2f, .74f to 48.7f, .90f to 46.3f, .93f to 45.7f, .95f to 44.3f))
+            assertEquals(height, at(share) { it.second }, 1.6f, "height at $share of the way")
+        for ((share, width) in listOf(.63f to 132f, .69f to 135f, .74f to 137.3f, .90f to 134f, .93f to 128f, .95f to 122f))
+            assertEquals(width, at(share) { it.third }, 4f, "width at $share of the way")
         assertEquals(41f, seen.last().second, .1f); assertEquals(112f, seen.last().third, .3f); assertEquals(1f, seen.last().first, .003f)
     }
 

@@ -9,6 +9,7 @@ import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
+import kotlin.math.sign
 import kotlin.math.sqrt
 import kotlin.math.tanh
 
@@ -572,6 +573,8 @@ internal data class GlassPoseSpec(
     val liftZeta: Float = 1f,
     val dropOmega: Float = 0f,
     val dropZeta: Float = 1f,
+    /** The share of a tapped trip that is left when the bubble starts down. */
+    val liftLanding: Float = .17f,
 ) {
     internal val spineLimitSlots: Float get() = max(elongationSlots, tapSpineLimitSlots)
 
@@ -790,15 +793,15 @@ internal fun poseHeldPressure(heldHeightRatio: Float, barHeight: Float, referenc
 internal enum class GlassPoseMode { Rest, TapTransit, PressPending, Held, Released }
 
 /**
- * A tapped control's bubble on its way, iOS 27.4's segmented control in Settings, 30 pictures of a tap (30 December): 349 px in the tab bar's
- * own time, clear and up until about nine tenths of it, 147 px high and 424 to 430 wide in its fastest stretch, where a held one is 171 by 412. Let go of or landed, it
- * falls. A switch's, four times slower for its size, stays within 2 px of its height. [LIFT_FLAT] and [LIFT_FLAT_PACE], in held heights a second, are
- * the curve through those two; [LIFT_LONGER] is what the first is longer by.
+ * A tapped control's bubble on its way: flatter while it brakes, by the square of how hard, and a fifth of that longer. One law fitted to iOS 27's segmented
+ * control (30 single pictures of taps in Settings, 27.4, read against the share of the way, which needs no clock) and to five filmed taps of its switch
+ * (sxs/iosrig/fitbrake2.py, 30 December): 2 px rms of 171 in the segment's height all the way, 2 px of 115 in the switch's. [LIFT_FLAT] is for a braking in held
+ * heights a second squared; [LIFT_FLAT_MOST] is authored and only a throw reaches it. When a tapped bubble starts down is [GlassPoseSpec.liftLanding].
  */
-private const val LIFT_LANDING = .12f
-private const val LIFT_FLAT = .3f
-private const val LIFT_FLAT_PACE = 14.5f
-private const val LIFT_LONGER = .42f
+private const val LIFT_FLAT = 2.53e-5f
+private const val LIFT_FLAT_MOST = .3f
+private const val LIFT_FLAT_OMEGA = 46f
+private const val LIFT_LONGER = .2f
 
 /** Tolerance, in seconds, for a frame boundary to count as on the fine (1/960 s) substep grid. */
 private const val FINE_GRID_NOISE = 2e-5f
@@ -867,7 +870,7 @@ internal class GlassPoseController(
     private var liftPVelocity = 0f
     private var liftDx = 0f
     private var liftDxVelocity = 0f
-    /** How much flatter a bubble on its way is, as a share of its height ([LIFT_FLAT]). */
+    /** How much flatter a bubble on its way is, as a share of its height ([LIFT_FLAT]); under 0 it is taller. */
     private val liftFlat = GlassSpring()
     /** The way of the trip that keeps it up, px; 0 for none. */
     private var liftTrip = 0f
@@ -1799,14 +1802,16 @@ internal class GlassPoseController(
         } else spec.formOmega
         if (lifts) {
             // The glass is formed by as much as the body has grown: one movement, not two that must agree.
-            if (abs(bar.centreOf(restIndex) - pose.cx) <= LIFT_LANDING * liftTrip) liftTrip = 0f
+            if (abs(bar.centreOf(restIndex) - pose.cx) <= spec.liftLanding * liftTrip) liftTrip = 0f
             val up = heldNow || liftTrip > 0f
             lift.target = if (up) 1f else 0f
             if (motionEnabled) lift.step(dt, if (up) spec.liftOmega else spec.dropOmega, if (up) spec.liftZeta else spec.dropZeta)
             else lift.snapTo(0f)
-            val pace = if (heldNow) 0f else velocity.cx / max(spec.heldHeightRatio * bar.height, 1f)
-            liftFlat.target = LIFT_FLAT * pace * pace / (pace * pace + LIFT_FLAT_PACE * LIFT_FLAT_PACE) * lift.value.coerceIn(0f, 1f)
-            liftFlat.step(dt, 60f, 1f)
+            // What slows it down on its trip, held heights a second squared; negative while it gathers speed.
+            val brake = if (heldNow) 0f else -sign(velocity.cx) * spec.centreOmega *
+                (spec.centreOmega * (bar.centreOf(restIndex) - pose.cx) - 2f * spec.centreZeta * velocity.cx) / max(spec.heldHeightRatio * bar.height, 1f)
+            liftFlat.target = LIFT_FLAT_MOST * tanh(LIFT_FLAT * brake * abs(brake) / LIFT_FLAT_MOST) * lift.value.coerceIn(0f, 1f)
+            liftFlat.step(dt, LIFT_FLAT_OMEGA, 1f)
             form.target = lift.target
             form.value = lift.value.coerceIn(0f, 1f)
             form.velocity = if (lift.value in 0f..1f) lift.velocity else 0f
