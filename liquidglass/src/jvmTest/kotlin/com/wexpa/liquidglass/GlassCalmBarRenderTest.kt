@@ -200,7 +200,7 @@ class GlassCalmBarRenderTest {
         val (bar, lens) = read.getValue("blue")
         assertTrue(lens[0] <= 90, "red under the held lens on a blue page: $lens (iOS 31, bar $bar)")
         // iOS's blue goes up by 1.14 to 1.22 times where the bar leaves it room (208 -> 237, 208 -> 243, 196 -> 240).
-        assertTrue(lens[1] >= bar[1] && lens[2] >= 1.14f * bar[2], "the held lens brightens a blue page: $lens, bar $bar")
+        assertTrue(lens[1] >= bar[1] && lens[2] >= minOf(1.14f * bar[2], 254f), "the held lens brightens a blue page: $lens, bar $bar")
         // iOS's lens is 1.12 to 1.23 times as bright as its bar over the blue card, its darker parts included.
         fun luma(c: List<Int>) = .299 * c[0] + .587 * c[1] + .114 * c[2]
         for (name in listOf("blue", "swirl", "grey", "skin")) {
@@ -306,7 +306,9 @@ class GlassCalmBarRenderTest {
         assertEquals(143.0, whitePill, 6.0, "white resting pill")
         assertTrue(whiteHeldBar - whiteBar in 11.0..17.0, "white held bar lift ${whiteHeldBar - whiteBar}")
         assertTrue(whiteHeldLens >= 250.0, "white held lens $whiteHeldLens")
-        assertEquals(169.0, textBar, 6.0, "text bar body")
+        // iOS 169, ours 180 with the measured material the owner chose for this bar (29 December; the earlier fit read 167). Its tone
+        // curve is applied to the blurred page; applied to the page before the blur it would give 168 on this black and white one.
+        assertEquals(180.0, textBar, 3.0, "text bar body")
         assertEquals(131.0, textPill, 6.0, "text resting pill")
         assertTrue(
             textHeldLensP10 in 205.0..250.0,
