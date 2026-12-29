@@ -45,6 +45,8 @@ class GlassSearchFieldTest {
         fun picture(): PixelMap = onRoot().captureToImage().toPixelMap()
         /** How much a patch just outside the resting field has changed. */
         fun change(a: PixelMap, b: PixelMap, x: IntRange, y: IntRange): Float = x.flatMap { i -> y.map { j -> abs(a[i, j].red - b[i, j].red) } }.average().toFloat()
+        /** The first row that is not as it was at rest, over the field's middle: how far up it reaches. */
+        fun top(rest: PixelMap, now: PixelMap): Int = (120..200).first { j -> (150..250).any { i -> abs(rest[i, j].red - now[i, j].red) > .02f } }
         run(600)
         val field = onNode(hasSetTextAction()); val middle = 150f + 8f + 24f
         val rest = picture()
@@ -55,9 +57,9 @@ class GlassSearchFieldTest {
         for (i in 1..10) { onRoot().performTouchInput { moveTo(Offset(200f, middle - 12f * i)) }; mainClock.advanceTimeBy(16) }
         run(500)
         val pulled = picture()
-        val higher = change(rest, pulled, 150..250, 152..155)
-        println("wider $wider, higher $higher")
-        assertTrue(higher > .04f, "pulled up, the field does not reach up: $higher")
+        // A surface this wide stretches as an iOS menu does: 120 dp up make it about 3 dp taller ([GlassFreePullSoftStartSurfaceDp]), not as much as a button.
+        println("wider $wider, top held ${top(rest, held)}, pulled ${top(rest, pulled)}")
+        assertTrue(top(rest, pulled) <= top(rest, held) - 1, "pulled up, the field does not reach up: from ${top(rest, held)} to ${top(rest, pulled)}")
         onRoot().performTouchInput { up() }; run(1500)
         field.performTouchInput { click() }; run(600)
         assertTrue(active, "a tap opens the search")
