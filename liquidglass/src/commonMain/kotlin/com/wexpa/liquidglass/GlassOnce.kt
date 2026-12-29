@@ -48,11 +48,21 @@ internal var glassPiecesKept = glassKeepsPieces
 /** The longest that a kept picture stands while a lens travels, whether anything in it is known to have changed or not. */
 internal const val GlassKeptMillis = 100L
 
+/**
+ * The same while only sheets travel. Nothing on the page leans towards a sheet, and what is known to change reaches a kept picture at once. Made anew every
+ * tenth of a second, the bar and the buttons under a sheet cost an iPhone more than the sheet itself.
+ */
+internal const val GlassPanelKeptMillis = 500L
+
 /** Makes those kept pictures anew that would otherwise get older than [GlassKeptMillis], one a frame where that is enough; forgets them when no lens travels. */
 internal expect fun renewKeptGlass(frameMillis: Long)
 
 /** The lenses, and the sheets, under way. Read while drawing only. */
-internal object GlassTravel { var lenses by mutableIntStateOf(0) }
+internal object GlassTravel {
+    var lenses by mutableIntStateOf(0)
+    /** How many of [lenses] are sheets and other panels over the page. */
+    var panels = 0
+}
 
 /**
  * Whose turn it is to be made anew. A frame that renews one piece keeps its time and one that renews two may not, so a piece that can wait
@@ -105,10 +115,12 @@ internal fun keptGlassDue(ages: List<Long>, step: Long, since: Long = 0L): Int {
 
 /**
  * Records [block] in [into]. On the web by way of [whole] and [once]: what glass looks through is drawn for every blur of every piece that
- * looks through it, and all the glass in it would be worked out again each time.
+ * looks through it, and all the glass in it would be worked out again each time. Skia takes a picture once for every scale it is drawn at. A quarter of
+ * a picture whose sides are no multiple of four is rounded up, and within another picture once more: that was two takes for one scale.
  */
 internal fun DrawScope.recordOnce(into: GraphicsLayer, whole: GraphicsLayer, once: GlassOnce, size: IntSize, block: DrawScope.() -> Unit) {
     if (!glassDrawsOnce) return into.record(size = size, block = block)
-    whole.record(size = size, block = block)
-    once.record(into, whole, size, follows = whole)
+    val even = IntSize((size.width + 3) / 4 * 4, (size.height + 3) / 4 * 4)
+    whole.record(size = even, block = block)
+    once.record(into, whole, even, follows = whole)
 }

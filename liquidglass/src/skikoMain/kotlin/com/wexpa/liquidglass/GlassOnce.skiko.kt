@@ -149,7 +149,8 @@ internal actual class GlassOnce {
             now = frameMillis
             aging.removeAll { it.into?.isReleased != false || it.layer?.isReleased != false }
             aging.sortBy { it.madeAt }
-            val due = keptGlassDue(aging.map { now - it.madeAt }, step, now - renewed)
+            val due = if (GlassTravel.lenses > GlassTravel.panels) keptGlassDue(aging.map { now - it.madeAt }, step, now - renewed)
+                else if (aging.any { now - it.madeAt >= GlassPanelKeptMillis }) 1 else 0
             if (due > 0) renewed = now
             GlassTurn.begin(taken = due > 0, frameMillis)
             for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, piece.follows, ages = true)

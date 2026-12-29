@@ -14,6 +14,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 
 /**
@@ -27,6 +28,9 @@ internal var glassLensShareInMotion = glassLensMotionShare
 
 /** How long the lens has to stay in its place before it is sharp again. Authored. */
 internal const val GlassLensRestMillis = 100L
+
+/** How long a panel over the page counts as under way from when it is there: sheets slide in, menus and dialogs grow. Authored. */
+internal const val GlassPanelOpensMillis = 500L
 
 /** Read while drawing only: a change draws the lens again and composes nothing. */
 @Stable
@@ -45,20 +49,23 @@ internal fun rememberGlassLensMotion(place: Int): GlassLensMotion {
 
 /**
  * Tells [moving] when [place] begins to change and when it has stayed the same for [GlassLensRestMillis]. Where that [keeps] glass, what does
- * not change meanwhile is drawn from kept pictures ([glassPiecesStand]).
+ * not change meanwhile is drawn from kept pictures ([glassPiecesStand]). A [panel] over the page counts from when it is there, before it is first drawn.
  */
-internal suspend fun glassTravels(keeps: Boolean, place: () -> Any?, moving: (Boolean) -> Unit) = coroutineScope {
+internal suspend fun glassTravels(keeps: Boolean, place: () -> Any?, panel: Boolean = false, moving: (Boolean) -> Unit) = coroutineScope {
     // Counted once however often its place changes under way.
     var counted = false
-    fun travels(yes: Boolean) {
-        moving(yes)
-        if (keeps && yes != counted) { counted = yes; GlassTravel.lenses += if (yes) 1 else -1; if (GlassTravel.lenses == 0) renewKeptGlass(0L) }
+    fun count(yes: Boolean) {
+        if (keeps && yes != counted) { counted = yes; if (panel) GlassTravel.panels += if (yes) 1 else -1; GlassTravel.lenses += if (yes) 1 else -1; if (GlassTravel.lenses == 0) renewKeptGlass(0L) }
     }
+    fun travels(yes: Boolean) { moving(yes); count(yes) }
+    if (panel) count(true)
     if (keeps) launch { while (true) { snapshotFlow { GlassTravel.lenses }.first { it > 0 }; withFrameMillis { renewKeptGlass(it) } } }
     try {
-        snapshotFlow(place).drop(1).collectLatest {
-            travels(true)
-            awaitGlassFrames(GlassLensRestMillis * 1_000_000L)
+        snapshotFlow(place).drop(if (panel) 0 else 1).withIndex().collectLatest { (i, _) ->
+            // The first place is where it is, not where it goes.
+            val opens = panel && i == 0
+            if (!opens) travels(true)
+            awaitGlassFrames((if (opens) GlassPanelOpensMillis else GlassLensRestMillis) * 1_000_000L)
             travels(false)
         }
     } finally { travels(false) }

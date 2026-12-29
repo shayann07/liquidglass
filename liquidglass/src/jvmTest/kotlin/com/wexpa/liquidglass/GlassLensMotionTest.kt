@@ -178,7 +178,8 @@ class GlassLensMotionTest {
             fun step() = scene.render((t * 1_000_000L).also { t += 16 })
             fun shot(): IntArray { frames.on = true; return GlassLabScene.pixelsOf(step()).also { frames.on = false } }
             frames.on = false
-            repeat(8) { step().close() }
+            // It counts as under way while it opens ([GlassPanelOpensMillis]): at rest only after that.
+            repeat(40) { step().close() }
             val shots = mutableListOf(shot())
             repeat(4) { repeat(7) { down.floatValue -= 8f; step().close() }; down.floatValue -= 8f; shots += shot(); underWay = GlassTravel.lenses }
             down.floatValue = 0f

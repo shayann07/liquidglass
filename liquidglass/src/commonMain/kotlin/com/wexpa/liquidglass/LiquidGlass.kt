@@ -509,7 +509,7 @@ internal fun Modifier.liquidGlassCore(
     // A sheet or a dialog that slides: the page under it stands still, and what lies on it goes with it.
     val keepsPieces = glassPiecesKept
     if (picture != null && keepsPieces && state.inPortal) LaunchedEffect(picture) {
-        glassTravels(keeps = true, { if (state.liesOn == null) panelPosition else null }) { picture.travels = it }
+        glassTravels(keeps = true, { if (state.liesOn == null) panelPosition else null }, panel = true) { picture.travels = it }
     }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     // The size, for the same reason: reading `coordinates.size` in composition never sees a
