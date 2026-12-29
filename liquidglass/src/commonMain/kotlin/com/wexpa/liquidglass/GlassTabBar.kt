@@ -275,12 +275,14 @@ internal fun GlassTabBar(
     known.portal = LocalGlassPortal.current
     // The bar at rest: its lift under a finger lasts too short to choose another ink for.
     val ground = GlassInkGround(style.bar, state, glassBarContrastSide(style.bar) ?: LocalGlassDefaults.current.dark, topShade = glassBarTopShade(style))
-    known.madeOf(ground)
+    // On a control's plain thumb the words are chosen for with those beside it.
+    val alike = if (style.pill.flatColor != null) ground.copy(pill = style.pill, both = true) else null
+    known.madeOf(alike ?: ground)
     // The selection has a tone of its own: over a mid-grey page no colour reads on both. It is not in [KnowGlass], where the bar would count twice.
     val selection = remember { GlassMorphHandle(inkOnly = true) }
     val selectionInk = selection.takeIf { ink != null }
     selection.portal = known.portal
-    selection.madeOf(ground.copy(pill = style.pill))
+    selection.madeOf(alike ?: ground.copy(pill = style.pill))
 
     // The keyboard focus ring (#117) is drawn over everything the bar draws, the selector included:
     // drawn on the interactive row it sat under the pill or lens of the selected tab.

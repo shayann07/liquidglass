@@ -130,10 +130,12 @@ private data class GlassUnderInk(val seat: GlassInkSeat) : ModifierLocalConsumer
 /**
  * What a piece of glass is made of, as far as the ink on it is concerned. [pill] is what lies on it under this ink, a tab bar's
  * selection: the ink is chosen for that, wherever on the glass it is, and on the stand-in's plain surfaces for both, since nothing
- * there leads a held selection over to the bar. [topShade] darkens the upper part of the glass.
+ * there leads a held selection over to the bar. With [both] it is chosen for the glass with the pill and without it, as one: the words of a segmented control
+ * have one colour, on the thumb and beside it. [topShade] darkens the upper part of the glass.
  */
 @Immutable
-internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlassState, val dark: Boolean, val pill: GlassStyle? = null, val topShade: GlassTopShade? = null) {
+internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlassState, val dark: Boolean, val pill: GlassStyle? = null, val topShade: GlassTopShade? = null,
+                                    val both: Boolean = false) {
     /** False where the ink never depends on the page: under the stand-in, on the solid of full Increase Contrast, on a lens. */
     val followsThePage: Boolean get() = glassDrawsWithShaders && state.contrast < 1f && style.hasInk
 

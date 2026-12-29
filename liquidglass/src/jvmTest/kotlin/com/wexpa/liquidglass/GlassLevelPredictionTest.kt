@@ -127,6 +127,17 @@ class GlassLevelPredictionTest {
         assertTrue(blurred.high - blurred.low < .1f, "$blurred")
     }
 
+    /** On a thumb that is lighter than its track, and beside it: the words of a segmented control share one colour, so both count for each. */
+    @Test fun aControlsWordsAreJudgedOnTheThumbAndBesideIt() {
+        val bounds = Rect(200f, 100f, 600f, 200f)
+        val style = GlassTabBarStyle.Segmented(dark = true)
+        fun levels(pill: GlassStyle?, both: Boolean) = page { _, _ -> Color.Gray }.levelsUnder(
+            GlassInkView(bounds, GlassInkGround(style.bar, LiquidGlassState(Color.Black, 0f, 0f, 0f, 1f), true, pill = pill, both = both), 0f))!!
+        val beside = levels(null, false); val on = levels(style.pill, false); val all = levels(style.pill, true)
+        assertTrue(on.low > beside.high, "the thumb $on is lighter than the track $beside")
+        assertEquals(GlassInkLevels(beside.low, on.high), all)
+    }
+
     @Test fun aButtonOnASheetIsJudgedOverTheSheet() {
         val sheet = GlassStyle.sheet(false)
         val under = view(Rect(0f, 0f, 800f, 400f), sheet)
