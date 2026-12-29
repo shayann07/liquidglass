@@ -867,7 +867,8 @@ private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBar
     val inks = frame.inputs
     val raise = remember(inks.ink, poseHandle, handle, v2LiftState) {
         inks.ink?.let { bar -> GlassInkRaise(bar.ink, derivedStateOf {
-            glassInkRaiseShare(poseHandle?.let { max(it.formation, it.holdLook) } ?: handle?.formation ?: v2LiftState.value)
+            // Not for a tap, whose lens is gone sooner than a label can change twice.
+            glassInkRaiseShare(poseHandle?.holdLean ?: if (handle != null) handle.formation else v2LiftState.value)
         }) }
     }
     inks.selectionInk?.raise = raise

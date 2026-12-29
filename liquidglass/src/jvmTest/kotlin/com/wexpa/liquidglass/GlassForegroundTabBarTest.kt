@@ -117,13 +117,14 @@ class GlassForegroundTabBarTest {
         mainClock.autoAdvance = false
         val signal = Signal(this)
         var page by mutableStateOf(Color.Gray)
+        var chosen by mutableIntStateOf(1)
         val shown = HashMap<Boolean, Color>()
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassAdaptiveForeground provides true, LocalGlassDrawSignal provides signal) {
                 LiquidGlassTheme(dark = true) {
                     Box(Modifier.size(400.dp, 300.dp)) {
                         Canvas(Modifier.fillMaxSize()) { drawRect(page) }
-                        GlassTabBar(3, 1, {}, Modifier.align(Alignment.BottomCenter).width(360.dp), GlassTabBarStyle.Calm(true)) { _, onPill ->
+                        GlassTabBar(3, chosen, { chosen = it }, Modifier.align(Alignment.BottomCenter).width(360.dp), GlassTabBarStyle.Calm(true)) { _, onPill ->
                             GlassForeground { readable -> shown[onPill] = readable(Color.White); Box(Modifier.size(20.dp, 10.dp)) }
                         }
                     }
@@ -150,6 +151,18 @@ class GlassForegroundTabBarTest {
             settle(); look("$name held")
             onRoot().performTouchInput { up() }
             settle(); look("$name let go")
+            // A tap on the next tab and one back: no label changes on the way.
+            for (tab in listOf(2, 1)) {
+                val before = shown.toMap()
+                val inks = LinkedHashSet<Map<Boolean, Color>>()
+                fun frames(n: Int) = repeat(n) { runOnIdle { signal.onDraw()?.invoke() }; mainClock.advanceTimeByFrame(); runOnIdle { inks += shown.toMap() } }
+                onRoot().performTouchInput { down(Offset(20f + centres.centreOf(tab), middle)) }
+                frames(5)
+                onRoot().performTouchInput { up() }
+                frames(90)
+                assertEquals(tab, chosen, "$name: the tap chose nothing")
+                assertEquals(setOf(before), inks, "$name, a tap on tab $tab")
+            }
         }
         assertTrue(report.isEmpty(), "\n$report")
     }
