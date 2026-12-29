@@ -73,7 +73,8 @@ internal actual class GlassOnce {
             // Skiko looks through a finished recording for the layers in it, whose changes then drop the kept picture of this one. It cannot
             // see into a shader: without this a change in the layer was never heard of, and an old picture stayed (#78).
             if (linking) { canvas?.let { link(it) }; return }
-            if (skikoKeepsRecordings || taken != frame) take(from)
+            // One that follows nothing is as it was when it was recorded. Taken again it would show the glass it lies on as it is now, from where it was then.
+            if (taken < 0 || follows != null && (skikoKeepsRecordings || taken != frame)) take(from)
             canvas?.drawRect(tile(), paint!!)
         }
     } }
