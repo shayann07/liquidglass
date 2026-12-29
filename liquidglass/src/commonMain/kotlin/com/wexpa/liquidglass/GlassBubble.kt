@@ -13,6 +13,7 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -55,6 +56,18 @@ internal data class GlassBubbleMaterial(
 ) {
     /** Whether it is a plain colour at rest, and is drawn as one: no picture of what lies under it has to be made for it. */
     val restsPlain: Boolean by lazy(LazyThreadSafetyMode.NONE) { rest.flatColor != null }
+
+    companion object {
+        /** The bubble with a control's [color] at rest. It keeps that colour where nothing can refract. */
+        fun of(dark: Boolean, color: Color): GlassBubbleMaterial {
+            val own = if (dark) OwnDark else OwnLight
+            return own.copy(rest = flatFill(color).copy(fallbackSurface = color), lens = own.lens.copy(fallbackSurface = color))
+        }
+
+        // The numbers are written once, in the tab bar's preset, where they were measured.
+        private val OwnDark by lazy { GlassTabBarStyle.Calm(dark = true).bubbleMaterial() }
+        private val OwnLight by lazy { GlassTabBarStyle.Calm(dark = false).bubbleMaterial().copy(ringShadow = true) }
+    }
 }
 
 /**

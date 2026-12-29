@@ -3449,7 +3449,7 @@ internal const val GlassCalmBarPressTranslate = 0.0092f
 internal val GlassCalmPillBlur = 5.dp
 
 /** [color] over what lies under it, with no optics at all. */
-private fun flatFill(color: Color): GlassStyle = GlassTabBarStyle.RestingInsetMeasured.copy(tint = color, tintLift = 0f, softDetail = 0f)
+internal fun flatFill(color: Color): GlassStyle = GlassTabBarStyle.RestingInsetMeasured.copy(tint = color, tintLift = 0f, softDetail = 0f)
 
 /** The colour of a [flatFill], null for any other style. What stands in for it where there is no glass does not count. */
 internal val GlassStyle.flatColor: Color? get() = tint.takeIf { this == flatFill(it).copy(fallbackSurface = fallbackSurface) }
