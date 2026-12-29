@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 
 /**
  * On the web, one picture of a layer for all that draw it. Skiko works a layer's effect out again wherever and whenever the layer is drawn,
@@ -53,6 +54,12 @@ internal const val GlassKeptMillis = 100L
  * tenth of a second, the bar and the buttons under a sheet cost an iPhone more than the sheet itself. A sheet takes 0.7 s to come in: longer than that.
  */
 internal const val GlassPanelKeptMillis = 1000L
+
+/**
+ * How far the picture of a sheet that travels goes on below the page. A button that comes in over the page's edge with it sees the sheet's glass
+ * from the start: it would otherwise see more of it in every frame, and be made anew in each.
+ */
+internal val GlassPictureBeyond = 112.dp
 
 /** The same for what lies on a sheet: the sheet's own glass, which it shows, changes on the way. */
 internal const val GlassRiderKeptMillis = 500L

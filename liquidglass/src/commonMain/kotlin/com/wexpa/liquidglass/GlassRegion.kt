@@ -715,17 +715,21 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry, version:
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.observePress(press: GlassPressSource) {
     awaitPointerEventScope {
         var start = Offset.Unspecified
+        var hold: GlassHold? = null
         try {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull() ?: continue
                 if (change.pressed) {
-                    if (!start.isSpecified) start = change.position
+                    if (!start.isSpecified) { start = change.position; hold = GlassHold(change.uptimeMillis, viewConfiguration) }
+                    hold?.moved(change.uptimeMillis, (change.position - start).getDistance())
                     press.press(change.position, change.position - start)
+                    // What lies on this glass has had the event by now, what lies around it has not.
+                    val within = hold?.rested == true && awaitPointerEvent(PointerEventPass.Main).changes.any { it.id == change.id && it.isConsumed }
                     // After every node has had the event: a move another node consumed (a scroll took the gesture)
                     // ends the press without a ring.
                     val final = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == change.id }
-                    if (final != null && final.pressed && final.isConsumed && final.position != final.previousPosition) {
+                    if (final != null && final.pressed && final.isConsumed && !within && final.position != final.previousPosition) {
                         start = Offset.Unspecified
                         press.cancel()
                     }

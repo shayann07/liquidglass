@@ -507,18 +507,21 @@ internal fun rememberGlassPress(
             pulling = true
             pressCount++
             GlassHeldPresses.down()
+            val hold = GlassHold(first.uptimeMillis, viewConfiguration)
             try {
                 while (true) {
                     val change = awaitPointerEvent().changes.firstOrNull { it.id == first.id } ?: break
                     if (!change.pressed) break
-                    if (change.isConsumed && change.position != change.previousPosition) { cancelled = true; break }
+                    hold.moved(change.uptimeMillis, (change.position - downPoint).getDistance())
+                    val within = hold.rested && change.isConsumed
+                    if (change.isConsumed && !within && change.position != change.previousPosition) { cancelled = true; break }
                     point = change.position
                     pull = change.position - downPoint
                     if (pull.getDistance() > moveThreshold) moved = true
                     // After every node has had the event: a scroll above this node takes the gesture on this move.
                     val settled = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Final)
                         .changes.firstOrNull { it.id == first.id }
-                    if (settled != null && settled.pressed && settled.isConsumed && settled.position != settled.previousPosition) {
+                    if (settled != null && settled.pressed && settled.isConsumed && !within && settled.position != settled.previousPosition) {
                         cancelled = true; break
                     }
                 }
@@ -533,4 +536,20 @@ internal fun rememberGlassPress(
     return GlassPress(point.x, point.y, amount, pull.x, pull.y, pulling, pressCount = pressCount,
         cancelled = cancelled && !down, still = still) to modifier
 
+}
+
+/**
+ * Whether a finger has rested on glass for as long as a long press takes. What takes its moves within the glass after that, a text field that
+ * begins to select, is no scroll: the glass keeps following the finger, as the search field of iOS does. A scroll around the glass ends a press at any time.
+ */
+internal class GlassHold(private val since: Long, private val view: androidx.compose.ui.platform.ViewConfiguration) {
+    var rested = false
+        private set
+    private var left = false
+
+    /** The finger is [distance] px from where it went down, at [millis]. */
+    fun moved(millis: Long, distance: Float) {
+        if (!left && millis - since >= view.longPressTimeoutMillis) rested = true
+        if (!rested && distance > view.touchSlop) left = true
+    }
 }

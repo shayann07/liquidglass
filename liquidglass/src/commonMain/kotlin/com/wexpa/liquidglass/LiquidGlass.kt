@@ -814,7 +814,8 @@ internal fun Modifier.liquidGlassCore(
                 } else Offset.Zero
                 val effectiveDelta = delta + pullTrans
                 picture?.at = delta
-                val bounds = sampleBounds(pad, effectiveDelta, size, state.sourceSize)
+                val seen = state.sourceSize.let { page -> state.liesOn?.let { Size(page.width, page.height + it.beyond) } ?: page }
+                val bounds = sampleBounds(pad, effectiveDelta, size, seen)
                 if (!hasSampleRegion(bounds)) {
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         drawGlassFallback(style, light, shape, standIn, body, poseBody, materialize)
@@ -1258,7 +1259,9 @@ internal fun Modifier.liquidGlassCore(
                         else glassLayer
                     if (pictured != null) {
                         val panel = size
-                        recordOnce(pictured.page, pictured.whole, pictured.pageOnce, state.sourceSize.roundToIntSize()) {
+                        val beyond = if (glassPiecesStand && picture!!.travels) GlassPictureBeyond.toPx() else 0f
+                        picture!!.beyond = beyond
+                        recordOnce(pictured.page, pictured.whole, pictured.pageOnce, state.sourceSize.let { Size(it.width, it.height + beyond) }.roundToIntSize()) {
                             drawLayer(source)
                             translate(effectiveDelta.x, effectiveDelta.y) {
                                 if (style.dimmingLayer > 0f) drawRoundRect(Color.Black.copy(alpha = style.dimmingLayer), size = panel,
@@ -1386,7 +1389,6 @@ private class GlassKeptOf {
     private var neck = EMPTY_FUSE
     private var madeAt = 0L
     private var on: FloatArray? = null
-    private var lastOn: FloatArray? = null
 
     /** [GlassOnce.times] when it was last made from here; any more of them were its age, and took the neck as it was drawn then. */
     var times = 0
@@ -1396,8 +1398,8 @@ private class GlassKeptOf {
      * the button draw a neck each and yield within two pixels past its middle: half a pixel off on both sides, they still meet.
      * From a fifth of a pixel on it is made anew in a frame in which no other piece is.
      * One that [rides] on moving glass was recorded for where it was then, so it is made anew from here as it ages, not by [GlassOnce].
-     * [rides] is the part of the page it can see (four numbers) and its place on that glass. Coming in over the page's edge it sees more in every
-     * frame: it is made anew every [GlassKeptMillis] meanwhile, and once when that is over. Its place, the difference of two moving ones, flickers by a pixel.
+     * [rides] is the part of that glass's picture it can see (four numbers) and its place on the glass, which as the difference of two moving ones
+     * flickers by a pixel.
      */
     fun stands(made: List<Any?>, uniforms: GlassUniforms, times: Int, rides: FloatArray?): Boolean {
         val now = uniforms.fuse + floatArrayOf(uniforms.fuseRadius, uniforms.fuseWidth)
@@ -1407,12 +1409,10 @@ private class GlassKeptOf {
             val moved = if (same) now.indices.maxOf { abs(now[it] - neck[it]) } else Float.MAX_VALUE
             val age = if (rides != null) GlassTurn.millis - madeAt else 0L
             val stands = if (GlassTravel.lenses > GlassTravel.panels) GlassKeptMillis else GlassRiderKeptMillis
-            val cut = rides != null && differ(rides, on, 0..3) > .5f && (age >= GlassKeptMillis || differ(rides, lastOn, 0..3) == 0f)
-            val gone = rides != null && differ(rides, on, 4..5) > 1.5f
-            lastOn = rides
-            if (moved < .2f && age < stands / 2 && !cut && !gone || !GlassTurn.of(this, must = moved >= .5f || age >= stands || cut || gone)) return true
+            val elsewhere = rides != null && (differ(rides, on, 0..3) > .5f || differ(rides, on, 4..5) > 1.5f)
+            if (moved < .2f && age < stands / 2 && !elsewhere || !GlassTurn.of(this, must = moved >= .5f || age >= stands || elsewhere)) return true
         }
-        value = made; neck = now; madeAt = GlassTurn.millis; on = rides; lastOn = rides
+        value = made; neck = now; madeAt = GlassTurn.millis; on = rides
         return renewed
     }
 
