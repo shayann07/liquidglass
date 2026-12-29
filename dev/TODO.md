@@ -246,7 +246,7 @@ of October and November further down are the record of their day: check one agai
 - [ ] Galaxy S24+: a tap's first frame needs about 1 ms more GPU time than with 04cfd7ad (25.0-25.5 against 23.8-24.4, five rounds). Cause not found; not the joined program and not the skipped work.
 - [x] (out of date, 29 December) The rule that lowers the resolution: the candidate 04cfd7ad stayed at 83-86 ms a frame in lens drags on the tablet, though a fixed quarter takes 43. Log the step it settles on.
 - [x] #250, 1.0.0 against the build of cd6e729a (29 December, six half-second scrolls, app compiled, defaults of each; pictures drawn / median frame time): tablet, Material list 25 / 750 ms -> 100 / 109 ms, Gallery 26 / 750 -> 62 / 250; realme RMX3939, 52 / 150 -> 149 / 16 and 45 / 200 -> 147 / 40.
-- [ ] #250: put those figures into `docs/performance.md`. The tablet's Gallery is still not smooth at the lowest automatic step; a cheaper tier of the material is not built.
+- [ ] #250: those figures are in `docs/limitations.md`. The tablet's Gallery is still not smooth at the lowest automatic step; a cheaper tier of the material is not built.
 - [ ] The search button is drawn again on nearly every frame of a drag because its neck moves by about 0.3 px a frame. Rounding the neck would save that; it changes the picture.
 
 ## Calm selector pass (22 December)
