@@ -1750,6 +1750,8 @@ internal class GlassPoseController(
             spec.releaseMovingFadeOmega
         } else spec.formOmega
         form.step(dt, if (formTarget > form.value) riseOmega else fallOmega, spec.formZeta)
+        // At rest nothing of the lens is left: a formation that only nears nothing would keep a control's plain thumb a glass one.
+        if (mode == GlassPoseMode.Rest && formTarget < 1e-4f && form.value < REST_FORMATION && abs(form.velocity) < .05f) form.snapTo(0f)
         // A tap that formed the selector past half keeps the formed lens's family until it settles (#70).
         @OptIn(LiquidGlassDiagnosticApi::class)
         val keepFormed = LiquidGlassDiagnostics.tapKeepsFormedLens ?: spec.tapKeepsFormedLens
@@ -3334,6 +3336,8 @@ internal class GlassPoseController(
         const val HOLD_RIM_FALL_OMEGA = 64f
         /** Critical fall rate, per second, of a still-released hold's outline pressure (#103). Measured: IMG_6756's iOS outline env falls at 46/s. */
         const val STILL_PRESSURE_FALL_OMEGA = 46f
+        /** A resting body's formation below this is none: under one level of 255 in any part of the glass. Authored. */
+        const val REST_FORMATION = 2e-3f
         /** Wall compression cushion constants: JGEY2190 11.62 s wall-compressed droplet flattens its crown (~120 px)
          * and holds ~4-5 px extra height for ~0.15 s leaving the wall. */
         const val WALL_CUSHION_SCALE = 0.18f

@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import kotlinx.coroutines.flow.collectLatest
@@ -136,10 +138,11 @@ fun GlassBubbleTrack(
         Box(
             Modifier.align(AbsoluteAlignment.TopLeft)
                 .absoluteOffset { bubble.corner() }
-                .layout { measurable, _ ->
+                .layout { measurable, constraints ->
                     val body = bubble.body()
                     val placeable = measurable.measure(Constraints.fixed(body.width, body.height))
-                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    // A held one is taller than its track. Told a size over what it may have, Compose centres the element on what it may.
+                    layout(constraints.constrainWidth(placeable.width), constraints.constrainHeight(placeable.height)) { placeable.place(0, 0) }
                 },
             propagateMinConstraints = true,
         ) { thumb(bubble.plain) }

@@ -187,12 +187,12 @@ class GlassHeldKnobTest {
 
     // ---- slider ----
 
-    /** The thumb's middle on a slider 200 dp wide. */
+    /** The thumb's middle on a slider 200 dp wide. The tag is on a box round it: Material widens a slider's own semantics by 10 dp a side. */
     private fun at(value: Float) = 18.5f + value * 163f
 
     @Test fun aHeldSliderThumbFollowsTheValueAndRestsThere() = run {
         var value by mutableFloatStateOf(.25f)
-        setContent { Frame { Slider(value, { value = it }, Modifier.width(200.dp).testTag("sl")) } }
+        setContent { Frame { Box(Modifier.width(200.dp).testTag("sl")) { Slider(value, { value = it }, Modifier.width(200.dp)) } } }
         mainClock.advanceTimeBy(100)
         assertEquals(at(.25f), thumb("sl", SliderThumbTestTag).centre, .6f)
         carry("sl", at(.25f), 80f)
@@ -211,7 +211,7 @@ class GlassHeldKnobTest {
     /** A player's position moves a slider in every frame: the thumb is there at once and never becomes a bubble. */
     @Test fun aValueSetByTheAppMovesThePlainThumbAtOnce() = run {
         var value by mutableFloatStateOf(0f)
-        setContent { Frame { Slider(value, {}, Modifier.width(200.dp).testTag("sl")) } }
+        setContent { Frame { Box(Modifier.width(200.dp).testTag("sl")) { Slider(value, {}, Modifier.width(200.dp)) } } }
         mainClock.advanceTimeBy(100)
         for (i in 1..20) {
             value = i / 20f
@@ -224,7 +224,7 @@ class GlassHeldKnobTest {
 
     @Test fun rightToLeftTheSliderThumbIsCountedFromTheRight() = run {
         var value by mutableFloatStateOf(.25f)
-        setContent { Frame(LayoutDirection.Rtl) { Slider(value, { value = it }, Modifier.width(200.dp).testTag("sl")) } }
+        setContent { Frame(LayoutDirection.Rtl) { Box(Modifier.width(200.dp).testTag("sl")) { Slider(value, { value = it }, Modifier.width(200.dp)) } } }
         mainClock.advanceTimeBy(100)
         assertEquals(200f - at(.25f), thumb("sl", SliderThumbTestTag).centre, .6f)
         carry("sl", 200f - at(.25f), -60f)
@@ -233,7 +233,7 @@ class GlassHeldKnobTest {
     }
 
     @Test fun aDisabledSliderStaysPlain() = run {
-        setContent { Frame { Slider(.5f, {}, Modifier.width(200.dp).testTag("sl"), enabled = false) } }
+        setContent { Frame { Box(Modifier.width(200.dp).testTag("sl")) { Slider(.5f, {}, Modifier.width(200.dp), enabled = false) } } }
         mainClock.advanceTimeBy(100)
         carry("sl", 100f, 40f)
         val b = thumb("sl", SliderThumbTestTag)
@@ -261,7 +261,7 @@ class GlassHeldKnobTest {
 
     /** The outer half of a thumb that is at its end lies past its last place. Touched there and held still, it stays. */
     @Test fun aThumbTouchedOnItsOuterHalfStaysWhereItIs() = run {
-        setContent { Frame { Slider(1f, {}, Modifier.width(200.dp).testTag("sl")) } }
+        setContent { Frame { Box(Modifier.width(200.dp).testTag("sl")) { Slider(1f, {}, Modifier.width(200.dp)) } } }
         mainClock.advanceTimeBy(100)
         carry("sl", at(1f) + 14f, 0f)
         assertEquals(at(1f), thumb("sl", SliderThumbTestTag).centre, .6f)
@@ -308,7 +308,7 @@ class GlassHeldKnobTest {
 
     @Test fun aSliderHasGlassOnlyWhileItIsHeld() {
         var value by mutableFloatStateOf(.5f)
-        layers({ Slider(value, {}, Modifier.width(200.dp).testTag("sl")) }) { layers ->
+        layers({ Box(Modifier.width(200.dp).testTag("sl")) { Slider(value, {}, Modifier.width(200.dp)) } }) { layers ->
             val rest = layers.made
             val held = layers.now
             repeat(10) { value += .02f; mainClock.advanceTimeByFrame() }
