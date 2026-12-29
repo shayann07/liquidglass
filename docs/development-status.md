@@ -44,7 +44,8 @@ research remains available; this page identifies which later changes supersede i
 
 - **Fixed:** a panel's frost blurs the page as far on the desktop and the web as on Android; it reached four times as far there. Merged glass
   had the same fault on every platform.
-- **Changes the default look** of menus, sheets, dialogs and the search on the desktop and the web: more of the page shows through them.
+- **Changes the default look** of sheets, dialogs and the search on the desktop and the web: more of the page shows through them. A menu is unchanged.
+- **Seen:** [before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/frost-2026-12-28/README.md), dark and light, on Linux with OpenGL.
 
 ## First and last frames of Material 3 panels (28 December)
 

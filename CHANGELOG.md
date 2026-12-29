@@ -34,7 +34,7 @@ these entries, with the measurements and every changed default, are in
 - Material 3: the switch, sliders, menus and sheets have iOS 27's sizes and materials.
 - Material 3: a menu keeps 12 dp from the window's edges and is as wide as iOS's: 250 dp on a phone, 224 dp on a tablet or desktop. It was up to 280 dp;
   a width in its `modifier` replaces that.
-- Frosted glass (menus, sheets, dialogs, any style with `backdropSigma`) blurs the page as far on the desktop and the web as on
+- Frosted glass (sheets, dialogs, search, any style with `backdropSigma` and a `wideKernel`) blurs the page as far on the desktop and the web as on
   Android; it reached four times as far there. The same holds for merged glass on every platform.
 - Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
   glass cards 15 ms a frame instead of 25. The very first start after an install takes about 0.25 s longer.
