@@ -97,6 +97,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -106,7 +107,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -470,9 +470,11 @@ private class GlassTabBarGestureState(val scope: CoroutineScope, restingAt: Floa
     // builds a screen per tab crossed, which can starve the gesture on a slow screen;
     // committing once on release is also what the gesture means.
     val dragIndexState = mutableIntStateOf(-1)
-    // The item a finger is on without having brought the selection there ([GlassTabBarStyle.Segmented]), or -1.
+    // The item a finger is on without having brought the selection there ([glassTabBarMark]), or -1.
     val markedState = mutableIntStateOf(-1)
-    // True from a finger's down to the end of its gesture, however that ends.
+    // The marked item a finger has just lifted from, until the host has had time to answer; or -1.
+    val chosenState = mutableIntStateOf(-1)
+    // True from the down of a finger that moves the selector to the end of its gesture, however that ends.
     val gestureDownState = mutableStateOf(false)
 
     // The selector's position. A plain float rather than an Animatable, because a drag
@@ -529,6 +531,11 @@ private class GlassTabBarFrame(
     val itemInk: GlassItemBounds,
     /** What this bar's selector is made of where it is the bubble; null for the presets of before it. */
     val bubble: GlassBubbleMaterial?,
+    /**
+     * What a control decides about its bubble ([glassControlTravel]); null on a tab bar. The bubble is a control's where it rests as a plain colour. A
+     * control's track does not answer a finger, its labels keep their size and colour, and a finger beside the bubble only marks ([glassTabBarMark]).
+     */
+    val travel: GlassBubbleTravel?,
 ) {
     val spec get() = inputs.style.selector
     val usePose get() = spec?.poseMotion == true
@@ -537,12 +544,19 @@ private class GlassTabBarFrame(
     // One layout snapshot serves the body's admission, both paint variants and the semantics.
     private val formationNow = poseHandle?.formation ?: handle?.formation ?: 0f
     val transitAppearance = poseHandle?.transitAppearance ?: 0f
-    private val emphasisNow = glassTransitInkScale(inputs.style,formationNow,transitAppearance)
+    private val emphasisNow = inkScale(formationNow,transitAppearance)
     // The ink's own vertical half extent, measured from the row the body has to make room
     // for. Horizontal span alone does not prove a label fits inside a rounded end.
     val inkHalfHeightPx = with(layout.density) {
         (layout.barHeightDp / 2f - inputs.style.pillInset).toPx().coerceAtLeast(0f) * INK_VERTICAL_SHARE
     } * emphasisNow
+
+    /** How much larger the item under the selector is drawn: [GlassBubbleMaterial.inkScale], and nothing on a control. */
+    fun inkScale(formation: Float, transit: Float): Float = when {
+        travel != null -> 1f
+        bubble != null -> bubble.inkScale(formation, transit)
+        else -> glassTransitInkScale(inputs.style, formation, transit)
+    }
 
     /** Gives the selector's controller its bar and the items' ink the first time, and refreshes the ink's bounds. */
     fun attachSelector() {
@@ -615,15 +629,16 @@ private fun glassTabBarFrame(inputs: GlassTabBarInputs, layout: GlassTabBarLayou
     } else {
         null
     }
-    val poseHandle = if (spec != null && usePose) {
-        if (spec.response == GlassResponse.Calm) rememberGlassBubbleHandle(spec)
-        else remember(spec) { GlassPoseHandle(GlassPoseController(GlassPoseSpec())) }
-    } else {
-        null
-    }
     // An app may have given the style another lens; the shadow under the light one was measured with its own.
     val bubble = remember(style, usePose) {
         if (usePose && spec?.response == GlassResponse.Calm) style.bubbleMaterial().copy(ringShadow = style.lens == CalmLightLens) else null
+    }
+    val travel = if (bubble?.restsPlain == true) remember(style, layout.slotWidthDp) { glassControlTravel(style, layout.slotWidthDp) } else null
+    val poseHandle = if (spec != null && usePose) {
+        if (spec.response == GlassResponse.Calm) rememberGlassBubbleHandle(spec, travel)
+        else remember(spec) { GlassPoseHandle(GlassPoseController(GlassPoseSpec())) }
+    } else {
+        null
     }
     val anyHandle = handle != null || poseHandle != null
     // GlassPoseSpec.hoverScale: the tab under a hovering pointer lifts (Calm); other styles keep 1, and so does
@@ -639,7 +654,7 @@ private fun glassTabBarFrame(inputs: GlassTabBarInputs, layout: GlassTabBarLayou
         null
     }
     val itemInk = remember(inputs.itemCount) { GlassItemBounds(inputs.itemCount) }
-    return GlassTabBarFrame(inputs, layout, gesture, select, press, barPress, barDrawing, handle, poseHandle, selectorBar, itemInk, bubble)
+    return GlassTabBarFrame(inputs, layout, gesture, select, press, barPress, barDrawing, handle, poseHandle, selectorBar, itemInk, bubble, travel)
 }
 
 /** One tick each time a finger marks another tab. */
@@ -653,12 +668,19 @@ private fun GlassTabBarHaptics(frame: GlassTabBarFrame) {
     // a held lens crossing a boundary); never for the host's own selection changes.
     val haptics = LocalHapticFeedback.current
     val selectionHaptics = poseHandle?.controller?.spec?.selectionHaptics == true
+    var chosen by frame.gesture.chosenState
     var tickedIndex by remember { mutableIntStateOf(activeIndex) }
     LaunchedEffect(activeIndex) {
         if (activeIndex != tickedIndex) {
-            if (selectionHaptics && dragIndex >= 0) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            if (selectionHaptics && (dragIndex >= 0 || chosen == activeIndex)) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
             tickedIndex = activeIndex
         }
+    }
+    // A host that declined it may go there by itself later, without a tick.
+    LaunchedEffect(chosen) {
+        if (chosen < 0) return@LaunchedEffect
+        delay(SELECTION_GRACE_MILLIS)
+        chosen = -1
     }
 }
 
@@ -841,7 +863,7 @@ private fun glassTabBarLook(frame: GlassTabBarFrame, held: Boolean): GlassTabBar
     val liveVelocity by frame.gesture.liveVelocityState
     val tapRimPulseEpoch by frame.gesture.tapRimPulseEpochState
     // GlassPoseSpec.heldInkLift: rises within 80 ms of the hold, lets go over about .35 s after the lift.
-    val heldInkLift = poseHandle?.controller?.spec?.heldInkLift ?: 0f
+    val heldInkLift = if (frame.travel != null) 0f else poseHandle?.controller?.spec?.heldInkLift ?: 0f
     val inkLiftState = animateFloatAsState(
         targetValue = if (held && heldInkLift > 0f) heldInkLift else 0f,
         animationSpec = if (held) tween(80) else tween(350),
@@ -980,6 +1002,20 @@ private class GlassTabBarTouch(
     private var v2Held by gesture.v2HeldState
     private var dragging by gesture.draggingState
     private var liveVelocity by gesture.liveVelocityState
+    private val onControl = frame.travel != null
+    private val middle = frame.layout.barHeightPx / 2f
+    private var aside = 0f
+
+    /** A finger has come down at [at]: what follows is felt from there ([felt]). */
+    fun begin(at: Offset) {
+        aside = if (onControl) geometry.centreOf(currentSelected.value) - at.x else 0f
+    }
+
+    /**
+     * Where the selector feels a finger that is at [at]. A tab bar's comes to the finger. A control's feels it as if it had come down on its own middle, wherever in
+     * the segment or over its edge that was: the bubble grows where it lies, and is carried along the track at the distance it has from the finger.
+     */
+    fun felt(at: Offset): Offset = if (onControl) Offset(at.x + aside, middle) else at
 
     // Clamped to the lens: a finger that grabbed away from it still lights the edge it is
     // pulling on, instead of aiming the glow off-panel where it simply vanishes.
@@ -996,14 +1032,16 @@ private class GlassTabBarTouch(
 
     /** One pointer entry point for both paths, each in its own declared frame. */
     fun pressAt(x: Float, y: Float) {
-        if (poseHandle != null && poseHandle.controller.spec.barPressDelaySeconds > 0f &&
+        if (onControl) {
+            // The track does not answer a finger.
+        } else if (poseHandle != null && poseHandle.controller.spec.barPressDelaySeconds > 0f &&
             !barPress.dragging && !barPress.isPressed) {
             pendingBarPress = Offset(x, y)
         } else barPress.press(Offset(x, y), Offset(x, y) - barDown)
         when {
             poseHandle != null -> {
                 poseHandle.barPointerX = x
-                poseHandle.barPointerY = y
+                poseHandle.barPointerY = if (onControl) middle else y
                 poseHandle.resolvePress()
             }
             handle != null -> {
@@ -1235,6 +1273,12 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
             // The item under the finger consumes the down, so this must not
             // require an unconsumed one.
             val down = awaitFirstDown(requireUnconsumed = false)
+            // A control's bubble is only carried by a finger that comes down on its own segment.
+            if (frame.travel != null && geometry.nearestIndex(down.position.x) != touch.currentSelected.value) {
+                glassTabBarMark(frame, down)
+                return@awaitEachGesture
+            }
+            touch.begin(down.position)
             barDown = down.position
             val tracker = VelocityTracker()
             tracker.addPosition(down.uptimeMillis, down.position)
@@ -1243,19 +1287,18 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
             val downSelected = touch.currentSelected.value
             var committed = false
             var tapped = -1
-            // A segmented control's thumb is only carried by a finger that comes down on it.
-            val marks = style.isSegmented && lastIndex != downSelected
             gestureDown = true
             try {
-                if (marks) frame.gesture.markedState.intValue = lastIndex
-                else { motion?.cancel(); dragIndex = lastIndex }
+                motion?.cancel()
+                dragIndex = lastIndex
                 touch.pressAt(down.position.x, down.position.y)
                 if (poseHandle != null) {
                     // Down is a press indication and a travel target. It is not the
                     // held material: that needs the hold threshold or a real drag.
+                    val felt = touch.felt(down.position)
                     poseHandle.controller.pointerDown(
-                        x = down.position.x,
-                        y = down.position.y,
+                        x = felt.x,
+                        y = felt.y,
                         eventSeconds = down.uptimeMillis / 1000.0,
                         eligible = motionEnabled,
                     )
@@ -1271,9 +1314,9 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
                     handle.controller.retarget(lastIndex)
                     handle.wake()
                 } else {
-                    v2Held = !marks
+                    v2Held = true
                 }
-                if (anyHandle || marks) {
+                if (anyHandle) {
                     // no capsule spring to aim; the controller owns the centre
                 } else if (motionEnabled) {
                     // Carry whatever velocity the lens still has: a press during a release
@@ -1296,7 +1339,8 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
                     awaitPoseTouchSlopOrCancellation(
                         down, (poseHandle.controller.spec.holdThresholdSeconds * 1000).toLong(),
                         onMove = { change ->
-                            poseHandle.controller.pointerMove(change.position.x, change.position.y, change.uptimeMillis / 1000.0)
+                            val felt = touch.felt(change.position)
+                            poseHandle.controller.pointerMove(felt.x, felt.y, change.uptimeMillis / 1000.0)
                             poseHandle.wake()
                             touch.pressAt(change.position.x, change.position.y)
                         },
@@ -1312,12 +1356,11 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
                     return@awaitEachGesture
                 }
 
-                committed = glassTabBarDrag(frame, touch, down, grabbed, tracker, lastIndex, flingVelocity, marks)
+                committed = glassTabBarDrag(frame, touch, down, grabbed, tracker, lastIndex, flingVelocity)
             } finally {
                 // However the gesture ends — lift, cancel, or the node going away —
                 // the finger is no longer on the glass.
                 gestureDown = false
-                frame.gesture.markedState.intValue = -1
                 if (committed) {
                     v2Held = false
                     dragging = false
@@ -1338,6 +1381,53 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
     }
 }
 
+/**
+ * A finger on another segment of a control than the selected one marks it: its label dims ([ItemCell]), and then that of each segment the finger comes to.
+ * The bubble feels nothing of it, and comes only with the selection, which changes when the finger lifts. iOS's segmented control does the same (iOS 27.3).
+ *
+ * As with a tab, a finger that lifts without having crossed the slop is the item's own click, and one that another node takes selects nothing. There is no lens
+ * in it, so it is the same with less motion.
+ */
+private suspend fun AwaitPointerEventScope.glassTabBarMark(frame: GlassTabBarFrame, down: PointerInputChange) {
+    val geometry = frame.layout.geometry
+    val gesture = frame.gesture
+    var index = geometry.nearestIndex(down.position.x)
+    var chosen = -1
+    var clicks = false
+    gesture.markedState.intValue = index
+    try {
+        val grabbed = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+        if (grabbed == null) {
+            if (liftedWithoutDrag(down.id)) {
+                chosen = index
+                // Over or under the control ([GlassTabBarTouchRoom]) there is no item to be clicked.
+                clicks = down.position.y in 0f..size.height.toFloat()
+            }
+        } else {
+            var handoff = false
+            fun mark(x: Float) {
+                index = geometry.nearestIndex(x)
+                gesture.markedState.intValue = index
+            }
+            mark(grabbed.position.x)
+            val completed = horizontalDrag(grabbed.id) { change ->
+                if (change.id != grabbed.id) handoff = true
+                else {
+                    mark(change.position.x)
+                    change.consume()
+                }
+            }
+            // It chooses what it lifts from, however fast it was: nothing was thrown.
+            chosen = decideDragEnd(completed, liftedWithoutDrag(grabbed.id), handoff, index, 0f, Float.POSITIVE_INFINITY, geometry) ?: -1
+        }
+    } finally {
+        gesture.markedState.intValue = -1
+    }
+    if (chosen < 0) return
+    gesture.chosenState.intValue = chosen
+    if (!clicks) frame.select.value(chosen)
+}
+
 /** The part of the gesture after the pointer has crossed the slop: true when a drag ended in a selection. */
 private suspend fun AwaitPointerEventScope.glassTabBarDrag(
     frame: GlassTabBarFrame,
@@ -1347,8 +1437,6 @@ private suspend fun AwaitPointerEventScope.glassTabBarDrag(
     tracker: VelocityTracker,
     firstIndex: Int,
     flingVelocity: Float,
-    /** Whether the finger only marks an item, and leaves the selection where it is until it lifts. */
-    marks: Boolean,
 ): Boolean {
     val style = frame.inputs.style
     val geometry = frame.layout.geometry
@@ -1363,11 +1451,11 @@ private suspend fun AwaitPointerEventScope.glassTabBarDrag(
     var dragging by frame.gesture.draggingState
     var liveVelocity by frame.gesture.liveVelocityState
     var lastIndex = firstIndex
-    if (!marks) motion?.cancel()
+    motion?.cancel()
     dragging = true
     handle?.controller?.beginDrag(down.position.x)
     handle?.wake()
-    poseHandle?.controller?.beginDrag(down.position.x, down.position.y)
+    touch.felt(down.position).let { poseHandle?.controller?.beginDrag(it.x, it.y) }
     poseHandle?.wake()
 
     // The lens keeps whatever offset from the finger it had when the drag
@@ -1387,26 +1475,26 @@ private suspend fun AwaitPointerEventScope.glassTabBarDrag(
             // Section 5: never clamp it by the body's half width, and do
             // not make it follow a silhouette that is free to protrude,
             // taper or rise away from the tab being chosen.
-            poseHandle != null ->
+            poseHandle != null && frame.travel == null ->
                 x.coerceIn(geometry.firstCentre, geometry.lastCentre)
+            // A control's bubble lands on the segment it is nearest to itself.
+            poseHandle != null -> touch.felt(Offset(x, y)).let { poseHandle.controller.grabCentreFor(it.x, it.y) }
+                .coerceIn(geometry.firstCentre, geometry.lastCentre)
             handle != null -> handle.controller.grabCentreFor(x)
-            marks -> x
             else -> (x + grabOffset).coerceIn(geometry.firstCentre, geometry.lastCentre)
         }
-        if (!anyHandle && !marks) offsetX = if (style.isSegmented) centre + segmentGive(x + grabOffset - centre) else centre
+        if (!anyHandle) offsetX = centre
         touch.pressAt(x, y)
         val index = geometry.nearestIndex(centre)
         if (index != lastIndex) {
             lastIndex = index
-            if (marks) frame.gesture.markedState.intValue = index else dragIndex = index
+            dragIndex = index
         }
     }
 
     tracker.addPosition(grabbed.uptimeMillis, grabbed.position)
     handle?.controller?.pointerMove(grabbed.position.x, grabbed.uptimeMillis / 1000.0)
-    poseHandle?.controller?.pointerMove(
-        grabbed.position.x, grabbed.position.y, grabbed.uptimeMillis / 1000.0,
-    )
+    touch.felt(grabbed.position).let { poseHandle?.controller?.pointerMove(it.x, it.y, grabbed.uptimeMillis / 1000.0) }
     moveTo(grabbed.position.x, grabbed.position.y)
 
     // Only the pointer that crossed slop drives the lens. If Compose hands the
@@ -1427,9 +1515,7 @@ private suspend fun AwaitPointerEventScope.glassTabBarDrag(
         }
         handle?.controller?.pointerMove(change.position.x, change.uptimeMillis / 1000.0)
         handle?.wake()
-        poseHandle?.controller?.pointerMove(
-            change.position.x, change.position.y, change.uptimeMillis / 1000.0,
-        )
+        touch.felt(change.position).let { poseHandle?.controller?.pointerMove(it.x, it.y, change.uptimeMillis / 1000.0) }
         poseHandle?.wake()
         moveTo(change.position.x, change.position.y)
         change.consume()
@@ -1455,8 +1541,7 @@ private suspend fun AwaitPointerEventScope.glassTabBarDrag(
         // The lift is the gesture's last sample: integrate up to it and
         // install its position, or the travel between the last move and
         // the lift is lost to the release (2026-10-15 review).
-        if (terminalUp) poseHandle.controller.pointerMove(
-            terminal!!.position.x, terminal.position.y, terminal.uptimeMillis / 1000.0)
+        if (terminalUp) touch.felt(terminal!!.position).let { poseHandle.controller.pointerMove(it.x, it.y, terminal.uptimeMillis / 1000.0) }
         // Every pose coordinate and velocity is preserved; only the
         // equilibria move to the resting body, so translation and shape
         // recover together from the shape the body actually has.
@@ -1471,7 +1556,7 @@ private suspend fun AwaitPointerEventScope.glassTabBarDrag(
     } else {
         // Settle first, so the effect watching the selection sees a spring
         // already aimed at the right place and leaves its velocity alone.
-        frame.gesture.settleTo(geometry.centreOf(projected), if (marks) 0f else released, style.settle)
+        frame.gesture.settleTo(geometry.centreOf(projected), released, style.settle)
     }
     dragIndex = projected
     select(projected)
@@ -1718,7 +1803,7 @@ private fun BoxScope.GlassTabBarPlateItems(frame: GlassTabBarFrame, look: GlassT
             semanticSelected = selected,
             item = item,
             emphasisIndex = activeIndex,
-            emphasis = glassTransitInkScale(style,lift,transitAppearance),
+            emphasis = frame.inkScale(lift,transitAppearance),
             onMeasured = if (anyHandle) { index, width -> itemInk.widths[index] = width } else null,
             marked = frame.gesture.markedState.intValue,
             // Without a lens to carry its own copy, the selected tab is drawn here, on the pill.
@@ -1742,7 +1827,9 @@ private fun glassSelectorNodeSize(frame: GlassTabBarFrame): GlassBubbleNode {
     val press = frame.press
     val poseHandle = frame.poseHandle
     val selectorBar = frame.selectorBar
-    if (poseHandle != null) return glassBubbleNode(density, poseHandle, selectorBar!!, press, margin = style.lensOverflow, room = barWidthPx)
+    if (poseHandle != null) return glassBubbleNode(density, poseHandle, selectorBar!!, press, margin = style.lensOverflow,
+        // A control may be narrower than its held bubble.
+        room = if (frame.travel != null) Float.POSITIVE_INFINITY else barWidthPx)
     // The older body: as wide as its own controller lets it grow, and no higher than the style says.
     val handle = frame.handle!!
     val overflowPx = with(density) { style.lensOverflow.toPx() }
@@ -1855,9 +1942,9 @@ private fun BoxScope.GlassTabBarBubble(frame: GlassTabBarFrame, look: GlassTabBa
         neck = { formation, left, top -> glassLensAccessoryFuse(frame, accessoryFuse, formation, left, top) },
     )
     GlassBubble(frame.poseHandle!!, node, view, material, frame.press, motionEnabled = frame.inputs.motionEnabled,
-        materialize = frame.inputs.materialize, refracts = frame.inputs.lensCarriesInk) { ink ->
+        inkGrows = frame.travel == null, materialize = frame.inputs.materialize, refracts = frame.inputs.lensCarriesInk) { ink ->
         GlassTabBarLensInk(frame, look, node, ink.left, ink.top, 1f + (style.heldScale - 1f) * ink.formation, activeIndex, ink.zoom,
-            material.inkScale(ink.formation, ink.transit))
+            frame.inkScale(ink.formation, ink.transit))
     }
 }
 
@@ -2987,28 +3074,26 @@ data class GlassTabBarStyle(
             ),
         ) }
         /**
-         * iOS 27's segmented control: a flat track, a solid thumb, and a clear lens in the thumb's place while it is held.
+         * iOS 27's segmented control: a flat track and a solid thumb, which is the tab bar's own glass bubble while it is held.
          *
          * Sizes and colours are MEASURED on one native control (Settings, a proxy switch of three segments on an opaque dark card,
          * lossless stills at 3 px per pt, 29 December): the track is 45 pt high and reads (61, 61, 65) over (44, 44, 45), the
          * thumb fills its segment less 2 pt on every side and reads (113, 113, 120), and the held lens is 25 pt wider and
          * 17 pt higher than the thumb, so it stands 6.5 pt over the track. The label under it keeps its size and its colour.
          * The two dark fills are Apple's published system colours to within a level: (118, 118, 128) at 0.24 and
-         * (235, 235, 245) at 0.30; the light ones are those colours' light versions, not measured. INHERITED from the native
-         * switch's recording: how fast the lens forms and goes. AUTHORED: the travel to another segment.
+         * (235, 235, 245) at 0.30; the light ones are those colours' light versions, not measured. INHERITED from [Calm], whose
+         * bubble this is: all it does to what lies under it, how it forms, moves and lands, and that it turns clear on its way to a
+         * segment that is tapped, which was not recorded on iOS for this control.
          *
          * A held thumb follows the finger along the track only, and gives a little past the ends. A finger on
-         * another segment dims that segment's label and moves nothing until it lifts.
+         * another segment dims that segment's label and moves nothing until it lifts. The track answers no finger.
          */
-        fun Segmented(dark: Boolean = true): GlassTabBarStyle = GlassTabBarStyle(
+        fun Segmented(dark: Boolean = true): GlassTabBarStyle = Calm(dark).copy(
             bar = flatFill(if (dark) Color(118, 118, 128).copy(alpha = .24f) else Color(118, 118, 128).copy(alpha = .12f)),
             pill = if (dark) SegmentThumbDark else SegmentThumbLight,
-            lens = SegmentLens,
-            height = 45.dp, contentPadding = 2.dp, pillInset = 2.dp, lensOverflow = 6.5.dp, lensExtraWidth = 25.dp,
-            lensInteraction = GlassInteraction(pressScale = 1f, illumination = 0f, gel = false),
-            form = spring(dampingRatio = .55f, stiffness = 625f), subside = spring(dampingRatio = 1f, stiffness = 361f),
-            arrive = spring(dampingRatio = 1f, stiffness = 500f), settle = spring(dampingRatio = 1f, stiffness = 500f),
-            flingVelocity = Dp.Infinity, gel = 0f,
+            height = 45.dp, contentPadding = 2.dp, pillInset = 2.dp, pillWidth = Dp.Unspecified, lensOverflow = 6.5.dp, lensExtraWidth = 25.dp,
+            heldLift = 0f, touchLift = false, barInteraction = null, deformItemsWithBar = false, itemsFollowBarPress = true,
+            tapSelectedScale = 1f, flingVelocity = Dp.Infinity,
         )
 
         // Declaration order matters here: the constructor's defaults read RestingInset and
@@ -3413,7 +3498,10 @@ internal fun glassAccessoryYield(formation: Float, endEdge: Float, barWidth: Flo
 
 /** What this style's selector is made of, for the bubble's laws. The V3 presets of before [Calm][GlassTabBarStyle.Companion.Calm] follow the same ones. */
 internal fun GlassTabBarStyle.bubbleMaterial(): GlassBubbleMaterial = GlassBubbleMaterial(
-    rest = pill, lens = lens, lightAppearance = bar.specular == 0f, lit = light, interaction = lensInteraction, touchLift = touchLift,
+    rest = pill, lens = lens,
+    // A bar without a lit rim is a light one. A plain track has no rim in either appearance: there the lens tells.
+    lightAppearance = bar.specular == 0f && (bar.flatColor == null || lens == CalmLightLens),
+    lit = light, interaction = lensInteraction, touchLift = touchLift,
     selectedScale = selectedScale, tapTintFade = tapTintFade, tapSelectedScale = tapSelectedScale, tapOptics = tapOptics,
     tapOpticsFold = tapOpticsFold, tapTransitFold = tapTransitFold,
 )
@@ -3456,15 +3544,27 @@ internal val GlassStyle.flatColor: Color? get() = tint.takeIf { this == flatFill
 
 private val SegmentThumbDark by lazy { flatFill(Color(235, 235, 245).copy(alpha = .30f)) }
 private val SegmentThumbLight by lazy { flatFill(Color.White) }
-private val SegmentLens by lazy { GlassTabBarStyle.HeldLens.copy(tint = Color.Transparent) }
 
-/** Whether the selection is a segmented control's thumb ([GlassTabBarStyle.Segmented]) and answers a finger as that does. */
-private val GlassTabBarStyle.isSegmented: Boolean get() = selector == null && (pill == SegmentThumbDark || pill == SegmentThumbLight)
+/**
+ * How far a finger pulls a control's bubble past its last place. MEASURED on iOS 27.4: 9.3 pt on the slider with the finger 59 pt past the end, and about 9 pt on the
+ * segmented control at 72. One give for every control.
+ */
+private val GlassControlGive = 9.3.dp
 
-/** How far a segmented control's thumb goes past its last place for a finger [over] past it: 9 pt for 72 on iOS 27, measured once. */
-internal fun Density.segmentGive(over: Float): Float {
-    val most = 12.dp.toPx()
-    return sign(over) * most * (1f - 1f / (abs(over) * .55f / most + 1f))
+/**
+ * What a control in this [style] decides about its bubble, on segments [slot] wide. All of it is the style's own sizes: at rest the thumb fills its segment less the
+ * insets, and [GlassTabBarStyle.lensOverflow] and [GlassTabBarStyle.lensExtraWidth] make the held size of it. A capsule is never narrower than it is high:
+ * on a very narrow control the thumb is a disc, and held a larger one.
+ */
+internal fun glassControlTravel(style: GlassTabBarStyle, slot: Dp): GlassBubbleTravel {
+    val width = if (style.pillWidth.isSpecified) maxOf(style.pillWidth, slot) else slot
+    val height = style.height + style.lensOverflow * 2
+    return GlassBubbleTravel(
+        track = style.height,
+        rest = DpSize(width, minOf(style.height - style.pillInset * 2, width)),
+        held = DpSize(maxOf(width + style.lensExtraWidth, height), height),
+        give = GlassControlGive,
+    )
 }
 
 /** Light `Calm()`'s bar as the preset builds it: the top shade is for exactly this bar (#128). */
