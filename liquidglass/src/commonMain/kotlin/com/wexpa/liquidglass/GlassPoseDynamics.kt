@@ -1819,7 +1819,10 @@ internal class GlassPoseController(
             form.velocity = if (lift.value in 0f..1f) lift.velocity else 0f
         } else form.step(dt, if (formTarget > form.value) riseOmega else fallOmega, spec.formZeta)
         // At rest nothing of the lens is left: a formation that only nears nothing would keep a control's plain thumb a glass one.
-        if (spec.restsBare && mode == GlassPoseMode.Rest && formTarget < 1e-4f && form.value < REST_FORMATION && abs(form.velocity) < .05f) form.snapTo(0f)
+        if (spec.restsBare && mode == GlassPoseMode.Rest && formTarget < 1e-4f && form.value < REST_FORMATION && abs(form.velocity) < .05f) {
+            form.snapTo(0f)
+            lift.snapTo(0f)
+        }
         // A tap that formed the selector past half keeps the formed lens's family until it settles (#70).
         @OptIn(LiquidGlassDiagnosticApi::class)
         val keepFormed = LiquidGlassDiagnostics.tapKeepsFormedLens ?: spec.tapKeepsFormedLens
