@@ -45,7 +45,7 @@ these entries, with the measurements and every changed default, are in
 - `<liquid-glass>` follows a change of size with less work: a large card pauses the page about half as long, and not at all
   when it returns to a size it had.
 - Web demo: in Chrome and Edge on a computer the page no longer freezes for most of a first visit, and Atlas Studio opens sooner.
-- Web demo: if the app stops, the page says so and offers to reload.
+- Web demo: if the app stops, the page says so and offers to reload. Left while it still downloads, it starts again by itself when you come back.
 
 ### Fixed
 
@@ -60,7 +60,7 @@ these entries, with the measurements and every changed default, are in
 - Material 3 1.13 removed the slider calls that `Slider` and `RangeSlider` were built on.
 - Desktop with OpenGL (Linux, or chosen on Windows): an app that forces a frame with `renderImmediately` while glass moves no longer stops.
 - Pulled glass follows the finger while it moves. With a touch in every frame it could stand still until the finger stopped.
-- Web: dragging a tab bar's bubble on a phone shows about 50 pictures a second instead of 30 (iPhone 13, Safari).
+- Web: dragging a tab bar's bubble on a phone shows about 55 pictures a second instead of 30 (iPhone 13, Safari).
 - Web: a sheet slides open on a phone at about 14 pictures a second instead of 4 (iPhone 13, Safari).
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.
 - The live demo starts in Safari 27.2 on a Mac. That browser garbles the numbers any Compose web app hands to Skia; your own page
