@@ -38,7 +38,9 @@ these entries, with the measurements and every changed default, are in
   Android; it reached four times as far there. The same holds for merged glass on every platform.
 - Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
   glass cards 15 ms a frame instead of 25. The very first start after an install takes about 0.25 s longer.
-- Dragging a tab bar's bubble on a budget phone (realme RMX3939) takes 20 ms a frame instead of 44. It looks the same.
+- Dragging a tab bar's bubble on a budget phone (realme RMX3939) runs at 60 frames a second; it took 44 ms a frame. On an Android 14 tablet with a
+  weak GPU a frame takes about 22 ms instead of 34. It looks the same.
+- Material 3: the date pickers' own days, years and labels are readable on glass, like other text.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
 - Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1
   ([how to set it](docs/getting-started.md#what-your-app-needs)).
@@ -77,6 +79,9 @@ these entries, with the measurements and every changed default, are in
 - Unity: glass on a UI Image stays after it is switched off and on, or a scene is saved and opened again. It turned into a plain white Image.
 - Unity: no error in a project without URP, no compiler warnings, and one warning when URP's Opaque Texture is off.
 - Unity: text under the glass blurs smoothly; the few blur samples showed it as repeated ghosts. Flutter's glass does the same ([on a phone](review/atlas/flutter-2026-12-28/README.md)).
+- On an iPhone, the tab bar's search opens with its cursor and the keyboard after one tap. The first letters were lost before.
+- At a lowered resolution the glass's outline keeps the shape it has at full resolution, in every port too.
+- React Native: `GlassLens` takes `lighting={false}`, as the other ports do.
 - Flutter: the example builds with Flutter 3.50.
 
 ### Known problems

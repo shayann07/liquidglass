@@ -30,6 +30,30 @@ research remains available; this page identifies which later changes supersede i
   a panel, and the panel as its controls see it, are worked out once a frame and no longer once for every piece of glass that looks through them.
   Open and still it takes 18 to 27 ms. The glass was seen to follow the page while the page changed under an open sheet, in a desktop browser.
 
+## Glass under a lens is worked out once a frame on Android (29 December, #250)
+
+- **Cause:** Android keeps what a layer's effect came to for one clip area only. A bar under a held lens is drawn on the screen and again for every
+  blur of the lens, so its shader ran each time. A piece's shadow had the same fault.
+- **Fixed:** glass a lens borrows, and every shadow, is drawn from a layer kept as pixels. Glass no lens looks at has no extra layer.
+- **Measured** by turns in one build, medians of a 1.3 s drag of the showcase's bar: a tablet (Android 14, 1200 x 1920) 34 to 22 ms between two
+  pictures and 135 to 72 ms from the touch to the screen; a realme RMX3939 21.3 to 17.3 ms and 70 to 49 ms. The final build reads 16.6 ms and 25 ms
+  on the realme, three drags. The tablet slows itself down when it is hot, and then takes 25 to 33 ms.
+- **Looks the same** at rest and in the middle of the drag ([pictures](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-once-2026-12-29/README.md)).
+
+## Search on an iPhone (29 December)
+
+- **Fixed:** Safari gives a field its cursor and the keyboard only from inside the tap, and Compose focuses its field a few frames later. An unseen
+  field takes the focus within the tap and hands it on. In the library for the tab bar's own search, and in the demo's.
+- **Verified** on an iPhone 13 (iOS 27.4): one tap, then two letters typed find the planet; the build without it shows neither cursor nor keyboard
+  ([picture](https://github.com/shayann07/liquidglass/blob/main/review/atlas/iphone-search-2026-12-29/README.md)).
+
+## Small faults (29 December)
+
+- Date pickers: the colours Material sets itself (days, years, labels, the typed date) are made readable on glass, except on the filled circles it
+  draws. The time picker's are not.
+- Text on glass aims at 4.6:1, because the glass's tone is a prediction: a light dialog over a black page read 4.45:1 at its worst pixel.
+- The outline at a lowered render scale is the full-scale profile averaged over the larger pixel; it was an older, straight one. Shaders of all ports.
+
 ## A dragged bubble on budget phones (28 December)
 
 - **Faster:** the held lens covers a twelfth of its padded frame, and its three shaders worked over all of it. Its layers are now as large as the lens
@@ -38,7 +62,7 @@ research remains available; this page identifies which later changes supersede i
   compiled ahead of time, in one build that switches between the two). With `LocalGlassAdaptiveQuality` off it is 100 instead of 133. An app that was
   just installed over `adb` is not compiled yet and slower.
 - **Verified:** every frame of four filmed drags is the same with and without it, joined to a search button and alone.
-- **No gain** on an iPhone 13 in Safari, where the drag stays at 17 to 21 ms a frame. Not at 60 a second on either phone yet.
+- **No gain** on an iPhone 13 in Safari, where the drag stays at 17 to 21 ms a frame.
 
 ## Frosted panels (28 December, #262)
 
