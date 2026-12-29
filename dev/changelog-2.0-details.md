@@ -49,7 +49,7 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
   every platform, it was chained ahead of the material instead. There it blurred the quarter-size wide copy with the same radius too, which reached four
   times as far.
 - Test: a frosted container blurs the page as far as a lone piece does.
-  - Default look changed: menus, sheets, dialogs, search and every style with a frost, on the desktop and the web; merged frosted glass everywhere.
+  - Default look changed: sheets, dialogs, search and every style with a frost and a wide kernel (the menu has none and is unchanged), on the desktop and the web; merged frosted glass everywhere.
 
 ### A tapped tab, against iOS 27 (28 December)
 
