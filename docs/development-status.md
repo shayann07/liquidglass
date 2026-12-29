@@ -64,11 +64,13 @@ research remains available; this page identifies which later changes supersede i
 
 - **A crash on the desktop.** Compose's `GraphicsLayer.toImageBitmap()` draws through a canvas that nothing holds, so a garbage collection during
   that draw frees it and the process stops in Skia. The library now holds the canvas itself. A test that collects garbage without pause during the
-  copy dies in Skia with the old code and passes with the new (600 collections). Version 1.0.0 makes the same call where its glass turns light or
-  dark with the page; it was not tried there. An app that calls `toImageBitmap()` itself on the desktop runs the same risk.
+  copy dies in Skia with the old code and passes with the new. Version 1.0.0 makes the same call where its glass turns light or
+  dark with the page; it was not tried there. An app that calls `toImageBitmap()` itself on the desktop runs the same risk
+  ([SKIKO-1251](https://youtrack.jetbrains.com/issue/SKIKO-1251)). The test survived over 500 collections.
 - **A selected tab's label** has its own decision between black and white. The tab bar's new glass is lighter over mid tones, where black reads on
   the bar and white on the darker selection; one decision for both left the selected label at 3.5:1 in a dark theme. Held under a finger, where the
-  lens is as light as the bar, it follows the bar.
+  lens is as light as the bar, it follows the bar; a tap does not change it. [Before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/selected-label-2026-12-29/README.md),
+  on the desktop; not looked at on a phone.
 - Date pickers: the colours Material sets itself (days, years, labels, the typed date) are made readable on glass, except on the filled circles it
   draws. The time picker's are not.
 - Text on glass aims at 4.6:1, because the glass's tone is a prediction: a light dialog over a black page read 4.45:1 at its worst pixel.
