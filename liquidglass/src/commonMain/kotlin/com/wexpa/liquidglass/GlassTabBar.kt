@@ -527,6 +527,8 @@ private class GlassTabBarFrame(
     val poseHandle: GlassPoseHandle?,
     val selectorBar: GlassSelectorBar?,
     val itemInk: GlassItemBounds,
+    /** What this bar's selector is made of where it is the bubble; null for the presets of before it. */
+    val bubble: GlassBubbleMaterial?,
 ) {
     val spec get() = inputs.style.selector
     val usePose get() = spec?.poseMotion == true
@@ -619,6 +621,10 @@ private fun glassTabBarFrame(inputs: GlassTabBarInputs, layout: GlassTabBarLayou
     } else {
         null
     }
+    // An app may have given the style another lens; the shadow under the light one was measured with its own.
+    val bubble = remember(style, usePose) {
+        if (usePose && spec?.response == GlassResponse.Calm) style.bubbleMaterial().copy(ringShadow = style.lens == CalmLightLens) else null
+    }
     val anyHandle = handle != null || poseHandle != null
     // GlassPoseSpec.hoverScale: the tab under a hovering pointer lifts (Calm); other styles keep 1, and so does
     // reduced motion, which asks for no such animation.
@@ -633,7 +639,7 @@ private fun glassTabBarFrame(inputs: GlassTabBarInputs, layout: GlassTabBarLayou
         null
     }
     val itemInk = remember(inputs.itemCount) { GlassItemBounds(inputs.itemCount) }
-    return GlassTabBarFrame(inputs, layout, gesture, select, press, barPress, barDrawing, handle, poseHandle, selectorBar, itemInk)
+    return GlassTabBarFrame(inputs, layout, gesture, select, press, barPress, barDrawing, handle, poseHandle, selectorBar, itemInk, bubble)
 }
 
 /** One tick each time a finger marks another tab. */
@@ -1805,7 +1811,8 @@ private fun BoxScope.GlassTabBarBodySelector(frame: GlassTabBarFrame, look: Glas
     // in its own GlassPortal (aboveLink), Compose invalidates the selector portal in the SAME frame N as
     // the bar portal instead of waiting for barPortal to push a new content lambda on frame N+1.
     val poseSelector: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
-        GlassTabBarLens(frame, look, node, accessoryFuse)
+        if (frame.bubble != null) GlassTabBarBubble(frame, look, node, frame.bubble, accessoryFuse)
+        else GlassTabBarLens(frame, look, node, accessoryFuse)
     }
     // #107: keep the tab bar under its yielding accessory so the accessory glass and icon stay intact,
     // and lift only the selector lens into a portal drawn immediately above the accessory.
@@ -1818,7 +1825,43 @@ private fun BoxScope.GlassTabBarBodySelector(frame: GlassTabBarFrame, look: Glas
     }
 }
 
-/** The lens: the body's material, looking through the bar, with the selected ink inside it. */
+/** The bubble on this bar: what it looks through, and the selected row of tabs as the ink inside it. */
+@Composable
+@NonRestartableComposable
+private fun BoxScope.GlassTabBarBubble(frame: GlassTabBarFrame, look: GlassTabBarLook, node: GlassBubbleNode, material: GlassBubbleMaterial,
+                                       accessoryFuse: GlassFuse?) {
+    val style = frame.inputs.style
+    val barState = frame.inputs.barState
+    val accessoryLink = frame.inputs.accessoryLink
+    val lensThrough = frame.inputs.lensThrough
+    val lensThroughLayer = frame.inputs.lensThroughLayer
+    val glassRegion = frame.inputs.glassRegion
+    val barDrawing = frame.barDrawing
+    val dragIndex by frame.gesture.dragIndexState
+    val activeIndex = if (dragIndex >= 0) dragIndex else frame.layout.selected
+    val view = GlassBubbleView(
+        page = frame.inputs.state,
+        through = lensThrough ?: barState,
+        throughDrawing = barDrawing,
+        // The bar with the accessory's own glass beside it, for a lens that reaches over both.
+        record = if (lensThrough != null && lensThroughLayer != null && accessoryLink != null) {
+            {
+                recordLensThrough(lensThrough, lensThroughLayer, barState, barDrawing, accessoryLink,
+                    glassRegion?.root, darkenAccessory = style.lens.tintLift < 0f)
+            }
+        } else null,
+        surface = style.bar,
+        height = style.height,
+        neck = { formation, left, top -> glassLensAccessoryFuse(frame, accessoryFuse, formation, left, top) },
+    )
+    GlassBubble(frame.poseHandle!!, node, view, material, frame.press, motionEnabled = frame.inputs.motionEnabled,
+        materialize = frame.inputs.materialize, refracts = frame.inputs.lensCarriesInk) { ink ->
+        GlassTabBarLensInk(frame, look, node, ink.left, ink.top, 1f + (style.heldScale - 1f) * ink.formation, activeIndex, ink.zoom,
+            material.inkScale(ink.formation, ink.transit))
+    }
+}
+
+/** The lens of the presets of before the bubble: the body's material, looking through the bar, with the selected ink inside it. */
 @Composable
 @NonRestartableComposable
 private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarLook, node: GlassBubbleNode, accessoryFuse: GlassFuse?) {
@@ -1861,12 +1904,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
         holdFringe = poseHandle?.holdFringe ?: 0f)
         .let { it.copy(blurRadius = glassPillBlur(it.blurRadius, poseHandle?.pillRoom ?: 1f)) }
     val selBarScale = 1f + (style.heldScale - 1f) * selLift
-    // The held lens's ink zoom (GlassStyle.heldMagnification), as the content pass applies it: about the lens's
-    // own centre. Calm takes it per item instead, each tab about its own centre, so the ink a lens crosses
-    // stays where its tab is: on iOS 27 a lens resting between two tabs shows both icons grown in place
-    // (LOLL8185 26.445 s: Keypad's dots sit within 1.4 px of where they are with the lens centred on Keypad,
-    // 133 px away; about the lens centre they would be 18 px further out, as ours were). Same zoom, same
-    // result under a lens centred on its tab. Measured positions; the pivot is the only change.
+    // The older body with the Calm response: the ink takes the lens's zoom as in [GlassBubble].
     val selInkZoom = if (spec?.response == GlassResponse.Calm && selStyle.profile == GlassProfile.Held) {
         (selStyle.heldMagnification * selStyle.heldLens).coerceIn(0f, 0.6f)
     } else 0f
@@ -1880,14 +1918,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
         modifier = Modifier
             .align(AbsoluteAlignment.TopLeft)
             .absoluteOffset { IntOffset(selNodeLeftPx, selNodeTopPx) }
-            // `size` alone is COERCED to the parent's constraints, and the parent is
-            // the bar - so the node was silently measured at the bar's height while
-            // the body's uniforms were computed for the taller frame it asked for.
-            // With a 4 dp style overflow that was a 4 px registration error nothing
-            // caught; sized from the pose it became 26 px, and the held body was
-            // drawn half a bar too high with its own item's ordinary ink left showing
-            // underneath. Measure unbounded first, exactly as the non-pose selector
-            // below already does, then take the size that was asked for.
+            // Unbounded, or the node is measured at the bar's height ([GlassBubble]).
             .wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
             .size(width = envelopeDp, height = nodeHeightDp)
             .then(if (lensThrough != null && lensThroughLayer != null && accessoryLink != null) {
@@ -1921,7 +1952,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
                 endpointComposite = lensCarriesInk,
                 packedEndpoint = supportsGlassEndpointInputs && spec?.response == GlassResponse.Calm,
                 tintWithinThrough = if (spec?.response == GlassResponse.Calm) barDrawing else null,
-                shadowRing = glassLensShadowRing(style),
+                shadowRing = if (style.lens == CalmLightLens) glassBubbleShadow(style.height) else null,
                 contrastSide = glassBarContrastSide(style.bar),
                 // The page-driven lift belongs to a lens a hold formed (#72): a tap's transit, which forms the
                 // selector part way, keeps the tone it had before the lift.
@@ -3439,22 +3470,6 @@ internal fun Density.segmentGive(over: Float): Float {
 /** Light `Calm()`'s bar as the preset builds it: the top shade is for exactly this bar (#128). */
 private val CalmLightBar by lazy { GlassTabBarStyle.Calm(dark = false).bar }
 private val CalmLightLens by lazy { GlassTabBarStyle.Calm(dark = false).lens }
-
-/**
- * The shadow's shape under light `Calm()`'s held lens (#104); a style whose lens differs keeps the rounded rectangle's.
- * Derived from IMG_7049's rows 650-696 across hold and drag frames: a blurred band 4 dp wide, 5.6 dp below the lens's
- * lower edge, blur 4.8 dp, gain 1.75, with its vertical half-height floored at `style.height / 2 + 4.5.dp` so fast
- * horizontal drag squash does not pull the ring trough up into rows 650-668 while keeping the tail (rows 678-694)
- * populated. Measured profile, authored form, parameters fitted on the IMG_7049 replay.
- */
-internal fun glassLensShadowRing(style: GlassTabBarStyle): GlassShadowRing? =
-    if (style.lens == CalmLightLens) GlassShadowRing(
-        gain = 1.75f,
-        offset = 5.6.dp,
-        width = 4.dp,
-        blur = 4.8.dp,
-        minHalfHeight = style.height / 2 + 4.5.dp,
-    ) else null
 
 /**
  * The bar's top shade (#128), for light `Calm()`'s own bar only; a style whose bar differs keeps an even bar.

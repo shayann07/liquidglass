@@ -1,10 +1,21 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.min
@@ -37,6 +48,8 @@ internal data class GlassBubbleMaterial(
     val tapOptics: Float,
     val tapOpticsFold: Float,
     val tapTransitFold: Float,
+    /** Whether its shadow is the one measured under the light lens ([glassBubbleShadow]) and not a rounded rectangle's. */
+    val ringShadow: Boolean = false,
 )
 
 /**
@@ -305,4 +318,132 @@ internal fun glassBubbleNode(density: Density, handle: GlassPoseHandle, track: G
     // translation built from zeros. Republish now that the frame is known, or one frame renders from it.
     if (changed || handle.render == null) handle.publish()
     return with(density) { GlassBubbleNode(overflowTopPx, envelopePx, envelopePx.toDp(), nodeHeightPx, nodeHeightPx.toDp()) }
+}
+
+/**
+ * The shadow's shape under the held lens on light glass (#104), [height] being that of what the bubble lies on.
+ * Derived from IMG_7049's rows 650-696 across hold and drag frames: a blurred band 4 dp wide, 5.6 dp below the lens's
+ * lower edge, blur 4.8 dp, gain 1.75, with its vertical half-height floored at `height / 2 + 4.5.dp` so fast
+ * horizontal drag squash does not pull the ring trough up into rows 650-668 while keeping the tail (rows 678-694)
+ * populated. Measured profile, authored form, parameters fitted on the IMG_7049 replay.
+ */
+internal fun glassBubbleShadow(height: Dp): GlassShadowRing = GlassShadowRing(
+    gain = 1.75f,
+    offset = 5.6.dp,
+    width = 4.dp,
+    blur = 4.8.dp,
+    minHalfHeight = height / 2 + 4.5.dp,
+)
+
+/** What a bubble looks through, and what it lies on. */
+internal class GlassBubbleView(
+    val page: LiquidGlassState,
+    /** The recording of what it lies on, or of that and what lies beside it. */
+    val through: LiquidGlassState,
+    /** The shape the glass in [through] is drawn in under a finger: the resting fill stays inside it. */
+    val throughDrawing: GlassMaterialDrawingState? = null,
+    /** Makes [through] before the bubble is drawn, where nothing else does. */
+    val record: (DrawScope.() -> Unit)? = null,
+    /** The glass it lies on, where it lies on glass; what stands in for the bubble without shaders is chosen for it. */
+    val surface: GlassStyle? = null,
+    /** The height of what it lies on. */
+    val height: Dp,
+    /** The bubble's own neck to other glass, for how far it has formed and its element's left and top. */
+    val neck: ((formation: Float, left: Int, top: Int) -> GlassFuse?)? = null,
+)
+
+/** Where the ink inside a bubble is drawn: its element's [left] and [top] on the track in px, and how far the bubble has come. */
+internal class GlassBubbleInk(
+    val left: Int,
+    val top: Int,
+    val formation: Float,
+    val transit: Float,
+    /** How much smaller the lens leaves the ink than it draws it: each piece of it grows by this about its own centre. */
+    val zoom: Float,
+)
+
+/**
+ * The bubble: iOS's one held lens, for whatever is held.
+ *
+ * It moves over a track as [handle] says ([GlassPoseController]), in the element [node] sizes for it, and looks through [view]. What
+ * it does to all of that is [material]'s, the same wherever the bubble is; a control decides the resting fill, the sizes
+ * and how far it may go, and draws [ink].
+ *
+ * The ink is one layout of the same things at the same coordinates as on the track, seen where the bubble is. Track, bubble and ink
+ * are composed once, so what lies under the ink never shows beside it. With [inkGrows] the lens magnifies it ([GlassBubbleInk.zoom]).
+ */
+@Composable
+@NonRestartableComposable
+internal fun BoxScope.GlassBubble(
+    handle: GlassPoseHandle,
+    node: GlassBubbleNode,
+    view: GlassBubbleView,
+    material: GlassBubbleMaterial,
+    press: GlassPressSource,
+    motionEnabled: Boolean,
+    inkGrows: Boolean = true,
+    materialize: Float = 1f,
+    /** Whether shaders draw it; without them it is a plain fill and has no ink of its own. */
+    refracts: Boolean = glassDrawsWithShaders,
+    ink: @Composable (GlassBubbleInk) -> Unit = {},
+) {
+    val formation = handle.formation
+    val transit = handle.transitAppearance
+    val travel = handle.heldTravel
+    val formed = material.at(formation, transit, travel, heldLensTravel = travel, formedTap = handle.tapFormed,
+        formedHold = handle.holdFormed, holdReleasing = handle.holdReleasing, holdLook = handle.holdLook, holdRim = handle.holdRim,
+        holdFringe = handle.holdFringe)
+        .let { it.copy(blurRadius = glassPillBlur(it.blurRadius, handle.pillRoom)) }
+    // The held lens's ink zoom (GlassStyle.heldMagnification). The ink takes it piece by piece, each tab about its own centre, and not
+    // the content pass about the lens's: on iOS 27 a lens resting between two tabs shows both icons grown in place (LOLL8185
+    // 26.445 s: Keypad's dots sit within 1.4 px of where they are with the lens centred on Keypad, 133 px away; about the lens
+    // centre they would be 18 px further out, as ours were). Same zoom, same result under a lens centred on its tab. Measured
+    // positions; the pivot is the only change.
+    val zoom = if (formed.profile == GlassProfile.Held) (formed.heldMagnification * formed.heldLens).coerceIn(0f, 0.6f) else 0f
+    val own = if (zoom > 0f) formed.copy(heldMagnification = 0f) else formed
+    val style = view.surface?.let { glassSelectorStandIn(own, it, LocalGlassDefaults.current.dark, shaders = refracts) } ?: own
+    // The body moves in floats; its element by whole pixels.
+    val left = handle.nodeLeft()
+    val top = handle.nodeTop()
+    val motion = rememberGlassLensMotion(left)
+    Box(
+        modifier = Modifier
+            .align(AbsoluteAlignment.TopLeft)
+            .absoluteOffset { IntOffset(left, top) }
+            // `size` alone is COERCED to the parent's constraints, and the parent is the track: the node was silently measured at the
+            // bar's height while the body's uniforms were computed for the taller frame it asked for, and the held body was drawn half
+            // a bar too high with its own item's ordinary ink left showing underneath. Measure unbounded first, then take the
+            // size that was asked for.
+            .wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
+            .size(width = node.envelopeDp, height = node.nodeHeightDp)
+            .then(if (view.record != null) Modifier.drawBehind(view.record) else Modifier)
+            .liquidGlassCore(
+                state = view.page,
+                shape = CapsuleShape,
+                style = style,
+                light = material.lit,
+                interaction = if (motionEnabled) material.interaction else GlassInteraction.ReducedMotion,
+                materialize = materialize,
+                pressSource = press,
+                refractContent = refracts,
+                through = view.through,
+                // What it lies on keeps its own outline. The node accommodates held growth and rounded moving taps.
+                fuse = view.neck?.invoke(formation, left, top),
+                lensFormation = material.lensFormation(formation, transit, travel),
+                inkFoldCorners = material.inkFold(transit, handle.holdFormed, handle.flickLanding),
+                body = null,
+                poseBody = handle.render,
+                motion = motion,
+                endpointComposite = refracts,
+                packedEndpoint = supportsGlassEndpointInputs,
+                tintWithinThrough = view.throughDrawing,
+                shadowRing = if (material.ringShadow) glassBubbleShadow(view.height) else null,
+                contrastSide = view.surface?.let { glassBarContrastSide(it) },
+                // The page-driven lift belongs to a lens a hold formed (#72): a tap's transit, which forms the
+                // selector part way, keeps the tone it had before the lift.
+                broadContentLift = if (material.lens.rawShare > 0.001f && material.lens.rawBlur >= 40.dp) handle.holdLean else 0f,
+            ),
+    ) {
+        if (refracts) ink(GlassBubbleInk(left, top, formation, transit, if (inkGrows) zoom else 0f))
+    }
 }
