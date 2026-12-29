@@ -102,13 +102,9 @@ internal fun Words(text: String, size: Int, colour: Color, modifier: Modifier = 
 
 /**
  * The glass text stands on here. Dark glass at the usual tint lets a bright planet through until white letters on it
- * read at 2:1, so in the dark it is as opaque as iOS's Tinted setting makes it, which keeps them above 4.5:1.
+ * read at 2:1, so in the dark it is as solid as iOS's Tinted setting makes it, which keeps them above 4.5:1.
  */
-internal fun atlasGlass(dark: Boolean, toolbar: Boolean): Glass = when {
-    !dark -> if (toolbar) Glass.Toolbar else Glass.Regular
-    toolbar -> Glass(GlassStyle.toolbar(dark = true, tintAmount = 100f))
-    else -> Glass(GlassStyle.inApp(dark = true, tintAmount = 100f))
-}
+internal fun atlasGlass(dark: Boolean): Glass = if (dark) Glass.Regular.clarity(-1f) else Glass.Regular
 
 /** The planet's name, as large as [size] and never wider than its column. It grows less than other text, being large already. */
 @Composable
@@ -208,7 +204,7 @@ internal fun PlanetChooser(selected: Planet, named: Boolean, dots: Dp, ink: Atla
 internal fun ControlRail(magnification: Float, moving: Boolean, motionAllowed: Boolean, ink: AtlasInk, modifier: Modifier = Modifier,
                          onZoom: (Int) -> Unit, onMotion: (Boolean) -> Unit, onDark: (Boolean) -> Unit, onSwitchScreen: (() -> Unit)?) {
     val density = LocalDensity.current
-    Column(modifier.glassEffect(remember(ink.dark) { atlasGlass(ink.dark, toolbar = true) }, CapsuleShape).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.glassEffect(atlasGlass(ink.dark), CapsuleShape).padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         RailButton("zoom-in", ink, { onZoom(1) }, Modifier.semantics { contentDescription = "Increase magnification" }) { plus(it, upright = true) }
         // Like the bar's labels it stops growing early: wider, the rail would lie over the planet's name on a phone.
         CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.3f))) {
@@ -286,7 +282,7 @@ internal class CardText(val title: String, val fact: String, val about: String?)
 /** [scale]: the length of ten of Earth's distances from the Sun, ruled above the Lines scene's words. */
 @Composable
 internal fun AtlasCard(text: CardText, ink: AtlasInk, scale: Dp?, modifier: Modifier = Modifier) {
-    Column(modifier.testTag("glass-note").glassEffect(remember(ink.dark) { atlasGlass(ink.dark, toolbar = false) }.interactive(), RoundedCornerShape(28.dp))
+    Column(modifier.testTag("glass-note").glassEffect(atlasGlass(ink.dark).interactive(), RoundedCornerShape(28.dp))
         .semantics(mergeDescendants = true) {}.padding(horizontal = 24.dp, vertical = 16.dp)) {
         Words(text.title, 18, ink.ink, weight = FontWeight.SemiBold)
         if (scale != null) Canvas(Modifier.padding(top = 8.dp, bottom = 4.dp).size(scale, 10.dp)) {

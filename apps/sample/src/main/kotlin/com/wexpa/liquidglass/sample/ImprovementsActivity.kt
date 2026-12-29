@@ -90,7 +90,7 @@ private fun Improvements() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(66.dp)
-                    .glassEffect(Glass(GlassStyle.Chrome), RoundedCornerShape(20.dp))
+                    .glassEffect(Glass.Regular, RoundedCornerShape(20.dp))
                     .padding(20.dp),
             )
         }

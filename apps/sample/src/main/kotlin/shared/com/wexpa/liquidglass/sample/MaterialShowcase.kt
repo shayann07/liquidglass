@@ -32,6 +32,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.wexpa.liquidglass.LiquidGlassTheme
 import com.wexpa.liquidglass.material3.NavigationBar
 import com.wexpa.liquidglass.material3.NavigationBarItem
 import com.wexpa.liquidglass.material3.Scaffold
@@ -93,7 +94,7 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
 
     MaterialTheme(colorScheme = remember(planet, dark) { planetColors(planet, dark) }) {
         BackHandler(state.tab != PlanetsTab.Planets) { state.tab = PlanetsTab.Planets }
-        Scaffold(bottomBar = {
+        LiquidGlassTheme(dark = dark, background = planetGround(dark), clarity = state.clarity) { Scaffold(bottomBar = {
             Box(Modifier.fillMaxWidth(), Alignment.Center) {
                 NavigationBar(Modifier.widthIn(max = TabBarWidth).testTag("tab-bar"), accessory = { Icon(PlanetIcons.Search, "Search") },
                     onAccessoryClick = { onSearchTap(); state.searching = true }) {
@@ -115,7 +116,7 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
                 }
                 if (state.searching) PlanetSearch(state, dark) { found, moon -> state.closeSearch(); open(found, if (moon == null) null else true) }
             }
-        }
+        } }
     }
 }
 

@@ -254,7 +254,7 @@ class PlanetsAppTest {
 
     @Test fun everythingTheUserSetSurvivesARotation() {
         val before = PlanetsState(PlanetsTab.Moons, sheet = true, darkChoice = false).apply {
-            sheetMoons = true; searching = true; query = "io"; moonsOf = Planet.Jupiter; zoom = 1.1f
+            sheetMoons = true; searching = true; query = "io"; moonsOf = Planet.Jupiter; zoom = 1.1f; clarity = 0.6f
             saved += listOf(Planet.Mars, Planet.Earth)
         }
         val stored = with(PlanetsState.Saver) { androidx.compose.runtime.saveable.SaverScope { true }.save(before) }
@@ -265,6 +265,7 @@ class PlanetsAppTest {
         assertEquals(Planet.Jupiter, after.moonsOf)
         assertEquals(false, after.darkChoice)
         assertEquals(1.1f, after.zoom)
+        assertEquals(0.6f, after.clarity)
         assertEquals(listOf(Planet.Mars, Planet.Earth), after.saved.toList())
         val untouched = with(PlanetsState.Saver) { androidx.compose.runtime.saveable.SaverScope { true }.save(PlanetsState()) }
         assertNull(assertNotNull(PlanetsState.Saver.restore(untouched!!)).darkChoice)
