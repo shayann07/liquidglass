@@ -19,6 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
@@ -28,6 +31,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,14 +47,16 @@ class GlassSheetMotionTest {
         Box(Modifier.drawWithContent { }) { MaterialTheme(colorScheme = lightColorScheme()) { Scaffold(Modifier.size(390.dp, 900.dp)) { _ -> content() } } }
     }
 
-    private val ComposeUiTest.panel get() = onNodeWithTag("sheet", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+    /** The glass panel's own bounds: the semantics' are those of the content, which is laid out at its new height at once. */
+    private var panel = Rect.Zero
+    private val sheet = Modifier.onGloballyPositioned { panel = Rect(it.positionInRoot(), it.size.toSize()) }
 
     /** The sheet's bounds in each of [frames] frames. */
     private fun ComposeUiTest.follow(frames: Int) = List(frames) { mainClock.advanceTimeByFrame(); waitForIdle(); panel }
 
     @Test fun aSheetGrowsAndShrinksToItsContentWithoutAJump() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
         var tall by mutableStateOf(false)
-        setContent { Undrawn { ModalBottomSheet({}, Modifier.testTag("sheet"), rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        setContent { Undrawn { ModalBottomSheet({}, sheet, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Box(Modifier.fillMaxWidth().height(if (tall) 430.dp else 300.dp))
         } } }
         waitForIdle()
@@ -71,7 +77,7 @@ class GlassSheetMotionTest {
 
     @Test fun aSheetKeepsUpWithContentThatAnimatesItself() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
         var content by mutableStateOf(300)
-        setContent { Undrawn { ModalBottomSheet({}, Modifier.testTag("sheet"), rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        setContent { Undrawn { ModalBottomSheet({}, sheet, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Box(Modifier.fillMaxWidth().height(content.dp))
         } } }
         waitForIdle()
@@ -82,12 +88,17 @@ class GlassSheetMotionTest {
             val height = follow(1).single().height
             assertTrue(abs(height - rest - content) <= 7f, "content $content, panel ${height - rest}")
         }
+        // A line that wraps in the middle of it is not a step of that animation.
+        content += 60
+        val steps = (listOf(panel) + follow(40)).zipWithNext { a, b -> b.height - a.height }
+        assertTrue(steps.max() < 26f, "a line wrapped and the panel jumped by ${steps.max()} px")
+        assertEquals(content + rest, panel.height, 1f)
     }
 
     @Test fun aButtonOnARaisedSheetIsPulledUpAndTheSheetStillComesDown() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
         val source = MutableInteractionSource()
         var pressed = false
-        setContent { Undrawn { ModalBottomSheet({}, Modifier.testTag("sheet"), rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        setContent { Undrawn { ModalBottomSheet({}, sheet, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             val now by source.collectIsPressedAsState()
             pressed = now
             Column(Modifier.fillMaxWidth()) {

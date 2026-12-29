@@ -24,8 +24,10 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.invalidateMeasurement
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -46,8 +48,10 @@ private class SteadyHeightNode(var shape: Shape) : Modifier.Node(), LayoutModifi
     private var ahead = 0f
     private var speed = 0f
     private var running: Job? = null
-    /** The content's height changed within the last frames: another change belongs to an animation of its own. */
+    /** Runs while the content's height changed within the last frames: its next change may belong to an animation of its own. */
     private var changing: Job? = null
+    /** The content's last step in such an animation. */
+    private var step = 0f
     private val outline = Path()
 
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
@@ -59,7 +63,11 @@ private class SteadyHeightNode(var shape: Shape) : Modifier.Node(), LayoutModifi
         // Another window, or a keyboard: the panel is where it has to be at once.
         if (room != null && room != constraints) { running?.cancel(); ahead = 0f; speed = 0f }
         else if (before > 0 && content != before) {
-            if (changing?.isActive != true) { ahead += before - content; settle() }
+            val by = (content - before).toFloat()
+            // An animation's next step is about as long as its last; what goes beyond that (a line that wraps meanwhile) is a jump like any other.
+            val followed = if (changing?.isActive == true) (abs(step) * 1.5f + StepRoom.toPx()).let { by.coerceIn(-it, it) } else 0f
+            step = if (changing?.isActive == true) followed else by.coerceIn(-FirstStep.toPx(), FirstStep.toPx())
+            if (followed != by) { ahead -= by - followed; settle() }
             changing?.cancel()
             changing = coroutineScope.launch { repeat(3) { withFrameNanos { } } }
         }
@@ -81,6 +89,10 @@ private class SteadyHeightNode(var shape: Shape) : Modifier.Node(), LayoutModifi
         clipPath(outline) { this@draw.drawContent() }
     }
 }
+
+/** What a step of the content's own animation may be longer than the one before, and the longest that counts as such an animation's first. */
+private val StepRoom = 8.dp
+private val FirstStep = 16.dp
 
 /** A panel's change of height (authored: no overshoot, there in about a third of a second as the sheet's own rise). */
 internal val PanelHeightSpring = spring(dampingRatio = 1f, stiffness = 380f, visibilityThreshold = .5f)
