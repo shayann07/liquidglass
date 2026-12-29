@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
  */
 @OptIn(LiquidGlassDiagnosticApi::class)
 class GlassStandInLiveTest {
-    @AfterTest fun reset() = LiquidGlassDiagnostics.reset()
+    @AfterTest fun reset() { LiquidGlassDiagnostics.reset(); glassDrawnOnce = skikoKeepsRecordings }
 
     @Composable private fun App(dark: Boolean) = LiquidGlassTheme(dark = dark) {
         Canvas(Modifier.fillMaxSize()) {
@@ -50,8 +50,10 @@ class GlassStandInLiveTest {
         return worst
     }
 
+    /** Also as the web draws, from one picture for each layer ([glassDrawnOnce]). */
     @Test fun glassThatComesLaterLooksLikeGlassFromTheStart() {
-        for (dark in listOf(false, true)) {
+        for (once in listOf(skikoKeepsRecordings, true).distinct()) for (dark in listOf(false, true)) {
+            glassDrawnOnce = once
             LiquidGlassDiagnostics.standIn = false
             val whole = GlassFilm(300, 200) { App(dark) }.use { it.settled() }
             LiquidGlassDiagnostics.standIn = true
@@ -60,7 +62,7 @@ class GlassStandInLiveTest {
                 assertTrue(differ(plain, whole) > 30, "the stand-in looks like glass, so this shows nothing")
                 LiquidGlassDiagnostics.standIn = false
                 val later = film.settled()
-                assertTrue(differ(later, whole) <= 2, "dark $dark: ${differ(later, whole)} levels from glass that was there from the start")
+                assertTrue(differ(later, whole) <= 2, "dark $dark, once $once: ${differ(later, whole)} levels from glass that was there from the start")
             }
         }
     }
