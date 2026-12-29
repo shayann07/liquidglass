@@ -37,7 +37,7 @@ a recent iPhone.
   </tr>
 </table>
 
-The grey circle is the finger. All nine are the sample app, rendered on a Mac ([how](review/atlas/readme-clips-2026-12-28/README.md)); click one for the full video.
+The grey circle is the finger. All nine are the sample app, rendered by its own code ([how](review/atlas/readme-clips-2026-12-28/README.md)); click one for the full video.
 
 ## Install
 
