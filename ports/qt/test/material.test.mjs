@@ -37,6 +37,20 @@ fixture.forEach((entry, i) => {
   });
 });
 
+test('clarity: 0 is regular glass, 1 is Tint 0, -1 is Tint 100, with order in between', () => {
+  for (const dark of [true, false]) {
+    const at = m => uniforms({radius: 20, dark, ...m}, 300, 120, 3), regular = at({});
+    for (const same of [{clarity: 0}, {clarity: NaN}, {tintAmount: 50}, {clarity: 0, tintAmount: 50}]) assert.deepEqual(at(same), regular);
+    assert.deepEqual(at({clarity: 1}), at({tintAmount: 0}));
+    assert.deepEqual(at({clarity: -1}), at({tintAmount: 100}));
+    assert.deepEqual(at({clarity: 9}), at({clarity: 1}));
+    assert.deepEqual(at({clarity: 1, tintAmount: 80}), at({clarity: 1}), 'clarity wins');
+    assert.deepEqual(at({clarity: 0, tintAmount: 80}), at({tintAmount: 80}), 'at 0 the older name is read');
+    const share = [-1, -.5, 0, .5, 1].map(clarity => at({clarity}).uFineShare[0]);
+    share.slice(1).forEach((s, i) => assert.ok(s > share[i], `more of the page at step ${i + 1}`));
+  }
+});
+
 // GlassEffect.qml sets only the keys it is handed and keeps the rest, so every key set at one tint is set at every
 // tint: the lab material (#208) is written whole at every tint, so a move from Tint 50 to 0 or 100 keeps nothing over.
 test('every tint sets the same uniforms, and the ends are the measured nodes', () => {

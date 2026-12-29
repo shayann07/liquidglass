@@ -130,14 +130,21 @@ function readableTint(rgb, alpha, lift, cover) {
     return rgb.map(function (v) { return mixed(v, k); });
 }
 
+// The Tint Amount for a clarity (0 regular, 1 clear, -1 the tinted end; clamped) and its older name tintAmount. A QML real
+// always has a value, so a clarity of 0 (or none, or NaN) leaves the choice to tintAmount, whose default is regular too.
+function tintAmountOf(clarity, tintAmount) {
+    var c = Math.min(1, Math.max(-1, Number(clarity)));
+    return c ? 50 * (1 - c) : tintAmount === undefined ? 50 : tintAmount;
+}
+
 /**
  * Every material uniform the shader reads, {name: [numbers]}, for a surface of `width` × `height`
  * device pixels (without the padding) at `density` device pixels per logical pixel.
- * m: {radius, dark, tintAmount, light: [x, y], tint: [r, g, b, a] or null, materialize,
+ * m: {radius, dark, clarity, tintAmount, light: [x, y], tint: [r, g, b, a] or null, materialize,
  *     reducedTransparency, increasedContrast}; radius is in logical pixels.
  */
 function uniforms(m, width, height, density) {
-    var tintAmount = m.tintAmount === undefined ? 50 : m.tintAmount;
+    var tintAmount = tintAmountOf(m.clarity, m.tintAmount);
     if (tintAmount < 0 || tintAmount > 100) throw new RangeError("tintAmount must be 0 to 100");
     var v = {};
     // clearMaterialUniforms (magnification 1).
