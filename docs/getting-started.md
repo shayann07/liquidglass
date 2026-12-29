@@ -180,6 +180,12 @@ There is one glass, and one number for how clear it is:
 | `Glass.Regular.clarity(0.5f)` | Any step between, here halfway. |
 | `Glass.Clear` | Clear glass, the same as `clarity(1f)`. The page stays sharp behind it: for photos, video and maps. |
 
+<p align="center">
+  <img src="assets/clarity-regular-dark.webp" width="220" alt="Buttons, chips, a card and a menu over Jupiter in regular glass: the planet is soft behind the card">
+  <img src="assets/clarity-half-dark.webp" width="220" alt="The same halfway: the bands of the planet begin to show in the card">
+  <img src="assets/clarity-clear-dark.webp" width="220" alt="The same in clear glass: every line of the planet is sharp behind the card, and the menu stays soft">
+</p>
+
 Below 0, down to `-1f`, the glass gets more solid than regular. The scale is the one iOS 27 has in its settings.
 
 Set it for the whole app on the theme. Bars, buttons, cards, menus and sheets follow; glass with a `clarity` of its own keeps it:
