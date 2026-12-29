@@ -3575,6 +3575,9 @@ internal fun glassPillBlur(blur: Dp, room: Float): Dp =
 /** [color] over what lies under it, with no optics at all. */
 private fun flatFill(color: Color): GlassStyle = GlassTabBarStyle.RestingInsetMeasured.copy(tint = color, tintLift = 0f, softDetail = 0f)
 
+/** The colour of a [flatFill], null for any other style. */
+internal val GlassStyle.flatColor: Color? get() = tint.takeIf { this == flatFill(it) }
+
 private val SegmentThumbDark by lazy { flatFill(Color(235, 235, 245).copy(alpha = .30f)) }
 private val SegmentThumbLight by lazy { flatFill(Color.White) }
 private val SegmentLens by lazy { GlassTabBarStyle.HeldLens.copy(tint = Color.Transparent) }

@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -513,6 +514,7 @@ internal fun Modifier.liquidGlassCore(
     var panelPosition by remember { mutableStateOf(Offset.Unspecified) }
     // A sheet or a dialog that slides: the page under it stands still, and what lies on it goes with it.
     val keepsPieces = glassPiecesKept
+    val flat = remember(style) { style.flatColor }
     if (picture != null && keepsPieces && state.inPortal) LaunchedEffect(picture) {
         glassTravels(keeps = true, { if (state.liesOn == null) panelPosition else null }, panel = true) { picture.travels = it }
     }
@@ -755,6 +757,16 @@ internal fun Modifier.liquidGlassCore(
             val materialPressY = if (pullEnabled) pressScaleY else 1f
             val source = state.layer
             val radii = shape.glassRadii(size, layoutDirection, this)
+
+            // A colour and nothing else: drawn as that, with no picture of what lies under it to make. High contrast and Reduce Transparency turn it solid below.
+            if (flat != null && glassDrawsWithShaders && fuse == null && body == null && poseBody == null && materialize == 1f && state.frost == 0f && state.contrast == 0f &&
+                press.amount * (interaction?.illumination ?: 0f) == 0f && touchGlow == 0f && (picture == null || picture.glassOnIt == 0)) {
+                val outline = shape.createOutline(size, layoutDirection, this)
+                withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) { drawOutline(outline, flat) }
+                if (contentPull != null) withGlassMaterialPull(contentPull.pull, contentPull.pressX, contentPull.pressY) {
+                    this@drawWithContent.drawContent() } else drawContent()
+                return@drawWithContent
+            }
 
             // Read the position so this draw depends on it; see the note where it is declared.
             @Suppress("UNUSED_EXPRESSION") panelPosition
@@ -1389,7 +1401,8 @@ private class GlassKeptOf {
         if (!renewed) {
             val moved = if (same) now.indices.maxOf { abs(now[it] - neck[it]) } else Float.MAX_VALUE
             val age = if (rides) GlassTurn.millis - madeAt else 0L
-            if (moved < .2f && age < GlassKeptMillis / 2 || !GlassTurn.of(this, must = moved >= .5f || age >= GlassKeptMillis)) return true
+            val stands = if (GlassTravel.lenses > GlassTravel.panels) GlassKeptMillis else GlassPanelKeptMillis
+            if (moved < .2f && age < stands / 2 || !GlassTurn.of(this, must = moved >= .5f || age >= stands)) return true
         }
         value = made; neck = now; madeAt = GlassTurn.millis
         return renewed
