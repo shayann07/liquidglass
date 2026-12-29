@@ -69,6 +69,7 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
 .lg-stage { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 32rem; overflow: clip; isolation: isolate; }
 .lg-try { position: absolute; left: var(--edge); top: 5.4rem; width: min(17rem, calc(100% - 2.4rem)); }
 .lg-try p { margin: 1rem 0 0; font-size: .85rem; line-height: 1.5; color: var(--quiet); }
+.lg-still { display: none; }
 .lg-worlds { position: absolute; inset: 0; z-index: -1; }
 .lg-world { position: absolute; inset: 0; }
 .lg-world:not(:first-child) { visibility: hidden; }
@@ -267,5 +268,7 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
 }
 @media (prefers-reduced-motion: reduce) {
   .lg-home *, .lg-home *::before { transition: none !important; animation: none !important; }
-  .lg-space { height: auto; }
+  .lg-space { height: auto; } /* Nothing rides on the scroll then. */
+  .lg-try .lg-ride { display: none; }
+  .lg-try .lg-still { display: inline; }
 }

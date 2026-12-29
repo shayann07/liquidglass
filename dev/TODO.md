@@ -53,7 +53,7 @@ of October and November further down are the record of their day: check one agai
 - [x] Android 14+: a copy of the page made while nothing is drawn (120 ms after the last draw) might take a layer change with it that the window has not drawn yet. Not reproduced on a Redmi Note 13 (Android 15): 61 one-step `graphicsLayer` changes, 8 of them 3 to 11 ms before such a copy, were all drawn (`ReadableTextOnDeviceTest`).
 - [ ] New text shows the app's own colour for its first frames before readable text knows it, for example list items that scroll in over a page of the other tone.
 - [x] Readable text reaches Material's date pickers (29 December). `Text(color = ...)`, `Icon(tint = ...)` and the time picker keep their colours by design (docs/accessibility.md).
-- [ ] Site front page: Firefox, Safari, a phone's browser and reduced motion on a real device.
+- [ ] Site front page: Firefox. (Safari on an iPhone 13 looked at on 29 December, top to bottom: right after two fixes, the planet over the words and the code card over the app's tab bar.)
 
 ## Increase Contrast (26 December, `p4/contrast`)
 
