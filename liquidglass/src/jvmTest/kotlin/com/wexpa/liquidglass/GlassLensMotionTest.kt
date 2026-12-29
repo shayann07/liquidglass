@@ -85,6 +85,7 @@ class GlassLensMotionTest {
                             Canvas(Modifier.fillMaxSize()) { for (y in 0 until 300 step 11) drawRect(if (y / 11 % 2 == 0) Color(0xFFE8A050) else Color(0xFF402010), Offset(0f, y.toFloat()), Size(400f, 11f)) }
                         }
                         Box(Modifier.offset(20.dp, 20.dp).size(200.dp, 90.dp).glassEffect(Glass.Regular))
+                        Box(Modifier.offset(20.dp, 124.dp).size(150.dp, 46.dp).glassEffect(Glass(GlassStyle.inApp(dark).copy(backdropSigma = 9.5.dp))))
                         Box(Modifier.offset(260.5.dp, 30.25.dp).size(56.dp).glassEffect(Glass.Regular.interactive()))
                         val link = remember { GlassAccessoryLink() }
                         GlassTabBar(3, 0, {}, Modifier.offset(20.dp, 200.dp).width(290.dp), GlassTabBarStyle.Calm(dark), trailingAccessory = GlassTabBarAccessory(56.dp, 8.dp, link = link)) { _, _ -> Box(Modifier.size(20.dp)) }
@@ -115,11 +116,10 @@ class GlassLensMotionTest {
     private var underWay = 0
 
     /**
-     * The page, a card, a round button, the bar and the button beside it. The card is frosted, and frosted glass was left out until
-     * 29 December: its shader ran in every frame of a drag, a third of an iPhone 13's time for one (#78, #262).
+     * The page, a card, a frosted card, a round button, the bar and the button beside it. Frosted glass was left out until 29 December: its shader ran in every frame of a drag, a third of an iPhone 13's time for one (#78, #262).
      */
     @Test fun everyPieceAtRestIsKeptWhileALensTravels() {
-        for (dark in listOf(true, false)) { kept(dark, keeps = true, rtl = false); assertEquals(5, underWay, "kept pictures, dark $dark") }
+        for (dark in listOf(true, false)) { kept(dark, keeps = true, rtl = false); assertEquals(6, underWay, "kept pictures, dark $dark") }
         kept(dark = true, keeps = false, rtl = false)
         assertEquals(0, underWay, "pictures are kept where they should not be")
     }
