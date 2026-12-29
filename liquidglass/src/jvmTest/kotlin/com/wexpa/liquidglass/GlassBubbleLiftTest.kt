@@ -51,9 +51,9 @@ class GlassBubbleLiftTest {
         val up = c.frames(60)
         assertEquals(57f, up.maxOf { it.first }, .15f, "height: $up")
         assertEquals(137f, up.last().second, .5f, "width")
-        // Half of its growth 67 ms after it began (measured 60 to 75), which is .045 s after the touch.
-        val half = up.indexOfFirst { it.first > 49f }
-        assertTrue(half in 6..8, "half grown in frame $half: ${up.map { it.first }}")
+        // Half of its growth 67 ms after it began (measured 60 to 75), however long it waited for the hold.
+        val half = up.indexOfFirst { it.first > 49f } - up.indexOfFirst { it.first > 41.02f } + 1
+        assertTrue(half in 4..5, "half grown $half frames after it began: ${up.map { it.first }}")
         c.controller.pointerUp(0)
         assertTrue(c.frames(60).minOf { it.first } > 40.9f, "it does not shrink under its size")
         assertTrue(c.controller.isIdle)
