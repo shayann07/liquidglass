@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
  */
 @OptIn(LiquidGlassDiagnosticApi::class)
 class GlassStandInLiveTest {
-    @AfterTest fun reset() { LiquidGlassDiagnostics.reset(); glassDrawnOnce = skikoKeepsRecordings }
+    @AfterTest fun reset() { LiquidGlassDiagnostics.reset(); glassFirstStart = GlassFirstStart.Done; glassDrawnOnce = skikoKeepsRecordings }
 
     @Composable private fun App(dark: Boolean) = LiquidGlassTheme(dark = dark) {
         Canvas(Modifier.fillMaxSize()) {
@@ -48,6 +48,24 @@ class GlassStandInLiveTest {
         for (y in 0 until a.height) for (x in 0 until a.width) for (shift in listOf(0, 8, 16))
             worst = maxOf(worst, abs((a.getRGB(x, y) shr shift and 255) - (b.getRGB(x, y) shr shift and 255)))
         return worst
+    }
+
+    /** The first start after an install on Android: the page with the stand-in, then the same glass as on every other start. */
+    @Test fun aFirstStartShowsThePageThenTheGlass() {
+        for (dark in listOf(false, true)) {
+            val whole = GlassFilm(300, 200) { App(dark) }.use { it.settled() }
+            LiquidGlassDiagnostics.standIn = true
+            val standIn = GlassFilm(300, 200) { App(dark) }.use { it.settled() }
+            LiquidGlassDiagnostics.standIn = false
+            glassFirstStart = GlassFirstStart.Page
+            GlassFilm(300, 200) { App(dark) }.use { film ->
+                assertTrue(differ(film.settled(), standIn) <= 1, "dark=$dark: the page comes first, without glass")
+                glassFirstStart = GlassFirstStart.Glass
+                assertTrue(differ(film.settled(), whole) <= 1, "dark=$dark: then its glass")
+            }
+            assertTrue(differ(whole, standIn) > 8, "dark=$dark: the two look different, or this proves nothing")
+            glassFirstStart = GlassFirstStart.Done
+        }
     }
 
     /** Also as the web draws, from one picture for each layer ([glassDrawnOnce]). */

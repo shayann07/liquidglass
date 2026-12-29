@@ -34,7 +34,10 @@ internal actual fun GlassAfterThePage() {
         if (glassFirstStart == GlassFirstStart.Page) glassFirstStart = GlassFirstStart.Glass
         repeat(2) { withFrameNanos {} }
         glassFirstStart = GlassFirstStart.Done
-        withContext(Dispatchers.IO) { runCatching { linkedOnce(context).createNewFile() } }
+        withContext(Dispatchers.IO) {
+            // Where it cannot be written, the next start is another first one.
+            runCatching { linkedOnce(context).createNewFile() }.isSuccess
+        }
     }
 }
 

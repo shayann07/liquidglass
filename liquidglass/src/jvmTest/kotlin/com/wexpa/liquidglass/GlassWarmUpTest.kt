@@ -40,7 +40,7 @@ class GlassWarmUpTest {
 
     private val before = glassFullProgramWarmUps
 
-    @AfterTest fun putBack() { glassFullProgramWarmUps = before }
+    @AfterTest fun putBack() { glassFullProgramWarmUps = before; glassFirstStart = GlassFirstStart.Done }
 
     @Test
     fun aPanelThatIsNotOnTheScreenKeepsItForLater() = runDesktopComposeUiTest(240, 160, testTimeout = 2.minutes) {
@@ -67,6 +67,18 @@ class GlassWarmUpTest {
         y = 10
         waitForIdle(); onRoot().captureToImage()
         assertTrue(glassFullProgramWarmUps in 0..7, "a panel in its container runs it, $glassFullProgramWarmUps draws are left")
+    }
+
+    @Test
+    fun aFirstStartShowsItsGlassBeforeIt() = runDesktopComposeUiTest(240, 160, testTimeout = 2.minutes) {
+        glassFullProgramWarmUps = 8
+        glassFirstStart = GlassFirstStart.Glass
+        setContent { Page(dark = false, scale = 1f) { Panel(40, 40) } }
+        waitForIdle(); onRoot().captureToImage()
+        assertEquals(8, glassFullProgramWarmUps, "the glass in view comes first")
+        glassFirstStart = GlassFirstStart.Done
+        waitForIdle(); onRoot().captureToImage()
+        assertTrue(glassFullProgramWarmUps in 0..7, "then what a touch needs, $glassFullProgramWarmUps draws are left")
     }
 
     @Test

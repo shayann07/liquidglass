@@ -39,7 +39,9 @@ these entries, with the measurements and every changed default, are in
 - Frosted glass (sheets, dialogs, search, any style with `backdropSigma` and a `wideKernel`) blurs the page as far on the desktop and the web as on
   Android; it reached four times as far there. The same holds for merged glass on every platform.
 - Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
-  glass cards 15 ms a frame instead of 25. The very first start after an install takes about 0.25 s longer.
+  glass cards 15 ms a frame instead of 25.
+- Android: on the very first start after an install the page appears first and its glass follows, once the graphics chip has prepared it. On a budget
+  phone (realme RMX3939) the page is there after about 1 s and the glass about 5 s later; every other start has both at once.
 - Dragging a tab bar's bubble on a budget phone (realme RMX3939) runs at 60 frames a second; it took 44 ms a frame. On an Android 14 tablet with a
   weak GPU a frame takes about 22 ms instead of 34. It looks the same.
 - Material 3: the date pickers' own days, years and labels are readable on glass, like other text.
