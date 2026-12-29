@@ -240,7 +240,7 @@ fun GlassTabBar(
     searchState: GlassSearchState,
     searchField: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    style: GlassTabBarStyle = GlassTabBarStyle.Calm(LocalGlassDefaults.current.dark),
+    style: GlassTabBarStyle = calmInTheme(),
     motionEnabled: Boolean = !rememberGlassSystemAccessibility().reduceMotion,
     gap: Dp = 8.dp,
     searchLabel: String = "Search",

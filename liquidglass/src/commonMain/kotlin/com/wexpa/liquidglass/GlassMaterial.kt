@@ -24,6 +24,21 @@ object GlassMaterial {
     /** The Tint Amount slider's default position. */
     const val DEFAULT_TINT_AMOUNT: Float = 50f
 
+    /** A clarity as the library uses it: 0 regular, 1 clear, -1 the tinted end of iOS's slider. What is past an end is the end, and NaN is 0. */
+    internal fun clarityOf(amount: Float): Float = if (amount.isNaN()) 0f else amount.coerceIn(-1f, 1f) + 0f
+
+    /**
+     * The Tint Amount of a clarity, `50 (1 - c)`: regular glass (0) is iOS's default 50, clear glass (1) its slider's clear end 0 and -1 its tinted
+     * end 100. The material is measured at those three; the line between them is AUTHORED, as the tables below are.
+     */
+    internal fun tintAmountOf(clarity: Float): Float = DEFAULT_TINT_AMOUNT * (1f - clarityOf(clarity))
+
+    /**
+     * What is left of [clarity] under Reduce Transparency ([amount], 0 to 1): at full there is no glass clearer than regular, which the setting then
+     * makes more solid as before. Glass that is already more solid than regular stays so. AUTHORED.
+     */
+    internal fun clarityUnder(clarity: Float, amount: Float): Float = if (clarity > 0f) clarity * (1f - amount.coerceIn(0f, 1f)) else clarity
+
     /** Bevel width as a fraction of the corner radius: 0.55 ± 0.11 from icons to the sheet. */
     const val BEVEL_RATIO: Float = 0.6f
 
@@ -79,6 +94,24 @@ object GlassMaterial {
     internal fun measuredOpacity(dark: Boolean, tintAmount: Float): Float =
         interpolate(measuredNodes(if (dark) floatArrayOf(0.401f, 0.703f) else floatArrayOf(0.382f, 0.682f), labOpacity(dark)), tintAmount)
 
+    /** The Tint Amount at which light glass shows [detailShare] of the page's detail: [measuredDetailShare] read the other way. */
+    internal fun lightTintAmountAt(detailShare: Float): Float {
+        val clear = measuredDetailShare(dark = false, 0f)
+        val regular = labDetailShare(dark = false)
+        return if (detailShare >= regular) DEFAULT_TINT_AMOUNT * ((clear - detailShare) / (clear - regular)).coerceIn(0f, 1f)
+        else DEFAULT_TINT_AMOUNT * (2f - (detailShare / regular).coerceIn(0f, 1f))
+    }
+
+    /**
+     * The frost under a panel (a card, a dialog). 7.7 dp is measured on iOS's system backdrops ([systemBackdropSigma]); putting it under an
+     * in-app panel is AUTHORED, and so is the way it goes: evenly to none at the clear end, and unchanged on the tinted side.
+     */
+    internal fun panelFrost(tintAmount: Float): Dp = when {
+        tintAmount >= DEFAULT_TINT_AMOUNT -> 7.7.dp
+        tintAmount <= 0f -> Dp.Unspecified
+        else -> 7.7.dp * (tintAmount / DEFAULT_TINT_AMOUNT)
+    }
+
     /** Lab fit, Tint 50: sigma of the wide kernel B, 46.5 px at 3x (the fit is flat from 44 to 52 px). */
     internal val labWideKernel: Dp = 15.5.dp
 
@@ -122,7 +155,8 @@ object GlassMaterial {
      * The dark `<select>` panel is darker in the shadows (black reads 32 there, 59 on the pop-up menu); it is a
      * different surface and is not used.
      */
-    internal fun menuWideKernel(dark: Boolean): Dp = if (dark) 8.17.dp else 11.8.dp
+    internal fun menuWideKernel(dark: Boolean, tintAmount: Float = DEFAULT_TINT_AMOUNT): Dp =
+        interpolate(measuredNodes(if (dark) floatArrayOf(5.25f, 14.6f) else floatArrayOf(8.7f, 14.9f), if (dark) 8.17f else 11.8f), tintAmount).dp
 
     /**
      * Menu panel, the tone over flat grey in the same form as [labOpacity], [labLift] and [labToneCurve]: dark
@@ -132,10 +166,18 @@ object GlassMaterial {
      * 232). Dark: black at 0.7047, lift 53.14/255, bow 95.22/255; output peaks near 129 at in 230. Light: white at
      * 0.5143, lift 3.91/255, bow 35.25/255. These are the fits' own residuals; the rendered style is scored against
      * the same tables in `GlassMenuModelTest`.
+     *
+     * Over the Tint Amount: how a menu CHANGES is measured (30 December 2026, iOS 27.4, Safari's `<select>` menu over our own test page, stills at Tint
+     * 0, 50 and 100 in both appearances; the fits' rms 0.7 to 3.6 levels). It stays a pure blur, with no detail and no one-sided term at
+     * any step: toward clear it blurs less and lets more of the page's light through. The nodes at 0 and 100 here are those changes, the
+     * ratio of the sigma and of the bow and the difference of the opacity, put on the numbers at 50 above, which in the dark come from
+     * another menu. The lift stays, and the line between the nodes is AUTHORED, as a control's is.
      */
-    internal fun menuOpacity(dark: Boolean): Float = if (dark) 0.7047f else 0.5143f
+    internal fun menuOpacity(dark: Boolean, tintAmount: Float = DEFAULT_TINT_AMOUNT): Float =
+        interpolate(measuredNodes(if (dark) floatArrayOf(0.614f, 0.868f) else floatArrayOf(0.392f, 0.695f), if (dark) 0.7047f else 0.5143f), tintAmount)
     internal fun menuLift(dark: Boolean): Float = if (dark) 53.14f / 255f else 3.91f / 255f
-    internal fun menuToneCurve(dark: Boolean): Float = if (dark) 95.22f / 255f else 35.25f / 255f
+    internal fun menuToneCurve(dark: Boolean, tintAmount: Float = DEFAULT_TINT_AMOUNT): Float = interpolate(measuredNodes(
+        if (dark) floatArrayOf(74.3f / 255f, 39.4f / 255f) else floatArrayOf(40.3f / 255f, 23.3f / 255f), if (dark) 95.22f / 255f else 35.25f / 255f), tintAmount)
 
     /**
      * Sheet (#102), measured on iOS 27's share sheet over the calibration chart (`sheet-dark`, cross-checked on an
@@ -144,7 +186,8 @@ object GlassMaterial {
      * step-edge fit each tone table was paired with: dark 21.5 px = 7.17 dp, light 26.0 px = 8.67 dp (a wider tail
      * near 11 to 12 dp is not modelled). The page behind the sheet is not dimmed (ratio 1.000 in both appearances).
      */
-    internal fun sheetWideKernel(dark: Boolean): Dp = if (dark) 7.17.dp else 8.67.dp
+    internal fun sheetWideKernel(dark: Boolean, tintAmount: Float = DEFAULT_TINT_AMOUNT): Dp =
+        interpolate(measuredNodes(if (dark) floatArrayOf(4.6f, 12.8f) else floatArrayOf(6.4f, 10.9f), if (dark) 7.17f else 8.67f), tintAmount).dp
 
     /**
      * Sheet (#102), the tone over flat grey, fitted on the 17 measured greys: dark `54.10 + 168.53 x - 96.21 x^2`
@@ -152,10 +195,14 @@ object GlassMaterial {
      * 0.7164, lift 54.10/255, bow 96.21/255. Light: white at 0.5664, lift 0.64/255, bow 32.72/255. The dark sheet and
      * the dark pop-up menu are the same material within 3 levels up to grey 240; their blurs differ (7.17 against
      * 8.17 dp).
+     *
+     * Over the Tint Amount it is AUTHORED: the menu's measured changes ([menuOpacity]) on the sheet's own numbers at 50. No sheet was measured at 0 or 100.
      */
-    internal fun sheetOpacity(dark: Boolean): Float = if (dark) 0.7164f else 0.5664f
+    internal fun sheetOpacity(dark: Boolean, tintAmount: Float = DEFAULT_TINT_AMOUNT): Float =
+        interpolate(measuredNodes(if (dark) floatArrayOf(0.625f, 0.880f) else floatArrayOf(0.444f, 0.747f), if (dark) 0.7164f else 0.5664f), tintAmount)
     internal fun sheetLift(dark: Boolean): Float = if (dark) 54.10f / 255f else 0.64f / 255f
-    internal fun sheetToneCurve(dark: Boolean): Float = if (dark) 96.21f / 255f else 32.72f / 255f
+    internal fun sheetToneCurve(dark: Boolean, tintAmount: Float = DEFAULT_TINT_AMOUNT): Float = interpolate(measuredNodes(
+        if (dark) floatArrayOf(75.1f / 255f, 39.8f / 255f) else floatArrayOf(37.4f / 255f, 21.6f / 255f), if (dark) 96.21f / 255f else 32.72f / 255f), tintAmount)
 
     /**
      * Lab fit, Tint 50 (#201): the colour transfer over flat colour, `tone(y) + (g0 + g1 y) (x - y)` for each channel

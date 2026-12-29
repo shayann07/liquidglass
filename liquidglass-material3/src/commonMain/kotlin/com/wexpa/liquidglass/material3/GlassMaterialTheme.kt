@@ -1,3 +1,5 @@
+@file:OptIn(LiquidGlassDiagnosticApi::class)
+
 package com.wexpa.liquidglass.material3
 
 import androidx.compose.material3.ColorScheme
@@ -12,8 +14,10 @@ import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.GlassForComponents
 import com.wexpa.liquidglass.GlassLight
 import com.wexpa.liquidglass.GlassStyle
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import com.wexpa.liquidglass.LocalGlassAdaptiveForeground
 import kotlin.math.sqrt
 
@@ -32,7 +36,10 @@ internal val LocalOnGlassPanel = staticCompositionLocalOf { false }
 internal fun OnGlassPanel(content: @Composable () -> Unit) =
     CompositionLocalProvider(LocalOnGlassPanel provides true, content = content)
 
-/** Glass for the app's colours: what the components draw by default. */
+/**
+ * Glass for the app's colours: what the components draw by default. All of it is regular glass and follows the `clarity` of the
+ * [com.wexpa.liquidglass.LiquidGlassTheme] it is in; [Glass.clarity] gives one component its own, as in `glass = GlassMaterialDefaults.panel.clarity(1f)`.
+ */
 object GlassMaterialDefaults {
     /**
      * Plain glass: secondary buttons, icon buttons, chips, bars. On a glass panel (a card, dialog,
@@ -48,7 +55,7 @@ object GlassMaterialDefaults {
      * above (0.0 degrees), and no dispersion (iOS 27's glass has none to 0.002 px). Choosing iOS 27's rim for Material components is authored; the core's
      * [Glass.Regular] keeps the iOS 26 material.
      */
-    val control: Glass = ios27Glass { dark -> GlassStyle.inApp(dark) }
+    val control: Glass = GlassForComponents.control(Overhead, ::Ios27Rim)
 
     /**
      * Prominent glass, as SwiftUI's `.glassProminent` button style: glass tinted with [color] (the
@@ -67,10 +74,10 @@ object GlassMaterialDefaults {
      * A toolbar's or rail's material ([GlassStyle.toolbar]) with the same iOS 27 rim as [control]. The two are the same
      * glass: iOS's toolbar, address pill and buttons share one measured material (#200).
      */
-    val toolbar: Glass = ios27Glass { dark -> GlassStyle.toolbar(dark) }
+    val toolbar: Glass = GlassForComponents.control(Overhead, ::Ios27Rim)
 
     /**
-     * The frost under [panel]: 7.7 dp, measured on iOS's system backdrops (Control Center, App
+     * The frost under [panel] at the default clarity: 7.7 dp, measured on iOS's system backdrops (Control Center, App
      * Library, the Today view; [GlassStyle.backdropSigma]). Using it for in-app panels is authored.
      */
     val PanelBackdropSigma = 7.7.dp
@@ -79,25 +86,27 @@ object GlassMaterialDefaults {
      * Glass for large surfaces: cards, dialogs, sheets, menus, snackbars and the search panel. The
      * same material as [regular] over a frosted backdrop, as iOS draws its sheets and alerts: without
      * it, a panel's wide rim band compresses the text beside it into a sharp, smeared copy along the
-     * edge. The blur is the measured system-backdrop sigma ([PanelBackdropSigma]).
+     * edge. The blur is the measured system-backdrop sigma ([PanelBackdropSigma]). Toward clear glass it goes, evenly (authored), and clear
+     * panels have none.
      */
-    val panel: Glass = ios27Glass { dark -> GlassStyle.inApp(dark).copy(backdropSigma = PanelBackdropSigma) }
+    val panel: Glass = GlassForComponents.panel(Overhead, ::Ios27Rim)
 
     /**
      * A menu's material ([GlassStyle.menu]): in the dark appearance iOS 27's pop-up menu (#102), in the light one the
      * Safari `<select>` panel (#204). A pure blur, then a compressed tone, with no detail term; more frosted and more
      * opaque than [control]. The rim is [control]'s iOS 27 rim, and no scrim is added: iOS dims the page behind the
      * Photos long-press menu (0.52, measured) but not behind the title-pill menu, and dimming is the host's job.
-     * [DropdownMenu] draws it by default; pass [panel] for the earlier look.
+     * [DropdownMenu] draws it by default; pass [panel] for the earlier look. It stays a pure blur at every clarity, as iOS's does (measured): toward
+     * clear it blurs less and lets more of the page's light through.
      */
-    val menu: Glass = ios27Glass { dark -> GlassStyle.menu(dark) }
+    val menu: Glass = GlassForComponents.menu(Overhead, ::Ios27Rim)
 
     /**
      * A sheet's material ([GlassStyle.sheet], measured on iOS 27's share sheet, #102): a pure blur, then a compressed
      * tone, with no detail term, in both appearances. The rim is [control]'s iOS 27 rim. [ModalBottomSheet] draws it
-     * by default; pass [panel] for the earlier look.
+     * by default; pass [panel] for the earlier look. Its clarity changes it as it changes a [menu] (authored).
      */
-    val sheet: Glass = ios27Glass { dark -> GlassStyle.sheet(dark) }
+    val sheet: Glass = GlassForComponents.sheet(Overhead, ::Ios27Rim)
 
     /** How strongly prominent glass carries its tint in a dark appearance; stronger in a light one. Authored, not measured. */
     const val ProminentAlpha = 0.62f
@@ -115,10 +124,6 @@ object GlassMaterialDefaults {
 /** iOS 27's measured light: parallel, straight up the screen (0.0 +- 0.3 degrees). */
 private val Overhead = GlassLight(0f, -1f)
 
-/** Glass of [style] in each appearance, with iOS 27's rim and light: what every glass of [GlassMaterialDefaults] is. */
-private fun ios27Glass(style: (dark: Boolean) -> GlassStyle): Glass =
-    Glass(Ios27Rim(style(false), dark = false), dark = Ios27Rim(style(true), dark = true), light = Overhead)
-
 /**
  * [style] with iOS 27's measured rim (`docs/research/ios27-measurements-raw.md` 4.5 and 5, on 44 pt
  * buttons at 3x):
@@ -129,6 +134,8 @@ private fun ios27Glass(style: (dark: Boolean) -> GlassStyle): Glass =
  *   `specularPower` 2.6;
  * - a counter-lobe roughly equal to the key lobe ([GlassStyle.inApp] already has `counterLight` 1);
  * - the dark contour outside the outline ([GlassStyle.outerContour]) and no dispersion.
+ *
+ * It was read on regular glass and is the same at every clarity (authored).
  */
 @Suppress("FunctionName")
 private fun Ios27Rim(style: GlassStyle, dark: Boolean): GlassStyle = style.copy(

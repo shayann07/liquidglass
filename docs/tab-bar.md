@@ -61,6 +61,10 @@ The motion is internal and needs no tuning.
 
 A style is a data class: start from one and `copy` what you need.
 
+How clear the bar is comes from the theme, not from a style: `LiquidGlassTheme(clarity = 0.5f)`, where 0 is regular glass and 1 clear
+([the scale](getting-started.md#regular-clear-and-between)). The bar, its search field and the button beside it follow. The bubble that marks the selection is clear glass at
+every step, so it stays the same, and so does the pill at rest. A bar you give a `style` keeps that style's glass whatever the theme says.
+
 ## The bar's glass
 
 The bar is the same measured glass as `GlassStyle.toolbar`: it lets the page's colour through and bends its tone as iOS's does. How close it is
@@ -72,12 +76,12 @@ in the dark appearance, in display levels of 255 on a desktop render:
 | Over a blue card (R / G / B) | 116 / 167 / 219 | 122 / 170 / 220 |
 | Over an orange card (R / G / B) | 209 / 162 / 79 | 211 / 164 / 85 |
 
-Before 2.0 `Calm()` let less of the page through and `CalmClear()` was the clearer bar. [Pictures and method](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-material-2026-11-18/README.md).
+Before 2.0 `Calm()` let less of the page through and `CalmClear()` was the clearer bar. It is not clear glass in the sense of `clarity`. [Pictures and method](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-material-2026-11-18/README.md).
 
 ## Light appearance
 
 Without a `style` the bar follows the theme, so a light theme gets `Calm(dark = false)`: a white glass bar with a thin dark outline just
-outside it, a faint shadow, a grey pill and a clear lens. A style you pass yourself does not follow the theme. `CalmClear()` and `Calm()` are
+outside it, a faint shadow, a grey pill and a clear lens. A style you pass yourself follows neither the theme's appearance nor its clarity. `CalmClear()` and `Calm()` are
 dark unless you say otherwise, so write `CalmClear(dark = isSystemInDarkTheme())`, or whatever your theme goes by.
 
 <p align="center"><img src="assets/planets-uranus-light.jpg" width="300" alt="The sample app in the light theme: Uranus above a white glass tab bar"></p>

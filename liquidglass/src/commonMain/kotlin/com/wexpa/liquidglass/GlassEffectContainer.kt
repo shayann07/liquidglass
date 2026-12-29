@@ -80,7 +80,7 @@ fun GlassEffectContainer(
     val resolved = glass ?: defaults.glass
     val merge = if (spacing.isSpecified) spacing else defaults.containerSpacing
     GlassPortal(modifier) { state ->
-        val style = resolved.style(defaults.dark)
+        val style = resolved.styleInTheme(defaults.dark)
         if (style == null) {
             Box { content() }
         } else {

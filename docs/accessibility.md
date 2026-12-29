@@ -31,6 +31,8 @@ LiquidGlassTheme(
 ) { App() }
 ```
 
+It has the last word over the theme's and a glass's own `clarity`: at 1 no glass is clearer than regular.
+
 It raises the material's opacity rather than switching it off, which keeps the shape and the
 edge lighting intact for anyone who wants to keep seeing them. It is a slider, not a boolean, if
 you want to offer that.

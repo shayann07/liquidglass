@@ -83,6 +83,7 @@ page sharp behind it, for photos, video and maps. iOS 27 has a slider from one t
 | `.interactive()` | that glass answers a finger |
 
 One line sets it for the whole app: every bar, button, card, menu and sheet follows, and a piece with a `clarity` of its own keeps it.
+Menus and sheets stay soft at every step, as iOS's do, and let more of the page's light through.
 
 ```kotlin
 LiquidGlassTheme(clarity = 0.5f) {   // 0f is regular, 1f is clear

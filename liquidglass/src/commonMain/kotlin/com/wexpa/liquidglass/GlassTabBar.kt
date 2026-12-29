@@ -160,7 +160,8 @@ fun GlassTabBar(
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    style: GlassTabBarStyle = GlassTabBarStyle.Calm(LocalGlassDefaults.current.dark),
+    /** `Calm` at the theme's clarity by default ([LiquidGlassTheme]). A style given here is drawn as it is given, whatever that is. */
+    style: GlassTabBarStyle = calmInTheme(),
     /** False when the user or the system has asked for less motion: no lens, no gel, no fling.
      * Follows the platform's Reduce Motion by default. */
     motionEnabled: Boolean = !rememberGlassSystemAccessibility().reduceMotion,
@@ -2817,8 +2818,11 @@ data class GlassTabBarStyle(
          * cards on iOS 27 it was off by 26 / 13 / 30 levels a channel in dark and 10 / 4 / 20 in light, the measured material
          * by 13 / 9 / 13 and 7 / 7 / 8. A held bar answers only the vertical part of a pull (it rises toward an upward drag, the
          * IMG_6756 T04 law); a drag along it leaves its edges where they are and moves the lens instead. */
-        fun Calm(dark: Boolean = true): GlassTabBarStyle = CalmRecordedSpace(dark).let { recorded ->
-            if (!dark) calmLight(recorded) else recorded.copy(
+        fun Calm(dark: Boolean = true): GlassTabBarStyle = Calm(dark, clarity = 0f)
+
+        /** [Calm] whose bar is at [clarity] ([Glass.clarity]). The selection's bubble, clear glass already, and its resting pill are the same at every one. */
+        internal fun Calm(dark: Boolean, clarity: Float): GlassTabBarStyle = CalmRecordedSpace(dark).let { recorded ->
+            if (!dark) calmLight(recorded, clarity) else recorded.copy(
                 // Re-fitted in display colours (2026-10-15): the recordings are HDR10 and had been
                 // decoded as if sRGB, which raised every dark level. Measured over five recordings
                 // decoded correctly (docs/1, docs/2, IMG_6756, JGEY2190, LOLL8185; 117 rest moments,
@@ -2833,7 +2837,7 @@ data class GlassTabBarStyle(
                 // It rests on the measured map (#247, 25 December): within ~10 px of its bottom edge, and round its ends,
                 // iOS shows the page text ~79 px further in, upside down and soft (docs/2 0.5 s, IMG_7049 5.0 s).
                 bar = recorded.bar.copy(softDetail = 1f, capFold = 1f, specular = 0.226f, restMap = GlassRestMap.Measured)
-                    .onLabMaterial(dark = true),
+                    .onLabMaterial(dark = true, clarity),
                 // Pass 16 (all five recordings, catalogued from the touches the bar shows): iOS's held
                 // bar 45-47 (ours 42-43 at 10/255), its held lens on a black page only ~2 above its
                 // bar (ours +12: 55 against 48-49), its resting pill 10 on black pages and 15 on
@@ -2916,7 +2920,7 @@ data class GlassTabBarStyle(
          * bar and lens is one soft copy, and tap optics follow dark Calm (behaviour, not levels).
          * [CalmRecordedSpace] (false) keeps the light preset this replaced.
          */
-        private fun calmLight(recorded: GlassTabBarStyle): GlassTabBarStyle = recorded.copy(
+        private fun calmLight(recorded: GlassTabBarStyle, clarity: Float): GlassTabBarStyle = recorded.copy(
             bar = recorded.bar.copy(softDetail = 1f, edgeShadow = 0f, specular = 0f, bevelPeak = 0f, capFold = 1f,
                 // At rest it lies on the measured map, as dark Calm does: iOS's light bar mirrors the page's text along its lower
                 // edge (IMG_7048 75 s) and keeps a page line near its top edge out of the glass (IMG_7049 48.85 s: 255 on every row
@@ -2933,7 +2937,7 @@ data class GlassTabBarStyle(
                 // first two pixels outside its ends, over white and over a coloured page alike, and 9-13 and 4-8 along its
                 // straight runs (IMG_7049 36.0 and 48.9 s). Until then a line 1.5 px inside the edge (edgeShadow 0.12,
                 // capEdgeShadow 2) stood in for it: too thin, and pale over the lifted held bar.
-                outerContour = -0.3f, outerContourFloor = 0.13f).onLabMaterial(dark = false),
+                outerContour = -0.3f, outerContourFloor = 0.13f).onLabMaterial(dark = false, clarity),
             barInteraction = recorded.barInteraction?.copy(releaseStiffness = 530f, releaseDamping = 0.6f),
             touchLift = true,
             itemsFollowBarPress = false,
@@ -2980,11 +2984,11 @@ data class GlassTabBarStyle(
         }
 
         /**
-         * This bar on the measured in-app material ([GlassStyle.toolbar], #200), keeping the fields that belong to the tab
+         * This bar on the measured in-app material ([GlassStyle.toolbar], #200) at [clarity], keeping the fields that belong to the tab
          * bar rather than to the material: the rest map, cap lens, rim, edge fold and soft detail copy (#203), and in light
          * appearance its outline and shadow.
          */
-        private fun GlassStyle.onLabMaterial(dark: Boolean): GlassStyle = GlassStyle.toolbar(dark = dark).copy(
+        private fun GlassStyle.onLabMaterial(dark: Boolean, clarity: Float): GlassStyle = GlassStyle.regular(GlassSurface.Control, dark, clarity).copy(
             restMap = restMap, capFold = capFold, specular = specular, bevelPeak = bevelPeak, edgeFold = edgeFold,
             softDetail = softDetail,
         ).let { lab ->
@@ -3572,13 +3576,24 @@ private val CalmLightBar by lazy { GlassTabBarStyle.Calm(dark = false).bar }
 private val CalmLightLens by lazy { GlassTabBarStyle.Calm(dark = false).lens }
 
 /**
- * The bar's top shade (#128), for light `Calm()`'s own bar only; a style whose bar differs keeps an even bar.
+ * The bar's top shade (#128), for light `Calm()`'s own bar only, at every clarity the same (authored; it was read on regular glass); a style whose
+ * bar differs keeps an even bar.
  * Measured: iOS's light tab bar reads 240-241 across its top ~45 px and eases to 245 by ~55 px down, where an even bar
  * reads 245 throughout (IMG_7049 48.85 and 49.2 s, beside the Keypad pill). Authored: the curve, and 0.056 over 28 dp,
  * fitted to those two frames (0.85 levels rms down the bar, was 3.15).
  */
 internal fun glassBarTopShade(style: GlassTabBarStyle): GlassTopShade? =
-    if (style.bar == CalmLightBar) GlassTopShade(0.056f, 28.dp) else null
+    if (isCalmLightBar(style.bar)) GlassTopShade(0.056f, 28.dp) else null
+
+private fun isCalmLightBar(bar: GlassStyle): Boolean {
+    val calm = CalmLightBar
+    if (bar == calm) return true
+    // The same bar at another clarity: it differs in what clarity changes on light glass and in nothing else, and those three belong together.
+    if (bar.copy(tint = calm.tint, fineShare = calm.fineShare, detailLift = calm.detailLift) != calm) return false
+    val tint = GlassMaterial.lightTintAmountAt(bar.fineShare)
+    return bar.tint.copy(alpha = 1f) == Color.White && abs(bar.tint.alpha - GlassMaterial.measuredOpacity(dark = false, tint)) < 0.005f &&
+        abs(bar.detailLift - GlassMaterial.measuredDetailLift(dark = false, tint)) < 0.001f
+}
 /** The touch amount of the glow round a finger tapping a dark Calm bar (#236): the shader adds 0.06 of full scale per unit,
  * so .7 is the 10-11 levels iOS's bar gains there over its far end. */
 internal const val GlassBarTapGlow = 0.7f

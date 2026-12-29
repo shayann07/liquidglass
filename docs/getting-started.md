@@ -170,30 +170,41 @@ Pass the colour that is actually behind your content. For a dark app that is you
 ground; for a light one, your near-white. The default is black when `dark` is true and white
 otherwise.
 
-## Picking a glass
+## Regular, clear and between
 
-| Variant | For |
+There is one glass, and one number for how clear it is:
+
+| Write | You get |
 | :--- | :--- |
-| `Glass.Regular` | The workhorse: the measured in-app material, for buttons, pills and panels. Follows the theme's `dark`. |
-| `Glass.Clear` | Glass that should mostly disappear. Needs content behind it dimmed or calm enough to stay legible. |
-| `Glass.Toolbar` | A toolbar: the pill's material, more opaque. |
-| `Glass.TabBar` | iOS 26's tab bar material, for a control that sits beside a `GlassTabBar`. |
-| `Glass.Lens(magnification)` | A clear magnifier. |
-| `Glass.Identity` | No glass, the content only: to switch glass off without changing the layout. |
-| `Glass(GlassStyle.Chrome)` | Any `GlassStyle` preset or your own: every optical parameter. |
+| `Glass.Regular` | Regular glass, the default. It softens the page and keeps text on it easy to read. |
+| `Glass.Regular.clarity(0.5f)` | Any step between, here halfway. |
+| `Glass.Clear` | Clear glass, the same as `clarity(1f)`. The page stays sharp behind it: for photos, video and maps. |
 
-Refine a variant with `.tint(color)` for a tint that carries meaning, and `.interactive()` for
-touch response. `LiquidGlassTheme(glass = …)` sets what `glassEffect()` draws when it is given no
-`Glass`.
+Below 0, down to `-1f`, the glass gets more solid than regular. The scale is the one iOS 27 has in its settings.
 
-If your glass floats over your app's own ground rather than over photos or saturated colour,
-consider **`Glass(GlassStyle.Chrome)`**. The other presets assume a backdrop worth refracting; over
-a plain dark ground with sparse text they read as absent, and the little that does come through
-arrives smeared along the rim and sitting under your labels. `Chrome` trades the signature edge
-for legibility deliberately.
+Set it for the whole app on the theme. Bars, buttons, cards, menus and sheets follow; glass with a `clarity` of its own keeps it:
 
-Every `GlassStyle` field is a `data class` parameter, so `Glass(GlassStyle.Regular.copy(tint = …))`
-is the intended way to adjust one.
+```kotlin
+LiquidGlassTheme(clarity = 0.5f) {
+    App()
+    // Regular whatever the theme says:
+    Box(Modifier.glassEffect(Glass.Regular.clarity(0f)))
+}
+```
+
+- Menus and sheets stay soft at every step, as iOS's do, and let more of the page's light through.
+- You can put the number on a slider or animate it. Only the glass is drawn again.
+- A nested theme that sets no `clarity` has its parent's.
+- With Reduce Transparency on, no glass is clearer than regular.
+- Text on clear glass lies on a page that is hardly softened. The Material components keep theirs readable; for your own, use
+  [`GlassForeground`](api-reference.md#glassforeground).
+
+Refine any of them with `.tint(color)` for a tint that carries meaning, and `.interactive()` for touch response.
+`LiquidGlassTheme(glass = …)` sets what `glassEffect()` draws when it is given no `Glass`.
+
+Two more are not steps on that scale: `Glass.Lens(magnification)` is a magnifier, and `Glass.Identity` is no glass at all, to switch it off without
+changing the layout. For every optical parameter there is `Glass(GlassStyle(...))`; it is drawn as you give it and has no clarity
+([`GlassStyle`](api-reference.md#glassstyle)).
 
 ## Merging and morphing
 

@@ -1106,7 +1106,7 @@ data class GlassStyle(
          * stripes, the tint colour and lift per appearance, the edge line per appearance.
          */
         fun inApp(dark: Boolean, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle =
-            regular(GlassSurface.Control, dark, tintAmount)
+            atTint(GlassSurface.Control, dark, tintAmount)
 
         /**
          * The lab material (#199, #200; `tools/glass_model.py`) at a Tint Amount: measured at Tint 50 in the Safari lab
@@ -1197,10 +1197,16 @@ data class GlassStyle(
 
         /**
          * Regular glass on [surface]: one glass, whose rim, bend and light are the same everywhere, with the six numbers of
-         * its interior chosen by what it is drawn as ([GlassSurface]). [inApp], [toolbar], [menu] and [sheet] are this.
+         * its interior chosen by what it is drawn as ([GlassSurface]) and by [clarity]: 0 regular, 1 clear, -1 tinted ([Glass.clarity]).
+         * Every component of the library is drawn as this, and [inApp], [toolbar], [menu] and [sheet] are it at clarity 0.
          */
-        internal fun regular(surface: GlassSurface, dark: Boolean, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle =
-            inAppEarlier(dark, tintAmount).towardLab(dark, tintAmount, surface)
+        internal fun regular(surface: GlassSurface, dark: Boolean, clarity: Float = 0f): GlassStyle =
+            atTint(surface, dark, GlassMaterial.tintAmountOf(clarity))
+
+        private fun atTint(surface: GlassSurface, dark: Boolean, tintAmount: Float): GlassStyle =
+            inAppEarlier(dark, tintAmount).towardLab(dark, tintAmount, surface).let {
+                if (surface == GlassSurface.Panel) it.copy(backdropSigma = GlassMaterial.panelFrost(tintAmount)) else it
+            }
 
         /**
          * A full-screen system backdrop: Control Center, App Library, the Today view. A 7.7 dp
@@ -1549,27 +1555,36 @@ internal data class GlassInterior(
 
 /**
  * What regular glass is drawn as. iOS gives each its own tone and blur, all three measured in both appearances
- * ([GlassMaterial]): the larger surfaces are more opaque and show no detail of the page. It is a choice and not a function
+ * ([GlassMaterial]): the larger surfaces are more opaque, and menus and sheets show no detail of the page at any clarity. It is a choice and not a function
  * of the size in dp, because no size between these was measured and the numbers do not run in one direction (the light menu
  * blurs more than the light sheet, 11.8 against 8.67 dp, and is less opaque).
  */
 internal enum class GlassSurface {
-    /** Buttons, pills, toolbars and the tab bar's bar; the one surface measured over the Tint Amount. */
+    /** Buttons, pills, toolbars and the tab bar's bar, measured over the Tint Amount. */
     Control,
 
-    /** A menu or popover, measured at the default Tint Amount only, which it keeps. */
+    /** Cards and dialogs: [Control] over a page that is blurred first ([GlassMaterial.panelFrost]). */
+    Panel,
+
+    /** A menu or popover, measured over the Tint Amount: a pure blur at every step, never the page's detail. */
     Menu,
 
-    /** A sheet, measured at the default Tint Amount only, which it keeps. */
+    /** A sheet, measured at the default Tint Amount; over it, it changes as a menu does (authored). */
     Sheet;
 
     fun interior(dark: Boolean, tintAmount: Float): GlassInterior = when (this) {
-        Control -> GlassInterior(
+        Control, Panel -> GlassInterior(
             GlassMaterial.measuredOpacity(dark, tintAmount), GlassMaterial.labLift(dark), GlassMaterial.measuredToneCurve(dark, tintAmount),
             GlassMaterial.labWideKernel, GlassMaterial.measuredDetailShare(dark, tintAmount), GlassMaterial.measuredDetailLift(dark, tintAmount),
         )
-        Menu -> GlassInterior(GlassMaterial.menuOpacity(dark), GlassMaterial.menuLift(dark), GlassMaterial.menuToneCurve(dark), GlassMaterial.menuWideKernel(dark))
-        Sheet -> GlassInterior(GlassMaterial.sheetOpacity(dark), GlassMaterial.sheetLift(dark), GlassMaterial.sheetToneCurve(dark), GlassMaterial.sheetWideKernel(dark))
+        Menu -> GlassInterior(
+            GlassMaterial.menuOpacity(dark, tintAmount), GlassMaterial.menuLift(dark), GlassMaterial.menuToneCurve(dark, tintAmount),
+            GlassMaterial.menuWideKernel(dark, tintAmount),
+        )
+        Sheet -> GlassInterior(
+            GlassMaterial.sheetOpacity(dark, tintAmount), GlassMaterial.sheetLift(dark), GlassMaterial.sheetToneCurve(dark, tintAmount),
+            GlassMaterial.sheetWideKernel(dark, tintAmount),
+        )
     }
 }
 

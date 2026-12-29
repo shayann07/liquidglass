@@ -11,6 +11,8 @@ these entries, with the measurements and every changed default, are in
 
 ### Added
 
+- One number for how clear the glass is, from regular (0) to clear (1) and down to -1 for more solid: `LiquidGlassTheme(clarity = 0.5f)` for the whole
+  app, `Glass.Regular.clarity(0.5f)` for one piece. Android Views: `app:liquidGlassClarity`.
 - `LiquidGlassView`, for Android screens built from Views and XML.
 - Search in the tab bar: a button that opens into a field (`searchState`, `searchField`).
 - `GlassForeground`: your own text and icons on glass stay readable over any page.
@@ -22,6 +24,7 @@ these entries, with the measurements and every changed default, are in
 
 ### Changed
 
+- `Glass.Clear` is iOS 27's clear glass, the clear end of its own setting. It was a preset of its own: `Glass(GlassStyle.Clear)`.
 - Regular glass is refitted to iOS 27: greys, colour, rim and outline. The light now comes from straight above.
 - The `Calm()` tab bar's glass lets more of the page's colour through, as iOS's does, in both themes. `CalmClear()` had this glass in dark; there
   the two are now the same.

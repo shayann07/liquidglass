@@ -110,11 +110,15 @@ container that iOS draws as glass, so they keep coming from Material.
   <img src="assets/material3-catalogue-drawer.png" width="300" alt="A glass navigation drawer sheet with its items over colour bands">
 </p>
 
-Every component takes a `glass` parameter (`Glass.Regular`, `Glass.Clear`, a tint, or
-`Glass(GlassStyle(...))`) for full control. Large surfaces (cards, dialogs, sheets, menus, snackbars
+How clear the glass is, is one number on the theme, and every component follows it: `LiquidGlassTheme(clarity = 0.5f) { Scaffold(...) { ... } }`, where 0 is
+regular glass and 1 clear ([the scale](getting-started.md#regular-clear-and-between)). Menus and sheets stay soft at every step, as iOS's do, and let more
+of the page's light through. The switch's and the slider's bubble and the segmented control's are clear glass already and do not change.
+
+Every component also takes a `glass` parameter. For one component's own clarity write `glass = GlassMaterialDefaults.panel.clarity(1f)`; a tint or
+`Glass(GlassStyle(...))` works too. Large surfaces (cards, dialogs, sheets, menus, snackbars
 and the search results panel; `SearchBar` takes it as `panelGlass`) default to
 `GlassMaterialDefaults.panel`: the same glass over a frosted backdrop, as iOS draws its sheets and
-alerts, so text behind a panel does not smear along its edge. All of it carries iOS 27's measured
+alerts, so text behind a panel does not smear along its edge. The frost goes as the glass gets clearer; a clear panel has none. All of it carries iOS 27's measured
 rim (`GlassMaterialDefaults.control`): a bright chamfered edge whose highlight wraps round the
 shape from straight above and below, a dark contour outside the outline at the unlit sides, and no
 colour fringes. Controls default to unblurred glass;
