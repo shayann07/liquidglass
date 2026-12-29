@@ -7,7 +7,7 @@ Before 2.0.0 (28 December):
 - [ ] The Redmi Note 13 with those cuts (about 8 a second before them; it is no longer here).
 - [ ] The remaining differences from iOS (#247; its rows are in the sections below).
 - [x] Frosted panels blur what is behind them as far on the desktop and the web as on Android (#262).
-- [ ] The web demo's first visit shows the app before the glass is compiled (#78).
+- [x] The web demo's first visit shows the app before the glass is compiled (#78; 2 s instead of 20, Chrome on a computer, 29 December).
 - [x] README: nine short clips of what the glass does.
 - [x] A web demo tab in the background draws nothing and gives back its graphics memory (checked in Edge, 29 December: no frame in 12 s). Four of them made a sheet on the front one take 3 s instead of 0.7 on the iPhone; not measured there again.
 - [ ] A sheet's opening on the iPhone is three pictures; it should be smooth.
@@ -508,8 +508,8 @@ description fix alone.
   review/atlas/pathfield-off-composition-2026-10-24.
 - [x] **#89 Material 3 slider RTL (24 Oct).** Tracks draw from the start edge, mirrored right to left;
   two RTL tests red before, green after; material3 22/22; review/atlas/material3-slider-rtl-2026-10-24.
-- [ ] **#78, 27 Dec (p8/web78):** glass linked ahead in Chromium on a computer (`review/atlas/web-link-ahead-2026-12-27`). Left: the first presses still freeze as before; Safari, Firefox and phones unmeasured.
-- [ ] **#78 Web demo first load: loader and on-page failures landed (itsaqeeldev, PR #85, 20 Oct); load time still open.** Measured in headless Chrome
+- [x] (done 29 December: `review/atlas/web-app-first-2026-12-29`; Safari, Firefox and phones start as before) **#78, 27 Dec (p8/web78):** glass linked ahead in Chromium on a computer (`review/atlas/web-link-ahead-2026-12-27`). Left: the first presses still freeze as before; Safari, Firefox and phones unmeasured.
+- [x] (superseded by the entry of 29 December) **#78 Web demo first load: loader and on-page failures landed (itsaqeeldev, PR #85, 20 Oct); load time still open.** Measured in headless Chrome
   (tools/measure_web_demo.mjs, cold caches): 4.46 MB gzip (skiko.wasm 3.28 MB), then ~2 s per opening frame
   compiling shaders on a first visit; black page 7.6 s unthrottled, 30 s on slow 4G. Loader from first paint
   (0.05-0.2 s), hidden after settled frames; Compose mounts in #app (it replaced the body's children);

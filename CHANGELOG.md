@@ -46,7 +46,7 @@ these entries, with the measurements and every changed default, are in
   ([how to set it](docs/getting-started.md#what-your-app-needs)).
 - `<liquid-glass>` follows a change of size with less work: a large card pauses the page about half as long, and not at all
   when it returns to a size it had.
-- Web demo: in Chrome and Edge on a computer the page no longer freezes for most of a first visit, and Atlas Studio opens sooner.
+- Web demo: in Chrome and Edge on a computer a first visit opens in about 2 seconds instead of 20. It starts on plain surfaces; the glass follows once the graphics card has compiled it.
 - Web demo: if the app stops, the page says so and offers to reload. Left while it still downloads, it starts again by itself when you come back.
 
 ### Fixed

@@ -566,6 +566,9 @@ composition but not placement. It now follows both, for `glassEffect`, container
 
 ## Web demo first load (20 October, #78)
 
+- 29 December: a first visit in Chrome on a computer opens the app after about 2 s on plain surfaces; the glass comes in when it is compiled, after about 20 s.
+  Before, the app came with the glass. No first press stops the page for more than 0.22 s, the glass coming in for 0.7 to 1.1 s:
+  [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/web-app-first-2026-12-29/README.md). Other browsers start as before.
 - 27 December: Chromium on a computer links the five large glass programs in a hidden context, in the background, before the app starts; the loader counts them.
   Medians on a busy laptop, first visit: `#material3` 19.9 to 15.3 s, `#atlas` 36.5 to 22.1 s, longest freeze 13.6 to 0.67 s and 35.4 to 1.38 s; repeat visits
   unchanged. A second measurement on a calmer computer: `#material3` 15.6 to 16.2 s, `#atlas` 15.9 to 10.2 s, longest freeze 11.2 to 0.40 s and 15.3 to 0.60 s.

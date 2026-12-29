@@ -320,7 +320,7 @@
                 link(programs, function (done) {
                     count++; ready += done.fragment.length; allow(45000, 'timeout');
                     loader.style.setProperty('--ready', ready / size);
-                }, function () { end('linked'); });
+                }, function () { untouched(function () { end('linked'); }); });
                 // A browser that has the programs is through in a moment; do not flash a text for that.
                 (function progress() {
                     var note = document.getElementById('glass-note'), wait = starting();
@@ -339,6 +339,19 @@
                 if (starting() || loader.dataset.surface === 'plain' && loader.dataset.state === 'ready') { setTimeout(shown, 500); return; }
                 if (loader.dataset.state === 'ready') linked(true);
                 release();
+            }
+            // Calls `then` once nobody has touched the running app for half a second, or after 5 s: bringing the glass in holds the page up for
+            // about a second, which a drag would show.
+            function untouched(then) {
+                var last = -Infinity, held = false, until = performance.now() + 5000, seen = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown'];
+                function note(e) { last = performance.now(); if (e.type !== 'pointermove') held = e.type === 'pointerdown'; }
+                seen.forEach(function (name) { addEventListener(name, note, { capture: true, passive: true }); });
+                (function look() {
+                    var now = performance.now();
+                    if (!starting() && now < until && (held || now - last < 500 || last < 0 && now < until - 4500)) { setTimeout(look, 50); return; }
+                    seen.forEach(function (name) { removeEventListener(name, note, true); });
+                    then();
+                })();
             }
             // Links `programs` side by side, each submitted in a task of its own (together they hold up more frames); calls `each` for
             // every finished one and `all` at the end.
