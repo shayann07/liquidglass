@@ -14,6 +14,7 @@ these entries, with the measurements and every changed default, are in
 - One number for how clear the glass is, from regular (0) to clear (1) and down to -1 for more solid: `LiquidGlassTheme(clarity = 0.5f)` for the whole
   app, `Glass.Regular.clarity(0.5f)` for one piece. Android Views: `app:liquidGlassClarity`.
 - `LiquidGlassView`, for Android screens built from Views and XML.
+- `<liquid-glass variant="lens">`: a loose lens to look through, as on the project's front page.
 - Search in the tab bar: a button that opens into a field (`searchState`, `searchField`).
 - `GlassForeground`: your own text and icons on glass stay readable over any page.
 - `Modifier.glassScrollEdge`, the blur and fade where a list runs under a bar.
@@ -50,6 +51,8 @@ these entries, with the measurements and every changed default, are in
 - Material 3: segmented buttons and tab rows work like iOS 27's segmented control: a solid thumb that turns into a clear lens while it is held. A press on
   another segment dims its label and selects it when the finger lifts. Every label has the same colour; `activeContentColor` sets another for the selected one.
   Both are 45 dp high, as iOS's is; they were 40 and 44.
+- Material 3: the switch, the slider and the segmented buttons lift the tab bar's own bubble, at iOS 27's pace: the small ones swing a little past their size
+  and back, a segment does not, and a tap keeps the bubble up until it is nearly there. The bubble looks through to what lies under it.
 - Material 3: a sheet grows and shrinks smoothly when its content changes height, and the search field presses and pulls like the buttons.
 - Material 3: the date pickers' own days, years and labels are readable on glass, like other text.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
