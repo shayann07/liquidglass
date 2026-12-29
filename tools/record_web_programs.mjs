@@ -102,7 +102,7 @@ async function open(route, [width, height, deviceScaleFactor], colorScheme, chec
         const page = await context.newPage()
         await page.addInitScript(hook, check)
         await page.goto(`http://127.0.0.1:${server.address().port}/#${Routes[route]}`)
-        const state = await page.waitForFunction(() => { const s = document.getElementById('loader').dataset.state; return s === 'ready' || s === 'failed' ? s : null }, null, { timeout: 90_000 }).then(h => h.jsonValue())
+        const state = await page.waitForFunction(() => { const l = document.getElementById('loader').dataset; return l.state === 'failed' || l.state === 'ready' && l.surface !== 'plain' ? l.state : null }, null, { timeout: 90_000 }).then(h => h.jsonValue())
         if (state !== 'ready') fail(`the demo did not start: ${await page.textContent('#loader .text')}`)
         return await use(page)
     } finally { await context.close() }
