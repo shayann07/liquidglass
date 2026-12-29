@@ -55,12 +55,6 @@ internal const val GlassKeptMillis = 100L
  */
 internal const val GlassPanelKeptMillis = 1000L
 
-/**
- * How far the picture of a sheet that travels goes on below the page. A button that comes in over the page's edge with it sees the sheet's glass
- * from the start: it would otherwise see more of it in every frame, and be made anew in each.
- */
-internal val GlassPictureBeyond = 112.dp
-
 /** The same for what lies on a sheet that hardly moves, as at the end of its way. */
 internal const val GlassRiderKeptMillis = 500L
 

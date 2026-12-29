@@ -818,8 +818,7 @@ internal fun Modifier.liquidGlassCore(
                 } else Offset.Zero
                 val effectiveDelta = delta + pullTrans
                 picture?.at = delta
-                val seen = state.sourceSize.let { page -> state.liesOn?.let { Size(page.width, page.height + it.beyond) } ?: page }
-                val bounds = sampleBounds(pad, effectiveDelta, size, seen)
+                val bounds = sampleBounds(pad, effectiveDelta, size, state.sourceSize)
                 if (!hasSampleRegion(bounds)) {
                     withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         drawGlassFallback(style, light, shape, standIn, body, poseBody, materialize)
@@ -1263,9 +1262,7 @@ internal fun Modifier.liquidGlassCore(
                         else glassLayer
                     if (pictured != null) {
                         val panel = size
-                        val beyond = if (glassPiecesStand && picture!!.travels) GlassPictureBeyond.toPx() else 0f
-                        picture!!.beyond = beyond
-                        recordOnce(pictured.page, pictured.whole, pictured.pageOnce, state.sourceSize.let { Size(it.width, it.height + beyond) }.roundToIntSize()) {
+                        recordOnce(pictured.page, pictured.whole, pictured.pageOnce, state.sourceSize.roundToIntSize()) {
                             drawLayer(source)
                             translate(effectiveDelta.x, effectiveDelta.y) {
                                 if (style.dimmingLayer > 0f) drawRoundRect(Color.Black.copy(alpha = style.dimmingLayer), size = panel,
@@ -1412,10 +1409,9 @@ private class GlassKeptOf {
         if (!renewed) {
             val moved = if (same) now.indices.maxOf { abs(now[it] - neck[it]) } else Float.MAX_VALUE
             val age = if (rides != null) GlassTurn.millis - madeAt else 0L
-            val stands = if (GlassTravel.lenses > GlassTravel.panels) GlassKeptMillis else GlassRiderKeptMillis
+            val stands = if (GlassTravel.lenses > GlassTravel.panels || rides != null && differ(rides, on, 6..7) > far) GlassKeptMillis else GlassRiderKeptMillis
             val elsewhere = rides != null && (differ(rides, on, 0..3) > .5f || differ(rides, on, 4..5) > 1.5f)
-            val late = age >= GlassKeptMillis && differ(rides!!, on, 6..7) > far
-            if (moved < .2f && age < stands / 2 && !elsewhere && !late || !GlassTurn.of(this, must = moved >= .5f || age >= stands || elsewhere || late)) return true
+            if (moved < .2f && age < stands / 2 && !elsewhere || !GlassTurn.of(this, must = moved >= .5f || age >= stands || elsewhere)) return true
         }
         value = made; neck = now; madeAt = GlassTurn.millis; on = rides
         return renewed

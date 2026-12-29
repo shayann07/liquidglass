@@ -158,8 +158,6 @@ internal class GlassMorphHandle(
     /** Whether this element is under way with the glass lying on it, as a sheet that slides in, and where it was drawn on the page. */
     var travels = false
     var at = Offset.Zero
-    /** How far [picture] goes on below the page's lower edge, in px ([GlassPictureBeyond]). */
-    var beyond = 0f
     /** How many glass elements lie on this one now, lenses apart. */
     var glassOnIt by mutableIntStateOf(0)
 
