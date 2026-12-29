@@ -175,7 +175,8 @@ class GlassTabBarSearchModeTest {
                 step(200)
                 assertTrue(light(at) > rest + .03f, "pulled: ${light(at)}, $rest at rest")
             }
-            onNodeWithTag("scene").performTouchInput { cancel() }
+            // Lifted away from the button and the tab, so neither is clicked. A cancel() is no use here: Compose's desktop test input drops it and the finger stays down.
+            onNodeWithTag("scene").performTouchInput { if (name != "field") moveTo(Offset(at.x, 150f)); up() }
             step(600)
             assertEquals(rest, light(at), .01f, "$name after the finger")
         }
