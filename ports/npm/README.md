@@ -50,7 +50,7 @@ refraction.
 | `tint` | any CSS colour | none | `Glass.tint(color)`: replaces the tint, **its alpha is the tint's opacity** (`rgb(10 132 255 / 0.5)`; an opaque colour gives 95% coverage, as in Kotlin) |
 | `scheme` | `auto`, `light`, `dark` | `auto` | `auto` follows `prefers-color-scheme` |
 | `engine` | `html`, `canvas` | `html` | see above |
-| `interactive` | boolean | off | press feedback: the Calm press (scale and pull) and a glow under the pointer; Space/Enter on a slotted control presses too |
+| `interactive` | boolean | off | press feedback: the Calm press (scale and pull) and a glow under the pointer; Space/Enter on a slotted control presses too. On a touch screen a pull up or down scrolls the page and lets the glass go; `touch-action: none` on the element keeps it, for a bar that stays in place |
 | `lensing` | `auto`, `off` | `auto` | `off` uses the frosted path in Chromium too, for the same look in every browser |
 
 Each attribute is also a property (`el.variant = 'clear'`). Property-only:

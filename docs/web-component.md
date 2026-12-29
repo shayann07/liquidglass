@@ -59,7 +59,7 @@ document.querySelector('liquid-glass[engine=canvas]').source = document.querySel
 | `tint` | any CSS colour, as `Glass.tint(color)`: its alpha is the tint's opacity | none |
 | `scheme` | `auto` (follows `prefers-color-scheme`), `light`, `dark` | `auto` |
 | `engine` | `html`, `canvas` | `html` |
-| `interactive` | boolean: the Calm press and a glow under the pointer | off |
+| `interactive` | boolean: the Calm press and a glow under the pointer. On a touch screen a pull up or down scrolls the page and lets the glass go; `touch-action: none` on the element keeps it, for a bar that stays in place | off |
 | `lensing` | `auto`, `off` (frost everywhere) | `auto` |
 
 `prefers-reduced-motion` stops the press motion; `prefers-reduced-transparency` and `prefers-contrast:
