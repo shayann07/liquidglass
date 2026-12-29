@@ -86,7 +86,7 @@ export function regularStyle(dark, clarity = 0) {
 
 /**
  * GlassStyle.Clear (authored in Kotlin: the 0.1 "legacy" model, Apple's zero adaptivity), the same in both appearances.
- * No element draws it: `variant="clear"` is regularStyle at clarity 1.
+ * `variant="lens"` draws it: a loose piece of glass with a strong bend and next to no tint. `variant="clear"` is regularStyle at clarity 1.
  */
 export function clearStyle() {
   return Object.freeze({

@@ -7,7 +7,7 @@
  */
 import {parseAttributes, cornerRadius, isDark, detectLensing, detectBackdropFilter, selectEngine,
   parseVariant, parseClarity, parseShape, parseScheme, parseEngine, parseLensing, parseRadius} from './engine.mjs';
-import {regularStyle, tintLayer, parseColor} from './material.mjs';
+import {regularStyle, clearStyle, tintLayer, parseColor} from './material.mjs';
 import {displacementMap, rimMap} from './optics.mjs';
 import {createCalmInteraction} from './vendor/skia/interaction.mjs';
 import {contrastSolid} from './vendor/skia/material.mjs';
@@ -75,7 +75,7 @@ function filterMarkup(style, {width, height, href, scale}) {
       `<feComposite in="fine" in2="wide" operator="arithmetic" k1="0" k2="${s}" k3="${1 - s}" k4="0" result="tone"/>` +
       map + displace('tone', 'out');
   }
-  // Legacy (GlassStyle.Clear, which no element asks for now): a crisp copy at the rim, the scattered copy inside, mixed by (1 - e)^2 (map B).
+  // Legacy (GlassStyle.Clear, `variant="lens"`): a crisp copy at the rim, the scattered copy inside, mixed by (1 - e)^2 (map B).
   return `<feGaussianBlur in="SourceGraphic" stdDeviation="${style.fineSigma}" result="soft"/>` + map +
     displace('soft', 'dsoft') + displace('SourceGraphic', 'dsharp') +
     `<feColorMatrix in="map" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0" result="crisp"/>` +
@@ -251,7 +251,7 @@ export class LiquidGlassElement extends Base {
     }
     const dpr = Math.min(4, Math.max(1, globalThis.devicePixelRatio || 1));
     const dark = isDark(attrs.scheme, this.#queries?.dark?.matches);
-    const style = regularStyle(dark, attrs.clarity);
+    const style = attrs.variant === 'lens' ? clearStyle() : regularStyle(dark, attrs.clarity);
     const radius = cornerRadius(attrs, width, height);
     const tint = attrs.tint ? this.#color(attrs.tint) : null;
     const contrast = this.#queries?.contrast?.matches ? 1 : 0;
@@ -262,7 +262,7 @@ export class LiquidGlassElement extends Base {
     this.#updateMotion(attrs, width, height, radius);
 
     const ready = attrs.engine === 'canvas' && this.#canvas?.renderer && this.#source && this.#sourceReady();
-    let selected = selectEngine({engine: attrs.engine, hasSource: !!this.#source,
+    let selected = selectEngine({engine: attrs.engine, variant: attrs.variant, hasSource: !!this.#source,
       canvasFailed: this.#canvasFailed, lensing: attrs.lensing, lensingSupported: supportsLensing(),
       backdropSupported: supportsBackdrop()});
     if (selected.engine === 'canvas' && !ready) {

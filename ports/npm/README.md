@@ -66,7 +66,7 @@ Text on clear glass depends on the page behind it: keep that page calm, or stay 
 | Attribute | Values | Default | |
 | :-- | :-- | :-- | :-- |
 | `clarity` | a number, -1 to 1 | `0` | how clear the glass is: 0 regular, 1 clear, -1 tinted |
-| `variant` | `regular`, `clear` | `regular` | `clear` is `clarity="1"` in a word; a `clarity` wins over it |
+| `variant` | `regular`, `clear`, `lens` | `regular` | `clear` is `clarity="1"` in a word; a `clarity` wins over it. `lens` is a loose lens to look through, with a strong bend and no clarity |
 | `shape` | `capsule`, `rect` | `capsule` | a capsule is rounded by half its short side |
 | `radius` | px | `16` | corner radius for `shape="rect"`, limited to half the short side |
 | `tint` | any CSS colour | none | `Glass.tint(color)`: replaces the tint, **its alpha is the tint's opacity** (`rgb(10 132 255 / 0.5)`; an opaque colour gives 95% coverage, as in Kotlin) |

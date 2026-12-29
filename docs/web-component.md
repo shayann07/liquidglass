@@ -69,7 +69,7 @@ shader, so there it is a CSS **equivalent**: less blur and a thinner tint toward
 | Attribute | Values | Default |
 | :-- | :-- | :-- |
 | `clarity` | a number from -1 to 1: 0 regular, 1 clear, -1 tinted | `0` |
-| `variant` | `regular`, `clear` (the same as `clarity="1"`) | `regular` |
+| `variant` | `regular`, `clear` (the same as `clarity="1"`), `lens` (a loose lens to look through: a strong bend, next to no tint, no clarity) | `regular` |
 | `shape` | `capsule`, `rect` | `capsule` |
 | `radius` | corner radius in px for `rect` | `16` |
 | `tint` | any CSS colour, as `Glass.tint(color)`: its alpha is the tint's opacity | none |

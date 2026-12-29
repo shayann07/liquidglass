@@ -1,6 +1,6 @@
 /** Apache-2.0. Types for <liquid-glass>. */
 
-export type GlassVariant = 'regular' | 'clear';
+export type GlassVariant = 'regular' | 'clear' | 'lens';
 export type GlassShape = 'capsule' | 'rect';
 export type GlassScheme = 'auto' | 'light' | 'dark';
 export type GlassEngine = 'html' | 'canvas';
@@ -13,7 +13,7 @@ export interface GlassRenderState {
   engine: GlassEngine;
   /** 'shader' (canvas engine), 'lens' (SVG refraction, Chromium), 'frost' (blur), 'flat' (tint only). */
   optics: 'shader' | 'lens' | 'frost' | 'flat';
-  /** Why a canvas request is drawing with html, or null. 'canvas-variant' is no longer given: the canvas engine draws clear glass. */
+  /** Why a canvas request is drawing with html, or null. 'canvas-variant': the canvas engine has no `lens`. */
   reason: null | 'canvas-variant' | 'canvas-no-source' | 'canvas-loading' | 'canvas-source-pending' | 'canvas-unavailable';
 }
 
@@ -21,7 +21,8 @@ export declare class LiquidGlassElement extends HTMLElement {
   static readonly observedAttributes: string[];
   /** Whether this browser refracts the live page (Chromium); elsewhere the HTML engine frosts. */
   static readonly lensingSupported: boolean;
-  /** `clear` is clarity 1, `regular` clarity 0; a `clarity` attribute wins over it. */
+  /** `clear` is clarity 1, `regular` clarity 0; a `clarity` attribute wins over it. `lens` is a loose lens to look through, not a surface: it bends the
+   * page strongly, has next to no tint and no clarity. */
   variant: GlassVariant;
   /** How clear the glass is: 0 regular (the default), 1 clear, any step between, down to -1, the tinted end. Null removes the attribute. */
   get clarity(): number;

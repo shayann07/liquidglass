@@ -78,4 +78,5 @@ test('engine selection: canvas only with a source; html optics by capability', (
   assert.deepEqual(selectEngine({...base, engine: 'canvas', variant: 'clear', hasSource: true}), {engine: 'canvas', optics: 'shader', reason: null});
   assert.equal(selectEngine({...base, engine: 'canvas', variant: 'regular', hasSource: true, canvasFailed: true}).reason, 'canvas-unavailable');
   assert.equal(selectEngine({...base, engine: 'canvas', variant: 'clear', hasSource: false}).engine, 'html');
+  assert.equal(selectEngine({...base, engine: 'canvas', variant: 'lens', hasSource: true}).reason, 'canvas-variant');
 });

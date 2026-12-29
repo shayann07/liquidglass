@@ -5,7 +5,7 @@ const oneOf = (allowed, fallback) => value => {
   return allowed.includes(v) ? v : fallback;
 };
 
-export const parseVariant = oneOf(['regular', 'clear'], 'regular');
+export const parseVariant = oneOf(['regular', 'clear', 'lens'], 'regular');
 export const parseShape = oneOf(['capsule', 'rect'], 'capsule');
 export const parseScheme = oneOf(['auto', 'light', 'dark'], 'auto');
 export const parseEngine = oneOf(['html', 'canvas'], 'html');
@@ -92,13 +92,14 @@ export function detectBackdropFilter(env = globalThis) {
  *  - 'flat':   no backdrop-filter at all, tint only.
  * `reason` explains a fallback from the requested engine, or is null.
  */
-export function selectEngine({engine, hasSource = false, canvasFailed = false,
+export function selectEngine({engine, variant = 'regular', hasSource = false, canvasFailed = false,
   lensing = 'auto', lensingSupported = false, backdropSupported = true}) {
   const html = reason => ({
     engine: 'html', reason,
     optics: !backdropSupported ? 'flat' : (lensing !== 'off' && lensingSupported) ? 'lens' : 'frost',
   });
   if (engine !== 'canvas') return html(null);
+  if (variant === 'lens') return html('canvas-variant');
   if (canvasFailed) return html('canvas-unavailable');
   if (!hasSource) return html('canvas-no-source');
   return {engine: 'canvas', optics: 'shader', reason: null};
