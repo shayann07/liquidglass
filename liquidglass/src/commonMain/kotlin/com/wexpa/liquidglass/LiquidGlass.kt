@@ -432,6 +432,8 @@ internal fun Modifier.liquidGlassCore(
      * against.
      */
     poseBody: GlassPoseRender? = null,
+    /** Where [poseBody] is while it is a plain capsule, in the element's px: a style that is only a colour is then drawn as one. */
+    resting: Rect? = null,
     endpointComposite: Boolean,
     packedEndpoint: Boolean = false,
     /** Optional shared drawing state for navigation's ordinary/selected ink. */
@@ -760,9 +762,10 @@ internal fun Modifier.liquidGlassCore(
             val radii = shape.glassRadii(size, layoutDirection, this)
 
             // A colour and nothing else: drawn as that, with no picture of what lies under it to make. High contrast and Reduce Transparency turn it solid below.
-            if (flat != null && glassDrawsWithShaders && fuse == null && body == null && poseBody == null && materialize == 1f && state.frost == 0f && state.contrast == 0f &&
+            if (flat != null && glassDrawsWithShaders && fuse == null && body == null && (poseBody == null || resting != null) && materialize == 1f && state.frost == 0f && state.contrast == 0f &&
                 press.amount * (interaction?.illumination ?: 0f) == 0f && touchGlow == 0f && (picture == null || picture.glassOnIt == 0)) {
-                val outline = shape.createOutline(size, layoutDirection, this)
+                val outline = if (resting != null) Outline.Rounded(RoundRect(resting, CornerRadius(resting.height / 2f)))
+                    else shape.createOutline(size, layoutDirection, this)
                 withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) { drawOutline(outline, flat) }
                 // A lens's content is the whole row it lies over, of which it shows what is under it: the rest is the bar's own to draw.
                 val drawn: DrawScope.() -> Unit = {

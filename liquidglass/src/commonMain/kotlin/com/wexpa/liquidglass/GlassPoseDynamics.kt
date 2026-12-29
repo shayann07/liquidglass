@@ -285,7 +285,8 @@ internal data class GlassPoseSpec(
      * ([maxStrain]) with room for the springs.
      */
     val heldExcursionRatio: Float = 0.50f,
-    /** Calm growth is about the touched material point; off-axis travel is separately anchored. */
+    /** Calm growth is about the touched material point; off-axis travel is separately anchored. At 1 a finger above the middle leaves
+     * the grown body below it; at 0 the body grows about the bar's centre line and never leaves it. */
     val graspFollowAcross: Float = 1f,
 
     /** Grasp tracking. Fast and critical: this is a response, not a smoothing filter. */
@@ -2215,10 +2216,10 @@ internal class GlassPoseController(
             val response = tanh(spec.pullFollow * pull / cap)
             val follow = glassBoundedTravel(spec.pullFollow * pull, cap)
             pose.cx = graspX.value - shapeX
-            pose.cy = graspY0 + follow - shapeY
+            pose.cy = across(graspY0 + follow - shapeY)
             updateShapeVelocity()
             velocity.cx = graspX.velocity - shapeVel[0]
-            velocity.cy = spec.pullFollow * (1f - response * response) * graspY.velocity - shapeVel[1]
+            velocity.cy = (spec.pullFollow * (1f - response * response) * graspY.velocity - shapeVel[1]) * spec.graspFollowAcross
         } else if (coupleReleaseEdge) {
             val leadBefore = releaseEdge.value
             releaseEdge.step(dt, spec.centreOmega, spec.centreZeta)
@@ -3074,7 +3075,7 @@ internal class GlassPoseController(
             probePose.cx = graspX.value - (scratch[0] - probePose.cx)
             val cap = (spec.pullFollowCapRatio * bar.height).coerceAtLeast(1e-4f)
             val follow = glassBoundedTravel(spec.pullFollow * (graspY.value - graspY0), cap)
-            probePose.cy = graspY0 + follow - (scratch[1] - probePose.cy)
+            probePose.cy = across(graspY0 + follow - (scratch[1] - probePose.cy))
             probeFrame.update(reference, probePose)
         }
         val halfH = inkHalfHeight
@@ -3239,6 +3240,10 @@ internal class GlassPoseController(
         return u * u * (3f - 2f * u)
     }
 
+    /** Where the centre stands across the bar for a grasp that would put it at [y] ([GlassPoseSpec.graspFollowAcross]). */
+    private fun across(y: Float): Float =
+        if (spec.graspFollowAcross == 1f) y else bar.centreY + spec.graspFollowAcross * (y - bar.centreY)
+
     @OptIn(LiquidGlassDiagnosticApi::class)
     private fun anchoredCentre(x: Float): Float = glassAnchoredTravel(
         x, bar.firstCentre, bar.lastCentre,
@@ -3365,12 +3370,7 @@ internal class GlassPoseController(
  * body, all at their declared maxima, so it is conservative by construction rather than a guess
  * with a margin.
  */
-internal fun GlassSelectorSpec.maxAccommodationWidth(
-    bar: GlassSelectorBar?,
-    barWidthPx: Float,
-    pose: GlassPoseSpec = GlassPoseSpec(),
-): Float {
-    if (bar == null) return barWidthPx
+internal fun glassPoseWidest(bar: GlassSelectorBar, pose: GlassPoseSpec): Float {
     val r = max(bar.baseHalfHeight, 1f)
     val a = max(bar.baseHalfWidth - r, 0f)
     val held = exp(max(poseHeldPressure(pose.heldHeightRatio, bar.height, 2f * r), 0f))
@@ -3382,16 +3382,12 @@ internal fun GlassSelectorSpec.maxAccommodationWidth(
 /**
  * How far above and below the bar a pose selector's node must reach, in px.
  *
- * The same safety-limit rule as [maxAccommodationWidth], for the vertical axis. Growth past the
+ * The same safety-limit rule as [glassPoseWidest], for the vertical axis. Growth past the
  * bar, the centre's follow of the finger and the spine's reach across the bar all share the one
  * envelope [GlassPoseSpec.heldExcursionRatio] declares, so that envelope — or the calm growth,
  * if a layout makes that larger — is what the node needs, plus a little for spring overshoot.
  */
-internal fun GlassSelectorSpec.maxAccommodationOverflow(
-    bar: GlassSelectorBar?,
-    pose: GlassPoseSpec = GlassPoseSpec(),
-): Float {
-    if (bar == null) return 0f
+internal fun glassPoseOverflow(bar: GlassSelectorBar, pose: GlassPoseSpec): Float {
     val r = max(bar.baseHalfHeight, 1f)
     val held = exp(max(poseHeldPressure(pose.heldHeightRatio, bar.height, 2f * r), 0f))
     val growth = r * held * (1f + pose.maxTaper) - bar.height / 2f
@@ -3400,3 +3396,8 @@ internal fun GlassSelectorSpec.maxAccommodationOverflow(
     val support = (halfSpine * kotlin.math.sinh(pose.maxStrain) + r * held * exp(pose.maxStrain)) * (1f + pose.maxTaper)
     return max(support - bar.height / 2f, growth) + 8f
 }
+
+/** [glassPoseOverflow] with the pose model's own numbers; the selector's are the older controller's and count for nothing here. */
+@Suppress("UnusedReceiverParameter")
+internal fun GlassSelectorSpec.maxAccommodationOverflow(bar: GlassSelectorBar, pose: GlassPoseSpec = GlassPoseSpec()): Float =
+    glassPoseOverflow(bar, pose)
