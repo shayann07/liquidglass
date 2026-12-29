@@ -63,7 +63,8 @@ class GlassSegmentedControlTest {
         body(onNodeWithTag("row", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot)
     }
 
-    private fun DesktopComposeUiTest.run(millis: Long) { repeat((millis / 50).toInt()) { mainClock.advanceTimeBy(50); waitForIdle() } }
+    /** Every step is a picture, which takes seconds on a processor while there is glass. */
+    private fun DesktopComposeUiTest.run(millis: Long) { repeat((millis / 100).toInt()) { mainClock.advanceTimeBy(100); waitForIdle() } }
     private fun DesktopComposeUiTest.picture(): PixelMap = onRoot().captureToImage().toPixelMap()
     private fun Rect.cell(i: Int) = Offset(left + width * (i + .5f) / 3f, center.y)
     /** The mean grey of a strip of the track or thumb beside a label. */
