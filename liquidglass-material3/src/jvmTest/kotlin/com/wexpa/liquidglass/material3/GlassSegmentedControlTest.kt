@@ -26,8 +26,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
+import com.wexpa.liquidglass.LiquidGlassDiagnostics
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -40,6 +43,9 @@ class GlassSegmentedControlTest {
     private val clicks = mutableStateListOf<Int>()
     private var striped by mutableStateOf(false)
     private var disabled by mutableIntStateOf(-1)
+
+    @OptIn(LiquidGlassDiagnosticApi::class)
+    @AfterTest fun reset() = LiquidGlassDiagnostics.reset()
 
     /** A control of three on a card, over a page of black and white stripes, 6 dp each, once [striped]. */
     private fun onACard(dark: Boolean, body: DesktopComposeUiTest.(row: Rect) -> Unit) = runDesktopComposeUiTest(340, 110, testTimeout = 4.minutes) {
@@ -63,8 +69,8 @@ class GlassSegmentedControlTest {
         body(onNodeWithTag("row", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot)
     }
 
-    /** Every step is a picture, which takes seconds on a processor while there is glass. */
-    private fun DesktopComposeUiTest.run(millis: Long) { repeat((millis / 100).toInt()) { mainClock.advanceTimeBy(100); waitForIdle() } }
+    /** Every frame is drawn, and takes seconds on a processor while there is a held lens: no longer than it takes to settle. */
+    private fun DesktopComposeUiTest.run(millis: Long) { repeat((millis / 50).toInt()) { mainClock.advanceTimeBy(50); waitForIdle() } }
     private fun DesktopComposeUiTest.picture(): PixelMap = onRoot().captureToImage().toPixelMap()
     private fun Rect.cell(i: Int) = Offset(left + width * (i + .5f) / 3f, center.y)
     /** The mean grey of a strip of the track or thumb beside a label. */
@@ -94,18 +100,19 @@ class GlassSegmentedControlTest {
 
     @Test fun aHeldThumbIsCarriedAndItsLabelsAreNotDimmed() = onACard(dark = true) { row ->
         val rest = picture()
-        onRoot().performTouchInput { down(row.cell(0)) }; run(400)
+        onRoot().performTouchInput { down(row.cell(0)) }; run(250)
         repeat(10) { i -> onRoot().performTouchInput { moveTo(row.cell(0) + (row.cell(1) - row.cell(0)) * ((i + 1) / 10f)) }; mainClock.advanceTimeBy(16) }
-        run(500)
+        run(250)
         val held = picture()
         assertTrue(held.ink(row.cell(1)) > rest.ink(row.cell(1)) * .85f, "the label under the lens: ${held.ink(row.cell(1))} of ${rest.ink(row.cell(1))}")
         assertEquals(emptyList(), clicks.toList(), "nothing is selected before the finger lifts")
-        onRoot().performTouchInput { up() }; run(900)
+        onRoot().performTouchInput { up() }; run(100)
         assertEquals(listOf(1), clicks.toList())
     }
 
-    /** Tapped it does nothing, and a thumb that is carried to it goes back to where it was. */
-    @Test fun aDisabledSegmentIsNotSelected() { disabled = 1; onACard(dark = true) { row ->
+    /** Tapped it does nothing, and a thumb that is carried to it goes back to where it was. About where the thumb is and not how it looks: without shaders. */
+    @OptIn(LiquidGlassDiagnosticApi::class)
+    @Test fun aDisabledSegmentIsNotSelected() { LiquidGlassDiagnostics.standIn = true; disabled = 1; onACard(dark = true) { row ->
         val rest = picture()
         val thumb = rest.beside(row.cell(0)); val track = rest.beside(row.cell(2))
         onRoot().performTouchInput { down(row.cell(1)) }; run(100)
