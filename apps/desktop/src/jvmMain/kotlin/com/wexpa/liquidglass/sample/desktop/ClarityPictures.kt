@@ -34,6 +34,7 @@ import com.wexpa.liquidglass.material3.Switch
 import com.wexpa.liquidglass.sample.Planet
 import com.wexpa.liquidglass.sample.PlanetScene
 import com.wexpa.liquidglass.sample.PlanetsTab
+import com.wexpa.liquidglass.sample.icon
 import com.wexpa.liquidglass.sample.planetColors
 import com.wexpa.liquidglass.sample.planetGround
 

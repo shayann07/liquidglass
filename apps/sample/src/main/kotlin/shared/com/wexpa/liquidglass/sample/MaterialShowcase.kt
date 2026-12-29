@@ -120,7 +120,7 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
     }
 }
 
-private val PlanetsTab.icon get() = when (this) {
+internal val PlanetsTab.icon get() = when (this) {
     PlanetsTab.Planets -> PlanetIcons.Globe
     PlanetsTab.Moons -> PlanetIcons.Moon
     PlanetsTab.Saved -> PlanetIcons.Star
