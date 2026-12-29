@@ -215,8 +215,13 @@ class GlassLensMotionTest {
             val sharp = sheet(dark, true); val half = sheet(dark, true, share = .5f)
             for (i in sharp.indices) {
                 val off = off(sharp[i], half[i]); val soft = off(soft(sharp[i], 400), soft(half[i], 400)).max(); val mean = mean(half[i]) - mean(sharp[i])
-                val says = "dark $dark, $i: ${off.count { it > 0 }} differ, most ${off.max()}, softened $soft, mean $mean"
+                // The sheet's middle, 40 px and more from its rim and beside its buttons: nothing there may be lighter or darker, or the sheet would change as it lands.
+                val top = 50 + 260 - 64 * i + 40
+                val inside = if (i !in 2..4) emptyList() else (top until minOf(top + 60, 300)).flatMap { y -> (270 until 360).map { x -> y * 400 + x } }
+                val even = if (inside.isEmpty()) 0.0 else mean(IntArray(inside.size) { half[i][inside[it]] }) - mean(IntArray(inside.size) { sharp[i][inside[it]] })
+                val says = "dark $dark, $i: ${off.count { it > 0 }} differ, most ${off.max()}, softened $soft, mean $mean, inside $even"
                 println("HALF $says")
+                assertTrue(abs(even) <= .5, "its middle changes: $says")
                 if (i == 0 || i == sharp.lastIndex) assertEquals(0, off.max(), says)
                 else { assertTrue(off.max() > 0, "as sharp in motion as at rest: $says"); assertTrue(soft <= 16 && abs(mean) < 1.0, says) }
             }
