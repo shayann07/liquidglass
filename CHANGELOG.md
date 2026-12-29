@@ -75,7 +75,7 @@ these entries, with the measurements and every changed default, are in
 - Web: a sheet slides open and shut on a phone at about 25 pictures a second instead of 4 (iPhone 13, Safari).
 - Web demo, on an iPhone: the first press of the tab bar, the first drag to its corner and the first sheet no longer stop the page for up to 1.3 seconds.
 - Web: a pull up or down on glass was taken for a scroll and let go. A full-page app needs
-  [one line of CSS](docs/limitations.md#compose-web-apps-pulls-up-and-down-on-a-touch-screen); the demo has it.
+  [a short script](docs/limitations.md#compose-web-apps-pulls-up-and-down-on-a-touch-screen); the demo has it.
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.
 - The live demo starts in Safari 27.2 on a Mac. That browser garbles the numbers any Compose web app hands to Skia; your own page
   needs [the same few lines](docs/limitations.md#compose-web-apps-in-safari-272-on-a-mac).
