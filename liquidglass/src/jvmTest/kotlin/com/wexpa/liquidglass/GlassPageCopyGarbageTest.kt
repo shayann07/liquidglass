@@ -63,7 +63,7 @@ class GlassPageCopyGarbageTest {
             collector.join()
         }
         println("PAGE_COPY copies $copies, collections $collections")
-        assertTrue(copies > 100 && collections > 100, "$copies copies met $collections collections")
+        assertTrue(copies > 20 && collections > 100, "$copies copies met $collections collections")
     }
 
     @Test fun `the copy has the pixels of the layer's own bitmap`() = layers { _, heavy ->

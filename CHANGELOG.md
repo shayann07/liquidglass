@@ -64,6 +64,7 @@ these entries, with the measurements and every changed default, are in
 - A light tab bar in a dark app (or the reverse) keeps its search button, close button and their icons on the bar's side.
 - Web: the first press of a switch or a segmented control no longer freezes the page for seconds.
 - Desktop: a shader that failed to compile with "division by zero".
+- Desktop: an app whose glass follows the page could, rarely, stop at once, when Java freed memory while the page was being read.
 - Material 3 1.13 removed the slider calls that `Slider` and `RangeSlider` were built on.
 - Desktop with OpenGL (Linux, or chosen on Windows): an app that forces a frame with `renderImmediately` while glass moves no longer stops.
 - Pulled glass follows the finger while it moves. With a touch in every frame it could stand still until the finger stopped.

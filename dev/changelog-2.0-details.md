@@ -85,6 +85,13 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
     `onlyATravellingLensIsSofter`): the same pixels before the touch and after it stops; in motion the mean brightness differs by 0.7 of 255,
     single pixels on hard edges by up to 118. No way to keep the old look.
 
+### The selected tab's label, and a desktop crash (29 December)
+
+- Fixed: over mid tones in a dark theme the selected tab, segment and tab-row label read 3.5:1. The bar and its selection now decide for themselves
+  between black and white (`GlassInkRaise` leads the lens under a finger over to the bar's).
+  - Default look changed: the selected label over mid tones on the dark `Calm()` bar only: black before, white now. Pages where one colour reads on both are unchanged.
+- Fixed: a crash in Skia on the desktop while the page behind glass is read (`GlassPageProbe.skiko.kt`).
+
 ### Readable text under an open sheet, on the desktop and the web (28 December)
 
 - Fixed: when a sheet, dialog, menu or search opened over glass, the probe behind readable text drew glass shaders on the CPU. That stopped the
