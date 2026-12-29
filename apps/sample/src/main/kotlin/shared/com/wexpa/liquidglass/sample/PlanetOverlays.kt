@@ -84,10 +84,11 @@ import com.wexpa.liquidglass.material3.rememberModalBottomSheetState
 /**
  * The planet stays bright above the dark sheet for the zoom slider, and dark behind its text and its white labels. The page was dimmed under the sheet
  * for that, which had it and all the glass on it drawn anew in every frame of the slide. This is the sheet's material with that dimming in its own tint;
- * without the tone curve, which lifts the middle greys of a page that is not dimmed.
+ * without the tone curve, which lifts the middle greys of a page that is not dimmed, and with less lift: a selected segment on it is a third white, and its
+ * label stays white up to a grey of 119 there.
  */
 private val DarkSheet: Glass = GlassMaterialDefaults.sheet.let { sheet ->
-    Glass(checkNotNull(sheet.style(dark = true)).copy(tint = planetGround(dark = true).copy(alpha = .93f), toneCurve = 0f), light = sheet.light(dark = true))
+    Glass(checkNotNull(sheet.style(dark = true)).copy(tint = planetGround(dark = true).copy(alpha = .92f), tintLift = 38f / 255f, toneCurve = 0f), light = sheet.light(dark = true))
 }
 
 /** [planet]'s figures and moons. The planet stays in sight above the sheet, so the zoom slider shows what it does. */
