@@ -288,13 +288,17 @@ class GlassMaterialComponentsTest {
             override val navigationEventDispatcher = dispatcher
         }
         var active by mutableStateOf(false)
+        var menu by mutableStateOf(false)
         val asked = mutableListOf<Boolean>()
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f),
                 androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner provides owner) {
                 MaterialTheme(colorScheme = lightColorScheme()) {
                     Scaffold(Modifier.size(390.dp, 700.dp)) { _ ->
-                        SearchBar("", {}, {}, active, { active = it; asked += it }, Modifier.testTag("bar")) { Text("Result") }
+                        SearchBar("", {}, {}, active, { active = it; asked += it }, Modifier.testTag("bar")) {
+                            Text("Result")
+                            Box { DropdownMenu(menu, { menu = false }) { DropdownMenuItem({ Text("First") }, {}) } }
+                        }
                     }
                 }
             }
@@ -307,7 +311,11 @@ class GlassMaterialComponentsTest {
         // Once, although a key goes down and up; and an inactive bar leaves the key to others.
         field.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Escape) }; waitForIdle()
         assertEquals(listOf(true, false), asked)
-        active = true; waitForIdle()
+        field.performClick(); waitForIdle()
+        assertTrue(active, "the next click on the field opens the results again")
+        menu = true; waitForIdle()
+        field.performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Escape) }; waitForIdle()
+        assertTrue(!menu && active, "Escape closes the menu over the results, and not the results: menu $menu, results $active")
         back.backCompleted(); waitForIdle()
         assertTrue(!active, "back closes the results")
     }

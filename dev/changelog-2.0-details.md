@@ -51,6 +51,12 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
 - Test: a frosted container blurs the page as far as a lone piece does.
   - Default look changed: sheets, dialogs, search and every style with a frost and a wide kernel (the menu has none and is unchanged), on the desktop and the web; merged frosted glass everywhere.
 
+### Flutter: the wide tone without repeated shapes (28 December)
+
+- The tone under Flutter's glass is 24 taps turned per pixel instead of 13 fixed ones, so what lies behind no longer shows several times over.
+  - Default look changed: fine grain in place of faint copies, on a phone at full resolution
+    ([captures](../review/atlas/flutter-2026-12-28/README.md)). No way to keep the old look.
+
 ### A tapped tab, against iOS 27 (28 December)
 
 - The tapped icon grows to 81 px from 69 and back, as iOS's does (80). It stood at 71: its growth went through a spring that was given a

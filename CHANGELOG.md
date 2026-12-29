@@ -81,6 +81,7 @@ these entries, with the measurements and every changed default, are in
 - Unity: text under the glass blurs smoothly; the few blur samples showed it as repeated ghosts. Flutter's glass does the same ([on a phone](review/atlas/flutter-2026-12-28/README.md)).
 - On an iPhone, the tab bar's search opens with its cursor and the keyboard after one tap. The first letters were lost before.
 - At a lowered resolution the glass's outline keeps the shape it has at full resolution, in every port too.
+- Material 3: Escape in a `SearchBar` closes a menu that is open over it first, and a closed bar opens again at the next click on its field.
 - React Native: `GlassLens` takes `lighting={false}`, as the other ports do.
 - Flutter: the example builds with Flutter 3.50.
 

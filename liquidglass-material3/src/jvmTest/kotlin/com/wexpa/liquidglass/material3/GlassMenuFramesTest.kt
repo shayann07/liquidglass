@@ -95,6 +95,7 @@ class GlassMenuFramesTest {
             }
             println("MENU_FRAMES page and menu at rest: $rest")
             assertTrue(apart(rest[0].first, rest[1].first) > 100 && apart(rest[0].second, rest[1].second) > 100, "the theme did not change: $rest")
+            assertTrue(apart(rest[2].first, rest[0].first) <= 2 && apart(rest[2].second, rest[0].second) <= 2, "the menu did not come back with the page: $rest")
             // 2 levels for rounding.
             val wrong = seen.withIndex().filter { (_, s) -> rest.none { apart(it.first, s.first) <= 2 && apart(it.second, s.second) <= 2 } }
                 .map { (i, s) -> "frame $i: page ${s.first}, menu ${s.second}" }

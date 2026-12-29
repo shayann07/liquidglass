@@ -7,7 +7,7 @@ app or from Python (PySide6). iOS is not a target.
 
 ![The PySide6 example on Windows: a glass card, and a glass bar over a list](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/qt-2026-12-28/example.webp)
 
-*Our render: `examples/pyside` on Windows 11, Direct3D 11. Details and limits in the
+*Our render: `examples/pyside` on Windows 11, Direct3D 11, taken with `grabWindow`. Details and limits in the
 [evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-12-28/README.md); CI draws the same page in
 [software](https://github.com/shayann07/liquidglass/blob/main/review/atlas/qt-2026-10-20/README.md).*
 
