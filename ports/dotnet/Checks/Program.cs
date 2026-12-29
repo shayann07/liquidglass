@@ -144,6 +144,33 @@ using (var second = Image(320, 200, (_, _) => new SKColor(180, 130, 90)))
     painter.DrawSurface(surface.Canvas, SKRect.Create(-20, -10, 90, 70), new float[] { 0, 9, 20, 30 }, new(ReducedTransparency: .5f));
     Save(surface, "source-replacement.png");
 }
+// Clarity: 0 is regular glass, 1 is Tint 0, -1 is Tint 100, and it wins over the older name.
+{
+    byte[] RenderClarity(bool dark, float? clarity, float tintAmount = 50)
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(320, 200, SKColorType.Rgba8888, SKAlphaType.Premul));
+        using var painter = new GlassPainter();
+        using var page = Image(320, 200, (x, _) => x / 8 % 2 == 0 ? new SKColor(230, 220, 60) : new SKColor(30, 40, 160));
+        painter.SetSource(page);
+        surface.Canvas.DrawImage(page, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
+        painter.DrawSurface(surface.Canvas, SKRect.Create(40, 40, 200, 100), 20, new(Dark: dark, TintAmount: tintAmount) { Clarity = clarity });
+        return Pixels(surface, 320, 200);
+    }
+    foreach (var dark in new[] { true, false })
+    {
+        var side = dark ? "Dark" : "Light";
+        var regular = RenderClarity(dark, null);
+        Check(RenderClarity(dark, 0).SequenceEqual(regular) && RenderClarity(dark, float.NaN).SequenceEqual(regular), $"{side} clarity 0 changed regular glass");
+        Check(RenderClarity(dark, 0, 0).SequenceEqual(regular), $"{side} clarity must win over TintAmount");
+        Check(RenderClarity(dark, 1).SequenceEqual(RenderClarity(dark, null, 0)) && RenderClarity(dark, -1).SequenceEqual(RenderClarity(dark, null, 100)), $"{side} clarity 1 and -1 are Tint 0 and 100");
+        // The stripes' contrast through the middle of the glass, on green: each step towards clear shows more of the page.
+        int Contrast(float clarity) { var p = RenderClarity(dark, clarity); var row = Enumerable.Range(100, 80).Select(x => (int)p[(90 * 320 + x) * 4 + 1]).ToArray(); return row.Max() - row.Min(); }
+        var steps = new[] { -1f, -.5f, 0f, .5f, 1f }.Select(Contrast).ToArray();
+        Check(steps.Zip(steps.Skip(1)).All(p => p.Second > p.First), $"{side} contrast by clarity: {string.Join(", ", steps)}");
+    }
+}
+results.Add(new { check = "clarity from tinted to clear", passed = true });
+
 results.Add(new { check = "in-app material, cached redraw, source replacement, partial surface", passed = true });
 
 // The colour transfer (#201), over flat colour at the lab's Tint 50: tone(y) + (g0 + g1 y) (x - y) per channel, about the

@@ -21,7 +21,7 @@ glass.SetSource(backdropImage);   // the page behind the glass: an opaque sRGB S
 // Draw the page first, then the glass over it. Bounds are in backdrop pixels.
 glass.DrawLens(canvas, SKRect.Create(360, 50, 180, 180), magnification: 1.4f);
 glass.DrawSurface(canvas, SKRect.Create(30, 260, 300, 100), radius: 24,
-    options: new(Dark: true, TintAmount: 50, Density: 1));
+    options: new(Dark: true, Density: 1) { Clarity = 0 });   // 0 is regular glass, 1 is clear
 // Then draw ordinary labels: they keep their host layout and accessibility.
 ```
 

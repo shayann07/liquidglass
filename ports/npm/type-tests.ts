@@ -8,6 +8,7 @@ configureCanvasKit({locateFile: file => `/canvaskit/${file}`});
 const glass = document.createElement('liquid-glass');
 const typed: LiquidGlassElement = glass;
 typed.variant = 'clear';
+typed.clarity = 0.5; const clear: number = typed.clarity; void clear; typed.clarity = null;
 typed.shape = 'rect';
 typed.radius = 24;
 typed.tint = 'rgb(10 132 255 / 0.5)';
@@ -17,5 +18,7 @@ const optics: 'shader' | 'lens' | 'frost' | 'flat' = typed.renderState.optics;
 void optics; void Ctor; void LiquidGlassElement.lensingSupported;
 // @ts-expect-error Only regular and clear are variants.
 typed.variant = 'thick';
+// @ts-expect-error Clarity is a number.
+typed.clarity = 'clear';
 // @ts-expect-error The source must be drawable.
 typed.source = 'image.png';

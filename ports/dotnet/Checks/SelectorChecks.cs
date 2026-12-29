@@ -79,18 +79,34 @@ internal static class SelectorChecks
             Check(Math.Abs(Alpha(t) - MathF.Floor(rest * (1 - MathF.Min((float)t, .95f)) * 255 + .5f) / 255) <= 1.5f / 255, $"Pigment fade unchanged from .45 up at {t}");
     }
 
+    // Clarity on the bar: 0 is the Calm bar, clear is 1, and only the numbers that move with the Tint Amount change.
+    private static void ClarityChecks()
+    {
+        static Dictionary<string, float[]> Bar(bool dark, float? clarity, bool clear = false) => CalmSelectorMaterial.Bar(dark, 0, 0, clear, 0, clarity).Values.ToDictionary(p => p.Key, p => p.Value);
+        static bool Same(Dictionary<string, float[]> a, Dictionary<string, float[]> b) => a.Count == b.Count && a.All(p => p.Value.SequenceEqual(b[p.Key]));
+        static bool Near(float a, float b) => Math.Abs(a - b) < 1e-6f;
+        string[] moves = ["uTint", "uFineShare", "uDetailLift", "uToneCurve", "uChromaGain", "uChromaSlope", "uChromaWeight"];
+        foreach (var dark in new[] { true, false })
+        {
+            var side = dark ? "dark" : "light";
+            Dictionary<string, float[]> calm = Bar(dark, null), clear = Bar(dark, 1), tinted = Bar(dark, -1);
+            Check(Near(calm["uTint"][3], (dark ? 102f : 127f) / 255) && calm["uWideKernel"][0] == 15.5f && calm["uDetailCross"][0] == 1f && calm["uLegibility"][0] == 0f, $"{side} regular bar");
+            Check(Same(Bar(dark, 0), calm) && Same(Bar(dark, float.NaN), calm) && Same(Bar(dark, 0, clear: true), calm), $"{side} bar at clarity 0 must be the Calm bar");
+            Check(Same(Bar(dark, null, clear: true), clear) && Same(Bar(dark, 5), clear), $"{side} clear bar must be clarity 1");
+            // The measured ends (GlassMaterial.measured*).
+            Check(Near(clear["uTint"][3], MathF.Round((dark ? .401f : .382f) * 255) / 255) && Near(clear["uFineShare"][0], dark ? .663f : .664f)
+                && Near(clear["uDetailLift"][0], dark ? -.336f : .334f) && Near(clear["uToneCurve"][0], dark ? 101.6f / 255 : 0), $"{side} clear bar");
+            Check(Near(tinted["uTint"][3], MathF.Round((dark ? .703f : .682f) * 255) / 255) && tinted["uFineShare"][0] == 0f, $"{side} tinted bar");
+            Check(calm.Keys.Except(moves).All(k => clear[k].SequenceEqual(calm[k]) && tinted[k].SequenceEqual(calm[k])), $"{side} bar's own fields must not change with clarity");
+            // A step beside the regular bar meets it: the bar's numbers and clarity's are one material.
+            var step = Bar(dark, 1e-5f);
+            Check(moves.All(k => step[k].Zip(calm[k]).All(p => Math.Abs(p.First - p.Second) < 1e-4f)), $"{side} bar jumps when clarity leaves 0");
+        }
+    }
+
     public static object Run()
     {
-        // GlassTabBarStyle.CalmClear: the dark bar is the measured in-app toolbar material (#203); light unchanged.
-        var calmBar = CalmSelectorMaterial.Bar(true, 0).Values; var clearBar = CalmSelectorMaterial.Bar(true, 0, clear: true).Values;
-        Check(clearBar["uTint"].Take(3).All(c => c == 0f) && Math.Abs(clearBar["uTint"][3] - 102f / 255) < 1e-6f, $"clear bar tint {string.Join(",", clearBar["uTint"])}");
-        Check(clearBar["uLegibility"][0] == 0f, "clear bar legibility");
-        Check(clearBar["uWideKernel"][0] == 15.5f, "clear bar wide kernel");
-        Check(Math.Abs(clearBar["uToneCurve"][0] - 101.01f / 255) < 1e-6f, "clear bar tone bow");
-        // The Calm bar keeps the earlier fit (reach 1.46 dp, no four-tap kernel); the clear bar uses the lab material's.
-        Check(calmBar["uDetailCross"][0] == 1f && clearBar["uDetailCross"][0] == 1f, "bar detail kernel");
-        Check(CalmSelectorMaterial.Bar(false, 0, clear: true).Values.All(p => p.Value.SequenceEqual(CalmSelectorMaterial.Bar(false, 0).Values[p.Key])),
-            "light clear bar must equal Calm");
+        ClarityChecks();
         HoldGrowthChecks();
         RimPulseChecks();
         TransitTailChecks();

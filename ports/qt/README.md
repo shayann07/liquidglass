@@ -47,13 +47,27 @@ It was built and drawn on Linux with Qt 6.8.3 and 6.12.1 and a software OpenGL; 
 | `backdropColor` | white | what the glass sees where the backdrop is transparent (the window's colour, usually) |
 | `radius` | 20 | corner radius, logical pixels |
 | `dark` | false | the dark material |
-| `tintAmount` | 50 | 0 to 100 |
+| `clarity` | 0 | how clear the glass is: 0 regular, 1 clear, -1 tinted |
+| `tintAmount` | 50 | the older name of `clarity`, 0 to 100 |
 | `light` | `Qt.point(0, -1)` | toward the light; straight overhead, as every measured resting iOS 27 rim is lit |
 | `tint` | null | `[r, g, b, a]` in sRGB 0..1 replacing the tint |
 | `materialize`, `reducedTransparency`, `increasedContrast` | 1, 0, 0 | 0 to 1 |
 | `followsMovement` | false | re-map onto the backdrop every frame, for glass that moves inside an animated parent |
 
 Children of `GlassSurface` are drawn on top of the glass and stay ordinary Qt Quick items.
+
+## Regular, clear and everything between
+
+`clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
+Any step between works, and below zero, down to `-1`, the glass gets more solid than regular, like the tinted end of the iOS slider.
+Bind every piece to one property of your window to set the whole app at once.
+
+```qml
+GlassSurface { backdrop: list; clarity: window.glassClarity }   // or a number: clarity: 0.5
+```
+
+`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. A `clarity` other than `0` wins; at `0` `tintAmount` is read,
+so leave it out when you use `clarity`.
 
 ## The shaders must be compiled with qsb
 

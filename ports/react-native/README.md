@@ -46,16 +46,31 @@ useEffect(() => { makeImageFromView(pageRef).then(setBackdrop); }, []);
 | :-- | :-- | :-- |
 | `radius` | 20 | one radius or four (top-left, top-right, bottom-right, bottom-left) |
 | `dark` | false | the dark material |
-| `tintAmount` | 50 | 0 to 100 |
+| `clarity` | 0 | how clear the glass is: 0 regular, 1 clear, -1 tinted |
+| `tintAmount` | 50 | the older name of `clarity`, 0 to 100 |
 | `tint` | none | `[r, g, b, a]` in sRGB 0..1, as Compose's `Glass.tint(color)` |
 | `light` | `[0, -1]` | toward the light; straight overhead, as every measured resting iOS 27 rim is lit |
 | `materialize`, `reducedTransparency`, `increasedContrast` | 1, 0, 0 | 0 to 1 |
 
 `GlassLens` takes `magnification` (1 to 2.5, 1.25 by default) and `lighting` (on by default; off leaves the magnification alone).
 
+## Regular, clear and everything between
+
+`clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
+Any step between works, and below zero, down to `-1`, the glass gets more solid than regular, like the tinted end of the iOS slider.
+It is a plain prop: keep it in your app's state or a context to set every piece at once.
+
+```jsx
+<GlassSurface source={backdrop} x={16} y={40} width={200} height={64} clarity={0.5} />
+```
+
+`tintAmount` is the older name of the number, on its own scale: `tintAmount = 50 * (1 - clarity)`. It keeps working; a `clarity` that is given wins.
+
+## The painter
+
 For the navigation bar and its selector, use the painter directly. `createGlassPainter()` returns the
 [CanvasKit port's painter](../skia/README.md) running on React Native Skia (`drawSurface`, `drawLens`,
-`drawCalmBar`, `drawSelector`). `recordGlass(painter, source, draw)` records its calls into an
+`drawCalmBar`, `drawSelector`); `drawCalmBar` takes `clarity` too. `recordGlass(painter, source, draw)` records its calls into an
 `SkPicture` you draw with `<Picture>`.
 
 ## How it works

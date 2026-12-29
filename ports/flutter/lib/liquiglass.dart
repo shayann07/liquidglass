@@ -24,6 +24,7 @@ class GlassSurface extends StatelessWidget {
     this.child,
     this.radius = 20,
     this.dark = false,
+    this.clarity,
     this.tintAmount = 50,
     this.tint,
     this.light = const Offset(0, -1),
@@ -41,7 +42,11 @@ class GlassSurface extends StatelessWidget {
   /// The dark material.
   final bool dark;
 
-  /// How much the material tints, 0 to 100.
+  /// How clear the glass is: 0 is regular glass, the default, 1 is clear glass, and any step between works,
+  /// down to -1, the tinted end. Clamped.
+  final double? clarity;
+
+  /// The older name of [clarity]: 0 to 100, `50 * (1 - clarity)`. A [clarity] that is given wins.
   final double tintAmount;
 
   /// Replaces the tint colour and its opacity, as Compose's `Glass.tint(color)`.
@@ -64,6 +69,7 @@ class GlassSurface extends StatelessWidget {
     final material = GlassMaterial(
       radius: radius,
       dark: dark,
+      clarity: clarity,
       tintAmount: tintAmount,
       tint: tint,
       light: light,
@@ -85,6 +91,7 @@ class GlassMaterial {
   const GlassMaterial({
     this.radius = 20,
     this.dark = false,
+    this.clarity,
     this.tintAmount = 50,
     this.tint,
     this.light = const Offset(0, -1),
@@ -94,6 +101,11 @@ class GlassMaterial {
   });
   final double radius;
   final bool dark;
+
+  /// See [GlassSurface.clarity].
+  final double? clarity;
+
+  /// See [GlassSurface.tintAmount].
   final double tintAmount;
   final Color? tint;
   final Offset light;
@@ -106,6 +118,7 @@ class GlassMaterial {
       other is GlassMaterial &&
       other.radius == radius &&
       other.dark == dark &&
+      other.clarity == clarity &&
       other.tintAmount == tintAmount &&
       other.tint == tint &&
       other.light == light &&
@@ -117,6 +130,7 @@ class GlassMaterial {
   int get hashCode => Object.hash(
     radius,
     dark,
+    clarity,
     tintAmount,
     tint,
     light,
@@ -288,8 +302,13 @@ class _RenderGlassSurface extends RenderProxyBox {
     shader.setImageSampler(1, LiquidGlass._placeholderField!);
   }
 
-  /// Before the shader loads, and where Impeller is unavailable: a frosted, rim-lit panel.
+  /// Before the shader loads, and where Impeller is unavailable: a frosted, rim-lit panel. Its blur and its tint
+  /// follow the clarity in the proportion the material's own do (authored; regular glass is 1 and 1).
   void _paintStandIn(PaintingContext context, Offset offset) {
+    final (blur, tint) = _standInScale(_material);
+    final fill = _material.dark
+        ? const Color(0x66202020)
+        : const Color(0x88F2F2F2);
     final rrect = RRect.fromRectAndRadius(
       offset & size,
       Radius.circular(_material.radius),
@@ -301,14 +320,14 @@ class _RenderGlassSurface extends RenderProxyBox {
       rrect,
       (context, _) {
         _backdrop.layer ??= BackdropFilterLayer();
-        _backdrop.layer!.filter = ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12);
+        _backdrop.layer!.filter = ui.ImageFilter.blur(
+          sigmaX: 12 * blur,
+          sigmaY: 12 * blur,
+        );
         context.pushLayer(_backdrop.layer!, (context, offset) {}, Offset.zero);
         context.canvas.drawRRect(
           rrect,
-          Paint()
-            ..color = _material.dark
-                ? const Color(0x66202020)
-                : const Color(0x88F2F2F2),
+          Paint()..color = fill.withValues(alpha: fill.a * tint),
         );
       },
       oldLayer: _clip.layer,

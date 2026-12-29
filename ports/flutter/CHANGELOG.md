@@ -6,6 +6,8 @@ publishes `liquiglass` at the same number. The full history is in the repository
 
 ## 2.0.0
 
+- `clarity` on `GlassSurface`: 0 is regular glass, the default, 1 is clear glass, and any step between works, down to -1, more solid than regular.
+  `tintAmount` is its older name and keeps working. The frosted stand-in follows both.
 - Shapes behind the glass no longer show several times over: the wide tone is 24 taps turned per pixel, not 13 fixed ones.
 - Shorter package description (pub.dev allows 180 characters; 1.0.0 lost 10 pub points for it).
 

@@ -27,6 +27,21 @@ GlassSurface {
 }
 ```
 
+## Regular, clear and everything between
+
+`clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
+Any step between works, and below zero, down to `-1`, the glass gets more solid than regular, like the tinted end of the iOS slider.
+Bind every piece to one property of your window to set the whole app at once.
+
+```qml
+GlassSurface { backdrop: list; clarity: window.glassClarity }   // or a number: clarity: 0.5
+```
+
+`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. A `clarity` other than `0` wins; at `0` `tintAmount` is read,
+so leave it out when you use `clarity`.
+
+## Setting it up
+
 Put `ports/qt` on the QML import path (`engine.addImportPath(...)`), and compile the two shaders with
 `qsb` (or `pyside6-qsb`) first. The
 [package README](https://github.com/shayann07/liquidglass/blob/main/ports/qt/README.md) has the

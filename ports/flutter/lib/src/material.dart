@@ -160,6 +160,24 @@ List<double> _readableTint(
   return [for (final v in rgb) mixed(v, k)];
 }
 
+/// The Tint Amount [m] asks for: its clarity (0 regular, 1 clear, -1 the tinted end; clamped, NaN as 0) when it
+/// has one, else its older name, as it is.
+double _tintAmountOf(GlassMaterial m) {
+  final c = m.clarity;
+  if (c == null) return m.tintAmount;
+  return 50 * (1 - (c.isNaN ? 0.0 : c.clamp(-1.0, 1.0)));
+}
+
+/// How much of regular glass's blur and tint the stand-in keeps at [m]'s clarity: the wide tone's share and the
+/// tint's opacity over what they are at 0.
+(double, double) _standInScale(GlassMaterial m) {
+  final t = _tintAmountOf(m), dark = m.dark;
+  return (
+    (1 - _measuredDetailShare(dark, t)) / (1 - _measuredDetailShare(dark, 50)),
+    _measuredOpacity(dark, t) / _measuredOpacity(dark, 50),
+  );
+}
+
 /// Every material uniform for a surface of [size] device pixels at [density] device pixels per
 /// logical pixel, keyed by its name in liquid_glass.frag.
 Map<String, List<double>> glassMaterialUniforms(
@@ -167,8 +185,9 @@ Map<String, List<double>> glassMaterialUniforms(
   Size size,
   double density,
 ) {
-  if (m.tintAmount < 0 || m.tintAmount > 100)
-    throw RangeError.range(m.tintAmount, 0, 100, 'tintAmount');
+  final tintAmount = _tintAmountOf(m);
+  if (tintAmount < 0 || tintAmount > 100)
+    throw RangeError.range(tintAmount, 0, 100, 'tintAmount');
   const pad = 2.0;
   final width = size.width, height = size.height;
   final values = <String, List<double>>{
@@ -207,12 +226,12 @@ Map<String, List<double>> glassMaterialUniforms(
   set('uPoseE', [0, 3, 0, 0]);
 
   // inAppMaterialUniforms.
-  final t = m.tintAmount / 100;
+  final t = tintAmount / 100;
   final limit = math.min(width, height) / 2;
   final r = math.min(m.radius * density, limit);
   final grey = m.dark ? 0.0 : 241 / 255;
   final opacity =
-      (_interpolate(m.dark ? _darkOpacity : _lightOpacity, m.tintAmount) * 255)
+      (_interpolate(m.dark ? _darkOpacity : _lightOpacity, tintAmount) * 255)
           .roundToDouble() /
       255;
   set('uRadii', [r, r, r, r]);
@@ -252,13 +271,13 @@ Map<String, List<double>> glassMaterialUniforms(
     labGrey,
     labGrey,
     labGrey,
-    _q8(_measuredOpacity(m.dark, m.tintAmount)),
+    _q8(_measuredOpacity(m.dark, tintAmount)),
   ]);
   set('uLift', [_labLift(m.dark)]);
-  set('uFineShare', [_measuredDetailShare(m.dark, m.tintAmount)]);
+  set('uFineShare', [_measuredDetailShare(m.dark, tintAmount)]);
   set('uWideKernel', [_labWideKernel * density]);
-  set('uDetailLift', [_measuredDetailLift(m.dark, m.tintAmount)]);
-  set('uToneCurve', [_measuredToneCurve(m.dark, m.tintAmount)]);
+  set('uDetailLift', [_measuredDetailLift(m.dark, tintAmount)]);
+  set('uToneCurve', [_measuredToneCurve(m.dark, tintAmount)]);
   set('uLegibility', [0]);
   set('uSoftDetail', [1]);
   final chroma = _chromaOf(values['uDetailLift']?[0] ?? 0);

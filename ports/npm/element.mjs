@@ -6,18 +6,18 @@
  * shaders through CanvasKit over a `source` the page provides. See README.md for the trade-offs.
  */
 import {parseAttributes, cornerRadius, isDark, detectLensing, detectBackdropFilter, selectEngine,
-  parseVariant, parseShape, parseScheme, parseEngine, parseLensing, parseRadius} from './engine.mjs';
-import {resolveStyle, tintLayer, parseColor} from './material.mjs';
+  parseVariant, parseClarity, parseShape, parseScheme, parseEngine, parseLensing, parseRadius} from './engine.mjs';
+import {regularStyle, tintLayer, parseColor} from './material.mjs';
 import {displacementMap, rimMap} from './optics.mjs';
 import {createCalmInteraction} from './vendor/skia/interaction.mjs';
 import {contrastSolid} from './vendor/skia/material.mjs';
 
 /** Filter pad, CSS px (authored): the SVG filter region and its displacement map reach this far
- * beyond the element, so blur and outward refraction (Clear) can read the page around it. The glass
+ * beyond the element, so blur and outward refraction can read the page around it. The glass
  * layer's own border-radius clips the result: Chromium clips backdrop-filter output to the element's
  * rounded border box, but not to an ancestor's or a clip-path's rounding (checked 18 October 2026). */
 const PAD = 32;
-const OBSERVED = ['variant', 'shape', 'radius', 'tint', 'scheme', 'engine', 'interactive', 'lensing'];
+const OBSERVED = ['variant', 'clarity', 'shape', 'radius', 'tint', 'scheme', 'engine', 'interactive', 'lensing'];
 const Base = globalThis.HTMLElement ?? class {};
 const now = () => performance.now() / 1000;
 let serial = 0;
@@ -75,7 +75,7 @@ function filterMarkup(style, {width, height, href, scale}) {
       `<feComposite in="fine" in2="wide" operator="arithmetic" k1="0" k2="${s}" k3="${1 - s}" k4="0" result="tone"/>` +
       map + displace('tone', 'out');
   }
-  // Legacy (Clear): a crisp copy at the rim, the scattered copy inside, mixed by (1 - e)^2 (map B).
+  // Legacy (GlassStyle.Clear, which no element asks for now): a crisp copy at the rim, the scattered copy inside, mixed by (1 - e)^2 (map B).
   return `<feGaussianBlur in="SourceGraphic" stdDeviation="${style.fineSigma}" result="soft"/>` + map +
     displace('soft', 'dsoft') + displace('SourceGraphic', 'dsharp') +
     `<feColorMatrix in="map" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0" result="crisp"/>` +
@@ -119,6 +119,9 @@ export class LiquidGlassElement extends Base {
   // Reflected attributes. Setting a property writes the attribute; reading parses it.
   get variant() { return parseVariant(this.getAttribute('variant')); }
   set variant(v) { this.setAttribute('variant', v); }
+  /** How clear the glass is, 0 regular to 1 clear, down to -1; `variant="clear"` reads as 1. Null takes the attribute away. */
+  get clarity() { return parseClarity(this.getAttribute('clarity'), this.variant); }
+  set clarity(v) { if (v == null) this.removeAttribute('clarity'); else this.setAttribute('clarity', String(v)); }
   get shape() { return parseShape(this.getAttribute('shape')); }
   set shape(v) { this.setAttribute('shape', v); }
   get radius() { return parseRadius(this.getAttribute('radius')); }
@@ -248,7 +251,7 @@ export class LiquidGlassElement extends Base {
     }
     const dpr = Math.min(4, Math.max(1, globalThis.devicePixelRatio || 1));
     const dark = isDark(attrs.scheme, this.#queries?.dark?.matches);
-    const style = resolveStyle(attrs.variant, dark);
+    const style = regularStyle(dark, attrs.clarity);
     const radius = cornerRadius(attrs, width, height);
     const tint = attrs.tint ? this.#color(attrs.tint) : null;
     const contrast = this.#queries?.contrast?.matches ? 1 : 0;
@@ -259,12 +262,12 @@ export class LiquidGlassElement extends Base {
     this.#updateMotion(attrs, width, height, radius);
 
     const ready = attrs.engine === 'canvas' && this.#canvas?.renderer && this.#source && this.#sourceReady();
-    let selected = selectEngine({engine: attrs.engine, variant: attrs.variant, hasSource: !!this.#source,
+    let selected = selectEngine({engine: attrs.engine, hasSource: !!this.#source,
       canvasFailed: this.#canvasFailed, lensing: attrs.lensing, lensingSupported: supportsLensing(),
       backdropSupported: supportsBackdrop()});
     if (selected.engine === 'canvas' && !ready) {
       this.#loadCanvas();
-      selected = {...selectEngine({engine: 'html', variant: attrs.variant, lensing: attrs.lensing,
+      selected = {...selectEngine({engine: 'html', lensing: attrs.lensing,
         lensingSupported: supportsLensing(), backdropSupported: supportsBackdrop()}),
         reason: this.#canvas?.renderer ? 'canvas-source-pending' : 'canvas-loading'};
     }
@@ -275,7 +278,7 @@ export class LiquidGlassElement extends Base {
         const inDocument = source instanceof Element && source.isConnected;
         const drawn = this.#canvas.renderer.draw({source, hostRect: this.getBoundingClientRect(),
           sourceRect: inDocument ? source.getBoundingClientRect() : null, width, height, radius, dpr, dark,
-          tint, reducedTransparency: transparency, increasedContrast: contrast,
+          clarity: attrs.clarity, tint, reducedTransparency: transparency, increasedContrast: contrast,
           ground: getComputedStyle(this).getPropertyValue('--liquid-glass-ground').trim() || '#000'});
         if (drawn) {
           this.#showCanvas(true);
@@ -286,7 +289,7 @@ export class LiquidGlassElement extends Base {
       } catch (error) {
         console.warn('<liquid-glass> canvas engine failed; using the HTML engine.', error);
         this.#canvasFailed = true;
-        selected = {...selectEngine({engine: 'html', variant: attrs.variant, lensing: attrs.lensing,
+        selected = {...selectEngine({engine: 'html', lensing: attrs.lensing,
           lensingSupported: supportsLensing(), backdropSupported: supportsBackdrop()}), reason: 'canvas-unavailable'};
       }
     }
@@ -325,9 +328,11 @@ export class LiquidGlassElement extends Base {
 
     const saturation = 'saturate(var(--liquid-glass-saturation, 1))';
     if (selected.optics === 'lens') {
+      // Clarity changes the filter's blurs and not its map, so an animated clarity bakes nothing.
       const key = `${style.variant}|${style.dark}|${width}|${height}|${radius}|${dpr}`;
-      if (this.#cache.filter !== key) {
-        this.#cache.filter = key;
+      const filterKey = `${key}|${style.fineSigma}|${style.fineShare}`;
+      if (this.#cache.filter !== filterKey) {
+        this.#cache.filter = filterKey;
         // Map resolution: one sample per CSS px, fewer for very large glass (it is smooth inside).
         const area = (width + 2 * PAD) * (height + 2 * PAD);
         const scale = Math.min(1, Math.sqrt(250000 / area));

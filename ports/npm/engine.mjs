@@ -11,6 +11,14 @@ export const parseScheme = oneOf(['auto', 'light', 'dark'], 'auto');
 export const parseEngine = oneOf(['html', 'canvas'], 'html');
 export const parseLensing = oneOf(['auto', 'off'], 'auto');
 
+/** How clear the glass is: 0 regular, 1 clear, down to -1, the tinted end. Clamped, NaN as 0. An element that does not say
+ * takes it from `variant`: `clear` is 1. */
+export function parseClarity(value, variant = 'regular') {
+  if (value === null || value === undefined || String(value).trim() === '') return variant === 'clear' ? 1 : 0;
+  const n = Number(value);
+  return Number.isNaN(n) ? 0 : Math.min(1, Math.max(-1, n));
+}
+
 /** Corner radius of `shape="rect"`, CSS px. Missing or invalid values give the default. */
 export const DEFAULT_RECT_RADIUS = 16;
 export function parseRadius(value) {
@@ -24,8 +32,10 @@ export const parseBoolean = value => value !== null && value !== undefined && va
 
 /** Every attribute at once, from a `getAttribute`-like function. */
 export function parseAttributes(get) {
+  const variant = parseVariant(get('variant'));
   return {
-    variant: parseVariant(get('variant')),
+    variant,
+    clarity: parseClarity(get('clarity'), variant),
     shape: parseShape(get('shape')),
     radius: parseRadius(get('radius')),
     tint: (get('tint') ?? '').trim() || null,
@@ -82,14 +92,13 @@ export function detectBackdropFilter(env = globalThis) {
  *  - 'flat':   no backdrop-filter at all, tint only.
  * `reason` explains a fallback from the requested engine, or is null.
  */
-export function selectEngine({engine, variant, hasSource = false, canvasFailed = false,
+export function selectEngine({engine, hasSource = false, canvasFailed = false,
   lensing = 'auto', lensingSupported = false, backdropSupported = true}) {
   const html = reason => ({
     engine: 'html', reason,
     optics: !backdropSupported ? 'flat' : (lensing !== 'off' && lensingSupported) ? 'lens' : 'frost',
   });
   if (engine !== 'canvas') return html(null);
-  if (variant !== 'regular') return html('canvas-variant');
   if (canvasFailed) return html('canvas-unavailable');
   if (!hasSource) return html('canvas-no-source');
   return {engine: 'canvas', optics: 'shader', reason: null};

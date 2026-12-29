@@ -64,6 +64,38 @@ void main() {
     });
   }
 
+  test('clarity: 0 is regular glass, 1 is Tint 0, -1 is Tint 100, and it wins', () {
+    for (final dark in [true, false]) {
+      Map<String, List<double>> at({double? clarity, double tintAmount = 50}) =>
+          glassMaterialUniforms(
+            GlassMaterial(dark: dark, clarity: clarity, tintAmount: tintAmount),
+            const Size(300, 120),
+            3,
+          );
+      final regular = at();
+      expect(at(clarity: 0), regular);
+      expect(at(clarity: double.nan), regular);
+      expect(at(clarity: 0, tintAmount: 0), regular);
+      expect(at(clarity: 1), at(tintAmount: 0));
+      expect(at(clarity: -1), at(tintAmount: 100));
+      expect(at(clarity: 9), at(clarity: 1));
+      final shares = [
+        for (final c in [-1.0, -.5, 0.0, .5, 1.0]) at(clarity: c)['uFineShare']![0],
+      ];
+      for (var i = 1; i < shares.length; i++) {
+        expect(shares[i], greaterThan(shares[i - 1]));
+      }
+    }
+  });
+
+  test('a change of clarity is a change of material', () {
+    expect(const GlassMaterial(clarity: .5), const GlassMaterial(clarity: .5));
+    expect(
+      const GlassMaterial(clarity: .5),
+      isNot(const GlassMaterial(clarity: 1)),
+    );
+  });
+
   testWidgets('GlassSurface lays out its child and paints without Impeller', (
     tester,
   ) async {

@@ -76,6 +76,18 @@ test('GlassSurface and GlassLens render inside a React Native Skia tree', async 
   assert.ok(block(420, 290, 10) < 1, `no glass far from both (${block(420, 290, 10).toFixed(1)})`);
 });
 
+test('clarity: 0 is regular glass, 1 is Tint 0, and it wins over the older name', async () => {
+  const source = pageImage();
+  const render = async props => pixelsOf(await headless.drawOffscreen(headless.makeOffscreenSurface(W, H), React.createElement(headless.Group, null,
+    React.createElement(headless.Image, {image: source, x: 0, y: 0, width: W, height: H}),
+    React.createElement(glass.GlassSurface, {source, x: 30, y: 200, width: 220, height: 84, radius: 26, dark: true, pixelRatio: 1, ...props}))));
+  const regular = await render({}), clear = await render({clarity: 1});
+  assert.equal(difference(await render({clarity: 0}), regular).max, 0);
+  assert.equal(difference(await render({clarity: 0, tintAmount: 0}), regular).max, 0);
+  assert.equal(difference(await render({tintAmount: 0}), clear).max, 0);
+  assert.ok(difference(clear, regular).max > 5, 'clear glass draws like regular glass');
+});
+
 test('a lens with lighting off leaves the page round it as it is', async () => {
   const source = pageImage(), page = pagePixels().pixels;
   // Just under the lens, where the clear lens casts its shadow.

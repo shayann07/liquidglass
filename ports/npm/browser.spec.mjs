@@ -129,10 +129,11 @@ test('the canvas engine draws the production shader over the provided canvas', a
   // Dark Regular over white at Tint 50 is the lab tone (#200): 31.72 + 254.40 - 101.01 = 185.1 of 255, within
   // rounding (it was (1 - 0.451) + 35/255 = 0.686 of white, 175, under the earlier fit).
   expect((await stats()).centre.slice(0, 3).every(v => Math.abs(v - 185) <= 3)).toBe(true);
-  // A variant the canvas engine does not draw falls back to the html engine, and says why.
+  // Clear glass is the same material at clarity 1, so the canvas engine draws it too.
   await page.evaluate(() => { document.querySelector('#c-card').variant = 'clear'; });
-  await expect(card).toHaveAttribute('data-engine', 'html');
-  expect(await page.evaluate(() => document.querySelector('#c-card').renderState.reason)).toBe('canvas-variant');
+  await page.waitForTimeout(100);
+  await expect(card).toHaveAttribute('data-engine', 'canvas');
+  expect(await page.evaluate(() => { const el = document.querySelector('#c-card'); return [el.clarity, el.renderState.reason]; })).toEqual([1, null]);
   expect(errors).toEqual([]);
 });
 

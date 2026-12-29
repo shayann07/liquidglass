@@ -41,7 +41,8 @@ Stack(children: [
 | :-- | :-- | :-- |
 | `radius` | 20 | corner radius, logical pixels |
 | `dark` | false | the dark material |
-| `tintAmount` | 50 | 0 to 100 |
+| `clarity` | 0 | how clear the glass is: 0 regular, 1 clear, -1 tinted |
+| `tintAmount` | 50 | the older name of `clarity`, 0 to 100 |
 | `tint` | none | replaces the tint colour and opacity, as Compose's `Glass.tint(color)` |
 | `light` | `Offset(0, -1)` | toward the light; straight overhead, as every measured resting iOS 27 rim is lit |
 | `materialize` | 1 | glass materializes in and out rather than fading |
@@ -49,6 +50,19 @@ Stack(children: [
 
 Call `LiquidGlass.ensureInitialized()` in `main` to load the shader before the first frame. Until it
 loads, glass draws the stand-in.
+
+## Regular, clear and everything between
+
+`clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
+Any step between works, and below zero, down to `-1`, the glass gets more solid than regular, like the tinted end of the iOS slider.
+Pass the same value to every piece, from your app's state, to set the whole app at once.
+
+```dart
+GlassSurface(clarity: 0.5, child: Row(children: icons))   // 0 is regular, 1 is clear
+```
+
+`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. It keeps working; a `clarity` that is given wins.
+The frosted stand-in follows it too, with less blur and less tint, by eye and not by measurement.
 
 ## How it works
 

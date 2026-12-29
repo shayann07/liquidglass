@@ -47,6 +47,26 @@ test('in-app surface parameters agree with the actual Kotlin factory across both
   } finally {effects.dispose();}
 });
 
+test('clarity: 0 is regular glass, 1 is Tint 0, -1 is Tint 100, and it wins over the older name', () => {
+  const effects=compileGlassEffects(kit,sources);
+  try {
+    for(const dark of [true,false]) {
+      const at=options=>inAppMaterialUniforms(effects,{width:240,height:80,dark,...options});
+      const regular=at({});
+      for(const same of [{clarity:0},{clarity:NaN},{clarity:null},{clear:false},{tintAmount:50},{clarity:0,tintAmount:0,clear:true}])
+        assert.deepEqual(at(same),regular,JSON.stringify(same));
+      assert.deepEqual(at({clarity:1}),at({tintAmount:0}));assert.deepEqual(at({clear:true}),at({clarity:1}));
+      assert.deepEqual(at({clarity:-1}),at({tintAmount:100}));assert.deepEqual(at({clarity:.5}),at({tintAmount:25}));
+      assert.deepEqual(at({clarity:Infinity}),at({clarity:1}));assert.deepEqual(at({clarity:-7}),at({clarity:-1}));
+      const steps=[-1,-.5,0,.5,1].map(clarity=>at({clarity}));
+      steps.slice(1).forEach((m,i)=>assert(m.uFineShare>steps[i].uFineShare,'each step shows more of the page'));
+      // Dark glass is as opaque at 0 as at 1, within 0.003, so only the tinted half is in order there.
+      steps.slice(1,dark?3:5).forEach((m,i)=>assert(m.uTint[3]<steps[i].uTint[3],'and carries less tint'));
+      for(const m of steps){assert.equal(m.uWideKernel,regular.uWideKernel);assert.equal(m.uLift,regular.uLift);}
+    }
+  } finally {effects.dispose();}
+});
+
 test('Increase Contrast turns glass into the solid the Compose library picks', async () => {
   const cases=JSON.parse(await readFile(new URL('fixtures/contrast-solid.json',import.meta.url),'utf8'));
   assert(cases.length>=30);

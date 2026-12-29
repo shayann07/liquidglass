@@ -33,18 +33,40 @@ More captures and their limits: [October's record](https://github.com/shayann07/
 | Optics | the material's numbers re-expressed in CSS: an SVG displacement filter baked from the shader's own geometry (Chromium), or a frosted blur (Firefox, Safari) | the **production shaders, unchanged** (`GlassStyle.inApp` through the [CanvasKit painter](../skia/README.md)) |
 | Exact? | no: an approximation; see [What the HTML engine reproduces](#what-the-html-engine-reproduces) | yes, for what it draws (one known difference, see [Open issues](#open-issues)) |
 | Cost | about 78 kB of unminified JavaScript; no WebAssembly | adds CanvasKit: `canvaskit.wasm` is 7.3 MB (7.0 MiB) plus 121 kB of JS, loaded only when an element asks for it |
-| Variants | `regular`, `clear` | `regular` only (`clear` falls back to the HTML engine) |
+| Clarity | a CSS equivalent: less blur and less tint towards clear | the shaders' own numbers, measured at regular, clear and tinted |
 
 The HTML engine's **lensing is Chromium-only**. Chromium applies an SVG filter referenced by `url()`
 in `backdrop-filter`; Firefox parses the same value but does not render it, and Safari does not support
 it. Elsewhere the element frosts: the same two blur kernels, tint, lift and edge light, with no
 refraction.
 
+## Regular, clear and everything between
+
+`clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
+Any step between works, and below zero, down to `-1`, the glass gets more solid than regular, like the tinted end of the iOS slider.
+Set it on one element, or on all of them for the whole page.
+
+```html
+<liquid-glass clarity="0.5">Halfway</liquid-glass>
+<liquid-glass variant="clear">Clear, the same as clarity="1"</liquid-glass>
+<script type="module">
+  for (const glass of document.querySelectorAll('liquid-glass')) glass.clarity = 0.5; // the whole page
+</script>
+```
+
+If an element has both, `clarity` wins over `variant`. The canvas engine draws the production material at that clarity, the same numbers as the Compose
+library. The default HTML engine is CSS and SVG and cannot: what it draws is an **equivalent**, not the same glass. Towards clear its tint
+gets thinner (0.565 to 0.435 in the light scheme, 0.451 to 0.416 in the dark), its sharp copy sharper (a 0.875 px blur to 0.5 px) and its
+10 px blur fades from two thirds of the picture to a twentieth. The bend and the rim stay as they are.
+
+Text on clear glass depends on the page behind it: keep that page calm, or stay nearer to `0`.
+
 ## Attributes and properties
 
 | Attribute | Values | Default | |
 | :-- | :-- | :-- | :-- |
-| `variant` | `regular`, `clear` | `regular` | `Glass.Regular` (the measured in-app material) or `Glass.Clear` |
+| `clarity` | a number, -1 to 1 | `0` | how clear the glass is: 0 regular, 1 clear, -1 tinted |
+| `variant` | `regular`, `clear` | `regular` | `clear` is `clarity="1"` in a word; a `clarity` wins over it |
 | `shape` | `capsule`, `rect` | `capsule` | a capsule is rounded by half its short side |
 | `radius` | px | `16` | corner radius for `shape="rect"`, limited to half the short side |
 | `tint` | any CSS colour | none | `Glass.tint(color)`: replaces the tint, **its alpha is the tint's opacity** (`rgb(10 132 255 / 0.5)`; an opaque colour gives 95% coverage, as in Kotlin) |
@@ -53,7 +75,7 @@ refraction.
 | `interactive` | boolean | off | press feedback: the Calm press (scale and pull) and a glow under the pointer; Space/Enter on a slotted control presses too. On a touch screen a pull up or down scrolls the page and lets the glass go; `touch-action: none` on the element keeps it, for a bar that stays in place |
 | `lensing` | `auto`, `off` | `auto` | `off` uses the frosted path in Chromium too, for the same look in every browser |
 
-Each attribute is also a property (`el.variant = 'clear'`). Property-only:
+Each attribute is also a property (`el.clarity = 0.5`). Property-only:
 
 - `source`: what `engine="canvas"` refracts. An element that is laid out on the page (an `<img>`,
   `<canvas>` or `<video>`) is placed where it is on screen relative to the glass; anything else covers the
@@ -62,7 +84,7 @@ Each attribute is also a property (`el.variant = 'clear'`). Property-only:
   on screen or within 200 px of it.
 - `renderState`: `{engine, optics, reason}`: which engine is drawing (`optics` is `shader`, `lens`,
   `frost` or `flat`) and why a canvas request is drawing with HTML (`canvas-loading`, `canvas-no-source`,
-  `canvas-variant`, `canvas-source-pending`, `canvas-unavailable`). Also reflected as `data-engine` and
+  `canvas-source-pending`, `canvas-unavailable`). Also reflected as `data-engine` and
   `data-optics` on the element, for styling.
 - `LiquidGlassElement.lensingSupported` (static): whether this browser lenses.
 
@@ -107,7 +129,7 @@ export function Toolbar() {
 // TypeScript: declare the tag once.
 // declare module 'react' { namespace JSX { interface IntrinsicElements {
 //   'liquid-glass': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> &
-//     {variant?: string; shape?: string; radius?: number | string; tint?: string; scheme?: string;
+//     {variant?: string; clarity?: number | string; shape?: string; radius?: number | string; tint?: string; scheme?: string;
 //      engine?: string; interactive?: boolean | ''; lensing?: string} } } }
 ```
 
@@ -203,17 +225,16 @@ images and lets CSS do the rest:
 
 - **Refraction** (Chromium): a displacement map for `feDisplacementMap`, computed by line-by-line ports
   of the production shader's geometry (`optics.mjs`: signed distance, normals, the measured
-  resting-corner source map for Regular, the Snell bevel for Clear). The tests evaluate the production
+  resting-corner source map). The tests evaluate the production
   SkSL text of those functions next to the ports.
-- **Backdrop**: Regular mixes a 0.875 px and a 10 px Gaussian by the fine share 0.336 (an SVG
-  `feComposite` in Chromium; two stacked `backdrop-filter` layers in the frosted path). Clear keeps a
-  crisp copy at the rim, mixed into a 2.4 px blur by (1 - e)².
+- **Backdrop**: a fine Gaussian (0.875 px) and a 10 px one, mixed by the fine share 0.336 (an SVG
+  `feComposite` in Chromium; two stacked `backdrop-filter` layers in the frosted path). `clarity` moves the fine
+  one and the share: 0.5 px and 0.95 at clear, 2 px and 0 at the tinted end.
 - **Tint and lift**: one normal-blend colour. `mix(bg, tint, s) + lift` equals one layer of colour
   `tint + lift / s` at alpha `s`, which is exact while that colour stays within 0..1.
 - **Edge light**: a rim image from the shader's lighting terms, at device resolution.
 
-Not reproduced: the legibility term (it reads the backdrop's local contrast), dispersion, Clear's
-mirrored echo, inner shadow, Oklab highlight and dimming layer, and the press's backdrop swell. The rim
+Not reproduced: the legibility term (it reads the backdrop's local contrast), dispersion, and the press's backdrop swell. The rim
 is composited as white over the material (bg + a(1 - bg)) where the shader adds (bg + a).
 
 ### Where the numbers come from
@@ -233,11 +254,8 @@ sources and fails if an inherited value drifts. The table is `PROVENANCE` in `ma
 | Resting corner source map | `restSourceLegacy`; runs `u + 0.06 (1 - u)²` | inherited | measured | `GlassRestMap.kt`, `foldSource` |
 | Regular rim | bevel 1.33 dp, peak 0.25, specular 0.25, power 6, counter-light 1, glow 0.05 | inherited | measured | `GlassStyle.inApp`, shader lighting |
 | Light direction | (0, -1) | inherited | measured | the resting rims, `GlassLight.Default` |
-| Clear tint | white at 0.04 × (0.9 to 1.25 by size) | inherited | authored | `GlassStyle.Clear` |
-| Clear refraction | Snell bevel, band 28 dp, depth 16 dp × (0.85 to 1.25 by size), IOR 1.5 | inherited | authored | `GlassStyle.Clear` |
-| Clear scatter | radius 4 dp, sigma 0.6 × radius, crisp rim (1 - e)² | inherited | authored | `GlassStyle.Clear` |
-| Clear rim | bevel 4 dp, specular 0.70, counter-light 0.35, edge light 1, fresnel 0.14 | inherited | authored | `GlassStyle.Clear` |
-| Size factor | (min edge - 56) / 264 dp | inherited | authored | `elementSizeFactor` |
+| Clear (`clarity` 1) | tint 0.435 light, 0.416 dark; fine kernel 0.5 dp, fine share 0.95 | inherited | measured | the same functions at Tint 0 |
+| Tinted (`clarity` -1) | tint 0.733 light, 0.737 dark; fine kernel 2 dp, fine share 0 | inherited | measured | the same functions at Tint 100 |
 | Press glow | +0.06, Gaussian sigma = short edge | inherited | authored (tuned against a device) | shader touch term |
 | Press feedback | Calm: scale 1.03, 2 px per edge, springs | inherited | authored | `ports/web/interaction.mjs` |
 | 1 CSS px = 1 dp | | authored | | iOS Safari maps 1 CSS px to 1 pt, the unit the numbers were measured in |
@@ -247,7 +265,7 @@ sources and fails if an inherited value drifts. The table is `PROVENANCE` in `ma
 | Increase Contrast solid | 0.97 (light) or 0.02 (dark) at 0.95, or a strong tint of its own | inherited | authored | `GlassContrast.kt` |
 | No `backdrop-filter` | tint alpha at least 0.9 | authored | | |
 
-The canvas engine sets none of these: it calls the production painter with `dark`, `density` and the
+The canvas engine sets none of these: it calls the production painter with `dark`, `density`, `clarity` and the
 optional tint, and the shader does the rest.
 
 ## Open issues
