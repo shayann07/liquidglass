@@ -175,11 +175,14 @@ async function glass(name, expected, { setup, needsParallel = true, least = 0, m
     }, async p => {
         // With programs still linking the app opens on plain surfaces first, and glass follows.
         const whole = () => p.waitForFunction(() => { const l = document.getElementById('loader').dataset; return l.state === 'ready' && l.surface !== 'plain' }, null, { timeout: 120_000 }).then(() => '').catch(() => '(timed out)')
-        if (repeat) { await whole(); await p.waitForTimeout(700); await p.reload() }
+        const first = repeat ? await whole() : ''
+        if (repeat) { await p.waitForTimeout(700); await p.reload() }
         const late = await whole()
         const got = await p.evaluate(() => ({ state: document.getElementById('loader').dataset.state, glass: document.getElementById('loader').dataset.glass, end: window.__end, heavy: window.__links.filter(l => l.size > 8000).map(l => Math.round(l.ms)) }))
         const held = got.end[got.glass] ?? 0, wrong = []
-        if (got.state !== 'ready') wrong.push(`the app is not on screen ${late}`)
+        if (got.state !== 'ready') wrong.push('the app is not on screen')
+        if (first) wrong.push('the first visit never showed its glass')
+        if (late) wrong.push('the glass never came')
         if (got.glass !== expected) wrong.push(`data-glass is ${got.glass}, not ${expected}`)
         if (held < least || held > most) wrong.push(`held for ${held.toFixed(1)} s, not ${least} to ${most}`)
         // With the texts linked ahead no large one may take the app long; without them the app must have linked them itself.

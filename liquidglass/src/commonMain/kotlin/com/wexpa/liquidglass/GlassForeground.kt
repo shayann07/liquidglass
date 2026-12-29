@@ -88,10 +88,12 @@ private fun rememberGlassInkSeat(): GlassInkSeat {
     val host = seat.host
     val region = LocalGlassRegion.current
     val follows = host?.ground?.followsThePage == true
-    DisposableEffect(region, host, follows) {
+    // The ink on a selection also follows the bar's, which nothing else may ask for: an app can colour the selected tab only.
+    val bar = host?.raise?.host
+    DisposableEffect(region, host, bar, follows) {
         if (region == null || host == null || !follows) return@DisposableEffect onDispose { }
-        val leave = region.probeFor(host)
-        onDispose { leave() }
+        val leave = listOfNotNull(host, bar).map { region.probeFor(it) }
+        onDispose { leave.forEach { it() } }
     }
     return seat
 }
@@ -165,7 +167,7 @@ private const val StrongTint = .6f
  * The bar's own ink, for the ink on its selection, and how much the selection looks like the bar now: a pill at rest is darker or
  * lighter than the bar, and the lens it becomes under a finger is not.
  */
-internal class GlassInkRaise(val bar: GlassInk, val share: State<Float>)
+internal class GlassInkRaise(val host: GlassMorphHandle, val share: State<Float>) { val bar: GlassInk get() = host.ink }
 
 /** The one decision all the content on a piece of glass shares. */
 @Stable

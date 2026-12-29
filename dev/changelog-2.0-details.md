@@ -43,6 +43,14 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
 - Authored: the blend between 80 and 160 dp, and leaving out the 6.7 pt an iOS menu travels when it is pulled away from the button it
   came out of. Not measured: pulls longer than 300 pt.
 
+### The tab bar's grey (29 December, #203)
+
+- `GlassTabBarStyle.Calm()`'s bar is the measured in-app material (`GlassStyle.toolbar`) in both appearances. The earlier fit was scored over black and pale
+  pages, where both read the same. One still of the App Store on an iPhone 13 against a desktop render over the same colours, mean difference a channel over the
+  bar (red / green / blue): dark 13 / 9 / 13, was 26 / 13 / 30; light 7 / 7 / 8, was 10 / 4 / 20. The project owner chose it from pictures beside iOS 27
+  ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-grey-2026-12-29/README.md)).
+  - Default look changed: `Calm()` tab bars over colour, which now lets more of the page's colour through. No way to turn it off.
+
 ### Segmented buttons and tab rows as on iOS 27 (29 December)
 
 Found by the project owner on an iPhone: a held segment did not behave like iOS's.
@@ -339,6 +347,7 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
 | Segmented buttons and tab rows | the tab bar's tinted lens; selected label in the accent colour | iOS's solid thumb, a clear lens while held; one label colour | `activeContentColor` or `selectedContentColor` for the label |
+| `Calm()` tab bars over colour | a grey nearer the page's lightness than its colour | more of the page's colour comes through | none |
 | Text and accents on a sheet, dialog, menu or open search, desktop and web | from a drawn copy of the glass below | worked out: black and white text same, some accents up to 1.17 to 1 apart | pass your own colours with `LocalGlassAdaptiveForeground provides false` |
 | Held Calm lens: dragged, let go, bar pulled; dark crescents and rim colours (#247) | flattens at speed; straight cuts | keeps its shape; curled ends | — |
 | Glass under Increase Contrast | black or white per pixel, from the page | one tone, the theme's side; tints kept | — |

@@ -36,7 +36,8 @@ internal actual fun GlassAfterThePage() {
         repeat(2) { withFrameNanos {} }
         glassFirstStart = GlassFirstStart.Done
         // Done takes this effect out of the composition, which must not take the note with it.
-        withContext(NonCancellable + Dispatchers.IO) {
+        // An empty container has linked nothing: the next start is a first one still.
+        if (glassHasDrawn) withContext(NonCancellable + Dispatchers.IO) {
             // Where it cannot be written, the next start is another first one.
             runCatching { linkedOnce(context).createNewFile() }.isSuccess
         }

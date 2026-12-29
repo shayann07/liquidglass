@@ -352,10 +352,15 @@
                 if (loader.dataset.state === 'ready') linked(true);
                 release();
             }
+            // The app can be used before anyone asks: a finger that is down by then has to count.
+            var pressed = false;
+            ['pointerdown', 'pointerup', 'pointercancel'].forEach(function (name) {
+                addEventListener(name, function () { pressed = name === 'pointerdown'; }, { capture: true, passive: true });
+            });
             // Calls `then` once nobody has touched the running app for half a second, or after 5 s: bringing the glass in holds the page up for
             // about a second, which a drag would show.
             function untouched(then) {
-                var last = -Infinity, held = false, until = performance.now() + 5000, seen = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown'];
+                var last = -Infinity, held = pressed, until = performance.now() + 5000, seen = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown'];
                 function note(e) { last = performance.now(); if (e.type !== 'pointermove') held = e.type === 'pointerdown'; }
                 seen.forEach(function (name) { addEventListener(name, note, { capture: true, passive: true }); });
                 (function look() {

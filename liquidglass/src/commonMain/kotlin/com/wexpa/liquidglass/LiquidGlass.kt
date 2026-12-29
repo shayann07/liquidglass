@@ -758,6 +758,7 @@ internal fun Modifier.liquidGlassCore(
             val delta = panelOffsetInSource(state.sourceCoordinates, coordinates)
 
             if (source != null && delta != null && glassDrawsWithShaders) {
+                glassHasDrawn = true
                 // Apple's material samples "an area larger than itself" — that is what makes it
                 // lens rather than merely blur. Record that margin, or displacement at the rim
                 // clamps against the panel's own edge and the lensing has nothing to bend.

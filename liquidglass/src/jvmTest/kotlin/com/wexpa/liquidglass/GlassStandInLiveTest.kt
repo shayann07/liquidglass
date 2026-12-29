@@ -19,6 +19,7 @@ import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * An app that opens on the stand-in and gets its glass while it runs, as the web demo does on a first visit (#78): what it shows then is what an app
@@ -41,7 +42,18 @@ class GlassStandInLiveTest {
         GlassTabBar(3, 1, {}, Modifier.offset(20.dp, 100.dp).width(240.dp), style = GlassTabBarStyle.Calm(dark)) { _, _ -> Box(Modifier.size(20.dp).background(Color.Red)) }
     }
 
-    private fun GlassFilm.settled(): BufferedImage { repeat(12) { skip(5); frame(); Thread.sleep(20) }; return frame() }
+    /** The page is read for the ink on another thread, however long that takes: the picture counts once it has stayed the same. */
+    private fun GlassFilm.settled(): BufferedImage {
+        var last = frame(); var same = 0
+        repeat(400) { i ->
+            skip(5); Thread.sleep(20)
+            val next = frame()
+            same = if (differ(last, next) == 0) same + 1 else 0
+            last = next
+            if (i >= 12 && same >= 12) return last
+        }
+        fail("the picture is still changing after 400 frames")
+    }
 
     private fun differ(a: BufferedImage, b: BufferedImage): Int {
         var worst = 0
