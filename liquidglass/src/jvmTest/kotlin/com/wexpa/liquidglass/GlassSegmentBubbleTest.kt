@@ -101,7 +101,9 @@ class GlassSegmentBubbleTest {
     @Test fun itsMaterialIsTheTabBarsAndOnlyTheThumbIsItsOwn() {
         for (dark in listOf(true, false)) {
             val calm = GlassTabBarStyle.Calm(dark)
-            val wanted = calm.bubbleMaterial().copy(rest = GlassTabBarStyle.Segmented(dark).pill, touchLift = false, tapSelectedScale = 1f)
+            val own = calm.bubbleMaterial()
+            // Nothing of the page behind the panel it lies on: iOS's leaves its track as it is (30 December; the lens was the bar's in full before).
+            val wanted = own.copy(rest = GlassTabBarStyle.Segmented(dark).pill, lens = own.lens.copy(rawShare = 0f, rawBlur = 0.dp), touchLift = false, tapSelectedScale = 1f)
             // On a panel the track is a plain colour, elsewhere it is the bar's glass: the bubble is the same on both.
             for (style in listOf(GlassTabBarStyle.Segmented(dark), GlassTabBarStyle.Segmented(dark).copy(bar = calm.bar))) assertEquals(wanted, style.bubbleMaterial(), "dark $dark")
             assertEquals(!dark, wanted.lightAppearance)

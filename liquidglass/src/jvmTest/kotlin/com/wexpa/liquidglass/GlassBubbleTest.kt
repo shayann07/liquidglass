@@ -124,13 +124,15 @@ class GlassBubbleTest {
         assertEquals(9f, (hold.controller.centreX - last) / 3f, .5f)
     }
 
-    /** Only the colour at rest is a control's own; the lens and its laws are the tab bar's. */
+    /** Only the colour at rest is a control's own; the lens and its laws are the tab bar's, but for what it shows of the page behind the bar's glass. */
     @Test fun aControlsBubbleIsTheTabBarsWithAnotherColourAtRest() {
         for (dark in listOf(true, false)) {
             val bar = GlassTabBarStyle.Calm(dark).bubbleMaterial()
             val own = GlassBubbleMaterial.of(dark, Color.White)
             assertTrue(own.restsPlain); assertEquals(Color.White, own.at(0f, 0f).flatColor)
-            assertEquals(bar.lens, own.lens.copy(fallbackSurface = bar.lens.fallbackSurface), "dark $dark")
+            // Measured on held controls of iOS 27.4 (30 December): nothing of the page behind, and 18 levels of light in the dark.
+            val lens = if (dark) bar.lens.copy(rawShare = 0f, rawBlur = 0.dp, tintLift = bar.lens.tintLift + 18f / 255f) else bar.lens
+            assertEquals(lens, own.lens.copy(fallbackSurface = bar.lens.fallbackSurface), "dark $dark")
             assertEquals(bar.copy(rest = own.rest, lens = own.lens, ringShadow = own.ringShadow), own, "dark $dark")
             assertNull(bar.rest.flatColor)
         }

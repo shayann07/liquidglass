@@ -3094,13 +3094,14 @@ data class GlassTabBarStyle(
          * A held thumb follows the finger along the track only, and gives a little past the ends. A finger on
          * another segment dims that segment's label and moves nothing until it lifts. The track answers no finger.
          */
-        fun Segmented(dark: Boolean = true): GlassTabBarStyle = Calm(dark).copy(
+        fun Segmented(dark: Boolean = true): GlassTabBarStyle = Calm(dark).let { calm -> calm.copy(
+            lens = calm.lens.onAControl(0f),
             bar = flatFill(if (dark) Color(118, 118, 128).copy(alpha = .24f) else Color(118, 118, 128).copy(alpha = .12f)),
             pill = if (dark) SegmentThumbDark else SegmentThumbLight,
             height = 45.dp, contentPadding = 2.dp, pillInset = 2.dp, pillWidth = Dp.Unspecified, lensOverflow = 6.5.dp, lensExtraWidth = 25.dp,
             heldLift = 0f, touchLift = false, barInteraction = null, deformItemsWithBar = false, itemsFollowBarPress = true,
             tapSelectedScale = 1f, flingVelocity = Dp.Infinity,
-        )
+        ) }
 
         // Declaration order matters here: the constructor's defaults read RestingInset and
         // HeldLens, so Dark has to come after them or it is built while they are still null.

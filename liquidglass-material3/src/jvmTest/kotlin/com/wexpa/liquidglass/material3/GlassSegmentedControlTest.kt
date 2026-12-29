@@ -105,6 +105,8 @@ class GlassSegmentedControlTest {
         run(250)
         val held = picture()
         assertTrue(held.ink(row.cell(1)) > rest.ink(row.cell(1)) * .85f, "the label under the lens: ${held.ink(row.cell(1))} of ${rest.ink(row.cell(1))}")
+        // iOS's lens leaves the track as it is (61 levels of 61); ours showed the page behind the card in it, 74 levels brighter on a phone.
+        assertEquals(rest.beside(row.cell(2)), held.beside(row.cell(1)), .04f, "the lens is as dark as the track under it")
         assertEquals(emptyList(), clicks.toList(), "nothing is selected before the finger lifts")
         onRoot().performTouchInput { up() }; run(100)
         assertEquals(listOf(1), clicks.toList())

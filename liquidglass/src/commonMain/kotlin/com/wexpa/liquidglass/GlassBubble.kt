@@ -61,7 +61,7 @@ internal data class GlassBubbleMaterial(
         /** The bubble with a control's [color] at rest. It keeps that colour where nothing can refract. */
         fun of(dark: Boolean, color: Color): GlassBubbleMaterial {
             val own = if (dark) OwnDark else OwnLight
-            return own.copy(rest = flatFill(color).copy(fallbackSurface = color), lens = own.lens.copy(fallbackSurface = color))
+            return own.copy(rest = flatFill(color).copy(fallbackSurface = color), lens = own.lens.onAControl(SmallLensLift).copy(fallbackSurface = color))
         }
 
         // The numbers are written once, in the tab bar's preset, where they were measured.
@@ -136,6 +136,16 @@ internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
         releaseSquash = 0f, releaseSquashHeld = 0f, releaseSquashMiddle = 0f,
     )
 }
+
+/**
+ * This lens on a control's own track. On a tab bar it also shows some of the page behind the bar's glass, blurred far ([GlassStyle.rawShare]); a control lies on
+ * a card, a sheet or the page itself, and what is behind those is not to be seen in it. Measured in the dark on iOS 27.4's Settings (30 December, lossless
+ * stills of held controls): a segment's lens leaves the track under it at its 61 levels, a slider's makes the card 12 to 27 levels lighter, 18 as a whole,
+ * and the track 20 ([lift]). In light the tab bar's lens has no such share and nothing was measured on a control.
+ */
+internal fun GlassStyle.onAControl(lift: Float): GlassStyle = if (rawShare <= 0f) this else copy(rawShare = 0f, rawBlur = 0.dp, tintLift = tintLift + lift)
+
+private const val SmallLensLift = 18f / 255f
 
 /** The bubble's body and its motion, kept for as long as [key] is the same. */
 @Composable
