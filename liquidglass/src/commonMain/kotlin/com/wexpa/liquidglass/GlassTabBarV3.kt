@@ -352,6 +352,8 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
     var centreY: Float by mutableFloatStateOf(0f)
     var left: Float by mutableFloatStateOf(0f)
     var right: Float by mutableFloatStateOf(0f)
+    var top: Float by mutableFloatStateOf(0f)
+    var bottom: Float by mutableFloatStateOf(0f)
     /** [GlassPoseController.pillRoom] of the drawn body. */
     var pillRoom: Float by mutableFloatStateOf(1f)
     /** Signed end asymmetry: the pose body's taper along the travel axis. */
@@ -376,6 +378,22 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
         clock += frameStep(nanos)
         val input = controller.resumedFrameTime(clock)
         if (input - clock > INPUT_LEAD_SECONDS) clock = input
+    }
+
+    /**
+     * When the finger lifted that asked for the trip that begins now, in the pointer's seconds; NaN for none. A control hears of its tap two frames late,
+     * for the app answers in one and the body takes its first step in the next, and iOS's bubble sets off with the lift: the first step takes that time in.
+     */
+    var askedAt: Double = Double.NaN
+
+    /** Takes [clock], which has just gone on by [stepped], to where the trip asked for at [askedAt] is in the frame timed [nanos]. */
+    fun catchUp(nanos: Long, stepped: Float) {
+        val asked = askedAt
+        if (asked.isNaN()) return
+        askedAt = Double.NaN
+        val late = nanos / 1_000_000_000.0 - asked
+        // Only where the two clocks share a base, and never so much that the bubble seems to jump.
+        if (late > 0.0 && late <= ASK_SHARED_SECONDS) clock += (minOf(late.toFloat(), ASK_CATCH_UP_SECONDS) - stepped).coerceAtLeast(0f)
     }
 
     var envelopeWidth: Float = 0f
@@ -416,6 +434,8 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
         centreY = controller.centreY
         left = extents.left + barShiftX
         right = extents.right + barShiftX
+        top = extents.top
+        bottom = extents.bottom
         pillRoom = controller.pillRoom(extents.height)
         formation = controller.formation
         transitAppearance = controller.transitAppearance
@@ -486,6 +506,7 @@ internal fun GlassPoseFrameLoop(
         while (true) {
             while (true) {
                 val idle = withFrameNanos { nanos ->
+                    val before = handle.clock
                     if (handle.frames == null) {
                         // Waking: the input that woke the loop has already advanced the
                         // simulation to its own timestamp, but this frame presents later than
@@ -500,6 +521,7 @@ internal fun GlassPoseFrameLoop(
                         }
                     }
                     handle.countFrame(nanos)
+                    handle.catchUp(nanos, handle.clock - before)
                     handle.controller.motionEnabled = currentMotion
                     handle.controller.attach(currentBar(), currentBounds, currentCentres, currentInk)
                     handle.controller.advanceFrameTo(handle.clock)
@@ -524,3 +546,9 @@ private const val INPUT_LEAD_SECONDS = 0.5f
 
 /** The most a woken pose loop catches up from its waking input to the frame: three 60 Hz frames. */
 private const val WAKE_CATCH_UP_SECONDS = 0.05
+
+/** The most of its delay that a control's trip takes in: two frames of a phone that draws 20 a second, two fifths of the way. Authored. */
+private const val ASK_CATCH_UP_SECONDS = 0.1f
+
+/** Further apart than this the pointer's and the frames' clocks have nothing to do with each other, or the app has answered long after. Authored. */
+private const val ASK_SHARED_SECONDS = 0.6

@@ -22,6 +22,9 @@ namespace LiquidGlass
         public float radius = 20;
         [Tooltip("The dark material.")]
         public bool dark;
+        [Tooltip("How clear the glass is: 0 regular, 1 clear, -1 the tinted end.")]
+        [Range(-1, 1)] public float clarity;
+        [Tooltip("The older name of clarity: 50 (1 - clarity). Read only while clarity is 0.")]
         [Range(0, 100)] public float tintAmount = 50;
         [Tooltip("Toward the light, y up negative. (0, -1) is iOS 27's measured overhead light.")]
 #pragma warning disable CS0108 // older Unity versions still have the obsolete Component.light
@@ -81,7 +84,7 @@ namespace LiquidGlass
             var d = density > 0 ? density : (Screen.dpi > 0 ? Screen.dpi / 160f : 1f);
             var look = new GlassLook
             {
-                Radius = radius, Dark = dark, TintAmount = Mathf.Clamp(tintAmount, 0, 100),
+                Radius = radius, Dark = dark, Clarity = clarity, TintAmount = Mathf.Clamp(tintAmount, 0, 100),
                 LightX = light.x, LightY = light.y, HasTint = useTint,
                 TintR = tint.r, TintG = tint.g, TintB = tint.b, TintA = tint.a,
                 Materialize = materialize, ReducedTransparency = reducedTransparency, IncreasedContrast = increasedContrast,

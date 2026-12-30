@@ -1,15 +1,17 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, LiquidGlassDiagnosticApi::class)
 
 package com.wexpa.liquidglass.material3
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -20,28 +22,39 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.FloatState
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.IntOffset
 import com.wexpa.liquidglass.CapsuleShape
+import com.wexpa.liquidglass.GlassBubbleTrack
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import androidx.compose.material3.RangeSlider as M3RangeSlider
 import androidx.compose.material3.Slider as M3Slider
 
 /**
  * Material 3's `Switch`, iOS style: a 63 x 28 dp capsule track in [colors]' track colours (fading over
- * 420 ms; the measured iOS ones by default, see [defaultSwitchColors]) and a 37 x 24 dp white knob that becomes a clear glass lens, 1.56 x 1.6 times larger, while
- * pressed. Sizes, travel and timing are measured on iOS 27's switch; the lens strength, the disabled look
- * and [thumbContent] are authored. The same parameters as Material's.
+ * 420 ms; the measured iOS ones by default, see [defaultSwitchColors]) and a 37 x 24 dp white knob that becomes iOS's glass bubble,
+ * 57.7 x 38.3 dp, while held. A tap switches it, and so does a finger that carries the knob to the other side. Sizes and places are measured
+ * on iOS 27's switch; the bubble is the library's one, the tab bar's own; the disabled look and [thumbContent] are authored. The same
+ * parameters as Material's.
  */
 @Composable
 fun Switch(
@@ -54,8 +67,6 @@ fun Switch(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val travel by animateFloatAsState(if (checked) 1f else 0f, SteadySpec(KnobSpec.TravelSpring), label = "switch")
     val target = when {
         !enabled -> if (checked) colors.disabledCheckedTrackColor else colors.disabledUncheckedTrackColor
         checked -> colors.checkedTrackColor
@@ -63,19 +74,16 @@ fun Switch(
     }
     val track by animateColorAsState(target, tween(KnobSpec.TrackFadeMillis), label = "switchTrack")
     val toggle = if (onCheckedChange != null) Modifier.toggleable(checked, source, null, enabled, Role.Switch, onCheckedChange) else Modifier
-    Box(
-        modifier.then(toggle).size(KnobSpec.SwitchTrackWidth, KnobSpec.SwitchTrackHeight).background(track, CapsuleShape),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        // Read in the layout phase, so a travelling knob does not recompose the switch.
-        Box(
-            Modifier.offset { IntOffset((KnobSpec.KnobInset + KnobSpec.KnobTravel * travel).roundToPx(), 0) },
-            contentAlignment = Alignment.Center,
-        ) {
-            GlassKnob(held = pressed, enabled = enabled)
-            thumbContent?.invoke()
-        }
-    }
+    // The bubble counts from the left: right to left, on is there.
+    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val place = if (checked != mirrored) 1f else 0f
+    val carried: ((Int) -> Unit)? = if (onCheckedChange == null) null else { { stop -> onCheckedChange((stop == 1) != mirrored) } }
+    GlassBubbleTrack(
+        place = { place }, stops = 2, rest = KnobSpec.Knob, held = KnobSpec.Held, give = KnobSpec.Give, color = knobColor(enabled),
+        holds = source, modifier = modifier.then(toggle).size(KnobSpec.SwitchTrackWidth, KnobSpec.SwitchTrackHeight),
+        onCarried = carried, enabled = enabled, ink = thumbContent,
+        thumb = { plain -> SwitchKnob(enabled, plain, thumbContent) },
+    ) { Box(Modifier.matchParentSize().background(track, CapsuleShape)) }
 }
 
 /**
@@ -108,8 +116,8 @@ private fun defaultSliderColors(): SliderColors {
 /**
  * Material 3's `Slider`, iOS style: a 6 dp track running under the thumb's whole travel, filled in the
  * scheme's primary (as iOS fills it in the app's tint), and a 37 x 24 dp opaque white thumb, both measured on
- * iOS 27's native slider at rest. The thumb does not change while held (measured on Safari's slider; the
- * native one was not recorded held). The same parameters as Material's.
+ * iOS 27's native slider. Held, the thumb is iOS's glass bubble, the switch's, and shows the track through itself; pulled past an end it takes
+ * the track with it. The gesture, the steps, the keys and what a screen reader is told are Material's, and so are the parameters.
  */
 @Composable
 fun Slider(
@@ -127,11 +135,12 @@ fun Slider(
     // As Material's own value overload does it: only the state overload takes a thumb and a track since Material 3 1.13.
     val state = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
     state.value = value
+    val finger = remember { mutableFloatStateOf(Float.NaN) }
     M3Slider(
-        state = state, onValueChange = onValueChange, modifier = modifier, enabled = enabled,
+        state = state, onValueChange = onValueChange, modifier = if (enabled) modifier.watchesFinger(finger) else modifier, enabled = enabled,
         onValueChangeFinished = onValueChangeFinished, colors = colors, interactionSource = source,
-        thumb = { SliderThumb(enabled) },
-        track = { GlassSliderTrack(it, valueRange, colors, enabled) },
+        thumb = { ThumbRoom() },
+        track = { GlassSliderTrack(it, valueRange, colors, enabled, source, finger) },
     )
 }
 
@@ -156,33 +165,69 @@ fun RangeSlider(
     val state = remember(steps, valueRange) { RangeSliderState(value.start, value.endInclusive, steps, valueRange) }
     state.startValue = value.start
     state.endValue = value.endInclusive
+    val finger = remember { mutableFloatStateOf(Float.NaN) }
     M3RangeSlider(
-        state = state, onValueChange = onValueChange, modifier = modifier, enabled = enabled,
+        state = state, onValueChange = onValueChange, modifier = if (enabled) modifier.watchesFinger(finger) else modifier, enabled = enabled,
         onValueChangeFinished = onValueChangeFinished, colors = colors,
         startThumbInteractionSource = start, endThumbInteractionSource = end,
-        startThumb = { SliderThumb(enabled) },
-        endThumb = { SliderThumb(enabled) },
-        track = { GlassRangeTrack(it, colors, enabled) },
+        startThumb = { ThumbRoom() },
+        endThumb = { ThumbRoom() },
+        track = { GlassRangeTrack(it, colors, enabled, start, end, finger) },
+    )
+}
+
+/** Where Material lays the thumb out: its size there decides the track's, so it keeps the resting one. The thumb is drawn on the track. */
+@Composable
+private fun ThumbRoom() = Spacer(Modifier.size(KnobSpec.SliderThumbWidth, KnobSpec.SliderThumbHeight))
+
+/** Keeps [x] at the finger, px from this element's left, NaN without one. It takes nothing: the gesture is Material's. */
+private fun Modifier.watchesFinger(x: MutableFloatState): Modifier = pointerInput(x) {
+    try {
+        awaitPointerEventScope {
+            while (true) x.floatValue = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed }?.position?.x ?: Float.NaN
+        }
+    } finally {
+        x.floatValue = Float.NaN
+    }
+}
+
+/**
+ * Material lays the track out between the places of the thumb's middle, half a thumb in from each end. The bubble's track runs under
+ * the whole thumb and [KnobSpec.KnobInset] past it on all sides, as a switch's does, so that both have the same bubble.
+ */
+private fun Modifier.roundTheThumb(): Modifier = layout { measurable, constraints ->
+    val inset = KnobSpec.KnobInset.roundToPx()
+    val thumb = KnobSpec.SliderThumbWidth.roundToPx()
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+    val height = KnobSpec.SliderTrackHeight.roundToPx()
+    val room = KnobSpec.SwitchTrackHeight.roundToPx()
+    val placeable = measurable.measure(Constraints.fixed(width + thumb + 2 * inset, room))
+    layout(width, height) { placeable.place(-(thumb / 2 + inset), (height - room) / 2) }
+}
+
+/** One thumb on a slider's track, at [value] of [range]: Material moves the value, the bubble goes where it is. */
+@Composable
+private fun SliderBubble(value: () -> Float, range: ClosedFloatingPointRange<Float>, enabled: Boolean, source: InteractionSource, finger: FloatState,
+                         modifier: Modifier, under: @Composable BoxScope.(centre: () -> Float) -> Unit) {
+    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val inset = with(LocalDensity.current) { KnobSpec.KnobInset.roundToPx() }
+    GlassBubbleTrack(
+        place = {
+            val along = if (range.endInclusive > range.start) ((value() - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f) else 0f
+            if (mirrored) 1f - along else along
+        },
+        stops = 0, rest = KnobSpec.Knob, held = KnobSpec.Held, give = KnobSpec.Give, color = knobColor(enabled),
+        holds = source, modifier = modifier, finger = { finger.floatValue + inset }, enabled = enabled,
+        thumb = { plain -> SliderThumb(enabled, plain) }, under = under,
     )
 }
 
 /** [GlassSliderTrack] for a range: filled between the two thumbs' centres. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GlassRangeTrack(state: RangeSliderState, colors: SliderColors, enabled: Boolean) {
-    val active = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor
-    val inactive = if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
-    val range = state.trackRange
-    fun fraction(v: Float) = if (range.endInclusive > range.start)
-        ((v - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f) else 0f
-    val from = fraction(state.startValue)
-    val to = fraction(state.endValue)
-    Canvas(Modifier.fillMaxWidth().height(KnobSpec.SliderTrackHeight)) {
-        val r = CornerRadius(size.height / 2f)
-        val overhang = KnobSpec.SliderThumbWidth.toPx() / 2f
-        startToEnd {
-            drawRoundRect(inactive, Offset(-overhang, 0f), Size(size.width + 2f * overhang, size.height), r)
-            drawRoundRect(active, Offset(from * size.width, 0f), Size((to - from) * size.width, size.height), r)
+private fun GlassRangeTrack(state: RangeSliderState, colors: SliderColors, enabled: Boolean, start: InteractionSource, end: InteractionSource, finger: FloatState) {
+    SliderBubble({ state.endValue }, state.trackRange, enabled, end, finger, Modifier.roundTheThumb()) { endCentre ->
+        SliderBubble({ state.startValue }, state.trackRange, enabled, start, finger, Modifier.matchParentSize()) { startCentre ->
+            TrackLine(colors, enabled, startCentre, endCentre)
         }
     }
 }
@@ -191,26 +236,35 @@ private fun GlassRangeTrack(state: RangeSliderState, colors: SliderColors, enabl
  * iOS's slider track: one thin capsule, filled from the start to the thumb's centre, with no gap
  * around the thumb (Material's track breaks there). 6 dp tall (measured on the native slider).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GlassSliderTrack(state: SliderState, range: ClosedFloatingPointRange<Float>, colors: SliderColors, enabled: Boolean) {
-    val active = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor
-    val inactive = if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
-    val fraction = if (range.endInclusive > range.start)
-        ((state.value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f) else 0f
-    Canvas(Modifier.fillMaxWidth().height(KnobSpec.SliderTrackHeight)) {
-        val r = CornerRadius(size.height / 2f)
-        // Material lays the track out between the thumb's centre positions (half a thumb in from each
-        // end). iOS's capsule runs under the whole thumb, so draw half a thumb past both ends.
-        val overhang = KnobSpec.SliderThumbWidth.toPx() / 2f
-        startToEnd {
-            drawRoundRect(inactive, Offset(-overhang, 0f), Size(size.width + 2f * overhang, size.height), r)
-            drawRoundRect(active, Offset(-overhang, 0f), Size(overhang + fraction * size.width, size.height), r)
-        }
-    }
+private fun GlassSliderTrack(state: SliderState, range: ClosedFloatingPointRange<Float>, colors: SliderColors, enabled: Boolean, source: InteractionSource, finger: FloatState) {
+    SliderBubble({ state.value }, range, enabled, source, finger, Modifier.roundTheThumb()) { centre -> TrackLine(colors, enabled, null, centre) }
 }
 
-/** Draws [block] from the start edge: mirrored right to left, where Material places the thumbs from the right (#89). */
-private inline fun DrawScope.startToEnd(block: DrawScope.() -> Unit) {
-    if (layoutDirection == LayoutDirection.Rtl) scale(-1f, 1f) { block() } else block()
+/**
+ * The track's line, filled from [from], or from its start where that is null, to [to]: the middles of the thumbs, px from the left. A thumb past
+ * its last place draws the line out and thin ([KnobSpec.SliderStretchNear], [KnobSpec.SliderStretchThin]).
+ */
+@Composable
+private fun BoxScope.TrackLine(colors: SliderColors, enabled: Boolean, from: (() -> Float)?, to: () -> Float) {
+    val active = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor
+    val inactive = if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
+    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Canvas(Modifier.matchParentSize()) {
+        val inset = KnobSpec.KnobInset.roundToPx().toFloat()
+        val first = inset + KnobSpec.SliderThumbWidth.toPx() / 2f
+        val last = size.width - first
+        val one = to()
+        val other = from?.invoke()
+        val low = if (other == null) one else min(one, other)
+        val high = if (other == null) one else max(one, other)
+        val past = if (high > last) high - last else if (low < first) low - first else 0f
+        val left = inset + if (past < 0f) past else past * KnobSpec.SliderStretchNear
+        val right = size.width - inset + if (past > 0f) past else past * KnobSpec.SliderStretchNear
+        val thick = KnobSpec.SliderTrackHeight.toPx() * (1f - KnobSpec.SliderStretchThin * min(abs(past) / KnobSpec.Give.toPx(), 1f))
+        fun line(color: Color, start: Float, end: Float) =
+            drawRoundRect(color, Offset(start, (size.height - thick) / 2f), Size(max(end - start, 0f), thick), CornerRadius(thick / 2f))
+        line(inactive, left, right)
+        line(active, if (other != null) low else if (mirrored) one else left, if (other != null) high else if (mirrored) right else one)
+    }
 }

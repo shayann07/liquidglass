@@ -33,8 +33,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -64,7 +66,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.roundToIntSize
 
@@ -161,10 +162,13 @@ internal class LiquidGlassState(
 
     private var ownKept: GlassKeptPage? by mutableStateOf(null)
 
-    /** The recording and the kept picture of it while a lens travels ([GlassOnce]). */
+    /**
+     * The recording and the kept picture of it while a lens travels ([GlassOnce]). Set when the page is first drawn and left there: written when a lens
+     * sets out or arrives, while the page is drawn, it had all the glass that reads it drawn a second time in the next frame.
+     */
     internal var kept: GlassKeptPage?
-        get() = if (page == null) ownKept else page.kept
-        set(value) { ownKept = value }
+        get() = if (!glassPiecesStand) null else if (page == null) ownKept else page.kept
+        set(value) { if (value != ownKept) ownKept = value }
 
     /** The kept picture of [source], or [source] where there is none: it may be other glass, or what lies under a portal. */
     internal fun standsFor(source: GraphicsLayer): GraphicsLayer = keptOf(source)?.picture ?: source
@@ -234,16 +238,19 @@ internal fun Modifier.liquidGlassSource(
             state.sourceSize = size
             for (m in mirrors()) { m.sourceCoordinates = coords; m.sourceSize = size }
         }
+        // A page in a layer of its own is recorded when something on it has changed. In its parent's it was recorded with every step of whatever moved over
+        // it, a sheet for one, and all the glass on it had to be worked out again. Android keeps no pieces and is left as it was: not measured there.
+        // The frame begins outside of it: within, one in which only the glass over the page changed would not count, and that glass would keep old pictures.
+        .drawWithContent { beginGlassFrame(); drawContent() }
+        .then(if (keeps && glassPiecesKept) Modifier.graphicsLayer() else Modifier)
         .drawWithContent {
             layer.record { this@drawWithContent.drawContent() }
             state.layer = layer
             for (m in mirrors()) m.layer = layer
-            beginGlassFrame()
-            val stands = if (keeps && glassPiecesStand) GlassKeptPage(layer, keptLayer, kept) else null
-            if (stands != state.kept) state.kept = stands
-            // Each by itself: a view that came while a lens travels has none yet.
-            for (m in mirrors()) if (m.kept != stands) m.kept = stands
-            if (stands != null) {
+            val page = if (keeps && glassPiecesKept) GlassKeptPage(layer, keptLayer, kept) else null
+            state.kept = page
+            for (m in mirrors()) m.kept = page
+            if (page != null && glassPiecesStand) {
                 kept.record(keptLayer, layer, layer.size, follows = layer, ages = true)
                 drawLayer(keptLayer)
                 // What the page draws past its own edges is not in the picture.
@@ -425,6 +432,8 @@ internal fun Modifier.liquidGlassCore(
      * against.
      */
     poseBody: GlassPoseRender? = null,
+    /** Where [poseBody] is while it is a plain capsule, in the element's px: a style that is only a colour is then drawn as one. */
+    resting: Rect? = null,
     endpointComposite: Boolean,
     packedEndpoint: Boolean = false,
     /** Optional shared drawing state for navigation's ordinary/selected ink. */
@@ -508,8 +517,9 @@ internal fun Modifier.liquidGlassCore(
     var panelPosition by remember { mutableStateOf(Offset.Unspecified) }
     // A sheet or a dialog that slides: the page under it stands still, and what lies on it goes with it.
     val keepsPieces = glassPiecesKept
+    val flat = remember(style) { style.flatColor }
     if (picture != null && keepsPieces && state.inPortal) LaunchedEffect(picture) {
-        glassTravels(keeps = true, { if (state.liesOn == null) panelPosition else null }) { picture.travels = it }
+        glassTravels(keeps = true, { if (state.liesOn == null) panelPosition else null }, panel = true) { picture.travels = it }
     }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     // The size, for the same reason: reading `coordinates.size` in composition never sees a
@@ -751,11 +761,26 @@ internal fun Modifier.liquidGlassCore(
             val source = state.layer
             val radii = shape.glassRadii(size, layoutDirection, this)
 
+            // A colour and nothing else: drawn as that, with no picture of what lies under it to make. High contrast and Reduce Transparency turn it solid below.
+            if (flat != null && glassDrawsWithShaders && fuse == null && body == null && (poseBody == null || resting != null) && materialize == 1f && state.frost == 0f && state.contrast == 0f &&
+                press.amount * (interaction?.illumination ?: 0f) == 0f && touchGlow == 0f && (picture == null || picture.glassOnIt == 0)) {
+                val outline = if (resting != null) Outline.Rounded(RoundRect(resting, CornerRadius(resting.height / 2f)))
+                    else shape.createOutline(size, layoutDirection, this)
+                withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) { drawOutline(outline, flat) }
+                // A lens's content is the whole row it lies over, of which it shows what is under it: the rest is the bar's own to draw.
+                val drawn: DrawScope.() -> Unit = {
+                    if (refractContent) clipPath(Path().apply { addOutline(outline) }) { this@drawWithContent.drawContent() } else this@drawWithContent.drawContent()
+                }
+                if (contentPull != null) withGlassMaterialPull(contentPull.pull, contentPull.pressX, contentPull.pressY, block = drawn) else drawn()
+                return@drawWithContent
+            }
+
             // Read the position so this draw depends on it; see the note where it is declared.
             @Suppress("UNUSED_EXPRESSION") panelPosition
             val delta = panelOffsetInSource(state.sourceCoordinates, coordinates)
 
             if (source != null && delta != null && glassDrawsWithShaders) {
+                glassHasDrawn = true
                 // Apple's material samples "an area larger than itself" — that is what makes it
                 // lens rather than merely blur. Record that margin, or displacement at the rim
                 // clamps against the panel's own edge and the lensing has nothing to bend.
@@ -771,7 +796,10 @@ internal fun Modifier.liquidGlassCore(
                     ?: style.bandPx(radii, size, this)
                 // Coordinate contract: the recorded layer, the shader's pad uniform, the sampled
                 // field and the draw-back translate all use this one pad (see recordPad).
-                val renderScale = motion?.scale?.takeIf { it < 1f }?.let { (state.drawScale * it).coerceAtLeast(0.25f) } ?: state.drawScale
+                // A sheet that slides is drawn like a lens that travels: on a phone's browser its glass is two thirds of all the pixels of such a frame.
+                // Not on a screen of few pixels: half of them does not hold its rim, and there are not many to save.
+                val inMotion = motion?.scale ?: if (picture?.travels == true && glassPiecesStand) glassSheetShareInMotion(this.density) else 1f
+                val renderScale = inMotion.takeIf { it < 1f }?.let { (state.drawScale * it).coerceAtLeast(0.25f) } ?: state.drawScale
                 val rs = renderScale.coerceIn(0.25f, 1f)
                 // A diagnostic pad override is taken as given, never raised by the held floor.
                 // Only the body's own pad is held: a fuse's neck margin grows with the gap to the
@@ -948,7 +976,9 @@ internal fun Modifier.liquidGlassCore(
                 )
                 val scaled = fullUniforms.scaledBy(rs)
                 val useWide = style.profile != GlassProfile.Legacy && scaled.wideKernel >= 1f
-                val wideScale = 0.25f
+                // A sheet on its way keeps the resolution of its wide tone: an eighth of the page's is too coarse for the lines on it, and the sheet
+                // would change its tone when it is there and sharp again.
+                val wideScale = if (motion == null && inMotion < 1f) (0.25f / inMotion).coerceAtMost(1f) else 0.25f
                 val stripSize = if (useWide) {
                     IntSize(
                         kotlin.math.ceil(paddedSize.width * wideScale).toInt().coerceAtLeast(1),
@@ -1086,12 +1116,13 @@ internal fun Modifier.liquidGlassCore(
                     // finger is only shifts the blurred page a little about it, and waits for the picture's age.
                     // A button on a sheet that slides goes with it, and what it shows of the sheet's glass hardly changes on the way.
                     val rides = state.liesOn?.takeIf { it.travels }
-                    val place = if (rides == null) effectiveDelta else (effectiveDelta - rides.at).round()
+                    val place = if (rides == null) effectiveDelta else null
+                    val onIt = if (rides == null) null else (effectiveDelta - rides.at).let { uniforms.backdrop + floatArrayOf(it.x, it.y, rides.at.x, rides.at.y) }
                     val made = if (glassPiecesStand && !refractContent && pictured == null && !blurRaw && picture?.travels != true) listOf(
-                        uniforms.withoutPlaces(), paddedSize, stripSize, place, pad, rs, state.background, source, contactShadowAlpha, style.contactShadowInside,
+                        uniforms.withoutPlaces().let { if (rides == null) it else it.copy(backdrop = EMPTY_BODY) }, paddedSize, stripSize, place, pad, rs, state.background, source, contactShadowAlpha, style.contactShadowInside,
                         throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare, frostSigmaPx, frostRadiusPx,
                     ) else null
-                    val stands = made != null && keptOf.stands(made, uniforms, kept.times, rides != null)
+                    val stands = made != null && keptOf.stands(made, uniforms, kept.times, onIt, GlassRiderMoves.toPx())
                     if (made == null) keptOf.drop()
                     val throughIsFlat = glassPiecesStand && !stands && !frostInRecording && pictured == null && (useWide || rs != 1f) &&
                         throughLayer != null && effectiveThroughDelta != null
@@ -1366,6 +1397,8 @@ private class GlassKeptOf {
     private var value: List<Any?>? = null
     private var neck = EMPTY_FUSE
     private var madeAt = 0L
+    private var madeIn = 0
+    private var on: FloatArray? = null
 
     /** [GlassOnce.times] when it was last made from here; any more of them were its age, and took the neck as it was drawn then. */
     var times = 0
@@ -1375,21 +1408,30 @@ private class GlassKeptOf {
      * the button draw a neck each and yield within two pixels past its middle: half a pixel off on both sides, they still meet.
      * From a fifth of a pixel on it is made anew in a frame in which no other piece is.
      * One that [rides] on moving glass was recorded for where it was then, so it is made anew from here as it ages, not by [GlassOnce].
+     * [rides] is the part of that glass's picture it can see (four numbers), its place on the glass, which as the difference of two moving ones
+     * flickers by a pixel, and the glass's place on the page: once that is [far] from where it was, the glass itself shows another part of the page.
      */
-    fun stands(made: List<Any?>, uniforms: GlassUniforms, times: Int, rides: Boolean): Boolean {
+    fun stands(made: List<Any?>, uniforms: GlassUniforms, times: Int, rides: FloatArray?, far: Float): Boolean {
         val now = uniforms.fuse + floatArrayOf(uniforms.fuseRadius, uniforms.fuseWidth)
         val same = made == value; val renewed = same && times != this.times
         this.times = times
         if (!renewed) {
             val moved = if (same) now.indices.maxOf { abs(now[it] - neck[it]) } else Float.MAX_VALUE
-            val age = if (rides) GlassTurn.millis - madeAt else 0L
-            if (moved < .2f && age < GlassKeptMillis / 2 || !GlassTurn.of(this, must = moved >= .5f || age >= GlassKeptMillis)) return true
+            val age = if (rides != null) GlassTurn.millis - madeAt else 0L
+            val stands = if (GlassTravel.lenses > GlassTravel.panels || rides != null && differ(rides, on, 6..7) > far) GlassKeptMillis else GlassRiderKeptMillis
+            val elsewhere = rides != null && (differ(rides, on, 0..3) > .5f || differ(rides, on, 4..5) > 1.5f)
+            // Never in two frames of three for its age alone: where frames are slow, making it in each of them is what keeps them slow.
+            val rests = rides != null && same && GlassTurn.frame - madeIn < 3
+            if (moved < .2f && (age < stands / 2 || rests) && !elsewhere ||
+                !GlassTurn.of(this, must = moved >= .5f || age >= stands && !rests || elsewhere)) return true
         }
-        value = made; neck = now; madeAt = GlassTurn.millis
+        value = made; neck = now; madeAt = GlassTurn.millis; madeIn = GlassTurn.frame; on = rides
         return renewed
     }
 
     fun drop() { value = null }
+
+    private fun differ(a: FloatArray, b: FloatArray?, of: IntRange) = if (b == null) Float.MAX_VALUE else of.maxOf { abs(a[it] - b[it]) }
 }
 
 /** What [withGlassMaterialPull] around the kept [layer] would show, with the pull in the sampling ([GlassPulled]). */

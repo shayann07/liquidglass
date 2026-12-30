@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +80,7 @@ import com.wexpa.liquidglass.material3.FilterChip
 import com.wexpa.liquidglass.material3.GlassMaterialDefaults
 import com.wexpa.liquidglass.material3.IconButton
 import com.wexpa.liquidglass.material3.PlainTooltip
+import com.wexpa.liquidglass.material3.Slider
 import com.wexpa.liquidglass.material3.Switch
 import com.wexpa.liquidglass.material3.TextButton
 import com.wexpa.liquidglass.material3.TooltipBox
@@ -242,7 +244,7 @@ internal fun MoonDisc(moon: Moon, dark: Boolean, size: Dp = 48.dp) = PlanetDisc(
     else -> Color.White
 }, size)
 
-/** The settings button and its menu: the theme, the saved planets and the way to Atlas Studio. */
+/** The settings button and its menu: the theme, how clear the glass is, the saved planets and the way to Atlas Studio. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () -> Unit) {
@@ -255,6 +257,7 @@ private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () 
         DropdownMenu(open, { open = false }) {
             MenuSwitch("Dark theme", dark) { state.darkChoice = it }
             MenuSwitch("Match the system", state.darkChoice == null) { state.darkChoice = if (it) null else dark }
+            MenuSlider("Clear glass", state.clarity, "clarity") { state.clarity = it }
             DropdownMenuItem({ Text("Clear saved planets") }, { open = false; clearing = true }, enabled = state.saved.isNotEmpty())
             DropdownMenuItem({ Text("Atlas Studio") }, { open = false; onSwitchScreen() })
         }
@@ -266,6 +269,15 @@ private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () 
         title = { Text("Clear saved planets?") },
         text = { Text("The planets stay in the app. Only your saved list is emptied.") },
     )
+}
+
+/** A menu row with a slider from none to all of [label]. The menu and all the glass behind it change while it moves. */
+@Composable
+private fun MenuSlider(label: String, value: Float, tag: String, onChange: (Float) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 4.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        Slider(value, onChange, Modifier.weight(1f).semantics { contentDescription = label }.testTag(tag))
+    }
 }
 
 /** A menu row that is one switch to a finger and to a screen reader; the press shows on the switch's glass knob. */

@@ -8,7 +8,7 @@ export function calmSelectorMaterial(state?: {dark?: boolean; formation?: number
     formedHold?: boolean; holdReleasing?: boolean; flickLanding?: boolean; holdLook?: number; holdRim?: number; holdFringe?: number}):
   {values: Readonly<Record<string, number | readonly number[]>>; uFormation: number};
 /** The Compose Calm bar material (lengths in dp), its held lift following `formation` (or `touch`, for any touch). */
-export function calmBarMaterial(state?: {dark?: boolean; formation?: number; touch?: number; clear?: boolean; rimPulse?: number}): Readonly<Record<string, number | readonly number[]>>;
+export function calmBarMaterial(state?: {dark?: boolean; formation?: number; touch?: number; clarity?: number | null; clear?: boolean; rimPulse?: number}): Readonly<Record<string, number | readonly number[]>>;
 export interface CalmSelectorDrawOptions {
   dark?: boolean; density?: number; materialize?: number; reducedTransparency?: number; increasedContrast?: number;
   /** The source-sized backdrop with the bar's glass drawn over it: the lens looks through the bar. */
@@ -39,10 +39,15 @@ export interface GlassLensMaterial {
   light?: readonly [number, number];
 }
 export interface GlassMaterial {
-  dark?: boolean; tintAmount?: number; density?: number; materialize?: number;
-  reducedTransparency?: number; increasedContrast?: number;
-  /** Navigation bars only: GlassTabBarStyle.CalmClear's clearer bar (WhatsApp's and the App Store's). */
+  dark?: boolean;
+  /** How clear the glass is: 0 regular (the default), 1 clear, any step between, down to -1, the tinted end. Clamped. */
+  clarity?: number | null;
+  /** Clear glass, the same as `clarity: 1`; a `clarity` that is given wins. */
   clear?: boolean;
+  /** The older name of `clarity`, surfaces only: 0 to 100, 50 (1 - clarity). `clarity` and `clear` win over it. */
+  tintAmount?: number;
+  density?: number; materialize?: number;
+  reducedTransparency?: number; increasedContrast?: number;
   /** Surfaces only: Compose's `Glass.tint(color)`. Replaces the tint colour and opacity ([r, g, b, a],
    * sRGB 0..1, quantized to 8 bits as Compose's Color is); the dark appearance keeps its lift. */
   tint?: readonly [number, number, number, number] | null;
@@ -108,7 +113,9 @@ export interface GlassPainter {
   drawLens(canvas: Canvas, bounds: GlassLensBounds, options?: GlassLensMaterial): void;
   drawSurface(canvas: Canvas, bounds: GlassSurfaceBounds, material?: GlassMaterial): void;
   /** A Calm navigation bar's glass in the Compose Calm bar material (device px). */
-  drawCalmBar(canvas: Canvas, bar: GlassRect, options?: Omit<CalmSelectorDrawOptions, 'through'> & {formation?: number; touch?: number; rimPulse?: number; clear?: boolean;
+  drawCalmBar(canvas: Canvas, bar: GlassRect, options?: Omit<CalmSelectorDrawOptions, 'through'> & {formation?: number; touch?: number; rimPulse?: number;
+    /** 0 regular, 1 clear, -1 tinted; `clear` is 1. */
+    clarity?: number | null; clear?: boolean;
     /** accessoryFuse's six numbers, device px: the neck to a free button beside the bar. */
     fuse?: readonly number[] | null}): void;
   /** A navigation selector's pose body over the bar rect (device px), in the Compose Calm selector material. */
@@ -163,7 +170,9 @@ export interface GlassNavigationLayer {
   remove(): void;
 }
 export interface GlassViewport { width: number; height: number; pixelRatio?: number }
-export interface GlassSceneOptions extends GlassViewport { reducedMotion?: boolean; sources?: GlassShaderSources }
+export interface GlassSceneOptions extends GlassViewport { reducedMotion?: boolean; sources?: GlassShaderSources;
+  /** The page's clarity, for every surface and bar whose material names none: 0 regular, 1 clear, -1 tinted. */
+  clarity?: number | null }
 export interface GlassScene {
   setSource(image: Image): void;
   /** Scene bounds and input displacements are logical pixels. */
@@ -172,6 +181,8 @@ export interface GlassScene {
   addNavigation(bounds: GlassRect, options: GlassNavigationOptions): GlassNavigationLayer;
   resize(viewport: Partial<GlassViewport>, time: number): void;
   setReducedMotion(reduced: boolean, time: number): void;
+  /** Changes the page's clarity (`GlassSceneOptions.clarity`); draw again after it. */
+  setClarity(clarity: number | null): void;
   /** True requests another animation frame. Draw labels after this, then flush the host surface. */
   draw(canvas: Canvas, time: number, options?: {drawBackdrop?: boolean}): boolean;
   dispose(): void;

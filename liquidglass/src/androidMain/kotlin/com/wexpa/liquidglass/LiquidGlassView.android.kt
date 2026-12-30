@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +80,7 @@ class LiquidGlassView @JvmOverloads constructor(
     private val backdropTick = mutableIntStateOf(0)
     private val layoutTick = mutableIntStateOf(0)
     private val darkState = mutableStateOf<Boolean?>(null)
+    private val clarityState = mutableFloatStateOf(0f)
     private val xmlSpecs = WeakHashMap<ViewGroup.LayoutParams, GlassViewSpec>()
     private var layoutSignature = 0
 
@@ -102,6 +104,14 @@ class LiquidGlassView @JvmOverloads constructor(
         get() = darkState.value
         set(value) { darkState.value = value }
 
+    /**
+     * How clear the glass in this view is, as [LiquidGlassTheme]'s `clarity`: 0 regular, 1 clear, down to -1 more solid than regular. A child with a
+     * clarity of its own (`app:layout_liquidGlassClarity`, or [Glass.clarity] in [glassBackground]) keeps it. In XML: `app:liquidGlassClarity`.
+     */
+    var clarity: Float
+        get() = clarityState.floatValue
+        set(value) { clarityState.floatValue = value }
+
     init {
         if (attrs != null) {
             val a = context.obtainStyledAttributes(attrs, R.styleable.LiquidGlassView, defStyleAttr, 0)
@@ -110,6 +120,7 @@ class LiquidGlassView @JvmOverloads constructor(
                 2 -> true
                 else -> null
             }
+            clarityState.floatValue = a.getFloat(R.styleable.LiquidGlassView_liquidGlassClarity, 0f)
             a.recycle()
         }
         // A background set by the superclass constructor moves into the recording, where the glass sees it.
@@ -129,7 +140,7 @@ class LiquidGlassView @JvmOverloads constructor(
     private fun Content() {
         val isDark = darkState.value ?: isSystemInDarkTheme()
         val page = backdrop.value
-        LiquidGlassTheme(dark = isDark, background = pageColor(page, isDark)) {
+        LiquidGlassTheme(dark = isDark, background = pageColor(page, isDark), clarity = clarityState.floatValue) {
             Box(
                 Modifier.drawBehind {
                     backdropTick.intValue
@@ -245,6 +256,9 @@ class LiquidGlassView @JvmOverloads constructor(
             3 -> Glass.Toolbar
             4 -> Glass.TabBar
             else -> null
+        }?.let {
+            val own = R.styleable.LiquidGlassView_Layout_layout_liquidGlassClarity
+            if (a.hasValue(own)) it.clarity(a.getFloat(own, 0f)) else it
         }
         if (glass != null) {
             val radiusPx = a.getDimension(R.styleable.LiquidGlassView_Layout_layout_liquidGlassCornerRadius, -1f)
@@ -385,6 +399,7 @@ private fun glassSpecState(view: View): MutableState<GlassViewSpec?> = glassSpec
  * ```kotlin
  * findViewById<View>(R.id.bar).glassBackground()                       // regular glass, a capsule
  * findViewById<View>(R.id.card).glassBackground(Glass.Clear, 24f)      // clear glass, 24 dp corners
+ * findViewById<View>(R.id.chip).glassBackground(Glass.Regular.clarity(0.5f))      // halfway between the two
  * ```
  *
  * It can be called before or after the view is added, and again to change the glass. The same is

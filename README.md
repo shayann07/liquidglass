@@ -69,6 +69,40 @@ LiquidGlassTheme {
 The names follow SwiftUI's: `glassEffect`, `Glass.Regular`, `Glass.Clear`, and
 `GlassEffectContainer` for pieces that melt together when they come close.
 
+### Regular, clear and everything between
+
+There are two kinds of glass, as on iOS. **Regular** softens the page and keeps text on it easy to read. **Clear** leaves the
+page sharp behind it, for photos, video and maps. iOS 27 has a slider from one to the other in its settings, and so do you:
+
+| Write | You get |
+| :-- | :-- |
+| `Glass.Regular` | regular glass, the default |
+| `Glass.Regular.clarity(0.5f)` | any step between, here halfway |
+| `Glass.Clear` | clear glass, the same as `clarity(1f)` |
+| `.tint(color)` | that glass in a colour |
+| `.interactive()` | that glass answers a finger |
+
+<table align="center">
+  <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/assets/clarity-regular-light.webp"><img src="docs/assets/clarity-regular-dark.webp" width="250" alt="Glass buttons, chips, a card with a switch, a slider and segments, and a menu over Jupiter in regular glass: the planet is soft behind the card"></picture><br><code>Glass.Regular</code></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/assets/clarity-half-light.webp"><img src="docs/assets/clarity-half-dark.webp" width="250" alt="The same halfway: the bands of the planet begin to show in the card"></picture><br><code>clarity(0.5f)</code></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/assets/clarity-clear-light.webp"><img src="docs/assets/clarity-clear-dark.webp" width="250" alt="The same in clear glass: every line of the planet is sharp behind the card, and the menu stays soft"></picture><br><code>Glass.Clear</code></td>
+  </tr>
+</table>
+
+One line sets it for the whole app: every bar, button, card, menu and sheet follows, and a piece with a `clarity` of its own keeps it.
+Menus and sheets stay soft at every step, as iOS's do, and let more of the page's light through.
+
+```kotlin
+LiquidGlassTheme(clarity = 0.5f) {   // 0f is regular, 1f is clear
+    App()
+}
+```
+
+It is a plain number, so you can put it on a slider of your own or animate it. Below zero, down to `-1f`, the glass gets more solid
+than regular, like the tinted end of the iOS slider. You never choose a kind of glass for a component: a tab bar, a sheet or a
+switch knows what it is drawn as.
+
 The tab bar:
 
 ```kotlin

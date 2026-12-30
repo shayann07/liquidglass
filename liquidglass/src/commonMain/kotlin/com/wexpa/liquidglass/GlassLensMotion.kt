@@ -14,19 +14,30 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
+import kotlin.math.max
 
 /**
- * The share of its resolution that a tab bar's lens is drawn at while it travels; 1 is all of it. A phone's browser spends most of a
- * drag's frame on the lens. Android has its adaptive render scale for that, and a desktop's graphics card does not need it.
+ * The share of its resolution that a tab bar's lens, or a sheet's glass, is drawn at while it travels; 1 is all of it. A phone's browser spends most of a
+ * drag's frame on the lens and most of an opening's on the sheet. Android has its adaptive render scale for that, and a desktop's graphics card does not need it.
  */
 internal expect val glassLensMotionShare: Float
 
 /** What is in use; replaced in tests. */
 internal var glassLensShareInMotion = glassLensMotionShare
 
+/**
+ * The share of its resolution a sheet on its way is drawn with: the lens's, but never less than 1.5 px to a dp, under which its thin rim
+ * goes visibly soft (21 to 26 of 255 at 1 px to a dp, over five by five pixels). So half on a phone of three, and all of it on a screen of one. Authored.
+ */
+internal fun glassSheetShareInMotion(density: Float): Float = max(glassLensShareInMotion, 1.5f / density).coerceAtMost(1f)
+
 /** How long the lens has to stay in its place before it is sharp again. Authored. */
 internal const val GlassLensRestMillis = 100L
+
+/** How long a panel over the page counts as under way from when it is there: sheets slide in, menus and dialogs grow. Authored. */
+internal const val GlassPanelOpensMillis = 500L
 
 /** Read while drawing only: a change draws the lens again and composes nothing. */
 @Stable
@@ -45,20 +56,23 @@ internal fun rememberGlassLensMotion(place: Int): GlassLensMotion {
 
 /**
  * Tells [moving] when [place] begins to change and when it has stayed the same for [GlassLensRestMillis]. Where that [keeps] glass, what does
- * not change meanwhile is drawn from kept pictures ([glassPiecesStand]).
+ * not change meanwhile is drawn from kept pictures ([glassPiecesStand]). A [panel] over the page counts from when it is there, before it is first drawn.
  */
-internal suspend fun glassTravels(keeps: Boolean, place: () -> Any?, moving: (Boolean) -> Unit) = coroutineScope {
+internal suspend fun glassTravels(keeps: Boolean, place: () -> Any?, panel: Boolean = false, moving: (Boolean) -> Unit) = coroutineScope {
     // Counted once however often its place changes under way.
     var counted = false
-    fun travels(yes: Boolean) {
-        moving(yes)
-        if (keeps && yes != counted) { counted = yes; GlassTravel.lenses += if (yes) 1 else -1; if (GlassTravel.lenses == 0) renewKeptGlass(0L) }
+    fun count(yes: Boolean) {
+        if (keeps && yes != counted) { counted = yes; if (panel) GlassTravel.panels += if (yes) 1 else -1; GlassTravel.lenses += if (yes) 1 else -1; if (GlassTravel.lenses == 0) renewKeptGlass(0L) }
     }
+    fun travels(yes: Boolean) { moving(yes); count(yes) }
+    if (panel) count(true)
     if (keeps) launch { while (true) { snapshotFlow { GlassTravel.lenses }.first { it > 0 }; withFrameMillis { renewKeptGlass(it) } } }
     try {
-        snapshotFlow(place).drop(1).collectLatest {
-            travels(true)
-            awaitGlassFrames(GlassLensRestMillis * 1_000_000L)
+        snapshotFlow(place).drop(if (panel) 0 else 1).withIndex().collectLatest { (i, _) ->
+            // The first place is where it is, not where it goes.
+            val opens = panel && i == 0
+            if (!opens) travels(true)
+            awaitGlassFrames((if (opens) GlassPanelOpensMillis else GlassLensRestMillis) * 1_000_000L)
             travels(false)
         }
     } finally { travels(false) }

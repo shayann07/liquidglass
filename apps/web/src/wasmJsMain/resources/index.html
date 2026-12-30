@@ -185,6 +185,9 @@
         HTMLCanvasElement.prototype.getContext = function (type) {
             if (/webgl/.test(type) && !watched.has(this)) {
                 watched.add(this);
+                // Compose lets the browser take every finger that moves up or down, to scroll the page around the app. This page has nothing to
+                // scroll, and pressed glass pulled up or down was dropped after a few pixels. Two fingers still zoom it.
+                this.style.touchAction = 'pinch-zoom';
                 this.addEventListener('webglcontextlost', function () {
                     fail('The graphics context was lost.', 'The GPU was reset or ran out of memory.');
                 });
@@ -253,7 +256,7 @@
         });
         // Links the large glass programs before the app needs them (#78). Skia links a program on the main thread when it
         // first draws with it, one after another: that is most of a first visit, and the page stands still meanwhile.
-        // Chrome links side by side in the background and shares linked programs between a page's contexts, so a hidden
+        // Chrome and Safari link in the background and share linked programs between a page's contexts, so a hidden
         // context links the same texts first and Skia then finds them ready. The texts are recorded from this very build by
         // tools/record_web_programs.mjs, which also fills in the file's name below. Main.kt starts the app once `glassBegun`
         // resolves: with plain surfaces if data-glass on the loader is `linking` then, and with glass from the moment `glassReady`
@@ -264,6 +267,8 @@
         window.glassReady = new Promise(function (resolve) {
             var file = /* glass-programs */null, gl = null, limit;
             var route = location.hash === '#atlas' ? 'atlas' : 'planets', browser = navigator.userAgentData;
+            // An iPhone or iPad, whatever the browser is called: all of them are Safari inside.
+            var apple = /^Apple/.test(navigator.vendor) && navigator.maxTouchPoints > 1, behind = false;
             // Ends the wait, once; `why` is what data-glass says from then on.
             function end(why) {
                 if (loader.dataset.glass && loader.dataset.glass !== 'linking') return;
@@ -273,21 +278,21 @@
             function allow(ms, why) { clearTimeout(limit); limit = setTimeout(end, ms, why); }
             // An error on the way ends the wait, not the app.
             function safely(step) { return function (value) { try { return step(value); } catch (e) { end('error'); release(); } }; }
-            function release() { var lose = gl && gl.getExtension('WEBGL_lose_context'); gl = null; if (lose) lose.loseContext(); }
+            function release() { behind = false; var lose = gl && gl.getExtension('WEBGL_lose_context'); gl = null; if (lose) lose.loseContext(); }
             // Whether this browser has shown this route before, in this build and browser version; `now` notes that it has. Such a
             // visitor starts at once: finding everything ready takes a tenth of a second too. If the browser has dropped
             // the programs since, the app links them itself, as it did before.
             function linked(now) {
                 try {
-                    var key = 'liquidglass-linked-' + route, value = file + ' ' + browser.brands.map(function (b) { return b.brand + b.version; }).join();
+                    var key = 'liquidglass-linked-' + route, value = file + ' ' + (apple ? navigator.userAgent : browser.brands.map(function (b) { return b.brand + b.version; }).join());
                     if (now) localStorage.setItem(key, value);
                     return localStorage.getItem(key) === value;
                 } catch (e) { return false; }
             }
             if (!file) return end('no-file');
-            // Only where the gain was measured. Safari may not share programs between contexts (the wait would then come
-            // on top), Firefox cannot link in the background, and phones were not tried.
-            if (!browser || browser.mobile) return end('not-measured');
+            // Only where the gain was measured: Chromium on a desktop, and an iPhone. Firefox cannot link in the background, and
+            // Android phones were not tried.
+            if (!apple && (!browser || browser.mobile)) return end('not-measured');
             shown();
             if (linked()) return end('remembered');
             allow(10000, 'no-file');
@@ -300,7 +305,7 @@
                 if (loader.dataset.glass) return; // the wait is over: the file came late
                 if (data.wasm.join() !== wasmFiles.join()) return end('stale');
                 var canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
-                canvas.addEventListener('webglcontextlost', function () { gl = null; end('lost'); });
+                canvas.addEventListener('webglcontextlost', function () { gl = null; behind = false; end('lost'); });
                 // The unpatched getContext: losing this context is not the app's failure.
                 gl = getContext.call(canvas, 'webgl2', data.attributes);
                 if (!gl || !gl.getExtension('KHR_parallel_shader_compile')) { end('no-extension'); release(); return; }
@@ -309,10 +314,14 @@
                 loader.dataset.glass = 'linking'; begun();
                 // The file holds every line once, and a program as line numbers.
                 function text(numbers) { return numbers.map(function (n) { return data.lines[n]; }).join('\n'); }
-                var programs = data[route].map(function (i) {
+                function read(i) {
                     var p = data.programs[i];
                     return { vertex: text(p.vertex), fragment: text(p.fragment), attributes: p.attributes };
-                });
+                }
+                // On a phone every program counts, the small ones too: the first press of the bar linked a dozen, one after another, and
+                // froze an iPhone for 1.3 s. The glass waits for those of the first press; the ones of the sheet and the search follow.
+                // The small ones go first: the app's first picture needs some, and behind the large ones it waited 1 s for them.
+                var programs = (apple ? data.touch[route].first.slice().reverse() : data[route]).map(read), later = apple ? data.touch[route].later.map(read) : [];
                 var count = 0, ready = 0, began = performance.now();
                 var size = programs.reduce(function (sum, p) { return sum + p.fragment.length; }, 0);
                 // The smallest is done within a second even on a busy laptop. If none is after 15 s, none will be.
@@ -320,9 +329,12 @@
                 link(programs, function (done) {
                     count++; ready += done.fragment.length; allow(45000, 'timeout');
                     loader.style.setProperty('--ready', ready / size);
-                }, function () { untouched(function () { end('linked'); }); });
-                // A browser that has the programs is through in a moment; do not flash a text for that.
-                (function progress() {
+                }, function () {
+                    untouched(function () { end('linked'); });
+                    if (later.length) { behind = true; link(later, function () {}, function () { behind = false; }); }
+                });
+                // A browser that has the programs is through in a moment; do not flash a text for that. A phone is through in 4 s, and the text would cover its title.
+                if (!apple) (function progress() {
                     var note = document.getElementById('glass-note'), wait = starting();
                     if (loader.dataset.glass !== 'linking' || loader.dataset.state === 'failed') { note.removeAttribute('data-shown'); return; }
                     if (performance.now() - began > 600) (wait ? document.getElementById('loader-detail') : note).textContent =
@@ -333,17 +345,22 @@
                 })();
             }
             // Once the app is on screen with its glass its programs are linked, by whom ever. The hidden context goes only now: giving it up while it
-            // links would hold up the whole browser until it is through. For the same reason nothing links from here on. The programs of
-            // the first presses did, in a trial, and leaving the page then took up to 27 s.
+            // links would hold up the whole browser until it is through. For the same reason nothing links from here on in Chromium. The
+            // programs of the first presses did, in a trial, and leaving the page then took up to 27 s. On an iPhone it costs the next such page about 3 s.
             function shown() {
-                if (starting() || loader.dataset.surface === 'plain' && loader.dataset.state === 'ready') { setTimeout(shown, 500); return; }
+                if (starting() || behind || loader.dataset.surface === 'plain' && loader.dataset.state === 'ready') { setTimeout(shown, 500); return; }
                 if (loader.dataset.state === 'ready') linked(true);
                 release();
             }
+            // The app can be used before anyone asks: a finger that is down by then has to count.
+            var pressed = false;
+            ['pointerdown', 'pointerup', 'pointercancel'].forEach(function (name) {
+                addEventListener(name, function () { pressed = name === 'pointerdown'; }, { capture: true, passive: true });
+            });
             // Calls `then` once nobody has touched the running app for half a second, or after 5 s: bringing the glass in holds the page up for
             // about a second, which a drag would show.
             function untouched(then) {
-                var last = -Infinity, held = false, until = performance.now() + 5000, seen = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown'];
+                var last = -Infinity, held = pressed, until = performance.now() + 5000, seen = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'keydown'];
                 function note(e) { last = performance.now(); if (e.type !== 'pointermove') held = e.type === 'pointerdown'; }
                 seen.forEach(function (name) { addEventListener(name, note, { capture: true, passive: true }); });
                 (function look() {
@@ -359,7 +376,7 @@
                 var waiting = programs.slice(), busy = [];
                 var turn = safely(function () {
                     if (!gl) return;
-                    if (gl.isContextLost()) { end('lost'); return; }
+                    if (gl.isContextLost()) { behind = false; end('lost'); return; }
                     var parallel = gl.getExtension('KHR_parallel_shader_compile');
                     busy = busy.filter(function (job) {
                         if (!gl.getProgramParameter(job.id, parallel.COMPLETION_STATUS_KHR)) return true;

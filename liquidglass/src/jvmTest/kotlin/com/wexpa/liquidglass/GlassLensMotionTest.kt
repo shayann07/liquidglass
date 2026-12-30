@@ -155,18 +155,19 @@ class GlassLensMotionTest {
     }
 
     /** A sheet with two buttons on it over glass and a page, before it comes in, in four moments on its way up, and at rest. */
-    private fun sheet(dark: Boolean, keeps: Boolean): List<IntArray> {
+    private fun sheet(dark: Boolean, keeps: Boolean, share: Float = 1f, density: Int = 1): List<IntArray> {
         glassPiecesKept = keeps
+        glassLensShareInMotion = share
         underWay = 0
         val frames = DrawnFrames(); val down = mutableFloatStateOf(260f)
-        return ImageComposeScene(400, 300, Density(1f)) {
+        return ImageComposeScene(400 * density, 300 * density, Density(density.toFloat())) {
             Box(frames.modifier.fillMaxSize()) {
                 LiquidGlassTheme(dark = dark, background = if (dark) Color.Black else Color.White) {
-                    Canvas(Modifier.fillMaxSize()) { for (y in 0 until 300 step 11) drawRect(if (y / 11 % 2 == 0) Color(0xFFE8A050) else Color(0xFF402010), Offset(0f, y.toFloat()), Size(400f, 11f)) }
+                    Canvas(Modifier.fillMaxSize()) { for (y in 0 until 300 step 11) drawRect(if (y / 11 % 2 == 0) Color(0xFFE8A050) else Color(0xFF402010), Offset(0f, y.toFloat()) * density.toFloat(), Size(400f, 11f) * density.toFloat()) }
                     Box(Modifier.offset(20.dp, 20.dp).size(200.dp, 90.dp).glassEffect(Glass.Regular))
                     GlassOverlay {
                         Canvas(Modifier.fillMaxSize()) { drawRect(Color.Black.copy(alpha = .3f * (1f - down.floatValue / 260f))) }
-                        Box(Modifier.offset { IntOffset(10, 50 + down.floatValue.roundToInt()) }.size(380.dp, 240.dp).glassEffect(Glass(GlassStyle.inApp(dark).copy(backdropSigma = 9.5.dp)))) {
+                        Box(Modifier.offset { IntOffset(10, 50 + down.floatValue.roundToInt()) * density.toFloat() }.size(380.dp, 240.dp).glassEffect(Glass(GlassStyle.inApp(dark).copy(backdropSigma = 9.5.dp)))) {
                             Box(Modifier.offset(20.dp, 30.dp).size(150.dp, 46.dp).glassEffect(Glass.Regular))
                             Box(Modifier.offset(200.dp, 130.dp).size(56.dp).glassEffect(Glass.Regular))
                         }
@@ -178,7 +179,8 @@ class GlassLensMotionTest {
             fun step() = scene.render((t * 1_000_000L).also { t += 16 })
             fun shot(): IntArray { frames.on = true; return GlassLabScene.pixelsOf(step()).also { frames.on = false } }
             frames.on = false
-            repeat(8) { step().close() }
+            // It counts as under way while it opens ([GlassPanelOpensMillis]): at rest only after that.
+            repeat(40) { step().close() }
             val shots = mutableListOf(shot())
             repeat(4) { repeat(7) { down.floatValue -= 8f; step().close() }; down.floatValue -= 8f; shots += shot(); underWay = GlassTravel.lenses }
             down.floatValue = 0f
@@ -189,7 +191,7 @@ class GlassLensMotionTest {
     }
 
     /** What lies on a sheet goes with it as a picture. The sheet's glass changes on the way, so a button may show it as it was a tenth of a second ago:
-     * over these stripes that is up to 14 levels in the mean of five by five pixels (the first run, light); 16 is the limit. */
+     * over these stripes 16 levels in the mean of five by five pixels is the limit. */
     @Test fun aSlidingSheetTakesItsButtonsAlong() {
         val wrong = mutableListOf<String>()
         for (dark in listOf(true, false)) {
@@ -203,6 +205,29 @@ class GlassLensMotionTest {
                 if (if (i == 0 || i == drawn.lastIndex) off.max() > 0 else soft > 16 || abs(mean) > 0.3) wrong += says
             }
         }
+        assertTrue(wrong.isEmpty(), wrong.joinToString("; "))
+    }
+
+    /** Its glass is a blur, so half the resolution shows only at its rim: the means of five by five pixels stay within what
+     * [aSlidingSheetTakesItsButtonsAlong] allows, and the whole as light as [onlyATravellingLensIsSofter] asks of a lens. */
+    @Test fun aSlidingSheetIsSofterAndSharpOnceItIsThere() {
+        val wrong = mutableListOf<String>()
+        for (dark in listOf(true, false)) {
+            val sharp = sheet(dark, true, density = 2); val half = sheet(dark, true, share = .5f, density = 2)
+            for (i in sharp.indices) {
+                val off = off(sharp[i], half[i]); val soft = off(soft(sharp[i], 800), soft(half[i], 800)).max(); val mean = mean(half[i]) - mean(sharp[i])
+                // The sheet's middle, 40 px and more from its rim and beside its buttons: nothing there may be lighter or darker, or the sheet would change as it lands.
+                val top = 50 + 260 - 64 * i + 40
+                val inside = if (i !in 2..4) emptyList() else (top * 2 until minOf(top + 60, 300) * 2).flatMap { y -> (540 until 720).map { x -> y * 800 + x } }
+                val even = if (inside.isEmpty()) 0.0 else mean(IntArray(inside.size) { half[i][inside[it]] }) - mean(IntArray(inside.size) { sharp[i][inside[it]] })
+                val says = "dark $dark, $i: ${off.count { it > 0 }} differ, most ${off.max()}, softened $soft, mean $mean, inside $even"
+                println("HALF $says")
+                if (if (i == 0 || i == sharp.lastIndex) off.max() > 0 else off.max() == 0 || soft > 16 || abs(mean) >= 1.0 || abs(even) > .5) wrong += says
+            }
+        }
+        // On a screen of one pixel to a dp it stays as it is.
+        val sharp = sheet(true, true); val same = sheet(true, true, share = .5f)
+        for (i in sharp.indices) assertEquals(0, off(sharp[i], same[i]).max(), "$i at one pixel to a dp")
         assertTrue(wrong.isEmpty(), wrong.joinToString("; "))
     }
 

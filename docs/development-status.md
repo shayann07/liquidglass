@@ -1,9 +1,45 @@
 # Development status and visual guide
 
-Updated **29 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
+Updated **30 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
+
+## One number for how clear the glass is (30 December)
+
+- **Added:** `Glass.clarity` and `LiquidGlassTheme(clarity = …)`: 0 regular, 1 clear, -1 more solid ([how to use it](getting-started.md#regular-clear-and-between)).
+- **Changed:** `Glass.Clear` is regular glass at the clear end of iOS 27's own setting; it was the preset `GlassStyle.Clear`.
+- **Measured** on an iPhone 13: buttons, bars and menus at iOS's Tint Amount 0, 50 and 100. A menu stays a pure blur at every step.
+- **Authored:** the straight line between the measured steps, a sheet away from regular (the menu's changes on its own numbers), how a card's frost goes, and that
+  Reduce Transparency allows no glass clearer than regular.
+- **Looked at** on pictures of every component at three steps, dark and light ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/clarity-2026-12-30/README.md)).
+- **Not verified:** on a phone.
+
+## One bubble, at iOS's pace (30 December)
+
+- **Changed:** the switch, the slider and the segmented control lift the tab bar's own bubble. A small one passes its size and comes back, a large one does not; a tap keeps it up until it is nearly
+  there. The springs are read from iOS 27 ([the record](research/the-record.md), X.5).
+- **Changed:** in a control the bubble shows nothing of the page behind the panel it lies on. On a sheet it had a bright patch inside.
+- **Changed:** the words of a segmented control share a colour, unless that would cost one of them its contrast.
+- **Looked at** on an iPhone 13 in the web demo: held segment and slider beside iOS's own, a tap between segments, presses of 2 seconds. A tap that also resizes the sheet runs at 40 to 50 ms a picture there.
+- **Changed:** a tapped control's bubble takes in the time since the finger lifted, a tenth of a second at most. In the browser of an iPhone 13, 277 ms after
+  the touch, it is 54 to 99 % across in 10 of 10 taps; without this it was under 10 % in 9 of 10 (both builds in turns, taps 4.5 s apart; iOS: about 80 %). In 6 of the 10 the first picture is already
+  half way. How that looks in motion has not been judged.
+- **Fixed** after an independent reading of the code: a list scrolled with a finger on a switch could flip it; a slider that got shorter while it was held lost its bubble; a half raised sheet whose content
+  grew while it opened jumped to its stop; a segment, or a switch that had been carried, lifted its bubble for changes made by the app. Each has a test that fails without the fix.
+- **Known:** a drag on a tab bar is dropped if the theme's `clarity` changes meanwhile, as when it is animated. Taps are not affected.
+- **Not verified:** on an Android device.
+
+## Segmented controls and search fields (30 December)
+
+- **Changed:** Material 3's segmented buttons and tab rows follow iOS 27.3's segmented control (Settings > VPN, dark, iPhone 13): 45 pt high, a plain thumb
+  2 pt inside its track that becomes a clear lens of 137 x 58 pt while it is held, labels of one colour, and a press on another segment that dims its
+  label to half and selects it when the finger lifts. The track and the resting thumb are plain colours; no glass is drawn for them.
+- **Authored:** the split of those colours into a tint and its opacity, the light theme's colours (iOS's light control was not recorded), and how fast a label dims.
+- **Changed:** a finger that has rested on glass keeps it when something within the glass, such as a text field's long press, takes the finger. A
+  scroll or a drag round the glass still ends the press. The tab bar's open search field and its two buttons are interactive too.
+- **Verified** by tests on the desktop renderer: carrying the thumb, a press elsewhere, and a pull on a field held for longer than its long press.
+- **Not verified:** a long hold on the search field and the new thumb by finger on an iPhone or an Android phone, and the control right to left.
 
 ## The tab bar's glass (29 December, #203)
 

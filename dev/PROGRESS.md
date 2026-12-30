@@ -1,3 +1,15 @@
+## 30 December 2026 - clarity, one bubble (Claude, p9/one)
+
+- `clarity` in core, Material 3, Android Views and every port. `GlassStyle.regular(surface, dark, clarity)` is the one function behind all in-app glass.
+- `GlassPoseSpec` has `liftOmega`, `liftZeta`, `dropOmega`, `dropZeta`, `liftLanding` for a control's bubble; 0 is the tab bar's own path, which all 132 pictures of tab bars confirm to the byte.
+- Rejected: one rule "up until .88 of the way, flatter with speed". It met iOS's segment in the middle only and stood 23 px too high near the end. Braking fits all of it.
+- Rejected: a tap that takes in all of its delay up to .15 s and nothing beyond: the phone was later than that in half of the taps, and nothing changed for them.
+- A second pair of eyes read the branch (30 December): 8 findings, all true in the code. Six fixed. Run the new tests against the old product code: the first test for the sheet passed there and had to be made
+  stricter. The web page's one, a timer that outlives a failed background link, was not run in any browser.
+- A gesture loop that looks at `isConsumed` in the main pass only does not see a scroll around it: a child comes before its parent. Look again in the final pass.
+- Rejected: averaging the slider's fall into the switch's. The slider's own fit would begin 50 ms before the finger leaves.
+- Measuring trap: several copies of the web demo in other Safari tabs starve the one in front to a picture a second. Relaunch Safari before every measurement.
+
 ## 27 December 2026 - dependency updates (Claude, p8/deps)
 
 - Dependabot's TypeScript 7.1.2, Playwright 1.66.1 and Kotlin 2.5.0. Kotlin's ABI check failed only because its dumps no longer

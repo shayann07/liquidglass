@@ -192,6 +192,13 @@ displacement-first scatter — which is why the default moved.
 Two obligations, and both fail as *apparent shader bugs*. They were both bugs here first.
 
 
+One bubble serves the tab bar, the segmented control, the switch and the slider. A control gives it a colour, its two sizes and how far
+it travels; what it does to the page and how it moves are the bubble's own. It has two ways to come up, by its size, as iOS 27's has: a small one
+(38 dp held: switch, slider) rises at 25.4/s with a damping of .57, passes its size by a tenth and comes back, and falls at 14.2/s and .67; a large one
+(57 dp and more: segment) rises and falls at 25.1/s without passing it. The figures are read from recordings and single pictures of iOS 27 (30 December 2026), those between the
+two sizes are authored. A tap's trip is one curve for all, 17.4/s and .92, whether it is 22 dp long
+or 240. On its way the bubble is a little taller while it gathers speed, and flatter and longer while it brakes, by the square of how hard, and starts down shortly before it is there.
+
 The lens a finger raises on a tab bar is a third family (`GlassProfile.Held`). Its outer band —
 half of the 0.6 R band — pulls the exterior inward and compresses it: the bar's own edge line
 lands a tenth of the radius inside the lens's rim, and text above the bar becomes a thin stripe

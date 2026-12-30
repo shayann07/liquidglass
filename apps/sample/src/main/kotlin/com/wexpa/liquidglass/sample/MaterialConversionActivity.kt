@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.wexpa.liquidglass.GlassStyle
 
 /**
  * Proof that stock Material 3 components convert, with no bespoke glass component involved.
@@ -44,7 +43,7 @@ import com.wexpa.liquidglass.GlassStyle
  *     adb shell am start -n com.wexpa.liquidglass.sample/.MaterialConversionActivity [--ez adaptive false] [--ef renderScale 0.5]
  *
  * Every glass element here is an ordinary Material composable with two changes: its container
- * colour set to transparent, and `Modifier.glassEffect(Glass(GlassStyle.Regular), shape)` added. No state is threaded
+ * colour set to transparent, and `Modifier.glassEffect(Glass.Regular, shape)` added. No state is threaded
  * anywhere; the scene provides it.
  */
 class MaterialConversionActivity : ComponentActivity() {
@@ -94,7 +93,7 @@ private fun MaterialConversion(renderScale: Float) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(140.dp)
-                    .glassEffect(Glass(GlassStyle.Regular), RoundedCornerShape(28.dp)),
+                    .glassEffect(Glass.Regular, RoundedCornerShape(28.dp)),
             ) {
                 Column(Modifier.padding(20.dp)) {
                     Text("Card $index", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Medium)
@@ -117,7 +116,7 @@ private fun MaterialConversion(renderScale: Float) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .glassEffect(Glass(GlassStyle.Chrome), RoundedCornerShape(percent = 50)),
+                    .glassEffect(Glass.Regular, RoundedCornerShape(percent = 50)),
             ) {
                 Text("Button", color = Color.White, fontSize = 16.sp)
             }

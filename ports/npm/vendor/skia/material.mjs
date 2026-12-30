@@ -112,14 +112,37 @@ function readableTint(rgb,alpha,lift,cover) {
   return rgb.map(v=>mixed(v,k));
 }
 
+/**
+ * The Tint Amount (0 to 100) a material's options ask for. `clarity` is the public number: 0 regular glass, 1 clear, -1 the
+ * tinted end, clamped, NaN as 0; `tintAmount` is its older name, 50 (1 - clarity). `clear: true` is clarity 1. A clarity that is
+ * given wins over `clear`, and `clear` over `tintAmount`. With neither, `tintAmount` comes back as it is, for the caller to check.
+ */
+export function tintAmountOf({clarity=null,clear=false,tintAmount=DEFAULT_TINT_AMOUNT}={}) {
+  if(clarity==null&&!clear)return tintAmount;
+  const c=clarity==null?1:Number(clarity);
+  return 50*(1-(Number.isNaN(c)?0:Math.min(1,Math.max(-1,c))));
+}
+
+/**
+ * The numbers of a control's material (a button, a bar) that move with the Tint Amount: the tint's opacity and the shader's
+ * uniforms. Measured at 0, 50 and 100, linear between them (authored). The lift, the kernels and the rim are the same at all.
+ */
+export function controlInterior(dark,tintAmount) {
+  const t=Math.fround(Math.min(100,Math.max(0,Math.fround(tintAmount)))),uDetailLift=measuredDetailLift(dark,t),chroma=chromaOf(uDetailLift);
+  return {opacity:q8(measuredOpacity(dark,t)),uniforms:{uFineShare:measuredDetailShare(dark,t),uDetailLift,uToneCurve:measuredToneCurve(dark,t),
+    uChromaGain:chroma.slice(0,3),uChromaSlope:chroma.slice(3,6),uChromaWeight:chroma[6]}};
+}
+
 /** Lengths are device pixels; density converts the measured dp material constants only.
+ * `clarity` (0 regular, 1 clear, -1 tinted) is how clear the glass is; `tintAmount` is its older name (tintAmountOf).
  * `tint` ([r, g, b, a], sRGB 0..1) is Compose's `Glass.tint(color)`: it replaces the tint colour and
  * its opacity, quantized to 8 bits per channel as Compose's sRGB Color is; the dark lift stays.
  * `light` ([x, y], toward the light, y up negative) is Compose's GlassLight: the default is
  * `GlassLight.Default`, as `Glass.Regular` binds it; [0, -1] is iOS 27's measured overhead light. */
 export function inAppMaterialUniforms(effects, {width,height,pad=2,radius=20,density=1,
-  dark=false,tintAmount=50,materialize=1,reducedTransparency=0,increasedContrast=0,tint=null,
+  dark=false,clarity=null,clear=false,tintAmount:amount=50,materialize=1,reducedTransparency=0,increasedContrast=0,tint=null,
   light=[0,-1]}) {
+  const tintAmount=tintAmountOf({clarity,clear,tintAmount:amount});
   if (![density,tintAmount,materialize,reducedTransparency,increasedContrast].every(Number.isFinite)||
       density<=0||tintAmount<0||tintAmount>100||
       [materialize,reducedTransparency,increasedContrast].some(x=>x<0||x>1)||typeof dark!=='boolean')
@@ -152,18 +175,14 @@ export function inAppMaterialUniforms(effects, {width,height,pad=2,radius=20,den
   // The lab fit (GlassStyle.towardLab). The detail reach is the lab's at every tint, which is what selects the
   // four-tap detail kernel (uDetailCross: 0 < blurRadius <= 1/3 dp, decided in dp).
   // Everything the lab material sets is replaced outright, not blended with the earlier fit (towardLab, #208).
-  const lt=Math.fround(Math.min(100,Math.max(0,Math.fround(tintAmount))));
+  const interior=controlInterior(dark,tintAmount);
   Object.assign(values,{
     uBlur:LAB_DETAIL_REACH*density,uDetailCross:1,
-    uTint:[dark?0:1,dark?0:1,dark?0:1,q8(measuredOpacity(dark,lt))],
+    uTint:[dark?0:1,dark?0:1,dark?0:1,interior.opacity],
     uLift:labLift(dark),
-    uFineShare:measuredDetailShare(dark,lt),
     uWideKernel:LAB_WIDE_KERNEL*density,
-    uDetailLift:measuredDetailLift(dark,lt),uToneCurve:measuredToneCurve(dark,lt),
-    uLegibility:0,uSoftDetail:1,
+    uLegibility:0,uSoftDetail:1,...interior.uniforms,
   });
-  const chroma=chromaOf(values.uDetailLift??0);
-  Object.assign(values,{uChromaGain:chroma.slice(0,3),uChromaSlope:chroma.slice(3,6),uChromaWeight:chroma[6]});
   if(tintColor)values.uTint=tintColor.map(x=>Math.round(x*255)/255);
   values.uContrastSolid=contrastSolid(values.uTint,values.uLift,dark,increasedContrast);
   return values;

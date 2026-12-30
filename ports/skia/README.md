@@ -117,10 +117,10 @@ canvas.addEventListener('pointerdown', e => nav.down(e.offsetX, e.offsetY, e.tim
 as Compose's `GlassTabBarStyle.slotWidth` does: the end tabs close up until their pill sits
 `pillInset` inside the bar's end. Draw your items at `centreOf(bar, i)`.
 
-`clear: true` on the bar material (`calmBarMaterial({clear})`, `painter.drawCalmBar(..., {clear})`,
-or `material: {clear: true}` on `addNavigation`) draws Compose's `GlassTabBarStyle.CalmClear()` bar.
-Since 29 December (#203) the plain bar carries the same glass, the measured in-app material with Calm's bar-only fields
-in both appearances, so the two draw alike. Pass the same bar as `through` so the lens follows it.
+`clarity` on the bar material (`calmBarMaterial({clarity})`, `painter.drawCalmBar(..., {clarity})`,
+or `material: {clarity: 1}` on `addNavigation`) is how clear the bar's glass is; `clear: true` is `clarity: 1`.
+The bar has the in-app material with Calm's bar-only fields, and clarity moves the same numbers on it as on a surface.
+The selector does not change with it: it is clear glass already. Pass the same bar as `through` so the lens follows it.
 
 `drawSelector` follows Compose's held lens fully (18 October): its rim band is the material's
 `bodyBandScale` share of the body's own (0.3 in Calm, so the bar's outline does not show inside it as a
@@ -281,6 +281,23 @@ after GPU context loss, as `demo.mjs` illustrates. Terminal tests verify softwar
 checks are recorded separately in the review record; headless WebGL does not establish physical GPU
 performance. The separate `ports/web` renderer remains the smaller dependency-free lens preview.
 
+## Regular, clear and everything between
+
+`clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
+Any step between works, and below zero, down to `-1`, the glass gets more solid than regular, like the tinted end of the iOS slider.
+Give it to one piece, or to the scene, and every piece without a clarity of its own follows.
+
+```js
+const scene = createGlassScene(CanvasKit, { width: 800, height: 600, clarity: 0.5 }); // the whole page
+scene.addSurface(bounds, { dark: true, clarity: 1 });                                 // clear, whatever the page says
+scene.setClarity(slider.value);                                                       // then draw again
+```
+
+`clear: true` is the same as `clarity: 1`. `tintAmount` is the older name of the number, on its own scale: `tintAmount = 50 * (1 - clarity)`.
+It keeps working, on surfaces only; a `clarity` that is given wins. The values at 0, 1 and -1 are measured on iOS 27 at Tint Amount 50, 0 and
+100, and the steps between are linear. This port draws surfaces and bars, no menus or sheets; the
+Compose library's menus and sheets stay soft at every step and let more of the page's light through.
+
 ## Draw a custom material
 
 For a rounded in-app surface, use the same painter without binding shader uniforms:
@@ -288,13 +305,13 @@ For a rounded in-app surface, use the same painter without binding shader unifor
 ```js
 glass.drawSurface(canvas, {
   x: 40, y: 240, width: 260, height: 88, radius: 22,
-}, { dark: true, tintAmount: 50 });
+}, { dark: true, clarity: 0 });
 ```
 
 This follows `GlassStyle.inApp`: the production measured profile, fine detail kernel, wide tone
 kernel, per-appearance tint and edge lighting. `radius` is one pixel value or four values in
 top-left, top-right, bottom-right, bottom-left order. Each is limited to the shape's inradius.
-Options are `dark` (default false), `tintAmount` (0–100, default 50), `density` (positive, default 1),
+Options are `dark` (default false), `clarity` (-1 to 1, default 0), `tintAmount` (its older name, 0–100, default 50), `density` (positive, default 1),
 `materialize`, `reducedTransparency` and `increasedContrast` (each 0–1; defaults 1, 0, 0), and
 `tint` ([r, g, b, a], sRGB 0–1; default none): Compose's `Glass.tint(color)`, which replaces the tint
 colour and opacity (quantized to 8 bits, as Compose's Color is) and keeps the dark lift. `light`

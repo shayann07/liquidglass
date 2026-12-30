@@ -248,13 +248,19 @@ public static class CalmSelectorMaterial
 
     /// <summary>The Calm bar's material; its held lift follows the selector's formation, or, where the
     /// style lifts for any touch (GlassTabBarStyle.touchLift), the larger of that and <paramref name="touch"/>
-    /// (<see cref="CalmNavigation.Touch"/>), and its rim highlight pulsing with <paramref name="rimPulse"/> (<see cref="CalmNavigation.RimPulse"/>, #111). <paramref name="clear"/> is GlassTabBarStyle.CalmClear's bar: the
-    /// clearer glass of WhatsApp's and the App Store's dark bars (the same in light appearance).</summary>
-    public static CalmMaterial Bar(bool dark, double formation, double touch = 0, bool clear = false, double rimPulse = 0)
+    /// (<see cref="CalmNavigation.Touch"/>), and its rim highlight pulsing with <paramref name="rimPulse"/> (<see cref="CalmNavigation.RimPulse"/>, #111). <paramref name="clear"/> is clear glass,
+    /// clarity 1.</summary>
+    public static CalmMaterial Bar(bool dark, double formation, double touch = 0, bool clear = false, double rimPulse = 0) =>
+        Bar(dark, formation, touch, clear, rimPulse, null);
+
+    /// <summary>As the overload without it; <paramref name="clarity"/> is how clear the bar's glass is: 0 regular, 1 clear, -1 tinted, and it wins
+    /// over <paramref name="clear"/>. It moves what it moves on a surface and leaves the bar's own fields and the selector alone.</summary>
+    public static CalmMaterial Bar(bool dark, double formation, double touch, bool clear, double rimPulse, float? clarity)
     {
         var (_, _, darkStyle, lightStyle) = Data.Value;
         var style = dark ? darkStyle : lightStyle;
-        var values = (clear ? style.ClearBar : style.Bar).ToDictionary(p => p.Key, p => (float[])p.Value.Clone());
+        var values = style.Bar.ToDictionary(p => p.Key, p => (float[])p.Value.Clone());
+        if (GlassSurfaceOptions.TintOf(clarity, clear) is { } tint && tint != 50) GlassPainter.SetInterior(values, dark, tint);
         var lift = style.TouchLift ? Math.Max(formation, touch) : formation;
         values["uLift"] = [values["uLift"][0] + style.HeldLift * Math.Clamp((float)lift, 0, 1)];
         // #111: the tap-commit rim pulse, +15% cubic at the peak and a 0.75x dip below rest, on the bar's specular only.

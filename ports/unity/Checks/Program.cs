@@ -66,6 +66,22 @@ foreach (var entry in fixture.EnumerateArray())
     caseIndex++;
 }
 
+// Clarity: 0 is regular glass, 1 is Tint 0, -1 is Tint 100; it wins over the older name, which is read while it is 0.
+foreach (var isDark in new[] { true, false })
+{
+    Dictionary<string, double[]> At(double clarity, double tintAmount = 50)
+    {
+        var look = GlassLook.Default; look.Dark = isDark; look.Clarity = clarity; look.TintAmount = tintAmount;
+        return GlassMaterial.Uniforms(look, 300, 120, 3);
+    }
+    bool Same(Dictionary<string, double[]> a, Dictionary<string, double[]> b) => a.Count == b.Count && a.All(p => p.Value.SequenceEqual(b[p.Key]));
+    var side = isDark ? "dark" : "light";
+    Check(Same(At(double.NaN), At(0)) && Same(At(1), At(0, 0)) && Same(At(-1), At(0, 100)) && Same(At(9), At(1)), $"{side}: clarity 0, 1 and -1 are Tint 50, 0 and 100");
+    Check(Same(At(1, 80), At(1)) && !Same(At(1), At(0)), $"{side}: clarity wins over the older name");
+    var shares = new[] { -1, -.5, 0, .5, 1 }.Select(c => At(c)["uFineShare"][0]).ToArray();
+    Check(shares.Zip(shares.Skip(1)).All(p => p.Second > p.First), $"{side}: each step towards clear shows more of the page");
+}
+
 // 2. Compile with FXC (d3dcompiler_47), ps_5_0.
 var shaders = Path.Combine(root, "ports/unity/com.shayxo.liquidglass/Runtime/Shaders");
 var material = File.ReadAllText(Path.Combine(shaders, "LiquidGlassMaterial.hlsl"));

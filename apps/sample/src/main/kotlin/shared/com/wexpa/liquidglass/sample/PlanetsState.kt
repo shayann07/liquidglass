@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Rect
 
 internal enum class PlanetsTab { Planets, Moons, Saved }
 
@@ -25,11 +24,11 @@ internal class PlanetsState(tab: PlanetsTab = PlanetsTab.Planets, sheet: Boolean
     /** The theme the user chose; null follows the system. */
     var darkChoice by mutableStateOf(darkChoice)
     var zoom by mutableFloatStateOf(1f)
+    /** How clear the app's glass is, 0 regular to 1 clear. */
+    var clarity by mutableFloatStateOf(0f)
     val saved = mutableStateListOf<Planet>()
     /** Whether the planet stands beside its text; null until that page is laid out. Not kept: the window decides it. */
     var beside by mutableStateOf<Boolean?>(null)
-    /** Where the open sheet's content is, in px in the window. Not kept: the sheet reports it. */
-    var sheetBounds by mutableStateOf(Rect.Zero)
 
     fun toggleSaved(planet: Planet) { if (!saved.remove(planet)) saved.add(planet) }
 
@@ -41,12 +40,12 @@ internal class PlanetsState(tab: PlanetsTab = PlanetsTab.Planets, sheet: Boolean
         val Saver = listSaver<PlanetsState, Any>(
             save = { s ->
                 listOf(s.tab.ordinal, s.sheet, s.sheetMoons, s.searching, s.query, s.moonsOf?.ordinal ?: -1,
-                    when (s.darkChoice) { null -> -1; false -> 0; true -> 1 }, s.zoom, s.saved.joinToString(",") { it.name })
+                    when (s.darkChoice) { null -> -1; false -> 0; true -> 1 }, s.zoom, s.saved.joinToString(",") { it.name }, s.clarity)
             },
             restore = { v ->
                 PlanetsState(PlanetsTab.entries[v[0] as Int], v[1] as Boolean, when (v[6] as Int) { 0 -> false; 1 -> true; else -> null }).apply {
                     sheetMoons = v[2] as Boolean; searching = v[3] as Boolean; query = v[4] as String
-                    moonsOf = Planet.entries.getOrNull(v[5] as Int); zoom = v[7] as Float
+                    moonsOf = Planet.entries.getOrNull(v[5] as Int); zoom = v[7] as Float; clarity = v[9] as Float
                     (v[8] as String).split(',').mapNotNullTo(saved) { name -> Planet.entries.find { it.name == name } }
                 }
             },

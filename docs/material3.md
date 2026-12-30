@@ -84,7 +84,7 @@ To draw all of them exactly as given, provide `LocalGlassAdaptiveForeground prov
 | `AssistChip`, `FilterChip`, `InputChip`, `SuggestionChip` | glass capsules; a selected chip is prominent glass |
 | `Switch` | an iOS switch: a 63 x 28 dp track (iOS's on green and off grey: measured on the native switch in a dark scheme, on Safari's in a light one) and a 37 x 24 dp knob (measured) that turns into a clear glass lens 1.56 x 1.6 times larger while pressed; on a glass card, dialog, sheet or menu the lens shows the track and the panel's glass |
 | `Slider` | iOS's continuous 6 dp track, filled in the primary colour, running under the thumb's whole travel, and a 37 x 24 dp opaque white thumb (both measured on iOS 27's native slider at rest) that does not change while dragged (Safari's slider; the native one was not recorded held) |
-| `SingleChoiceSegmentedButtonRow`, `SegmentedButton` | iOS's segmented control: a glass capsule with a lens selection |
+| `SingleChoiceSegmentedButtonRow`, `SegmentedButton` | iOS's segmented control: a solid thumb that turns into a clear lens while it is held and dragged; a press on another segment dims its label and selects it on release. On a card, dialog or sheet the track is iOS's flat fill, elsewhere a glass capsule. Every label has the same colour, as on iOS; `activeContentColor` sets another for the selected one |
 | `MultiChoiceSegmentedButtonRow`, `SegmentedButton(checked)` | a glass capsule; checked segments are prominent glass |
 | `PrimaryTabRow`, `SecondaryTabRow`, `TabRow`, `Tab` | the same segmented control |
 | `ScrollableTabRow` | Material's tabs scrolling inside a glass capsule |
@@ -110,11 +110,15 @@ container that iOS draws as glass, so they keep coming from Material.
   <img src="assets/material3-catalogue-drawer.png" width="300" alt="A glass navigation drawer sheet with its items over colour bands">
 </p>
 
-Every component takes a `glass` parameter (`Glass.Regular`, `Glass.Clear`, a tint, or
-`Glass(GlassStyle(...))`) for full control. Large surfaces (cards, dialogs, sheets, menus, snackbars
+How clear the glass is, is one number on the theme, and every component follows it: `LiquidGlassTheme(clarity = 0.5f) { Scaffold(...) { ... } }`, where 0 is
+regular glass and 1 clear ([the scale](getting-started.md#regular-clear-and-between)). Menus and sheets stay soft at every step, as iOS's do, and let more
+of the page's light through. The switch's and the slider's bubble and the segmented control's are clear glass already and do not change.
+
+Every component also takes a `glass` parameter. For one component's own clarity write `glass = GlassMaterialDefaults.panel.clarity(1f)`; a tint or
+`Glass(GlassStyle(...))` works too. Large surfaces (cards, dialogs, sheets, menus, snackbars
 and the search results panel; `SearchBar` takes it as `panelGlass`) default to
 `GlassMaterialDefaults.panel`: the same glass over a frosted backdrop, as iOS draws its sheets and
-alerts, so text behind a panel does not smear along its edge. All of it carries iOS 27's measured
+alerts, so text behind a panel does not smear along its edge. The frost goes as the glass gets clearer; a clear panel has none. All of it carries iOS 27's measured
 rim (`GlassMaterialDefaults.control`): a bright chamfered edge whose highlight wraps round the
 shape from straight above and below, a dark contour outside the outline at the unlit sides, and no
 colour fringes. Controls default to unblurred glass;

@@ -73,7 +73,8 @@ internal actual class GlassOnce {
             // Skiko looks through a finished recording for the layers in it, whose changes then drop the kept picture of this one. It cannot
             // see into a shader: without this a change in the layer was never heard of, and an old picture stayed (#78).
             if (linking) { canvas?.let { link(it) }; return }
-            if (skikoKeepsRecordings || taken != frame) take(from)
+            // One that follows nothing is as it was when it was recorded. Taken again it would show the glass it lies on as it is now, from where it was then.
+            if (taken < 0 || follows != null && (skikoKeepsRecordings || taken != frame)) take(from)
             canvas?.drawRect(tile(), paint!!)
         }
     } }
@@ -149,7 +150,8 @@ internal actual class GlassOnce {
             now = frameMillis
             aging.removeAll { it.into?.isReleased != false || it.layer?.isReleased != false }
             aging.sortBy { it.madeAt }
-            val due = keptGlassDue(aging.map { now - it.madeAt }, step, now - renewed)
+            val due = if (GlassTravel.lenses > GlassTravel.panels) keptGlassDue(aging.map { now - it.madeAt }, step, now - renewed)
+                else if (aging.any { now - it.madeAt >= GlassPanelKeptMillis }) 1 else 0
             if (due > 0) renewed = now
             GlassTurn.begin(taken = due > 0, frameMillis)
             for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, piece.follows, ages = true)

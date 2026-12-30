@@ -61,17 +61,20 @@ export const LIGHT = Object.freeze({x: 0, y: -1});
 export const BEVEL_RATIO = 0.6;
 
 /**
- * Glass.Regular = GlassStyle.inApp(dark) at the default Tint Amount (measured in Kotlin).
+ * Regular glass, and with a `clarity` everything from clear glass (1) to the tinted end (-1): the earlier fit of
+ * GlassStyle.inApp (measured in Kotlin) at Tint Amount 50 (1 - clarity). Towards clear it has less tint, a sharper fine
+ * kernel and less of the wide one; the bend and the rim stay. The CSS equivalent of the shaders' clarity, not the same numbers.
  * Profile 'measured': the shader's inward rest map at the corner arcs, two-kernel backdrop.
  */
-export function regularStyle(dark) {
-  const a = quantize(opacity(dark, DEFAULT_TINT_AMOUNT));
+export function regularStyle(dark, clarity = 0) {
+  const t = DEFAULT_TINT_AMOUNT * (1 - clarity);
+  const a = quantize(opacity(dark, t));
   const grey = dark ? 0 : 241 / 255;
   return Object.freeze({
     variant: 'regular', profile: 'measured', dark,
     tint: Object.freeze([grey, grey, grey, a]),
     lift: dark ? 35 / 255 : 0,
-    fineSigma: fineKernel(), wideSigma: 10, fineShare: fineShare(),
+    fineSigma: fineKernel(t), wideSigma: 10, fineShare: fineShare(t),
     // GlassStyle.inApp edge line (rim fit, 2026-09-12)
     bevel: 1.33, bevelPeak: 0.25, specular: 0.25, specularPower: 6, counterLight: 1, edgeLight: 0,
     fresnel: 0, innerShadow: 0, ior: 1.5, bevelPower: 2, glow: 0.05,
@@ -82,8 +85,8 @@ export function regularStyle(dark) {
 }
 
 /**
- * Glass.Clear = GlassStyle.Clear (authored in Kotlin: the 0.1 "legacy" model, Apple's zero adaptivity).
- * Same in both appearances, as in Kotlin.
+ * GlassStyle.Clear (authored in Kotlin: the 0.1 "legacy" model, Apple's zero adaptivity), the same in both appearances.
+ * `variant="lens"` draws it: a loose piece of glass with a strong bend and next to no tint. `variant="clear"` is regularStyle at clarity 1.
  */
 export function clearStyle() {
   return Object.freeze({
@@ -98,8 +101,6 @@ export function clearStyle() {
     light: LIGHT,
   });
 }
-
-export const resolveStyle = (variant, dark) => variant === 'clear' ? clearStyle() : regularStyle(dark);
 
 /** Compose's elementSizeFactor: 0 for chrome up to 56 dp, 1 from 320 dp. */
 export const sizeFactor = (width, height) =>
@@ -168,11 +169,8 @@ export const PROVENANCE = Object.freeze([
   {name: 'Resting corner source map', value: 'restSourceLegacy table; straight runs u + 0.06 (1-u)^2', kind: 'inherited', kotlin: 'measured', source: 'GlassRestMap.kt, GlassSourceMapSource.kt foldSource'},
   {name: 'Regular rim', value: 'bevel 1.33 dp, peak 0.25, specular 0.25, power 6, counter-light 1, glow 0.05', kind: 'inherited', kotlin: 'measured', source: 'GlassStyle.inApp, GlassShaderSource lighting'},
   {name: 'Light direction', value: '(0, -1)', kind: 'inherited', kotlin: 'measured', source: 'the resting rims (GlassLight.Default)'},
-  {name: 'Clear tint', value: 'white at 0.04 x (0.9..1.25 by size)', kind: 'inherited', kotlin: 'authored', source: 'GlassStyle.Clear, shader strength term'},
-  {name: 'Clear refraction', value: 'Snell bevel, band 28 dp, depth 16 dp x (0.85..1.25 by size), IOR 1.5', kind: 'inherited', kotlin: 'authored', source: 'GlassStyle.Clear, snellShift, bevelSlope'},
-  {name: 'Clear scatter', value: 'radius 4 dp, sigma 0.6 x radius = 2.4 dp, crisp rim (1-e)^2', kind: 'inherited', kotlin: 'authored', source: 'GlassStyle.Clear.blurRadius, GlassStyle.inApp note'},
-  {name: 'Clear rim', value: 'bevel 4 dp, specular 0.70, power 6, counter-light 0.35, edge light 1, fresnel 0.14', kind: 'inherited', kotlin: 'authored', source: 'GlassStyle.Clear'},
-  {name: 'Size factor', value: '(min edge - 56) / 264 dp', kind: 'inherited', kotlin: 'authored', source: 'elementSizeFactor'},
+  {name: 'Clear (clarity 1)', value: 'tint 0.435 light, 0.416 dark; fine kernel 0.5 dp, fine share 0.95', kind: 'inherited', kotlin: 'measured', source: 'the same functions at Tint 0'},
+  {name: 'Tinted (clarity -1)', value: 'tint 0.733 light, 0.737 dark; fine kernel 2 dp, fine share 0', kind: 'inherited', kotlin: 'measured', source: 'the same functions at Tint 100'},
   {name: 'Press glow', value: '+0.06 at the pointer, Gaussian sigma = short edge', kind: 'inherited', kotlin: 'authored (tuned against a device)', source: 'GlassShaderSource touch illumination'},
   {name: 'Press feedback', value: 'Calm controller: scale 1.03, 2 px per edge, springs', kind: 'inherited', kotlin: 'authored', source: 'ports/web interaction.mjs (Compose Calm)'},
   {name: '1 CSS px = 1 dp', value: '', kind: 'authored', kotlin: null, source: 'this package'},

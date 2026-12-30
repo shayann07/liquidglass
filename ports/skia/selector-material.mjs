@@ -2,7 +2,7 @@
 // lens and bar styles (exported by GlassSelectorPortMaterialTest) blended by the same rules as
 // glassSelectorMaterial / glassSelectorFormation in GlassTabBar.kt.
 import {CALM_SELECTOR_MATERIAL_DATA as DATA} from './selector-material-data.mjs';
-import {chromaOf} from './material.mjs';
+import {chromaOf, controlInterior, tintAmountOf} from './material.mjs';
 
 /** Decisions, not quantities: they snap at the midpoint (lerpGlassStyle). */
 const SNAP = new Set(['uProfile', 'uRestMap']);
@@ -164,14 +164,19 @@ export function calmSelectorMaterial({dark = true, formation = 0, transit = 0, h
 /**
  * The Calm bar's material, lengths in dp. Its held lift follows the selector's formation, or, where
  * the style lifts for any touch (GlassTabBarStyle.touchLift), the larger of that and `touch`
- * (the navigation's touch amount), and its rim highlight pulsing with the navigation's `rimPulse` (#111). `clear` is GlassTabBarStyle.CalmClear's bar: the clearer glass
- * of WhatsApp's and the App Store's dark bars (the same in light appearance).
+ * (the navigation's touch amount), and its rim highlight pulsing with the navigation's `rimPulse` (#111). `clarity` is how clear
+ * the bar's glass is: 0 regular (the default), 1 clear, -1 tinted; `clear` is clarity 1. It moves what it moves on a surface
+ * (controlInterior) and leaves the bar's own fields alone; the selector does not change with it.
  */
-export function calmBarMaterial({dark = true, formation = 0, touch = 0, clear = false, rimPulse = 0} = {}) {
+export function calmBarMaterial({dark = true, formation = 0, touch = 0, clarity = null, clear = false, rimPulse = 0} = {}) {
   const style = DATA.styles[dark ? 'dark' : 'light'];
   const lift = style.touchLift ? Math.max(formation, touch) : formation;
-  const bar = clear ? style.clearBar : style.bar;
+  const bar = style.bar, tintAmount = tintAmountOf({clarity, clear});
   const out = {...bar, uLift: bar.uLift + style.heldLift * clamp(lift, 0, 1)};
+  if (tintAmount !== 50) {
+    const interior = controlInterior(dark, tintAmount);
+    Object.assign(out, interior.uniforms, {uTint: [...bar.uTint.slice(0, 3), interior.opacity]});
+  }
   // #111: the tap-commit rim pulse, +15% cubic at the peak and a 0.75x dip below rest, on the bar's specular only.
   if (style.touchLift && bar.uSpecular > 0 && Math.abs(rimPulse) > 1e-3)
     out.uSpecular = Math.max(bar.uSpecular * (1 + (rimPulse > 0 ? .15 * rimPulse ** 3 : .75 * rimPulse)), 0);

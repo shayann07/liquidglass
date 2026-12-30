@@ -24,10 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
@@ -36,6 +32,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.wexpa.liquidglass.LiquidGlassTheme
 import com.wexpa.liquidglass.material3.NavigationBar
 import com.wexpa.liquidglass.material3.NavigationBarItem
 import com.wexpa.liquidglass.material3.Scaffold
@@ -97,7 +94,7 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
 
     MaterialTheme(colorScheme = remember(planet, dark) { planetColors(planet, dark) }) {
         BackHandler(state.tab != PlanetsTab.Planets) { state.tab = PlanetsTab.Planets }
-        Scaffold(bottomBar = {
+        LiquidGlassTheme(dark = dark, background = planetGround(dark), clarity = state.clarity) { Scaffold(bottomBar = {
             Box(Modifier.fillMaxWidth(), Alignment.Center) {
                 NavigationBar(Modifier.widthIn(max = TabBarWidth).testTag("tab-bar"), accessory = { Icon(PlanetIcons.Search, "Search") },
                     onAccessoryClick = { onSearchTap(); state.searching = true }) {
@@ -108,15 +105,7 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
                 }
             }
         }) { padding ->
-            // The zoom slider needs the planet bright above the dark sheet, and the text on the sheet needs it dark under it:
-            // more than the sheet's own light scrim gives, so the page is dimmed where the sheet covers it.
-            Box(Modifier.fillMaxSize().drawWithContent {
-                drawContent()
-                if (state.sheet && dark) with(state.sheetBounds) {
-                    // The sheet's outline: its content with the grabber above and the padding below.
-                    drawRoundRect(planetGround(dark), Offset(left, top - 25.dp.toPx()), Size(width, height + 41.dp.toPx()), CornerRadius(38.dp.toPx()), alpha = .8f)
-                }
-            }) {
+            Box(Modifier.fillMaxSize()) {
                 when (state.tab) {
                     PlanetsTab.Planets -> PlanetsPage(state, pager, dark, reduceMotion, padding.calculateBottomPadding())
                     PlanetsTab.Moons -> MoonsScreen(state, dark, padding, startScroll, onSwitchScreen) { open(it, moons = true) }
@@ -127,11 +116,11 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
                 }
                 if (state.searching) PlanetSearch(state, dark) { found, moon -> state.closeSearch(); open(found, if (moon == null) null else true) }
             }
-        }
+        } }
     }
 }
 
-private val PlanetsTab.icon get() = when (this) {
+internal val PlanetsTab.icon get() = when (this) {
     PlanetsTab.Planets -> PlanetIcons.Globe
     PlanetsTab.Moons -> PlanetIcons.Moon
     PlanetsTab.Saved -> PlanetIcons.Star

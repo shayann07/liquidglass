@@ -5,6 +5,11 @@ Before 2.0.0 (28 December):
 - [ ] The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December, 55 on the 29th: 18 ms on average, one in six over 20 ms).
 - [x] The same cuts on Android, measured on a budget phone: the realme RMX3939 drags at 60 pictures a second (29 December).
 - [ ] The Redmi Note 13 with those cuts (about 8 a second before them; it is no longer here).
+- [ ] A tap on the sheet's segments at 60 pictures a second on an iPhone 13 (20 to 25 on 30 December: the sheet, the fade and the lens move at once).
+- [ ] The switch, slider and segments by finger on an Android phone with the new bubble.
+- [ ] A tab bar's drag goes on while the theme's `clarity` is animated: `style` is a key of the gesture's `pointerInput` in `GlassTabBar.kt`, so every step restarts it. The drag's feel is approved; change the key, nothing else.
+- [ ] Material 3 `SearchBar` calls `glass.interactive()` and so replaces a press response the caller has chosen (`GlassInteraction.Calm`, or none).
+- [ ] The earlier start of a tapped control on an iPhone, judged in motion by the owner.
 - [ ] The remaining differences from iOS (#247; its rows are in the sections below).
 - [x] Frosted panels blur what is behind them as far on the desktop and the web as on Android (#262).
 - [x] The web demo's first visit shows the app before the glass is compiled (#78; 2 s instead of 20, Chrome on a computer, 29 December).
@@ -226,6 +231,16 @@ of October and November further down are the record of their day: check one agai
 
 - [x] Dark-type pass refitted on real type: `186 + 0.33` (was `114 + 0.65`); changelog, status, tab-bar guide.
 - [ ] Device capture; mid-grey and coloured type against iOS (not recorded); a clear bar over a light page (not recorded); ports do not carry the pass.
+
+## Found by the owner on an iPhone 13 (29 December, `p9/feel`)
+
+- [x] First press of the bubble, first drag to the corner tab, first sheet: a hitch, never again after. The demo links their programs while it loads (`index.html`, `tools/record_web_programs.mjs`). Longest frame, cold: 1340 -> 106 to 124 ms, -> 52 ms, 460 -> 92 ms.
+- [x] Glass pulled up let go: Compose web leaves vertical moves to the browser. `touch-action` in the demo, a note in `docs/limitations.md`. Seen on the iPhone.
+- [x] The search field did not press or pull. `SearchBar` is interactive. Seen on the iPhone.
+- [x] A held button in the sheet was cut at the sheet's edge: room for the press in the sample (`PressRoom`). Seen on the iPhone.
+- [x] The sheet jumped when Facts and Moons changed places: `heightWithoutJumps`. Not yet seen on the iPhone.
+- [ ] The Facts/Moons switch behaves unlike iOS's: `GlassTabBarStyle.Segmented`, measured on iOS 27.3's Settings in dark. Written; pictures, tests and the iPhone are open. Light is Apple's published colour, not measured.
+- [ ] The sheet opens slowly on the iPhone: 90 to 115 ms a frame with nothing left to link.
 
 ## #250 weak GPUs (24 December, `p3/adapt250`)
 

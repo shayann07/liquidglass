@@ -35,13 +35,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wexpa.liquidglass.GlassInteraction
-import com.wexpa.liquidglass.GlassStyle
 import kotlin.reflect.KClass
 
 /**
  * The sample's front door: three screens, each reached through a panel that is itself the
  * material. Nothing here is a bespoke glass component. Every panel is a `Column` with
- * `Modifier.glassEffect(Glass(GlassStyle.Regular), RectangleShape)` on it, and the state comes from the scene.
+ * `Modifier.glassEffect(Glass.Regular, RectangleShape)` on it, and the state comes from the scene.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,11 +72,11 @@ private fun Home(open: (KClass<out Activity>) -> Unit) {
                 .padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Text over a busy backdrop is exactly what the thick preset is for.
+            // Text over a busy backdrop: more solid than regular glass.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glassEffect(Glass(GlassStyle.Thick), RoundedCornerShape(26.dp))
+                    .glassEffect(Glass.Regular.clarity(-0.5f), RoundedCornerShape(26.dp))
                     .padding(horizontal = 20.dp, vertical = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -87,7 +86,7 @@ private fun Home(open: (KClass<out Activity>) -> Unit) {
                 )
                 BasicText(
                     "A refracting glass material for Compose. Everything on these screens is an " +
-                        "ordinary composable with Modifier.glassEffect(Glass(GlassStyle.Regular), RectangleShape) added.",
+                        "ordinary composable with Modifier.glassEffect(Glass.Regular, RectangleShape) added.",
                     style = TextStyle(color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp),
                 )
             }
@@ -97,31 +96,31 @@ private fun Home(open: (KClass<out Activity>) -> Unit) {
                 title = "Gallery",
                 detail = "Every preset, a squircle, an arbitrary path, a fusing container and " +
                     "the accessibility modes, over content worth refracting.",
-                style = GlassStyle.Regular,
+                glass = Glass.Regular,
             ) { open(GalleryActivity::class) }
             Door(
                 title = "Material 3 in glass",
                 detail = "A Material 3 app built from liquidglass-material3: the tab bar, a dialog, " +
                     "a sheet, a menu and the controls, in the app's own colours.",
-                style = GlassStyle.Regular,
+                glass = Glass.Regular,
             ) { open(MaterialShowcaseActivity::class) }
             Door(
                 title = "Material 3, converted",
                 detail = "Stock Card and Button. Transparent container, one modifier, no " +
                     "bespoke component.",
-                style = GlassStyle.Chrome,
+                glass = Glass.Regular.clarity(0.5f),
             ) { open(MaterialConversionActivity::class) }
             Door(
                 title = "Optics",
                 detail = "Rim softening, tint as an absorbing medium and the dome field, each " +
                     "shown off and on against the same backdrop.",
-                style = GlassStyle.Clear,
+                glass = Glass.Clear,
             ) { open(ImprovementsActivity::class) }
             Door(
                 title = "Calibration",
                 detail = "The iOS 27 test image with the measured chrome at the reference " +
                     "positions, for screenshot-to-number comparison against the phone.",
-                style = GlassStyle.inApp(dark = true),
+                glass = Glass.Regular,
             ) { open(CalibrationActivity::class) }
         }
     }
@@ -130,12 +129,12 @@ private fun Home(open: (KClass<out Activity>) -> Unit) {
 
 /** A tappable panel. The press response is the library's, not a ripple. */
 @Composable
-private fun Door(title: String, detail: String, style: GlassStyle, onClick: () -> Unit) {
+private fun Door(title: String, detail: String, glass: Glass, onClick: () -> Unit) {
     val shape = RoundedCornerShape(26.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .glassEffect(Glass(style).interactive(response = GlassInteraction.Default), shape)
+            .glassEffect(glass.interactive(response = GlassInteraction.Default), shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

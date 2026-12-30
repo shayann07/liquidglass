@@ -176,7 +176,10 @@ class GlassKnobInGlassTest {
                 val p = img.getRGB(at.x.toInt(), at.y.toInt()); val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255
                 println("KNOB_IN_GLASS $label drawn once $frame: centre $r $g $b")
                 ImageIO.write(img, "png", File(out, "$label-once-${frame.replace(' ', '-')}.png"))
-                if (!(r > 230 && g > 230 && b > 230) && !(g > r + 60 && g > b + 40)) wrong += "$frame: the knob shows ($r, $g, $b)"
+                // White, the track's green, or on its way from one to the other, (52, 199, 89), within 6 levels; the page under the menu is none of them.
+                val gone = (255 - r) / 203f
+                val between = abs(255 - 56 * gone - g) <= 6 && abs(255 - 166 * gone - b) <= 6
+                if (!(r > 230 && g > 230 && b > 230) && !(g > r + 60 && g > b + 40) && !between) wrong += "$frame: the knob shows ($r, $g, $b)"
             }
             look(frame(16), "rest")
             scene.sendPointerEvent(PointerEventType.Press, at, timeMillis = t)

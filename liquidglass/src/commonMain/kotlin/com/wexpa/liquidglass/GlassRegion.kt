@@ -13,6 +13,8 @@ import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -80,6 +82,11 @@ import kotlin.math.roundToInt
  *   drive it from an in-app control there (see the accessibility guide).
  * @param increaseContrast Increase Contrast, 0 to 1: high-contrast material and border. Follows the
  *   platform's setting by default.
+ * @param clarity how clear the glass below is, as iOS 27's Liquid Glass slider sets it for a phone: 0 regular, the default, 1 clear, and down
+ *   to -1 more solid than regular. Every bar, button, card, menu and sheet takes it, except glass with a [Glass.clarity] of its own
+ *   and glass made from a [GlassStyle] or a [GlassTabBarStyle] you pass. Menus and sheets stay soft at every step, as iOS's do, and let more
+ *   of the page's light through. A nested theme that does not say has its parent's. It can be animated: only
+ *   the glass is composed again, and nothing is built anew. [reduceTransparency] and [increaseContrast] have the last word over it.
  */
 @Composable
 fun LiquidGlassTheme(
@@ -90,14 +97,16 @@ fun LiquidGlassTheme(
     renderScale: Float = 1f,
     reduceTransparency: Float = if (rememberGlassSystemAccessibility().reduceTransparency) 1f else 0f,
     increaseContrast: Float = if (rememberGlassSystemAccessibility().increaseContrast) 1f else 0f,
+    clarity: Float = LocalGlassClarity.current,
     content: @Composable () -> Unit,
 ) {
+    val clear = GlassMaterial.clarityOf(clarity)
     val parent = LocalGlassRegion.current
     // The outermost theme adapts (#118); a nested one takes the same factor onto its own renderScale.
     val adaptive = if (parent == null) rememberGlassAdaptiveScale(LocalGlassAdaptiveQuality.current) else null
     val defaults = GlassDefaults(dark, glass, containerSpacing, reduceTransparency, increaseContrast, renderScale)
     if (parent != null) {
-        CompositionLocalProvider(LocalGlassDefaults provides defaults, content = content)
+        CompositionLocalProvider(LocalGlassDefaults provides defaults, LocalGlassClarity provides clear, content = content)
         return
     }
     val state = rememberLiquidGlassState(background, 0f, reduceTransparency, increaseContrast, renderScale)
@@ -108,7 +117,7 @@ fun LiquidGlassTheme(
     region.adopt(state)
     // A nested theme's settings view was given the controller there was when it was made.
     region.views.values.forEach { it.adaptive = adaptive }
-    CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults) {
+    CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults, LocalGlassClarity provides clear) {
         Box(Modifier.onPlaced { region.root = it }.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
             Box(Modifier.liquidGlassSource(state, { region.views.values }, keeps = true), propagateMinConstraints = true) { content() }
             GlassOverlay(region, Modifier.matchParentSize())
@@ -116,6 +125,20 @@ fun LiquidGlassTheme(
         GlassPageProbes(region)
     }
 }
+
+/** Keeps the theme before `clarity` for code compiled against it. */
+@Deprecated("Binary compatibility with the theme before clarity", level = DeprecationLevel.HIDDEN)
+@Composable
+fun LiquidGlassTheme(
+    dark: Boolean = isSystemInDarkTheme(),
+    background: Color = if (dark) Color.Black else Color.White,
+    glass: Glass = Glass.Regular,
+    containerSpacing: Dp = 20.dp,
+    renderScale: Float = 1f,
+    reduceTransparency: Float = if (rememberGlassSystemAccessibility().reduceTransparency) 1f else 0f,
+    increaseContrast: Float = if (rememberGlassSystemAccessibility().increaseContrast) 1f else 0f,
+    content: @Composable () -> Unit,
+) = LiquidGlassTheme(dark, background, glass, containerSpacing, renderScale, reduceTransparency, increaseContrast, LocalGlassClarity.current, content)
 
 /**
  * Draws this element as Liquid Glass, as SwiftUI's `glassEffect(_:in:)` does: the screen behind it
@@ -143,7 +166,7 @@ fun LiquidGlassTheme(
 fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link: GlassAccessoryLink? = null): Modifier = composed {
     val defaults = LocalGlassDefaults.current
     val resolved = glass ?: defaults.glass
-    val style = resolved.style(defaults.dark) ?: return@composed this
+    val style = resolved.styleInTheme(defaults.dark) ?: return@composed this
     // Reduce Motion: no elasticity, whatever response was asked for ([GlassInteraction.ReducedMotion]).
     val reduceMotion = rememberGlassSystemAccessibility().reduceMotion
     val responseInUse = glassResponseFor(reduceMotion, resolved.interaction)
@@ -259,6 +282,18 @@ internal val LocalGlassRegion = staticCompositionLocalOf<GlassRegion?> { null }
 internal val LocalGlassDefaults = staticCompositionLocalOf {
     GlassDefaults(dark = true, glass = Glass.Regular, containerSpacing = 20.dp)
 }
+
+/**
+ * The theme's clarity, 0 without one. Apart from [LocalGlassDefaults] and not static: while it moves, what reads it is composed again and the
+ * rest of the app is not.
+ */
+internal val LocalGlassClarity = compositionLocalOf { 0f }
+
+/** What this glass is drawn with here: at its own clarity, else the theme's. Glass that does not follow the theme does not read it. */
+@Composable
+@ReadOnlyComposable
+internal fun Glass.styleInTheme(dark: Boolean): GlassStyle? =
+    style(dark, if (followsTheme) LocalGlassClarity.current else 0f, LocalGlassDefaults.current.reduceTransparency)
 
 /** One recording of the screen and the glass drawn over it. */
 @Stable
@@ -715,17 +750,21 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry, version:
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.observePress(press: GlassPressSource) {
     awaitPointerEventScope {
         var start = Offset.Unspecified
+        var hold: GlassHold? = null
         try {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull() ?: continue
                 if (change.pressed) {
-                    if (!start.isSpecified) start = change.position
+                    if (!start.isSpecified) { start = change.position; hold = GlassHold(change.uptimeMillis, viewConfiguration) }
+                    hold?.moved(change.uptimeMillis, (change.position - start).getDistance())
                     press.press(change.position, change.position - start)
+                    // What lies on this glass has had the event by now, what lies around it has not.
+                    val within = hold?.rested == true && awaitPointerEvent(PointerEventPass.Main).changes.any { it.id == change.id && it.isConsumed }
                     // After every node has had the event: a move another node consumed (a scroll took the gesture)
                     // ends the press without a ring.
                     val final = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == change.id }
-                    if (final != null && final.pressed && final.isConsumed && final.position != final.previousPosition) {
+                    if (final != null && final.pressed && final.isConsumed && !within && final.position != final.previousPosition) {
                         start = Offset.Unspecified
                         press.cancel()
                     }

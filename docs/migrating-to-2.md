@@ -33,6 +33,7 @@ exactly, stay on `1.0.0`. The full list is in the
 | What | 2.0 | To keep the earlier behaviour |
 | :-- | :-- | :-- |
 | Regular glass | the measured iOS 27 material; colours read more saturated, most on dark glass | no switch |
+| `Glass.Clear` | regular glass at the clear end of iOS 27's own setting: the page is sharp behind it, under a white or black tint of about 0.4 that follows the theme's appearance. In 1.0 it was one light preset for both themes with a white tint of 0.04, a 4 dp blur and a wide bend at its rim, and dimmed the page by 0.35 | `Glass(GlassStyle.Clear)` |
 | Rim highlight | at the top and bottom, not toward the upper left | `GlassLight(-0.35f, -0.94f)` |
 | `Glass.interactive()` | presses and pulls like iOS 27's search button and follows Reduce Motion; surfaces from 160 dp stretch toward the finger and keep the opposite edge in place | `interactive(response = GlassInteraction.Calm)` for the press |
 | `Calm` tab bar | new tap motion, held lens, rim and light outline; selection haptics | no switch for the look; provide your own `LocalHapticFeedback` to silence the haptics |
@@ -40,10 +41,17 @@ exactly, stay on `1.0.0`. The full list is in the
 | Text and icons on Material components | lighter or darker with the page behind the glass | `LocalGlassAdaptiveForeground provides false` |
 | `Switch` | 63 x 28 dp, iOS's green and grey tracks, a larger clear lens while held | `colors` for the colours |
 | `Slider`, `RangeSlider` | a 37 x 24 dp white thumb that stays opaque while dragged (was a glass lens) | no switch |
+| Single-choice segmented buttons, tab rows that do not scroll | iOS's solid thumb that turns into a clear lens while held; the selected label has the others' colour | `activeContentColor` or `selectedContentColor` for the label |
 | `DropdownMenu` | menu material, 34 dp corners (was 24) | `glass = GlassMaterialDefaults.panel` for the material |
 | `ModalBottomSheet` | frosted sheet material | `glass = GlassMaterialDefaults.panel` |
 
 `GlassLight` is the `light` argument of `Glass(style, light = ...)`.
+
+## How clear the glass is
+
+New in 2.0: one number from regular glass (0) to clear glass (1), on a piece of glass (`Glass.Regular.clarity(0.5f)`) or for the whole app
+(`LiquidGlassTheme(clarity = 0.5f)`). At 0, the default, nothing changes. [The scale](getting-started.md#regular-clear-and-between). Glass made from a
+`GlassStyle` or a `GlassTabBarStyle` you pass does not follow it. In the Android View the attribute `app:layout_liquidGlass="clear"` is the new clear glass too.
 
 ## Adaptive resolution is on
 

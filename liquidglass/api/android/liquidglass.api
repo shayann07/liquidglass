@@ -1,6 +1,7 @@
 public final class com/wexpa/liquidglass/Glass {
 	public static final field $stable I
 	public static final field Companion Lcom/wexpa/liquidglass/Glass$Companion;
+	public final fun clarity (F)Lcom/wexpa/liquidglass/Glass;
 	public fun equals (Ljava/lang/Object;)Z
 	public fun hashCode ()I
 	public final fun interactive (ZLcom/wexpa/liquidglass/GlassInteraction;)Lcom/wexpa/liquidglass/Glass;
@@ -215,7 +216,8 @@ public final class com/wexpa/liquidglass/GlassPullShape : java/lang/Enum {
 }
 
 public final class com/wexpa/liquidglass/GlassRegionKt {
-	public static final fun LiquidGlassTheme-M1461ms (ZJLcom/wexpa/liquidglass/Glass;FFFFLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final synthetic fun LiquidGlassTheme-M1461ms (ZJLcom/wexpa/liquidglass/Glass;FFFFLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun LiquidGlassTheme-a-dN0-8 (ZJLcom/wexpa/liquidglass/Glass;FFFFFLkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun glassEffect (Landroidx/compose/ui/Modifier;Lcom/wexpa/liquidglass/Glass;Landroidx/compose/ui/graphics/Shape;Lcom/wexpa/liquidglass/GlassAccessoryLink;)Landroidx/compose/ui/Modifier;
 	public static synthetic fun glassEffect$default (Landroidx/compose/ui/Modifier;Lcom/wexpa/liquidglass/Glass;Landroidx/compose/ui/graphics/Shape;Lcom/wexpa/liquidglass/GlassAccessoryLink;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
 }
@@ -657,6 +659,8 @@ public final class com/wexpa/liquidglass/GlassTabBarStyle$Companion {
 	public static synthetic fun CalmRecordedSpace$default (Lcom/wexpa/liquidglass/GlassTabBarStyle$Companion;ZILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassTabBarStyle;
 	public final fun Measured (ZF)Lcom/wexpa/liquidglass/GlassTabBarStyle;
 	public static synthetic fun Measured$default (Lcom/wexpa/liquidglass/GlassTabBarStyle$Companion;ZFILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassTabBarStyle;
+	public final fun Segmented (Z)Lcom/wexpa/liquidglass/GlassTabBarStyle;
+	public static synthetic fun Segmented$default (Lcom/wexpa/liquidglass/GlassTabBarStyle$Companion;ZILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassTabBarStyle;
 	public final fun V3 (ZFLcom/wexpa/liquidglass/GlassSelectorSpec;F)Lcom/wexpa/liquidglass/GlassTabBarStyle;
 	public static synthetic fun V3$default (Lcom/wexpa/liquidglass/GlassTabBarStyle$Companion;ZFLcom/wexpa/liquidglass/GlassSelectorSpec;FILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassTabBarStyle;
 	public final fun getDark ()Lcom/wexpa/liquidglass/GlassTabBarStyle;
@@ -696,6 +700,7 @@ public final class com/wexpa/liquidglass/LiquidGlassView : android/widget/FrameL
 	public fun generateLayoutParams (Landroid/util/AttributeSet;)Landroid/widget/FrameLayout$LayoutParams;
 	public fun getAccessibilityClassName ()Ljava/lang/CharSequence;
 	public fun getBackground ()Landroid/graphics/drawable/Drawable;
+	public final fun getClarity ()F
 	public final fun getDark ()Ljava/lang/Boolean;
 	public fun invalidateDrawable (Landroid/graphics/drawable/Drawable;)V
 	public fun removeAllViews ()V
@@ -707,6 +712,7 @@ public final class com/wexpa/liquidglass/LiquidGlassView : android/widget/FrameL
 	public fun removeViewsInLayout (II)V
 	public fun setBackgroundColor (I)V
 	public fun setBackgroundDrawable (Landroid/graphics/drawable/Drawable;)V
+	public final fun setClarity (F)V
 	public final fun setDark (Ljava/lang/Boolean;)V
 }
 

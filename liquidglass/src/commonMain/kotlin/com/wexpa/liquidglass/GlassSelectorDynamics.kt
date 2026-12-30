@@ -107,7 +107,16 @@ internal class GlassSelectorBar(
     private val fixed: Boolean get() = fixedSlot.isFinite() && fixedSlot > 0f
     // Never negative, as GlassTabBarGeometry.slotWidth: firstCentre must not pass lastCentre.
     val slotWidth: Float get() = if (fixed) fixedSlot else ((width - inset * 2f) / count).coerceAtLeast(0f)
-    fun centreOf(index: Int): Float = if (fixed) {
+    /**
+     * Where a body rests that may rest anywhere, NaN for one that rests on items: a slider's thumb ([GlassBubbleTrack]). The first and
+     * the last item are then the ends of the way, and all between them are this place. It moves with the control's value and is no
+     * part of the frame ([sameFrameAs]): a new value is not a new layout.
+     */
+    var restAt: Float = Float.NaN
+    fun centreOf(index: Int): Float = if (restAt.isFinite()) {
+        val end = min(endReach, width / 2f)
+        if (index <= 0) end else if (index >= count - 1) width - end else restAt
+    } else if (fixed) {
         glassFixedSlotCentre(width, count, fixedSlot, endReach, index)
     } else inset + (index + 0.5f) * slotWidth
     val firstCentre: Float get() = centreOf(0)
@@ -123,8 +132,11 @@ internal class GlassSelectorBar(
      * keep constraint rows built for an envelope that no longer exists, and lets the body sit on a
      * pixel anchor the new layout never declared.
      */
-    fun sameFrameAs(other: GlassSelectorBar): Boolean =
-        width == other.width && height == other.height && inset == other.inset &&
+    fun sameFrameAs(other: GlassSelectorBar): Boolean = width == other.width && sameButForWidth(other)
+
+    /** The same track and the same body on it, however long the track is. */
+    fun sameButForWidth(other: GlassSelectorBar): Boolean =
+        height == other.height && inset == other.inset &&
             count == other.count && cornerRadius == other.cornerRadius &&
             baseHalfWidth == other.baseHalfWidth && baseHalfHeight == other.baseHalfHeight &&
             allowedHalfHeight == other.allowedHalfHeight && heldHalfHeight == other.heldHalfHeight &&

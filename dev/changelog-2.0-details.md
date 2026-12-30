@@ -43,6 +43,26 @@ pull. That was iOS 26's Phone search button. iOS 27.3's stays at its place, lean
 - Authored: the blend between 80 and 160 dp, and leaving out the 6.7 pt an iOS menu travels when it is pulled away from the button it
   came out of. Not measured: pulls longer than 300 pt.
 
+### The tab bar's grey (29 December, #203)
+
+- `GlassTabBarStyle.Calm()`'s bar is the measured in-app material (`GlassStyle.toolbar`) in both appearances. The earlier fit was scored over black and pale
+  pages, where both read the same. One still of the App Store on an iPhone 13 against a desktop render over the same colours, mean difference a channel over the
+  bar (red / green / blue): dark 13 / 9 / 13, was 26 / 13 / 30; light 7 / 7 / 8, was 10 / 4 / 20. The project owner chose it from pictures beside iOS 27
+  ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-grey-2026-12-29/README.md)).
+  - Default look changed: `Calm()` tab bars over colour, which now lets more of the page's colour through. No way to turn it off.
+
+### Segmented buttons and tab rows as on iOS 27 (29 December)
+
+Found by the project owner on an iPhone: a held segment did not behave like iOS's.
+
+- Measured on the iPhone's own Settings in a dark theme, one control, finger known: a flat track, (61, 61, 65) over a card of (44, 44, 45), and a solid thumb,
+  (113, 113, 120), with 2 pt round it, 45 pt high in all; drawn here as (118, 118, 128) at .24 and (235, 235, 245) at .30, which give those colours (worked out). Held, the thumb becomes a clear lens 25 pt wider and 17 pt higher that follows the finger; 72 pt past the end it
+  goes 9 pt further. A finger on another segment dims that label to about half, and the thumb comes when the finger lifts. Every label is white.
+- Not measured: the light colours (Apple's published ones), where the give past the end stops (12 dp, authored), the springs of the thumb's way.
+- On a glass panel (a card, dialog or sheet) the track is that flat fill, on a page it stays a glass capsule.
+  - Default look changed: `SegmentedButton` in a single-choice row, `Tab` and `LeadingIconTab` in rows that do not scroll: the thumb and its lens, and the selected
+    label in `onSurface` like the others (was `primary`). `activeContentColor` or `selectedContentColor` sets another.
+
 ### Frost reaches equally far on every platform (28 December, #262)
 
 - `backdropSigma` is baked into the picture of the page that the glass samples. On the desktop and the web, and in merged glass (`LiquidGlassContainer`) on
@@ -326,6 +346,8 @@ One row per "Default look changed" line below, newest first, as listed there. Te
 
 | What changed | Before | Now | Keep the old look |
 | :-- | :-- | :-- | :-- |
+| Segmented buttons and tab rows | the tab bar's tinted lens; selected label in the accent colour | iOS's solid thumb, a clear lens while held; one label colour | `activeContentColor` or `selectedContentColor` for the label |
+| `Calm()` tab bars over colour | a grey nearer the page's lightness than its colour | more of the page's colour comes through | none |
 | Text and accents on a sheet, dialog, menu or open search, desktop and web | from a drawn copy of the glass below | worked out: black and white text same, some accents up to 1.17 to 1 apart | pass your own colours with `LocalGlassAdaptiveForeground provides false` |
 | Held Calm lens: dragged, let go, bar pulled; dark crescents and rim colours (#247) | flattens at speed; straight cuts | keeps its shape; curled ends | — |
 | Glass under Increase Contrast | black or white per pixel, from the page | one tone, the theme's side; tints kept | — |

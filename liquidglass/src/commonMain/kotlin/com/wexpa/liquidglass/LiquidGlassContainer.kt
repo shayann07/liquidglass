@@ -129,6 +129,7 @@ internal fun LiquidGlassContainer(
                 if (source != null && delta != null &&
                     glassDrawsWithShaders && active.isNotEmpty()
                 ) {
+                    glassHasDrawn = true
                     // Whole layer pixels, as recordPad gives a single panel: the layer is sized
                     // with the integer pad, so a fractional one would leave the translate, uPad
                     // and the sample bounds reaching past the recording on the right and bottom.

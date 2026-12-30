@@ -6,6 +6,9 @@ Rows one and two: a realme RMX3939 before and after. Rows three and four: an And
 screen in the middle of the same scripted drag, cropped to the bar; one build, which switched between the two. The bubble stands a few pixels apart
 because the pictures were not taken at the same moment, and the glass may be at another resolution step, which follows the load.
 
+The build is the trial `15c75d5a`, with a switch for each thing that is kept: "before" has them off. The shipped `93c7ddf9` has no switches and keeps the
+glass and the shadow. `adb exec-out screencap`, each device's own GPU.
+
 | Median of two 1.3 s drags, by turns | Before | After |
 | :-- | --: | --: |
 | Tablet, between two pictures | 34.2 ms | 22.1 ms |

@@ -125,7 +125,8 @@ class GlassForegroundTabBarTest {
         fun up() { test.onRoot().performTouchInput { up() } }
     }
 
-    private fun overMidTones(look: MidTones.(name: String) -> Unit) = runComposeUiTest(testTimeout = 5.minutes) {
+    /** [others]: whether the tabs that are not selected have a [GlassForeground] too. */
+    private fun overMidTones(others: Boolean = true, look: MidTones.(name: String) -> Unit) = runComposeUiTest(testTimeout = 5.minutes) {
         mainClock.autoAdvance = false
         val signal = Signal(this)
         val scene = MidTones(this, signal)
@@ -135,7 +136,8 @@ class GlassForegroundTabBarTest {
                     Box(Modifier.size(400.dp, 300.dp)) {
                         Canvas(Modifier.fillMaxSize()) { drawRect(scene.page) }
                         GlassTabBar(3, scene.chosen, { scene.chosen = it }, Modifier.align(Alignment.BottomCenter).width(360.dp), GlassTabBarStyle.Calm(true)) { _, onPill ->
-                            GlassForeground { readable -> scene.shown[onPill] = readable(Color.White); Box(Modifier.size(20.dp, 10.dp)) }
+                            if (onPill || others) GlassForeground { readable -> scene.shown[onPill] = readable(Color.White); Box(Modifier.size(20.dp, 10.dp)) }
+                            else Box(Modifier.size(20.dp, 10.dp))
                         }
                     }
                 }
@@ -144,18 +146,23 @@ class GlassForegroundTabBarTest {
         for ((name, page) in listOf("grey" to Color.Gray, "pink" to Color(0xFFD03868))) {
             scene.page = page
             scene.frames(90)
-            assertTrue(scene.shown[true] != scene.shown[false], "$name: one ink reads on both, so this shows nothing")
+            if (others) assertTrue(scene.shown[true] != scene.shown[false], "$name: one ink reads on both, so this shows nothing")
             scene.look(name)
         }
     }
 
     /** Each label on what it lies on as that is drawn: at rest, under a finger, where the lens is as light as the bar, and after it. At least 4.2:1, as elsewhere. */
-    @Test fun aSelectedLabelReadsAtRestAndUnderAFinger() {
+    @Test fun aSelectedLabelReadsAtRestAndUnderAFinger() = selectedLabelReads(others = true)
+
+    /** Under a finger it takes the bar's ink, which no other label asks for here. */
+    @Test fun aSelectedLabelReadsWhereItIsTheOnlyOneThatAdapts() = selectedLabelReads(others = false)
+
+    private fun selectedLabelReads(others: Boolean) {
         val report = StringBuilder()
-        overMidTones { name ->
+        overMidTones(others) { name ->
             fun look(what: String) {
                 val drawn = test.onRoot().captureToImage().toPixelMap()
-                for ((on, tab) in listOf(false to 2, true to 1)) {
+                for ((on, tab) in listOf(false to 2, true to 1)) if (on || others) {
                     val glass = at(tab).let { drawn[it.x.roundToInt(), it.y.roundToInt()] }
                     val reads = contrast(shown.getValue(on), glass)
                     println("SELECTED $name $what, ${if (on) "selected" else "other"}: ${hex(shown.getValue(on))} on ${hex(glass)} reads $reads")

@@ -1,3 +1,9 @@
+## 30 December: clarity and one bubble (`p9/one`, committed locally, not pushed)
+
+- Done: `clarity`, the controls' bubble at iOS's pace, the README's pictures. What was measured: `research/README.md`, X.5.
+- Next: the owner looks at the list of old glass names; then those he agrees to are removed in commits of their own, with an old-to-new table in `docs/migrating-to-2.md`.
+- Then: one pull request for the branch, the replies on #266, an Android phone in hand for the controls.
+
 ## 28 December: the iPhone freeze, and speed (`p9/all`)
 
 - Done: the page probe draws no glass on the CPU on the desktop and the web; checked on an iPhone 13. Evidence: `review/atlas/iphone-freeze-2026-12-28`.

@@ -19,6 +19,9 @@ internal enum class GlassFirstStart {
 
 internal var glassFirstStart by mutableStateOf(GlassFirstStart.Done)
 
+/** Whether a shader has drawn glass in this process. Read by nothing that draws. */
+internal var glassHasDrawn = false
+
 /** Called by every piece of glass before it looks at [glassDrawsWithShaders]. Android only; elsewhere it does nothing. */
 @Composable
 internal expect fun GlassAfterThePage()

@@ -71,6 +71,29 @@ Android 13 draw the glass with the shaders and are slow, also with the automatic
 Why the S20 Ultra is the slowest of them at full resolution is not known. A Galaxy A70 on Android 11 draws the
 [plain surface](#android-13-for-the-real-material) in 6 to 10 ms.
 
+## Compose web apps: pulls up and down on a touch screen
+
+Compose for the web leaves `touch-action: pan-y pinch-zoom` on its canvas, so a finger that moves up or down belongs to the browser: it cancels
+the touch, and pulled glass lets go. In an app that fills the page and does its own scrolling, keep those moves for the app. The canvas is inside Compose's shadow root, where a style sheet of the page does not reach it, so this goes
+into the `<head>` of your `index.html`, before the app's own script:
+
+```html
+<script>
+(function () {
+  var getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type) {
+    if (/webgl/.test(type)) this.style.touchAction = 'pinch-zoom';
+    return getContext.apply(this, arguments);
+  };
+})();
+</script>
+```
+
+The live demo does the same; there, pulled glass follows the finger up and down in Safari on an iPhone 13.
+
+Do not use it where the page itself must scroll with a finger on the canvas. The `<liquid-glass>` element follows the page in the same way: give a bar
+that stays in place `touch-action: none` if its buttons should follow a finger up and down.
+
 ## Compose web apps in Safari 27.2 on a Mac
 
 In this browser a Compose Multiplatform web app loses decimal numbers it hands to Skia: a 0 or 1 arrives as nonsense. An app with

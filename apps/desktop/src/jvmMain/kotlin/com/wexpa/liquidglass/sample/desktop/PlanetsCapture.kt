@@ -76,7 +76,7 @@ import javax.swing.SwingUtilities
  * takes a fraction of a second here and minutes on the CPU raster of the UI tests. Each picture comes with the
  * bounds of its texts (`<name>.csv`), so contrast can be read at the text itself.
  *
- * `:desktop:planetsCapture -Patlas.planets.out=<dir> -Patlas.planets.set=stills,rtl,contrast,motion,readme,clips` (any of them, or one
+ * `:desktop:planetsCapture -Patlas.planets.out=<dir> -Patlas.planets.set=stills,rtl,contrast,motion,readme,clarity,clips` (any of them, or one
  * clip of PlanetsClips.kt by its name, as `clip-menu`)
  */
 fun main(args: Array<String>) {
@@ -89,6 +89,7 @@ fun main(args: Array<String>) {
             "stills" -> stills(stage)
             "rtl" -> rightToLeft(stage)
             "readme" -> readme(stage)
+            "clarity" -> clarityPictures(stage)
             "clips" -> planetsClips.forEach { stage.play(it.key) }
             else -> stage.play(set.removePrefix("clip-"))
         }

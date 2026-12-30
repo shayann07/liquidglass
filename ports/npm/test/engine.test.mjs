@@ -1,19 +1,29 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseAttributes, parseRadius, parseBoolean, cornerRadius, isDark, detectLensing,
+import {parseAttributes, parseClarity, parseRadius, parseBoolean, cornerRadius, isDark, detectLensing,
   detectBackdropFilter, selectEngine, DEFAULT_RECT_RADIUS} from '../engine.mjs';
 
 const attrs = map => parseAttributes(name => (name in map ? map[name] : null));
 
 test('attributes parse to their documented values and defaults', () => {
-  assert.deepEqual(attrs({}), {variant: 'regular', shape: 'capsule', radius: DEFAULT_RECT_RADIUS, tint: null,
+  assert.deepEqual(attrs({}), {variant: 'regular', clarity: 0, shape: 'capsule', radius: DEFAULT_RECT_RADIUS, tint: null,
     scheme: 'auto', engine: 'html', interactive: false, lensing: 'auto'});
   assert.deepEqual(attrs({variant: ' Clear ', shape: 'RECT', radius: '24px', tint: ' #0a84ff ', scheme: 'dark',
-    engine: 'canvas', interactive: '', lensing: 'off'}), {variant: 'clear', shape: 'rect', radius: 24,
+    engine: 'canvas', interactive: '', lensing: 'off'}), {variant: 'clear', clarity: 1, shape: 'rect', radius: 24,
     tint: '#0a84ff', scheme: 'dark', engine: 'canvas', interactive: true, lensing: 'off'});
   // Unknown values fall back rather than throwing: markup must never break the page.
   assert.deepEqual(attrs({variant: 'thick', shape: 'circle', scheme: 'sepia', engine: 'webgpu', lensing: 'on', tint: '  '}),
     attrs({}));
+});
+
+test('clarity is a number from -1 to 1; without one, clear is 1 and regular 0', () => {
+  for (const [value, wanted] of [['0.5', .5], [' -0.25 ', -.25], ['3', 1], [-9, -1], ['Infinity', 1], ['abc', 0], [NaN, 0]])
+    for (const variant of ['regular', 'clear']) assert.equal(parseClarity(value, variant), wanted, `${value} on ${variant}`);
+  for (const absent of [null, undefined, '', ' ']) {
+    assert.equal(parseClarity(absent, 'regular'), 0);
+    assert.equal(parseClarity(absent, 'clear'), 1);
+  }
+  assert.equal(attrs({variant: 'clear', clarity: '0'}).clarity, 0, 'clarity wins over variant');
 });
 
 test('radius accepts nonnegative px numbers only', () => {
@@ -57,7 +67,7 @@ test('lensing needs the CSS parser AND a Chromium brand; parser support alone is
   assert.equal(detectBackdropFilter({}), false);
 });
 
-test('engine selection: canvas only for regular glass with a source; html optics by capability', () => {
+test('engine selection: canvas only with a source; html optics by capability', () => {
   const base = {lensingSupported: true, backdropSupported: true};
   assert.deepEqual(selectEngine({...base, engine: 'html', variant: 'regular'}), {engine: 'html', optics: 'lens', reason: null});
   assert.deepEqual(selectEngine({...base, engine: 'html', variant: 'clear', lensing: 'off'}), {engine: 'html', optics: 'frost', reason: null});
@@ -65,7 +75,8 @@ test('engine selection: canvas only for regular glass with a source; html optics
   assert.deepEqual(selectEngine({...base, engine: 'html', variant: 'regular', backdropSupported: false}), {engine: 'html', optics: 'flat', reason: null});
   assert.deepEqual(selectEngine({...base, engine: 'canvas', variant: 'regular', hasSource: true}), {engine: 'canvas', optics: 'shader', reason: null});
   assert.equal(selectEngine({...base, engine: 'canvas', variant: 'regular', hasSource: false}).reason, 'canvas-no-source');
-  assert.equal(selectEngine({...base, engine: 'canvas', variant: 'clear', hasSource: true}).reason, 'canvas-variant');
+  assert.deepEqual(selectEngine({...base, engine: 'canvas', variant: 'clear', hasSource: true}), {engine: 'canvas', optics: 'shader', reason: null});
   assert.equal(selectEngine({...base, engine: 'canvas', variant: 'regular', hasSource: true, canvasFailed: true}).reason, 'canvas-unavailable');
-  assert.equal(selectEngine({...base, engine: 'canvas', variant: 'clear', hasSource: true}).engine, 'html');
+  assert.equal(selectEngine({...base, engine: 'canvas', variant: 'clear', hasSource: false}).engine, 'html');
+  assert.equal(selectEngine({...base, engine: 'canvas', variant: 'lens', hasSource: true}).reason, 'canvas-variant');
 });

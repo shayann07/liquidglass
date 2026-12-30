@@ -16,7 +16,20 @@ public sealed record GlassLensOptions(bool Lighting = true, bool Shadow = true, 
 /// every measured resting iOS 27 rim is lit.</summary>
 public sealed record GlassSurfaceOptions(bool Dark = false, float TintAmount = 50, float Density = 1,
     float Materialize = 1, float ReducedTransparency = 0, float IncreasedContrast = 0,
-    float LightX = 0f, float LightY = -1f);
+    float LightX = 0f, float LightY = -1f)
+{
+    /// <summary>How clear the glass is: 0 regular (the default), 1 clear, any step between, down to -1, the tinted end. Clamped, NaN as 0.
+    /// <c>TintAmount</c> is its older name, 50 (1 - Clarity), for surfaces only; a Clarity that is given wins.</summary>
+    public float? Clarity { get; init; }
+
+    /// <summary>The Tint Amount of a clarity, null when there is none: <paramref name="clear"/> is clarity 1, and a clarity wins over it.</summary>
+    internal static float? TintOf(float? clarity, bool clear = false)
+    {
+        if (clarity is null && !clear) return null;
+        var c = clarity ?? 1;
+        return 50 * (1 - (float.IsNaN(c) ? 0 : Math.Clamp(c, -1, 1)));
+    }
+}
 
 /// <summary>Draw multiple glass surfaces over one borrowed opaque sRGB image on an SKCanvas.
 /// Coordinates are device pixels. The host owns input, layout, semantics and frame scheduling.</summary>
@@ -126,6 +139,7 @@ public sealed class GlassPainter : IDisposable
 
     private Dictionary<string, float[]> SurfaceUniforms(SKRect bounds, IReadOnlyList<float> radii, GlassSurfaceOptions o)
     {
+        o = o with { TintAmount = GlassSurfaceOptions.TintOf(o.Clarity) ?? o.TintAmount };
         if (!float.IsFinite(o.Density) || o.Density <= 0 || !float.IsFinite(o.TintAmount) || o.TintAmount is < 0 or > 100 ||
             new[] { o.Materialize, o.ReducedTransparency, o.IncreasedContrast }.Any(v => !float.IsFinite(v) || v is < 0 or > 1) ||
             !float.IsFinite(o.LightX) || !float.IsFinite(o.LightY))
@@ -146,10 +160,6 @@ public sealed class GlassPainter : IDisposable
         Set(v, "uMaterialize", o.Materialize); Set(v, "uFrost", o.ReducedTransparency); Set(v, "uContrast", o.IncreasedContrast);
         TowardLab(v, o);
         Set(v, "uContrastSolid", ContrastSolid(v["uTint"], v["uLift"][0], o.Dark, o.IncreasedContrast));
-        // The colour transfer (#201), always written, zeros included.
-        var chroma = ChromaOf(v["uDetailLift"][0]);
-        Set(v, "uChromaGain", chroma[0], chroma[1], chroma[2]); Set(v, "uChromaSlope", chroma[3], chroma[4], chroma[5]);
-        Set(v, "uChromaWeight", chroma[6]);
         return v;
     }
 
@@ -218,23 +228,32 @@ public sealed class GlassPainter : IDisposable
 
     private static void TowardLab(Dictionary<string, float[]> v, GlassSurfaceOptions o)
     {
-        var dark = o.Dark;
-        var t = o.TintAmount;
+        // Everything the lab material sets is replaced outright, not blended with the earlier fit (#208).
+        Set(v, "uBlur", LabDetailReach * o.Density); Set(v, "uDetailCross", 1);
+        Set(v, "uLift", o.Dark ? 31.72f / 255 : 5.5f / 255);
+        Set(v, "uWideKernel", LabWideKernel * o.Density);
+        Set(v, "uLegibility", 0); Set(v, "uSoftDetail", 1);
+        SetInterior(v, o.Dark, o.TintAmount);
+    }
+
+    /// <summary>The numbers of a control's material (a button, a bar) that move with the Tint Amount. The lift, the kernels and the rim are
+    /// the same at all.</summary>
+    internal static void SetInterior(Dictionary<string, float[]> v, bool dark, float t)
+    {
         var grey = dark ? 0f : 1f;
         // Measured at Tint 0 and 100: detail share 0.663 / 0 (light 0.664 / 0), |c| 0.336 / 0 (0.334), dark bow 101.6 / 49.8
         // over 255, opacity dark 0.401 / 0.703 and light 0.382 / 0.682; the Tint 50 values are the lab's.
         var opacity = dark ? Nodes3(.401f, .3985f, .703f, t) : Nodes3(.382f, .498f, .682f, t);
         var share = Nodes3(dark ? .663f : .664f, dark ? .277f : .273f, 0, t);
         var lift = Nodes3(dark ? .336f : .334f, .22f, 0, t);
-        // Everything the lab material sets is replaced outright, not blended with the earlier fit (#208).
-        Set(v, "uBlur", LabDetailReach * o.Density); Set(v, "uDetailCross", 1);
         Set(v, "uTint", new[] { grey, grey, grey, Q8(opacity) });
-        Set(v, "uLift", dark ? 31.72f / 255 : 5.5f / 255);
         Set(v, "uFineShare", share);
-        Set(v, "uWideKernel", LabWideKernel * o.Density);
         Set(v, "uDetailLift", dark ? -lift : lift);
         Set(v, "uToneCurve", dark ? Nodes3(101.6f / 255, 101.01f / 255, 49.8f / 255, t) : 0f);
-        Set(v, "uLegibility", 0); Set(v, "uSoftDetail", 1);
+        // The colour transfer (#201), always written, zeros included.
+        var chroma = ChromaOf(v["uDetailLift"][0]);
+        Set(v, "uChromaGain", chroma[0], chroma[1], chroma[2]); Set(v, "uChromaSlope", chroma[3], chroma[4], chroma[5]);
+        Set(v, "uChromaWeight", chroma[6]);
     }
 
     // Compose's Color lerp runs in Oklab and stores 8 bits per channel again; the Oklab intermediate keeps alpha in
@@ -268,8 +287,8 @@ public sealed class GlassPainter : IDisposable
     /// <summary>Draw a Calm navigation bar's glass in the Compose Calm bar material
     /// (GlassTabBarStyle.Calm; its held lift follows the selector's <paramref name="formation"/>, or for
     /// any touch <paramref name="touch"/>, <see cref="CalmNavigation.Touch"/>).
-    /// Device px; <c>options.Density</c> is px per dp, <c>options.TintAmount</c> is not used. <paramref name="clear"/>
-    /// draws GlassTabBarStyle.CalmClear's clearer bar. <paramref name="fuse"/> (<see cref="AccessoryFuse.Compute"/>,
+    /// Device px; <c>options.Density</c> is px per dp, <c>options.Clarity</c> is how clear the bar's glass is and
+    /// <paramref name="clear"/> is clarity 1; <c>options.TintAmount</c> is not used. <paramref name="fuse"/> (<see cref="AccessoryFuse.Compute"/>,
     /// device px) draws the neck to a free button beside the bar. <paramref name="rimPulse"/>
     /// (<see cref="CalmNavigation.RimPulse"/>, #111) pulses the bar's rim highlight after a tap that commits to another tab.</summary>
     public void DrawCalmBar(SKCanvas canvas, SKRect bar, float formation = 0, GlassSurfaceOptions? options = null, float touch = 0,
@@ -288,7 +307,7 @@ public sealed class GlassPainter : IDisposable
             ? MathF.Ceiling(Math.Max(2, Math.Max(Math.Abs(fuse![0]) + fuse[2] - bar.Width / 2, Math.Abs(fuse[1]) + fuse[3] - bar.Height / 2)) + fuse[5] / 4 + 2)
             : 2;
         var v = ClearUniforms(material, bar.Width, bar.Height, pad, 1);
-        Apply(v, CalmSelectorMaterial.Bar(options.Dark, formation, touch, clear, rimPulse), options);
+        Apply(v, CalmSelectorMaterial.Bar(options.Dark, formation, touch, clear, rimPulse, options.Clarity), options);
         Set(v, "uContrastSolid", ContrastSolid(v["uTint"], v["uLift"][0], options.Dark, options.IncreasedContrast));
         Set(v, "uRadii", Enumerable.Repeat(bar.Height / 2, 4).ToArray()); Set(v, "uRefractBand", .6f * bar.Height / 2);
         Set(v, "uFormation", 0); Set(v, "uScale", Math.Clamp((Math.Min(bar.Width, bar.Height) / options.Density - 56) / 264, 0, 1));

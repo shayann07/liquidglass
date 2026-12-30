@@ -62,7 +62,7 @@ Content = new Grid { Children = { new ScrollView { Content = rows }, bar } };
 `GlassBackdrop` draws the element's native view into a bitmap (Android `View.Draw`, WinUI
 `RenderTargetBitmap`) once it is drawn and whenever its size changes; call `RefreshAsync()` after its
 content changes. Glass follows it while it scrolls. It is a snapshot, so content animating on its own
-shows its state at the last capture. `GlassSurface` takes `Radius`, `Dark`, `TintAmount`, `Light`,
+shows its state at the last capture. `GlassSurface` takes `Radius`, `Dark`, `Clarity`, `Light`,
 `Materialize`, `ReducedTransparency` and `IncreasedContrast`. Verified on a Pixel 7, and on Windows 11 since
 22 December ([first run](https://github.com/shayann07/liquidglass/blob/main/review/atlas/maui-windows-2026-12-22/README.md):
 the demo's card and bar refract the rows under them and follow the page; one machine, a still capture at three
@@ -84,7 +84,7 @@ using var glass = new GlassPainter();
 glass.SetSource(backdropImage); // borrows a live opaque sRGB SKImage
 glass.DrawLens(canvas, SKRect.Create(360, 50, 180, 180), magnification: 1.4f);
 glass.DrawSurface(canvas, SKRect.Create(30, 260, 300, 100), radius: 24,
-    options: new(Dark: true, TintAmount: 50, Density: 1));
+    options: new(Dark: true, Density: 1) { Clarity = 0 });   // 0 is regular glass, 1 is clear
 ```
 
 | API | Lifetime and behavior |
@@ -93,12 +93,30 @@ glass.DrawSurface(canvas, SKRect.Create(30, 260, 300, 100), radius: 24,
 | `RecordBackdrop(width, height, drawPage, background)` | Owns a new host-drawing snapshot; a failed callback preserves the previous source. Exclude glass overlays. |
 | `DrawLens(canvas, bounds, magnification)` | Continuous lens, magnification 1–2.5. At1 it preserves the source pixels. |
 | `DrawSurface(canvas, bounds, radius/radii, options, feedback)` | Rounded material, optional per-corner radii and material-only feedback. |
-| `GlassSurfaceOptions` | Dark/light, tint 0–100, positive density, materialize/reduced-transparency/contrast 0–1. |
+| `GlassSurfaceOptions` | Dark/light, clarity -1 to 1 (or its older name, tint 0–100), positive density, materialize/reduced-transparency/contrast 0–1. |
 | `GlassEffectPass` | Low-level material/content/endpoint shader compilation and strict named input binding. Caller owns returned shaders. |
 | `Dispose()` | Releases owned GPU/native objects and owned snapshots; does not dispose borrowed images. |
 
 Canvas state is restored. Recreate the painter and sources after GPU context loss. Current native
 host evidence is CPU-based; it does not verify arbitrary GPU hosts or wide-gamut/HDR conversion.
+
+## Regular, clear and everything between
+
+`Clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
+Any step between works, and below zero, down to `-1`, the glass gets more solid than regular, like the tinted end of the iOS slider.
+Set it on one piece, or, in .NET MAUI, for the whole app with a style in `App.xaml`.
+
+```csharp
+glass.DrawSurface(canvas, bounds, radius: 24, options: new(Dark: true) { Clarity = 0.5f });   // any SkiaSharp host
+var bar = new GlassSurface { Backdrop = backdrop, Clarity = 0.5, Content = tabs };            // .NET MAUI
+```
+
+```xml
+<Style TargetType="glass:GlassSurface"><Setter Property="Clarity" Value="0.5" /></Style>
+```
+
+`TintAmount` (0 to 100) is the older name of the number: `TintAmount = 50 * (1 - Clarity)`. It keeps working; a `Clarity` that is set wins.
+The bar takes `Clarity` too (`DrawCalmBar`), and its `clear: true` is `Clarity = 1`; the selector is clear glass already and does not change.
 
 ## Calm interaction
 

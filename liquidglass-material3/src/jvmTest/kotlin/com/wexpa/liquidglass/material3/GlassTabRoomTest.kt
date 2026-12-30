@@ -39,7 +39,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
-/** Room for a finger on a segmented control 40 dp high, and room for a tab's label at a large text size. */
+/** Room for a finger on a segmented control 45 dp high, as iOS's is, and room for a tab's label at a large text size. */
 @OptIn(ExperimentalTestApi::class, LiquidGlassDiagnosticApi::class)
 class GlassTabRoomTest {
     @Test fun aFingerJustOverOrUnderASegmentedControlOnASheetPressesIt() = try {
@@ -65,12 +65,13 @@ class GlassTabRoomTest {
         }
         waitForIdle()
         val row = onNodeWithTag("row", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertEquals(40f, row.height, .5f, "the control is drawn and laid out as before")
+        assertEquals(45f, row.height, .5f, "the control is as high as it is drawn")
+        // 48 dp for a finger: 1.5 dp more on each side.
         for ((name, at, wanted) in listOf(
-            Triple("3 dp over it", Offset(row.left + row.width * .75f, row.top - 3f), 1),
-            Triple("3 dp under it", Offset(row.left + row.width * .25f, row.bottom + 3f), 0),
+            Triple("1 dp over it", Offset(row.left + row.width * .75f, row.top - 1f), 1),
+            Triple("1 dp under it", Offset(row.left + row.width * .25f, row.bottom + 1f), 0),
             Triple("on it", Offset(row.left + row.width * .75f, row.center.y), 1),
-            Triple("6 dp under it, which is outside", Offset(row.left + row.width * .25f, row.bottom + 6f), 1),
+            Triple("3.5 dp under it, which is outside", Offset(row.left + row.width * .25f, row.bottom + 3.5f), 1),
         )) {
             onRoot().performTouchInput { click(at) }
             waitForIdle()

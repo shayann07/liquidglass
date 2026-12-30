@@ -1,7 +1,7 @@
 """python3 dex_flow.py DEXDUMP DEX: follows float and int values through every method and prints each `if-eqz/if-nez/if-<cmp>` that tests a float,
 which ART's verifier rejects. Exceptions and switches are not followed, so it can miss a fault but does not invent one."""
 import re, subprocess, sys
-dump = subprocess.run([sys.argv[1], '-d', sys.argv[2]], stdout=subprocess.PIPE, text=True, errors='replace').stdout
+dump = subprocess.run([sys.argv[1], '-d', sys.argv[2]], stdout=subprocess.PIPE, text=True, errors='replace', check=True).stdout
 def params(sig):
     out = []; s = sig[1:sig.index(')')]
     for a, b in re.findall(r'(\[+(?:L[^;]+;|.))|(L[^;]+;|.)', s):
@@ -46,7 +46,8 @@ def flow(name, sig, static, regs, ins):
             elif not WRITES_NOT.match(op) and v:
                 fl = FLOAT.match(op) or re.match(r'^[is]get$', op) and re.search(r':F( |$)', a)
                 st[v[0]] = 'F' if fl else 'C' if op.startswith('const') and 'wide' not in op and not re.match('const-(string|class|method)', op) else 'I' if re.search(r'-int|-boolean|cmp|instance-of|array-length|-byte|-short|-char', op) else '?'
-                if 'wide' in op or '-long' in op or '-double' in op: st[v[0] + 1] = '?'
+                # A comparison takes pairs and writes one int.
+                if not op.startswith('cmp') and ('wide' in op or '-long' in op or '-double' in op): st[v[0] + 1] = '?'
             i += 1
     return [bad[k] for k in sorted(bad)]
 n = total = 0; name = sig = ''; static = False; regs = 0; ins = []; big = (0, '')

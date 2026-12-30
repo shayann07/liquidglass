@@ -31,3 +31,16 @@ Then make a material with **LiquidGlass/Surface** (Built-in) or **LiquidGlass/Su
 a quad or a UI Image, and add **LiquidGlass → Glass Surface**. The
 [package README](https://github.com/shayann07/liquidglass/tree/main/ports/unity) has every option and
 how it works.
+
+## Regular, clear and everything between
+
+`clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
+Any step between works, and below zero, down to `-1`, the glass gets more solid than regular, like the tinted end of the iOS slider.
+Set it in the inspector, in a prefab that all your glass shares, or from code.
+
+```csharp
+foreach (var glass in root.GetComponentsInChildren<LiquidGlass.GlassSurface>()) glass.clarity = 0.5f;   // everything under root
+```
+
+`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. A `clarity` other than `0` wins; at `0` `tintAmount` is read,
+so scenes saved with one keep their look. Leave it at 50 when you use `clarity`.

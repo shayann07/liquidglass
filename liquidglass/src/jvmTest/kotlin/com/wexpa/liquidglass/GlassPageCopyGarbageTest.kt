@@ -11,9 +11,12 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
@@ -52,17 +55,18 @@ class GlassPageCopyGarbageTest {
         // Only compiled code lets go of an object before the end of its call.
         repeat(20_000) { copy(light) }
         val expected = copy(heavy)
-        var collecting = true; var collections = 0
-        val collector = thread(isDaemon = true) { while (collecting) { System.gc(); collections++; Thread.sleep(collections % 7L) } }
+        val collecting = AtomicBoolean(true); val collections = AtomicInteger()
+        val collector = thread(isDaemon = true) { while (collecting.get()) { System.gc(); Thread.sleep(collections.incrementAndGet() % 7L) } }
         try {
             // The canvas that nothing held was gone within the first few of them.
             repeat(40) { assertContentEquals(expected, copy(heavy), "copy $it") }
         } finally {
-            collecting = false
-            collector.join()
+            collecting.set(false)
+            collector.join(30_000)
         }
-        println("PAGE_COPY collections $collections")
-        assertTrue(collections > 20, "only $collections collections during 40 copies")
+        assertFalse(collector.isAlive, "the collector is still running")
+        println("PAGE_COPY collections ${collections.get()}")
+        assertTrue(collections.get() > 20, "only ${collections.get()} collections during 40 copies")
     }
 
     @Test fun `the copy has the pixels of the layer's own bitmap`() = layers { _, heavy ->

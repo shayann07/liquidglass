@@ -11,7 +11,10 @@ these entries, with the measurements and every changed default, are in
 
 ### Added
 
+- One number for how clear the glass is, from regular (0) to clear (1) and down to -1 for more solid: `LiquidGlassTheme(clarity = 0.5f)` for the whole
+  app, `Glass.Regular.clarity(0.5f)` for one piece. Android Views: `app:liquidGlassClarity`.
 - `LiquidGlassView`, for Android screens built from Views and XML.
+- `<liquid-glass variant="lens">`: a loose lens to look through, as on the project's front page.
 - Search in the tab bar: a button that opens into a field (`searchState`, `searchField`).
 - `GlassForeground`: your own text and icons on glass stay readable over any page.
 - `Modifier.glassScrollEdge`, the blur and fade where a list runs under a bar.
@@ -22,6 +25,7 @@ these entries, with the measurements and every changed default, are in
 
 ### Changed
 
+- `Glass.Clear` is iOS 27's clear glass, the clear end of its own setting. It was a preset of its own: `Glass(GlassStyle.Clear)`.
 - Regular glass is refitted to iOS 27: greys, colour, rim and outline. The light now comes from straight above.
 - The `Calm()` tab bar's glass lets more of the page's colour through, as iOS's does, in both themes. `CalmClear()` had this glass in dark; there
   the two are now the same.
@@ -44,6 +48,13 @@ these entries, with the measurements and every changed default, are in
   phone (realme RMX3939) the page is there after about 1 s and the glass about 5 s later; every other start has both at once.
 - Dragging a tab bar's bubble on a budget phone (realme RMX3939) runs at 60 frames a second; it took 44 ms a frame. On an Android 14 tablet with a
   weak GPU a frame takes about 22 ms instead of 34. It looks the same.
+- Material 3: segmented buttons and tab rows work like iOS 27's segmented control: a solid thumb that turns into a clear lens while it is held. A press on
+  another segment dims its label and selects it when the finger lifts. Every label has the same colour; `activeContentColor` sets another for the selected one.
+  Both are 45 dp high, as iOS's is; they were 40 and 44.
+- Material 3: the switch, the slider and the segmented buttons lift the tab bar's own bubble, at iOS 27's pace: the small ones swing a little past their size
+  and back, a segment does not, and a tap keeps the bubble up until it is nearly there. The bubble looks through to what lies under it.
+  On a slow page a tap's trip takes in up to 0.1 s of the time since the finger lifted.
+- Material 3: a sheet grows and shrinks smoothly when its content changes height, and the search field presses and pulls like the buttons.
 - Material 3: the date pickers' own days, years and labels are readable on glass, like other text.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
 - Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1
@@ -70,6 +81,11 @@ these entries, with the measurements and every changed default, are in
 - Pulled glass follows the finger while it moves. With a touch in every frame it could stand still until the finger stopped.
 - Web: dragging a tab bar's bubble on a phone shows about 55 pictures a second instead of 30 (iPhone 13, Safari).
 - Web: a sheet slides open and shut on a phone at about 25 pictures a second instead of 4 (iPhone 13, Safari).
+- Web demo, on an iPhone: the first press of the tab bar, the first drag to its corner and the first sheet no longer stop the page for up to 1.3 seconds.
+- A finger resting on a text field in glass keeps hold of the glass. After half a second the field's own long press took it, and a pull did nothing.
+- Tab bar search: once open, the field and the buttons on both sides answer a press and a pull, as iOS's do.
+- Web: a pull up or down on glass was taken for a scroll and let go. A full-page app needs
+  [a short script](docs/limitations.md#compose-web-apps-pulls-up-and-down-on-a-touch-screen); the demo has it.
 - Skia and .NET ports: a lens copies its own part of the page, not all of it.
 - The live demo starts in Safari 27.2 on a Mac. That browser garbles the numbers any Compose web app hands to Skia; your own page
   needs [the same few lines](docs/limitations.md#compose-web-apps-in-safari-272-on-a-mac).
