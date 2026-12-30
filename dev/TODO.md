@@ -5,7 +5,7 @@ Before 2.0.0 (28 December):
 - [x] (done, 30 December: 18 ms on average on the iPhone; the owner judged it by feel on the 29th) The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December, 55 on the 29th: 18 ms on average, one in six over 20 ms).
 - [x] The same cuts on Android, measured on a budget phone: the realme RMX3939 drags at 60 pictures a second (29 December).
 - [x] (let go by the owner, 30 December: the phone is gone; a slower one, the realme RMX3939, runs at 60) The Redmi Note 13 with those cuts (about 8 a second before them; it is no longer here).
-- [x] (done, 30 December: the owner tapped it on his iPhone: "Looks right") A tap on the sheet's segments at 60 pictures a second on an iPhone 13 (20 to 25 on 30 December: the sheet, the fade and the lens move at once).
+- [ ] A tap on the sheet's segments at 60 pictures a second on an iPhone 13 (20 to 25 on 30 December: the sheet, the fade and the lens move at once).
 - [ ] The switch, slider and segments by finger on an Android phone with the new bubble.
 - [x] (done, 30 December: the owner tapped it on his iPhone: "Looks right") The earlier start of a tapped control on an iPhone, judged in motion by the owner.
 - [ ] The remaining differences from iOS (#247; its rows are in the sections below).

@@ -366,7 +366,9 @@ class GlassMaterialComponentsTest {
         println("DRAWN $piece $drawn, lies at $lies")
         val place = assertNotNull(lies, "the $piece is not there")
         assertTrue(drawn.isNotEmpty(), "the $piece is never drawn")
-        assertTrue(drawn.all { it == place }, "the $piece is drawn at $drawn and lies at $place")
+        // A tooltip opens from 92 % of its size about its middle, which moves its corner by a pixel or two. A wrong first frame is the window's corner.
+        val moves = if (piece == "tooltip") 3f else 0f
+        assertTrue(drawn.all { (it - place).getDistance() <= moves }, "the $piece is drawn at $drawn and lies at $place")
         check(place)
     }
 
