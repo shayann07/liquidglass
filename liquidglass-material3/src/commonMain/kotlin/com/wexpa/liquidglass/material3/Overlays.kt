@@ -43,6 +43,7 @@ import com.wexpa.liquidglass.GlassOverlay
 import com.wexpa.liquidglass.glassEffect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.material3.DropdownMenuItem as M3DropdownMenuItem
 
@@ -143,14 +144,18 @@ class SheetState internal constructor(
     private suspend fun settle(value: SheetValue) {
         if (!confirmValueChange(value)) return
         targetValue = value
-        val to = when (value) {
-            SheetValue.Hidden -> 0f
-            SheetValue.PartiallyExpanded -> partialProgress
-            SheetValue.Expanded -> 1f
-        }
-        // A spring ends within its threshold of the target and is set there: a hundredth, the default, was a jump of 6 px on a sheet of 780 dp.
-        progress.animateTo(to, SteadySpec(if (value == SheetValue.Hidden) spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = .0005f)
-        else spring(dampingRatio = .85f, stiffness = 380f, visibilityThreshold = .0005f)))
+        var to: Float
+        do {
+            to = when (value) {
+                SheetValue.Hidden -> 0f
+                SheetValue.PartiallyExpanded -> partialProgress
+                SheetValue.Expanded -> 1f
+            }
+            // A spring ends within its threshold of the target and is set there: a hundredth, the default, was a jump of 6 px on a sheet of 780 dp.
+            progress.animateTo(to, SteadySpec(if (value == SheetValue.Hidden) spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = .0005f)
+            else spring(dampingRatio = .85f, stiffness = 380f, visibilityThreshold = .0005f)))
+            // Content that got another height on the way has moved the partial stop.
+        } while (value == SheetValue.PartiallyExpanded && abs(partialProgress - to) > .0005f)
     }
 
     /** Shows the sheet at its partially expanded stop, or expanded when it has none. */

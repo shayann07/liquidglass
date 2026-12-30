@@ -163,6 +163,19 @@ class GlassSegmentBubbleTest {
     // ---- A finger on it --------------------------------------------------------------------------------
 
     /** Held near its corner it grows where it lies, and up and down it does not go at all. */
+    /** A pager beside it has moved on. The same change after a finger's lift is a trip with the bubble up. */
+    @Test fun whatTheAppSelectsMovesThePlainThumb() = control { node ->
+        val rest = node.bubble.width!!
+        fun widest(): Float = (1..45).maxOf { mainClock.advanceTimeBy(16); waitForIdle(); node.bubble.width!! }
+        selected = 2
+        val plain = widest()
+        assertEquals(middle(2), node.bubble.x!!, .5f)
+        assertEquals(rest, plain, 1f, "it was lifted for the app")
+        node.performTouchInput { down(Offset(middle(0), 22.5f)) }; wait(60)
+        node.performTouchInput { up() }
+        assertTrue(widest() > rest + 5f, "it was not lifted for a finger: this test would not see it")
+    }
+
     @Test fun aHeldBubbleStaysWhereItIsAndIsCarriedFromThere() = control(first = 1) { node ->
         val rest = node.bubble
         val at = Offset(middle(1) + 42f, 2f)

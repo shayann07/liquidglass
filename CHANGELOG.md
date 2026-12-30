@@ -53,6 +53,7 @@ these entries, with the measurements and every changed default, are in
   Both are 45 dp high, as iOS's is; they were 40 and 44.
 - Material 3: the switch, the slider and the segmented buttons lift the tab bar's own bubble, at iOS 27's pace: the small ones swing a little past their size
   and back, a segment does not, and a tap keeps the bubble up until it is nearly there. The bubble looks through to what lies under it.
+  On a slow page a tap's trip takes in up to 0.1 s of the time since the finger lifted.
 - Material 3: a sheet grows and shrinks smoothly when its content changes height, and the search field presses and pulls like the buttons.
 - Material 3: the date pickers' own days, years and labels are readable on glass, like other text.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).

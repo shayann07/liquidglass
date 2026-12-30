@@ -1,13 +1,16 @@
 package com.wexpa.liquidglass.material3
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.lightColorScheme
@@ -105,6 +108,38 @@ class GlassHeldKnobTest {
         assertEquals(listOf(true), said)
         assertEquals(24f, thumb("sw").left, .5f)
         assertEquals(37f, thumb("sw").width, .5f)
+    }
+
+    /** A list scrolls from under the finger that lies on a switch in it; what the finger does then is the list's. */
+    @Test fun aFingerThatScrollsTheListSwitchesNothing() = run {
+        val said = ArrayList<Boolean>()
+        val scroll = ScrollState(0)
+        setContent { Frame { Column(Modifier.height(120.dp).verticalScroll(scroll)) { Box(Modifier.size(80.dp)); Switch(false, { said += it }, Modifier.testTag("sw")); Box(Modifier.size(80.dp, 400.dp)) } } }
+        mainClock.advanceTimeBy(100)
+        val switch = onNodeWithTag("sw")
+        switch.performTouchInput { down(Offset(20.5f * scale, center.y)) }
+        repeat(15) { switch.performTouchInput { moveBy(Offset(0f, -4f * scale)) }; mainClock.advanceTimeByFrame() }
+        assertTrue(scroll.value > 0, "the list did not scroll: this test would not see anything")
+        repeat(20) { switch.performTouchInput { moveBy(Offset(2f * scale, 0f)) }; mainClock.advanceTimeByFrame() }
+        val b = thumb("sw")
+        assertEquals(2f, b.left, .5f, "it was carried"); assertEquals(37f, b.width, .5f)
+        lift("sw")
+        assertEquals(emptyList(), said)
+    }
+
+    /** Long after it was carried the app sets it back: a plain thumb travels. */
+    @Test fun whatTheAppSetsAfterACarryIsNotLifted() = run {
+        var checked by mutableStateOf(false)
+        setContent { Frame { Switch(checked, { checked = it }, Modifier.testTag("sw")) } }
+        mainClock.advanceTimeBy(100)
+        carry("sw", 20.5f, 22f)
+        lift("sw")
+        assertTrue(checked)
+        mainClock.advanceTimeBy(3000)
+        checked = false
+        val widths = List(40) { mainClock.advanceTimeByFrame(); thumb("sw").width }
+        assertTrue(widths.max() < 38f, "it was lifted: $widths")
+        assertEquals(2f, thumb("sw").left, .5f)
     }
 
     @Test fun aFingerThatComesBackSwitchesNothing() = run {
@@ -206,6 +241,26 @@ class GlassHeldKnobTest {
         assertEquals(left, value, 1e-4f)
         assertEquals(at(value), rest.centre, .6f)
         assertEquals(37f, rest.width, .5f); assertEquals(24f, rest.height, .5f)
+    }
+
+    /** A slider that shares its row with its own number gets shorter while it is held. */
+    @Test fun aSliderThatGetsShorterInAHoldKeepsItsBubble() = run {
+        var value by mutableFloatStateOf(0f)
+        val long = 200.dp; val short = 188.dp
+        setContent { Frame { Box(Modifier.width(long).testTag("sl")) { Slider(value, { value = it }, Modifier.width(if (value > .3f) short else long)) } } }
+        mainClock.advanceTimeBy(100)
+        onNodeWithTag("sl").performTouchInput { down(Offset(at(0f) * scale, center.y)) }
+        mainClock.advanceTimeBy(400)
+        val seen = List(45) { onNodeWithTag("sl").performTouchInput { moveBy(Offset(2f * scale, 0f)) }; mainClock.advanceTimeByFrame(); thumb("sl", SliderThumbTestTag) }
+        assertTrue(value > .4f, "it never got shorter: $value")
+        val steps = seen.zipWithNext { a, b -> b.centre - a.centre }
+        assertTrue(steps.min() > -6f, "the thumb jumped back: $steps")
+        assertTrue(seen.drop(5).minOf { it.width } > 45f, "the bubble went away: ${seen.map { it.width }}")
+        mainClock.advanceTimeBy(700)
+        val held = thumb("sl", SliderThumbTestTag)
+        assertEquals(57.7f, held.width, 1.5f); assertEquals(18.5f + value * 151f, held.centre, 1f)
+        lift("sl")
+        assertEquals(37f, thumb("sl", SliderThumbTestTag).width, .5f)
     }
 
     /** A player's position moves a slider in every frame: the thumb is there at once and never becomes a bubble. */

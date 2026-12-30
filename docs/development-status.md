@@ -22,8 +22,8 @@ research remains available; this page identifies which later changes supersede i
 - **Changed:** in a control the bubble shows nothing of the page behind the panel it lies on. On a sheet it had a bright patch inside.
 - **Changed:** the words of a segmented control share a colour, unless that would cost one of them its contrast.
 - **Looked at** on an iPhone 13 in the web demo: held segment and slider beside iOS's own, a tap between segments, presses of 2 seconds. A tap that also resizes the sheet runs at 40 to 50 ms a picture there.
-- **Changed:** a tapped control's bubble takes in the time since the finger lifted, a tenth of a second at most. In that slow moment on the iPhone it was still at rest 265 ms after the touch in 7 of 10 taps,
-  and is 54 to 88 % across in 7 of 8 now; iOS's own is at about 80 %.
+- **Changed:** a tapped control's bubble takes in the time since the finger lifted, a tenth of a second at most. With taps 3 s apart in the browser of an iPhone 13 it is 54 to 87 % across 277 ms after the touch in 7 of 8 taps (iOS: about 80 %).
+  How much later it was before differs between two runs, and the start has not been judged in motion.
 - **Not verified:** on an Android device.
 
 ## Segmented controls and search fields (30 December)

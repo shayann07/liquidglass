@@ -132,8 +132,11 @@ internal class GlassSelectorBar(
      * keep constraint rows built for an envelope that no longer exists, and lets the body sit on a
      * pixel anchor the new layout never declared.
      */
-    fun sameFrameAs(other: GlassSelectorBar): Boolean =
-        width == other.width && height == other.height && inset == other.inset &&
+    fun sameFrameAs(other: GlassSelectorBar): Boolean = width == other.width && sameButForWidth(other)
+
+    /** The same track and the same body on it, however long the track is. */
+    fun sameButForWidth(other: GlassSelectorBar): Boolean =
+        height == other.height && inset == other.inset &&
             count == other.count && cornerRadius == other.cornerRadius &&
             baseHalfWidth == other.baseHalfWidth && baseHalfHeight == other.baseHalfHeight &&
             allowedHalfHeight == other.allowedHalfHeight && heldHalfHeight == other.heldHalfHeight &&

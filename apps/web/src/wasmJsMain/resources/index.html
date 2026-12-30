@@ -278,7 +278,7 @@
             function allow(ms, why) { clearTimeout(limit); limit = setTimeout(end, ms, why); }
             // An error on the way ends the wait, not the app.
             function safely(step) { return function (value) { try { return step(value); } catch (e) { end('error'); release(); } }; }
-            function release() { var lose = gl && gl.getExtension('WEBGL_lose_context'); gl = null; if (lose) lose.loseContext(); }
+            function release() { behind = false; var lose = gl && gl.getExtension('WEBGL_lose_context'); gl = null; if (lose) lose.loseContext(); }
             // Whether this browser has shown this route before, in this build and browser version; `now` notes that it has. Such a
             // visitor starts at once: finding everything ready takes a tenth of a second too. If the browser has dropped
             // the programs since, the app links them itself, as it did before.
@@ -305,7 +305,7 @@
                 if (loader.dataset.glass) return; // the wait is over: the file came late
                 if (data.wasm.join() !== wasmFiles.join()) return end('stale');
                 var canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
-                canvas.addEventListener('webglcontextlost', function () { gl = null; end('lost'); });
+                canvas.addEventListener('webglcontextlost', function () { gl = null; behind = false; end('lost'); });
                 // The unpatched getContext: losing this context is not the app's failure.
                 gl = getContext.call(canvas, 'webgl2', data.attributes);
                 if (!gl || !gl.getExtension('KHR_parallel_shader_compile')) { end('no-extension'); release(); return; }
@@ -376,7 +376,7 @@
                 var waiting = programs.slice(), busy = [];
                 var turn = safely(function () {
                     if (!gl) return;
-                    if (gl.isContextLost()) { end('lost'); return; }
+                    if (gl.isContextLost()) { behind = false; end('lost'); return; }
                     var parallel = gl.getExtension('KHR_parallel_shader_compile');
                     busy = busy.filter(function (job) {
                         if (!gl.getProgramParameter(job.id, parallel.COMPLETION_STATUS_KHR)) return true;

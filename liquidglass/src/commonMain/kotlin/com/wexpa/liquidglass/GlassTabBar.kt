@@ -687,6 +687,7 @@ private fun GlassTabBarHaptics(frame: GlassTabBarFrame) {
         if (chosen < 0) return@LaunchedEffect
         delay(SELECTION_GRACE_MILLIS)
         chosen = -1
+        frame.gesture.chosenAt = Double.NaN
     }
 }
 
@@ -743,6 +744,8 @@ private fun GlassTabBarPoseEffects(frame: GlassTabBarFrame) {
     val poseHandle = frame.poseHandle ?: return
     LaunchedEffect(poseHandle, selected, geometry) {
         poseHandle.askedAt = frame.gesture.chosenAt
+        // A control's bubble is lifted for what a finger has chosen; what the app sets moves the plain thumb.
+        if (frame.travel != null) poseHandle.controller.liftsTrips = !frame.gesture.chosenAt.isNaN()
         frame.gesture.chosenAt = Double.NaN
         poseHandle.controller.retarget(selected)
         poseHandle.wake()

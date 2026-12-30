@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
@@ -433,6 +434,8 @@ private class TrackBubble(given: BubbleTravel) {
         if (!lifted) liftedAt = Double.NaN
         if (!lifted) tapped = false
         if (!carrying) { if (lifted) taps++; return false }
+        // What the app sets after this is no answer to a tap.
+        tapped = false
         val before = stop
         if (lifted) stop = track().stopNearest(centreNow())
         carrying = false
@@ -484,6 +487,8 @@ private fun Modifier.carries(bubble: TrackBubble, onPutDown: (Int) -> Unit): Mod
                     bubble.carry()
                 }
                 if (carrying) change.consume()
+                // A scroll around the control takes the finger after the control has seen the event, so that shows only now.
+                else if (awaitPointerEvent(PointerEventPass.Final).changes.any { it.id == down.id && it.isConsumed }) break
             }
         } finally {
             if (bubble.leave(lifted)) onPutDown(bubble.left)

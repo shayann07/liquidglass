@@ -1155,7 +1155,11 @@ internal class GlassPoseController(
         inkHalfHeight: Float = this.inkHalfHeight,
     ) {
         val first = !this::bar.isInitialized
-        val relayout = first || !this.bar.sameFrameAs(bar)
+        // A track without stops that gets longer or shorter in a hold, as a slider beside its own growing number does: the hold goes on, and
+        // the next move takes the bubble to where its value is now.
+        val goesOn = !first && !bar.restAt.isNaN() && this.bar.sameButForWidth(bar) &&
+            (mode == GlassPoseMode.Held || mode == GlassPoseMode.PressPending)
+        val relayout = first || !this.bar.sameFrameAs(bar) && !goesOn
         this.bar = bar
         if (this.inkHalfHeight != max(inkHalfHeight, 0f)) accommodationValid = false
         this.inkHalfHeight = max(inkHalfHeight, 0f)
