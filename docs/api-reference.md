@@ -1,3 +1,7 @@
+---
+description: "Every public class, modifier and parameter of liquidglass for Compose: Glass, clarity, GlassTabBar, containers, search, Android Views."
+---
+
 # API reference
 
 This page covers the Kotlin API. Native and portable APIs are documented in the

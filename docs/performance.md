@@ -1,3 +1,7 @@
+---
+description: "What Liquid Glass costs on the GPU and how to spend less: resolution, lists, blur, weak Android phones."
+---
+
 # Performance
 
 ## Compose cache and field behaviour

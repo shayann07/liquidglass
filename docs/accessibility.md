@@ -1,3 +1,7 @@
+---
+description: "Liquid Glass with reduced motion, reduced transparency and higher contrast: what the library does by itself and what your app sets. Text that stays readable, keyboard, large text."
+---
+
 # Accessibility
 
 Apple's material honours three system settings. Android has an exact analogue for one of them, a

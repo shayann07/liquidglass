@@ -1,3 +1,7 @@
+---
+description: "Make any Compose element press, glow and stretch like an iOS 27 glass button with one modifier."
+---
+
 # Generic interactive glass
 
 Press and pull feedback lives in the shared glass modifier: `Modifier.glassEffect` with an

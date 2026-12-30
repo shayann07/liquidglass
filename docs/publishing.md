@@ -1,3 +1,7 @@
+---
+description: "How a liquidglass release reaches Maven Central, npm, NuGet and pub.dev. For maintainers."
+---
+
 # Publishing
 
 Maintainer notes. Consumers only need the [install instructions](getting-started.md#install).

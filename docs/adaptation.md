@@ -1,3 +1,7 @@
+---
+description: "How Liquid Glass adapts to the page behind it: tint, legibility, scroll edges, dark and light."
+---
+
 # Adaptation
 
 Four separate mechanisms let the material respond to what is behind it. They are deliberately

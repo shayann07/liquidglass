@@ -1,3 +1,7 @@
+---
+description: "What has changed in liquidglass, how it was checked against iOS 27, with pictures, and what is still open."
+---
+
 # Development status and visual guide
 
 Updated **30 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
@@ -741,7 +745,7 @@ See [verification and limits](https://github.com/shayann07/liquidglass/blob/main
   cards on Windows, Linux and an Intel Mac, and CI covers Qt 6.8 to 6.12. [Guide](qt.md).
 - **Unity** (`ports/unity`): Built-in and URP shaders plus `GlassSurface`. The generated HLSL compiles
   with FXC (`ps_5_0`) and renders on D3D11 WARP in CI; the material equals the CanvasKit port's. On
-  28 December it ran in the Unity editor (6000.7, 6000.3 LTS and 2022.3 LTS, Built-in and URP). No player build or phone yet.
+  28 December it ran in the Unity editor (6000.7, 6000.3 LTS and 2022.3 LTS, Built-in and URP) and in Windows apps built with 6000.7. No phone, Mac or console yet.
   [Guide](unity.md).
 
 ## .NET MAUI (20 October)

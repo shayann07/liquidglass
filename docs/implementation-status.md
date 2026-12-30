@@ -1,3 +1,7 @@
+---
+description: "The state of the first iOS 27 calibration of liquidglass, kept as a record."
+---
+
 # Astra implementation status
 
 **Current overview,13 October 2026:** use the [visual development guide](development-status.md)

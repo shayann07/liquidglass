@@ -14,7 +14,7 @@ the running app. None is retouched; they are scaled down and compressed for the 
 | React Native | [react-native.webp](../../../docs/assets/stacks/react-native.webp) | [a React Native app](react-native), Pixel 7, Android 17, release build, `screencap` | 3ad2f856 |
 | HTML, React | [web.webp](../../../docs/assets/stacks/web.webp), used in the guides; the front page runs the element itself | the front page's HTML card in Chromium's headless shell, 2 device pixels per CSS pixel | 23afb55d |
 
-Unity has no picture: the port has not run inside Unity yet.
+Unity's picture came a day later, from its editor: [28 December](../unity-2026-12-28/README.md).
 
 ## What is not glass in them
 

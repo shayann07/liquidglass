@@ -1,3 +1,7 @@
+---
+description: "How Liquid Glass answers a finger in Compose: press, pull, light, springs, and morphing one piece into another."
+---
+
 # Interaction
 
 ## Press

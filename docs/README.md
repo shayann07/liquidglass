@@ -1,4 +1,5 @@
 ---
+description: Liquid Glass for Jetpack Compose and Compose Multiplatform, with ports to React Native, Flutter, .NET, Qt, Unity and the web. Start here.
 template: home.html
 hide:
   - navigation
