@@ -46,7 +46,7 @@ import kotlin.math.roundToLong
  * timestamp. The output is therefore reproducible and says nothing about interactive frame rate,
  * input latency or display presentation.
  *
- * Usage: `PhoneReplay <script> <outDir> [calm|v3|calm-natural]`. Script lines: `<ms> down|move|up <x> <y>`
+ * Usage: `PhoneReplay <script> <outDir> [calm|calm-natural|calm-light]`. Script lines: `<ms> down|move|up <x> <y>`
  * in scene pixels at 3px/pt, optional `select <index>`, and `end <ms>`.
  *
  * `-Datlas.replay.raster=true` draws on the CPU instead, for machines without a screen or a graphics card. It is slow, so
@@ -100,7 +100,7 @@ private fun replay(args: Array<String>) {
     val sceneHeight = if (atlas) 1125 else 702
     val style = when (baseVariant) {
         // The presets before Calm left the public library in 2.0.0: a render of one needs the code of its day.
-        "v3", "measured", "calm-recorded" -> error("$baseVariant is no longer a variant; replay it from a tag up to v1.0.0")
+        "v3", "measured", "calm-recorded" -> error("$baseVariant is no longer a variant; commit fc4e5eae still has it")
         // The 2026-10-13 scene geometry (slot-wide pill, 6 dp ends), for before/after renders.
         "calm-slot" -> GlassTabBarStyle.Calm().copy(height = PhoneGeometry.barHeight)
         // Light appearance (authored): "calm-light", "whatsapp-light", "appstore-light".

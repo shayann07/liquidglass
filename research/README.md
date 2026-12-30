@@ -1545,7 +1545,7 @@ bash research/analysis/v3/tools/v3_soak.sh v3
 python research/analysis/v3/tools/v3_compare.py
 ```
 
-The deterministic device fixture, in both variants:
+The deterministic device fixture, in both variants (at commit `fc4e5eae` or before: since 30 December 2026 the fixture draws `Calm`):
 
 ```bash
 adb shell am start -n com.wexpa.liquidglass.sample/.TabBarFixtureActivity --ez v3 true

@@ -15,7 +15,7 @@ python tools/tab_bar_tone.py Calm=out-calm CalmClear=out-calm-clear ...
 python tools/tab_bar_tone.py --check review/atlas/tab-bar-tone-2026-11-18/tone.json Calm=out-calm ...   # baseline pin
 ```
 
-Variants: `calm`, `calm-clear`, `measured`, `v3`, `calm-recorded` (CalmRecordedSpace), each with `+flat=...`; `+barlab` lays
+Variants: `calm`, `calm-clear`, `measured`, `v3`, `calm-recorded` (CalmRecordedSpace; it, `measured` and `v3` up to commit `fc4e5eae` only), each with `+flat=...`; `+barlab` lays
 the public `GlassStyle.toolbar(dark)` (the #200 lab material) on the bar and keeps Calm's `restMap`, `capFold`, `specular`,
 `bevelPeak`, `edgeFold`, `softDetail`. `+flat=<levels>[+flatstep=<ms>]`: levels separated by `;`, each a grey `128` or
 `r,g,b`; `flat.csv` in the output lists the level per frame.

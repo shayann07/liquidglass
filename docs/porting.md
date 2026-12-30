@@ -45,7 +45,7 @@ glass.drawSurface(canvas, { x: 40, y: 240, width: 260, height: 88, radius: 22 },
   { dark: true, tintAmount: 50 });
 ```
 
-It owns the fine/wide kernel setup and maps the production `GlassStyle.inApp` parameters, checked
+It owns the fine/wide kernel setup and maps the production parameters of `Glass.Regular`, checked
 against Kotlin-generated fixtures. The wide tone image is built once per source/density/canvas and
 reused while controls move; it is released on replacement or disposal. A native-canvas identity check
 prevents repeated JavaScript wrappers from causing a blur rebuild each frame. No CPU readback is used.
