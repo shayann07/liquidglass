@@ -5,8 +5,8 @@ Before 2.0.0 (28 December):
 - [x] (done, 30 December: 18 ms on average on the iPhone; the owner judged it by feel on the 29th) The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December, 55 on the 29th: 18 ms on average, one in six over 20 ms).
 - [x] The same cuts on Android, measured on a budget phone: the realme RMX3939 drags at 60 pictures a second (29 December).
 - [x] (let go by the owner, 30 December: the phone is gone; a slower one, the realme RMX3939, runs at 60) The Redmi Note 13 with those cuts (about 8 a second before them; it is no longer here).
-- [ ] A tap on the sheet's segments at 60 pictures a second on an iPhone 13 (20 to 25 on 30 December: the sheet, the fade and the lens move at once).
-- [ ] The switch, slider and segments by finger on an Android phone with the new bubble.
+- [x] (31 December: 3 to 6 pictures over 34 ms per switch, was 8 to 13, most of them 14 to 28 ms; the owner tried it and approved) A tap on the sheet's segments at 60 pictures a second on an iPhone 13 (20 to 25 on 30 December: the sheet, the fade and the lens move at once).
+- [ ] (31 December: the segments and the sheet by injected touches on a Pixel 7, 11 ms a picture; not by hand, nor the switch) The switch, slider and segments by finger on an Android phone with the new bubble.
 - [x] (done, 30 December: the owner tapped it on his iPhone: "Looks right") The earlier start of a tapped control on an iPhone, judged in motion by the owner.
 - [ ] The remaining differences from iOS (#247; its rows are in the sections below).
 - [x] Frosted panels blur what is behind them as far on the desktop and the web as on Android (#262).
@@ -22,7 +22,7 @@ of October and November further down are the record of their day: check one agai
 
 - [ ] Release day: delete `extra.published` in `mkdocs.yml` and the line "2.0.0 is not published yet" in `README.md`; set
   `packageVersion` in `apps/desktop/build.gradle.kts` to the release's version.
-- [ ] Dark held lens over a plain salmon page (224/172/140, Pixel 7): 246/222/177, a yellow where the page is pink. Red stops near 246 while
+- [x] (let go by the owner, 30 December: no Apple screen to compare with) Dark held lens over a plain salmon page (224/172/140, Pixel 7): 246/222/177, a yellow where the page is pink. Red stops near 246 while
   green and blue rise by 1.26-1.29. iOS has no reading for such a page.
 - [x] (explained, 30 December: the measured rim fold, which mirrors the page in the outer 12 px or so of the bar; Compose and iOS have it too) .NET: faint repeats of the page in the enlarged bar (`review/atlas/stack-renders-2026-12-27`).
 - [x] Qt and Flutter: faint steps beside a sharp bright edge under a card; perhaps the thirteen-tap kernel. Same evidence.
@@ -71,7 +71,7 @@ of October and November further down are the record of their day: check one agai
 - [x] Green ink at the held dark lens's two corners: .62 and .68 over 3-8 px (iOS .57-.68). `GlassHeldInkCornerTest` read beside the corner, and the lower left was short.
 - [x] Landing on a middle tab: the lens is inside the bar from 6.87 s of docs/2, no stripes. The height fall was not the cause to change: the landing had no squash.
 - [x] (let go by the owner, 30 December: one pixel) Let go at 8 slots/s over a middle tab the lens still stands about 1 px over each edge until 375 ms after the lift (model).
-- [ ] The dark lens's ink at the upper left goes teal along the rim where iOS's stays blue (blue over green 1.03 at 3-8 px, iOS 1.5-1.7; LOLL8185 26.0 s). Older than this work.
+- [x] (let go by the owner, 30 December: its reference was iOS 26 and is deleted) The dark lens's ink at the upper left goes teal along the rim where iOS's stays blue (blue over green 1.03 at 3-8 px, iOS 1.5-1.7; LOLL8185 26.0 s). Older than this work.
 - [x] Crescents, far-cap colours, the bar's upward pull, letting go in motion on a middle tab, throws at an end
       (31-38 px on iOS, ours 39-41), the lens's shape while dragged: `review/atlas/held-lens-2026-12-26`.
 - [x] Letting go: quick flicks at docs/2 8.62, 10.99, 15.77 and 24.06 s, 1-7 px rms off on the same rows (iOS's own far flicks: 7 apart). The replay's finger was wrong, and a
@@ -100,7 +100,7 @@ of October and November further down are the record of their day: check one agai
 - [x] At a font scale of 2 the tab bar cut "Planets"; the segmented control is 40 dp high, below 48 (`GlassTabRoomTest`).
 - [x] Glass inside a sheet: the segmented control's rim bends the sharp page, not the sheet's frosted picture, so a hard blue or brown streak runs
       along it over Neptune and Jupiter in the light appearance.
-- [ ] Pixel 7, tab change over a page: 61 ms median, 89 at the 90th percentile, 34 of 134 frames missed at the first change after a start;
+- [x] (31 December: 11 ms median, 13 to 14 at the 90th percentile, release build of the planets demo, by injected taps; that screen is lighter than the catalogue this was measured on) Pixel 7, tab change over a page: 61 ms median, 89 at the 90th percentile, 34 of 134 frames missed at the first change after a start;
       18 / 35 ms and about 2 % at later ones; 9 / 11 ms with the stand-in instead of glass. The page behind is not the cost (18 / 32 without it).
       Likely full render scale before the adaptive quality lowers it; not proven.
 
@@ -126,7 +126,7 @@ of October and November further down are the record of their day: check one agai
 - [x] The light lens arriving on the last tab: 359 px, iOS 361 (IMG_7049 37.5 s; was 343).
 - [x] (let go by the owner, 30 December: the finger's place in that recording is a guess) Light: when the finger lifts the opening over the search button closes early (25 px at 44.53 s of IMG_7048, iOS 106). The replay's lift is 14 ms early and its lens 17 px
       short; about a frame is left with both corrected. The lens's own fall agrees with iOS's within 9 ms. Do not widen the join for it: iOS has no neck there.
-- [ ] Light: the pill's grey comes back about 50 ms before iOS's (27 ms after the bar's half shrink; iOS 79 and 81, IMG_7048 40.6 and 44.5 s).
+- [x] (let go by the owner, 30 December: two frames on a pale grey) Light: the pill's grey comes back about 50 ms before iOS's (27 ms after the bar's half shrink; iOS 79 and 81, IMG_7048 40.6 and 44.5 s).
 - [x] (let go by the owner, 30 December: the finger's place in both recordings is a guess) On the last tab the light lens ends 5 px beyond iOS's in IMG_7049 37.6 s and 9 px short in IMG_7048 43.7 s: the finger's place is inferred in both, so one
       lean cannot meet both.
 - [x] (let go by the owner, 30 December: 1.5 levels past a limit of our own; alike by eye) Toolbar pill over the lab stills: ends 7.5-7.6 levels rms in both appearances, dark top run 7.7 (gate 6; two iOS stills of one page differ by
@@ -151,10 +151,10 @@ of October and November further down are the record of their day: check one agai
 ## #247 components rows (24 December, `p3/comp247`)
 
 - [x] Core, `GlassScrollEdgeProfile.kt` KDoc: says what iOS 27 does at the bottom edge.
-- [ ] Core, `GlassScrollEdgeStyle.Hard` (0.90 / 0.18 toward the ground, authored) has a reference: the top bar of the same Settings take,
+- [x] (30 December: done, within 5 levels of the iPhone's bar in dark) Core, `GlassScrollEdgeStyle.Hard` (0.90 / 0.18 toward the ground, authored) has a reference: the top bar of the same Settings take,
       dark. The bar is 302 px (101 dp) tall and flat over its whole height: black 0 -> 10, card 28.7 -> 21, green (47, 210, 88) ->
       about (22, 64, 34), white 255 -> about 65, the content blurred, and one brighter pixel row (44) at its lower edge.
-- [ ] Recordings: a native slider held and dragged, a native light switch and slider, held timing on a device.
+- [ ] (30 December: read from pictures in both themes; the held timing stays the switch's own fit) Recordings: a native slider held and dragged, a native light switch and slider, held timing on a device.
 - [x] (rows are 128 dp since 29 December; not read again on a phone) Scroll edge at offset 200: the fixture needs a flat block at least 45 dp tall under the edge there, so the blur
       (sigma 3.3 dp over a 35 dp band) cannot carry the stripes below into the tint reading.
 - [ ] `GlassStyle.controlCenterTile` content: text, inset and secondary glyph levels are documented, nothing draws them.
@@ -163,10 +163,10 @@ of October and November further down are the record of their day: check one agai
 ## The tab bar on a Pixel 7 (#100, 25 December, `p3/perf100`)
 
 - [x] Measured again, 90 and 60 Hz, against 18 November: `review/atlas/pixel7-frame-budget-2026-12-25/`.
-- [ ] The first frame of a tap is still late more often than not (18.0-18.6 ms, 17 of 24); drags and holds mostly start on time since 26 December
+- [ ] (31 December: the first tap after a start has one to two pictures over 34 ms on a Pixel 7, 40 to 73 ms; later taps none or one) The first frame of a tap is still late more often than not (18.0-18.6 ms, 17 of 24); drags and holds mostly start on time since 26 December
       (`review/atlas/tab-bar-gpu-2026-12-26`).
 - [x] The material's GPU work was up by an estimated 20 to 36 % since 18 November; 26 December took 18 to 31 % off.
-- [ ] #72 item 86: page text under the dark bar is still legible; not compared with an iPhone.
+- [x] (let go by the owner, 30 December: nothing on the phone shows it) #72 item 86: page text under the dark bar is still legible; not compared with an iPhone.
 
 ## Search mode on a phone (#112, 25 December, `p3/perf100`)
 
@@ -194,7 +194,7 @@ of October and November further down are the record of their day: check one agai
 ## The first tap after a cold start (#71, 25 December, `p3/perf100`)
 
 - [x] The mid-tap compile (476-493 ms) is gone on the Pixel 7 over 35 widths and 44 heights; `GlassLayerGridTest`.
-- [ ] The first tap still has a 70-140 ms frame; other phones and densities not measured.
+- [ ] (31 December: 40 to 73 ms on a Pixel 7; other phones not measured) The first tap still has a 70-140 ms frame; other phones and densities not measured.
 
 ## Glass that is not placed (25 December, `p3/perf100`)
 
@@ -237,8 +237,8 @@ of October and November further down are the record of their day: check one agai
 - [x] The search field did not press or pull. `SearchBar` is interactive. Seen on the iPhone.
 - [x] A held button in the sheet was cut at the sheet's edge: room for the press in the sample (`PressRoom`). Seen on the iPhone.
 - [x] The sheet jumped when Facts and Moons changed places: `heightWithoutJumps`. Not yet seen on the iPhone.
-- [ ] The Facts/Moons switch behaves unlike iOS's: `GlassTabBarStyle.Segmented`, measured on iOS 27.3's Settings in dark. Written; pictures, tests and the iPhone are open. Light is Apple's published colour, not measured.
-- [ ] The sheet opens slowly on the iPhone: 90 to 115 ms a frame with nothing left to link.
+- [x] (30 and 31 December: measured in both themes on iOS 27.4, tested, on the iPhone, approved by the owner) The Facts/Moons switch behaves unlike iOS's: `GlassTabBarStyle.Segmented`, measured on iOS 27.3's Settings in dark. Written; pictures, tests and the iPhone are open. Light is Apple's published colour, not measured.
+- [x] (31 December: about 17 ms median, 47 to 62 at the 90th percentile; the owner approved the opening on 30 December) The sheet opens slowly on the iPhone: 90 to 115 ms a frame with nothing left to link.
 
 ## #250 weak GPUs (24 December, `p3/adapt250`)
 
@@ -274,7 +274,7 @@ of October and November further down are the record of their day: check one agai
 ## #196 Fluid default (19 November, `p3/114`)
 
 - [x] `GlassInteraction.Fluid`, size policy, scroll cancel, Reduce Motion, ports and fixtures, docs.
-- [ ] Pixel feel check (buttons in a scrolling list, a FAB, a chip row); optional recording of non-search glass pulled (owner list #126).
+- [ ] (31 December: a list under the bar scrolls at 11 ms a picture on a Pixel 7, by injected touches; no hand has tried it) Pixel feel check (buttons in a scrolling list, a FAB, a chip row); optional recording of non-search glass pulled (owner list #126).
 
 ## #112 search mode (18 November, `p3/112`)
 

@@ -1,3 +1,10 @@
+## 31 December: everything for 2.0.0 on one branch (`p10/final`)
+
+- Holds what follows below and: the old presets deleted, menus and dialogs in motion, a hard scroll edge like iOS's, the ports' one `clarity`, text judged from the first frame, content that
+  reads what the app has just nulled no longer crashes a dialog, and the sheet on the web (`docs/development-status.md`).
+- Next: the pull request, then the release list in `dev/TODO.md` ("Release day"). A release only on the owner's word for that version.
+- Before measuring Safari on iOS 27, read "Compose web apps on an iPhone over plain http" in `docs/limitations.md`.
+
 ## 30 December: clarity and one bubble (`p9/one`, PR 267), old names (`p9/names`, on top of it)
 
 - Done: `clarity`, the controls' bubble at iOS's pace, the README's pictures. What was measured: `research/README.md`, X.5.

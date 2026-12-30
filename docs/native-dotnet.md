@@ -103,6 +103,10 @@ glass.DrawSurface(canvas, SKRect.Create(30, 260, 300, 100), radius: 24,
 Canvas state is restored. Recreate the painter and sources after GPU context loss. Current native
 host evidence is CPU-based; it does not verify arbitrary GPU hosts or wide-gamut/HDR conversion.
 
+The WPF, Windows Forms and Avalonia adapters let the processor draw the glass, not the graphics card. Glass at rest costs little: one picture of it is enough.
+A tab bar's selection on its way does not: in the Avalonia demo a picture of it took about 0.8 seconds on a rented Linux machine with two processor cores.
+Where that is too slow, set `CalmSelector.MotionEnabled` to `false`: the selection is then at its new place at once.
+
 ## Regular, clear and everything between
 
 `Clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
