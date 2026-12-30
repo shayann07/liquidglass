@@ -150,14 +150,17 @@ class GlassOverlayMotionTest {
         var menu by mutableStateOf(false); var dialog by mutableStateOf(false)
         Film(reduced = true) { Menu(menu); if (dialog) AlertDialog({}, { Text("OK") }, title = { Text("Io") }, text = { Text("A moon of Jupiter") }) }.use { film ->
             fun look(what: String, x: Int, y: Int, open: () -> Unit, close: () -> Unit) {
+                // Against what is beside it: a dialog's scrim lies over the whole page and fades in with it.
+                fun PixelMap.own(at: Int) = dark(at, y) - dark(4, y)
+                fun PixelMap.panel() = edges(width, own(x)) { own(it) }
                 film.frames(3)
                 film.change(open)
                 val opening = film.frames(30)
                 film.change(close)
                 val closing = film.frames(16)
-                val rest = opening.last().across(y, x)!!
-                val seen = (opening + closing).mapNotNull { it.across(y, x) }
-                val shades = opening.map { it.dark(x, y) }; val going = closing.map { it.dark(x, y) }
+                val rest = opening.last().panel()!!
+                val seen = (opening + closing).mapNotNull { it.panel() }
+                val shades = opening.map { it.own(x) }; val going = closing.map { it.own(x) }
                 println("LESS_MOTION $what $rest, ${seen.toSet()}; $shades; $going")
                 assertTrue(seen.all { abs(it.first - rest.first) <= 2 && abs(it.last - rest.last) <= 2 }, "$what moves: $seen")
                 assertTrue(shades.count { it > .03f && it < shades.last() * .9f } >= 2, "$what does not fade in: $shades")
