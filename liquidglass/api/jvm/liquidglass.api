@@ -21,7 +21,6 @@ public final class com/wexpa/liquidglass/Glass$Companion {
 	public final fun getIdentity ()Lcom/wexpa/liquidglass/Glass;
 	public final fun getRegular ()Lcom/wexpa/liquidglass/Glass;
 	public final fun getTabBar ()Lcom/wexpa/liquidglass/Glass;
-	public final fun getToolbar ()Lcom/wexpa/liquidglass/Glass;
 	public final fun invoke (Lcom/wexpa/liquidglass/GlassStyle;Lcom/wexpa/liquidglass/GlassStyle;Lcom/wexpa/liquidglass/GlassLight;)Lcom/wexpa/liquidglass/Glass;
 	public static synthetic fun invoke$default (Lcom/wexpa/liquidglass/Glass$Companion;Lcom/wexpa/liquidglass/GlassStyle;Lcom/wexpa/liquidglass/GlassStyle;Lcom/wexpa/liquidglass/GlassLight;ILjava/lang/Object;)Lcom/wexpa/liquidglass/Glass;
 }
@@ -525,23 +524,8 @@ public final class com/wexpa/liquidglass/GlassStyle$Companion {
 	public static synthetic fun clearLens$default (Lcom/wexpa/liquidglass/GlassStyle$Companion;FILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassStyle;
 	public final fun controlCenterTile (Z)Lcom/wexpa/liquidglass/GlassStyle;
 	public static synthetic fun controlCenterTile$default (Lcom/wexpa/liquidglass/GlassStyle$Companion;ZILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun coverSheet ()Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun dock ()Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun getChrome ()Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun getClear ()Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun getDarkChrome ()Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun getRegular ()Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun getThick ()Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun inApp (ZF)Lcom/wexpa/liquidglass/GlassStyle;
-	public static synthetic fun inApp$default (Lcom/wexpa/liquidglass/GlassStyle$Companion;ZFILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun menu ()Lcom/wexpa/liquidglass/GlassStyle;
 	public final fun menu (Z)Lcom/wexpa/liquidglass/GlassStyle;
 	public final fun sheet (Z)Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun shellIcon ()Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun systemBackdrop (F)Lcom/wexpa/liquidglass/GlassStyle;
-	public static synthetic fun systemBackdrop$default (Lcom/wexpa/liquidglass/GlassStyle$Companion;FILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun toolbar (ZF)Lcom/wexpa/liquidglass/GlassStyle;
-	public static synthetic fun toolbar$default (Lcom/wexpa/liquidglass/GlassStyle$Companion;ZFILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassStyle;
 }
 
 public final class com/wexpa/liquidglass/GlassTabBarAccessory {
@@ -653,22 +637,8 @@ public final class com/wexpa/liquidglass/GlassTabBarStyle {
 public final class com/wexpa/liquidglass/GlassTabBarStyle$Companion {
 	public final fun Calm (Z)Lcom/wexpa/liquidglass/GlassTabBarStyle;
 	public static synthetic fun Calm$default (Lcom/wexpa/liquidglass/GlassTabBarStyle$Companion;ZILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassTabBarStyle;
-	public final fun CalmClear (Z)Lcom/wexpa/liquidglass/GlassTabBarStyle;
-	public static synthetic fun CalmClear$default (Lcom/wexpa/liquidglass/GlassTabBarStyle$Companion;ZILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassTabBarStyle;
-	public final fun CalmRecordedSpace (Z)Lcom/wexpa/liquidglass/GlassTabBarStyle;
-	public static synthetic fun CalmRecordedSpace$default (Lcom/wexpa/liquidglass/GlassTabBarStyle$Companion;ZILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassTabBarStyle;
-	public final fun Measured (ZF)Lcom/wexpa/liquidglass/GlassTabBarStyle;
-	public static synthetic fun Measured$default (Lcom/wexpa/liquidglass/GlassTabBarStyle$Companion;ZFILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassTabBarStyle;
 	public final fun Segmented (Z)Lcom/wexpa/liquidglass/GlassTabBarStyle;
 	public static synthetic fun Segmented$default (Lcom/wexpa/liquidglass/GlassTabBarStyle$Companion;ZILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassTabBarStyle;
-	public final fun V3 (ZFLcom/wexpa/liquidglass/GlassSelectorSpec;F)Lcom/wexpa/liquidglass/GlassTabBarStyle;
-	public static synthetic fun V3$default (Lcom/wexpa/liquidglass/GlassTabBarStyle$Companion;ZFLcom/wexpa/liquidglass/GlassSelectorSpec;FILjava/lang/Object;)Lcom/wexpa/liquidglass/GlassTabBarStyle;
-	public final fun getDark ()Lcom/wexpa/liquidglass/GlassTabBarStyle;
-	public final fun getHeldLens ()Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun getHeldLensMeasured ()Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun getIos27 ()Lcom/wexpa/liquidglass/GlassTabBarStyle;
-	public final fun getRestingInset ()Lcom/wexpa/liquidglass/GlassStyle;
-	public final fun getRestingInsetMeasured ()Lcom/wexpa/liquidglass/GlassStyle;
 }
 
 public final class com/wexpa/liquidglass/GlassToolbarGroupKt {
