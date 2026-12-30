@@ -131,6 +131,9 @@ class GlassSheetMotionTest {
             // Held still, so that nothing is thrown.
             if (i == 60) root.performTouchInput { up() }
         }
+        // 100 px of finger, less the slop, under a sheet nobody touches.
+        val alone = opening(550, 750) { }
+        assertTrue(tops[58] - alone[58] in 60f..100f, "the finger took it ${tops[58] - alone[58]} px down: $tops")
         assertEquals(tops[45], tops[58], 1f, "it moved under a finger that rests: $tops")
         assertEquals(442f, tops.last(), 1.5f, "$tops")
     }
@@ -143,7 +146,15 @@ class GlassSheetMotionTest {
     /** From above half the window to under it: it ends where a sheet with the short content stands from the start. */
     @Test fun aSheetWhoseContentShrinksWhileItOpensStandsAtItsHeight() {
         val tops = opening(750, 200) { }
+        // The panel's place has 8 dp of room on every side of it.
+        assertEquals(892f - (panel.height - 16f), tops.last(), 1f, "$tops")
         assertEquals(opening(200, 200) { }.last(), tops.last(), 1f, "$tops")
+    }
+
+    /** A spinner first, then the rows: with no partial stop to begin with, the sheet goes to its expanded one and grows there, as it did before. */
+    @Test fun aSheetThatGrowsPastTheMiddleWhileItOpensIsExpanded() {
+        val tops = opening(200, 750) { }
+        assertEquals(892f - (panel.height - 16f), tops.last(), 1f, "$tops")
     }
 
     @Test fun aSheetKeepsUpWithContentThatAnimatesItself() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
