@@ -12,10 +12,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -24,6 +27,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.use
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.coroutines.CoroutineContext
@@ -48,8 +52,8 @@ class GlassForegroundFirstColourTest {
         fun release() { held = false; waiting.toList().also { waiting.clear() }.forEach { it.run() } }
     }
 
-    private class Signal(val test: ComposeUiTest, val tells: Boolean) : GlassDrawSignal {
-        override fun now(): Long = test.mainClock.currentTime
+    private class Signal(val clock: () -> Long, val tells: Boolean) : GlassDrawSignal {
+        override fun now(): Long = clock()
         override val work = Work()
         @Composable override fun watch(onDraw: () -> (() -> Unit)?): Boolean = tells
     }
@@ -61,21 +65,31 @@ class GlassForegroundFirstColourTest {
     private class Scene(val test: ComposeUiTest, val signal: Signal) {
         var second by mutableStateOf(false)
         var sheet by mutableStateOf(false)
+        fun waitForScene() = test.waitForIdle()
 
         /** The first piece, or the second, as it is on screen now. */
-        fun see(piece: Int = 0): Seen {
-            val pixels = test.onNodeWithTag("scene").captureToImage().toPixelMap()
-            val top = piece * 60
-            fun light(x: Int) = pixels[x, top + 30].convert(ColorSpaces.Oklab).red
-            val glass = light(104)
-            fun strength(x: Int) = (light(x) - glass).let { if (it > 0f) it / (1f - glass) else it / glass }
-            return Seen(strength(30), strength(62))
-        }
+        fun see(piece: Int = 0): Seen = seenIn(test.onNodeWithTag("scene").captureToImage().toPixelMap(), piece)
 
         /** What is on screen now and after each of the next [count] - 1 frames. */
         fun watch(count: Int, piece: Int = 0, between: (frame: Int) -> Unit = {}): List<Seen> = List(count) { frame ->
             if (frame > 0) { between(frame); test.mainClock.advanceTimeByFrame(); test.waitForIdle() }
             see(piece)
+        }
+    }
+
+    private fun seenIn(pixels: PixelMap, piece: Int = 0): Seen {
+        fun light(x: Int) = pixels[x, piece * 60 + 30].convert(ColorSpaces.Oklab).red
+        val glass = light(104)
+        fun strength(x: Int) = (light(x) - glass).let { if (it > 0f) it / (1f - glass) else it / glass }
+        return Seen(strength(30), strength(62))
+    }
+
+    @Composable private fun Screen(scene: Scene?) = LiquidGlassTheme(dark = true) {
+        Box(Modifier.size(136.dp, 120.dp)) {
+            Canvas(Modifier.fillMaxSize()) { drawRect(Color.White) }
+            Piece(0)
+            if (scene?.second == true) Piece(60)
+            if (scene?.sheet == true) GlassOverlay { Piece(60) }
         }
     }
 
@@ -89,10 +103,10 @@ class GlassForegroundFirstColourTest {
         Mark(44) { found.value?.invoke(it) ?: it }
     }
 
-    private fun scene(tells: Boolean = true, held: Boolean = false, reduceMotion: Boolean = false, adaptive: Boolean = true, block: Scene.() -> Unit) =
+    private fun scene(tells: Boolean = true, held: Boolean = false, reduceMotion: Boolean = false, adaptive: Boolean = true, running: Boolean = false, block: Scene.() -> Unit) =
         runComposeUiTest {
-            mainClock.autoAdvance = false
-            val scene = Scene(this, Signal(this, tells).also { it.work.held = held })
+            mainClock.autoAdvance = running
+            val scene = Scene(this, Signal({ mainClock.currentTime }, tells).also { it.work.held = held })
             val drawn = DrawnFrames().also { it.on = true }
             setContent {
                 CompositionLocalProvider(
@@ -100,14 +114,7 @@ class GlassForegroundFirstColourTest {
                     LocalGlassSystemAccessibility provides GlassSystemAccessibility(reduceMotion = reduceMotion),
                 ) {
                     Box(drawn.modifier.testTag("scene").size(136.dp, 120.dp)) {
-                        LiquidGlassTheme(dark = true) {
-                            Box(Modifier.size(136.dp, 120.dp)) {
-                                Canvas(Modifier.fillMaxSize()) { drawRect(Color.White) }
-                                Piece(0)
-                                if (scene.second) Piece(60)
-                                if (scene.sheet) GlassOverlay { Piece(60) }
-                            }
-                        }
+                        Screen(scene)
                     }
                 }
             }
@@ -176,6 +183,36 @@ class GlassForegroundFirstColourTest {
         test.mainClock.advanceTimeByFrame(); test.waitForIdle()
         val next = see(1)
         assertTrue(next.inside <= -Right && next.beside <= -Right, "$next")
+    }
+
+    /** An app's screenshot test: its clock runs by itself, and idle means that the text is there, answer or none. */
+    @Test fun withARunningClockIdleMeansSeen() {
+        for (held in listOf(false, true)) scene(held = held, running = true) {
+            waitForScene()
+            val seen = see()
+            assertTrue(kotlin.math.abs(seen.inside) >= Right && kotlin.math.abs(seen.beside) >= Right, "held=$held: $seen")
+            signal.work.release()
+        }
+    }
+
+    /** A browser's tab in the background, or a very slow phone: the text is there with the first frame after a tenth of a second. */
+    @Test fun framesFarApartDoNotKeepTheTextAway() {
+        for (held in listOf(false, true)) for (apart in listOf(120L, 1000L)) {
+            var now = 0L
+            val signal = Signal({ now }, tells = true).also { it.work.held = held }
+            ImageComposeScene(136, 120, Density(1f)) {
+                CompositionLocalProvider(LocalGlassAdaptiveForeground provides true, LocalGlassDrawSignal provides signal) { Screen(null) }
+            }.use { scene ->
+                fun see() = seenIn(scene.render(now * 1_000_000L).toComposeImageBitmap().toPixelMap())
+                val first = see()
+                now += apart
+                val second = see()
+                println("held=$held, $apart ms apart: $first then $second")
+                assertTrue(kotlin.math.abs(first.inside) < Gone, "seen in the first frame: $first")
+                assertTrue(kotlin.math.abs(second.inside) >= Right && kotlin.math.abs(second.beside) >= Right, "held=$held, $apart ms: $second")
+            }
+            signal.work.release()
+        }
     }
 
     @Test fun nothingIsHeldBackWhereTextDoesNotFollowThePage() = scene(adaptive = false) {
