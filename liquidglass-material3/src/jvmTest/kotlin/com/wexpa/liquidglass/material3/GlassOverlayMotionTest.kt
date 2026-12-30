@@ -113,6 +113,10 @@ class GlassOverlayMotionTest {
             near(254f, wide.toFloat(), 2f, "the menu's width"); near(216f, high.toFloat(), 2f, "the menu's height")
             val widths = opening.map { it.across(y, x)?.length ?: 0 }
             println("MENU_MOTION opening $widths")
+            // The button's middle is at 70 and the menu's at 165: the drop hangs about half way between them, from the first frame that shows it.
+            val middles = opening.mapNotNull { frame -> frame.across(y, x)?.let { (it.first + it.last) / 2 } }
+            println("MENU_MOTION middles $middles")
+            assertTrue(middles.first() in 110..130 && middles.zipWithNext().all { (a, b) -> b >= a - 2 }, "it does not come from the button: $middles")
             assertTrue(widths[2] in 100..190, "it does not begin as a drop: $widths")
             assertTrue(widths.max() in wide + 3..wide + 10, "it does not swing past its size and back: $widths")
             assertTrue(widths.zipWithNext().all { (a, b) -> abs(a - b) <= 30 }, "it jumps: $widths")

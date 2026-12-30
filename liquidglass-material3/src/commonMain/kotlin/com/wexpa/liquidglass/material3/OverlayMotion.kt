@@ -13,14 +13,12 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -103,15 +101,18 @@ internal class MenuMotion(reduced: Boolean) {
     /** The menu's own size, which it is laid out at from the first frame on. */
     private var full = IntSize.Zero
     private var given = Constraints()
-    /** The button's middle in the root, and whether the menu stands above it. */
-    private var button = Float.NaN
+    /** The button's middle and the menu's own in the window, and whether the menu stands above the button. */
+    private var button = 0f
+    private var middle = 0f
     private var above = false
 
     suspend fun run() {
         if (fade.value < 1f) fade.animateTo(1f, tween(160)) else clock.animateTo(Millis.toFloat(), tween(Millis, easing = LinearEasing))
     }
 
-    fun comesFrom(anchor: Rect, above: Boolean) { button = anchor.center.x; this.above = above }
+    /** Both are told as the menu is placed, before [body] places the panel in it: asked for its place, the panel does not know it in the first frame. */
+    fun comesFrom(button: Float, above: Boolean) { this.button = button; this.above = above }
+    fun standsAt(middle: Float) { this.middle = middle }
 
     /** The panel at its present size and place, within the room the whole menu takes. Outside the glass. */
     fun Modifier.body(): Modifier = layout { measurable, constraints ->
@@ -119,8 +120,7 @@ internal class MenuMotion(reduced: Boolean) {
         val placeable = measurable.measure(constraints.offset(room, room))
         layout(full.width, full.height) {
             val now = millis
-            val towards = if (now >= Millis || button.isNaN()) 0f
-                else (button - ((coordinates?.positionInRoot()?.x ?: 0f) + full.width / 2f)) * MenuOpening.towardsButton(now)
+            val towards = (button - middle) * MenuOpening.towardsButton(now)
             val hangs = MenuOpening.hangs(now) * full.height * if (above) -1f else 1f
             val x = (full.width - placeable.width) / 2f + towards
             val y = (full.height - placeable.height) / 2f + hangs

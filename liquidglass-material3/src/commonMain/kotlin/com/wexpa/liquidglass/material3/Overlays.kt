@@ -354,11 +354,11 @@ fun DropdownMenu(
                     var y = anchor.bottom - origin.y + dy
                     val above = y + size.height > window.height
                     if (above) y = anchor.top - origin.y - size.height - dy
-                    motion.comesFrom(anchor, above)
+                    motion.comesFrom(anchor.center.x - origin.x, above)
                     IntOffset((if (rtl) window.width - x - size.width else x).roundToInt(), y.roundToInt())
                 }
             }
-        }, margin = MenuMargin) {
+        }, margin = MenuMargin, placing = { at, size -> motion.standsAt(at.x + size.width / 2f) }) {
             Column(
                 modifier
                     .width(menuWidth())
