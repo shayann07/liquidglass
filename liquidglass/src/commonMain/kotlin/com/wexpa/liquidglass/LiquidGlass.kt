@@ -260,6 +260,14 @@ internal fun Modifier.liquidGlassSource(
 }
 
 /**
+ * The style of glass that is given none: light regular glass on the rim [GlassStyle] has by default. [Glass.Regular], which [glassEffect] draws, has the
+ * measured rim instead.
+ */
+internal val DefaultGlassStyle: GlassStyle by lazy {
+    GlassStyle().withInterior(GlassSurface.Control.interior(dark = false, GlassMaterial.DEFAULT_TINT_AMOUNT), dark = false)
+}
+
+/**
  * Draws this element as a piece of glass over the backdrop registered in [state].
  *
  * Where the platform can run the shader the panel is a real optical element: the backdrop is
@@ -273,7 +281,7 @@ internal fun Modifier.liquidGlassSource(
 internal fun Modifier.liquidGlass(
     state: LiquidGlassState,
     shape: Shape = RectangleShape,
-    style: GlassStyle = GlassStyle.Regular,
+    style: GlassStyle = DefaultGlassStyle,
     light: GlassLight = GlassLight.Default,
     /**
      * Whether the element responds to touch. Opt-in, as Apple makes it: the response is strong

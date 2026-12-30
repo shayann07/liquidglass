@@ -1116,23 +1116,7 @@ data class GlassStyle(
          * styles at any tint. A menu and a sheet are the same glass with their own six numbers ([GlassSurface]).
          */
         private fun GlassStyle.towardLab(dark: Boolean, tintAmount: Float, surface: GlassSurface = GlassSurface.Control): GlassStyle =
-            made(surface.interior(dark, tintAmount.coerceIn(0f, 100f)), dark)
-
-        /** This glass with [interior] inside it: its rim, its bend and its shadow are kept. */
-        private fun GlassStyle.made(interior: GlassInterior, dark: Boolean): GlassStyle = copy(
-            tint = (if (dark) Color.Black else Color.White).copy(alpha = interior.opacity),
-            tintLift = interior.lift,
-            toneCurve = interior.toneCurve,
-            wideKernel = interior.wideKernel,
-            fineShare = interior.detailShare,
-            detailLift = interior.detailLift,
-            // Held, not blended: at this reach the host picks the four-tap detail kernel (uDetailCross), and a
-            // wider reach would draw four displaced copies.
-            blurRadius = GlassMaterial.labDetailReach,
-            // The lab stills show no extra tint over busy content: the stripes keep k at every contrast.
-            legibility = 0f,
-            softDetail = 1f,
-        )
+            withInterior(surface.interior(dark, tintAmount.coerceIn(0f, 100f)), dark)
 
         private fun inAppEarlier(dark: Boolean, tintAmount: Float): GlassStyle {
             val a = GlassMaterial.opacity(dark, tintAmount)
@@ -1203,7 +1187,8 @@ data class GlassStyle(
         internal fun regular(surface: GlassSurface, dark: Boolean, clarity: Float = 0f): GlassStyle =
             atTint(surface, dark, GlassMaterial.tintAmountOf(clarity))
 
-        private fun atTint(surface: GlassSurface, dark: Boolean, tintAmount: Float): GlassStyle =
+        /** [regular] at a place of iOS's own Tint Amount slider: 0 clear, 50 regular, 100 tinted. */
+        internal fun atTint(surface: GlassSurface, dark: Boolean, tintAmount: Float): GlassStyle =
             inAppEarlier(dark, tintAmount).towardLab(dark, tintAmount, surface).let {
                 if (surface == GlassSurface.Panel) it.copy(backdropSigma = GlassMaterial.panelFrost(tintAmount)) else it
             }
@@ -1529,6 +1514,22 @@ internal data class GlassInterior(
     val wideKernel: Dp,
     val detailShare: Float = 0f,
     val detailLift: Float = 0f,
+)
+
+/** This glass with [interior] inside it: its rim, its bend and its shadow are kept. */
+internal fun GlassStyle.withInterior(interior: GlassInterior, dark: Boolean): GlassStyle = copy(
+    tint = (if (dark) Color.Black else Color.White).copy(alpha = interior.opacity),
+    tintLift = interior.lift,
+    toneCurve = interior.toneCurve,
+    wideKernel = interior.wideKernel,
+    fineShare = interior.detailShare,
+    detailLift = interior.detailLift,
+    // Held, not blended: at this reach the host picks the four-tap detail kernel (uDetailCross), and a
+    // wider reach would draw four displaced copies.
+    blurRadius = GlassMaterial.labDetailReach,
+    // The lab stills show no extra tint over busy content: the stripes keep k at every contrast.
+    legibility = 0f,
+    softDetail = 1f,
 )
 
 /**

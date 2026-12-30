@@ -18,6 +18,27 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
+ * The sheet's edge: a sharp, undimmed interior (the sheet shows its own content at 0.97) with the full fold lens along its rim, a thin dark line over
+ * bright content and a faint bright rim over dark.
+ */
+internal val CoverSheetGlass = GlassStyle(
+    blurRadius = 0.dp,
+    wideKernel = 0.dp,
+    fineShare = 1f,
+    tint = Color.Black.copy(alpha = 0.03f),
+    bevel = 3.dp,
+    specular = 0.10f,
+    counterLight = 1f,
+    edgeLight = 1.5f,
+    edgeShadow = 0.10f,
+    innerShadow = 0.04f,
+    contactShadow = 0f,
+    // The glass lies over the sheet's own content, which a surface would cover.
+    fallbackSurface = Color.Transparent,
+    invertsWithBackdrop = false,
+)
+
+/**
  * A cover sheet as iOS 27 draws one: an opaque surface pulled down over the app, whose bottom
  * edge is a lens over *its own* content, while the app beneath is dimmed by how far the sheet
  * has come.
@@ -53,7 +74,7 @@ fun LiquidGlassCoverSheet(
     shape: Shape = RoundedCornerShape(bottomStart = 47.dp, bottomEnd = 47.dp),
     /** The ground the sheet's own backdrop is painted on where its content is transparent. */
     background: Color = Color.Black,
-    style: GlassStyle = GlassStyle.coverSheet(),
+    style: GlassStyle = CoverSheetGlass,
     light: GlassLight = GlassLight.Default,
     content: @Composable BoxScope.() -> Unit,
 ) {

@@ -68,7 +68,7 @@ internal interface LiquidGlassContainerScope {
 internal fun LiquidGlassContainer(
     state: LiquidGlassState,
     modifier: Modifier = Modifier,
-    style: GlassStyle = GlassStyle.Regular,
+    style: GlassStyle = DefaultGlassStyle,
     light: GlassLight = GlassLight.Default,
     mergeDistance: Dp = 24.dp,
     content: @Composable LiquidGlassContainerScope.() -> Unit,

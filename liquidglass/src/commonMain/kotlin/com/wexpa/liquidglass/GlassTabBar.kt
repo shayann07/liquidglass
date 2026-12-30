@@ -205,7 +205,7 @@ internal fun GlassTabBar(
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    style: GlassTabBarStyle = GlassTabBarStyle.Dark,
+    style: GlassTabBarStyle = GlassTabBarStyle(),
     /** False when the user or the system has asked for less motion: no lens, no gel, no fling. */
     motionEnabled: Boolean = true,
     /** 0 to 1, for the bar to materialize in and out. See [liquidGlass]. */
@@ -1278,7 +1278,7 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
     // reaches the item beneath and stays a tap.
     // The gesture asks a style how it moves and never what it is made of. The theme's clarity changes the glass, in every frame where an app
     // animates it, and a new key would take the lens out of the finger's hold.
-    val feel = remember(style) { style.copy(bar = GlassStyle.DarkChrome, pill = GlassStyle.DarkChrome, lens = GlassStyle.DarkChrome) }
+    val feel = remember(style) { style.copy(bar = GlassTabBarStyle.DefaultBar, pill = GlassTabBarStyle.DefaultBar, lens = GlassTabBarStyle.DefaultBar) }
     return this.pointerInput(geometry, motionEnabled, handle, poseHandle, feel, flingVelocity) {
         // Read here, outside the restricted gesture scope: whether this pointer-input job is still
         // alive when a gesture ends decides whether anything may be launched from its release.
@@ -2673,11 +2673,11 @@ internal object GlassTabBarSemantics {
 @Immutable
 data class GlassTabBarStyle(
     /** The bar's material. */
-    val bar: GlassStyle = GlassStyle.DarkChrome,
+    val bar: GlassStyle = DefaultBar,
     /** The indicator at rest: a flat dark inset, no optics. */
-    val pill: GlassStyle = RestingInset,
+    val pill: GlassStyle = DefaultPill,
     /** The indicator while held: clear glass with a thin lit edge and a strong rim. */
-    val lens: GlassStyle = HeldLens,
+    val lens: GlassStyle = DefaultLens,
     /** Straight above: the reference bar's top and bottom edges are lit identically, its sides not at all. */
     val light: GlassLight = GlassLight(0f, -1f),
     /** The bar's outline. A capsule, as the reference is. */
@@ -3054,6 +3054,87 @@ data class GlassTabBarStyle(
             heldLift = 0f, touchLift = false, barInteraction = null, deformItemsWithBar = false, itemsFollowBarPress = true,
             tapSelectedScale = 1f, flingVelocity = Dp.Infinity,
         ) }
+
+        /**
+         * The bar of a style that names none: iOS 26's tab bar in dark appearance, on the 0.1 model.
+         *
+         * Measured frame by frame on the Phone app (720x1558; `docs/research/reference-measurements.md`). Over black the bar reads 20/255, and white text
+         * behind it comes through at 64% of its brightness: a tint of about 0x37 at about 0.36 reproduces both. Its edge is a one-point hairline at about
+         * twice the body's brightness on the top and bottom and absent on the straight sides, with no dark line inside.
+         */
+        internal val DefaultBar: GlassStyle = GlassStyle(
+            profile = GlassProfile.Legacy,
+            blurRadius = 0.dp,
+            backdropBlur = 3.dp,
+            refractionBand = 12.dp,
+            refractionDepth = 6.dp,
+            dispersion = 0.010f,
+            mirror = 0.05f,
+            bevel = 1.2.dp,
+            tint = Color(0xFF373737).copy(alpha = 0.36f),
+            adaptivity = 0.4f,
+            legibility = 0.5f,
+            specular = 0.06f,
+            specularPower = 4f,
+            counterLight = 1f,
+            edgeLight = 5.1f,
+            fresnel = 0f,
+            innerShadow = 0f,
+            highlightChroma = 0f,
+            invertsWithBackdrop = false,
+        )
+
+        /**
+         * The indicator at rest of a style that names none, which is not glass at all: a flat dark tint over the bar's own output. Down a column of the
+         * reference its body is a flat 6 where the bar around it reads 20, and its edge steps between the two in two or three pixels. A bend here grows a
+         * bright ring at its rim.
+         */
+        internal val DefaultPill: GlassStyle = GlassStyle(
+            profile = GlassProfile.Legacy,
+            blurRadius = 0.dp,
+            refractionBand = 8.dp,
+            refractionDepth = 0.dp,
+            dispersion = 0f,
+            bevel = 1.2.dp,
+            tint = Color(0xFF040404).copy(alpha = 0.80f),
+            legibility = 0f,
+            specular = 0f,
+            specularPower = 4f,
+            counterLight = 1f,
+            edgeLight = 0f,
+            fresnel = 0f,
+            innerShadow = 0f,
+            highlightChroma = 0f,
+            invertsWithBackdrop = false,
+        )
+
+        /**
+         * The held indicator of a style that names none, read off native screenshots at 3 px per pt: clear glass with a thin lit edge and a strong rim.
+         * Its interior reads as the bar does (52 against 47 beside it). Its edge is a line of one or two pixels at about +85 on top and +70 below, and a
+         * dark step of one pixel at the sides. Its rim pulls what is outside it inward: the bar's hairline appears 11 px in from where it is.
+         */
+        internal val DefaultLens: GlassStyle = GlassStyle(
+            profile = GlassProfile.Legacy,
+            blurRadius = 0.dp,
+            refractionBand = 13.dp,
+            // The reference's displacement is nearly even across its band. A circular bevel (power 2) puts the bend at the very edge and moved the
+            // hairline only 6 px; the flattest profile the shader allows spreads it.
+            refractionDepth = 10.dp,
+            bevelPower = 1.5f,
+            dispersion = 0.60f,
+            tint = Color.White.copy(alpha = 0.02f),
+            legibility = 0f,
+            specular = 0.06f,
+            specularPower = 4f,
+            counterLight = 0.8f,
+            edgeLight = 10.8f,
+            // The sides: about 24 against an interior of 44. The edge line is directional and lands nothing there.
+            edgeShadow = 0.08f,
+            fresnel = 0f,
+            innerShadow = 0f,
+            highlightChroma = 0f,
+            invertsWithBackdrop = false,
+        )
 
         // Declaration order matters here: the constructor's defaults read RestingInset and
         // HeldLens, so Dark has to come after them or it is built while they are still null.
@@ -3515,7 +3596,10 @@ private val CalmBarPress by lazy {
 }
 
 /** [color] over what lies under it, with no optics at all. */
-internal fun flatFill(color: Color): GlassStyle = GlassTabBarStyle.RestingInsetMeasured.copy(tint = color, tintLift = 0f, softDetail = 0f)
+internal fun flatFill(color: Color): GlassStyle = GlassStyle(
+    profile = GlassProfile.Held, tint = color, blurRadius = 0.dp, wideKernel = 0.dp, fineShare = 1f, dispersion = 0f,
+    bevel = 0.dp, specular = 0f, edgeLight = 0f, fresnel = 0f, innerShadow = 0f, contactShadow = 0f, invertsWithBackdrop = false,
+)
 
 /** The colour of a [flatFill], null for any other style. What stands in for it where there is no glass does not count. */
 internal val GlassStyle.flatColor: Color? get() = tint.takeIf { this == flatFill(it).copy(fallbackSurface = fallbackSurface) }

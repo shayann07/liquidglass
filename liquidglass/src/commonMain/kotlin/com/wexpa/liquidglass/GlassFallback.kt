@@ -56,7 +56,7 @@ private val Color.isGrey: Boolean get() = max(red, max(green, blue)) - min(red, 
 /**
  * Whether [style]'s stand-in is a dark surface: by the app's own surface, else by the material's tint, else by the theme.
  *
- * A style that may invert ([GlassStyle.invertsWithBackdrop]: [GlassStyle.Regular] and its copies) is not tied to the
+ * A style that may invert ([GlassStyle.invertsWithBackdrop]: [DefaultGlassStyle] and its copies) is not tied to the
  * appearance of its tint, so the theme decides for it. The page shows through the real one; the text on it is the theme's.
  */
 internal fun glassStandInIsDark(style: GlassStyle, themeDark: Boolean): Boolean {
