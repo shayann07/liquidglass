@@ -26,7 +26,7 @@ public sealed record CalmHold(bool Formed, bool Releasing, double Look, double R
 public static class CalmSelectorMaterial
 {
     private sealed record Style(Dictionary<string, float[]> Pill, Dictionary<string, float[]> Lens, Dictionary<string, float[]> Bar,
-        Dictionary<string, float[]> ClearBar, float HeldLift, bool TouchLift, bool PillInkFollows, bool LensInkFollows, float TapOptics, float TapOpticsFold, float TapTintFade, float TapTransitFold);
+        float HeldLift, bool TouchLift, bool PillInkFollows, bool LensInkFollows, float TapOptics, float TapOpticsFold, float TapTintFade, float TapTransitFold);
 
     private static readonly HashSet<string> Snap = ["uProfile", "uRestMap"];
     // Lengths that may be unset (-1): an unset end snaps at the midpoint (GlassMorph `d`).
@@ -50,7 +50,7 @@ public static class CalmSelectorMaterial
         {
             var s = root.GetProperty("styles").GetProperty(name);
             return new(Map(s.GetProperty("pill")), Map(s.GetProperty("lens")), Map(s.GetProperty("bar")),
-                Map(s.GetProperty("clearBar")), s.GetProperty("heldLift").GetSingle(),
+                s.GetProperty("heldLift").GetSingle(),
                 s.GetProperty("touchLift").GetBoolean(), s.GetProperty("pillInkFollows").GetBoolean(), s.GetProperty("lensInkFollows").GetBoolean(),
                 s.GetProperty("tapOptics").GetSingle(), s.GetProperty("tapOpticsFold").GetSingle(), s.GetProperty("tapTintFade").GetSingle(),
                 s.TryGetProperty("tapTransitFold", out var transitFold) ? transitFold.GetSingle() : s.GetProperty("tapOpticsFold").GetSingle());
@@ -248,19 +248,16 @@ public static class CalmSelectorMaterial
 
     /// <summary>The Calm bar's material; its held lift follows the selector's formation, or, where the
     /// style lifts for any touch (GlassTabBarStyle.touchLift), the larger of that and <paramref name="touch"/>
-    /// (<see cref="CalmNavigation.Touch"/>), and its rim highlight pulsing with <paramref name="rimPulse"/> (<see cref="CalmNavigation.RimPulse"/>, #111). <paramref name="clear"/> is clear glass,
-    /// clarity 1.</summary>
-    public static CalmMaterial Bar(bool dark, double formation, double touch = 0, bool clear = false, double rimPulse = 0) =>
-        Bar(dark, formation, touch, clear, rimPulse, null);
-
-    /// <summary>As the overload without it; <paramref name="clarity"/> is how clear the bar's glass is: 0 regular, 1 clear, -1 tinted, and it wins
-    /// over <paramref name="clear"/>. It moves what it moves on a surface and leaves the bar's own fields and the selector alone.</summary>
-    public static CalmMaterial Bar(bool dark, double formation, double touch, bool clear, double rimPulse, float? clarity)
+    /// (<see cref="CalmNavigation.Touch"/>), and its rim highlight pulsing with <paramref name="rimPulse"/> (<see cref="CalmNavigation.RimPulse"/>, #111).
+    /// <paramref name="clarity"/> is how clear the bar's glass is: 0 regular (null too), 1 clear, -1 tinted. It moves what it moves on a
+    /// surface and leaves the bar's own fields and the selector alone.</summary>
+    public static CalmMaterial Bar(bool dark, double formation, double touch = 0, double rimPulse = 0, float? clarity = null)
     {
         var (_, _, darkStyle, lightStyle) = Data.Value;
         var style = dark ? darkStyle : lightStyle;
         var values = style.Bar.ToDictionary(p => p.Key, p => (float[])p.Value.Clone());
-        if (GlassSurfaceOptions.TintOf(clarity, clear) is { } tint && tint != 50) GlassPainter.SetInterior(values, dark, tint);
+        var tint = GlassSurfaceOptions.TintOf(clarity);
+        if (tint != 50) GlassPainter.SetInterior(values, dark, tint);
         var lift = style.TouchLift ? Math.Max(formation, touch) : formation;
         values["uLift"] = [values["uLift"][0] + style.HeldLift * Math.Clamp((float)lift, 0, 1)];
         // #111: the tap-commit rim pulse, +15% cubic at the peak and a 0.75x dip below rest, on the bar's specular only.

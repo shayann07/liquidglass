@@ -247,8 +247,8 @@ var bar = new GlassSurface { Backdrop = backdrop, Clarity = 0.5, Content = tabs 
 <Style TargetType="glass:GlassSurface"><Setter Property="Clarity" Value="0.5" /></Style>
 ```
 
-`TintAmount` (0 to 100) is the older name of the number: `TintAmount = 50 * (1 - Clarity)`. It keeps working; a `Clarity` that is set wins.
-The bar takes `Clarity` too (`DrawCalmBar`), and its `clear: true` is `Clarity = 1`; the selector is clear glass already and does not change.
+The bar takes `Clarity` too (`DrawCalmBar`); the selector is clear glass already and does not change.
+1.0.0 had the same number as `TintAmount`, 0 to 100: `Clarity = 1 - TintAmount / 50`. It went in 2.0.0, and so did the bar's `clear: true`, which is `Clarity = 1`.
 
 ## Navigation: the Calm selector
 
@@ -274,8 +274,7 @@ in the bar, as Compose's `GlassTabBarStyle.slotWidth` does: the end tabs close u
 sits `pillInset` inside the bar's end. Draw your items at `bar.CentreOf(i)`; `NearestTab` maps a
 bar-local x to a tab.
 
-`options.Clarity` is how clear the bar's glass is, and `DrawCalmBar(..., clear: true)` (and `CalmSelectorMaterial.Bar(..., clear: true)`)
-is `Clarity = 1`. The bar has the in-app material with Calm's bar-only fields, and clarity moves the same numbers on it as on a surface.
+`options.Clarity` (`clarity` in `CalmSelectorMaterial.Bar`) is how clear the bar's glass is. The bar has the in-app material with Calm's bar-only fields, and clarity moves the same numbers on it as on a surface.
 
 `DrawSelector` follows Compose's held lens fully (18 October): its rim band is the material's
 `bodyBandScale` share of the body's own (0.3 in Calm), and light Calm's lens casts its contact shadow
@@ -390,7 +389,6 @@ capture remains Windows-specific; GPU and other host frameworks remain unverifie
 | `DrawSurface(..., radius)` | Rounded in-app material; one radius or four values in top-left, top-right, bottom-right, bottom-left order. |
 | `Dark` | Default false. |
 | `Clarity` | Default none, which is 0: regular glass. 1 is clear, -1 the tinted end; clamped. |
-| `TintAmount` | The older name of `Clarity`, 0–100, default 50. Surfaces only. |
 | `Density` | Default 1; scales dp material constants. Bounds and radii remain physical pixels. |
 | `Materialize` | Default 1, range 0–1. This is appearance, not a gesture controller. |
 | `ReducedTransparency`, `IncreasedContrast` | Default 0, range 0–1; supply current host preferences. |
@@ -428,7 +426,7 @@ and a card.
 `GlassEffectPass("material" | "content" | "endpoint")` exposes the same evaluated SkSL as Kotlin
 and CanvasKit. `CreateUniforms()` returns fresh zero values. `CreateShader(values, children)` requires
 every declared finite scalar/vector and live shader child; it rejects missing/unknown names and
-returns a shader that the caller owns. `GlassPainter.ClearUniforms(...)` provides a clear-lens setup.
+returns a shader that the caller owns. `GlassPainter.ClearLensUniforms(...)` gives a whole set to start from: the lens that `DrawLens` draws.
 Follow the [compositing contract](../../docs/porting.md#combining-refracted-ink-with-glass) for custom
 foreground/path effects. These low-level passes do not construct those layers for you.
 
