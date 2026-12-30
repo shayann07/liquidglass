@@ -127,8 +127,8 @@ class GlassLevelPredictionTest {
         assertTrue(blurred.high - blurred.low < .1f, "$blurred")
     }
 
-    /** The words of a segmented control share one colour wherever one reads on the thumb and beside it; elsewhere each is judged on what it lies on. */
-    @Test fun aControlsWordsAreJudgedTogetherWhereOneColourReads() {
+    /** The words of a segmented control share one colour wherever that costs none of them its contrast; elsewhere each is judged on what it lies on. */
+    @Test fun aControlsWordsAreJudgedTogetherWhereThatCostsNothing() {
         val style = GlassTabBarStyle.Segmented(dark = true)
         var together = 0; var apart = 0
         for (grey in 0..255 step 5) {
@@ -136,7 +136,8 @@ class GlassLevelPredictionTest {
                 GlassInkView(Rect(200f, 100f, 600f, 200f), GlassInkGround(style.bar, LiquidGlassState(Color.Black, 0f, 0f, 0f, 1f), true, pill = pill, alike = alike), 0f))!!
             val beside = levels(null, null); val on = levels(style.pill, null)
             val both = GlassInkLevels(minOf(beside.low, on.low), maxOf(beside.high, on.high))
-            val one = maxOf(both.reach(true), both.reach(false)) >= 4.5f
+            fun GlassInkLevels.best() = maxOf(reach(true), reach(false))
+            val one = both.best() >= 4.5f || both.best() >= minOf(beside.best(), on.best())
             assertEquals(if (one) both else beside, levels(null, style.pill), "beside the thumb, grey $grey")
             assertEquals(if (one) both else on, levels(style.pill, style.pill), "on the thumb, grey $grey")
             if (one) together++ else apart++

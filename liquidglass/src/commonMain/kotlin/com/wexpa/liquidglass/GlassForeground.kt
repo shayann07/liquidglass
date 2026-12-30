@@ -147,16 +147,22 @@ internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlass
         val level = own.luminance()
         val onPill = (if (glassDrawsWithShaders) onPill(own, state.frost, pill ?: alike)
             else (pill ?: alike)?.let { glassSelectorStandIn(it, style, dark, shaders = false).fallbackSurface.compositeOver(own) })?.luminance() ?: level
-        val both = GlassInkLevels(minOf(level, onPill), maxOf(level, onPill))
-        return if (pill == null && alike != null) together(GlassInkLevels(level, level), both) else both
+        return if (pill == null && alike != null) together(GlassInkLevels(level, level), GlassInkLevels(onPill, onPill))
+            else GlassInkLevels(minOf(level, onPill), maxOf(level, onPill))
     }
 
     /** The colour of [pill] where this glass has the colour [own]; null without one. Increase Contrast puts no solid on it. */
     fun onPill(own: Color, frost: Float, pill: GlassStyle? = this.pill): Color? = pill?.let { glassLevel(it, own, 0f, frost, 0f, dark) }
 
-    /** What a control's word is chosen for: [both] the thumb and the track while one colour reads on both, else [own], what it lies on itself. */
-    fun together(own: GlassInkLevels, both: GlassInkLevels): GlassInkLevels =
-        if (maxOf(both.reach(white = true), both.reach(white = false)) >= GlassInkChoice.Readable) both else own
+    /**
+     * What a control's word is chosen for: [own], which it lies on itself, and [other], which the words beside it lie on, as one, unless that costs a word
+     * its contrast. It does where one is best read in white and the other in black, and neither colour reads on both.
+     */
+    fun together(own: GlassInkLevels, other: GlassInkLevels): GlassInkLevels {
+        fun GlassInkLevels.best() = maxOf(reach(white = true), reach(white = false))
+        val both = GlassInkLevels(minOf(own.low, other.low), maxOf(own.high, other.high))
+        return if (both.best() >= minOf(GlassInkChoice.Readable, own.best(), other.best())) both else own
+    }
 
     /**
      * The side the content starts on. A strong tint says it: an app's purple button has a white label in a light theme too, and

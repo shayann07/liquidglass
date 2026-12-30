@@ -138,7 +138,7 @@ internal fun GlassPagePixels.levelsUnder(view: GlassInkView): GlassInkLevels? {
     }
     val under = levels.tenthAndNinetieth()
     val other = beside?.tenthAndNinetieth() ?: return under
-    return ground.together(under, GlassInkLevels(minOf(under.low, other.low), maxOf(under.high, other.high)))
+    return ground.together(under, other)
 }
 
 private fun FloatArray.tenthAndNinetieth(): GlassInkLevels {
