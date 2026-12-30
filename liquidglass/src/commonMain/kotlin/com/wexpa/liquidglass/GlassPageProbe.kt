@@ -156,6 +156,8 @@ internal class GlassPageProbe(val portal: GlassPortalEntry?) {
     var reads = 0
     /** How often a piece of glass was looked at to find what lies on what, for the last copy; for tests. */
     var looks = 0
+    /** How many pieces of glass were worked out for the last copy; the others were as they had been. For tests. */
+    var judged = 0
     /** What was last copied; for tests. */
     var copied: GraphicsLayer? = null
 }
@@ -272,6 +274,11 @@ private class GlassPageReader(
     private var spare: IntArray? = null
     /** Whether the last sample had the same pixels as the one before. */
     private var same = false
+    /** Where the page is read on a timer: what each reader's glass was found to look like last time, and by which views of the glass. */
+    private var timed = false
+    private var lastFull = Size.Zero
+    private var lastViews: List<GlassInkView> = emptyList()
+    private var lastLevels: List<GlassInkLevels?> = emptyList()
 
     fun close() { closed = true; probe.last = null; if (!busy) copier.close() }
 
@@ -306,6 +313,7 @@ private class GlassPageReader(
     /** Where nothing tells of a draw. */
     suspend fun poll() {
         var still = 0
+        timed = true
         while (true) {
             val page = source()
             if (page != null) { copy(page); still = if (same) still + 1 else 0 }
@@ -371,10 +379,11 @@ private class GlassPageReader(
         val beneath = beneath()
         val inkViews = GlassInkViews(region, density, beneath)
         val views = probe.readers.keys.mapNotNull { host -> inkViews.of(host)?.let { host to it } }
+        // Under a menu, which dims nothing, all the pictures would be of the bare page: then there is one.
         val open = if (beneath.isEmpty()) emptyList() else probe.portal!!.root!!.let { it.below + it }.map { it.scrimsNow() }.let {
             // The page's own glass lies under all the dimming.
             if (beneath.first().host.portal?.root == null) listOf(emptyList<GraphicsLayer>()) + it else it
-        }
+        }.takeIf { all -> all.any { it.isNotEmpty() } }.orEmpty()
         val layers = open.size.coerceAtLeast(1)
         val all = IntSize(small.width, small.height * GlassPagePixels.pictures(layers))
         layer.record(density, direction, all) {
@@ -408,8 +417,13 @@ private class GlassPageReader(
             withContext(signal.work) {
                 same = last?.contentEquals(buffer) == true
                 val pixels = GlassPagePixels(buffer, small.width, small.height, ProbeStep, layers)
-                views.map { (host, view) -> Triple(host, view.ground, pixels.levelsUnder(view)) }
-            }.also {
+                // Read on a timer the page and the glass on it are mostly as they were, and so is the answer.
+                val known = lastLevels.takeIf { same && it.size == views.size && lastFull == full && lastSize == small && lastLayers == layers && inkViews.areAs(lastViews) }
+                probe.judged = if (known == null) views.size else 0
+                views.mapIndexed { i, (host, view) -> Triple(host, view.ground, if (known != null) known[i] else pixels.levelsUnder(view)) }
+            }.also { found ->
+                // Not where the page rests unread: glass that has gone would be held on to.
+                if (timed) { lastFull = full; lastViews = inkViews.made; lastLevels = found.map { it.third } }
                 spare = last
                 last = buffer
                 lastSize = small
@@ -437,6 +451,8 @@ private class GlassBeneath(val host: GlassMorphHandle, val layer: Int)
 private class GlassInkViews(private val region: GlassRegion, private val density: Density, private val beneath: List<GlassBeneath>) {
     private val places = beneath.map { it.host.boundsOnPage(region) }
     private val views = ArrayList<GlassInkView?>()
+    /** All the views there are, in the order they were made. */
+    val made = ArrayList<GlassInkView>()
     var looks = 0
         private set
 
@@ -464,7 +480,19 @@ private class GlassInkViews(private val region: GlassRegion, private val density
             val place = places[i]
             if (place == null || !(if (beneath[i].layer == layer) place.contains(bounds.center) else place.overlaps(bounds))) null else at(i)
         }
-        return ground.viewAt(bounds, region.state.sourceSize, density, under, layer)
+        return ground.viewAt(bounds, region.state.sourceSize, density, under, layer).also { made += it }
+    }
+
+    /**
+     * Whether every view is as the one in its place in [others], over the same page at the same density. What each lies on is in the list itself, so it is
+     * only named here: gone through for each view, it would double with every piece of a pile.
+     */
+    fun areAs(others: List<GlassInkView>): Boolean {
+        fun GlassInkView.isAs(other: GlassInkView) = bounds == other.bounds && ground == other.ground && layer == other.layer
+        return made.size == others.size && made.indices.all { i ->
+            val one = made[i]; val other = others[i]
+            one.isAs(other) && one.under.size == other.under.size && one.under.indices.all { one.under[it].isAs(other.under[it]) }
+        }
     }
 }
 
