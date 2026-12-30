@@ -380,6 +380,22 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
         if (input - clock > INPUT_LEAD_SECONDS) clock = input
     }
 
+    /**
+     * When the finger lifted that asked for the trip that begins now, in the pointer's seconds; NaN for none. A control hears of its tap two frames late,
+     * for the app answers in one and the body takes its first step in the next, and iOS's bubble sets off with the lift: the first step takes that time in.
+     */
+    var askedAt: Double = Double.NaN
+
+    /** Takes [clock], which has just gone on by [stepped], to where the trip asked for at [askedAt] is in the frame timed [nanos]. */
+    fun catchUp(nanos: Long, stepped: Float) {
+        val asked = askedAt
+        if (asked.isNaN()) return
+        askedAt = Double.NaN
+        val late = nanos / 1_000_000_000.0 - asked
+        // Only where the two clocks share a base, and never so much that the trip is not seen.
+        if (late > 0.0 && late <= ASK_CATCH_UP_SECONDS) clock += (late.toFloat() - stepped).coerceAtLeast(0f)
+    }
+
     var envelopeWidth: Float = 0f
     var nodeHeight: Float = 0f
     var overflowTop: Float = 0f
@@ -490,6 +506,7 @@ internal fun GlassPoseFrameLoop(
         while (true) {
             while (true) {
                 val idle = withFrameNanos { nanos ->
+                    val before = handle.clock
                     if (handle.frames == null) {
                         // Waking: the input that woke the loop has already advanced the
                         // simulation to its own timestamp, but this frame presents later than
@@ -504,6 +521,7 @@ internal fun GlassPoseFrameLoop(
                         }
                     }
                     handle.countFrame(nanos)
+                    handle.catchUp(nanos, handle.clock - before)
                     handle.controller.motionEnabled = currentMotion
                     handle.controller.attach(currentBar(), currentBounds, currentCentres, currentInk)
                     handle.controller.advanceFrameTo(handle.clock)
@@ -528,3 +546,6 @@ private const val INPUT_LEAD_SECONDS = 0.5f
 
 /** The most a woken pose loop catches up from its waking input to the frame: three 60 Hz frames. */
 private const val WAKE_CATCH_UP_SECONDS = 0.05
+
+/** The most a control's trip is behind its tap and still takes the time in: two frames of a phone that draws 15 a second. Authored. */
+private const val ASK_CATCH_UP_SECONDS = 0.15

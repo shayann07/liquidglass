@@ -211,6 +211,8 @@ private class TrackBubble(given: BubbleTravel) {
     private var touching = false
     /** A finger has been on the control since it last changed: what changes it now is a tap, and the bubble goes there lifted. */
     private var tapped = false
+    /** When it lifted, in the pointer's seconds. */
+    var liftedAt = Double.NaN
     private var travelled = 0f
     private var touchedAt = 0.0
     /** The hold under way: the bubble's middle and the finger's way when it began, and whether the finger drives it. */
@@ -428,6 +430,7 @@ private class TrackBubble(given: BubbleTravel) {
     /** The finger is off it; a [lifted] one that carried it leaves it at the nearest stop. True when that is another one than before. */
     fun leave(lifted: Boolean): Boolean {
         touching = false
+        if (!lifted) liftedAt = Double.NaN
         if (!lifted) tapped = false
         if (!carrying) { if (lifted) taps++; return false }
         val before = stop
@@ -448,6 +451,7 @@ private class TrackBubble(given: BubbleTravel) {
         val h = wake() // Where it still is.
         stop = next
         h?.controller?.liftsTrips = tapped
+        h?.askedAt = if (tapped) liftedAt else Double.NaN
         tapped = false
         h?.controller?.retarget(next)
         h?.wake()
@@ -470,7 +474,7 @@ private fun Modifier.carries(bubble: TrackBubble, onPutDown: (Int) -> Unit): Mod
         try {
             while (true) {
                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) { lifted = true; if (carrying) change.consume(); break }
+                if (!change.pressed) { lifted = true; bubble.liftedAt = change.uptimeMillis / 1000.0; if (carrying) change.consume(); break }
                 // A scroll took it.
                 if (change.isConsumed) break
                 val by = change.position.x - down.position.x

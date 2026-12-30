@@ -84,6 +84,17 @@ class GlassBubbleLiftTest {
         assertEquals(24f, seen.last().first, .05f)
     }
 
+    /** The app answers a tap a frame after the finger has lifted and the body moves in the next: that time is part of the trip, and only of a tap's. */
+    @Test fun aTripBeginsWhereItsTapWas() {
+        fun late(askedAt: Double, frame: Double, stepped: Float = 0f) = GlassPoseHandle(GlassPoseController()).run {
+            this.askedAt = askedAt; catchUp((frame * 1e9).toLong(), stepped); assertTrue(this.askedAt.isNaN()); clock
+        }
+        assertEquals(.033f, late(10.0, 10.033), 1e-4f)
+        assertEquals(.017f, late(10.0, 10.033, stepped = .016f), 1e-4f, "the frame's own step is not taken twice")
+        assertEquals(.09f, late(10.0, 10.09), 1e-4f, "two frames of a slow phone")
+        for ((asked, frame) in listOf(Double.NaN to 10.0, 10.0 to 10.4, 10.0 to 9.9, 10.0 to 2.0)) assertEquals(0f, late(asked, frame), "asked at $asked, drawn at $frame")
+    }
+
     /** What the app sets, no finger asked for: a plain thumb goes there. */
     @Test fun aValueTheAppSetsLiftsNothing() {
         val c = switch(); c.controller.liftsTrips = false; c.controller.retarget(1)

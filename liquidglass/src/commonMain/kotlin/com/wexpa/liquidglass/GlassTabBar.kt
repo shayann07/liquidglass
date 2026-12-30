@@ -477,6 +477,9 @@ private class GlassTabBarGestureState(val scope: CoroutineScope, restingAt: Floa
     val markedState = mutableIntStateOf(-1)
     // The marked item a finger has just lifted from, until the host has had time to answer; or -1.
     val chosenState = mutableIntStateOf(-1)
+    // When that was, in the pointer's seconds, for [GlassPoseHandle.askedAt]; NaN once it has been used. Read when an answer comes, not in composition.
+    var chosenAt = Double.NaN
+
     // True from the down of a finger that moves the selector to the end of its gesture, however that ends.
     val gestureDownState = mutableStateOf(false)
 
@@ -739,6 +742,8 @@ private fun GlassTabBarPoseEffects(frame: GlassTabBarFrame) {
     // not change is what left the body on the previous layout's centre.
     val poseHandle = frame.poseHandle ?: return
     LaunchedEffect(poseHandle, selected, geometry) {
+        poseHandle.askedAt = frame.gesture.chosenAt
+        frame.gesture.chosenAt = Double.NaN
         poseHandle.controller.retarget(selected)
         poseHandle.wake()
     }
@@ -1427,6 +1432,7 @@ private suspend fun AwaitPointerEventScope.glassTabBarMark(frame: GlassTabBarFra
         gesture.markedState.intValue = -1
     }
     if (chosen < 0) return
+    gesture.chosenAt = (currentEvent.changes.firstOrNull { it.id == down.id } ?: down).uptimeMillis / 1000.0
     gesture.chosenState.intValue = chosen
     if (!clicks) frame.select.value(chosen)
 }
