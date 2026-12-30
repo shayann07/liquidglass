@@ -140,10 +140,10 @@ class GlassSheetMotionTest {
         assertTrue(tops.last() >= 892f, "it is still there: $tops")
     }
 
-    /** From above half the window to under it: then it stands on its lower edge, as tall as it is. */
+    /** From above half the window to under it: it ends where a sheet with the short content stands from the start. */
     @Test fun aSheetWhoseContentShrinksWhileItOpensStandsAtItsHeight() {
         val tops = opening(750, 200) { }
-        assertEquals(892f - panel.height, tops.last(), 1.5f, "$tops")
+        assertEquals(opening(200, 200) { }.last(), tops.last(), 1f, "$tops")
     }
 
     @Test fun aSheetKeepsUpWithContentThatAnimatesItself() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
