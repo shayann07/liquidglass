@@ -222,7 +222,7 @@ analogue, followed by default by `GlassTabBar` only: other glass controls need t
 vibrancy:
 
 - One colour for the whole piece of glass, and one more for a tab bar's selection. Half over black and half over white, a bar's text can stay under 4.5:1.
-- It is late: up to half a second after the page, plus a 0.18 s fade. On Android 13, and while a device cannot keep up, it waits until the page rests.
+- It is late when the page changes: up to half a second, plus a 0.18 s fade. On Android 13, and while a device cannot keep up, it waits until the page rests.
 - It sees what the page draws with Compose. Video and other surfaces the page's recording does not hold are not followed.
 - The glass keeps its appearance. Apple also turns small glass light or dark.
 - Not covered: text and icons with a colour set on them directly, Material's time picker, `LiquidGlassView`, the ports, and the built-in icons of the tab bar's search field.
