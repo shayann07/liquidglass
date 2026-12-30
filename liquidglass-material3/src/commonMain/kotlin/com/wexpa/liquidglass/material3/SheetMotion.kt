@@ -66,7 +66,9 @@ private class SteadyHeightNode(var shape: Shape) : Modifier.Node(), LayoutModifi
             val by = (content - before).toFloat()
             // An animation's next step is about as long as its last; what goes beyond that (a line that wraps meanwhile) is a jump like any other.
             val followed = if (changing?.isActive == true) (abs(step) * 1.5f + StepRoom.toPx()).let { by.coerceIn(-it, it) } else 0f
-            step = if (changing?.isActive == true) followed else by.coerceIn(-FirstStep.toPx(), FirstStep.toPx())
+            // The whole of a first step: on a page that draws 20 times a second an animation's second is a hundred dp long, and what is not followed is
+            // smoothed anew in every frame, in which the panel stands still.
+            step = if (changing?.isActive == true) followed else by
             if (followed != by) { ahead -= by - followed; settle() }
             changing?.cancel()
             changing = coroutineScope.launch { repeat(3) { withFrameNanos { } } }
@@ -90,9 +92,8 @@ private class SteadyHeightNode(var shape: Shape) : Modifier.Node(), LayoutModifi
     }
 }
 
-/** What a step of the content's own animation may be longer than the one before, and the longest that counts as such an animation's first. */
+/** What a step of the content's own animation may be longer than half as long again as the one before. */
 private val StepRoom = 8.dp
-private val FirstStep = 16.dp
 
 /** A panel's change of height (authored: no overshoot, there in about a third of a second as the sheet's own rise). */
 internal val PanelHeightSpring = spring(dampingRatio = 1f, stiffness = 380f, visibilityThreshold = .5f)

@@ -210,6 +210,22 @@ class GlassSheetMotionTest {
         assertEquals(content + rest, panel.height, 1f)
     }
 
+    /** A page that draws 20 times a second: content that grows by 300 dp on a spring of its own takes 77 dp of them in one frame and 97 in the next. */
+    @Test fun aSheetKeepsUpWithContentThatAnimatesItselfOnASlowPage() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
+        var content by mutableStateOf(300)
+        setContent { Undrawn { ModalBottomSheet({}, sheet, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Box(Modifier.fillMaxWidth().height(content.dp))
+        } } }
+        waitForIdle()
+        val rest = panel.height - 300f
+        mainClock.autoAdvance = false
+        val behind = listOf(77, 97, 63, 34, 16, 8, 5).map { step -> content += step; content + rest - follow(1).single().height }
+        // Only the first step can be taken for a jump, for nothing tells it from one.
+        assertTrue(behind.all { it in -1f..78f } && behind.zipWithNext().all { (a, b) -> b <= a + 1f }, "the panel falls behind its content: $behind")
+        follow(40)
+        assertEquals(600f + rest, panel.height, 1f)
+    }
+
     @Test fun aButtonOnARaisedSheetIsPulledUpAndTheSheetStillComesDown() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
         val source = MutableInteractionSource()
         var pressed = false

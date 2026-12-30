@@ -1,22 +1,17 @@
 package com.wexpa.liquidglass.sample
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -44,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,9 +47,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -64,7 +62,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
@@ -74,13 +71,15 @@ import com.wexpa.liquidglass.GlassOverlay
 import com.wexpa.liquidglass.material3.Button
 import com.wexpa.liquidglass.material3.GlassMaterialDefaults
 import com.wexpa.liquidglass.material3.ModalBottomSheet
-import com.wexpa.liquidglass.material3.OutlinedButton
 import com.wexpa.liquidglass.material3.SearchBar
 import com.wexpa.liquidglass.material3.SegmentedButton
 import com.wexpa.liquidglass.material3.SegmentedButtonDefaults
 import com.wexpa.liquidglass.material3.SingleChoiceSegmentedButtonRow
 import com.wexpa.liquidglass.material3.Slider
+import com.wexpa.liquidglass.material3.TextButton
 import com.wexpa.liquidglass.material3.rememberModalBottomSheetState
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /**
  * The planet stays bright above the dark sheet for the zoom slider, and dark behind its text and its white labels. The page was dimmed under the sheet
@@ -102,7 +101,7 @@ private fun darkSheet(clarity: Float): Glass {
 }
 
 /** [planet]'s figures and moons. The planet stays in sight above the sheet, so the zoom slider shows what it does. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onAllMoons: () -> Unit) =
     ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet"),
@@ -119,33 +118,62 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
                     SegmentedButton(state.sheetMoons == (i == 1), { state.sheetMoons = i == 1 }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
                 }
             }
-            // The two halves fade into each other while the sheet grows or shrinks between their heights; the buttons below stay where they are.
-            AnimatedContent(state.sheetMoons, Modifier.fillMaxWidth(), {
-                (fadeIn(tween(PictureFadeMillis)) togetherWith fadeOut(tween(PictureFadeMillis))) using SizeTransform(clip = true) { _, _ -> SheetHeightSpring }
-            }, label = "facts or moons") { moons -> if (moons) Column {
-                if (planet.moons.isEmpty()) Text("${planet.title} has no moons.", Modifier.padding(vertical = 16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                planet.moons.forEach { moon -> ListRow({ MoonDisc(moon, dark) }, moon.name, kilometres(moon.diameterKm) + " across") }
-            } else Column(Modifier.fillMaxWidth()) {
+            Halves(state.sheetMoons, facts = {
                 Figure("Diameter", kilometres(planet.diameterKm))
                 Figure("Year", planet.year)
                 Figure("Day", planet.day)
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
-                    Text("Zoom")
-                    Slider(state.zoom, { state.zoom = it }, Modifier.weight(1f).semantics { contentDescription = "Zoom" }.testTag("zoom"),
-                        valueRange = PlanetsState.ZoomRange)
-                }
-            } }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ state.toggleSaved(planet) }, Modifier.heightIn(min = 48.dp), glass = GlassMaterialDefaults.prominent()) {
-                    Text(if (planet in state.saved) "Unsave ${planet.title}" else "Save ${planet.title}")
-                }
-                AnimatedVisibility(state.sheetMoons && planet.moons.isNotEmpty(), enter = fadeIn(tween(PictureFadeMillis)), exit = fadeOut(tween(PictureFadeMillis))) {
-                    OutlinedButton(onAllMoons, Modifier.heightIn(min = 48.dp)) { Text("Open in Moons") }
-                }
+            }, moons = {
+                if (planet.moons.isEmpty()) Text("${planet.title} has no moons.", Modifier.padding(vertical = 16.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                planet.moons.forEach { moon -> ListRow({ MoonDisc(moon, dark) }, moon.name, kilometres(moon.diameterKm) + " across") }
+                if (planet.moons.isNotEmpty()) TextButton(onAllMoons, Modifier.heightIn(min = 48.dp)) { Text("Open in Moons") }
+            })
+            // Under both halves, so that it stays when the one goes and the other comes.
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
+                Text("Zoom")
+                Slider(state.zoom, { state.zoom = it }, Modifier.weight(1f).semantics { contentDescription = "Zoom" }.testTag("zoom"),
+                    valueRange = PlanetsState.ZoomRange)
+            }
+            Button({ state.toggleSaved(planet) }, Modifier.heightIn(min = 48.dp), glass = GlassMaterialDefaults.prominent()) {
+                Text(if (planet in state.saved) "Unsave ${planet.title}" else "Save ${planet.title}")
             }
         }
     }
+
+/**
+ * The [facts] or the [moons], and the way between them: one spring moves the lower edge to the other's height while the one fades out and the other in, so
+ * that what is below slides along and nothing appears by itself. Both are composed once the sheet stands: a list that is built at the tap is seen to come.
+ */
+@Composable
+private fun Halves(showsMoons: Boolean, facts: @Composable ColumnScope.() -> Unit, moons: @Composable ColumnScope.() -> Unit) {
+    val way = remember { Animatable(if (showsMoons) 1f else 0f) }
+    var both by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(SheetRiseMillis); both = true }
+    LaunchedEffect(showsMoons) { way.animateTo(if (showsMoons) 1f else 0f, HalvesSpring) }
+    // Asked for whether a half is seen, not how much: the content is not composed again on the way.
+    val seesFacts by remember { derivedStateOf { way.value < 1f } }
+    val seesMoons by remember { derivedStateOf { way.value > 0f } }
+    Layout({
+        Column(Modifier.fillMaxWidth()) { if (both || seesFacts || !showsMoons) facts() }
+        Column(Modifier.fillMaxWidth()) { if (both || seesMoons || showsMoons) moons() }
+    }, Modifier.clipToBounds()) { (factsHalf, moonsHalf), constraints ->
+        val room = constraints.copy(minHeight = 0)
+        val one = factsHalf.measure(room)
+        val other = moonsHalf.measure(room)
+        val at = way.value
+        layout(constraints.maxWidth, (one.height + (other.height - one.height) * at).roundToInt()) {
+            // The one is gone before the other is half there: words over words cannot be read.
+            val leaving = 1f - at / .45f
+            val coming = (at - .25f) / .75f
+            if (leaving >= 1f) one.place(0, 0) else if (leaving > 0f) one.placeWithLayer(0, 0) { alpha = leaving }
+            if (coming >= 1f) other.place(0, 0) else if (coming > 0f) other.placeWithLayer(0, 0) { alpha = coming }
+        }
+    }
+}
+
+/** The way between the halves: no overshoot, there in about a third of a second, as the sheet's own rise. */
+private val HalvesSpring = spring(Spring.DampingRatioNoBouncy, 380f, .001f)
+private const val SheetRiseMillis = 600L
 
 /** What a pressed button needs below it, inside the scroll: the scroll's edge would cut it. */
 private val PressRoom = 16.dp
@@ -156,9 +184,6 @@ private fun Modifier.roomBelow(room: Dp) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.offset(vertical = extra))
     layout(placeable.width, (placeable.height - extra).coerceAtLeast(0)) { placeable.place(0, 0) }
 }
-
-/** How the sheet goes from the height of the facts to that of the moons: no overshoot. */
-private val SheetHeightSpring = spring(Spring.DampingRatioNoBouncy, 380f, IntSize.VisibilityThreshold)
 
 /** One figure; with a large font the value moves under its label. */
 @OptIn(ExperimentalLayoutApi::class)
