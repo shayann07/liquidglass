@@ -1276,7 +1276,10 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
     // Touch-down is already a press: the lens forms and goes to the tab under the finger.
     // Nothing is *claimed* until the pointer crosses the horizontal slop, so a tap still
     // reaches the item beneath and stays a tap.
-    return this.pointerInput(geometry, motionEnabled, handle, poseHandle, style, flingVelocity) {
+    // The gesture asks a style how it moves and never what it is made of. The theme's clarity changes the glass, in every frame where an app
+    // animates it, and a new key would take the lens out of the finger's hold.
+    val feel = remember(style) { style.copy(bar = GlassStyle.DarkChrome, pill = GlassStyle.DarkChrome, lens = GlassStyle.DarkChrome) }
+    return this.pointerInput(geometry, motionEnabled, handle, poseHandle, feel, flingVelocity) {
         // Read here, outside the restricted gesture scope: whether this pointer-input job is still
         // alive when a gesture ends decides whether anything may be launched from its release.
         val gestureJob = currentCoroutineContext()[Job]

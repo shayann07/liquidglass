@@ -43,7 +43,6 @@ import com.wexpa.liquidglass.GlassOverlay
 import com.wexpa.liquidglass.glassEffect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.material3.DropdownMenuItem as M3DropdownMenuItem
 
@@ -119,8 +118,24 @@ class SheetState internal constructor(
     internal val skipPartiallyExpanded: Boolean,
     internal val confirmValueChange: (SheetValue) -> Boolean,
 ) {
-    /** 0 hidden, 1 fully expanded; the partially expanded stop lies at [partialProgress]. */
+    /** 0 hidden, 1 fully expanded; the partially expanded stop lies at [partialProgress]. Where the sheet is drawn is [shown]. */
     internal val progress = Animatable(0f)
+
+    /** What the stop was when the way to it began; NaN while the sheet is not on that way. */
+    private var stopAtStart by mutableFloatStateOf(Float.NaN)
+
+    /**
+     * [progress] as it is drawn. Content that changes height on the way to the partial stop moves that stop; measured in the present one the
+     * sheet's upper edge goes on as if nothing had happened, for at a stop it is in the middle of the window whatever the height.
+     */
+    internal val shown: Float get() = if (stopAtStart.isNaN()) progress.value else (progress.value * partialProgress / stopAtStart).coerceIn(0f, 1f)
+
+    /** Puts the sheet at [to], or where it is drawn now, and ends the way it was on. */
+    internal suspend fun place(to: (shown: Float) -> Float = { it }) {
+        // Only once the animation before it has let go: until then the sheet is where that one says.
+        progress.snapTo(to(shown))
+        stopAtStart = Float.NaN
+    }
 
     /**
      * Where the partially expanded stop is, as [progress]: the sheet showing half the window, iOS's
@@ -135,27 +150,27 @@ class SheetState internal constructor(
 
     var targetValue by mutableStateOf(SheetValue.Hidden); private set
     val currentValue: SheetValue get() = when {
-        progress.value <= 0f -> SheetValue.Hidden
-        hasPartiallyExpandedState && progress.value < (partialProgress + 1f) / 2f -> SheetValue.PartiallyExpanded
+        shown <= 0f -> SheetValue.Hidden
+        hasPartiallyExpandedState && shown < (partialProgress + 1f) / 2f -> SheetValue.PartiallyExpanded
         else -> SheetValue.Expanded
     }
-    val isVisible: Boolean get() = progress.value > 0f || targetValue != SheetValue.Hidden
+    val isVisible: Boolean get() = shown > 0f || targetValue != SheetValue.Hidden
 
     private suspend fun settle(value: SheetValue) {
         if (!confirmValueChange(value)) return
         targetValue = value
-        var to: Float
-        do {
-            to = when (value) {
-                SheetValue.Hidden -> 0f
-                SheetValue.PartiallyExpanded -> partialProgress
-                SheetValue.Expanded -> 1f
-            }
-            // A spring ends within its threshold of the target and is set there: a hundredth, the default, was a jump of 6 px on a sheet of 780 dp.
-            progress.animateTo(to, SteadySpec(if (value == SheetValue.Hidden) spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = .0005f)
-            else spring(dampingRatio = .85f, stiffness = 380f, visibilityThreshold = .0005f)))
-            // Content that got another height on the way has moved the partial stop.
-        } while (value == SheetValue.PartiallyExpanded && abs(partialProgress - to) > .0005f)
+        val speed = progress.velocity * if (stopAtStart.isNaN()) 1f else partialProgress / stopAtStart
+        place()
+        val to = when (value) {
+            SheetValue.Hidden -> 0f
+            SheetValue.PartiallyExpanded -> partialProgress
+            SheetValue.Expanded -> 1f
+        }
+        if (value == SheetValue.PartiallyExpanded) stopAtStart = to
+        // A spring ends within its threshold of the target and is set there: a hundredth, the default, was a jump of 6 px on a sheet of 780 dp.
+        progress.animateTo(to, SteadySpec(if (value == SheetValue.Hidden) spring(dampingRatio = 1f, stiffness = 500f, visibilityThreshold = .0005f)
+        else spring(dampingRatio = .85f, stiffness = 380f, visibilityThreshold = .0005f)), initialVelocity = speed)
+        place()
     }
 
     /** Shows the sheet at its partially expanded stop, or expanded when it has none. */
@@ -173,7 +188,7 @@ class SheetState internal constructor(
 
     /** Where a drag released at [velocity] (px/s, positive downward) comes to rest. */
     internal fun restingValue(velocity: Float): SheetValue {
-        val p = progress.value
+        val p = shown
         val partial = hasPartiallyExpandedState
         return when {
             velocity > 1200f -> if (partial && p > partialProgress + .02f) SheetValue.PartiallyExpanded else SheetValue.Hidden
@@ -227,7 +242,7 @@ fun ModalBottomSheet(
             sheetState.partialProgress = (1f - partialOffset / (height + 64f)).coerceIn(0f, 1f)
             // Half raised, it goes on showing half the window while its content changes height.
             if (sheetState.targetValue == SheetValue.PartiallyExpanded && sheetState.isVisible && !sheetState.progress.isRunning && !dragged)
-                scope.launch { sheetState.progress.snapTo(sheetState.partialProgress) }
+                scope.launch { sheetState.place { sheetState.partialProgress } }
         }
     }
     LaunchedEffect(sheetState) {
@@ -238,7 +253,7 @@ fun ModalBottomSheet(
     val currentDismiss by rememberUpdatedState(dismiss)
     GlassOverlay {
         DismissOnBack { dismiss() }
-        Box(Modifier.fillMaxSize().onSizeChanged { window = it.height; measured() }.graphicsLayer { alpha = sheetState.progress.value }.background(scrimColor)
+        Box(Modifier.fillMaxSize().onSizeChanged { window = it.height; measured() }.graphicsLayer { alpha = sheetState.shown }.background(scrimColor)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = dismiss))
         Column(
             modifier
@@ -248,11 +263,11 @@ fun ModalBottomSheet(
                 .windowInsetsPadding(contentWindowInsets())
                 .padding(8.dp)
                 .onSizeChanged { height = it.height.coerceAtLeast(1); measured() }
-                .offset { IntOffset(0, ((1f - sheetState.progress.value) * (height + 64)).roundToInt()) }
+                .offset { IntOffset(0, ((1f - sheetState.shown) * (height + 64)).roundToInt()) }
                 .pointerInput(sheetState) {
-                    sheetDrags(isUp = { sheetState.progress.value > .999f }, onDrag = { delta ->
+                    sheetDrags(isUp = { sheetState.shown > .999f }, onDrag = { delta ->
                         dragged = true
-                        scope.launch { sheetState.progress.snapTo((sheetState.progress.value - delta / (height + 64f)).coerceIn(0f, 1f)) }
+                        scope.launch { sheetState.place { (it - delta / (height + 64f)).coerceIn(0f, 1f) } }
                     }) { velocity ->
                         dragged = false
                         when (sheetState.restingValue(velocity)) {
