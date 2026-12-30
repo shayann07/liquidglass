@@ -1,7 +1,7 @@
 # The README's nine clips (28 December 2026)
 
 Each clip is the planets app (`apps/desktop`) drawn frame by frame by its own code, with a scripted finger. Nothing is
-filmed or edited. Source revision `4de34e44`, drawn on 29 December with the tab bar's new grey; the first set was of 28 December.
+filmed or edited. Source revision `c66d8be0`, drawn on 31 December with the new menu and sheet; the first set was of 28 December.
 
 | Clip | What the finger does |
 | :-- | :-- |
