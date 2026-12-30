@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -409,7 +410,6 @@ private class GlassInkViews(private val region: GlassRegion, private val density
         val ground = host.ground ?: return null
         val bounds = host.boundsOnPage(region) ?: return null
         if (bounds.isEmpty) return null
-        val blur = with(density) { ground.style.toneBlur.toPx() }
         val liesOn = ground.state.liesOn?.takeIf { it !== host }
         val under = if (liesOn != null) {
             // Glass that is in [beneath] itself lies on what is below it there, not on itself.
@@ -419,12 +419,17 @@ private class GlassInkViews(private val region: GlassRegion, private val density
             val place = places[i]
             if (place == null || !(if (beneath[i].layer == layer) place.contains(bounds.center) else place.overlaps(bounds))) null else at(i)
         }
-        return GlassInkView(bounds, ground, elementSizeFactor(Size(bounds.width, bounds.height), density), blur, under = under,
-            shade = ground.topShade?.let { shade -> { fromTop -> with(density) { shade.at(fromTop.toDp(), bounds.width.toDp(), bounds.height.toDp()) } } },
-            edge = GlassPageEdge(bounds, region.state.sourceSize, ground.style.padPx(density)),
-            inset = with(density) { Size(minOf(InkInset.toPx(), bounds.minDimension / 2f), minOf(InkInset.toPx(), bounds.minDimension / 3f)) },
-            layer = layer)
+        return ground.viewAt(bounds, region.state.sourceSize, density, under, layer)
     }
+}
+
+/** What the ink on glass of this ground is judged by, where the glass is at [bounds] of a page of the size [page]. */
+internal fun GlassInkGround.viewAt(bounds: Rect, page: Size, density: Density, under: List<GlassInkView> = emptyList(), layer: Int? = null): GlassInkView = with(density) {
+    GlassInkView(bounds, this@viewAt, elementSizeFactor(bounds.size, density), style.toneBlur.toPx(), under = under,
+        shade = topShade?.let { shade -> { fromTop -> with(density) { shade.at(fromTop.toDp(), bounds.width.toDp(), bounds.height.toDp()) } } },
+        edge = GlassPageEdge(bounds, page, style.padPx(density)),
+        inset = Size(minOf(InkInset.toPx(), bounds.minDimension / 2f), minOf(InkInset.toPx(), bounds.minDimension / 3f)),
+        layer = layer)
 }
 
 /**
