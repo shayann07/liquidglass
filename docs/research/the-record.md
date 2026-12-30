@@ -1347,7 +1347,7 @@ and source maps against **independent coordinate-coded readback**.
   with a lit edge and no bead; the lens sides are dark because the edge line is directional; the iOS
   27 preset only darkens the contour and brightens the highlight; the lens stands proud by the same
   amount above and below.
-- `GlassTabBarLensRenderTest` (1) and `GlassCalibrationRenderTest` (1): render the measured held lens
+- `GlassTabBarLensRenderTest` (1, removed on 30 December 2026 with its preset; last in commit f853bdb3) and `GlassCalibrationRenderTest` (1): render the measured held lens
   over the Phone app's bar from the iOS 27 recording, and render the measured chrome over the same
   calibration target the iOS captures used — so the capture toolchain can measure the library exactly
   as it measured the phone.

@@ -51,7 +51,7 @@ object GlassMaterialDefaults {
     val regular: Glass @Composable @ReadOnlyComposable get() = if (LocalOnGlassPanel.current) panel else control
 
     /**
-     * The in-app material ([GlassStyle.inApp], measured) with iOS 27's rim, also measured
+     * Regular glass ([Glass.Regular], measured) with iOS 27's rim, also measured
      * (`docs/research/ios27-measurements-raw.md`): a chamfered edge highlight of +65 levels with a
      * broad lobe, the dark contour outside the outline ([GlassStyle.outerContour], 0.61 black in a dark
      * appearance, a plus-darker 0.30 with 0.13 left at the poles in a light one), light from straight
@@ -74,7 +74,7 @@ object GlassMaterialDefaults {
         else regular.tint(container.copy(alpha = (container.alpha * tintStrength).coerceAtMost(tintStrength)))
 
     /**
-     * A toolbar's or rail's material ([GlassStyle.toolbar]) with the same iOS 27 rim as [control]. The two are the same
+     * A toolbar's or rail's glass ([Glass.Regular]) with the same iOS 27 rim as [control]. The two are the same
      * glass: iOS's toolbar, address pill and buttons share one measured material (#200).
      */
     internal val toolbar: Glass = GlassForComponents.control(Overhead, ::Ios27Rim)
@@ -135,7 +135,7 @@ private val Overhead = GlassLight(0f, -1f)
  *   at 2.4 px at 3x) and `specular` 0.27 (0.255 after the chamfer's 0.957 in the first pixel);
  * - a lobe whose best single cosine power is 2.3-2.8 (half width 30-45 degrees, 0.26 at 60), so
  *   `specularPower` 2.6;
- * - a counter-lobe roughly equal to the key lobe ([GlassStyle.inApp] already has `counterLight` 1);
+ * - a counter-lobe roughly equal to the key lobe ([Glass.Regular] already has `counterLight` 1);
  * - the dark contour outside the outline ([GlassStyle.outerContour]) and no dispersion.
  *
  * It was read on regular glass and is the same at every clarity (authored).
