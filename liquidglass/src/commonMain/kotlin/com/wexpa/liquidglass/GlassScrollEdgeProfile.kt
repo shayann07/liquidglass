@@ -1,7 +1,6 @@
 package com.wexpa.liquidglass
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
 /**
@@ -51,7 +50,11 @@ internal object GlassScrollEdgeProfile {
     const val HardLine = 0.139f
     const val HardLineDp = 1f / 3f
 
-    fun hardVeil(ground: Color): Color = lerp(ground, against(ground), HardVeilLift).copy(alpha = HardVeil)
+    /** Mixed in display levels, as it was read; Compose's `lerp` mixes in Oklab, where so little white is next to nothing over black. */
+    fun hardVeil(ground: Color): Color = against(ground).let { to ->
+        fun mixed(a: Float, b: Float) = a + (b - a) * HardVeilLift
+        Color(mixed(ground.red, to.red), mixed(ground.green, to.green), mixed(ground.blue, to.blue), HardVeil)
+    }
     fun hardLine(ground: Color): Color = against(ground).copy(alpha = HardLine)
     private fun against(ground: Color) = if (ground.luminance() < .179f) Color.White else Color.Black
 
