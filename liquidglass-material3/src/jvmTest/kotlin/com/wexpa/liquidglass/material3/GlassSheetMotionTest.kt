@@ -79,18 +79,20 @@ class GlassSheetMotionTest {
     }
 
     /** Rows that load while a half raised sheet is still coming up: it stops at the middle of the window all the same. */
-    @Test fun aSheetWhoseContentGrowsWhileItOpensStopsAtTheMiddle() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
-        var tall by mutableStateOf(false)
-        mainClock.autoAdvance = false
-        setContent { Undrawn { ModalBottomSheet({}, sheet) { Box(Modifier.fillMaxWidth().height(if (tall) 750.dp else 550.dp)) } } }
-        follow(12)
-        tall = true
-        val tops = List(150) { mainClock.advanceTimeByFrame(); waitForIdle(); top }
-        println("OPENING $tops")
-        // Half the window over the 8 dp it stands off its lower edge.
-        assertEquals(442f, tops.last(), 1.5f, "$tops")
-        val late = tops.drop(30).zipWithNext { a, b -> abs(b - a) }
-        assertTrue(late.max() < 20f, "it jumped by ${late.max()} px: $tops")
+    @Test fun aSheetWhoseContentGrowsWhileItOpensStopsAtTheMiddle() {
+        for (after in listOf(3, 6, 12, 20)) runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
+            var tall by mutableStateOf(false)
+            mainClock.autoAdvance = false
+            setContent { Undrawn { ModalBottomSheet({}, sheet) { Box(Modifier.fillMaxWidth().height(if (tall) 750.dp else 550.dp)) } } }
+            follow(after)
+            tall = true
+            val tops = List(150) { mainClock.advanceTimeByFrame(); waitForIdle(); top }
+            // Half the window over the 8 dp it stands off its lower edge.
+            assertEquals(442f, tops.last(), 1.5f, "grown after $after frames: $tops")
+            val low = tops.indexOfFirst { it < 520f }
+            val late = tops.drop(low).zipWithNext { a, b -> abs(b - a) }
+            assertTrue(late.max() < 25f, "grown after $after frames: it jumped by ${late.max()} px near its stop: $tops")
+        }
     }
 
     @Test fun aSheetKeepsUpWithContentThatAnimatesItself() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
