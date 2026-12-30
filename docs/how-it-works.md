@@ -175,8 +175,8 @@ rest, so its lens formation is always 0. It also still lacks some terms of the s
 shader (legibility, rim fringe, `uTintAbsorb`, the rotated `softDetail` scatter, `Glass.light`;
 #211, see [limitations](limitations.md)).
 
-`GlassProfile.Legacy` is the 0.1 material, kept so `Chrome`, `DarkChrome`, `Clear`, `Thick` and
-the tab bar styles keep the look they were tuned to: an *outward* Snell deviation through a
+`GlassProfile.Legacy` is the 0.1 material, kept for styles of your own that were
+tuned to it ([the 1.0 presets' numbers](migrating-to-2.md#the-exact-old-looks)): an *outward* Snell deviation through a
 superellipse bevel normalised so `refractionDepth` is the peak displacement, a faint dispersion
 everywhere in the band, a single interior scatter that tapers to zero at the rim, a soft
 mirrored echo (`mirror`) over the outer third, and a tint tone-mapped against the backdrop's

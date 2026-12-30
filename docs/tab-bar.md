@@ -56,8 +56,6 @@ The motion is internal and needs no tuning.
 | Style | What it is |
 | :-- | :-- |
 | `GlassTabBarStyle.Calm(dark)` | The default. iOS 27's tab bar, dark or light; it follows the theme's appearance. |
-| `GlassTabBarStyle.CalmClear(dark)` | The same, with WhatsApp's darker resting pill in light appearance. |
-| `Measured()`, `Dark`, `Ios27`, `V3()`, `CalmRecordedSpace()` | Earlier fits, kept for apps that use them. [More](#the-measured-bar) |
 
 A style is a data class: start from one and `copy` what you need.
 
@@ -67,7 +65,7 @@ every step, so it stays the same, and so does the pill at rest. A bar you give a
 
 ## The bar's glass
 
-The bar is the same measured glass as `GlassStyle.toolbar`: it lets the page's colour through and bends its tone as iOS's does. How close it is
+The bar is the same measured glass as `Glass.Regular`: it lets the page's colour through and bends its tone as iOS's does. How close it is
 in the dark appearance, in display levels of 255 on a desktop render:
 
 | At rest | iOS | `Calm()` |
@@ -76,13 +74,13 @@ in the dark appearance, in display levels of 255 on a desktop render:
 | Over a blue card (R / G / B) | 116 / 167 / 219 | 122 / 170 / 220 |
 | Over an orange card (R / G / B) | 209 / 162 / 79 | 211 / 164 / 85 |
 
-Before 2.0 `Calm()` let less of the page through and `CalmClear()` was the clearer bar. It is not clear glass in the sense of `clarity`. [Pictures and method](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-material-2026-11-18/README.md).
+Before 2.0 `Calm()` let less of the page through. [Pictures and method](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tab-bar-material-2026-11-18/README.md).
 
 ## Light appearance
 
 Without a `style` the bar follows the theme, so a light theme gets `Calm(dark = false)`: a white glass bar with a thin dark outline just
-outside it, a faint shadow, a grey pill and a clear lens. A style you pass yourself follows neither the theme's appearance nor its clarity. `CalmClear()` and `Calm()` are
-dark unless you say otherwise, so write `CalmClear(dark = isSystemInDarkTheme())`, or whatever your theme goes by.
+outside it, a faint shadow, a grey pill and a clear lens. A style you pass yourself follows neither the theme's appearance nor its clarity. `Calm()` is
+dark unless you say otherwise, so write `Calm(dark = isSystemInDarkTheme())`, or whatever your theme goes by.
 
 <p align="center"><img src="assets/planets-uranus-light.jpg" width="300" alt="The sample app in the light theme: Uranus above a white glass tab bar"></p>
 
@@ -235,20 +233,6 @@ Below Android 13 the bar is a plain light or dark surface, and the pill and the 
 - On a phone with a weak GPU the bar is slow. [What to expect](limitations.md#weak-gpus).
 
 Everything measured so far is in [the replay record](https://github.com/shayann07/liquidglass/blob/main/review/atlas/reference-replay-2026-10-13/README.md#remaining-differences).
-
-## The measured bar
-
-These styles came before `Calm()`. Apps that use them keep them:
-
-| Style | What it is |
-| :-- | :-- |
-| `Measured(dark, tintAmount)` | The bar on the material measured on the iOS 27 Photos toolbar, at any Tint Amount, with the pill and lens of the first iOS 27 recording |
-| `Dark` | The first preset, from iOS 26 screenshots |
-| `Ios27` | `Dark` with iOS 27's rim |
-| `V3(dark)` | The deforming lens that `Calm()` was built on |
-| `CalmRecordedSpace(dark)` | `Calm()` before its levels were corrected in October 2026 |
-
-`V3(dark = true, spec = GlassSelectorSpec(poseMotion = false))` brings back the first deforming selector, for comparison only.
 
 ## Where the numbers come from
 

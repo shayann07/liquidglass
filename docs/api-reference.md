@@ -58,7 +58,7 @@ Children using the same settings share one view.
 
 | Parameter | |
 | :--- | :--- |
-| `dark` | The appearance glass variants resolve in (`Glass.Regular`, `Glass.TabBar` and `Glass.Toolbar` differ between the two). Follows the system by default. |
+| `dark` | The appearance glass variants resolve in (`Glass.Regular`, `Glass.Clear` and `Glass.TabBar` differ between the two). Follows the system by default. |
 | `background` | The **opaque colour behind the app** wherever it draws nothing. Not decoration: the recording is transparent wherever nothing was painted, and the shader needs this to reconstruct what a viewer sees there. A wrong value shows as a halo around every panel. |
 | `glass` | What `glassEffect` draws when it is given no `Glass`. |
 | `containerSpacing` | `GlassEffectContainer`'s default merge distance. |
@@ -171,11 +171,10 @@ A kind of glass, as SwiftUI's `Glass` is. Start from a variant and refine it:
 
 | Variant | |
 | :--- | :--- |
-| `Regular` | Apple's regular glass: the measured in-app material (`GlassStyle.inApp(dark)`), for navigation pills, buttons and panels. |
-| `Clear` | Clear glass, the same as `Glass.Regular.clarity(1f)`: the page stays sharp behind it. In 1.0 it was the preset `GlassStyle.Clear`. |
+| `Regular` | Apple's regular glass: the measured in-app material, for navigation pills, buttons and panels. |
+| `Clear` | Clear glass, the same as `Glass.Regular.clarity(1f)`: the page stays sharp behind it. In 1.0 it was [a preset of its own](migrating-to-2.md#the-exact-old-looks). |
 | `Identity` | No glass: the element draws its content only. For switching glass off without changing the layout. |
 | `TabBar` | iOS 26's tab bar material, measured on recordings (`GlassTabBarStyle.Calm(dark).bar`, with its light). |
-| `Toolbar` | A toolbar's material (`GlassStyle.toolbar(dark)`): the same glass as `Regular`, as on iOS. |
 | `Lens(magnification)` | A clear magnifier (`GlassStyle.clearLens`): `magnification` at the centre, easing back to none at the rim, 1 to 2.5. |
 | `Glass(style, dark, light)` | Every optical parameter given: see `GlassStyle`. `dark` is used in a dark appearance when given, `style` otherwise; `light` is where the light comes from. |
 
@@ -262,7 +261,7 @@ now; the library still uses several of them underneath the API above.
 | :--- | :--- |
 | `rememberLiquidGlassState(background, inversion, frost, contrast)`, `LiquidGlassState` | `LiquidGlassTheme(background = …, reduceTransparency = …, increaseContrast = …)` around the app. Backdrop-driven inversion has no public replacement yet; choose the appearance with `dark`. |
 | `Modifier.liquidGlassSource(state)` (both forms) | Nothing: `LiquidGlassTheme` records the screen. |
-| `Modifier.liquidGlass(state, shape, style, …)` (both forms) | `Modifier.glassEffect(Glass(style), shape)`, or a named variant: `GlassStyle.inApp(dark)` ≈ `Glass.Regular`, `GlassStyle.Clear` = `Glass(GlassStyle.Clear)`, `GlassStyle.clearLens(m)` = `Glass.Lens(m)`, `GlassStyle.toolbar(dark)` = `Glass.Toolbar`, `GlassTabBarStyle.Calm(dark).bar` = `Glass.TabBar`. `interaction = I` becomes `.interactive(response = I)`; `light` moves into `Glass(style, light = …)`. `materialize`, `pressSource`, `refractContent`, `through`, `fuse`, `lensFormation` have no public replacement. |
+| `Modifier.liquidGlass(state, shape, style, …)` (both forms) | `Modifier.glassEffect(Glass(style), shape)`, or a named variant: `GlassStyle.inApp(dark)` and `GlassStyle.toolbar(dark)` are `Glass.Regular`, `GlassStyle.clearLens(m)` = `Glass.Lens(m)`, `GlassTabBarStyle.Calm(dark).bar` = `Glass.TabBar`. `interaction = I` becomes `.interactive(response = I)`; `light` moves into `Glass(style, light = …)`. `materialize`, `pressSource`, `refractContent`, `through`, `fuse`, `lensFormation` have no public replacement. |
 | `GlassScene`, `GlassSceneScope`, `Modifier.glass()` | `LiquidGlassTheme(background = …) { Box { backdrop content; … Modifier.glassEffect(…) } }` |
 | `LiquidGlassScene`, `ProvideLiquidGlassState`, `LocalLiquidGlassState`, `currentLiquidGlassState` | `LiquidGlassTheme` |
 | `LiquidGlassContainer(state, mergeDistance = d) { Modifier.glassMember(shape) }`, `LiquidGlassContainerScope`, `GlassMember` | `GlassEffectContainer(spacing = d) { Modifier.glassEffect(shape = shape) }` |
@@ -306,7 +305,7 @@ than carry along; only the near side and the fusion are drawn by the element. `G
 @Composable
 fun GlassToolbarGroup(
     modifier: Modifier = Modifier,
-    glass: Glass = Glass.Toolbar,
+    glass: Glass = Glass.Regular,
     minHeight: Dp = 44.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 4.dp),
     content: @Composable RowScope.() -> Unit,
@@ -316,7 +315,7 @@ fun GlassToolbarGroup(
 Several toolbar actions on one glass capsule, as iOS groups a toolbar's buttons: one pill, the actions
 in a row inside it, drawn with no glass of their own. A button that stands apart is its own round
 piece of glass (`glassEffect(shape = CircleShape)`) beside the group, in a `Row`. The material is
-`Glass.Toolbar`, the Photos toolbar's measured role; the height (44 dp), the item padding (4 dp) and
+`Glass.Regular`, as iOS's toolbar is; the height (44 dp), the item padding (4 dp) and
 the gap to a neighbouring round button (8 dp in the Material 3 top bars; the bottom bar spaces its button with a flexible spacer) are **authored**, since no iOS
 recording measures a toolbar group's geometry as a rule. The Material 3 `BottomAppBar` and the
 actions of the top app bars are built on it.
@@ -376,19 +375,13 @@ The search button expands into `searchField` and a close button (#112); see [Sea
 
 ### `GlassTabBarStyle`
 
-`GlassTabBarStyle.Measured(dark, tintAmount)` is `Dark` with its bar on the measured material and, since
-2026-09-12, the indicator and lens of the iOS 27 recording: `pill = RestingInsetMeasured`, `lens =
-HeldLensMeasured`, `pillInset` 4dp, `pillWidth` 84dp, `lensOverflow` 5dp, `lensExtraWidth` 21dp, `heldScale`
-1.05, `heldLift` 16/255, `selectedScale` 1.18 (see [the tab bar](tab-bar.md)). Its base
-(`GlassStyle.inApp`); see [Tab bar](tab-bar.md#the-measured-bar). `Dark` keeps the 0.1 optics, and
-`Ios27` is `Dark` with iOS 27's measured rim.
+`GlassTabBarStyle.Calm(dark)` is iOS 27's tab bar and what a bar without a `style` uses; `Segmented(dark)` is its segmented control. Start from one and `copy` what you
+need. `GlassTabBarStyle()` with nothing given is iOS 26's dark bar, the look of 0.1.
 
 ```kotlin
 @Immutable
 data class GlassTabBarStyle(
-    val bar: GlassStyle = GlassStyle.DarkChrome,
-    val pill: GlassStyle = RestingInset,
-    val lens: GlassStyle = HeldLens,
+    val bar: GlassStyle, val pill: GlassStyle, val lens: GlassStyle,   // iOS 26's dark bar unless given
     val light: GlassLight = GlassLight(0f, -1f),
     val shape: Shape = RoundedCornerShape(percent = 50),
     val height: Dp = 64.dp,
@@ -415,20 +408,15 @@ data class GlassTabBarStyle(
 )
 ```
 
-`Dark` is the measured preset. `RestingInset` and `HeldLens` are the two materials the indicator
-morphs between, exposed so a host can start from them.
 `touchLift` applies `heldLift` for any touch, a tap included (rising within 50 ms of the press,
-falling over 260 ms after the lift), as iOS's bar lifts on every touch; off by default, on in dark
-`Calm()`. `CalmRecordedSpace()` is dark Calm as calibrated before 15 October, against recordings
-decoded as if they were sRGB. Since 29 December (#203) the bar's glass is the measured in-app
-material (`GlassStyle.toolbar`) in both appearances. `CalmClear()` had it first and is now dark `Calm()`
-itself; in light appearance it is `Calm()` with WhatsApp's resting pill
+falling over 260 ms after the lift), as iOS's bar lifts on every touch; off by default, on in
+`Calm()`. The bar's glass is the measured in-app material, `Glass.Regular`'s, in both appearances
 ([tab bar guide](tab-bar.md#the-bars-glass)).
 `Calm(dark = false)` is measured on the owner's light recording (17 October), its glass on the lab page: a bar
 with a darker rim and a faint shadow, a clear resting pill
 10/255 below it, a clear held lens with a light outline (243/255) and a tight shadow under it, touch
 lift and dark Calm's tap optics.
-`CalmRecordedSpace(false)` keeps the light preset it replaced ([tab bar guide](tab-bar.md#light-appearance)).
+More in the [tab bar guide](tab-bar.md#light-appearance).
 
 `slotWidth` lays the tabs on equal slots of that width centred in the bar, instead of sharing the
 bar out inside `contentPadding`. Slots wider than the bar allows close up at the ends: an end tab
@@ -481,9 +469,6 @@ those defaults. The gains are authored from measured
 dark Phone patches and icon bounds; full optical parity remains unproven. See the
 [candidate evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/tap-optics-candidate-2026-10-11/README.md)
 for current verification status.
-
-`GlassTabBarStyle.V3(dark, tintAmount, spec, edgeFold)` is the measured preset with this selector,
-the exact ink compositor and the straight-run fold turned on together.
 
 ```kotlin
 @Immutable
@@ -594,7 +579,7 @@ own radius at bind time, so it means the same blur on Android and the desktop; `
 the legacy radius and is used when `backdropSigma` is unspecified.
 
 **`restMap`** is `GlassRestMap.Legacy` (the constructor's default) or `Measured` (the default of
-`GlassStyle.inApp` and `toolbar` since 26 October, of the dark `Calm()` tab bar since 25 December and the light one since 26 December): which source map the resting
+regular glass since 26 October, of the dark `Calm()` tab bar since 25 December and the light one since 26 December): which source map the resting
 corner lens of the measured profile uses. `Measured` is the resting-corner table fitted on the
 Photos toolbar's 72 px ends in the closeout; it changes only the resting-corner term and is a scale
 extrapolation at any other radius. Ignored by the legacy profile and by the held family. See
@@ -668,7 +653,7 @@ near 0); `bevelPeak` whether the highlight sits on the edge (0, a chamfer) or in
 directional** — there is no floor, because a line of even brightness reads as a stroke drawn
 round the shape and the reference has none. On a lens lit from overhead that leaves the left and
 right sides dark, and the reference shows exactly that: a one-pixel dark step, then the interior.
-`GlassTabBarStyle.HeldLens` sets it to 0.08, which measures on device as a dip to 21 against an
+The lens of `GlassTabBarStyle()` sets it to 0.08, which measures on device as a dip to 21 against an
 interior of 42, against the reference's 24 against 41. `fresnel` is the only omnidirectional
 brightening term.
 
@@ -694,15 +679,12 @@ Note that the contour is drawn 1.5px inside the boundary rather than on it. Cove
 reaches 1 at 0.75px, so anything painted on the outermost pixel is multiplied by a partial alpha
 and composited against whatever lies outside, which makes it invisible over a dark ground.
 
-**Legacy presets** (`GlassProfile.Legacy`, the 0.1 optics, unchanged): `Chrome` (floating over an app's own content),
-`DarkChrome` (a dark-appearance bar, every number measured off an iOS 26 recording — see
-[reference measurements](research/reference-measurements.md)), `Clear` (Apple's non-adaptive
-variant — its zeros are deliberate and it requires its dimming layer), `Thick` (sheets and
-dialogs).
+`GlassProfile.Legacy` is the 0.1 optics, unchanged. The presets made of it left the public API in 2.0; [their numbers](migrating-to-2.md#the-exact-old-looks) are in
+the migration guide.
 
 `heldEdgeRecovery: Dp = 0.dp` optionally extends the dark side contour inward on a formed
 `GlassProfile.Held` lens. Zero preserves the historical narrow contour described above.
-The V3 preset uses `1.dp`, an authored shoulder and recovery curve constrained by several
+The preset `Calm()` was built on uses `1.dp`, an authored shoulder and recovery curve constrained by several
 original Phone frames. It changes material darkening, not source or ink sharpness, and
 interpolates with the style during formation. Other presets retain zero.
 
@@ -833,7 +815,7 @@ fun LiquidGlassCoverSheet(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(bottomStart = 47.dp, bottomEnd = 47.dp),
     background: Color = Color.Black,
-    style: GlassStyle = GlassStyle.coverSheet(),
+    style: GlassStyle = …,   // iOS's cover sheet, measured
     light: GlassLight = GlassLight.Default,
     content: @Composable BoxScope.() -> Unit,
 )

@@ -39,9 +39,9 @@ enum class GlassProfile {
  *
  * These are the knobs the shader consumes. The constructor defaults are the earlier measured
  * in-app fit, before the three-term material of #200 (so [detailLift] and [toneCurve] default to
- * 0), and `GlassStyle()` is no longer [Regular]. To customise Regular, start from it:
- * `GlassStyle.Regular.copy(...)`. The factories on the companion build the other measured roles,
- * and the [GlassProfile.Legacy] presets keep the 0.1 material for hosts tuned against it.
+ * 0), and `GlassStyle()` is not regular glass. To customise that, start from it:
+ * `Glass.Regular.style(dark)!!.copy(...)`. The factories on the companion build the other measured roles,
+ * and [GlassProfile.Legacy] keeps the 0.1 material for styles tuned against it.
  */
 @Immutable
 data class GlassStyle(
@@ -102,7 +102,7 @@ data class GlassStyle(
      * Sigma of the wide kernel B, the blur that sets the material's tone: `lin = B + k (D - B) + c |D - B|`
      * with k = [fineShare] and c = [detailLift] (`tools/glass_model.py`). Measured on iOS 27 as
      * 15.5 dp (46.5 px at 3x; the fit is flat from 44 to 52 px) at Tint 50 and, on the Photos chrome, at Tint 0
-     * and 100 (#208); [GlassStyle.inApp], [GlassStyle.toolbar] and [Regular] use it at every tint. The 10 dp default
+     * and 100 (#208); regular glass uses it at every [Glass.clarity]. The 10 dp default
      * remains for styles that do not take the lab material, such as the tab bar's earlier fit. Rendered once per
      * frame as a quarter-scale blurred copy of the
      * backdrop; set it to 0 to switch it off.
@@ -113,7 +113,7 @@ data class GlassStyle(
      * tone, 0 to 1. Measured on iOS 27 at Tint 50 as 0.277 (dark) and 0.273 (light), the same for
      * detail along and across a bar, and at Tint 0 and 100 on the Photos chrome as 0.663 / 0 (#208), linear between
      * the three tints (authored; [GlassMaterial.measuredDetailShare]). The earlier fit, `0.95 (1 - t/100)^1.5`
-     * ([GlassMaterial.fineShare]), no longer reaches [GlassStyle.inApp], [GlassStyle.toolbar] or [Regular]; it
+     * ([GlassMaterial.fineShare]), no longer reaches regular glass; it
      * remains for the styles built on the earlier fit, such as the tab bar's bar. With the wide kernel on, the
      * softened detail copy (which
      * [legibility] also reads) fades out as the larger of this share and |[detailLift]| falls from
@@ -308,9 +308,9 @@ data class GlassStyle(
      *
      * It is also what defines a shape where nothing is lit. The edge line above is entirely
      * directional, so at the sides of a lens lit from overhead it contributes nothing; the
-     * reference shows a one-pixel *dark* step there, which is this. [GlassTabBarStyle.HeldLens]
+     * reference shows a one-pixel *dark* step there, which is this. The lens of `GlassTabBarStyle()`
      * sets it to the measured 0.08. iOS 27's own contour lies outside the outline instead; that is
-     * [outerContour], which [GlassTabBarStyle.Ios27] uses.
+     * [outerContour].
      */
     val edgeShadow: Float = 0f,
     /**

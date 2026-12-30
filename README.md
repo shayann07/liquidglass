@@ -188,7 +188,7 @@ port runs in the editor from Unity 2022.3 to 6000.7; no phone or player build ha
   [Performance](docs/performance.md) has the numbers.
 - **It follows the system settings** for reduced motion, reduced transparency and higher contrast, and works
   with a keyboard and in right-to-left layouts. [Accessibility](docs/accessibility.md)
-- **Upgrading from 1.0** needs no code changes, but the glass looks different. [Migrating](docs/migrating-to-2.md)
+- **Upgrading from 1.0:** most code stays as it is, but old glass presets are gone and the glass looks different. [Migrating](docs/migrating-to-2.md)
 
 If you only want blur, look at [Haze](https://github.com/chrisbanes/haze). If you would rather build your own
 components from a glass effect, [Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) is very good.

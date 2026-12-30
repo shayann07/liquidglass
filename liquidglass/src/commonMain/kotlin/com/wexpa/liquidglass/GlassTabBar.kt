@@ -2664,7 +2664,7 @@ internal object GlassTabBarSemantics {
 }
 
 /**
- * Everything a [GlassTabBar] looks and moves like. [Dark] is measured; see
+ * Everything a [GlassTabBar] looks and moves like. Start from [Calm]; with nothing given it is iOS 26's dark bar, see
  * `docs/research/reference-measurements.md` for every number's source.
  */
 @Immutable
@@ -2727,7 +2727,7 @@ data class GlassTabBarStyle(
      * The resting inset's width; the wider of this and one item's slot is used. iOS 27 sizes
      * its indicator to the item's label plus about 57pt, which on a five-tab bar is 84pt, wider
      * than the slot (measured model, section 2c). Unspecified means the slot, which is what the
-     * iOS 26 reference of [Dark] showed.
+     * iOS 26 reference showed.
      */
     val pillWidth: Dp = Dp.Unspecified,
     /** How much the whole bar, plate and items, grows about its centre while held: 1.05 on iOS 27. */
@@ -2824,7 +2824,7 @@ data class GlassTabBarStyle(
         /** Recommended navigation preset. Material responds gently; the selector deforms
          * along travel only. Existing V3/Measured presets remain available for comparison.
          *
-         * The bar is the measured in-app material of [GlassStyle.toolbar] in both appearances since 29 December (#203). The
+         * The bar is the measured in-app material of [Glass.Regular] in both appearances since 29 December (#203). The
          * earlier toolbar fit was scored over black and pale pages only, where both read the same; over the App Store's coloured
          * cards on iOS 27 it was off by 26 / 13 / 30 levels a channel in dark and 10 / 4 / 20 in light, the measured material
          * by 13 / 9 / 13 and 7 / 7 / 8. A held bar answers only the vertical part of a pull (it rises toward an upward drag, the
@@ -2910,14 +2910,14 @@ data class GlassTabBarStyle(
         /**
          * Light [Calm], measured on the owner's light recording (IMG_7048, display colours, 17 October;
          * Phone keypad page 36-60 s, App Store 64-100 s, WhatsApp 108-140 s). The bar is the measured light in-app
-         * material ([GlassStyle.toolbar], 29 December); until then white at 0.41 plus 10/255, fitted to seven grey levels of
+         * material ([Glass.Regular], 29 December); until then white at 0.41 plus 10/255, fitted to seven grey levels of
          * the page (171-245), left coloured pages up to 20 levels off in blue. Its rim is iOS 27's
          * light contour just outside the glass ([GlassStyle.outerContour] -0.30, floor 0.13, both measured; 25 December):
          * over white the ends read 178-180 and 215-219 in the first two pixels, ours 179 and 217, the straight runs
          * 246 above and 242 below, ours 245 and 243. The highlight is off: over white it only clips. It casts a faint
          * shadow (253). The resting pill is clear glass 10/255 below the bar: iOS's
          * Phone pill reads 245 on the white keypad page (36-37 s, 58 s; 18 October, was 13/255 = 242 as a
-         * compromise with WhatsApp's 236, which [CalmClear] now carries; the App Store's is invisible over
+         * compromise with WhatsApp's 236; the App Store's is invisible over
          * white, 255, and its scene sets that).
          * The held lens is clear glass over the bar; its edge is a thin line outside
          * the glass ([GlassStyle.outerContour]) round a white crown, where dark Calm's is a 65-level line (the 226-227
@@ -2929,7 +2929,6 @@ data class GlassTabBarStyle(
          * gradually below it, deepest ~20 px down). It replaced .45 at 6 dp blur, 5 dp down, half inside the
          * lens (18 October, IMG_7048 38.5 / 42 s: profile rms 2.6 levels). The bar lifts for any touch, page text under
          * bar and lens is one soft copy, and tap optics follow dark Calm (behaviour, not levels).
-         * [CalmRecordedSpace] (false) keeps the light preset this replaced.
          */
         private fun calmLight(recorded: GlassTabBarStyle, clarity: Float): GlassTabBarStyle = recorded.copy(
             bar = recorded.bar.copy(softDetail = 1f, edgeShadow = 0f, specular = 0f, bevelPeak = 0f, capFold = 1f,

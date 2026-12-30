@@ -97,7 +97,7 @@ render in those headless builds, so the frosted look there is unverified.
 
 ## Numbers and provenance
 
-The HTML engine **inherits** its numbers from the Kotlin library (`GlassStyle.inApp`,
+The HTML engine **inherits** its numbers from the Kotlin library (`Glass.Regular`,
 `GlassMaterial`, the shader's lighting and source-map functions) and says which of them Kotlin
 measured and which it authored. A few values are **authored** here for CSS: 1 CSS px = 1 dp, the 32 px
 filter pad, the frosted path and `saturate(1)`. A unit test

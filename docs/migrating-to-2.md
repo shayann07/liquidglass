@@ -1,5 +1,5 @@
 ---
-description: Moving from LiquidGlass 1.0.0 to 2.0.0 - no Compose code changes, what looks different by default, how to keep the old behaviour, and notes for Android and the ports.
+description: Moving from LiquidGlass 1.0.0 to 2.0.0 - the glass presets that are gone, what looks different by default, how to keep the old behaviour, and notes for Android and the ports.
 ---
 
 # Migrating from 1.0 to 2.0
@@ -8,21 +8,75 @@ description: Moving from LiquidGlass 1.0.0 to 2.0.0 - no Compose code changes, w
 
 1. On Android, set `compileSdk` to 37.1 with an Android Gradle Plugin from 9.3.1 on ([how](getting-started.md#what-your-app-needs)).
 2. Move to Kotlin 2.5 if you can.
-3. Change the LiquidGlass version to `2.0.0` and rebuild. Your Compose code stays as it is.
+3. Change the LiquidGlass version to `2.0.0` and rebuild. If the compiler no longer finds a preset such as `GlassStyle.Thick`, [the table](#names-that-are-gone) says what to write.
 4. Look at your screens. [The glass looks different](#what-looks-different-by-default), and [text and icons on it can change colour](#readable-text-over-any-page).
 
 ## Code
 
-**Compose apps need no code changes.**
+**Only code that names an old glass preset has to change.**
 
 The library is built with Kotlin 2.5 (1.0 used 2.4). Move your app to 2.5 too if you can; what older versions can read is in
 [Support and compatibility](compatibility.md#platforms).
 
 The committed ABI dumps of `liquidglass` and `liquidglass-material3` were compared with the `v1.0.0` tag.
-No public declaration was removed: the `ComposableSingletons` classes missing from the new dumps are the compiler's own, which
+Apart from the names below no public declaration was removed: the `ComposableSingletons` classes missing from the new dumps are the compiler's own, which
 Kotlin 2.5 no longer lists. One changed: `GlassStyle` has three new properties at the end
 (`detailLift`, `toneCurve`, `chromaGain`), so `copy` has a longer signature. The earlier `copy` and
 constructor are kept for code compiled against 1.0.0.
+
+### Names that are gone
+
+2.0 has one kind of glass with a scale: `Glass.Regular` at 0, `Glass.Clear` at 1, and `clarity` for every step. The presets that came before it are no longer public.
+
+| In 1.0 | In 2.0 | The same picture? |
+| :-- | :-- | :-- |
+| `Glass.Toolbar` | `Glass.Regular` | yes |
+| `GlassStyle.inApp(dark)`, `GlassStyle.toolbar(dark)` | `Glass.Regular`, or `Glass.Regular.style(dark)` for the style itself | yes |
+| the same with a `tintAmount` | `Glass.Regular.clarity(1f - tintAmount / 50f)` | yes |
+| `GlassStyle.Regular` | `Glass.Regular` | no: it was light in every theme and had another rim |
+| `GlassStyle.Clear` | `Glass.Clear` | no: [its numbers](#the-exact-old-looks) |
+| `GlassStyle.Thick` | `Glass.Regular.clarity(-0.5f)` | no: [its numbers](#the-exact-old-looks) |
+| `GlassStyle.Chrome` | `Glass.Regular.clarity(-1f)` | no: [its numbers](#the-exact-old-looks) |
+| `GlassStyle.DarkChrome` | `Glass.Regular` in a dark theme | no: [its numbers](#the-exact-old-looks) |
+| `GlassStyle.menu()` | `GlassStyle.menu(dark = true)` | no: a newer measurement |
+| `GlassStyle.systemBackdrop()`, `shellIcon()`, `dock()` | none: they are iOS's own surfaces, not an app's | |
+| `GlassStyle.coverSheet()` | leave out the `style` of `LiquidGlassCoverSheet` | yes |
+| `GlassTabBarStyle.CalmClear(dark)` | `GlassTabBarStyle.Calm(dark)` | in dark yes; in light its pill at rest is 9 levels of 255 lighter |
+| `GlassTabBarStyle.Dark` | `GlassTabBarStyle.Calm()`, or `GlassTabBarStyle()` for the old look | with `GlassTabBarStyle()` yes |
+| `GlassTabBarStyle.Ios27`, `Measured()`, `V3()`, `CalmRecordedSpace()` | `GlassTabBarStyle.Calm(dark)` | no |
+| `GlassTabBarStyle.RestingInset`, `HeldLens`, `RestingInsetMeasured`, `HeldLensMeasured` | the `pill` and `lens` of a style: `GlassTabBarStyle.Calm(dark).lens` | no |
+| `GlassMaterialDefaults.control`, `GlassMaterialDefaults.toolbar` | `GlassMaterialDefaults.regular` | yes, except on a sheet, card or menu, where it takes the panel's frost |
+
+A bar you give no `style` follows the theme's appearance and clarity. One with `Calm(dark)` follows neither.
+
+### The exact old looks
+
+A `GlassStyle` of your own still draws all of them. These are the numbers of the 1.0 presets:
+
+```kotlin
+val OldClear = GlassStyle(
+    profile = GlassProfile.Legacy, blurRadius = 4.dp, refractionBand = 28.dp, refractionDepth = 16.dp, dispersion = 0.030f, mirror = 0.22f,
+    bevel = 4.dp, tint = Color.White.copy(alpha = 0.04f), adaptivity = 0f, legibility = 0f, specular = 0.70f, fresnel = 0.14f,
+    innerShadow = 0.05f, invertsWithBackdrop = false, dimmingLayer = 0.35f,
+)
+val OldThick = GlassStyle(
+    profile = GlassProfile.Legacy, blurRadius = 16.dp, refractionBand = 22.dp, refractionDepth = 12.dp, dispersion = 0.015f, mirror = 0.14f,
+    bevel = 5.dp, tint = Color.White.copy(alpha = 0.13f), adaptivity = 0.80f, legibility = 0.5f, specular = 0.45f, specularPower = 7f,
+    fresnel = 0.08f, innerShadow = 0.10f, invertsWithBackdrop = false,
+)
+val OldChrome = GlassStyle(
+    profile = GlassProfile.Legacy, blurRadius = 0.dp, backdropBlur = 14.dp, refractionBand = 14.dp, refractionDepth = 9.dp, dispersion = 0.010f,
+    mirror = 0.08f, bevel = 3.dp, tint = Color.White.copy(alpha = 0.11f), adaptivity = 0.90f, legibility = 0.9f, specular = 0.50f,
+    fresnel = 0.08f, innerShadow = 0.06f,
+)
+val OldDarkChrome = GlassStyle(
+    profile = GlassProfile.Legacy, blurRadius = 0.dp, backdropBlur = 3.dp, refractionBand = 12.dp, refractionDepth = 6.dp, dispersion = 0.010f,
+    mirror = 0.05f, bevel = 1.2.dp, tint = Color(0xFF373737).copy(alpha = 0.36f), adaptivity = 0.4f, legibility = 0.5f, specular = 0.06f,
+    specularPower = 4f, counterLight = 1f, edgeLight = 5.1f, fresnel = 0f, innerShadow = 0f, highlightChroma = 0f, invertsWithBackdrop = false,
+)
+```
+
+Use one with `Glass(OldClear)`. For the light of 1.0 as well, write `Glass(OldClear, light = GlassLight(-0.35f, -0.94f))`.
 
 ## What looks different by default
 
@@ -33,7 +87,7 @@ exactly, stay on `1.0.0`. The full list is in the
 | What | 2.0 | To keep the earlier behaviour |
 | :-- | :-- | :-- |
 | Regular glass | the measured iOS 27 material; colours read more saturated, most on dark glass | no switch |
-| `Glass.Clear` | regular glass at the clear end of iOS 27's own setting: the page is sharp behind it, under a white or black tint of about 0.4 that follows the theme's appearance. In 1.0 it was one light preset for both themes with a white tint of 0.04, a 4 dp blur and a wide bend at its rim, and dimmed the page by 0.35 | `Glass(GlassStyle.Clear)` |
+| `Glass.Clear` | regular glass at the clear end of iOS 27's own setting: the page is sharp behind it, under a white or black tint of about 0.4 that follows the theme's appearance. In 1.0 it was one light preset for both themes with a white tint of 0.04, a 4 dp blur and a wide bend at its rim, and dimmed the page by 0.35 | [its numbers](#the-exact-old-looks) |
 | Rim highlight | at the top and bottom, not toward the upper left | `GlassLight(-0.35f, -0.94f)` |
 | `Glass.interactive()` | presses and pulls like iOS 27's search button and follows Reduce Motion; surfaces from 160 dp stretch toward the finger and keep the opposite edge in place | `interactive(response = GlassInteraction.Calm)` for the press |
 | `Calm` tab bar | new tap motion, held lens, rim and light outline; selection haptics | no switch for the look; provide your own `LocalHapticFeedback` to silence the haptics |

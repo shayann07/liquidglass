@@ -237,7 +237,8 @@ dark as the material and the theme are, so your theme's text colours read on it.
 set `fallbackSurface`; it is painted as given, under the tint:
 
 ```kotlin
-Modifier.glassEffect(Glass(GlassStyle.Chrome.copy(fallbackSurface = MyTheme.navSurface)), CircleShape)
+val style = Glass.Regular.style(dark = isSystemInDarkTheme())!!
+Modifier.glassEffect(Glass(style.copy(fallbackSurface = MyTheme.navSurface)), CircleShape)
 ```
 
 Check `LiquidGlassSupport.hasShaders` if you want to change the design rather than the colour.
