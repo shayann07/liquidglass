@@ -73,7 +73,7 @@ class GlassCalmNumbersTest {
                 lens = if (appearance) darkLens() else lightLens,
                 pillInset = 4.dp, pillWidth = 84.dp, lensOverflow = 5.dp, lensExtraWidth = 21.dp,
                 lensInteraction = GlassInteraction(pressScale = 1f, illumination = 0.15f, gel = false),
-                heldLift = if (appearance) 13f / 255f else 16f / 255f, touchLift = true,
+                heldLift = if (appearance) 10f / 255f else 16f / 255f, touchLift = true,
                 selector = GlassSelectorSpec(response = GlassResponse.Calm), lensInkAll = true,
                 barInteraction = GlassInteraction(
                     pressScale = 1.05f, illumination = 0.35f, pull = true, pullFollow = 0.06f, pullElongation = 0.03f, pullWidthRatio = 1f, pullLimit = 0.5f,

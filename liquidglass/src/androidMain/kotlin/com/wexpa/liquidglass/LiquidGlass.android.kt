@@ -181,6 +181,7 @@ internal actual fun createGlassRenderEffect(
     shader.setFloatUniform("uEdgeShadow", uniforms.edgeShadow)
     shader.setFloatUniform("uCapEdgeShadow", uniforms.capEdgeShadow)
     shader.setFloatUniform("uTopShade", uniforms.topShade, uniforms.topShadeReach)
+    shader.setFloatUniform("uFingerLight", uniforms.fingerLight, uniforms.fingerLightReach)
     shader.setFloatUniform("uOuterContour", uniforms.outerContour, uniforms.outerContourFloor)
     shader.setFloatUniform("uRimSoft", uniforms.rimSoft)
     shader.setFloatUniform("uTintAbsorb", uniforms.tintAbsorb)

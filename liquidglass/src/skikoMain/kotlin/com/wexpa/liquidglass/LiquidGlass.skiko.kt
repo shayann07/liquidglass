@@ -252,6 +252,7 @@ internal fun glassShaderBuilder(
     builder.uniform("uEdgeShadow", uniforms.edgeShadow)
     builder.uniform("uCapEdgeShadow", uniforms.capEdgeShadow)
     builder.uniform("uTopShade", uniforms.topShade, uniforms.topShadeReach)
+    builder.uniform("uFingerLight", uniforms.fingerLight, uniforms.fingerLightReach)
     builder.uniform("uOuterContour", uniforms.outerContour, uniforms.outerContourFloor)
     builder.uniform("uRimSoft", uniforms.rimSoft)
     builder.uniform("uTintAbsorb", uniforms.tintAbsorb)
