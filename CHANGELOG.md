@@ -53,6 +53,9 @@ these entries, with the measurements and every changed default, are in
 - Material 3: the switch, the slider and the segmented buttons lift the tab bar's own bubble, at iOS 27's pace: the small ones swing a little past their size
   and back, a segment does not, and a tap keeps the bubble up until it is nearly there. The bubble looks through to what lies under it.
   On a slow page a tap's trip takes in up to 0.1 s of the time since the finger lifted.
+- Material 3: menus, dialogs and tooltips open and close in motion; they were there and gone in one frame. A menu grows out of its button and shrinks away
+  as iOS 27's does. What closes takes no touches and runs none of your code any more. With reduced motion they only fade.
+- `GlassScrollEdgeStyle.Hard` looks like the bar iOS 27 draws over a scrolled page: the content is blurred and darkened evenly, with a fine line where it ends.
 - Material 3: a sheet grows and shrinks smoothly when its content changes height, and the search field presses and pulls like the buttons.
 - Material 3: the date pickers' own days, years and labels are readable on glass, like other text.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).

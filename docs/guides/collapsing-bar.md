@@ -49,7 +49,7 @@ Notes:
   same decision that picks the glass's appearance.
 - The blur needs a render effect: Android 12 and later, desktop and web. Before Android 12 only the tint draws.
 - While the modifier's intensity is zero (at rest, at the end of a list) it draws exactly as if it were absent.
-- `ground` is used by `GlassScrollEdgeStyle.Hard` only (a uniform band, the older composable's look). The measured
+- `ground` is used by `GlassScrollEdgeStyle.Hard` only (an even band with a fine line where it ends, as iOS 27's bar over a scrolled page). The measured
   effect does not fade toward the app's ground.
 - Prefer the default, `GlassScrollEdges.Top`. Under a floating bar iOS 27 leaves the bottom edge alone. **Measured** in
   Settings (dark, 84 frames of a scrolling list under the floating search field): text keeps its full white 255 and its
