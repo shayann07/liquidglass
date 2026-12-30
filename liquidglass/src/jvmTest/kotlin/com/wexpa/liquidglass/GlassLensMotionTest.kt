@@ -258,6 +258,25 @@ class GlassLensMotionTest {
         assertEquals(listOf("control", "page"), touched)
     }
 
+    /** One more under way, or one less, is no reason to record the page again: only the first and the last are. */
+    @Test fun thePageIsNotRecordedForEachThatSetsOut() {
+        glassPiecesKept = true
+        var drawn = 0
+        try {
+            ImageComposeScene(200, 200, Density(1f)) {
+                LiquidGlassTheme(dark = true, background = Color.Black) {
+                    Box(Modifier.fillMaxSize()) { Box(Modifier.offset(20.dp, 20.dp).size(100.dp, 46.dp).glassEffect(Glass.Regular)) }
+                }
+            }.use { scene ->
+                var t = 0L
+                fun recorded(lenses: Int): Int { GlassTravel.lenses = lenses; val before = GlassOnce.recordings; repeat(3) { scene.render((t * 1_000_000L).also { t += 16 }).close() }; return GlassOnce.recordings - before }
+                recorded(0); drawn = recorded(1)
+                assertEquals(listOf(0, 0, 0), listOf(recorded(2), recorded(3), recorded(1)))
+            }
+        } finally { GlassTravel.lenses = 0 }
+        assertTrue(drawn > 0, "nothing is kept once something sets out")
+    }
+
     /** One piece, or many made at once, at 60 and at 20 frames a second: none grows older than the limit, and none is due the moment it is made. */
     @Test fun keptPicturesAreMadeAnewInTime() {
         for (pieces in listOf(1, 2, 3, 5, 30)) for (step in listOf(16L, 50L)) {

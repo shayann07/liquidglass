@@ -112,7 +112,7 @@ internal suspend fun glassTravels(keeps: Boolean, place: () -> Any?, panel: Bool
             touched = false; count()
         }
     }
-    if (keeps) launch { while (true) { snapshotFlow { GlassTravel.lenses }.first { it > 0 }; withFrameMillis { renewKeptGlass(it) } } }
+    if (keeps) launch { while (true) { snapshotFlow { GlassTravel.any }.first { it }; withFrameMillis { renewKeptGlass(it) } } }
     try {
         snapshotFlow(place).drop(if (panel) 0 else 1).withIndex().collectLatest { (i, _) ->
             // The first place is where it is, not where it goes.

@@ -2,6 +2,7 @@ package com.wexpa.liquidglass
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -64,9 +65,16 @@ internal val GlassRiderMoves = 8.dp
 /** Makes those kept pictures anew that would otherwise get older than [GlassKeptMillis], one a frame where that is enough; forgets them when no lens travels. */
 internal expect fun renewKeptGlass(frameMillis: Long)
 
-/** The lenses, and the sheets, under way. Read while drawing only. */
+/** The lenses, and the sheets, under way. */
 internal object GlassTravel {
-    var lenses by mutableIntStateOf(0)
+    var lenses = 0
+        set(value) { field = value; any = value > 0 }
+    /**
+     * Whether there are [lenses]. Read while drawing: their number is not, or one more or one less had the page and all the glass on it recorded and worked out
+     * again, in the middle of a movement.
+     */
+    var any by mutableStateOf(false)
+        private set
     /** How many of [lenses] are sheets and other panels over the page. */
     var panels = 0
     /** How many of [lenses] lie on such a panel, as a segmented control's on a sheet. Nothing on the page leans towards those either. */
@@ -111,7 +119,7 @@ internal object GlassTurn {
 }
 
 /** Whether pieces are drawn from kept pictures now. At rest nothing is: a picture is a rounding away from what it is of. */
-internal val glassPiecesStand: Boolean get() = glassPiecesKept && GlassTravel.lenses > 0
+internal val glassPiecesStand: Boolean get() = glassPiecesKept && GlassTravel.any
 
 /**
  * How many of the kept pictures to make anew in this frame, the oldest first, so that none passes [GlassKeptMillis] and they are spread
