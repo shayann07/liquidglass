@@ -198,13 +198,35 @@ class GlassOverlayMotionTest {
             val rest = opening.last()
             assertTrue(rest.scrim() > .02f && opening[1].scrim() < rest.scrim() * .6f, "the scrim does not fade in: ${opening.map { it.scrim() }}")
             film.change { name = null }
-            val closing = film.frames(14)
+            val closing = film.frames(23)
             val panel = closing.map { it.dark(x, y) }
             println("DIALOG_MOTION closing $panel")
             // The first frame an animation is given is its beginning.
             assertTrue(panel[0] > .1f && panel[3] > .1f && panel[3] < panel[0] - .05f, "it does not fade: $panel")
             assertEquals(0f, panel.last(), .004f, "something of the dialog stays")
             assertEquals(0f, closing.last().scrim(), .004f, "the scrim stays")
+        }
+    }
+
+    /** iOS 27.4's system alert: down from 1.2 of its size as it fades in, gone by fading alone, the page dimmed by .48 in dark. */
+    @Test fun aDialogComesDownToItsSizeAndOnlyFadesOut() {
+        var dialog by mutableStateOf(false)
+        Film { if (dialog) AlertDialog({}, { Text("OK") }, title = { Text("Io") }, text = { Text("A moon of Jupiter") }) }.use { film ->
+            fun PixelMap.own(at: Int) = dark(at, 210) - dark(4, 210)
+            fun PixelMap.panel() = edges(width, own(180)) { own(it) }
+            film.frames(3)
+            film.change { dialog = true }
+            val opening = film.frames(30)
+            film.change { dialog = false }
+            val closing = film.frames(23)
+            val rest = opening.last().panel()!!
+            val widths = opening.mapNotNull { it.panel()?.length }
+            val going = closing.mapNotNull { it.panel()?.length }
+            println("DIALOG_MOTION rest ${rest.length}, opening $widths, closing $going")
+            near(.48f, opening.last().dark(4, 4), .01f, "the dimming in dark")
+            assertTrue(widths.first() > rest.length * 1.03f, "it does not come down to its size: $widths")
+            assertTrue(widths.all { it >= rest.length - 2 }, "it is smaller than itself on the way: $widths")
+            assertTrue(going.all { abs(it - rest.length) <= 2 }, "it moves as it goes: $going")
         }
     }
 

@@ -29,7 +29,6 @@ import com.wexpa.liquidglass.GlassExit
 import com.wexpa.liquidglass.GlassForComponents
 import com.wexpa.liquidglass.GlassForComponents.leavingAs
 import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.roundToInt
@@ -186,21 +185,29 @@ internal fun rememberMenuMotion(): MenuMotion {
 }
 
 /**
- * How a dialog comes: a little smaller and see-through at first, up to their size without a swing. Authored: no system alert was measured, and
- * the menu's way out of its button has no counterpart here.
+ * How a dialog comes and goes, as iOS 27.4's system glass alert does (iPhone 13, 31 December 2026, 60 frames a second): it comes down from 1.2 of its size
+ * and fades in, on one critically damped spring of 24.4/s without an overshoot, and goes by fading alone on the same spring. MEASURED: 24.3/s in dark and
+ * about 26 in light; one figure for both is fitted.
  */
 internal object PanelOpening {
-    const val Millis = 260
-    fun scale(millis: Float) = .92f + .08f * easesOut(millis / Millis)
-    fun alpha(millis: Float) = (millis / 140f).coerceIn(0f, 1f)
-    private fun easesOut(t: Float) = 1f - (1f - t.coerceIn(0f, 1f)).let { it * it * it }
+    const val Millis = 350
+    private const val Omega = 24.4f
+    /** How much of the spring's way is done after [millis]: all of it from [Millis] on. */
+    fun spring(millis: Float): Float {
+        if (millis >= Millis) return 1f
+        val x = Omega * millis.coerceAtLeast(0f) / 1000f
+        return 1f - (1f + x) * exp(-x)
+    }
+    fun scale(millis: Float) = 1.2f - .2f * spring(millis)
+    /** A clock below zero is a reader's who wants less motion: a short straight fade. AUTHORED. */
+    fun alpha(clock: Float) = if (clock >= 0f) spring(clock) else (-clock / 140f).coerceAtMost(1f)
 }
 
-/** And how they go: back to where they came from, faster. Authored. */
-internal val PanelExit = GlassExit(150, scale = { 1f - .08f * (it / 150f) }, alpha = { 1f - it / 150f })
+/** And how it goes: by fading alone, at its size. */
+internal val PanelExit = GlassExit(PanelOpening.Millis, scale = { 1f }, alpha = { 1f - PanelOpening.spring(it) })
 
-/** A dialog's scrim, which only fades. */
-internal val ScrimExit = GlassExit(150, scale = { 1f }, alpha = { 1f - it / 150f })
+/** A dialog's scrim, which fades with it. */
+internal val ScrimExit = GlassExit(PanelOpening.Millis, scale = { 1f }, alpha = { 1f - PanelOpening.spring(it) })
 
 /** The clock of one dialog, in milliseconds. */
 @Composable
@@ -245,7 +252,7 @@ internal fun Modifier.opensAsPanel(clock: () -> Float): Modifier = leavingAs(Pan
     layout((placeable.width - 2 * room).coerceAtLeast(0), (placeable.height - 2 * room).coerceAtLeast(0)) {
         val now = clock()
         if (now >= PanelOpening.Millis) placeable.place(-room, -room) else placeable.placeWithLayer(-room, -room) {
-            alpha = PanelOpening.alpha(abs(now))
+            alpha = PanelOpening.alpha(now)
             val scale = if (now < 0f) 1f else PanelOpening.scale(now)
             scaleX = scale
             scaleY = scale

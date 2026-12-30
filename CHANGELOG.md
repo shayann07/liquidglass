@@ -58,6 +58,8 @@ these entries, with the measurements and every changed default, are in
 - Material 3: menus and dialogs open and close in motion; they were there and gone in one frame. A menu grows out of its button and shrinks away
   as iOS 27's does. A tooltip is there at once and leaves with a fade. What closes takes no touches and runs none of your code any more. With reduced motion
   they only fade.
+- Material 3: a dialog comes and goes as iOS 27.4's system alert does: down from 1.2 of its size as it fades in, out by fading alone, over a page dimmed
+  more in a dark scheme (black .48; light stays .2).
 - A held control's bubble comes up at iOS 27's time: a slider's at once, a switch's and a segment's after about a fifth of a second (a switch outside anything
   that scrolls sooner).
 - `GlassScrollEdgeStyle.Hard` looks like the bar iOS 27 draws over a scrolled page: the content is blurred and darkened evenly, with a fine line where it ends.

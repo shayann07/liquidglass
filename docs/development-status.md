@@ -17,6 +17,8 @@ research remains available; this page identifies which later changes supersede i
   switch, segment and tab bar lens stay clear.
 - **Changed:** a Material 3 tooltip is there at once and leaves with a 340 ms fade. iPhones have no tooltips: **measured** on the date picker's bubble, the
   nearest relative.
+- **Changed:** a Material 3 dialog comes down from 1.2 of its size as it fades in, leaves by fading alone, and dims a dark page by .48 (light stays .2). It
+  takes 0.35 s each way; it was 0.26 s in from 92 % and 0.15 s out. **Measured** on the iOS 27.4 system glass alert.
 - **Changed:** a held slider's bubble comes up 30 ms after the touch, a segment's after 180 ms and a switch's 80 ms after Compose reports the press (180 ms
   after the touch inside anything that scrolls). It was 80 ms for all. **Measured** on pages that scroll: a switch about 195 ms, a slider 25 to 50. A segment
   takes the switch's figure; a switch that does not scroll is **inferred** from how iOS scroll views hold touches back.
@@ -36,10 +38,10 @@ research remains available; this page identifies which later changes supersede i
 
 ## Menus, dialogs and tooltips in motion (30 December)
 
-- **Changed:** Material 3's menus, dialogs and tooltips open and close in motion (the tooltip's has since been replaced, above). Before, they were there in one frame and gone in one.
+- **Changed:** Material 3's menus, dialogs and tooltips open and close in motion (the dialog's and the tooltip's have since been replaced, above). Before, they were there in one frame and gone in one.
 - **Measured** on an iPhone 13 with iOS 27.4, dark and light alike, one picture for each press: a menu hangs out of its button as a drop, grows on one spring (19.3 rad/s, damping
   0.70) 2.5 % past its size and back, and rises to its place in about a third of a second. It closes about its own middle, without a swing, in about a tenth.
-- **Authored:** dialogs (from 92 % of their size, 0.26 s, back in 0.15 s), and the fade of a menu's words.
+- **Authored:** the fade of a menu's words (and, then, the dialog's motion).
 - What closes is a picture: it takes no touches, and content that reads what the app has just set to null is not composed again.
 - **Changed:** `GlassScrollEdgeStyle.Hard` is iOS 27's bar over a scrolled page, within 5 levels of it in dark (3 in the mean). Its blur, and all of it in light, are authored.
 - **Tested** on a Huawei with Android 9: the Views tests, one of them in a right-to-left layout.
