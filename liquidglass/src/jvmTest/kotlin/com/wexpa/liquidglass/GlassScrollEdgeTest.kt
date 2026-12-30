@@ -284,14 +284,34 @@ class GlassScrollEdgeTest {
         assertEquals(before, compositions, "scrolling recomposed the host: the intensity must be read in the draw phase")
     }
 
-    @Test fun theHardStyleDrawsAUniformGroundBandAndNoBlur() = scene {
+    /** The bar of iOS 27's Settings, dark: what lies under it and what it reads there, red, green and blue. Until 2.0.0 this style was the ground at .9. */
+    @Test fun theHardStyleHasTheTonesOfTheIPhonesBar() = scene {
+        val rows = listOf(listOf(0, 0, 0) to listOf(10, 10, 10), listOf(29, 29, 29) to listOf(21, 21, 21),
+            listOf(47, 210, 88) to listOf(22, 64, 34), listOf(255, 255, 255) to listOf(65, 65, 65))
+        var page by mutableStateOf(Color.Black)
+        setContent { Box(Modifier.fillMaxSize().glassScrollEdge(Color.Black, style = GlassScrollEdgeStyle.Hard, inverted = true, topIntensity = { 1f }).background(page)) }
+        for ((under, seen) in rows) {
+            page = Color(under[0], under[1], under[2])
+            val p = frame()
+            for (c in 0..2) {
+                assertEquals(seen[c].toDouble(), p.channel(45, 50, c).toDouble(), 6.0, "channel $c over $under")
+                assertEquals(p.channel(45, 2, c), p.channel(45, 90, c), "a uniform band")
+                assertEquals(under[c], p.channel(45, 110, c), "the page below it")
+            }
+        }
+        page = Color.Black
+        assertEquals(44.0, frame().channel(45, 104, 0).toDouble(), 6.0, "the line where it ends")
+    }
+
+    @Test fun theHardStyleBlursWhatIsUnderIt() = scene {
         setContent {
-            Box(Modifier.fillMaxSize().glassScrollEdge(Color.Black, style = GlassScrollEdgeStyle.Hard, topIntensity = { 1f }).background(red))
+            Column(Modifier.fillMaxSize().glassScrollEdge(Color.Black, style = GlassScrollEdgeStyle.Hard, inverted = true, topIntensity = { 1f })) {
+                repeat(70) { Box(Modifier.fillMaxWidth().height(2.dp).background(if (it % 2 == 0) Color.White else Color.Black)) }
+            }
         }
         val p = frame()
-        val a = p.channel(45, 0, 0)
-        val b = p.channel(45, 80, 0)
-        assertEquals(a, b, "a uniform band")
-        assertEquals(255 * (1 - .9), a.toDouble(), 3.0, "the old composable's strength")
+        fun swing(rows: IntRange) = rows.map { p.channel(45, it, 0) }.let { it.max() - it.min() }
+        assertTrue(swing(40..70) <= 8, "stripes of 2 dp are still seen under the bar: ${swing(40..70)} levels")
+        assertTrue(swing(130..160) > 200, "the page below the bar is not sharp")
     }
 }

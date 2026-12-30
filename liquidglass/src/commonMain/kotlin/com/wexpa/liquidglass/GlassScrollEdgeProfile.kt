@@ -1,6 +1,8 @@
 package com.wexpa.liquidglass
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 
 /**
  * The scroll edge effect's numbers (#207), measured on iOS 27 Safari's top edge under the status bar
@@ -38,9 +40,20 @@ internal object GlassScrollEdgeProfile {
     const val SigmaBDp = 1f
     /** Authored: scroll distance over which the effect fades in, in dp. */
     const val RampDp = 24f
-    /** Authored, the earlier composable's: the Hard style's uniform strength, light and dark. */
-    const val HardAlpha = 0.90f
-    const val HardAlphaInverted = 0.18f
+    /**
+     * The Hard style: iOS 27's bar over a scrolled Settings page (dark, 101 dp high, flat over all of it). Black reads 10 there, a card of 29 reads 21, the
+     * green of a switch 22 64 34 for 47 210 88, white about 65: a veil of this strength, of a grey this far from a black ground, is 5 levels off at most and 3
+     * in the mean. In light, and over another ground, the same veil from the ground's side is authored.
+     */
+    const val HardVeil = 0.775f
+    const val HardVeilLift = 0.06f
+    /** Measured: the one brighter row at the band's lower edge, 44 over a black page. */
+    const val HardLine = 0.139f
+    const val HardLineDp = 1f / 3f
+
+    fun hardVeil(ground: Color): Color = lerp(ground, against(ground), HardVeilLift).copy(alpha = HardVeil)
+    fun hardLine(ground: Color): Color = against(ground).copy(alpha = HardLine)
+    private fun against(ground: Color) = if (ground.luminance() < .179f) Color.White else Color.Black
 
     private fun smoothstep(a: Float, b: Float, x: Float): Float {
         val t = ((x - a) / (b - a)).coerceIn(0f, 1f)
