@@ -109,7 +109,8 @@ class GlassOverlayMotionTest {
             val x = 150; val y = 170
             val rest = opening.last()
             val wide = rest.across(y, x)!!.length; val high = rest.down(x, y)!!.length
-            near(250f, wide.toFloat(), 3f, "the menu's width"); near(216f, high.toFloat(), 3f, "the menu's height")
+            // Its outline lies 2 px outside the glass on every side.
+            near(254f, wide.toFloat(), 2f, "the menu's width"); near(220f, high.toFloat(), 2f, "the menu's height")
             val widths = opening.map { it.across(y, x)?.length ?: 0 }
             println("MENU_MOTION opening $widths")
             assertTrue(widths[2] in 100..190, "it does not begin as a drop: $widths")
@@ -171,7 +172,7 @@ class GlassOverlayMotionTest {
                 film.frames(2 + i)
             }
             film.frames(40)
-            near(250f, film.frame().across(170, 150)!!.length.toFloat(), 3f, "the menu's width after all that")
+            near(254f, film.frame().across(170, 150)!!.length.toFloat(), 2f, "the menu's width after all that")
             film.change { open = false }
             assertEquals(0f, film.frames(14).last().dark(150, 170), .004f, "something of the menu stays")
         }
