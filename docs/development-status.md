@@ -33,7 +33,7 @@ research remains available; this page identifies which later changes supersede i
 - **Fixed** after an independent reading of the code: a list scrolled with a finger on a switch could flip it; a slider that got shorter while it was held lost its bubble; a half raised sheet whose content
   grew while it opened rose 157 px past its stop and dropped back in one frame; a segment, or a switch that had been carried, lifted its bubble for changes made by the app. Each has a test that fails without the fix.
 - **Fixed:** a drag on a tab bar was dropped if the theme's `clarity` changed meanwhile, as when it is animated.
-- **Not verified:** on an Android device.
+- **Looked at** on one Galaxy S24+ (Android 16) with injected touches, not by hand: slider, segments, a switch carried across, `clarity` from end to end. A tap between segments: 42 to 46 frames a trip, most 8.3 ms apart, one gap of 42 to 58 ms.
 
 ## Segmented controls and search fields (30 December)
 

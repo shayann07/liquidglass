@@ -162,10 +162,10 @@ One shader draws all of these but the HTML one, which is CSS and SVG by default.
 </table>
 <table align="center">
   <tr>
-    <td align="center"><a href="docs/web-component.md"><img src="docs/assets/stacks/web.webp" width="240" alt="Mars in a web page, with two glass buttons made from the custom element"></a><br><a href="docs/web-component.md">HTML</a></td>
-    <td align="center"><a href="docs/native-dotnet.md"><img src="docs/assets/stacks/dotnet.webp" width="240" alt="Earth in a .NET window, with a glass card and tab bar"></a><br><a href="docs/native-dotnet.md">.NET</a></td>
-    <td align="center"><a href="docs/qt.md"><img src="docs/assets/stacks/qt.webp" width="240" alt="Uranus in a Qt Quick window, with a glass card and tab bar"></a><br><a href="docs/qt.md">Qt Quick, preview</a></td>
-    <td align="center"><a href="docs/unity.md"><img src="docs/assets/stacks/unity.webp" width="240" alt="Jupiter in Unity, with a glass card and tab bar"></a><br><a href="docs/unity.md">Unity, preview</a></td>
+    <td align="center"><a href="docs/web-component.md"><img src="docs/assets/stacks/web.webp" width="190" alt="Mars in a web page, with two glass buttons made from the custom element"></a><br><a href="docs/web-component.md">HTML</a></td>
+    <td align="center"><a href="docs/native-dotnet.md"><img src="docs/assets/stacks/dotnet.webp" width="190" alt="Earth in a .NET window, with a glass card and tab bar"></a><br><a href="docs/native-dotnet.md">.NET</a></td>
+    <td align="center"><a href="docs/qt.md"><img src="docs/assets/stacks/qt.webp" width="190" alt="Uranus in a Qt Quick window, with a glass card and tab bar"></a><br><a href="docs/qt.md">Qt Quick, preview</a></td>
+    <td align="center"><a href="docs/unity.md"><img src="docs/assets/stacks/unity.webp" width="190" alt="Jupiter in Unity, with a glass card and tab bar"></a><br><a href="docs/unity.md">Unity, preview</a></td>
   </tr>
 </table>
 
