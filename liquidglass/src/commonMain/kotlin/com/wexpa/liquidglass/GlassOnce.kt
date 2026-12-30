@@ -19,9 +19,9 @@ internal expect class GlassOnce() {
     /**
      * Records the picture of [of], as far as [size] reaches from its corner, into [into], which is then drawn in the place of [of].
      * A change in [follows], [of] itself or a layer in it, is seen in the next frame. [ages]: it is made anew every [GlassKeptMillis] while
-     * glass travels. Null [follows]: whoever records it says when it has changed. The button beside a pressed bar follows the page only: the bar's edge in its rim moves a pixel or two in that time.
+     * glass travels, and what lies [onPanel], on glass over the page, while a lens on such glass does. Null [follows]: whoever records it says when it has changed. The button beside a pressed bar follows the page only: the bar's edge in its rim moves a pixel or two in that time.
      */
-    fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean = false)
+    fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean = false, onPanel: Boolean = false)
 
     /** How often it was recorded or renewed. */
     val times: Int
@@ -69,6 +69,8 @@ internal object GlassTravel {
     var lenses by mutableIntStateOf(0)
     /** How many of [lenses] are sheets and other panels over the page. */
     var panels = 0
+    /** How many of [lenses] lie on such a panel, as a segmented control's on a sheet. Nothing on the page leans towards those either. */
+    var onPanels = 0
 }
 
 /**

@@ -141,6 +141,9 @@ internal class LiquidGlassState(
 
     internal val inPortal: Boolean get() = portal != null
 
+    /** Whether this state's glass lies on glass over the page, as on a sheet. */
+    internal val onPanel: Boolean get() = portal != null && liesOn != null
+
     /** What lies under [portal]. [GlassStack] does not know a lens that lies on no glass and may have recorded it there, so such a lens looks at the bare page. */
     private val ground: GraphicsLayer? get() = if (lens != null && lens?.within == null) null else portal?.backdrop
 
@@ -505,6 +508,7 @@ internal fun Modifier.liquidGlassCore(
     val keptLayer = rememberGraphicsLayer()
     val kept = remember { GlassOnce() }
     val keptOf = remember { GlassKeptOf() }
+    val pictureOf = remember { arrayOfNulls<List<Any?>>(1) }
     // Medium-scale raw backdrop copy (18 dp sigma) for #72/#192 broad-content & light-page lift.
     val rawLocalLayer = rememberGraphicsLayer()
     // The backdrop composite, frosted.
@@ -1132,6 +1136,14 @@ internal fun Modifier.liquidGlassCore(
                     ) else null
                     val stands = made != null && keptOf.stands(made, uniforms, kept.times, onIt, GlassRiderMoves.toPx())
                     if (made == null) keptOf.drop()
+                    // Glass with glass on it is drawn again whenever what else is on it changes, a text that fades for one. Its recordings stay as they are then:
+                    // what changes in the page under it reaches them by itself, and recorded anew the whole of it, all its blurs too, was worked out again.
+                    val ofNow = if (glassDrawsOnce && pictured != null && !refractContent && !blurRaw) listOf(
+                        uniforms, paddedSize, stripSize, effectiveDelta, pad, rs, state.background, source, state.sourceSize, contactShadowAlpha, style.contactShadowInside,
+                        throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare, frostSigmaPx, frostRadiusPx, style.dimmingLayer, pictured,
+                    ) else null
+                    val pictureStands = ofNow != null && ofNow == pictureOf[0]
+                    pictureOf[0] = ofNow
                     val throughIsFlat = glassPiecesStand && !stands && !frostInRecording && pictured == null && (useWide || rs != 1f) &&
                         throughLayer != null && effectiveThroughDelta != null
                     if (throughIsFlat) {
@@ -1145,7 +1157,7 @@ internal fun Modifier.liquidGlassCore(
                         throughFlat.record(throughBaseLayer, rs)
                         if (useWide) throughFlat.record(throughStripLayer, wideScale * rs)
                     }
-                    if (useWide && !stands) {
+                    if (useWide && !stands && !pictureStands) {
                         wideLayer.record(size = stripSize) {
                             drawRect(state.background)
                             scale(wideScale * rs, wideScale * rs, pivot = Offset.Zero) {
@@ -1249,7 +1261,7 @@ internal fun Modifier.liquidGlassCore(
                         }
                       }
                     }
-                    if (frostInRecording && !stands) {
+                    if (frostInRecording && !stands && !pictureStands) {
                         frostLayer.record(size = paddedSize) { backdropComposite() }
                         frostLayer.renderEffect = effects.frost(frostSigmaPx, frostRadiusPx)
                     }
@@ -1260,7 +1272,7 @@ internal fun Modifier.liquidGlassCore(
                             bar = Rect(Offset(pad - effectiveThroughDelta!!.x, pad - effectiveThroughDelta.y) * rs, through!!.sourceSize * rs),
                             weights = GlassLiftWeights(style.rawShare - broadShare, broadShare, GlassBroadShareColour * localWeight, localWeight, GlassBroadContentLiftCeil * localWeight))
                     }
-                    if (!stands) glassLayer.record(size = IntSize(paddedSize.width, paddedSize.height + stripSize.height).offGrid()) {
+                    if (!stands && !pictureStands) glassLayer.record(size = IntSize(paddedSize.width, paddedSize.height + stripSize.height).offGrid()) {
                       if (frostInRecording) drawLayer(frostLayer) else if (lifted != null) drawLayer(liftedLayer) else backdropComposite()
                       // The strip goes in LAST: the ground fill and the backdrop above are drawn
                       // over the whole layer, strip rows included, and would paint over it.
@@ -1271,14 +1283,14 @@ internal fun Modifier.liquidGlassCore(
                     glassLayer.renderEffect = effect
                     // Glass lying on this glass looks through it: the material, evaluated once into a layer of its
                     // own and drawn here and in the picture, on the page as this panel sees it.
-                    val material = pictured?.also { with(it) { take(glassLayer, paddedSize) } }?.material
-                        ?: if (made != null) keptLayer.also { if (!stands) { kept.record(it, glassLayer, paddedSize, follows = source.takeIf { rides == null }, ages = rides == null); keptOf.times = kept.times } }
+                    val material = pictured?.also { if (!pictureStands) with(it) { take(glassLayer, paddedSize) } }?.material
+                        ?: if (made != null) keptLayer.also { if (!stands) { kept.record(it, glassLayer, paddedSize, follows = source.takeIf { rides == null }, ages = rides == null, onPanel = state.onPanel); keptOf.times = kept.times } }
                         // A lens draws what lies under it several times over.
                         else if (glassEffectsKeepOneArea && !refractContent && lent()) keptLayer.also { kept.record(it, glassLayer, paddedSize, follows = glassLayer) }
                         else glassLayer
                     if (pictured != null) {
                         val panel = size
-                        recordOnce(pictured.page, pictured.whole, pictured.pageOnce, state.sourceSize.roundToIntSize()) {
+                        if (!pictureStands) recordOnce(pictured.page, pictured.whole, pictured.pageOnce, state.sourceSize.roundToIntSize()) {
                             drawLayer(source)
                             translate(effectiveDelta.x, effectiveDelta.y) {
                                 if (style.dimmingLayer > 0f) drawRoundRect(Color.Black.copy(alpha = style.dimmingLayer), size = panel,

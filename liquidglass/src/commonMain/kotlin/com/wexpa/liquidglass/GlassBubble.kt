@@ -505,7 +505,7 @@ internal fun BoxScope.GlassBubble(
     // The body moves in floats; its element by whole pixels.
     val left = handle.nodeLeft()
     val top = handle.nodeTop()
-    val motion = rememberGlassLensMotion(left)
+    val motion = rememberGlassLensMotion(left, onPanel = view.page.onPanel)
     Box(
         modifier = Modifier
             .align(AbsoluteAlignment.TopLeft)

@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 
 internal actual class GlassOnce {
-    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean) {
+    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean, onPanel: Boolean) {
         if (into.compositingStrategy != CompositingStrategy.Offscreen) into.compositingStrategy = CompositingStrategy.Offscreen
         into.record(Density(1f), LayoutDirection.Ltr, size) { drawLayer(of) }
     }

@@ -43,14 +43,14 @@ internal const val GlassPanelOpensMillis = 500L
 @Stable
 internal class GlassLensMotion { var scale by mutableFloatStateOf(1f) }
 
-/** Follows [place], the lens's place in whole pixels. The ink in the lens keeps its resolution throughout. */
+/** Follows [place], the lens's place in whole pixels. The ink in the lens keeps its resolution throughout. [onPanel]: it lies on glass over the page. */
 @Composable
-internal fun rememberGlassLensMotion(place: Int): GlassLensMotion {
+internal fun rememberGlassLensMotion(place: Int, onPanel: Boolean = false): GlassLensMotion {
     val motion = remember { GlassLensMotion() }
     val now by rememberUpdatedState(place)
     val share = glassLensShareInMotion
     val keeps = glassPiecesKept
-    if (share < 1f || keeps) LaunchedEffect(motion, share, keeps) { glassTravels(keeps, { now }) { motion.scale = if (it) share else 1f } }
+    if (share < 1f || keeps) LaunchedEffect(motion, share, keeps, onPanel) { glassTravels(keeps, { now }, onPanel = onPanel) { motion.scale = if (it) share else 1f } }
     return motion
 }
 
@@ -58,11 +58,16 @@ internal fun rememberGlassLensMotion(place: Int): GlassLensMotion {
  * Tells [moving] when [place] begins to change and when it has stayed the same for [GlassLensRestMillis]. Where that [keeps] glass, what does
  * not change meanwhile is drawn from kept pictures ([glassPiecesStand]). A [panel] over the page counts from when it is there, before it is first drawn.
  */
-internal suspend fun glassTravels(keeps: Boolean, place: () -> Any?, panel: Boolean = false, moving: (Boolean) -> Unit) = coroutineScope {
+internal suspend fun glassTravels(keeps: Boolean, place: () -> Any?, panel: Boolean = false, onPanel: Boolean = false, moving: (Boolean) -> Unit) = coroutineScope {
     // Counted once however often its place changes under way.
     var counted = false
     fun count(yes: Boolean) {
-        if (keeps && yes != counted) { counted = yes; if (panel) GlassTravel.panels += if (yes) 1 else -1; GlassTravel.lenses += if (yes) 1 else -1; if (GlassTravel.lenses == 0) renewKeptGlass(0L) }
+        if (!keeps || yes == counted) return
+        counted = yes
+        val by = if (yes) 1 else -1
+        if (panel) GlassTravel.panels += by else if (onPanel) GlassTravel.onPanels += by
+        GlassTravel.lenses += by
+        if (GlassTravel.lenses == 0) renewKeptGlass(0L)
     }
     fun travels(yes: Boolean) { moving(yes); count(yes) }
     if (panel) count(true)

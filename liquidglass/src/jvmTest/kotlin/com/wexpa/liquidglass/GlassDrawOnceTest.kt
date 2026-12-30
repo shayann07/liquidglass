@@ -29,6 +29,7 @@ import androidx.compose.ui.use
 import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -152,6 +153,49 @@ class GlassDrawOnceTest {
             assertTrue(two <= 60, "$two pixels are off by two levels")
             assertTrue(seldom * 2 <= often, "$seldom ms, $often without")
         }
+    }
+
+    /**
+     * A panel with a button on it and a bar that gets another colour in every frame, then over a page that moves: the picture after the colours and after
+     * the page, and how many pictures were recorded meanwhile for the colours.
+     */
+    private fun changes(once: Boolean): Triple<IntArray, IntArray, Int> {
+        glassDrawnOnce = once
+        val frames = DrawnFrames(); val share = mutableFloatStateOf(0f); val moved = mutableFloatStateOf(0f)
+        return ImageComposeScene(360, 300, Density(1f)) {
+            Box(frames.modifier.fillMaxSize()) {
+                LiquidGlassTheme(dark = true, background = Color.Black) {
+                    Canvas(Modifier.fillMaxSize()) { drawRect(Brush.verticalGradient(listOf(Color(0xFFE8A050), Color(0xFF402010)), startY = moved.floatValue, endY = 300f + moved.floatValue)) }
+                    GlassOverlay {
+                        Box(Modifier.offset(20.dp, 40.dp).size(320.dp, 220.dp).glassEffect(Glass.Regular, RoundedCornerShape(32.dp))) {
+                            Box(Modifier.offset(24.dp, 130.dp).size(160.dp, 48.dp).glassEffect(Glass.Regular))
+                            Canvas(Modifier.offset(24.dp, 30.dp).size(200.dp, 20.dp)) { drawRect(Color.White.copy(alpha = share.floatValue)) }
+                        }
+                    }
+                }
+            }
+        }.use { scene ->
+            var t = 0
+            fun step() = scene.render(t++ * 16_000_000L)
+            repeat(8) { step().close() }
+            val before = GlassOnce.recordings
+            repeat(5) { share.floatValue += .1f; step().close() }
+            val recorded = GlassOnce.recordings - before
+            frames.on = true; share.floatValue += .1f
+            val coloured = GlassLabScene.pixelsOf(step())
+            moved.floatValue = 120f
+            Triple(coloured, GlassLabScene.pixelsOf(step()), recorded)
+        }
+    }
+
+    /** What else is on a panel may change in every frame, as a text that fades does: the panel's glass, all its blurs, is not worked out again for that. */
+    @Test fun whatChangesOnAPanelDoesNotRecordItsGlassAgain() {
+        val before = changes(false); val after = changes(true)
+        println("ONCE panel recorded ${after.third} pictures for five changes on it")
+        assertEquals(0, after.third)
+        assertSame("the colours", before.first, after.first, most = 2)
+        assertTrue(before.first.indices.count { before.first[it] != before.second[it] } > 10_000, "the page does not show through")
+        assertSame("the page under it", before.second, after.second, most = 2)
     }
 
     /** The page under a panel is drawn from a picture that is recorded once: the page moves in its own layer, and the panel's dimming changes. */

@@ -152,19 +152,20 @@ private fun Halves(showsMoons: Boolean, facts: @Composable ColumnScope.() -> Uni
     // Asked for whether a half is seen, not how much: the content is not composed again on the way.
     val seesFacts by remember { derivedStateOf { way.value < 1f } }
     val seesMoons by remember { derivedStateOf { way.value > 0f } }
+    // How far the change is, whichever way it goes. Words over words cannot be read: the one is nearly gone when the other begins.
+    fun on() = if (showsMoons) way.value else 1f - way.value
+    val leaves by remember(showsMoons) { derivedStateOf { on() < .3f } }
+    // Read by the layers only: nothing is laid out for a step of the fade, and the sheet is not drawn again under it.
+    fun fades(moons: Boolean) = Modifier.fillMaxWidth().graphicsLayer { alpha = (if (moons == showsMoons) (on() - .2f) / .8f else 1f - on() / .3f).coerceIn(0f, 1f) }
     Layout({
-        Column(Modifier.fillMaxWidth()) { if (both || seesFacts || !showsMoons) facts() }
-        Column(Modifier.fillMaxWidth()) { if (both || seesMoons || showsMoons) moons() }
+        Column(fades(moons = false)) { if (both || seesFacts || !showsMoons) facts() }
+        Column(fades(moons = true)) { if (both || seesMoons || showsMoons) moons() }
     }) { halves, constraints ->
         val (one, other) = halves.map { it.measure(constraints.copy(minHeight = 0)) }
         val (goes, comes) = if (showsMoons) one to other else other to one
-        // Words over words cannot be read: the one is nearly gone when the other begins.
-        val on = if (showsMoons) way.value else 1f - way.value
-        val gone = 1f - on / .3f
-        val come = (on - .2f) / .8f
-        layout(constraints.maxWidth, if (gone > 0f) maxOf(goes.height, comes.height) else comes.height) {
-            if (gone > 0f) goes.placeWithLayer(0, 0) { alpha = gone }
-            if (come >= 1f) comes.place(0, 0) else if (come > 0f) comes.placeWithLayer(0, 0) { alpha = come }
+        layout(constraints.maxWidth, if (leaves) maxOf(goes.height, comes.height) else comes.height) {
+            if (leaves) goes.place(0, 0)
+            comes.place(0, 0)
         }
     }
 }
