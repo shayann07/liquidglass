@@ -392,8 +392,8 @@ internal class GlassPoseHandle(val controller: GlassPoseController) {
         if (asked.isNaN()) return
         askedAt = Double.NaN
         val late = nanos / 1_000_000_000.0 - asked
-        // Only where the two clocks share a base, and never so much that the trip is not seen.
-        if (late > 0.0 && late <= ASK_CATCH_UP_SECONDS) clock += (late.toFloat() - stepped).coerceAtLeast(0f)
+        // Only where the two clocks share a base, and never so much that the bubble seems to jump.
+        if (late > 0.0 && late <= ASK_SHARED_SECONDS) clock += (minOf(late.toFloat(), ASK_CATCH_UP_SECONDS) - stepped).coerceAtLeast(0f)
     }
 
     var envelopeWidth: Float = 0f
@@ -547,5 +547,8 @@ private const val INPUT_LEAD_SECONDS = 0.5f
 /** The most a woken pose loop catches up from its waking input to the frame: three 60 Hz frames. */
 private const val WAKE_CATCH_UP_SECONDS = 0.05
 
-/** The most a control's trip is behind its tap and still takes the time in: two frames of a phone that draws 15 a second. Authored. */
-private const val ASK_CATCH_UP_SECONDS = 0.15
+/** The most of its delay that a control's trip takes in: two frames of a phone that draws 20 a second, two fifths of the way. Authored. */
+private const val ASK_CATCH_UP_SECONDS = 0.1f
+
+/** Further apart than this the pointer's and the frames' clocks have nothing to do with each other, or the app has answered long after. Authored. */
+private const val ASK_SHARED_SECONDS = 0.6

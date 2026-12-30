@@ -92,7 +92,8 @@ class GlassBubbleLiftTest {
         assertEquals(.033f, late(10.0, 10.033), 1e-4f)
         assertEquals(.017f, late(10.0, 10.033, stepped = .016f), 1e-4f, "the frame's own step is not taken twice")
         assertEquals(.09f, late(10.0, 10.09), 1e-4f, "two frames of a slow phone")
-        for ((asked, frame) in listOf(Double.NaN to 10.0, 10.0 to 10.4, 10.0 to 9.9, 10.0 to 2.0)) assertEquals(0f, late(asked, frame), "asked at $asked, drawn at $frame")
+        assertEquals(.1f, late(10.0, 10.25), 1e-4f, "a page that is busy answering: no more than a tenth of a second at once")
+        for ((asked, frame) in listOf(Double.NaN to 10.0, 10.0 to 10.7, 10.0 to 9.9, 10.0 to 2.0)) assertEquals(0f, late(asked, frame), "asked at $asked, drawn at $frame")
     }
 
     /** What the app sets, no finger asked for: a plain thumb goes there. */
