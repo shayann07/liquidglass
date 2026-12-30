@@ -137,7 +137,7 @@ private data class GlassUnderInk(val seat: GlassInkSeat) : ModifierLocalConsumer
             if (seat.host !== host) seat.host = host
             val region = seat.region
             // Before the first frame is drawn, which is why it is here and not where the page is asked for.
-            if (seat.waits && region != null && host?.ground?.followsThePage == true) region.inkHold.ask(host)
+            if (seat.waits && region != null && host?.ground?.followsThePage == true) region.inkHold.ask(host, pageWasRead = region.probes.any { it.last != null })
         }
     }
 }

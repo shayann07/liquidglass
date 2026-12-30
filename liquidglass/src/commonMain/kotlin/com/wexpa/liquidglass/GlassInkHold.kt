@@ -39,9 +39,9 @@ internal class GlassInkHold {
 
     val over: Boolean get() = phase == Phase.Done
 
-    /** Text lies on [host]. */
-    fun ask(host: GlassMorphHandle) {
-        if (over) return
+    /** Text lies on [host]. With a reading of the page there already, that answers for it and it is not held back. */
+    fun ask(host: GlassMorphHandle, pageWasRead: Boolean) {
+        if (phase != Phase.Waiting || pageWasRead) return
         host.holdsInk = true
         asked = true
     }

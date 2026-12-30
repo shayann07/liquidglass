@@ -60,6 +60,7 @@ class GlassForegroundFirstColourTest {
 
     private class Scene(val test: ComposeUiTest, val signal: Signal) {
         var second by mutableStateOf(false)
+        var sheet by mutableStateOf(false)
 
         /** The first piece, or the second, as it is on screen now. */
         fun see(piece: Int = 0): Seen {
@@ -104,6 +105,7 @@ class GlassForegroundFirstColourTest {
                                 Canvas(Modifier.fillMaxSize()) { drawRect(Color.White) }
                                 Piece(0)
                                 if (scene.second) Piece(60)
+                                if (scene.sheet) GlassOverlay { Piece(60) }
                             }
                         }
                     }
@@ -156,6 +158,24 @@ class GlassForegroundFirstColourTest {
         test.mainClock.advanceTimeByFrame(); test.waitForIdle()
         val seen = see(1)
         assertTrue(seen.inside <= -Right, "$seen")
+    }
+
+    /** A row or a sheet that comes while the first text is still fading in: the page was read, so it starts as it always did. */
+    @Test fun aRowThatComesDuringTheFadeIsNotHeldBack() = comesDuringTheFade { second = true }
+
+    @Test fun aSheetThatComesDuringTheFadeIsNotHeldBack() = comesDuringTheFade { sheet = true }
+
+    private fun comesDuringTheFade(come: Scene.() -> Unit) = scene {
+        var frames = 0
+        while (see().inside > -Gone) { check(++frames < Limit) { "no text" }; test.mainClock.advanceTimeByFrame(); test.waitForIdle() }
+        come()
+        test.mainClock.advanceTimeByFrame(); test.waitForIdle()
+        val first = see(1)
+        // The mark beside is handed its colour one frame late, as a button's text is: there at once, right from the next.
+        assertTrue(first.inside <= -Right && kotlin.math.abs(first.beside) >= Right, "held back: $first")
+        test.mainClock.advanceTimeByFrame(); test.waitForIdle()
+        val next = see(1)
+        assertTrue(next.inside <= -Right && next.beside <= -Right, "$next")
     }
 
     @Test fun nothingIsHeldBackWhereTextDoesNotFollowThePage() = scene(adaptive = false) {
