@@ -1,12 +1,11 @@
-// Apache-2.0. A planet under Liquid Glass in Avalonia, rendered headlessly with Skia: the demo saves pictures, it opens no window.
+// Apache-2.0. A planet under Liquid Glass in Avalonia, in a window on Windows, macOS and Linux, or rendered headlessly into pictures.
 //
-//   dotnet run --project ports/dotnet/AvaloniaDemo                    planet-dark, planet-moving and planet-light.png in avalonia-out
-//   dotnet run --project ports/dotnet/AvaloniaDemo -- --planet DIR    the same in DIR
+//   dotnet run --project ports/dotnet/AvaloniaDemo                    the window
+//   dotnet run --project ports/dotnet/AvaloniaDemo -- --planet DIR    planet-dark, planet-moving and planet-light.png in DIR, without a window
 //   dotnet run --project ports/dotnet/AvaloniaDemo -- DIR             the test page: render, check the pixels, save avalonia-glass.png
-//
-// For a window, show PlanetPage in an app that has the Avalonia.Desktop package; it follows the pointer by itself.
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Themes.Fluent;
 using LiquidGlass.Avalonia;
@@ -15,12 +14,28 @@ using SkiaSharp;
 internal sealed class App : Application
 {
     public override void Initialize() => Styles.Add(new FluentTheme());
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            desktop.MainWindow = new Window
+            {
+                Title = "Liquid Glass in Avalonia", SizeToContent = SizeToContent.WidthAndHeight, CanResize = false,
+                Content = new PlanetPage(() => clock.Elapsed.TotalSeconds),
+            };
+        }
+        base.OnFrameworkInitializationCompleted();
+    }
 }
 
 internal static class Program
 {
+    [STAThread]
     private static int Main(string[] args)
     {
+        if (args.Length == 0) return AppBuilder.Configure<App>().UsePlatformDetect().StartWithClassicDesktopLifetime(args);
         var test = args.Length == 1 && args[0] != "--planet";
         var directory = args.Length > 0 && args[^1] != "--planet" ? args[^1] : "avalonia-out";
         Directory.CreateDirectory(directory);
