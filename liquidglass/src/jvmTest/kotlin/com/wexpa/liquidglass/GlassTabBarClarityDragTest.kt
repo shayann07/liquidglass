@@ -35,7 +35,12 @@ class GlassTabBarClarityDragTest {
         for (dark in listOf(true, false)) assertEquals(feel(GlassTabBarStyle.Calm(dark)), feel(GlassTabBarStyle.Calm(dark, clarity = 1f)), "dark $dark")
     }
 
-    @Test fun aDragGoesOnWhileTheClarityChanges() = runComposeUiTest(testTimeout = 4.minutes) {
+    @Test fun aDragGoesOnWhileTheClarityChanges() = drag { GlassTabBarStyle.Calm(dark = true, clarity = it) }
+
+    /** A segmented control whose track is glass: its thumb is the same bubble, carried by the same gesture. */
+    @Test fun soDoesASegmentedControlsOnAGlassTrack() = drag { GlassTabBarStyle.Segmented(dark = true).copy(bar = GlassTabBarStyle.Calm(dark = true, clarity = it).bar) }
+
+    private fun drag(style: (clarity: Float) -> GlassTabBarStyle) = runComposeUiTest(testTimeout = 4.minutes) {
         var clarity by mutableFloatStateOf(0f)
         var selected by mutableIntStateOf(0)
         val calls = ArrayList<Int>()
@@ -45,14 +50,14 @@ class GlassTabBarClarityDragTest {
                 val state = rememberLiquidGlassState(background = Color.Black, renderScale = .25f)
                 Box(Modifier.size(320.dp, 120.dp)) {
                     Box(Modifier.fillMaxSize().liquidGlassSource(state).background(Color.DarkGray))
-                    GlassTabBar(state, 3, selected, { calls += it; selected = it }, Modifier.width(300.dp), GlassTabBarStyle.Calm(dark = true, clarity = clarity),
+                    GlassTabBar(state, 3, selected, { calls += it; selected = it }, Modifier.width(300.dp), style(clarity),
                         motionEnabled = true) { _, _ -> Box(Modifier.size(20.dp)) }
                 }
             }
         }
         repeat(20) { mainClock.advanceTimeByFrame() }
         val bar = onNodeWithTag(GlassTabBarSemantics.TAG, useUnmergedTree = true)
-        bar.performTouchInput { down(Offset(50f, 30f)) }
+        bar.performTouchInput { down(Offset(50f, 22f)) }
         repeat(30) { mainClock.advanceTimeByFrame() }
         repeat(40) { i ->
             clarity = (i + 1) / 40f
