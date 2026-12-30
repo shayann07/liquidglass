@@ -29,13 +29,13 @@ of October and November further down are the record of their day: check one agai
 - [x] Before 2.0.0, owner's decision of 27 December: quick flicks closer to iOS and a faster first visit of the web demo. What is left of the web demo's
   first load is #78 and the row "#78, 27 Dec" below.
 - [x] Ink on glass that follows the backdrop (`p8/ink`), on by default by the owner's decision; accents keep their hue and colour.
-- [ ] Readable text: a new screen shows the theme's ink until its second or third frame (0.17 s on the busy test screen, during the opening), then snaps.
-- [ ] Readable text: the glass's tone beside a much darker area is predicted too dark, so white text can stay where black reads better. Test screen on a
+- [ ] (30 December, half done: still two or three frames late, because a page must be drawn once before it can be read; what was wrong fades instead of snapping) Readable text: a new screen shows the theme's ink until its second or third frame (0.17 s on the busy test screen, during the opening), then snaps.
+- [x] (30 December: done, only what is under the content's part of the glass counts) Readable text: the glass's tone beside a much darker area is predicted too dark, so white text can stay where black reads better. Test screen on a
   Pixel 7, first pink card under the black app bar: white 3.5:1, black would be 5.2:1. The same card further down is right. Likely cause,
   not tested: `levelsUnder` takes the page through the wide blur only and leaves out the shader's detail term (`fineShare`, `detailLift`), which is sharper.
   The same shows on stripes: a floating button of the dark catalogue is predicted at .164 to .233 and drawn at .119 to .255, a tie between black and white
   that was taken for black 15 % better.
-- [ ] Readable text: the side is judged over the whole piece of glass, not under the label. On the dark catalogue's stripes two floating buttons' icons read
+- [x] (30 December: judged under the content now; hard stripes let go by the owner, "Compose" and "Tonal" read no better) Readable text: the side is judged over the whole piece of glass, not under the label. On the dark catalogue's stripes two floating buttons' icons read
   2.8:1 with it (4.8 and 4.6 without), "Compose" 3.4 and "Tonal" 3.8 (4.2 without); three icons gain, to 4.4-5.0. Keeping the theme's side on a near tie
   was tried and helped none of the four. The better way, not built: weigh the middle, where the content is.
 - [x] Aimed at 4.6 since 29 December. Readable text: a light dialog's body text over a black page reads 4.45:1 at its worst pixel (4.5 aimed at, from the predicted tone); the fixed colour read 4.5.
@@ -50,11 +50,11 @@ of October and November further down are the record of their day: check one agai
   other draw from kept pictures too (at most 100 ms old, a level or so off). Belongs to the `GlassRegion` (review of #264).
 - [ ] Readable text on a crowded screen (Pixel 7, 40-odd pieces of glass): p90 frame +1.31 ms, limit +1.0; main thread per frame p90 +0.48 ms. Not explained. First
   suspects: accents are worked out anew in every frame of a fade (`onGlass`), and all pieces change at once.
-- [ ] Readable text on the desktop and the web: a reading under an open menu or dialog takes over half a frame's work (likely the glass behind it, drawn again at full size), four times a second
+- [ ] (30 December: a menu's copy is one picture instead of four, and at rest its glass is not worked out again; not timed on a graphics card) Readable text on the desktop and the web: a reading under an open menu or dialog takes over half a frame's work (likely the glass behind it, drawn again at full size), four times a second
   while something changes and once a second at rest. Read the page without its glass there, or remember the last copy while nothing under the menu changed. Not measured on a GPU.
 - [x] (let go by the owner, 30 December: the workaround is explained in `codeql.yml`; nothing here can remove it) CodeQL reads Kotlin below 2.4.30 only, so its job compiles the source with 2.4.21 (`codeql.yml`). Take that step out when it supports 2.5.
 - [x] Android 14+: a copy of the page made while nothing is drawn (120 ms after the last draw) might take a layer change with it that the window has not drawn yet. Not reproduced on a Redmi Note 13 (Android 15): 61 one-step `graphicsLayer` changes, 8 of them 3 to 11 ms before such a copy, were all drawn (`ReadableTextOnDeviceTest`).
-- [ ] New text shows the app's own colour for its first frames before readable text knows it, for example list items that scroll in over a page of the other tone.
+- [x] (30 December: a row that comes later starts right, in frame 1 or 2) New text shows the app's own colour for its first frames before readable text knows it, for example list items that scroll in over a page of the other tone.
 - [x] Readable text reaches Material's date pickers (29 December). `Text(color = ...)`, `Icon(tint = ...)` and the time picker keep their colours by design (docs/accessibility.md).
 - [x] (done, 30 December: Firefox 157, wide and phone wide, both themes, top to bottom: no error, nothing cut off; the loose lens does not bend there, a documented limit) Site front page: Firefox. (Safari on an iPhone 13 looked at on 29 December, top to bottom: right after two fixes, the planet over the words and the code card over the app's tab bar.)
 
