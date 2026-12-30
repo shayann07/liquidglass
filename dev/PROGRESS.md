@@ -1,3 +1,11 @@
+## 30 December 2026 - motion of overlays, the old presets out, the ports' one number (Claude, p10/final)
+
+- The 25 old names are deleted, not only internal: `Calm`'s numbers are written out once. 143 pictures of tab bars are equal before and after; the tests hold the numbers.
+- `GlassLeaving.kt`: what leaves a `GlassOverlay` hands its last picture to the region, which draws it out above the overlay in the draw phase, so there is no frame without it. Rejected: keeping the content composed until it has faded. An app closes a dialog by setting to null what its text reads.
+- `OverlayMotion.kt`: one clock in milliseconds and pure functions of it; no springs that have to agree. The menu is laid out at its full size from the first frame, only its panel grows.
+- Ports: `tintAmount` and `clear: true` are gone. .NET keeps a constructor in version 1's order that stops the build, or `new(true, 30)` would have meant density 30.
+- .NET's "faint repeats of the page" are the measured rim fold; iOS and Compose have them too.
+
 ## 30 December 2026 - two findings of the review (Claude, p9/findings)
 
 - The tab bar's gesture restarted with every new style. Its key is now the style without its three materials; a test holds that `clarity` changes nothing else in one.

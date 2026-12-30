@@ -972,7 +972,8 @@ iOS 27's scroll edge effect on the scrolling container (#207): progressive blur 
 (both appearances) and, with `inverted` (the dark appearance), a blend toward grey 124 at 0.41, measured on Safari's
 top edge. The intensity (0 to 1) is read in the draw phase, so scrolling never recomposes; at zero it draws as if
 absent. The blur needs a render effect (Android 12+, desktop, web). The fade-in (24 dp of scroll) and the bottom edge
-(a mirror of the top) are authored; iOS 27 draws no bottom effect under a floating search field (measured in Settings). `ground` is used by `GlassScrollEdgeStyle.Hard` only. The Material 3 overload
+(a mirror of the top) are authored; iOS 27 draws no bottom effect under a floating search field (measured in Settings). `ground` is used by `GlassScrollEdgeStyle.Hard` only: an even
+blur under a veil of it at 0.775 and a line of a third of a dp where the band ends, fitted in dark to iOS 27's bar over a scrolled Settings page. The Material 3 overload
 follows `scrollBehavior.state.overlappedFraction`, which is experimental in Material 3. Guide:
 [the scroll edge effect and the collapsing bar](guides/collapsing-bar.md).
 

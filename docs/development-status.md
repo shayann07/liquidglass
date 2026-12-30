@@ -9,6 +9,16 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Menus, dialogs and tooltips in motion (30 December)
+
+- **Changed:** Material 3's menus, dialogs and tooltips open and close in motion. Before, they were there in one frame and gone in one.
+- **Measured** on an iPhone 13 with iOS 27.4, dark, one picture for each press: a menu hangs out of its button as a drop, grows on one spring (19.3 rad/s, damping
+  0.70) 2.5 % past its size and back, and rises to its place in about a third of a second. It closes about its own middle, without a swing, in about a tenth.
+- **Authored:** dialogs and tooltips (from 92 % of their size, 0.26 s, back in 0.15 s), and the fade of a menu's words.
+- What closes is a picture: it takes no touches, and content that reads what the app has just set to null is not composed again.
+- **Changed:** `GlassScrollEdgeStyle.Hard` is iOS 27's bar over a scrolled page, within 5 levels of it in dark (3 in the mean). Its blur, and all of it in light, are authored.
+- **Tested** on a Huawei with Android 9: the Views tests, one of them in a right-to-left layout.
+
 ## One number for how clear the glass is (30 December)
 
 - **Added:** `Glass.clarity` and `LiquidGlassTheme(clarity = …)`: 0 regular, 1 clear, -1 more solid ([how to use it](getting-started.md#regular-clear-and-between)).
