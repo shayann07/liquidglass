@@ -2910,6 +2910,103 @@ data class GlassTabBarStyle(
             )
         }
 
+        /** [Calm] with every number written out. */
+        internal fun CalmWritten(dark: Boolean, clarity: Float): GlassTabBarStyle = if (dark) calmDark(clarity) else calmLight(clarity)
+
+        /**
+         * Dark [Calm]. Levels are out of 255 in display colours, read on five recordings (docs/1, docs/2, IMG_6756, JGEY2190, LOLL8185): iOS's bar rests
+         * at 33 over black and is held at 45-47.
+         */
+        private fun calmDark(clarity: Float): GlassTabBarStyle = GlassTabBarStyle(
+            bar = GlassStyle.regular(GlassSurface.Control, dark = true, clarity).copy(
+                // Its rounded ends bend what lies beyond them (IMG_7049).
+                capFold = 1f,
+                // Its rim line reads 100, 84, 63, 45 inward, iOS's 99, 79, 63, 45 (#96, IMG_6756 34.3 s).
+                specular = 0.226f, bevelPeak = 0.125f,
+            ),
+            // The resting pill is clear glass 18/255 below the bar: 10 over black, 128 over text and 141 over white; iOS's reads 10-15, 131-133 and
+            // 143 (#192). It blurs the bar under it (#247).
+            pill = GlassStyle(
+                profile = GlassProfile.Held, tint = Color.Black.copy(alpha = 0.13f), tintLift = -18f / 255f,
+                blurRadius = GlassCalmPillBlur, softDetail = 1f, wideKernel = 0.dp, fineShare = 1f, legibility = 0f,
+                dispersion = 0f, inkDispersion = 0f, edgeFold = 0.8f,
+                bevel = 0.dp, specular = 0f, edgeLight = 0f, fresnel = 0f, innerShadow = 0f, contactShadow = 0f, invertsWithBackdrop = false,
+            ),
+            lens = GlassStyle(
+                profile = GlassProfile.Held, heldLens = 1f,
+                // The held item reads 1.18 to 1.20 times its neighbours (stills 6717, 6727); with the bar's own 1.05 that is 0.12.
+                heldMagnification = 0.12f,
+                // It shows the bar less 3/255 (48 over black) and a far-blurred share of the page: iOS's reads about 10 more over content and the same
+                // over black. Five regions of docs/2 5.75 s and IMG_6756 35.47 s: 2.8 levels rms.
+                tint = Color.Transparent, tintLift = -3f / 255f, rawShare = 0.5f, rawBlur = 50.dp,
+                blurRadius = 0.5.dp, softDetail = 1f, wideKernel = 0.dp, fineShare = 1f, legibility = 0f,
+                // The bar's straight edge under it goes 10.9 px toward its middle on every recording (#77).
+                bodyBandScale = GlassCalmLensBand,
+                // Over the black page its outline peaks at 62-76 and the glow inside it falls to 13 within 3 px (#92, IMG_6756 43.8 s). The glow adds
+                // nothing over the bar: a travelling lens shows no bright line there.
+                heldEdgeTone = 92f / 255f, heldGlow = 0.4f, heldGlowReach = 2.dp, heldGlowFloor = 1f,
+                bevel = 2.dp, specular = 0.08f, specularPower = 1f, counterLight = 1f, edgeLight = 0f, fresnel = 0f,
+                // At the sides the outline is a dark step that recovers over about 6 px.
+                edgeShadow = 0.12f, heldEdgeRecovery = 1.dp, innerShadow = 0f, contactShadow = 0f,
+                // Ink that crosses its rim parts into pale fringes of a few px (stills 6721, 6727).
+                dispersion = 0.05f, inkDispersion = 0.03f, edgeFold = 0.8f, invertsWithBackdrop = false,
+            ),
+            // iOS 27, from the Phone and App Store tab bars: the pill lies 4 pt inside the bar and is 84 pt wide on a five-tab bar; the lens stands 5.3 pt
+            // proud of the bar and is 21 pt wider than the pill.
+            pillInset = 4.dp, pillWidth = 84.dp, lensOverflow = 5.dp, lensExtraWidth = 21.dp,
+            lensInteraction = GlassInteraction(pressScale = 1f, illumination = 0.15f, gel = false),
+            heldLift = 13f / 255f, touchLift = true,
+            selector = GlassSelectorSpec(response = GlassResponse.Calm), lensInkAll = true,
+            // On a tap only the glass grows; the icons stay where they are (IMG_7048).
+            barInteraction = CalmBarPress, deformItemsWithBar = true, itemsFollowBarPress = false,
+            // A tapped selector is clear glass on its way and folds the ink it carries into its rim (#94, docs/1 0.95-1.12 s).
+            tapTintFade = 1f, tapSelectedScale = 1.15f, tapOptics = 1f, tapOpticsFold = 1f,
+        )
+
+        /** Light [Calm]. Levels are out of 255 in display colours, read on the light recordings IMG_7048 and IMG_7049. How it moves is dark [Calm]'s. */
+        private fun calmLight(clarity: Float): GlassTabBarStyle = GlassTabBarStyle(
+            bar = GlassStyle.regular(GlassSurface.Control, dark = false, clarity).copy(
+                capFold = 1f,
+                // No highlight: over white it only clips.
+                specular = 0f, bevelPeak = 0f,
+                // iOS 27's light contour, outside the glass (measured on the navigation buttons; #239): the first two pixels past the bar's ends read 179
+                // and 217 over white, iOS's 178-180 and 215-219.
+                outerContour = -0.3f, outerContourFloor = 0.13f,
+                // Its shadow is a faint band of its own shape straight below it (#128, IMG_7049 48.9-49.5 s): 253 from under the rim to about 7 dp down,
+                // and white above and beside it. Read from the frames, not fitted.
+                contactShadow = 0.06f, contactShadowBlur = 1.5.dp, contactShadowOffset = 6.5.dp,
+            ),
+            // The resting pill is clear glass 10/255 below the bar: iOS's reads 245 on the white keypad page (IMG_7048 36-37 s). It blurs the bar under
+            // it (#247).
+            pill = GlassStyle(
+                profile = GlassProfile.Held, tint = Color.Transparent, tintLift = -10f / 255f,
+                blurRadius = GlassCalmPillBlur, softDetail = 1f, wideKernel = 0.dp, fineShare = 1f, legibility = 0f,
+                dispersion = 0f, inkDispersion = 0f, edgeFold = 0.8f,
+                bevel = 0.dp, specular = 0f, edgeLight = 0f, fresnel = 0f, innerShadow = 0f, contactShadow = 0f, invertsWithBackdrop = false,
+            ),
+            lens = GlassStyle(
+                profile = GlassProfile.Held, heldLens = 1f, heldMagnification = 0.12f,
+                tint = Color.Transparent,
+                blurRadius = 0.5.dp, softDetail = 1f, wideKernel = 0.dp, fineShare = 1f, legibility = 0f,
+                bodyBandScale = GlassCalmLensBand,
+                // Its crown is white inside the outline (#104).
+                heldEdgeTone = 1f, heldGlow = 1.5f, heldGlowReach = 5.dp, heldGlowFloor = 1f, heldEdgeRecovery = 1.dp,
+                bevel = 2.dp, specular = 0.08f, specularPower = 1f, counterLight = 1f, edgeLight = 0f, fresnel = 0f,
+                // Its outline is the bar's kind, a little weaker. FITTED: iOS reads 218-240 over the page 10 to 40 degrees off the crown and 187-215 at the
+                // ends (IMG_7049 37.6 and 39.64 s). There is no line inside the glass.
+                outerContour = -0.27f, outerContourFloor = 0.08f, innerShadow = 0f,
+                // Its shadow lies outside the lens only, deepest about 20 px below it. FITTED to IMG_7049 39.41-39.87 s: rows 640-684 at 3.43 levels rms.
+                contactShadow = 0.35f, contactShadowInside = 0f, contactShadowBlur = 9.dp, contactShadowOffset = 11.dp,
+                dispersion = 0.05f, inkDispersion = 0.03f, edgeFold = 0.8f, invertsWithBackdrop = false,
+            ),
+            pillInset = 4.dp, pillWidth = 84.dp, lensOverflow = 5.dp, lensExtraWidth = 21.dp,
+            lensInteraction = GlassInteraction(pressScale = 1f, illumination = 0.15f, gel = false),
+            heldLift = 16f / 255f, touchLift = true,
+            selector = GlassSelectorSpec(response = GlassResponse.Calm), lensInkAll = true,
+            barInteraction = CalmBarPress, deformItemsWithBar = true, itemsFollowBarPress = false,
+            tapTintFade = 1f, tapSelectedScale = 1.15f, tapOptics = 1f, tapOpticsFold = 1f,
+        )
+
         /**
          * Light [Calm], measured on the owner's light recording (IMG_7048, display colours, 17 October;
          * Phone keypad page 36-60 s, App Store 64-100 s, WhatsApp 108-140 s). The bar is the measured light in-app
@@ -3553,6 +3650,25 @@ internal const val GlassCalmBarPressTranslate = 0.0092f
 /** The resting Calm pill's blur of the bar under it (#247), both appearances. Fitted: a Gaussian of about 8.5 px at 3 px/dp
  * leaves the bar's text the share of its contrast that iOS's does; the shader's seven samples for it lie within 10 px. */
 internal val GlassCalmPillBlur = 5.dp
+
+/** How [GlassTabBarStyle.Calm]'s bar answers a finger, in both appearances. */
+private val CalmBarPress by lazy {
+    GlassInteraction.Calm.copy(
+        // The Phone bar grows from 186 to 196 px when it is held.
+        pressScale = 1.05f, pressGrowth = 0.dp,
+        pullShape = GlassPullShape.AreaPreserving,
+        // A finger 360 px off the bar raises its top edge 3 px and its lower one 1 px and takes 6 px off its width on an iPhone; .06 gives 3.3, 1.2 and 9.
+        pullFollow = .06f,
+        // heldLift already brightens the bar.
+        pressLift = 0f,
+        // iOS's held bar grows evenly; its lens is what reaches for the finger (video2 1.8 s).
+        pressReach = 0f,
+        // It snaps back within 0.12 s of the lift, about 10 % past its place.
+        releaseStiffness = 530f, releaseDamping = .6f,
+        // It stays grown while its lens is dragged (LOLL8185 21-33 s, docs/2 19-22 s).
+        dragPressShare = 1f,
+    )
+}
 
 /** [color] over what lies under it, with no optics at all. */
 internal fun flatFill(color: Color): GlassStyle = GlassTabBarStyle.RestingInsetMeasured.copy(tint = color, tintLift = 0f, softDetail = 0f)
