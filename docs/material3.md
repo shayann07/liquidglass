@@ -114,7 +114,8 @@ How clear the glass is, is one number on the theme, and every component follows 
 regular glass and 1 clear ([the scale](getting-started.md#regular-clear-and-between)). Menus and sheets stay soft at every step, as iOS's do, and let more
 of the page's light through. The switch's and the slider's bubble and the segmented control's are clear glass already and do not change.
 
-Every component also takes a `glass` parameter. For one component's own clarity write `glass = GlassMaterialDefaults.panel.clarity(1f)`; a tint or
+Every component also takes a `glass` parameter. For one component's own clarity write `glass = GlassMaterialDefaults.panel.clarity(1f)`,
+for another press response `GlassMaterialDefaults.regular.interactive(response = GlassInteraction.Calm)`; a tint or
 `Glass(GlassStyle(...))` works too. Large surfaces (cards, dialogs, sheets, menus, snackbars
 and the search results panel; `SearchBar` takes it as `panelGlass`) default to
 `GlassMaterialDefaults.panel`: the same glass over a frosted backdrop, as iOS draws its sheets and

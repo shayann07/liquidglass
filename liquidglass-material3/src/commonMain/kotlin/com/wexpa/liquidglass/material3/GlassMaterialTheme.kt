@@ -31,6 +31,9 @@ enum class GlassLayout { Ios, Material }
 /** True inside a glass panel's content; [GlassMaterialDefaults.regular] reads it. */
 internal val LocalOnGlassPanel = staticCompositionLocalOf { false }
 
+/** This glass for a component that is pressed: a response the app has chosen stays, and glass without one gets the library's own. */
+internal fun Glass.pressing(): Glass = if (this == interactive(false)) interactive() else this
+
 /** Marks [content] as sitting on a glass panel. */
 @Composable
 internal fun OnGlassPanel(content: @Composable () -> Unit) =
