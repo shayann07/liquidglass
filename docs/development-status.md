@@ -12,7 +12,7 @@ research remains available; this page identifies which later changes supersede i
 ## Menus, dialogs and tooltips in motion (30 December)
 
 - **Changed:** Material 3's menus, dialogs and tooltips open and close in motion. Before, they were there in one frame and gone in one.
-- **Measured** on an iPhone 13 with iOS 27.4, dark, one picture for each press: a menu hangs out of its button as a drop, grows on one spring (19.3 rad/s, damping
+- **Measured** on an iPhone 13 with iOS 27.4, dark and light alike, one picture for each press: a menu hangs out of its button as a drop, grows on one spring (19.3 rad/s, damping
   0.70) 2.5 % past its size and back, and rises to its place in about a third of a second. It closes about its own middle, without a swing, in about a tenth.
 - **Authored:** dialogs and tooltips (from 92 % of their size, 0.26 s, back in 0.15 s), and the fade of a menu's words.
 - What closes is a picture: it takes no touches, and content that reads what the app has just set to null is not composed again.

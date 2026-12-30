@@ -38,8 +38,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /*
- * How menus come and go, read from pictures of a menu on an iPhone 13 with iOS 27.4 (30 December 2026, dark; one picture for each press, dated by the
- * page's own clock). All of it is a function of the milliseconds since the menu was opened or closed, so there is one clock and nothing to keep in step.
+ * How menus come and go, read from pictures of a menu on an iPhone 13 with iOS 27.4 (30 December 2026: two sweeps in dark, one in light, which moves
+ * the same; one picture for each press, dated by the page's own clock). All of it is a function of the milliseconds since the menu was opened or closed, so there is one clock and nothing to keep in step.
  */
 
 /** A spring from 0 to 1 at rest, after [millis]: [omega] in radians a second, [damping] below 1. */
@@ -75,7 +75,7 @@ internal object MenuOpening {
     /** How far the middle is still on the way from the button's to the menu's. */
     fun towardsButton(millis: Float) = .52f * (1f - spring(millis))
     /** How far the drop hangs below its place, as a share of the menu's height. */
-    fun hangs(millis: Float) = along(millis, 13f to -.015f, 32f to 0f, 62f to .054f, 95f to .100f, 165f to .072f, 205f to .035f, 251f to .010f, 300f to 0f)
+    fun hangs(millis: Float) = along(millis, 13f to -.015f, 32f to 0f, 62f to .054f, 95f to .101f, 131f to .103f, 165f to .071f, 205f to .035f, 251f to .010f, 300f to 0f)
     /** 1 while the ends are half circles, 0 with the menu's own corners. */
     fun round(millis: Float) = along(millis, 100f to 1f, 157f to .53f, 205f to .24f, 251f to .08f, 300f to 0f)
     fun alpha(millis: Float) = along(millis, 0f to .22f, 62f to .49f, 98f to .69f, 165f to .98f, 180f to 1f)
