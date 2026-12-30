@@ -67,7 +67,7 @@ internal object MenuOpening {
     private const val Width = .505f
     private const val Height = .368f
 
-    fun spring(millis: Float) = springAt(millis, omega = 19.3f, damping = .70f)
+    fun spring(millis: Float) = if (millis >= Millis) 1f else springAt(millis, omega = 19.3f, damping = .70f)
     fun width(millis: Float) = Width + (1f - Width) * spring(millis)
     fun height(millis: Float) = Height + (1f - Height) * spring(millis)
     /** How far the middle is still on the way from the button's to the menu's. */
