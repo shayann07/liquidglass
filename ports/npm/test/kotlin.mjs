@@ -26,10 +26,10 @@ export function block(source, start, end) {
   return source.slice(i, j);
 }
 
-/** `name = value,` pairs of a named-argument call, numeric values only. */
+/** `name = value,` pairs of a named-argument call, on lines of their own or several to a line, numeric values only. */
 export function namedArgs(text) {
   const out = {};
-  for (const m of text.matchAll(/^\s*(\w+)\s*=\s*(-?[0-9.]+(?:\.dp|f)?)\s*,/gm)) out[m[1]] = literal(m[2]);
+  for (const m of text.matchAll(/(?:^|,)\s*(\w+)\s*=\s*(-?[0-9.]+(?:\.dp|f)?)\s*(?=,)/gm)) out[m[1]] = literal(m[2]);
   return out;
 }
 

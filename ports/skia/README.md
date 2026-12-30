@@ -308,7 +308,7 @@ glass.drawSurface(canvas, {
 }, { dark: true, clarity: 0 });
 ```
 
-This follows `GlassStyle.inApp`: the production measured profile, fine detail kernel, wide tone
+This follows `Glass.Regular`: the production measured profile, fine detail kernel, wide tone
 kernel, per-appearance tint and edge lighting. `radius` is one pixel value or four values in
 top-left, top-right, bottom-right, bottom-left order. Each is limited to the shape's inradius.
 Options are `dark` (default false), `clarity` (-1 to 1, default 0), `density` (positive, default 1),

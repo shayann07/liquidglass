@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {kotlin, haveKotlin, literal, block, namedArgs, floatArray} from './kotlin.mjs';
 import {LIGHT_OPACITY, DARK_OPACITY, BEVEL_RATIO, LIGHT, DEFAULT_TINT_AMOUNT, opacity, fineKernel, fineShare,
   regularStyle, clearStyle, quantize, tintLayer, sizeFactor, parseColor, PROVENANCE} from '../material.mjs';
@@ -33,14 +34,17 @@ test('GlassMaterial tables and constants match the Kotlin source', {skip}, async
 
 test('Glass.Regular resolves to GlassStyle.inApp, edge line included', {skip}, async () => {
   const kt = await kotlin('style');
-  const inApp = namedArgs(block(kt, 'fun inApp(', 'fun toolbar('));
+  // The rim's numbers: `RegularRim` once the library's old presets are gone, `inApp` before.
+  const inApp = namedArgs(kt.includes('val RegularRim = GlassStyle(')
+    ? block(kt, 'val RegularRim = GlassStyle(', 'fun regular(') : block(kt, 'fun inApp(', 'fun toolbar('));
   for (const dark of [false, true]) {
     const s = regularStyle(dark);
     for (const key of ['bevel', 'bevelPeak', 'specular', 'specularPower', 'counterLight', 'edgeLight', 'fresnel', 'innerShadow'])
       close(s[key], inApp[key], key);
     close(s.tint[3], quantize(dark ? 0.451 : 0.565), 'tint alpha (8-bit, as Compose stores it)');
   }
-  assert.match(kt, /blurRadius = GlassMaterial\.fineKernel\(tintAmount\) \/ 0\.6f/, 'scatter radius = sigma / 0.6');
+  // The earlier fit's scatter radius, which this engine keeps, went from the library with `inApp`.
+  if (kt.includes('fun inApp(')) assert.match(kt, /blurRadius = GlassMaterial\.fineKernel\(tintAmount\) \/ 0\.6f/, 'scatter radius = sigma / 0.6');
   const glass = await kotlin('glass');
   assert.match(glass, /val Regular: Glass = Glass\(GlassLook\(hasClarity = true\) \{ dark, clarity -> GlassStyle\.regular\(GlassSurface\.Control, dark, clarity\) \}/);
   assert.match(glass, /val Clear: Glass = Regular\.clarity\(1f\)/);
@@ -56,9 +60,12 @@ test('Glass.Regular resolves to GlassStyle.inApp, edge line included', {skip}, a
   close(s.legibility, ctorDefault(ctor, 'legibility'), 'legibility');
 });
 
-test('clearStyle is GlassStyle.Clear (legacy profile)', {skip}, async () => {
+test('clearStyle is the clear look of version 0.1 (legacy profile)', {skip}, async () => {
   const kt = await kotlin('style');
-  const text = block(kt, 'val Clear = GlassStyle(', 'val Thick');
+  // A preset of the library until 2.0.0; the library's tests keep it since (TestGlass.clear).
+  const text = kt.includes('val Clear = GlassStyle(') ? block(kt, 'val Clear = GlassStyle(', 'val Thick')
+    : block((await readFile(new URL('../../../liquidglass/src/jvmTest/kotlin/com/wexpa/liquidglass/TestGlass.kt', import.meta.url), 'utf8')).replace(/\r\n/g, '\n'),
+      'val clear = GlassStyle(', 'val thick');
   const clear = namedArgs(text), s = clearStyle();
   assert.match(text, /profile = GlassProfile\.Legacy/);
   assert.match(text, /tint = Color\.White\.copy\(alpha = 0\.04f\)/);
