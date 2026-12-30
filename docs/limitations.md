@@ -98,7 +98,7 @@ that stays in place `touch-action: none` if its buttons should follow a finger u
 Test your page over `https`. Since iOS 27, Safari runs a page that was opened from a plain `http://` address without its fast code for JavaScript and
 WebAssembly, and that includes the address of your own computer on the home network. WebKit's developers say this is intended
 ([WebKit bug 324968](https://bugs.webkit.org/show_bug.cgi?id=324968)). On our iPhone 13 a loop in WebAssembly took nine times as long there, and the live
-demo drew two to five pictures a second and took 16 seconds to start instead of one. The same demo with fast code draws about 60 while a tab changes.
+demo drew two to five pictures a second while a tab changed. The same demo with fast code draws about 60.
 Any Compose web app meets this, with or without glass. By the same report a page served over `https` runs at full speed.
 
 ## Compose web apps in Safari 27.2 on a Mac
