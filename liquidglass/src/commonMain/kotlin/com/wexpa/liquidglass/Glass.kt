@@ -107,7 +107,7 @@ class Glass private constructor(
          * Clear glass, the same as `Glass.Regular.clarity(1f)`: the page stays sharp behind it, for photos, video and maps. Measured at the clear end
          * of iOS 27's own Liquid Glass slider. Text on it lies on a page that is hardly softened, so keep it large, or give it a [GlassForeground].
          *
-         * Before 2.0.0 this was a preset of its own, [GlassStyle.Clear], which is still there: `Glass(GlassStyle.Clear)`.
+         * Before 2.0.0 this was a preset of its own; the migration guide has its numbers.
          */
         val Clear: Glass = Regular.clarity(1f)
 
@@ -119,7 +119,7 @@ class Glass private constructor(
             { dark -> GlassTabBarStyle.Calm(dark).light })
 
         /** A toolbar's material, which iOS makes of the same glass as its buttons: it draws what [Regular] draws. */
-        val Toolbar: Glass = Glass(GlassLook(hasClarity = true) { dark, clarity -> GlassStyle.regular(GlassSurface.Control, dark, clarity) },
+        internal val Toolbar: Glass = Glass(GlassLook(hasClarity = true) { dark, clarity -> GlassStyle.regular(GlassSurface.Control, dark, clarity) },
             null, false, GlassInteraction.Fluid, "Toolbar")
 
         /**

@@ -14,7 +14,7 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](../docs/migratin
 - Android: glass lowers its own resolution on a device that misses frames.
 - Fixed: the selector on Android 12 and older, the first-tap stall, and glass left on screen when unplaced.
 - The default look changed in many places. The table lists every entry that says so.
-- No public Compose API was removed since 1.0.0.
+- 25 names of old glass are no longer public ([what to write instead](../docs/migrating-to-2.md#names-that-are-gone)); nothing else public was removed since 1.0.0.
 
 ### A pull leans, as on iOS 27 (28 December)
 

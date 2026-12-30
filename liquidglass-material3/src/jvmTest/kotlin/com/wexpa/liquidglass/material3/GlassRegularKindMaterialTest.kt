@@ -23,11 +23,11 @@ class GlassRegularKindMaterialTest {
     }
 
     @Test fun everyGlassIsTheLibrarysWithIos27sRim() {
-        check("control", GlassMaterialDefaults.control) { GlassStyle.inApp(it) }
-        check("toolbar", GlassMaterialDefaults.toolbar) { GlassStyle.toolbar(it) }
+        check("control", GlassMaterialDefaults.control) { Glass.Regular.style(it)!! }
+        check("toolbar", GlassMaterialDefaults.toolbar) { Glass.Regular.style(it)!! }
         check("menu", GlassMaterialDefaults.menu) { GlassStyle.menu(it) }
         check("sheet", GlassMaterialDefaults.sheet) { GlassStyle.sheet(it) }
-        check("panel", GlassMaterialDefaults.panel) { GlassStyle.inApp(it).copy(backdropSigma = 7.7.dp) }
+        check("panel", GlassMaterialDefaults.panel) { Glass.Regular.style(it)!!.copy(backdropSigma = 7.7.dp) }
     }
 
     /** A toolbar and a button are the same glass: iOS's toolbar was found to be plain in-app glass (#200). */

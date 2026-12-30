@@ -253,7 +253,6 @@ class LiquidGlassView @JvmOverloads constructor(
         val glass = when (a.getInt(R.styleable.LiquidGlassView_Layout_layout_liquidGlass, 0)) {
             1 -> Glass.Regular
             2 -> Glass.Clear
-            3 -> Glass.Toolbar
             4 -> Glass.TabBar
             else -> null
         }?.let {

@@ -12,7 +12,7 @@ Evaluated directly in the shader, exactly, at no extra cost.
 ```kotlin
 Modifier.glassEffect(Glass.Regular, RoundedCornerShape(28.dp))
 Modifier.glassEffect(Glass.Clear, CircleShape)                     // capsule or circle
-Modifier.glassEffect(Glass(GlassStyle.Thick), RectangleShape)
+Modifier.glassEffect(Glass.Regular.clarity(-0.5f), RectangleShape)
 Modifier.glassEffect()                                             // CapsuleShape by default
 ```
 

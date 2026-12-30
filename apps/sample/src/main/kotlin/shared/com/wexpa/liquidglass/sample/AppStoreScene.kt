@@ -65,7 +65,7 @@ fun AppStoreScene(
     selected: Int,
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    style: GlassTabBarStyle = AppStoreGeometry.style(GlassTabBarStyle.CalmClear()),
+    style: GlassTabBarStyle = AppStoreGeometry.style(GlassTabBarStyle.Calm()),
     accent: Color = Color(0xFF369CFE),
     // Light appearance, ASSUMED colours (systemBackground, secondarySystemBackground, label).
     light: Boolean = false,

@@ -46,6 +46,11 @@ object WhatsAppGeometry {
     val pillWidth = 78.dp
     val pillInset = 4.dp
 
+    /** [GlassTabBarStyle.Calm] with WhatsApp's resting pill: in light appearance 19/255 below the bar (iOS 236 over its white page, IMG_7048 108-140 s). */
+    fun calm(dark: Boolean = true): GlassTabBarStyle = GlassTabBarStyle.Calm(dark).let {
+        if (dark) it else it.copy(pill = it.pill.copy(tintLift = -19f / 255f))
+    }
+
     /** [base] with this scene's bar height, slots and resting pill. */
     fun style(base: GlassTabBarStyle): GlassTabBarStyle = base.copy(
         height = PhoneGeometry.barHeight, slotWidth = slotWidth, pillWidth = pillWidth, pillInset = pillInset,
@@ -68,7 +73,7 @@ fun WhatsAppScene(
     selected: Int,
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    style: GlassTabBarStyle = WhatsAppGeometry.style(GlassTabBarStyle.CalmClear()),
+    style: GlassTabBarStyle = WhatsAppGeometry.style(WhatsAppGeometry.calm()),
     card: Boolean = true,
     // Light appearance, ASSUMED colours (grouped background, white card, black ink).
     light: Boolean = false,

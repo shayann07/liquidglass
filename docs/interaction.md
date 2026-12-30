@@ -226,13 +226,13 @@ materializing one stops bending light, and the last thing to go is the edge.
 
 An element changing role is not one shape growing. Apple states the material's characteristics
 change *with* size — deeper shadows, more pronounced lensing, softer scattering — so a 48dp
-button becoming a 280dp menu is a `Regular` becoming something nearer `Thick`, and the material
+button becoming a 280dp menu is regular glass becoming more solid, and the material
 has to travel with the geometry.
 
 ```kotlin
 val style = animateGlassStyle(
-    start = GlassStyle.Regular,
-    stop = GlassStyle.Thick,
+    start = Glass.Regular.style(dark)!!,
+    stop = Glass.Regular.clarity(-0.5f).style(dark)!!,
     morphed = expanded,
 )
 

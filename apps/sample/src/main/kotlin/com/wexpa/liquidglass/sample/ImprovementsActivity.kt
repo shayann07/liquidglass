@@ -1,5 +1,6 @@
 package com.wexpa.liquidglass.sample
 
+import com.wexpa.liquidglass.GlassProfile
 import com.wexpa.liquidglass.LiquidGlassTheme
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.glassEffect
@@ -38,6 +39,13 @@ class ImprovementsActivity : ComponentActivity() {
     }
 }
 
+/** The clear glass of 0.1 to 1.0, a style of one's own: a wide bend that shows what these three do. */
+private val OldClear = GlassStyle(
+    profile = GlassProfile.Legacy, blurRadius = 4.dp, refractionBand = 28.dp, refractionDepth = 16.dp, dispersion = 0.030f, mirror = 0.22f, bevel = 4.dp,
+    tint = Color.White.copy(alpha = 0.04f), adaptivity = 0f, legibility = 0f, specular = 0.70f, fresnel = 0.14f, innerShadow = 0.05f,
+    invertsWithBackdrop = false, dimmingLayer = 0.35f,
+)
+
 @Composable
 private fun Improvements() {
     LiquidGlassTheme(dark = true, background = Color(0xFF0B0E1A)) {
@@ -53,23 +61,23 @@ private fun Improvements() {
             Label("Rim softening  ·  left OFF, right ON")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Panel(
-                    Modifier.weight(1f).height(120.dp).glassEffect(Glass(GlassStyle.Clear.copy(rimSoftness = 0.dp)), RoundedCornerShape(percent = 50)),
+                    Modifier.weight(1f).height(120.dp).glassEffect(Glass(OldClear.copy(rimSoftness = 0.dp)), RoundedCornerShape(percent = 50)),
                 )
                 Panel(
-                    Modifier.weight(1f).height(120.dp).glassEffect(Glass(GlassStyle.Clear.copy(rimSoftness = 7.dp)), RoundedCornerShape(percent = 50)),
+                    Modifier.weight(1f).height(120.dp).glassEffect(Glass(OldClear.copy(rimSoftness = 7.dp)), RoundedCornerShape(percent = 50)),
                 )
             }
 
             Label("Tint  ·  left BLEND, right MEDIUM")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Panel(
-                    Modifier.weight(1f).height(120.dp).glassEffect(Glass(GlassStyle.Regular.copy(
+                    Modifier.weight(1f).height(120.dp).glassEffect(Glass(Glass.Regular.style(dark = false)!!.copy(
                             tint = Color(0xFF2E7BFF).copy(alpha = 0.55f),
                             tintAbsorption = 0f,
                         )), RoundedCornerShape(26.dp)),
                 )
                 Panel(
-                    Modifier.weight(1f).height(120.dp).glassEffect(Glass(GlassStyle.Regular.copy(
+                    Modifier.weight(1f).height(120.dp).glassEffect(Glass(Glass.Regular.style(dark = false)!!.copy(
                             tint = Color(0xFF2E7BFF).copy(alpha = 0.55f),
                             tintAbsorption = 1f,
                         )), RoundedCornerShape(26.dp)),
@@ -79,7 +87,7 @@ private fun Improvements() {
             Label("Dome field  ·  a wide pill whose band reaches its own centre")
             Panel(
                 Modifier.fillMaxWidth().height(86.dp).glassEffect(Glass(// Band equal to the inradius: without the dome the middle stops bending.
-                    GlassStyle.Clear.copy(refractionBand = 43.dp, refractionDepth = 20.dp)), RoundedCornerShape(percent = 50)),
+                    OldClear.copy(refractionBand = 43.dp, refractionDepth = 20.dp)), RoundedCornerShape(percent = 50)),
             )
 
             Label("Stock Material 3 Text, converted with the same modifier")

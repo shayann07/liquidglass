@@ -4,7 +4,7 @@ A version with a date is published. One marked unreleased is still being prepare
 
 ## 2.0.0 (unreleased)
 
-Compose code from 1.0.0 compiles unchanged, but the glass looks different.
+Most Compose code from 1.0.0 compiles as it is. Code that names one of the old glass presets has to change, and the glass looks different.
 [Migrating to 2.0](docs/migrating-to-2.md) shows what changes and what you can switch back. The working notes behind
 these entries, with the measurements and every changed default, are in
 [dev/changelog-2.0-details.md](dev/changelog-2.0-details.md).
@@ -25,10 +25,9 @@ these entries, with the measurements and every changed default, are in
 
 ### Changed
 
-- `Glass.Clear` is iOS 27's clear glass, the clear end of its own setting. It was a preset of its own: `Glass(GlassStyle.Clear)`.
+- `Glass.Clear` is iOS 27's clear glass, the clear end of its own setting. It was a preset of its own; the migration guide has its numbers.
 - Regular glass is refitted to iOS 27: greys, colour, rim and outline. The light now comes from straight above.
-- The `Calm()` tab bar's glass lets more of the page's colour through, as iOS's does, in both themes. `CalmClear()` had this glass in dark; there
-  the two are now the same.
+- The `Calm()` tab bar's glass lets more of the page's colour through, as iOS's does, in both themes.
 - The `Calm()` tab bar moves and looks closer to iOS: taps, the held lens, landing after a throw, and the way it joins the
   search button.
 - Interactive glass presses and pulls like iOS 27's search button. `GlassInteraction.Calm` keeps the old response.
@@ -63,6 +62,13 @@ these entries, with the measurements and every changed default, are in
   when it returns to a size it had.
 - Web demo: in Chrome and Edge on a computer a first visit opens in about 2 seconds instead of 20. It starts on plain surfaces; the glass follows once the graphics card has compiled it.
 - Web demo: if the app stops, the page says so and offers to reload. Left while it still downloads, it starts again by itself when you come back.
+
+### Removed
+
+- 25 names of old glass. Regular, clear and the steps between them replace them: `Glass.Toolbar`; `GlassStyle.Regular`, `Clear`, `Thick`, `Chrome`, `DarkChrome`,
+  `inApp()`, `toolbar()`, `menu()` without a theme, `systemBackdrop()`, `shellIcon()`, `dock()`, `coverSheet()`; `GlassTabBarStyle.CalmClear()`,
+  `CalmRecordedSpace()`, `V3()`, `Measured()`, `Dark`, `Ios27` and their four materials; `GlassMaterialDefaults.control` and `toolbar`.
+  [What to write instead](docs/migrating-to-2.md#names-that-are-gone).
 
 ### Fixed
 

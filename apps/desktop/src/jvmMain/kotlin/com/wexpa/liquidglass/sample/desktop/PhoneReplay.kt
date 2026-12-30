@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.FrameRecomposer
 import androidx.compose.ui.scene.ComposeScene
 import androidx.compose.ui.scene.ComposeScenePointer
 import androidx.compose.ui.unit.Density
+import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.GlassStyle
 import com.wexpa.liquidglass.GlassTabBarStyle
 import com.wexpa.liquidglass.sample.AppStoreGeometry
@@ -45,7 +46,7 @@ import kotlin.math.roundToLong
  * timestamp. The output is therefore reproducible and says nothing about interactive frame rate,
  * input latency or display presentation.
  *
- * Usage: `PhoneReplay <script> <outDir> [calm|v3|calm-natural]`. Script lines: `<ms> down|move|up <x> <y>`
+ * Usage: `PhoneReplay <script> <outDir> [calm|calm-natural|calm-light]`. Script lines: `<ms> down|move|up <x> <y>`
  * in scene pixels at 3px/pt, optional `select <index>`, and `end <ms>`.
  *
  * `-Datlas.replay.raster=true` draws on the CPU instead, for machines without a screen or a graphics card. It is slow, so
@@ -64,7 +65,7 @@ private fun replay(args: Array<String>) {
     val script = File(args[0])
     val out = File(args[1]).apply { mkdirs() }
     val variant = args.getOrElse(2) { "calm" }
-    // The style and palette name, without the "+" options ("calm-recorded+badge" is calm-recorded with a badge).
+    // The style and palette name, without the "+" options ("calm-light+badge" is calm-light with a badge).
     val baseVariant = variant.substringBefore('+')
     // "+squircle=<amount>[,<exponent>]": the held lens's superellipse outline (#93).
     variant.substringAfter("+squircle=", "").substringBefore('+').split(',').mapNotNull { it.toFloatOrNull() }
@@ -98,17 +99,14 @@ private fun replay(args: Array<String>) {
     val sceneWidth = if (atlas) 1800 else 1170
     val sceneHeight = if (atlas) 1125 else 702
     val style = when (baseVariant) {
-        "v3" -> GlassTabBarStyle.V3().copy(height = PhoneGeometry.barHeight)
+        // The presets before Calm left the public library in 2.0.0: a render of one needs the code of its day.
+        "v3", "measured", "calm-recorded" -> error("$baseVariant is no longer a variant; commit fc4e5eae still has it")
         // The 2026-10-13 scene geometry (slot-wide pill, 6 dp ends), for before/after renders.
-        // The earlier-fit presets by name, for the flat-backdrop tone table (#203): "measured", "v3".
-        "measured" -> PhoneGeometry.style(GlassTabBarStyle.Measured())
         "calm-slot" -> GlassTabBarStyle.Calm().copy(height = PhoneGeometry.barHeight)
-        // The material calibrated on the wrongly decoded recordings, with their dimmed palette.
-        "calm-recorded" -> PhoneGeometry.style(GlassTabBarStyle.CalmRecordedSpace())
         // Light appearance (authored): "calm-light", "whatsapp-light", "appstore-light".
         "calm-light" -> PhoneGeometry.style(GlassTabBarStyle.Calm(dark = false))
         // The clearer bar of WhatsApp and the App Store ("whatsapp-clear", "appstore-clear").
-        else -> if ("-clear" in baseVariant) PhoneGeometry.style(GlassTabBarStyle.CalmClear(dark = "light" !in baseVariant))
+        else -> if ("-clear" in baseVariant) PhoneGeometry.style(WhatsAppGeometry.calm(dark = "light" !in baseVariant))
             else PhoneGeometry.style(GlassTabBarStyle.Calm(dark = "light" !in baseVariant))
     }.let { base ->
         // "calm+lens=<alpha>,<grey 0-255>[,<rawShare>[,<lift /255>[,<fineShare>[,<wide dp>[,<heldGlow>[,<glowFloor>[,<glowReach dp>[,<blur dp>[,<rawBlur dp>[,<refraction depth dp>[,<innerShadow>[,<edge tone /255>]]]]]]]]]]]]": a lens candidate, for fitting by replay.
@@ -174,9 +172,9 @@ private fun replay(args: Array<String>) {
         if (br.size < 2) base else base.copy(bar = base.bar.copy(specular = br[0], bevelPeak = br[1],
             edgeLight = br.getOrElse(2) { base.bar.edgeLight }))
     }.let { base ->
-        // "+barlab": the bar on the #200 lab material (#203 PR A, measurement only): the public GlassStyle.toolbar(dark)
+        // "+barlab": the bar on the #200 lab material (#203 PR A, measurement only): regular glass
         // with Calm's bar-only fields copied onto it.
-        if ("+barlab" !in variant) base else base.copy(bar = GlassStyle.toolbar(dark = "light" !in baseVariant).copy(
+        if ("+barlab" !in variant) base else base.copy(bar = Glass.Regular.style(dark = "light" !in baseVariant)!!.copy(
             restMap = base.bar.restMap, capFold = base.bar.capFold, specular = base.bar.specular,
             bevelPeak = base.bar.bevelPeak, edgeFold = base.bar.edgeFold, softDetail = base.bar.softDetail))
     }.let { base ->

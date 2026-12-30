@@ -1,3 +1,15 @@
+## 30 December 2026 - two findings of the review (Claude, p9/findings)
+
+- The tab bar's gesture restarted with every new style. Its key is now the style without its three materials; a test holds that `clarity` changes nothing else in one.
+- A sheet's partial stop is scaled into the way there (`SheetState.shown`): at that stop the upper edge is in the middle of the window whatever the height, so the way does not depend on the content.
+- Rejected: aiming the spring at the new stop in each frame. Every restart loses a frame, so it stands still for as long as the content grows.
+
+## 30 December 2026 - 25 names of old glass are internal (Claude, p9/names)
+
+- Internal, not deleted: `Calm` is built on `CalmRecordedSpace`, that on `V3`, that on `Measured`; public defaults still point at a few. The core's tests use them as before.
+- Rejected: an accessor behind the diagnostics opt-in for the desktop replay's `v3`, `measured` and `calm-recorded` and for the device fixture's V3. The record and one review page name them; both now say which commit has them.
+- The Android View's `app:layout_liquidGlass="toolbar"` went too; it was never released.
+
 ## 30 December 2026 - clarity, one bubble (Claude, p9/one)
 
 - `clarity` in core, Material 3, Android Views and every port. `GlassStyle.regular(surface, dark, clarity)` is the one function behind all in-app glass.

@@ -8,7 +8,8 @@ research remains available; this page identifies which later changes supersede i
 ## One number for how clear the glass is (30 December)
 
 - **Added:** `Glass.clarity` and `LiquidGlassTheme(clarity = …)`: 0 regular, 1 clear, -1 more solid ([how to use it](getting-started.md#regular-clear-and-between)).
-- **Changed:** `Glass.Clear` is regular glass at the clear end of iOS 27's own setting; it was the preset `GlassStyle.Clear`.
+- **Removed:** 25 names of old glass ([list and replacements](migrating-to-2.md#names-that-are-gone)). The library keeps those it is built on, out of sight. No picture of a tab bar or control changes.
+- **Changed:** `Glass.Clear` is regular glass at the clear end of iOS 27's own setting; it was a preset of its own.
 - **Measured** on an iPhone 13: buttons, bars and menus at iOS's Tint Amount 0, 50 and 100. A menu stays a pure blur at every step.
 - **Authored:** the straight line between the measured steps, a sheet away from regular (the menu's changes on its own numbers), how a card's frost goes, and that
   Reduce Transparency allows no glass clearer than regular.
@@ -26,8 +27,8 @@ research remains available; this page identifies which later changes supersede i
   the touch, it is 54 to 99 % across in 10 of 10 taps; without this it was under 10 % in 9 of 10 (both builds in turns, taps 4.5 s apart; iOS: about 80 %). In 6 of the 10 the first picture is already
   half way. How that looks in motion has not been judged.
 - **Fixed** after an independent reading of the code: a list scrolled with a finger on a switch could flip it; a slider that got shorter while it was held lost its bubble; a half raised sheet whose content
-  grew while it opened jumped to its stop; a segment, or a switch that had been carried, lifted its bubble for changes made by the app. Each has a test that fails without the fix.
-- **Known:** a drag on a tab bar is dropped if the theme's `clarity` changes meanwhile, as when it is animated. Taps are not affected.
+  grew while it opened rose 157 px past its stop and dropped back in one frame; a segment, or a switch that had been carried, lifted its bubble for changes made by the app. Each has a test that fails without the fix.
+- **Fixed:** a drag on a tab bar was dropped if the theme's `clarity` changed meanwhile, as when it is animated.
 - **Not verified:** on an Android device.
 
 ## Segmented controls and search fields (30 December)

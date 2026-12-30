@@ -27,7 +27,7 @@ fun GlassActions(onSettings: () -> Unit) {
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .size(56.dp)
-                .glassEffect(Glass(GlassStyle.DarkChrome).interactive(), CircleShape)
+                .glassEffect(Glass.Regular.interactive(), CircleShape)
                 .clickable(onClick = onSettings),
             contentAlignment = Alignment.Center,
         ) {

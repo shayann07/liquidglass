@@ -46,8 +46,7 @@ project's purpose, so the default look may be refined in minor releases. Every s
 
 - is scored against the recordings, and the release notes list it under "Default look changed" with what
   moved and by how much;
-- is on by default, with no switch: no setting restores the old pixels. A few earlier looks remain as named
-  presets (for example `GlassTabBarStyle.CalmRecordedSpace()`), but a measured fix adds none;
+- is on by default, with no switch: no setting and no preset restores the old pixels;
 - never re-fits a measured constant without saying what it was scored against.
 
 To keep a look exactly as it is, pin the liquidglass version.

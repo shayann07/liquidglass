@@ -31,7 +31,7 @@ import kotlin.math.roundToLong
  *    outermost 1.5 px. The knots of the rim are in the same normalisation as the rest, so at another radius
  *    they are the same scale extrapolation (a fixed-width rim effect would not scale: authored).
  *
- * The default is [Legacy], except [GlassStyle.inApp] and [GlassStyle.toolbar], which use [Measured] since
+ * The default is [Legacy], except in regular glass, which uses [Measured] since
  * 26 October (#97), the role it was measured on, and the dark `GlassTabBarStyle.Calm` bar since 25 December (#247). Immutable per style.
  */
 enum class GlassRestMap {

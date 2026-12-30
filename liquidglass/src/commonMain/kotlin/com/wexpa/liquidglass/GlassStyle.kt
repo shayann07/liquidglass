@@ -39,9 +39,9 @@ enum class GlassProfile {
  *
  * These are the knobs the shader consumes. The constructor defaults are the earlier measured
  * in-app fit, before the three-term material of #200 (so [detailLift] and [toneCurve] default to
- * 0), and `GlassStyle()` is no longer [Regular]. To customise Regular, start from it:
- * `GlassStyle.Regular.copy(...)`. The factories on the companion build the other measured roles,
- * and the [GlassProfile.Legacy] presets keep the 0.1 material for hosts tuned against it.
+ * 0), and `GlassStyle()` is not regular glass. To customise that, start from it:
+ * `Glass.Regular.style(dark)!!.copy(...)`. The factories on the companion build the other measured roles,
+ * and [GlassProfile.Legacy] keeps the 0.1 material for styles tuned against it.
  */
 @Immutable
 data class GlassStyle(
@@ -102,7 +102,7 @@ data class GlassStyle(
      * Sigma of the wide kernel B, the blur that sets the material's tone: `lin = B + k (D - B) + c |D - B|`
      * with k = [fineShare] and c = [detailLift] (`tools/glass_model.py`). Measured on iOS 27 as
      * 15.5 dp (46.5 px at 3x; the fit is flat from 44 to 52 px) at Tint 50 and, on the Photos chrome, at Tint 0
-     * and 100 (#208); [GlassStyle.inApp], [GlassStyle.toolbar] and [Regular] use it at every tint. The 10 dp default
+     * and 100 (#208); regular glass uses it at every [Glass.clarity]. The 10 dp default
      * remains for styles that do not take the lab material, such as the tab bar's earlier fit. Rendered once per
      * frame as a quarter-scale blurred copy of the
      * backdrop; set it to 0 to switch it off.
@@ -113,7 +113,7 @@ data class GlassStyle(
      * tone, 0 to 1. Measured on iOS 27 at Tint 50 as 0.277 (dark) and 0.273 (light), the same for
      * detail along and across a bar, and at Tint 0 and 100 on the Photos chrome as 0.663 / 0 (#208), linear between
      * the three tints (authored; [GlassMaterial.measuredDetailShare]). The earlier fit, `0.95 (1 - t/100)^1.5`
-     * ([GlassMaterial.fineShare]), no longer reaches [GlassStyle.inApp], [GlassStyle.toolbar] or [Regular]; it
+     * ([GlassMaterial.fineShare]), no longer reaches regular glass; it
      * remains for the styles built on the earlier fit, such as the tab bar's bar. With the wide kernel on, the
      * softened detail copy (which
      * [legibility] also reads) fades out as the larger of this share and |[detailLift]| falls from
@@ -308,9 +308,9 @@ data class GlassStyle(
      *
      * It is also what defines a shape where nothing is lit. The edge line above is entirely
      * directional, so at the sides of a lens lit from overhead it contributes nothing; the
-     * reference shows a one-pixel *dark* step there, which is this. [GlassTabBarStyle.HeldLens]
+     * reference shows a one-pixel *dark* step there, which is this. The lens of `GlassTabBarStyle()`
      * sets it to the measured 0.08. iOS 27's own contour lies outside the outline instead; that is
-     * [outerContour], which [GlassTabBarStyle.Ios27] uses.
+     * [outerContour].
      */
     val edgeShadow: Float = 0f,
     /**
@@ -1097,7 +1097,7 @@ data class GlassStyle(
          * In-app glass, light appearance, default Tint Amount: the default style of [liquidGlass]. Its
          * interior is the material measured on iOS 27 at Tint 50 (#199); its rim is unchanged (#202).
          */
-        val Regular: GlassStyle by lazy { GlassStyle().towardLab(dark = false, tintAmount = GlassMaterial.DEFAULT_TINT_AMOUNT) }
+        internal val Regular: GlassStyle by lazy { GlassStyle().towardLab(dark = false, tintAmount = GlassMaterial.DEFAULT_TINT_AMOUNT) }
 
         /**
          * In-app glass — a navigation pill, round buttons, a toolbar — for one appearance and
@@ -1105,7 +1105,7 @@ data class GlassStyle(
          * 2): opacity from the pill's black and white levels, the fine share from the toolbar's
          * stripes, the tint colour and lift per appearance, the edge line per appearance.
          */
-        fun inApp(dark: Boolean, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle =
+        internal fun inApp(dark: Boolean, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle =
             atTint(GlassSurface.Control, dark, tintAmount)
 
         /**
@@ -1181,7 +1181,7 @@ data class GlassStyle(
          * [inApp]; the toolbar's own role values (white 0.55-0.67 and black 0.41-0.63, solved from the Photos stripes)
          * survive only in [toolbarEarlier], which `GlassTabBarStyle.Measured` keeps.
          */
-        fun toolbar(dark: Boolean, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle =
+        internal fun toolbar(dark: Boolean, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle =
             inApp(dark, tintAmount)
 
         /**
@@ -1215,7 +1215,7 @@ data class GlassStyle(
          * 102 — lighter over lighter, no luma adaptation. Tint and Light/Dark do not change it.
          * No lens: a full-screen layer has no rim.
          */
-        fun systemBackdrop(tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle = GlassStyle(
+        internal fun systemBackdrop(tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassStyle = GlassStyle(
             backdropSigma = GlassMaterial.systemBackdropSigma(tintAmount),
             refractionBand = 0.dp,
             wideKernel = 0.dp,
@@ -1258,7 +1258,7 @@ data class GlassStyle(
          * to 0.52 behind it (`dimmingLayer` is drawn under the panel, so the host dims the screen). Dark only; see
          * [menu] with `dark` for the lab-form panel fitted on the Safari `<select>` popup in both appearances.
          */
-        fun menu(): GlassStyle = GlassStyle(
+        internal fun menu(): GlassStyle = GlassStyle(
             contactShadow = 0f,
             backdropSigma = 9.5.dp,
             wideKernel = 0.dp,
@@ -1277,7 +1277,7 @@ data class GlassStyle(
          * lift of about 60/255 of the dimmed wallpaper, a rim on the top edge and a darker
          * contour below. Shell glass: it ignores light/dark and never inverts.
          */
-        fun shellIcon(): GlassStyle = GlassStyle(
+        internal fun shellIcon(): GlassStyle = GlassStyle(
             contactShadow = 0f,
             blurRadius = 4.dp,
             wideKernel = 0.dp,
@@ -1360,7 +1360,7 @@ data class GlassStyle(
          * The dock: nearly clear, a 1 dp sigma, gain 0.85 with a lift of 13/255, and stripes that
          * bend only over its rounded ends. Shell glass.
          */
-        fun dock(): GlassStyle = GlassStyle(
+        internal fun dock(): GlassStyle = GlassStyle(
             contactShadow = 0f,
             blurRadius = 2.dp,
             wideKernel = 0.dp,
@@ -1382,7 +1382,7 @@ data class GlassStyle(
          * [GlassMaterial.coverSheetDim], which the host draws beneath the sheet's edge, not
          * under the sheet. Drive `lensFormation` from the tracked pull.
          */
-        fun coverSheet(): GlassStyle = GlassStyle(
+        internal fun coverSheet(): GlassStyle = GlassStyle(
             blurRadius = 0.dp,
             wideKernel = 0.dp,
             fineShare = 1f,
@@ -1409,7 +1409,7 @@ data class GlassStyle(
          * narrow band, and a real [backdropBlur] rather than the interior one, which costs the
          * crisp rim but makes what comes through unreadable instead of distracting.
          */
-        val Chrome = GlassStyle(
+        internal val Chrome = GlassStyle(
             profile = GlassProfile.Legacy,
             blurRadius = 0.dp,
             backdropBlur = 14.dp,
@@ -1445,7 +1445,7 @@ data class GlassStyle(
          * into the tone mapping like any other; the numbers are chosen so that
          * `tint.rgb x tint.alpha` reproduces the measured lift over black.
          */
-        val DarkChrome = GlassStyle(
+        internal val DarkChrome = GlassStyle(
             profile = GlassProfile.Legacy,
             blurRadius = 0.dp,
             backdropBlur = 3.dp,
@@ -1476,7 +1476,7 @@ data class GlassStyle(
          * behaviours, it is permanently more transparent". So it does not tone-map, does not
          * react to contrast, never flips — and therefore *requires* the dimming layer.
          */
-        val Clear = GlassStyle(
+        internal val Clear = GlassStyle(
             profile = GlassProfile.Legacy,
             blurRadius = 4.dp,
             refractionBand = 28.dp,
@@ -1495,7 +1495,7 @@ data class GlassStyle(
         )
 
         /** Heavier: a sheet or a dialog that must hold a lot of content. */
-        val Thick = GlassStyle(
+        internal val Thick = GlassStyle(
             profile = GlassProfile.Legacy,
             blurRadius = 16.dp,
             refractionBand = 22.dp,

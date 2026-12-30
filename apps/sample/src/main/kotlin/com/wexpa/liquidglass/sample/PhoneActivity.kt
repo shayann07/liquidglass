@@ -81,10 +81,10 @@ class PhoneActivity : ComponentActivity() {
                 // The whole scene rides up with the keyboard: the search row sits at a fixed place inside it.
                 val ime = if (search) Modifier.imePadding() else Modifier
                 if (appStore) AppStoreScene(selected, { selected = it }, Modifier.navigationBarsPadding(), light = light,
-                    style = AppStoreGeometry.style(GlassTabBarStyle.CalmClear(dark = !light), light))
+                    style = AppStoreGeometry.style(GlassTabBarStyle.Calm(dark = !light), light))
                 else PhoneScene(selected, { selected = it }, Modifier.navigationBarsPadding().then(ime).testTag("phone-scene"),
                     searchState = searchState, palette = palette,
-                    style = PhoneGeometry.style(if (clear) GlassTabBarStyle.CalmClear(dark = !light) else GlassTabBarStyle.Calm(dark = !light)),
+                    style = PhoneGeometry.style(if (clear) WhatsAppGeometry.calm(dark = !light) else GlassTabBarStyle.Calm(dark = !light)),
                     renderScale = renderScale, callsBadge = if (flat != null) 0 else 2, flatPage = flat)
             }
             }

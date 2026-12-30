@@ -65,7 +65,7 @@ and never from the page behind it:
 | Any glass under `LiquidGlassTheme(dark = false)` | light, with a dark border: use dark content |
 | Any glass under `LiquidGlassTheme(dark = true)` | dark, with a light border: use light content |
 | `Glass.….tint(color)` with a strong tint | the tint itself, opaque; darkened or lightened only if white or black text on it would miss 4.5:1 |
-| Glass made dark in every theme (`GlassStyle.inApp(dark = true)`, a Control Center tile, the dock) | dark |
+| Glass made dark in every theme (`GlassStyle.menu(dark = true)`, a Control Center tile) | dark |
 | A `GlassTabBar` | the side of its style, so `Calm(dark = false)` stays light in a dark theme |
 | A lens: `Glass.Lens`, a switch's knob, the tab bar's selector | not solid; it only gains the border |
 

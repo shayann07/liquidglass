@@ -11,9 +11,9 @@ recognisably the same colour throughout. That is how a pane of coloured glass be
 flat fill of the same colour is the failure mode Apple calls out by name.
 
 `GlassStyle.adaptivity` scales it. At 0 the tint is fixed — which is what
-`GlassStyle.Clear` uses, because Apple states the clear variant *"does not have adaptive
-behaviours, it is permanently more transparent"*. That is also why `Clear` **requires** its
-dimming layer: with no adaptation it has nothing else keeping content legible.
+the clear preset of 1.0 used, because Apple states the clear variant *"does not have adaptive
+behaviours, it is permanently more transparent"*. A style of your own with no adaptation needs a
+`dimmingLayer`: it has nothing else keeping content legible.
 
 ## Legibility rises with local contrast
 
@@ -71,7 +71,7 @@ either without the other.
 ```kotlin
 Box(Modifier.align(Alignment.BottomCenter)) {
     GlassScrollEdge(ground = MyTheme.ground, fromBottom = true, inverted = darkContentBehind)
-    NavBar(Modifier.glassEffect(Glass(GlassStyle.Chrome), CircleShape))
+    NavBar(Modifier.glassEffect(Glass.Regular, CircleShape))
 }
 ```
 

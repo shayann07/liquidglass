@@ -119,7 +119,7 @@ Every component also takes a `glass` parameter. For one component's own clarity 
 and the search results panel; `SearchBar` takes it as `panelGlass`) default to
 `GlassMaterialDefaults.panel`: the same glass over a frosted backdrop, as iOS draws its sheets and
 alerts, so text behind a panel does not smear along its edge. The frost goes as the glass gets clearer; a clear panel has none. All of it carries iOS 27's measured
-rim (`GlassMaterialDefaults.control`): a bright chamfered edge whose highlight wraps round the
+rim: a bright chamfered edge whose highlight wraps round the
 shape from straight above and below, a dark contour outside the outline at the unlit sides, and no
 colour fringes. Controls default to unblurred glass;
 on a panel they take the panel's frost and look through the panel (a `Glass.Lens`, as in a held `Switch`, does too). A sheet, dialog or menu also shows what it lies on: its scrim, glass on the page, and a sheet under it. The bars and the navigation bar take

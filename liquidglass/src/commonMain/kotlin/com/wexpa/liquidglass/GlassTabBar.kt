@@ -1276,7 +1276,10 @@ private fun Modifier.glassTabBarGesture(frame: GlassTabBarFrame, touch: GlassTab
     // Touch-down is already a press: the lens forms and goes to the tab under the finger.
     // Nothing is *claimed* until the pointer crosses the horizontal slop, so a tap still
     // reaches the item beneath and stays a tap.
-    return this.pointerInput(geometry, motionEnabled, handle, poseHandle, style, flingVelocity) {
+    // The gesture asks a style how it moves and never what it is made of. The theme's clarity changes the glass, in every frame where an app
+    // animates it, and a new key would take the lens out of the finger's hold.
+    val feel = remember(style) { style.copy(bar = GlassStyle.DarkChrome, pill = GlassStyle.DarkChrome, lens = GlassStyle.DarkChrome) }
+    return this.pointerInput(geometry, motionEnabled, handle, poseHandle, feel, flingVelocity) {
         // Read here, outside the restricted gesture scope: whether this pointer-input job is still
         // alive when a gesture ends decides whether anything may be launched from its release.
         val gestureJob = currentCoroutineContext()[Job]
@@ -2664,7 +2667,7 @@ internal object GlassTabBarSemantics {
 }
 
 /**
- * Everything a [GlassTabBar] looks and moves like. [Dark] is measured; see
+ * Everything a [GlassTabBar] looks and moves like. Start from [Calm]; with nothing given it is iOS 26's dark bar, see
  * `docs/research/reference-measurements.md` for every number's source.
  */
 @Immutable
@@ -2727,7 +2730,7 @@ data class GlassTabBarStyle(
      * The resting inset's width; the wider of this and one item's slot is used. iOS 27 sizes
      * its indicator to the item's label plus about 57pt, which on a five-tab bar is 84pt, wider
      * than the slot (measured model, section 2c). Unspecified means the slot, which is what the
-     * iOS 26 reference of [Dark] showed.
+     * iOS 26 reference showed.
      */
     val pillWidth: Dp = Dp.Unspecified,
     /** How much the whole bar, plate and items, grows about its centre while held: 1.05 on iOS 27. */
@@ -2824,7 +2827,7 @@ data class GlassTabBarStyle(
         /** Recommended navigation preset. Material responds gently; the selector deforms
          * along travel only. Existing V3/Measured presets remain available for comparison.
          *
-         * The bar is the measured in-app material of [GlassStyle.toolbar] in both appearances since 29 December (#203). The
+         * The bar is the measured in-app material of [Glass.Regular] in both appearances since 29 December (#203). The
          * earlier toolbar fit was scored over black and pale pages only, where both read the same; over the App Store's coloured
          * cards on iOS 27 it was off by 26 / 13 / 30 levels a channel in dark and 10 / 4 / 20 in light, the measured material
          * by 13 / 9 / 13 and 7 / 7 / 8. A held bar answers only the vertical part of a pull (it rises toward an upward drag, the
@@ -2910,14 +2913,14 @@ data class GlassTabBarStyle(
         /**
          * Light [Calm], measured on the owner's light recording (IMG_7048, display colours, 17 October;
          * Phone keypad page 36-60 s, App Store 64-100 s, WhatsApp 108-140 s). The bar is the measured light in-app
-         * material ([GlassStyle.toolbar], 29 December); until then white at 0.41 plus 10/255, fitted to seven grey levels of
+         * material ([Glass.Regular], 29 December); until then white at 0.41 plus 10/255, fitted to seven grey levels of
          * the page (171-245), left coloured pages up to 20 levels off in blue. Its rim is iOS 27's
          * light contour just outside the glass ([GlassStyle.outerContour] -0.30, floor 0.13, both measured; 25 December):
          * over white the ends read 178-180 and 215-219 in the first two pixels, ours 179 and 217, the straight runs
          * 246 above and 242 below, ours 245 and 243. The highlight is off: over white it only clips. It casts a faint
          * shadow (253). The resting pill is clear glass 10/255 below the bar: iOS's
          * Phone pill reads 245 on the white keypad page (36-37 s, 58 s; 18 October, was 13/255 = 242 as a
-         * compromise with WhatsApp's 236, which [CalmClear] now carries; the App Store's is invisible over
+         * compromise with WhatsApp's 236; the App Store's is invisible over
          * white, 255, and its scene sets that).
          * The held lens is clear glass over the bar; its edge is a thin line outside
          * the glass ([GlassStyle.outerContour]) round a white crown, where dark Calm's is a 65-level line (the 226-227
@@ -2929,7 +2932,6 @@ data class GlassTabBarStyle(
          * gradually below it, deepest ~20 px down). It replaced .45 at 6 dp blur, 5 dp down, half inside the
          * lens (18 October, IMG_7048 38.5 / 42 s: profile rms 2.6 levels). The bar lifts for any touch, page text under
          * bar and lens is one soft copy, and tap optics follow dark Calm (behaviour, not levels).
-         * [CalmRecordedSpace] (false) keeps the light preset this replaced.
          */
         private fun calmLight(recorded: GlassTabBarStyle, clarity: Float): GlassTabBarStyle = recorded.copy(
             bar = recorded.bar.copy(softDetail = 1f, edgeShadow = 0f, specular = 0f, bevelPeak = 0f, capFold = 1f,
@@ -2990,7 +2992,7 @@ data class GlassTabBarStyle(
          * 19/255 below the bar (iOS 236 over its white page, IMG_7048 108-140 s; 18 October). The App Store's light pill
          * is invisible over white: give it a `tintLift` of 0.
          */
-        fun CalmClear(dark: Boolean = true): GlassTabBarStyle = Calm(dark).let { calm ->
+        internal fun CalmClear(dark: Boolean = true): GlassTabBarStyle = Calm(dark).let { calm ->
             if (dark) calm else calm.copy(pill = calm.pill.copy(tintLift = -19f / 255f))
         }
 
@@ -3012,7 +3014,7 @@ data class GlassTabBarStyle(
          * if they were sRGB (they are HDR10): every dark level about 10-13 grey levels too light
          * on a real display. Kept to reproduce the earlier passes and their evidence.
          */
-        fun CalmRecordedSpace(dark: Boolean = true): GlassTabBarStyle = V3(
+        internal fun CalmRecordedSpace(dark: Boolean = true): GlassTabBarStyle = V3(
             dark = dark, spec = GlassSelectorSpec(response = GlassResponse.Calm),
         ).let { v3 -> v3.copy(
             // The held lens's rim over black in video2 (x 190, 1.7 s): an outer edge line of 62,
@@ -3124,7 +3126,7 @@ data class GlassTabBarStyle(
          * the bar like the lens does, so this is a dark tint over the bar's own output and every
          * optical term at zero; what makes it read as glass is what happens when you touch it.
          */
-        val RestingInset: GlassStyle = GlassStyle.DarkChrome.copy(
+        internal val RestingInset: GlassStyle = GlassStyle.DarkChrome.copy(
             blurRadius = 0.dp,
             backdropBlur = 0.dp,
             refractionBand = 8.dp,
@@ -3159,7 +3161,7 @@ data class GlassTabBarStyle(
          *  - There is no bead, no mirrored echo and no inner shadow. The "bead" an earlier pass
          *    fitted from a video was this edge-line, band and hairline blurred together.
          */
-        val HeldLens: GlassStyle = GlassStyle.DarkChrome.copy(
+        internal val HeldLens: GlassStyle = GlassStyle.DarkChrome.copy(
             blurRadius = 0.dp,
             backdropBlur = 0.dp,
             refractionBand = 13.dp,
@@ -3197,7 +3199,7 @@ data class GlassTabBarStyle(
          * content where the bar reads 67. No optics ([GlassProfile.Held] at 0 is identity), no
          * rim, a soft edge of about a point. Dark appearance; the light one was not captured.
          */
-        val RestingInsetMeasured: GlassStyle = GlassStyle(
+        internal val RestingInsetMeasured: GlassStyle = GlassStyle(
             profile = GlassProfile.Held,
             heldLens = 0f,
             blurRadius = 0.dp,
@@ -3230,7 +3232,7 @@ data class GlassTabBarStyle(
          *    decays over about 5 pt inward.
          *  - Colour fringes along the band, blue outermost, about 2-3 px at the runs.
          */
-        val HeldLensMeasured: GlassStyle = GlassStyle(
+        internal val HeldLensMeasured: GlassStyle = GlassStyle(
             profile = GlassProfile.Held,
             heldLens = 1f,
             rawShare = 0.11f,
@@ -3263,7 +3265,7 @@ data class GlassTabBarStyle(
         )
 
         /** A dark-appearance bar, every number measured off the reference. */
-        val Dark = GlassTabBarStyle()
+        internal val Dark = GlassTabBarStyle()
 
         /**
          * The bar on the measured material.
@@ -3279,7 +3281,7 @@ data class GlassTabBarStyle(
          * captured yet, so the indicator is the one part of this preset that is not measured
          * the same way.
          */
-        fun Measured(dark: Boolean = true, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassTabBarStyle =
+        internal fun Measured(dark: Boolean = true, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassTabBarStyle =
             Dark.copy(
                 // The legacy resting-corner map: the tab bar's caps were scored against the recordings with it
                 // and carry their own cap lens (capFold); toolbar() itself moved to the measured map (#97). The bar keeps
@@ -3317,7 +3319,7 @@ data class GlassTabBarStyle(
          * correct coloured transmission, so bulk ink dispersion is off and only the page material
          * splits (V3-MODEL section 8.3).
          */
-        fun V3(
+        internal fun V3(
             dark: Boolean = true,
             tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT,
             spec: GlassSelectorSpec = GlassSelectorSpec(),
@@ -3425,7 +3427,7 @@ data class GlassTabBarStyle(
          * continuous transparency slider whose default is its midpoint, so there is no longer
          * one correct opacity to match. Treat [GlassStyle.tint] as the host's to set.
          */
-        val Ios27: GlassTabBarStyle = Dark.copy(
+        internal val Ios27: GlassTabBarStyle = Dark.copy(
             bar = Dark.bar.copy(
                 specular = Dark.bar.specular * (0.256f / 0.213f),
                 bevel = Dark.bar.bevel * (2.37f / 1.8f),

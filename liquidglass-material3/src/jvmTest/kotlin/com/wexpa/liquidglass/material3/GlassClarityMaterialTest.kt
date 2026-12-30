@@ -30,7 +30,6 @@ import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.Glass
-import com.wexpa.liquidglass.GlassStyle
 import com.wexpa.liquidglass.LiquidGlassTheme
 import kotlin.math.roundToInt
 import kotlin.test.Test
@@ -57,7 +56,7 @@ class GlassClarityMaterialTest {
     @Test fun aClearCardIsAClearButton() {
         for (dark in listOf(true, false)) {
             assertEquals(GlassMaterialDefaults.control.clarity(1f).style(dark), GlassMaterialDefaults.panel.clarity(1f).style(dark))
-            assertEquals(GlassStyle.inApp(dark, 0f).tint, GlassMaterialDefaults.control.clarity(1f).style(dark)!!.tint)
+            assertEquals(Glass.Regular.clarity(1f).style(dark)!!.tint, GlassMaterialDefaults.control.clarity(1f).style(dark)!!.tint)
         }
     }
 

@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -27,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -89,10 +91,70 @@ class GlassSheetMotionTest {
             val tops = List(150) { mainClock.advanceTimeByFrame(); waitForIdle(); top }
             // Half the window over the 8 dp it stands off its lower edge.
             assertEquals(442f, tops.last(), 1.5f, "grown after $after frames: $tops")
-            // The panel's rise carries it past the stop; from there it comes down in steps, not at once.
+            // What a spring passes its stop by, and not the content's 200 dp.
+            assertTrue(tops.min() > 442f - 10f, "grown after $after frames: it rose ${442f - tops.min()} px past its stop: $tops")
             val down = tops.zipWithNext { a, b -> b - a }.max()
             assertTrue(down < 25f, "grown after $after frames: it dropped by $down px in one frame: $tops")
         }
+    }
+
+    private var hides by mutableStateOf(false)
+
+    /**
+     * The tops of a half raised sheet, a frame each, whose content goes from [from] to [to] dp in the third frame of its opening; [then] acts in every frame
+     * after it. [fastest] is a little over what the opening itself moves it in one frame: 66 px to the middle, 83 to the top.
+     */
+    private fun opening(from: Int, to: Int, fastest: Float = 72f, then: ComposeUiTest.(frame: Int) -> Unit): List<Float> {
+        val tops = ArrayList<Float>()
+        runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
+            var height by mutableStateOf(from)
+            mainClock.autoAdvance = false
+            setContent { Undrawn {
+                val state = rememberModalBottomSheetState()
+                ModalBottomSheet({}, sheet, state) { Box(Modifier.fillMaxWidth().height(height.dp)) }
+                if (hides) LaunchedEffect(state) { state.hide() }
+            } }
+            follow(3)
+            height = to
+            repeat(150) { i -> then(i); mainClock.advanceTimeByFrame(); waitForIdle(); tops += top }
+        }
+        val step = tops.zipWithNext { a, b -> abs(b - a) }.max()
+        assertTrue(step < fastest, "it jumped by $step px: $tops")
+        return tops
+    }
+
+    @Test fun aFingerTakesASheetThatIsStillOpening() {
+        val tops = opening(550, 750) { i ->
+            val root = onRoot()
+            if (i == 8) root.performTouchInput { down(Offset(195f, 700f)) }
+            if (i in 9..28) root.performTouchInput { moveBy(Offset(0f, 5f)) }
+            // Held still, so that nothing is thrown.
+            if (i == 60) root.performTouchInput { up() }
+        }
+        // 100 px of finger, less the slop, under a sheet nobody touches.
+        val alone = opening(550, 750) { }
+        assertTrue(tops[58] - alone[58] in 60f..100f, "the finger took it ${tops[58] - alone[58]} px down: $tops")
+        assertEquals(tops[45], tops[58], 1f, "it moved under a finger that rests: $tops")
+        assertEquals(442f, tops.last(), 1.5f, "$tops")
+    }
+
+    @Test fun aSheetHiddenWhileItIsStillOpeningGoesDown() {
+        val tops = opening(550, 750) { i -> if (i == 6) hides = true }
+        assertTrue(tops.last() >= 892f, "it is still there: $tops")
+    }
+
+    /** From above half the window to under it: it ends where a sheet with the short content stands from the start. */
+    @Test fun aSheetWhoseContentShrinksWhileItOpensStandsAtItsHeight() {
+        val tops = opening(750, 200) { }
+        // The panel's place has 8 dp of room on every side of it.
+        assertEquals(892f - (panel.height - 16f), tops.last(), 1f, "$tops")
+        assertEquals(opening(200, 200) { }.last(), tops.last(), 1f, "$tops")
+    }
+
+    /** A spinner first, then the rows: with no partial stop to begin with, the sheet goes to its expanded one and grows there, as it did before. */
+    @Test fun aSheetThatGrowsPastTheMiddleWhileItOpensIsExpanded() {
+        val tops = opening(200, 750, fastest = 90f) { }
+        assertEquals(892f - (panel.height - 16f), tops.last(), 1f, "$tops")
     }
 
     @Test fun aSheetKeepsUpWithContentThatAnimatesItself() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {

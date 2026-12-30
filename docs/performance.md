@@ -117,10 +117,10 @@ frame*. That is a layer allocation and a draw per element per frame, and it scal
 the number of glass elements. This is the first thing to look at.
 
 **2. `backdropBlur`.** A platform Gaussian over the padded layer, again per element per frame.
-`GlassStyle.Chrome` uses 14dp of it.
+Regular and clear glass use none; a frosted panel, menu or sheet does.
 
 **3. The in-shader scatter.** Nineteen taps, but only where `blurRadius` is non-zero and only
-scaled by depth — at the rim it collapses to one tap. `Chrome` sets it to zero entirely.
+scaled by depth — at the rim it collapses to one tap.
 
 **4. Everything else.** The Snell arithmetic, the dispersion, the mirror band, the lighting.
 Immeasurable at these sizes.

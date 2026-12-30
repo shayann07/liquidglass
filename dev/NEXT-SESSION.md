@@ -1,8 +1,9 @@
-## 30 December: clarity and one bubble (`p9/one`, committed locally, not pushed)
+## 30 December: clarity and one bubble (`p9/one`, PR 267), old names (`p9/names`, on top of it)
 
 - Done: `clarity`, the controls' bubble at iOS's pace, the README's pictures. What was measured: `research/README.md`, X.5.
-- Next: the owner looks at the list of old glass names; then those he agrees to are removed in commits of their own, with an old-to-new table in `docs/migrating-to-2.md`.
-- Then: one pull request for the branch, the replies on #266, an Android phone in hand for the controls.
+- Done on `p9/names`: the 25 names the owner agreed to are internal, with an old-to-new table in `docs/migrating-to-2.md`.
+- Next: the owner tries a tap between two segments on his iPhone; then PR 267 can be merged, and after it the names.
+- Then: an Android phone in hand for the controls; the ports' own names of old glass.
 
 ## 28 December: the iPhone freeze, and speed (`p9/all`)
 

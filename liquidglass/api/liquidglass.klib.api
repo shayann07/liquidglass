@@ -104,8 +104,6 @@ final class com.wexpa.liquidglass/Glass { // com.wexpa.liquidglass/Glass|null[0]
             final fun <get-Regular>(): com.wexpa.liquidglass/Glass // com.wexpa.liquidglass/Glass.Companion.Regular.<get-Regular>|<get-Regular>(){}[0]
         final val TabBar // com.wexpa.liquidglass/Glass.Companion.TabBar|{}TabBar[0]
             final fun <get-TabBar>(): com.wexpa.liquidglass/Glass // com.wexpa.liquidglass/Glass.Companion.TabBar.<get-TabBar>|<get-TabBar>(){}[0]
-        final val Toolbar // com.wexpa.liquidglass/Glass.Companion.Toolbar|{}Toolbar[0]
-            final fun <get-Toolbar>(): com.wexpa.liquidglass/Glass // com.wexpa.liquidglass/Glass.Companion.Toolbar.<get-Toolbar>|<get-Toolbar>(){}[0]
 
         final fun Lens(kotlin/Float = ...): com.wexpa.liquidglass/Glass // com.wexpa.liquidglass/Glass.Companion.Lens|Lens(kotlin.Float){}[0]
         final fun invoke(com.wexpa.liquidglass/GlassStyle, com.wexpa.liquidglass/GlassStyle? = ..., com.wexpa.liquidglass/GlassLight = ...): com.wexpa.liquidglass/Glass // com.wexpa.liquidglass/Glass.Companion.invoke|invoke(com.wexpa.liquidglass.GlassStyle;com.wexpa.liquidglass.GlassStyle?;com.wexpa.liquidglass.GlassLight){}[0]
@@ -562,28 +560,10 @@ final class com.wexpa.liquidglass/GlassStyle { // com.wexpa.liquidglass/GlassSty
     final fun toString(): kotlin/String // com.wexpa.liquidglass/GlassStyle.toString|toString(){}[0]
 
     final object Companion { // com.wexpa.liquidglass/GlassStyle.Companion|null[0]
-        final val Chrome // com.wexpa.liquidglass/GlassStyle.Companion.Chrome|{}Chrome[0]
-            final fun <get-Chrome>(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.Chrome.<get-Chrome>|<get-Chrome>(){}[0]
-        final val Clear // com.wexpa.liquidglass/GlassStyle.Companion.Clear|{}Clear[0]
-            final fun <get-Clear>(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.Clear.<get-Clear>|<get-Clear>(){}[0]
-        final val DarkChrome // com.wexpa.liquidglass/GlassStyle.Companion.DarkChrome|{}DarkChrome[0]
-            final fun <get-DarkChrome>(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.DarkChrome.<get-DarkChrome>|<get-DarkChrome>(){}[0]
-        final val Regular // com.wexpa.liquidglass/GlassStyle.Companion.Regular|{}Regular[0]
-            final fun <get-Regular>(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.Regular.<get-Regular>|<get-Regular>(){}[0]
-        final val Thick // com.wexpa.liquidglass/GlassStyle.Companion.Thick|{}Thick[0]
-            final fun <get-Thick>(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.Thick.<get-Thick>|<get-Thick>(){}[0]
-
         final fun clearLens(kotlin/Float = ...): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.clearLens|clearLens(kotlin.Float){}[0]
         final fun controlCenterTile(kotlin/Boolean = ...): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.controlCenterTile|controlCenterTile(kotlin.Boolean){}[0]
-        final fun coverSheet(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.coverSheet|coverSheet(){}[0]
-        final fun dock(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.dock|dock(){}[0]
-        final fun inApp(kotlin/Boolean, kotlin/Float = ...): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.inApp|inApp(kotlin.Boolean;kotlin.Float){}[0]
-        final fun menu(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.menu|menu(){}[0]
         final fun menu(kotlin/Boolean): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.menu|menu(kotlin.Boolean){}[0]
         final fun sheet(kotlin/Boolean): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.sheet|sheet(kotlin.Boolean){}[0]
-        final fun shellIcon(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.shellIcon|shellIcon(){}[0]
-        final fun systemBackdrop(kotlin/Float = ...): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.systemBackdrop|systemBackdrop(kotlin.Float){}[0]
-        final fun toolbar(kotlin/Boolean, kotlin/Float = ...): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassStyle.Companion.toolbar|toolbar(kotlin.Boolean;kotlin.Float){}[0]
     }
 }
 
@@ -728,25 +708,8 @@ final class com.wexpa.liquidglass/GlassTabBarStyle { // com.wexpa.liquidglass/Gl
     final fun toString(): kotlin/String // com.wexpa.liquidglass/GlassTabBarStyle.toString|toString(){}[0]
 
     final object Companion { // com.wexpa.liquidglass/GlassTabBarStyle.Companion|null[0]
-        final val Dark // com.wexpa.liquidglass/GlassTabBarStyle.Companion.Dark|{}Dark[0]
-            final fun <get-Dark>(): com.wexpa.liquidglass/GlassTabBarStyle // com.wexpa.liquidglass/GlassTabBarStyle.Companion.Dark.<get-Dark>|<get-Dark>(){}[0]
-        final val HeldLens // com.wexpa.liquidglass/GlassTabBarStyle.Companion.HeldLens|{}HeldLens[0]
-            final fun <get-HeldLens>(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassTabBarStyle.Companion.HeldLens.<get-HeldLens>|<get-HeldLens>(){}[0]
-        final val HeldLensMeasured // com.wexpa.liquidglass/GlassTabBarStyle.Companion.HeldLensMeasured|{}HeldLensMeasured[0]
-            final fun <get-HeldLensMeasured>(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassTabBarStyle.Companion.HeldLensMeasured.<get-HeldLensMeasured>|<get-HeldLensMeasured>(){}[0]
-        final val Ios27 // com.wexpa.liquidglass/GlassTabBarStyle.Companion.Ios27|{}Ios27[0]
-            final fun <get-Ios27>(): com.wexpa.liquidglass/GlassTabBarStyle // com.wexpa.liquidglass/GlassTabBarStyle.Companion.Ios27.<get-Ios27>|<get-Ios27>(){}[0]
-        final val RestingInset // com.wexpa.liquidglass/GlassTabBarStyle.Companion.RestingInset|{}RestingInset[0]
-            final fun <get-RestingInset>(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassTabBarStyle.Companion.RestingInset.<get-RestingInset>|<get-RestingInset>(){}[0]
-        final val RestingInsetMeasured // com.wexpa.liquidglass/GlassTabBarStyle.Companion.RestingInsetMeasured|{}RestingInsetMeasured[0]
-            final fun <get-RestingInsetMeasured>(): com.wexpa.liquidglass/GlassStyle // com.wexpa.liquidglass/GlassTabBarStyle.Companion.RestingInsetMeasured.<get-RestingInsetMeasured>|<get-RestingInsetMeasured>(){}[0]
-
         final fun Calm(kotlin/Boolean = ...): com.wexpa.liquidglass/GlassTabBarStyle // com.wexpa.liquidglass/GlassTabBarStyle.Companion.Calm|Calm(kotlin.Boolean){}[0]
-        final fun CalmClear(kotlin/Boolean = ...): com.wexpa.liquidglass/GlassTabBarStyle // com.wexpa.liquidglass/GlassTabBarStyle.Companion.CalmClear|CalmClear(kotlin.Boolean){}[0]
-        final fun CalmRecordedSpace(kotlin/Boolean = ...): com.wexpa.liquidglass/GlassTabBarStyle // com.wexpa.liquidglass/GlassTabBarStyle.Companion.CalmRecordedSpace|CalmRecordedSpace(kotlin.Boolean){}[0]
-        final fun Measured(kotlin/Boolean = ..., kotlin/Float = ...): com.wexpa.liquidglass/GlassTabBarStyle // com.wexpa.liquidglass/GlassTabBarStyle.Companion.Measured|Measured(kotlin.Boolean;kotlin.Float){}[0]
         final fun Segmented(kotlin/Boolean = ...): com.wexpa.liquidglass/GlassTabBarStyle // com.wexpa.liquidglass/GlassTabBarStyle.Companion.Segmented|Segmented(kotlin.Boolean){}[0]
-        final fun V3(kotlin/Boolean = ..., kotlin/Float = ..., com.wexpa.liquidglass/GlassSelectorSpec = ..., kotlin/Float = ...): com.wexpa.liquidglass/GlassTabBarStyle // com.wexpa.liquidglass/GlassTabBarStyle.Companion.V3|V3(kotlin.Boolean;kotlin.Float;com.wexpa.liquidglass.GlassSelectorSpec;kotlin.Float){}[0]
     }
 }
 

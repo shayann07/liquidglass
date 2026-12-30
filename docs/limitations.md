@@ -23,8 +23,7 @@ on the actual host, not only a successful shader compilation.
 a plain light or dark surface in the glass's shape, with its tint and an edge. It does not refract, blur, magnify
 or join neighbouring pieces, and a tab bar's selector is a film under the labels ([on Android 9](https://github.com/shayann07/liquidglass/blob/main/review/atlas/android-stand-in-2026-12-25/README.md)).
 
-Give the glass your theme's text colours. The surface follows the theme for every glass variant, for `GlassStyle.Regular`
-and for your copies of it. A style made for one appearance, such as `GlassStyle.menu(dark = true)`, keeps that one.
+Give the glass your theme's text colours. The surface follows the theme for every glass variant. A style made for one appearance, such as `GlassStyle.menu(dark = true)`, keeps that one.
 `fallbackSurface` sets a colour of your own.
 Check `LiquidGlassSupport.hasShaders` if you want to change the design rather than the colour.
 
@@ -236,16 +235,16 @@ Nineteen taps cannot blur legible text, so the tap disc is rotated per pixel and
 becomes noise. Noise reads as blur — but at large radii it is visibly noise.
 
 A separable Gaussian would be cleaner but has to run *before* the shader, which destroys the
-sharp rim. That is the `backdropBlur` knob, and it is exactly the trade `GlassStyle.Chrome`
-makes. Apple's composited pipeline has no such either/or.
+sharp rim. That is the `backdropBlur` knob, and it is exactly the trade 1.0's `Chrome`
+preset made. Apple's composited pipeline has no such either/or.
 
-## Chrome loses the signature edge, deliberately
+## A real blur loses the signature edge
 
 Over a plain dark ground with sparse high-contrast text there is almost nothing to refract, and
 the little there is arrives half-legible, smeared along the rim and sitting under the labels.
-`GlassStyle.Chrome` uses a real pre-shader blur and a shallow bend, trading Apple's most
-recognisable feature for legibility. This is a real cost, accepted knowingly, and a direct
-consequence of the point above.
+A style with a `backdropBlur` and a shallow bend trades Apple's most
+recognisable feature for legibility. This is a real cost and a direct
+consequence of the point above; `Glass.Regular.clarity(-1f)` is the solid end that keeps the edge.
 
 ## Path shapes rebuild on resize
 
@@ -318,8 +317,8 @@ off at every depth from 6 to 26 px and the table is within 1 px. As fitted it ch
 resting corner; since 2.0.0 it also replaces the straight-run term (see below). The fully formed
 fold, the held-lens family, coverage, padding, normals, dispersion and lighting are untouched, and
 formation blends it toward the same fold.
-`GlassStyle.inApp` and `toolbar` use it by default since 26 October: over the calibration chart it
-gives their caps the dark fold iOS shows ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/inapp-rest-map-2026-10-26/README.md)).
+Regular glass uses it by default since 26 October: over the calibration chart it
+gives its caps the dark fold iOS shows ([evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/inapp-rest-map-2026-10-26/README.md)).
 
 What it does not establish: any other radius. The table is dimensionless in `u = d / W`, so at
 another radius the shader evaluates the same curve scaled by the band — an explicit scale
@@ -341,7 +340,7 @@ geometry one); and the content and container shaders difference the distance fie
 normal where the panel shader uses the closed form, which puts the three within 1.5 px of each
 other at a corner rather than within a quarter pixel.
 
-The toolbar role (`GlassStyle.toolbar`) matches the phone within 4 levels at every slider
+The earlier toolbar fit matches the phone within 4 levels at every slider
 position, but over the stripes it was measured on; its opacity and fine share were solved with
 the kernels held at the pill's, and a different split (a 230 grey at 0.70 with more fine
 detail) fits the same stripes. Over a flat backdrop the two readings differ by up to 15
@@ -402,8 +401,6 @@ pill and the toolbar capsule), and the light white end is clipped, so its slope 
   The transfer rides on `detailLift`, so a style morphing between the light and dark lab materials
   passes through the per-channel tone at the midpoint, where c is zero. The **rim band**'s outer 6 px
   are measured (#202); its rim light and the gate against the lab stills are open.
-- **The earlier tab bar styles** (`Measured`, `V3`, `CalmRecordedSpace`) keep the earlier toolbar fit on the new shader
-  (no along-axis term). `Calm()` and `CalmClear()` use the measured material.
 - **Merged glass** (`GlassEffectContainer`) draws the same three-term material, colour transfer,
   legibility term, rim fringe, absorbing tint, rotated `softDetail` scatter and `Glass.light` as a lone
   piece (#211). It deliberately leaves out the legacy mirror echo, the per-size tint scale, the tint
