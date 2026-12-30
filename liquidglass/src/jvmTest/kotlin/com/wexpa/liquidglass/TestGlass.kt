@@ -52,6 +52,9 @@ internal object TestBars {
         pillInset = 4.dp, pillWidth = 84.dp, lensOverflow = 5.dp, lensExtraWidth = 21.dp, heldScale = 1.05f, heldLift = 16f / 255f, selectedScale = 1.18f,
     )
 
+    /** [GlassTabBarStyle.Calm], in light with WhatsApp's resting pill: 19/255 below the bar (iOS 236 over its white page, IMG_7048 108-140 s). */
+    fun darkerPill(dark: Boolean) = GlassTabBarStyle.Calm(dark).let { calm -> if (dark) calm else calm.copy(pill = calm.pill.copy(tintLift = -19f / 255f)) }
+
     /** The V3 deforming body, with a selector whose response is not Calm's. */
     fun v3(dark: Boolean = true) = GlassTabBarStyle(
         bar = bar(dark, tintLift = if (dark) 32f / 255f else 0f, edgeFold = 0.8f),

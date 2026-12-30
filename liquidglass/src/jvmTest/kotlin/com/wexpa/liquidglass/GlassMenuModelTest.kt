@@ -148,7 +148,7 @@ class GlassMenuModelTest {
     fun theMenuAndSheetAreMoreFrostedThanRegularByHavingNoDetailAndACompressedTone() {
         for (panel in Panel.values()) for (dark in listOf(true, false)) {
             val ours = style(panel, dark)
-            val regular = GlassStyle.inApp(dark)
+            val regular = TestGlass.inApp(dark)
             assertEquals(0f, ours.fineShare, "$panel: no detail share")
             assertEquals(0f, ours.detailLift, "$panel: no one-sided detail term")
             assertTrue(ours.fineShare < regular.fineShare, "$panel keeps less fine detail than Regular")
@@ -161,16 +161,6 @@ class GlassMenuModelTest {
         // The dark pop-up menu and the dark sheet are the same material within 3 levels up to grey 240 (the menu has
         // no reading at 255).
         for (i in 0 until greyIn.size - 1) assertTrue(abs(darkTone[i] - sheetDarkTone[i]) <= 3.0, "dark menu and sheet at grey ${greyIn[i]}")
-    }
-
-    @Test
-    fun menuWithoutAnArgumentIsTheOctoberFitUnchanged() {
-        val earlier = GlassStyle(
-            contactShadow = 0f, backdropSigma = 9.5.dp, wideKernel = 0.dp, fineShare = 1f,
-            tint = Color.Black.copy(alpha = 0.76f), tintLift = 48f / 255f, bevel = 1.dp, specular = 0.15f,
-            edgeLight = 1.5f, counterLight = 1f, invertsWithBackdrop = false,
-        )
-        assertEquals(earlier, GlassStyle.menu(), "menu() changed: existing callers must see the October fit")
     }
 
     @Test

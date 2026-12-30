@@ -127,7 +127,7 @@ class GlassLensProgramTest {
     fun theMarginOfAFrostedPanelKeepsItsPixels() {
         RuntimeEffect.makeForShader(glassShaderWithWideInput(GLASS_BODILESS_SHADER_SOURCE)).use { effect ->
             for (dark in listOf(false, true)) {
-                val captured = captured(GlassStyle.inApp(dark, 50f).copy(backdropSigma = 7.7.dp), 300, 98)
+                val captured = captured(TestGlass.inApp(dark, 50f).copy(backdropSigma = 7.7.dp), 300, 98)
                 val w = ceil(captured.width + captured.pad * 2f).toInt()
                 val h = ceil(captured.height + captured.pad * 2f).toInt()
                 val uniforms = captured.copy(wideStrip = h.toFloat(), wideScale = 0.25f, backdrop = floatArrayOf(0f, 0f, w.toFloat(), h.toFloat()))

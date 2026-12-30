@@ -44,7 +44,7 @@ import kotlin.test.assertTrue
  * *behaviour*; [GlassTabBarMotionTraceTest] remains the dynamics diagnostic and shares only
  * [decideDragEnd] with production.
  *
- * Layout under test: the bar at 500 x 62 dp (density 1), five tabs, `GlassTabBarStyle.Measured`, so slot
+ * Layout under test: the bar at 500 x 62 dp (density 1), five tabs, [TestBars.capsule], so slot
  * = 97.6 px and the centres are 54.8, 152.4, 250, 347.6, 445.2; the Compose test touch slop is 18 px.
  *
  * Not covered here, and said so: an OS-level ACTION_CANCEL delivered by the platform. The test harness's
@@ -61,7 +61,7 @@ open class GlassTabBarGestureTest {
      * the V3 deforming-body path. [GlassTabBarV3GestureTest] runs the same file against the V3
      * selector so a new visual model cannot quietly change what a gesture means.
      */
-    internal open val style: GlassTabBarStyle get() = GlassTabBarStyle.Measured(dark = true)
+    internal open val style: GlassTabBarStyle get() = TestBars.capsule(dark = true)
 
     internal class Recorder {
         val calls = ArrayList<Int>()

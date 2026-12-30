@@ -59,7 +59,7 @@ class GlassTabBarCountChangeTest {
         assertTrue(abs(x - expected) < 0.5f, "$label: selector at $x, the new last tab is at $expected")
     }
 
-    @Test fun capsule() = addAndSelect(GlassTabBarStyle.Measured(dark = true), "capsule")
+    @Test fun capsule() = addAndSelect(TestBars.capsule(dark = true), "capsule")
 
-    @Test fun v3() = addAndSelect(GlassTabBarStyle.V3(dark = true), "V3")
+    @Test fun v3() = addAndSelect(TestBars.v3(dark = true), "V3")
 }

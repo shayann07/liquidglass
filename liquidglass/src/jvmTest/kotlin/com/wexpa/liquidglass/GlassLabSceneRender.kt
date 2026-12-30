@@ -27,7 +27,7 @@ class GlassLabSceneRender {
             val files = input.listFiles { f -> f.name.endsWith(".png") }.orEmpty().sortedBy { it.name }
             if (files.isEmpty()) continue
             GlassLabScene(
-                GlassStyle.toolbar(dark = appearance == "dark"),
+                TestGlass.inApp(dark = appearance == "dark"),
                 width = 1170, height = 532, pillX = 270, pillY = 2286 - 2000, pillW = 900 - 270, pillH = 2430 - 2286,
             ).use { scene ->
                 for (file in files) {

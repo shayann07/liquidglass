@@ -71,18 +71,15 @@ class GlassVariantIdentityTest {
     @Test
     fun theRestingProgramDrawsTheFullProgramsPixels() {
         val surfaces = buildList {
-            add("Regular" to GlassStyle.Regular)
+            add("Regular" to DefaultGlassStyle)
             for (dark in listOf(false, true)) {
                 val appearance = if (dark) "dark" else "light"
-                for (tint in listOf(0f, 50f, 90f, 100f)) {
-                    add("inApp $appearance tint $tint" to GlassStyle.inApp(dark, tint))
-                    add("toolbar $appearance tint $tint" to GlassStyle.toolbar(dark, tint))
-                }
+                for (tint in listOf(0f, 50f, 90f, 100f)) add("inApp $appearance tint $tint" to TestGlass.inApp(dark, tint))
                 add("menu $appearance" to GlassStyle.menu(dark))
                 add("sheet $appearance" to GlassStyle.sheet(dark))
             }
         }
-        // Styles that share one material (the toolbar is in-app glass) give equal uniforms: each distinct set is drawn once.
+        // Styles that share one material give equal uniforms: each distinct set is drawn once.
         val distinct = uniformsOf(surfaces) { name, program -> assertEquals(GlassProgram.Resting, program, "$name at rest must take the resting program") }
         assertTrue(distinct.size >= 10, "light and dark at four tints must differ: ${distinct.values}")
 
@@ -111,7 +108,7 @@ class GlassVariantIdentityTest {
     @Test
     fun theJoinedProgramDrawsTheFullProgramsPixels() {
         val surfaces = buildList {
-            for ((dark, tint) in listOf(false to 0f, true to 100f)) add("${if (dark) "dark" else "light"} tint $tint" to GlassStyle.inApp(dark, tint))
+            for ((dark, tint) in listOf(false to 0f, true to 100f)) add("${if (dark) "dark" else "light"} tint $tint" to TestGlass.inApp(dark, tint))
         }
         val cases = ArrayList<Pair<String, GlassUniforms>>()
         for ((atRest, label) in uniformsOf(surfaces)) for ((state, uniforms) in statesOf(atRest) + ("light edge" to atRest.copy(specular = 0f, edgeShadow = 0.12f))) {
@@ -137,16 +134,16 @@ class GlassVariantIdentityTest {
     @Test
     fun theSkippedWorkChangesNoPixel() {
         val surfaces = buildList {
-            add("Regular" to GlassStyle.Regular)
+            add("Regular" to DefaultGlassStyle)
             for (dark in listOf(false, true)) {
                 val appearance = if (dark) "dark" else "light"
-                for (tint in listOf(0f, 100f)) add("inApp $appearance tint $tint" to GlassStyle.inApp(dark, tint))
+                for (tint in listOf(0f, 100f)) add("inApp $appearance tint $tint" to TestGlass.inApp(dark, tint))
                 add("menu $appearance" to GlassStyle.menu(dark))
                 add("sheet $appearance" to GlassStyle.sheet(dark))
                 add("tile $appearance" to GlassStyle.controlCenterTile(active = !dark))
             }
-            for ((name, style) in listOf("legacy" to GlassStyle(), "lens" to GlassStyle.clearLens(), "chrome" to GlassStyle.Chrome,
-                "dark chrome" to GlassStyle.DarkChrome, "clear" to GlassStyle.Clear, "thick" to GlassStyle.Thick, "dock" to GlassStyle.dock(), "cover" to GlassStyle.coverSheet())) add(name to style)
+            for ((name, style) in listOf("legacy" to GlassStyle(), "lens" to GlassStyle.clearLens(), "chrome" to TestGlass.chrome,
+                "dark bar" to GlassTabBarStyle.DefaultBar, "clear" to TestGlass.clear, "thick" to TestGlass.thick, "cover" to CoverSheetGlass)) add(name to style)
         }
         val distinct = uniformsOf(surfaces)
         val cases = distinct.flatMap { (atRest, label) ->

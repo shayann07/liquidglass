@@ -87,7 +87,7 @@ class GlassLensMotionTest {
                             Canvas(Modifier.fillMaxSize()) { for (y in 0 until 300 step 11) drawRect(if (y / 11 % 2 == 0) Color(0xFFE8A050) else Color(0xFF402010), Offset(0f, y.toFloat()), Size(400f, 11f)) }
                         }
                         Box(Modifier.offset(20.dp, 20.dp).size(200.dp, 90.dp).glassEffect(Glass.Regular))
-                        Box(Modifier.offset(20.dp, 124.dp).size(150.dp, 46.dp).glassEffect(Glass(GlassStyle.inApp(dark).copy(backdropSigma = 9.5.dp))))
+                        Box(Modifier.offset(20.dp, 124.dp).size(150.dp, 46.dp).glassEffect(Glass(TestGlass.inApp(dark).copy(backdropSigma = 9.5.dp))))
                         Box(Modifier.offset(260.5.dp, 30.25.dp).size(56.dp).glassEffect(Glass.Regular.interactive()))
                         val link = remember { GlassAccessoryLink() }
                         GlassTabBar(3, 0, {}, Modifier.offset(20.dp, 200.dp).width(290.dp), GlassTabBarStyle.Calm(dark), trailingAccessory = GlassTabBarAccessory(56.dp, 8.dp, link = link)) { _, _ -> Box(Modifier.size(20.dp)) }
@@ -167,7 +167,7 @@ class GlassLensMotionTest {
                     Box(Modifier.offset(20.dp, 20.dp).size(200.dp, 90.dp).glassEffect(Glass.Regular))
                     GlassOverlay {
                         Canvas(Modifier.fillMaxSize()) { drawRect(Color.Black.copy(alpha = .3f * (1f - down.floatValue / 260f))) }
-                        Box(Modifier.offset { IntOffset(10, 50 + down.floatValue.roundToInt()) * density.toFloat() }.size(380.dp, 240.dp).glassEffect(Glass(GlassStyle.inApp(dark).copy(backdropSigma = 9.5.dp)))) {
+                        Box(Modifier.offset { IntOffset(10, 50 + down.floatValue.roundToInt()) * density.toFloat() }.size(380.dp, 240.dp).glassEffect(Glass(TestGlass.inApp(dark).copy(backdropSigma = 9.5.dp)))) {
                             Box(Modifier.offset(20.dp, 30.dp).size(150.dp, 46.dp).glassEffect(Glass.Regular))
                             Box(Modifier.offset(200.dp, 130.dp).size(56.dp).glassEffect(Glass.Regular))
                         }

@@ -37,7 +37,7 @@ class GlassTabBarMotionTraceTest {
     private val barHeight = 62f * density
     private val geometry = GlassTabBarGeometry(barWidth = barWidth, inset = 6f * density, count = 5)
     private val touchSlop = 8f * density
-    private val style = GlassTabBarStyle.Measured(dark = true)
+    private val style = TestBars.capsule(dark = true)
 
     /** One spring in flight, sampled as Compose samples it: from a start state, by elapsed time. */
     private inner class Motion(spec: AnimationSpec<Float>, val startMs: Double, val from: Float, val to: Float, val v0: Float) {

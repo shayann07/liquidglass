@@ -19,7 +19,7 @@ class GlassMeasuredTintEndsTest {
     @Test
     fun tint50IsTheLabFitAsBefore() {
         // The values the lab fit gave at Tint 50 (#199, #200), as the factories produced them before this change.
-        for (dark in listOf(true, false)) for (style in listOf(GlassStyle.inApp(dark), GlassStyle.toolbar(dark), if (dark) null else GlassStyle.Regular)) {
+        for (dark in listOf(true, false)) for (style in listOf(TestGlass.inApp(dark), if (dark) null else DefaultGlassStyle)) {
             style ?: continue
             val app = if (dark) "dark" else "light"
             near(if (dark) 0.277f else 0.273f, style.fineShare, "$app share")
@@ -42,7 +42,8 @@ class GlassMeasuredTintEndsTest {
             Row(0f, true, 0.663f, 0.336f, 101.6f, 0.401f), Row(100f, true, 0f, 0f, 49.8f, 0.703f),
             Row(0f, false, 0.664f, 0.334f, 0f, 0.382f), Row(100f, false, 0f, 0f, 0f, 0.682f),
         )
-        for (r in rows) for (style in listOf(GlassStyle.inApp(r.dark, r.tint), GlassStyle.toolbar(r.dark, r.tint))) {
+        for (r in rows) {
+            val style = TestGlass.inApp(r.dark, r.tint)
             val what = "${if (r.dark) "dark" else "light"} Tint ${r.tint.toInt()}"
             near(r.k, style.fineShare, "$what share")
             near(if (r.dark) -r.c else r.c, style.detailLift, "$what c")
@@ -59,10 +60,10 @@ class GlassMeasuredTintEndsTest {
     fun betweenTheNodesTheMaterialMovesLinearly() {
         // Authored interpolation: halfway between Tint 0 and 50 is the mean of the nodes; so between 50 and 100.
         for (dark in listOf(true, false)) {
-            val a = GlassStyle.inApp(dark, 0f); val m = GlassStyle.inApp(dark, 25f); val b = GlassStyle.inApp(dark, 50f)
+            val a = TestGlass.inApp(dark, 0f); val m = TestGlass.inApp(dark, 25f); val b = TestGlass.inApp(dark, 50f)
             near((a.fineShare + b.fineShare) / 2f, m.fineShare, "share at 25")
             near((a.tint.alpha + b.tint.alpha) / 2f, m.tint.alpha, "opacity at 25", 4e-3f)
-            val c = GlassStyle.inApp(dark, 75f); val d = GlassStyle.inApp(dark, 100f)
+            val c = TestGlass.inApp(dark, 75f); val d = TestGlass.inApp(dark, 100f)
             near((b.toneCurve + d.toneCurve) / 2f, c.toneCurve, "bow at 75")
             near((b.detailLift + d.detailLift) / 2f, c.detailLift, "c at 75")
         }

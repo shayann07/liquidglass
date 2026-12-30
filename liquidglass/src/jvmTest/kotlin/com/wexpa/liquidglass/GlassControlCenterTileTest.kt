@@ -58,10 +58,9 @@ class GlassControlCenterTileTest {
     @Test
     fun unsetChromaGainLeavesEveryExistingStyleOnTheLabTransfer() {
         val styles = listOf(
-            GlassStyle(), GlassStyle.Regular, GlassStyle.Clear, GlassStyle.Thick, GlassStyle.menu(), GlassStyle.shellIcon(),
-            GlassStyle.dock(), GlassStyle.coverSheet(), GlassStyle.clearLens(), GlassStyle.inApp(true), GlassStyle.inApp(false),
-            GlassStyle.inApp(true, 20f), GlassStyle.inApp(false, 75f), GlassStyle.toolbar(true), GlassStyle.toolbar(false, 60f),
-            GlassStyle.toolbarEarlier(true), GlassStyle.toolbarEarlier(false),
+            GlassStyle(), DefaultGlassStyle, TestGlass.clear, TestGlass.thick, GlassStyle.menu(true), GlassStyle.sheet(false),
+            CoverSheetGlass, GlassStyle.clearLens(), TestGlass.inApp(true), TestGlass.inApp(false),
+            TestGlass.inApp(true, 20f), TestGlass.inApp(false, 75f), TestBars.capsule(true).bar, TestBars.capsule(false).bar,
         )
         for (s in styles) {
             assertTrue(s.chromaGain.isNaN(), "a style that never set chromaGain reports it unset")
@@ -70,8 +69,8 @@ class GlassControlCenterTileTest {
             assertContentEquals(GlassMaterial.chromaOf(lift), GlassMaterial.chromaOf(lift, s.chromaGain))
         }
         // Setting it to NaN again, or copying through the primary copy, keeps the style equal (NaN compares equal in a data class).
-        assertEquals(GlassStyle.Regular, GlassStyle.Regular.copy(chromaGain = Float.NaN))
-        assertTrue(GlassStyle.Regular != GlassStyle.Regular.copy(chromaGain = 1.2f))
+        assertEquals(DefaultGlassStyle, DefaultGlassStyle.copy(chromaGain = Float.NaN))
+        assertTrue(DefaultGlassStyle != DefaultGlassStyle.copy(chromaGain = 1.2f))
         // A set gain replaces the lab transfer on the same style and is flat, slope off, weight full.
         assertContentEquals(floatArrayOf(1.58f, 1.58f, 1.58f, 0f, 0f, 0f, 1f), GlassMaterial.chromaOf(-0.22f, 1.58f))
         assertContentEquals(floatArrayOf(4f, 4f, 4f, 0f, 0f, 0f, 1f), GlassMaterial.chromaOf(0f, 99f))
@@ -82,7 +81,7 @@ class GlassControlCenterTileTest {
     fun existingStylesRenderTheSameWhetherOrNotTheFieldExists() {
         // Through the production modifier over saturated colour: the style as built, and the same style with the new field
         // spelled out as unset, draw the same pixels (the field is only read through chromaOf above).
-        for (style in listOf(GlassStyle.inApp(true), GlassStyle.toolbar(false), GlassStyle.shellIcon())) {
+        for (style in listOf(TestGlass.inApp(true), TestGlass.inApp(false), TestGlass.thick)) {
             val a = GlassLabScene(style).use { it.interior(200, 20, 30) }
             val b = GlassLabScene(style.copy(chromaGain = Float.NaN)).use { it.interior(200, 20, 30) }
             assertContentEquals(a, b)
@@ -182,7 +181,7 @@ class GlassControlCenterTileTest {
     @Test
     fun aMorphKeepsTheGainAtBothEndsAndSnapsWhenOnlyOneSetsIt() {
         val tile = GlassStyle.controlCenterTile()
-        val regular = GlassStyle.Regular
+        val regular = DefaultGlassStyle
         assertEquals(1.58f, lerpGlassStyle(tile, tile, 0.5f).chromaGain)
         assertEquals(1.58f, lerpGlassStyle(tile, regular, 0f).chromaGain)
         assertTrue(lerpGlassStyle(tile, regular, 1f).chromaGain.isNaN())

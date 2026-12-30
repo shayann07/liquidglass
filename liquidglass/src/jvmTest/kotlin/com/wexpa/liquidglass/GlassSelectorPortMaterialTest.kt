@@ -109,7 +109,7 @@ class GlassSelectorPortMaterialTest {
             val style = GlassTabBarStyle.Calm(dark)
             if (styles.isNotEmpty()) styles.append(",\n")
             styles.append("\"${if (dark) "dark" else "light"}\":{\"pill\":${json(uniforms(style.pill))},\"lens\":${json(uniforms(style.lens) + outline(style.lens))}," +
-                "\"bar\":${json(uniforms(style.bar) + outline(style.bar) + topShade(style))},\"clearBar\":${json(uniforms(GlassTabBarStyle.CalmClear(dark).bar) + outline(GlassTabBarStyle.CalmClear(dark).bar) + topShade(GlassTabBarStyle.CalmClear(dark)))},\"heldLift\":${style.heldLift},\"touchLift\":${style.touchLift}," +
+                "\"bar\":${json(uniforms(style.bar) + outline(style.bar) + topShade(style))},\"clearBar\":${json(uniforms(style.bar) + outline(style.bar) + topShade(style))},\"heldLift\":${style.heldLift},\"touchLift\":${style.touchLift}," +
                 "\"pillInkFollows\":${style.pill.inkDispersion.isNaN()},\"lensInkFollows\":${style.lens.inkDispersion.isNaN()}," +
                 "\"tapOptics\":${style.tapOptics},\"tapOpticsFold\":${style.tapOpticsFold},\"tapTransitFold\":${if (style.tapTransitFold.isNaN()) style.tapOpticsFold else style.tapTransitFold},\"tapTintFade\":${style.tapTintFade}}")
             for (formation in listOf(0f, .2f, .49f, .5f, .7f, 1f)) for (transit in listOf(0f, .3f, .8f, 1f)) for (travel in listOf(0f, .6f)) {

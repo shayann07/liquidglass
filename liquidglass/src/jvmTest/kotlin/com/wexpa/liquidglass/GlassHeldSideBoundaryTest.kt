@@ -26,7 +26,7 @@ class GlassHeldSideBoundaryTest {
         // Original PQ->sRGB IMG_6756 T01, settled frames0050/0084: the side falls
         // from ~45 to16 codes and recovers within6px. ±6codes allows video/raster phase.
         // This flat source isolates the directional boundary term from refraction of ink.
-        val style = GlassTabBarStyle.V3(dark = true).lens
+        val style = TestBars.v3(dark = true).lens
         val width = 350
         val height = 224
         val pad = 24

@@ -34,16 +34,16 @@ class GlassKeptShadowTest {
     init { startTestGraphics() }
 
     private data class Card(val x: Int = 40, val y: Int = 50, val w: Int = 200, val h: Int = 90, val radius: Int = 30, val dark: Boolean = false,
-                            val style: GlassStyle = GlassStyle.inApp(false), val scale: Float = 1f)
+                            val style: GlassStyle = TestGlass.inApp(false), val scale: Float = 1f)
 
     @Test
     fun theShadowFollowsEveryChange() {
         val changes = listOf(
             "moved" to Card(x = 70, y = 110), "wider" to Card(w = 260), "lower" to Card(h = 60), "rounder" to Card(radius = 45),
-            "dark" to Card(dark = true, style = GlassStyle.inApp(true)), "a deeper shadow" to Card(style = GlassStyle.inApp(false).copy(contactShadow = 1f)),
-            "a softer shadow" to Card(style = GlassStyle.inApp(false).copy(contactShadow = 1f, contactShadowBlur = 30.dp)),
-            "a lower shadow" to Card(style = GlassStyle.inApp(false).copy(contactShadow = 1f, contactShadowOffset = 20.dp)),
-            "none" to Card(style = GlassStyle.inApp(false).copy(contactShadow = 0f)), "half the pixels" to Card(scale = 0.5f), "back" to Card(),
+            "dark" to Card(dark = true, style = TestGlass.inApp(true)), "a deeper shadow" to Card(style = TestGlass.inApp(false).copy(contactShadow = 1f)),
+            "a softer shadow" to Card(style = TestGlass.inApp(false).copy(contactShadow = 1f, contactShadowBlur = 30.dp)),
+            "a lower shadow" to Card(style = TestGlass.inApp(false).copy(contactShadow = 1f, contactShadowOffset = 20.dp)),
+            "none" to Card(style = TestGlass.inApp(false).copy(contactShadow = 0f)), "half the pixels" to Card(scale = 0.5f), "back" to Card(),
         )
         val walked = draw(changes.map { it.second })
         for ((i, change) in changes.withIndex()) {

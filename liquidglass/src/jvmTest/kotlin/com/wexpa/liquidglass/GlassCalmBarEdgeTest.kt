@@ -29,11 +29,8 @@ class GlassCalmBarEdgeTest {
     private fun grey(v: Int) = v.coerceIn(0, 255).let { (it shl 16) or (it shl 8) or it }
 
     @Test
-    fun onlyTodaysDarkCalmBarRestsOnTheMeasuredMap() {
+    fun theDarkCalmBarRestsOnTheMeasuredMap() {
         assertEquals(GlassRestMap.Measured, GlassTabBarStyle.Calm(dark = true).bar.restMap)
-        assertEquals(GlassRestMap.Measured, GlassTabBarStyle.CalmClear(dark = true).bar.restMap)
-        for (kept in listOf(GlassTabBarStyle.CalmRecordedSpace(dark = true), GlassTabBarStyle.V3(dark = true),
-            GlassTabBarStyle.Measured(dark = true))) assertEquals(GlassRestMap.Legacy, kept.bar.restMap)
     }
 
     @Test

@@ -113,12 +113,12 @@ class GlassSegmentBubbleTest {
         }
     }
 
-    /** A bar takes its bubble for a control's where it rests as a plain colour: that is so of no preset that is a tab bar. */
+    /** A bar takes its bubble for a control's where it rests as a plain colour: that is so of no tab bar. */
     @Test fun onlyAControlsBubbleRestsAsAPlainColour() {
         for (dark in listOf(true, false)) {
             assertTrue(GlassTabBarStyle.Segmented(dark).bubbleMaterial().restsPlain)
-            for ((name, style) in listOf("Calm" to GlassTabBarStyle.Calm(dark), "CalmClear" to GlassTabBarStyle.CalmClear(dark), "V3" to GlassTabBarStyle.V3(dark),
-                "CalmRecordedSpace" to GlassTabBarStyle.CalmRecordedSpace(dark))) assertFalse(style.bubbleMaterial().restsPlain, "$name, dark $dark")
+            for ((name, style) in listOf("Calm" to GlassTabBarStyle.Calm(dark), "a darker pill" to TestBars.darkerPill(dark), "V3" to TestBars.v3(dark),
+                "capsule" to TestBars.capsule(dark), "default" to GlassTabBarStyle())) assertFalse(style.bubbleMaterial().restsPlain, "$name, dark $dark")
         }
     }
 
@@ -291,7 +291,7 @@ class GlassSegmentBubbleTest {
      */
     @Test fun aLetterAtTheRimIsShownOnce() {
         val now = GlassTabBarStyle.Segmented()
-        val before = GlassTabBarStyle(bar = now.bar, pill = now.pill, lens = GlassTabBarStyle.HeldLens.copy(tint = Color.Transparent), height = now.height,
+        val before = GlassTabBarStyle(bar = now.bar, pill = now.pill, lens = GlassTabBarStyle.DefaultLens.copy(tint = Color.Transparent), height = now.height,
             contentPadding = now.contentPadding, pillInset = now.pillInset, lensOverflow = now.lensOverflow, lensExtraWidth = now.lensExtraWidth,
             lensInteraction = GlassInteraction(pressScale = 1f, illumination = 0f, gel = false), flingVelocity = now.flingVelocity, gel = 0f)
         val twiceBefore = lettersShownTwice(before)

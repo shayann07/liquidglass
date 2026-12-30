@@ -23,8 +23,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wexpa.liquidglass.DefaultGlassStyle
 import com.wexpa.liquidglass.GlassInteraction
-import com.wexpa.liquidglass.GlassStyle
 import com.wexpa.liquidglass.LiquidGlassContainer
 import com.wexpa.liquidglass.liquidGlass
 import com.wexpa.liquidglass.liquidGlassSource
@@ -54,7 +54,7 @@ class ShowcaseInteractionTest {
                 PhotoBackdrop(Modifier.fillMaxSize().liquidGlassSource(glass))
                 Box(
                     Modifier.align(Alignment.Center).size(w.dp, h.dp).testTag("control")
-                        .liquidGlass(glass, shape, GlassStyle.Regular, interaction = interaction),
+                        .liquidGlass(glass, shape, DefaultGlassStyle, interaction = interaction),
                     contentAlignment = Alignment.Center,
                 ) { BasicText(label, style = TextStyle(color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)) }
             }
@@ -99,7 +99,7 @@ class ShowcaseInteractionTest {
             val glass = rememberLiquidGlassState(background = Color.Black, renderScale = 0.5f)
             Box(Modifier.fillMaxSize()) {
                 GridBackdrop(Modifier.fillMaxSize().liquidGlassSource(glass))
-                LiquidGlassContainer(glass, Modifier.fillMaxWidth().height(150.dp).offset(y = 30.dp), GlassStyle.Regular, mergeDistance = 40.dp) {
+                LiquidGlassContainer(glass, Modifier.fillMaxWidth().height(150.dp).offset(y = 30.dp), DefaultGlassStyle, mergeDistance = 40.dp) {
                     Box(Modifier.fillMaxSize()) {
                         Box(Modifier.align(Alignment.Center).offset(x = (-(gap / 2f) - 45f).dp).size(90.dp).glassMember(CircleShape))
                         Box(Modifier.align(Alignment.Center).offset(x = (gap / 2f + 45f).dp).size(90.dp).glassMember(CircleShape))
@@ -123,7 +123,7 @@ class ShowcaseInteractionTest {
             Box(Modifier.fillMaxSize()) {
                 PhotoBackdrop(Modifier.fillMaxSize().liquidGlassSource(glass))
                 Box(Modifier.align(Alignment.Center).size(220.dp, 120.dp)
-                    .liquidGlass(glass, RoundedCornerShape(32.dp), GlassStyle.Regular, materialize = m))
+                    .liquidGlass(glass, RoundedCornerShape(32.dp), DefaultGlassStyle, materialize = m))
             }
         }
         waitForIdle()

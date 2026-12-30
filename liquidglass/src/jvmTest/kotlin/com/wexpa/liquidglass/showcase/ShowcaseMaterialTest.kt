@@ -13,9 +13,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wexpa.liquidglass.CoverSheetGlass
+import com.wexpa.liquidglass.DefaultGlassStyle
 import com.wexpa.liquidglass.GlassLight
 import com.wexpa.liquidglass.GlassSquircleShape
 import com.wexpa.liquidglass.GlassStyle
+import com.wexpa.liquidglass.GlassTabBarStyle
+import com.wexpa.liquidglass.TestGlass
 import com.wexpa.liquidglass.lerpGlassStyle
 import com.wexpa.liquidglass.liquidGlass
 import kotlin.test.Test
@@ -54,14 +58,14 @@ class ShowcaseMaterialTest {
         }
 
     private val presets = listOf(
-        "Regular" to GlassStyle.Regular,
-        "inApp(dark=false)" to GlassStyle.inApp(dark = false),
-        "inApp(dark=true)" to GlassStyle.inApp(dark = true),
-        "Chrome (legacy)" to GlassStyle.Chrome,
-        "DarkChrome (legacy)" to GlassStyle.DarkChrome,
-        "Clear (legacy)" to GlassStyle.Clear,
-        "Thick (legacy)" to GlassStyle.Thick,
-        "coverSheet()" to GlassStyle.coverSheet(),
+        "Regular" to DefaultGlassStyle,
+        "inApp(dark=false)" to TestGlass.inApp(dark = false),
+        "inApp(dark=true)" to TestGlass.inApp(dark = true),
+        "Chrome (legacy)" to TestGlass.chrome,
+        "DarkChrome (legacy)" to GlassTabBarStyle.DefaultBar,
+        "Clear (legacy)" to TestGlass.clear,
+        "Thick (legacy)" to TestGlass.thick,
+        "coverSheet()" to CoverSheetGlass,
     )
 
     @Test fun presetsOverAPhoto() = grid("presets-photo", 4, presets.map { (n, s) -> cell(n, s) })
@@ -71,12 +75,12 @@ class ShowcaseMaterialTest {
     @Test fun shapes() = grid(
         "shapes", 3,
         listOf(
-            cell("CircleShape", GlassStyle.Regular, CircleShape, 110, 110),
-            cell("RoundedCorner 26dp", GlassStyle.Regular),
-            cell("Capsule (wide)", GlassStyle.Regular, CircleShape, 150, 54),
-            cell("GlassSquircleShape n=4", GlassStyle.Regular, GlassSquircleShape(34.dp, 4f), 120, 110),
-            cell("Asymmetric corners", GlassStyle.Regular, RoundedCornerShape(topStart = 44.dp, topEnd = 8.dp, bottomEnd = 44.dp, bottomStart = 8.dp)),
-            cell("Star (path field)", GlassStyle.Regular, StarShape, 120, 120),
+            cell("CircleShape", DefaultGlassStyle, CircleShape, 110, 110),
+            cell("RoundedCorner 26dp", DefaultGlassStyle),
+            cell("Capsule (wide)", DefaultGlassStyle, CircleShape, 150, 54),
+            cell("GlassSquircleShape n=4", DefaultGlassStyle, GlassSquircleShape(34.dp, 4f), 120, 110),
+            cell("Asymmetric corners", DefaultGlassStyle, RoundedCornerShape(topStart = 44.dp, topEnd = 8.dp, bottomEnd = 44.dp, bottomStart = 8.dp)),
+            cell("Star (path field)", DefaultGlassStyle, StarShape, 120, 120),
         ),
         backdrop = "grid",
     )
@@ -84,17 +88,17 @@ class ShowcaseMaterialTest {
     @Test fun lightDirection() = grid(
         "light", 4,
         listOf(
-            cell("GlassLight.Default", GlassStyle.Regular, CircleShape, 112, 112),
-            cell("from top right", GlassStyle.Regular, CircleShape, 112, 112, light = GlassLight(0.7f, -0.7f)),
-            cell("from below", GlassStyle.Regular, CircleShape, 112, 112, light = GlassLight(0f, 1f)),
-            cell("from the left", GlassStyle.Regular, CircleShape, 112, 112, light = GlassLight(-1f, 0f)),
+            cell("GlassLight.Default", DefaultGlassStyle, CircleShape, 112, 112),
+            cell("from top right", DefaultGlassStyle, CircleShape, 112, 112, light = GlassLight(0.7f, -0.7f)),
+            cell("from below", DefaultGlassStyle, CircleShape, 112, 112, light = GlassLight(0f, 1f)),
+            cell("from the left", DefaultGlassStyle, CircleShape, 112, 112, light = GlassLight(-1f, 0f)),
         ),
     )
 
     @Test fun materialize() = grid(
         "materialize", 5,
         listOf(0f, 0.25f, 0.5f, 0.75f, 1f).map { m ->
-            cell("materialize = $m", GlassStyle.Regular, CircleShape, 120, 120, materialize = m)
+            cell("materialize = $m", DefaultGlassStyle, CircleShape, 120, 120, materialize = m)
         },
         cellW = 150,
     )
@@ -102,7 +106,7 @@ class ShowcaseMaterialTest {
     @Test fun styleMorph() = grid(
         "morph", 5,
         listOf(0f, 0.25f, 0.5f, 0.75f, 1f).map { t ->
-            cell("Regular→Thick $t", lerpGlassStyle(GlassStyle.Regular, GlassStyle.Thick, t), w = 124)
+            cell("Regular→Thick $t", lerpGlassStyle(DefaultGlassStyle, TestGlass.thick, t), w = 124)
         },
         cellW = 150,
     )
@@ -110,9 +114,9 @@ class ShowcaseMaterialTest {
     @Test fun legibilityOverText() = grid(
         "legibility", 3,
         listOf(
-            cell("Regular", GlassStyle.Regular, CircleShape, 150, 50, text = "Label", textColor = Color(0xFF111111), background = Color(0xFFF6F4EF)),
-            cell("inApp(dark=false)", GlassStyle.inApp(dark = false), CircleShape, 150, 50, text = "Label", textColor = Color(0xFF111111), background = Color(0xFFF6F4EF)),
-            cell("Chrome (legacy)", GlassStyle.Chrome, CircleShape, 150, 50, text = "Label", textColor = Color(0xFF111111), background = Color(0xFFF6F4EF)),
+            cell("Regular", DefaultGlassStyle, CircleShape, 150, 50, text = "Label", textColor = Color(0xFF111111), background = Color(0xFFF6F4EF)),
+            cell("inApp(dark=false)", TestGlass.inApp(dark = false), CircleShape, 150, 50, text = "Label", textColor = Color(0xFF111111), background = Color(0xFFF6F4EF)),
+            cell("Chrome (legacy)", TestGlass.chrome, CircleShape, 150, 50, text = "Label", textColor = Color(0xFF111111), background = Color(0xFFF6F4EF)),
         ),
         backdrop = "article", cellW = 200, cellH = 130,
     )
@@ -120,9 +124,9 @@ class ShowcaseMaterialTest {
     @Test fun darkAppearanceOverText() = grid(
         "legibility-dark", 3,
         listOf(
-            cell("inApp(dark=true)", GlassStyle.inApp(dark = true), CircleShape, 150, 50, text = "Label", background = Color(0xFF0B0D14)),
-            cell("DarkChrome (legacy)", GlassStyle.DarkChrome, CircleShape, 150, 50, text = "Label", background = Color(0xFF0B0D14)),
-            cell("Regular", GlassStyle.Regular, CircleShape, 150, 50, text = "Label", background = Color(0xFF0B0D14)),
+            cell("inApp(dark=true)", TestGlass.inApp(dark = true), CircleShape, 150, 50, text = "Label", background = Color(0xFF0B0D14)),
+            cell("DarkChrome (legacy)", GlassTabBarStyle.DefaultBar, CircleShape, 150, 50, text = "Label", background = Color(0xFF0B0D14)),
+            cell("Regular", DefaultGlassStyle, CircleShape, 150, 50, text = "Label", background = Color(0xFF0B0D14)),
         ),
         backdrop = "article-dark", cellW = 200, cellH = 130,
     )
@@ -130,17 +134,17 @@ class ShowcaseMaterialTest {
     @Test fun environment() = grid(
         "environment", 4,
         listOf(
-            cell("default state", GlassStyle.Regular, CircleShape, 112, 112),
-            cell("frost = 1", GlassStyle.Regular, CircleShape, 112, 112, frost = 1f),
-            cell("contrast = 1", GlassStyle.Regular, CircleShape, 112, 112, contrast = 1f),
-            cell("frost + contrast", GlassStyle.Regular, CircleShape, 112, 112, frost = 1f, contrast = 1f),
+            cell("default state", DefaultGlassStyle, CircleShape, 112, 112),
+            cell("frost = 1", DefaultGlassStyle, CircleShape, 112, 112, frost = 1f),
+            cell("contrast = 1", DefaultGlassStyle, CircleShape, 112, 112, contrast = 1f),
+            cell("frost + contrast", DefaultGlassStyle, CircleShape, 112, 112, frost = 1f, contrast = 1f),
         ),
     )
 
     @Test fun renderScale() = grid(
         "render-scale", 3,
         listOf(1f, 0.5f, 0.25f).map { rs ->
-            cell("renderScale = $rs", GlassStyle.Regular, CircleShape, 130, 130, renderScale = rs)
+            cell("renderScale = $rs", DefaultGlassStyle, CircleShape, 130, 130, renderScale = rs)
         },
         backdrop = "grid",
     )
@@ -148,10 +152,10 @@ class ShowcaseMaterialTest {
     @Test fun tint() = grid(
         "tint", 4,
         listOf(
-            cell("no tint", GlassStyle.Regular.copy(tint = Color.Transparent)),
-            cell("tint = blue 30%", GlassStyle.Regular.copy(tint = Color(0x4D2F6BFF))),
-            cell("tint = amber 30%", GlassStyle.Regular.copy(tint = Color(0x4DFFB000))),
-            cell("tint = black 45%", GlassStyle.Regular.copy(tint = Color(0x73000000))),
+            cell("no tint", DefaultGlassStyle.copy(tint = Color.Transparent)),
+            cell("tint = blue 30%", DefaultGlassStyle.copy(tint = Color(0x4D2F6BFF))),
+            cell("tint = amber 30%", DefaultGlassStyle.copy(tint = Color(0x4DFFB000))),
+            cell("tint = black 45%", DefaultGlassStyle.copy(tint = Color(0x73000000))),
         ),
     )
 }

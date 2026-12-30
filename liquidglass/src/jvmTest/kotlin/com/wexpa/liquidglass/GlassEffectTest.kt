@@ -135,8 +135,8 @@ class GlassEffectTest {
     }
 
     @Test fun glassVariantsResolvePerAppearance() {
-        assertEquals(GlassStyle.inApp(true), Glass.Regular.style(dark = true))
-        assertEquals(GlassStyle.inApp(false), Glass.Regular.style(dark = false))
+        assertEquals(TestGlass.inApp(true), Glass.Regular.style(dark = true))
+        assertEquals(TestGlass.inApp(false), Glass.Regular.style(dark = false))
         assertEquals(GlassTabBarStyle.Calm(false).bar, Glass.TabBar.style(dark = false))
         assertEquals(Color.Blue, Glass.Regular.tint(Color.Blue).style(true)!!.tint)
         assertEquals(null, Glass.Identity.style(true))
@@ -173,7 +173,7 @@ class GlassEffectTest {
     }
 
     private fun outsideSide(container: Boolean, contour: Float): Int {
-        val glass = Glass(GlassStyle.inApp(dark = false).copy(outerContour = contour))
+        val glass = Glass(TestGlass.inApp(dark = false).copy(outerContour = contour))
         val piece = @Composable { Box(Modifier.offset(60.dp, 70.dp).size(60.dp).glassEffect(glass, CircleShape)) }
         val img = capture("contour-$container-$contour") {
             LiquidGlassTheme(dark = false) {

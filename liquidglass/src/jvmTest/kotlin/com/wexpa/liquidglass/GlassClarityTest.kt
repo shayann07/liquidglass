@@ -18,12 +18,12 @@ class GlassClarityTest {
     /** Regular glass's own numbers are written out in [GlassRegularKindTest]. */
     @Test fun atNoneEverySurfaceIsRegularGlassAsItWas() {
         for (dark in appearances) for (none in listOf(0f, -0f, Float.NaN)) {
-            assertEquals(GlassStyle.inApp(dark), GlassStyle.regular(GlassSurface.Control, dark, none), "dark=$dark")
-            assertEquals(GlassStyle.inApp(dark).copy(backdropSigma = 7.7.dp), GlassStyle.regular(GlassSurface.Panel, dark, none), "dark=$dark")
+            assertEquals(TestGlass.inApp(dark), GlassStyle.regular(GlassSurface.Control, dark, none), "dark=$dark")
+            assertEquals(TestGlass.inApp(dark).copy(backdropSigma = 7.7.dp), GlassStyle.regular(GlassSurface.Panel, dark, none), "dark=$dark")
             assertEquals(GlassStyle.menu(dark), GlassStyle.regular(GlassSurface.Menu, dark, none), "dark=$dark")
             assertEquals(GlassStyle.sheet(dark), GlassStyle.regular(GlassSurface.Sheet, dark, none), "dark=$dark")
             assertEquals(GlassTabBarStyle.Calm(dark), GlassTabBarStyle.Calm(dark, none), "dark=$dark")
-            assertEquals(GlassStyle.inApp(dark), Glass.Regular.clarity(none).style(dark), "dark=$dark")
+            assertEquals(TestGlass.inApp(dark), Glass.Regular.clarity(none).style(dark), "dark=$dark")
         }
     }
 
@@ -31,11 +31,10 @@ class GlassClarityTest {
     @Test fun theEndsAreTheEndsOfIosSlider() {
         for (dark in appearances) {
             for (surface in listOf(GlassSurface.Control, GlassSurface.Panel)) for (c in listOf(1f, 3f, Float.POSITIVE_INFINITY))
-                assertEquals(GlassStyle.inApp(dark, 0f), GlassStyle.regular(surface, dark, c), "$surface, dark=$dark, $c")
-            assertEquals(GlassStyle.inApp(dark, 0f), Glass.Clear.style(dark))
-            assertEquals(GlassStyle.inApp(dark, 0f), Glass.Toolbar.clarity(1f).style(dark))
-            for (c in listOf(-1f, -3f)) assertEquals(GlassStyle.inApp(dark, 100f), GlassStyle.regular(GlassSurface.Control, dark, c), "dark=$dark, $c")
-            assertEquals(GlassStyle.inApp(dark, 100f).copy(backdropSigma = 7.7.dp), GlassStyle.regular(GlassSurface.Panel, dark, -1f), "dark=$dark")
+                assertEquals(TestGlass.inApp(dark, 0f), GlassStyle.regular(surface, dark, c), "$surface, dark=$dark, $c")
+            assertEquals(TestGlass.inApp(dark, 0f), Glass.Clear.style(dark))
+            for (c in listOf(-1f, -3f)) assertEquals(TestGlass.inApp(dark, 100f), GlassStyle.regular(GlassSurface.Control, dark, c), "dark=$dark, $c")
+            assertEquals(TestGlass.inApp(dark, 100f).copy(backdropSigma = 7.7.dp), GlassStyle.regular(GlassSurface.Panel, dark, -1f), "dark=$dark")
         }
     }
 
@@ -91,7 +90,7 @@ class GlassClarityTest {
     /** On the bar alone: what the bubble is made of, the resting pill and all the sizes are the same at every clarity. */
     @Test fun aTabBarChangesItsBarsInsideOnly() {
         for (dark in appearances) for (c in steps) {
-            val regular = GlassTabBarStyle.Calm(dark); val style = GlassTabBarStyle.Calm(dark, c); val glass = GlassStyle.inApp(dark, 50f * (1f - c))
+            val regular = GlassTabBarStyle.Calm(dark); val style = GlassTabBarStyle.Calm(dark, c); val glass = TestGlass.inApp(dark, 50f * (1f - c))
             assertEquals(regular.copy(bar = style.bar), style, "dark=$dark, $c")
             assertEquals(regular.bar.copy(tint = glass.tint, toneCurve = glass.toneCurve, fineShare = glass.fineShare, detailLift = glass.detailLift).rounded(),
                 style.bar.rounded(), "dark=$dark, $c")
@@ -136,16 +135,16 @@ class GlassClarityTest {
     @Test fun tintAndTouchKeepIt() {
         val red = Color.Red.copy(alpha = 0.5f)
         for (dark in appearances) {
-            assertEquals(GlassStyle.inApp(dark, 0f).copy(tint = red), Glass.Clear.tint(red).interactive().onContrastSide(true).style(dark))
+            assertEquals(TestGlass.inApp(dark, 0f).copy(tint = red), Glass.Clear.tint(red).interactive().onContrastSide(true).style(dark))
             assertEquals(Glass.Clear.tint(red).interactive(), Glass.Regular.interactive().tint(red).clarity(1f))
-            assertEquals(GlassStyle.inApp(dark, 0f).copy(tint = red), Glass.Regular.tint(red).style(dark, themeClarity = 1f), "a tint leaves the theme's")
+            assertEquals(TestGlass.inApp(dark, 0f).copy(tint = red), Glass.Regular.tint(red).style(dark, themeClarity = 1f), "a tint leaves the theme's")
         }
     }
 
     @Test fun itsOwnBeatsTheThemes() {
         for (dark in appearances) for (theme in listOf(-1f, 0f, 0.5f, 1f)) {
-            assertEquals(GlassStyle.inApp(dark), Glass.Regular.clarity(0f).style(dark, theme), "dark=$dark, theme $theme")
-            assertEquals(GlassStyle.inApp(dark, 0f), Glass.Clear.style(dark, theme), "dark=$dark, theme $theme")
+            assertEquals(TestGlass.inApp(dark), Glass.Regular.clarity(0f).style(dark, theme), "dark=$dark, theme $theme")
+            assertEquals(TestGlass.inApp(dark, 0f), Glass.Clear.style(dark, theme), "dark=$dark, theme $theme")
             assertEquals(GlassStyle.regular(GlassSurface.Control, dark, theme), Glass.Regular.style(dark, theme), "dark=$dark, theme $theme")
             assertEquals(GlassTabBarStyle.Calm(dark, theme).bar, Glass.TabBar.style(dark, theme), "dark=$dark, theme $theme")
         }
@@ -153,7 +152,7 @@ class GlassClarityTest {
 
     /** Glass that is one thing only has no place on the scale: a magnifier, a Control Center tile, a style of the app's own, none. */
     @Test fun glassWithoutTheScaleStaysAsItIs() {
-        for (glass in listOf(Glass.Identity, Glass.Lens(1.4f), Glass.ControlCenterTile, Glass(GlassStyle.Thick), Glass(GlassStyle.inApp(true)))) {
+        for (glass in listOf(Glass.Identity, Glass.Lens(1.4f), Glass.ControlCenterTile, Glass(TestGlass.thick), Glass(TestGlass.inApp(true)))) {
             assertSame(glass, glass.clarity(1f), "$glass")
             for (dark in appearances) assertEquals(glass.style(dark), glass.style(dark, themeClarity = 1f), "$glass, dark=$dark")
         }
@@ -162,10 +161,10 @@ class GlassClarityTest {
     /** Under full Reduce Transparency no glass is clearer than regular, its own clarity or the theme's; more solid glass stays that. */
     @Test fun reduceTransparencyHasTheLastWord() {
         for (dark in appearances) {
-            assertEquals(GlassStyle.inApp(dark), Glass.Clear.style(dark, 0f, reduceTransparency = 1f))
-            assertEquals(GlassStyle.inApp(dark), Glass.Regular.style(dark, 1f, reduceTransparency = 1f))
+            assertEquals(TestGlass.inApp(dark), Glass.Clear.style(dark, 0f, reduceTransparency = 1f))
+            assertEquals(TestGlass.inApp(dark), Glass.Regular.style(dark, 1f, reduceTransparency = 1f))
             assertEquals(GlassStyle.regular(GlassSurface.Control, dark, 0.5f), Glass.Clear.style(dark, 0f, reduceTransparency = 0.5f))
-            assertEquals(GlassStyle.inApp(dark, 100f), Glass.Regular.style(dark, -1f, reduceTransparency = 1f))
+            assertEquals(TestGlass.inApp(dark, 100f), Glass.Regular.style(dark, -1f, reduceTransparency = 1f))
         }
     }
 

@@ -31,7 +31,7 @@ class GlassTabBarClarityDragTest {
 
     /** Clarity is the only thing in which the two styles differ, and none of it is in what the gesture asks. */
     @Test fun clarityChangesNothingAGestureAsks() {
-        fun feel(style: GlassTabBarStyle) = style.copy(bar = GlassStyle.DarkChrome, pill = GlassStyle.DarkChrome, lens = GlassStyle.DarkChrome)
+        fun feel(style: GlassTabBarStyle) = style.copy(bar = GlassTabBarStyle.DefaultBar, pill = GlassTabBarStyle.DefaultBar, lens = GlassTabBarStyle.DefaultBar)
         for (dark in listOf(true, false)) assertEquals(feel(GlassTabBarStyle.Calm(dark)), feel(GlassTabBarStyle.Calm(dark, clarity = 1f)), "dark $dark")
     }
 

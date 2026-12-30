@@ -24,7 +24,7 @@ class GlassDetailKernelGuardTest {
     fun theOneSidedTermKeepsTheDetailKernelWhenTheShareIsZero() {
         val failures = mutableListOf<String>()
         for (container in listOf(false, true)) {
-            val base = GlassStyle.inApp(dark = true).copy(fineShare = 0f, toneCurve = 0f)
+            val base = TestGlass.inApp(dark = true).copy(fineShare = 0f, toneCurve = 0f)
             check(GlassMaterial.usesDetailCross(base.blurRadius)) { "the style must select the four-tap kernel" }
             val (off, on) = listOf(0f, 0.2f).map { c ->
                 GlassLabScene(base.copy(detailLift = c), container = container).use { it.zoneMean() }

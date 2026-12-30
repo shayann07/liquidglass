@@ -32,7 +32,7 @@ class GlassContainerMaterialTest {
         for (dark in listOf(true, false)) {
             val app = if (dark) "dark" else "light"
             // What Glass.Regular resolves to, and so what GlassEffectContainer draws by default.
-            val style = GlassStyle.inApp(dark = dark)
+            val style = TestGlass.inApp(dark = dark)
             val alone = GlassLabScene(style).use { s -> greys.map { s.zoneMean(it) } }
             val merged = GlassLabScene(style, container = true).use { s -> greys.map { s.zoneMean(it) } }
             // Over black both materials lift the page: the container drew its member, where the lone piece is.
@@ -55,7 +55,7 @@ class GlassContainerMaterialTest {
         // Tint 0 included since the container carries the legibility term (#211; it was exempt, about 25 levels in the two edge columns).
         for (dark in listOf(true, false)) for (tint in listOf(0f, 50f, 100f)) {
             val app = "${if (dark) "dark" else "light"} tint ${tint.toInt()}"
-            val style = GlassStyle.inApp(dark = dark, tintAmount = tint)
+            val style = TestGlass.inApp(dark = dark, tintAmount = tint)
             val alone = GlassLabScene(style).use { it.stemProfile() }
             val merged = GlassLabScene(style, container = true).use { it.stemProfile() }
             val at = alone.indices.maxBy { abs(alone[it] - merged[it]) }
@@ -77,7 +77,7 @@ class GlassContainerMaterialTest {
         // the rule its run showed the stripes nearly in place, tens of levels from the lone piece.
         for (dark in listOf(true, false)) {
             val app = if (dark) "dark" else "light"
-            val style = GlassStyle.inApp(dark = dark)
+            val style = TestGlass.inApp(dark = dark)
             fun band(scene: GlassLabScene): List<Int> {
                 val stripes = IntArray(scene.width * scene.height) { i ->
                     if (((i / scene.width) / 24) % 2 == 0) GlassLabScene.grey(0) else GlassLabScene.grey(255)
@@ -107,7 +107,7 @@ class GlassContainerMaterialTest {
     fun aFrostedContainerBlursThePageAsFarAsALonePiece() {
         for (dark in listOf(true, false)) {
             val app = if (dark) "dark" else "light"
-            val style = GlassStyle.inApp(dark = dark).copy(backdropSigma = 9.5.dp)
+            val style = TestGlass.inApp(dark = dark).copy(backdropSigma = 9.5.dp)
             fun GlassLabScene.edge() = render(IntArray(width * height) { GlassLabScene.grey(if (it % width < width / 2) 0 else 255) })
             val (width, rows) = GlassLabScene(style).use { it.width to it.zoneRows }
             val alone = GlassLabScene(style).use { it.edge() }
@@ -131,7 +131,7 @@ class GlassContainerMaterialTest {
         )
         for (dark in listOf(true, false)) {
             val app = if (dark) "dark" else "light"
-            val style = GlassStyle.inApp(dark = dark)
+            val style = TestGlass.inApp(dark = dark)
             val alone = GlassLabScene(style).use { s -> pages.map { s.zoneColour(it.second) } }
             val merged = GlassLabScene(style, container = true).use { s -> pages.map { s.zoneColour(it.second) } }
             pages.forEachIndexed { i, (name, _) ->
