@@ -3,6 +3,7 @@
 package com.wexpa.liquidglass.material3
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CornerSize
@@ -185,7 +186,7 @@ internal fun rememberMenuMotion(): MenuMotion {
 }
 
 /**
- * How a dialog and a tooltip come: a little smaller and see-through at first, up to their size without a swing. Authored: no system alert was measured, and
+ * How a dialog comes: a little smaller and see-through at first, up to their size without a swing. Authored: no system alert was measured, and
  * the menu's way out of its button has no counterpart here.
  */
 internal object PanelOpening {
@@ -201,7 +202,7 @@ internal val PanelExit = GlassExit(150, scale = { 1f - .08f * (it / 150f) }, alp
 /** A dialog's scrim, which only fades. */
 internal val ScrimExit = GlassExit(150, scale = { 1f }, alpha = { 1f - it / 150f })
 
-/** The clock of one dialog or tooltip, in milliseconds. */
+/** The clock of one dialog, in milliseconds. */
 @Composable
 internal fun rememberPanelClock(): () -> Float {
     val reduced = GlassForComponents.reducesMotion()
@@ -209,6 +210,31 @@ internal fun rememberPanelClock(): () -> Float {
     LaunchedEffect(clock) { clock.animateTo(PanelOpening.Millis.toFloat(), tween(PanelOpening.Millis, easing = LinearEasing)) }
     // With less motion the panel is at its size at once and fades in alone.
     return remember(clock, reduced) { { if (reduced && clock.value < PanelOpening.Millis) -1f - clock.value else clock.value } }
+}
+
+/**
+ * A tooltip is there at once, whole and at its size, and leaves by fading alone: 340 ms, ease-in-out. iPhones have no tooltips: the figures are MEASURED on
+ * the date picker's bubble, the nearest relative (iPhone 13, iOS 27.4, 31 December 2026: no opening animation in 61 openings; the fade fitted as
+ * cubic-bezier(.42, 0, .58, 1) over 339 ms in dark, seven closings, and 342 ms in light, one).
+ */
+internal object TooltipLeaving {
+    const val Millis = 340
+    private val Ease = CubicBezierEasing(.42f, 0f, .58f, 1f)
+    fun alpha(millis: Float) = 1f - Ease.transform((millis / Millis).coerceIn(0f, 1f))
+}
+
+private val TooltipExit = GlassExit(TooltipLeaving.Millis, scale = { 1f }, alpha = { TooltipLeaving.alpha(it) })
+
+/** A tooltip's way in and out, with the room its shadow needs in the picture of it that leaves. */
+@Composable
+internal fun Modifier.opensAsTooltip(): Modifier = leavingAs(TooltipExit, ShadowRoom).layout { measurable, constraints ->
+    val room = ShadowRoom.roundToPx()
+    val placeable = measurable.measure(constraints.offset(2 * room, 2 * room))
+    layout((placeable.width - 2 * room).coerceAtLeast(0), (placeable.height - 2 * room).coerceAtLeast(0)) { placeable.place(-room, -room) }
+}.layout { measurable, constraints ->
+    val room = ShadowRoom.roundToPx()
+    val placeable = measurable.measure(constraints.offset(-2 * room, -2 * room))
+    layout(placeable.width + 2 * room, placeable.height + 2 * room) { placeable.place(room, room) }
 }
 
 /** A panel that opens by [clock] and goes as [PanelExit] says. */
