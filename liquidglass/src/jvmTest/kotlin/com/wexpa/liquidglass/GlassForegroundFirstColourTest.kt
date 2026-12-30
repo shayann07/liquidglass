@@ -138,7 +138,7 @@ class GlassForegroundFirstColourTest {
     @Test fun aPageThatNeverAnswersDoesNotKeepTheTextAway() = scene(held = true) {
         val seen = watch(30)
         println("never answered: $seen")
-        assertTrue(seen.drop(Limit).all { it.inside >= Right && it.beside >= Right }, "no text after $Limit frames: $seen")
+        assertTrue(seen.drop(Seen).all { it.inside >= Right && it.beside >= Right }, "no text after $Seen frames: $seen")
         signal.work.release()
     }
 
@@ -167,7 +167,7 @@ class GlassForegroundFirstColourTest {
 
     private fun comesDuringTheFade(come: Scene.() -> Unit) = scene {
         var frames = 0
-        while (see().inside > -Gone) { check(++frames < Limit) { "no text" }; test.mainClock.advanceTimeByFrame(); test.waitForIdle() }
+        while (see().inside > -Gone) { check(++frames < Seen + 4) { "no text" }; test.mainClock.advanceTimeByFrame(); test.waitForIdle() }
         come()
         test.mainClock.advanceTimeByFrame(); test.waitForIdle()
         val first = see(1)
@@ -188,6 +188,7 @@ class GlassForegroundFirstColourTest {
         const val Wrong = .2f
         const val Right = .4f
         const val Gone = .03f
-        const val Limit = 12
+        /** The library waits 5 frames; with the effect's start and the fade, its text is well there by this one. */
+        const val Seen = 10
     }
 }

@@ -40,8 +40,8 @@ internal class GlassInkHold {
     val over: Boolean get() = phase == Phase.Done
 
     /** Text lies on [host]. With a reading of the page there already, that answers for it and it is not held back. */
-    fun ask(host: GlassMorphHandle, pageWasRead: Boolean) {
-        if (phase != Phase.Waiting || pageWasRead) return
+    fun ask(host: GlassMorphHandle, pageWasRead: () -> Boolean) {
+        if (phase != Phase.Waiting || pageWasRead()) return
         host.holdsInk = true
         asked = true
     }
@@ -62,15 +62,17 @@ internal class GlassInkHold {
 
     /** From the first text that asked: the limit, then the short fade, then nothing more. */
     suspend fun run(lessMotion: () -> Boolean) {
-        val start = withFrameNanos { it }
+        var start = 0L
         var frames = 0
+        var shownFrom = 0L
         while (phase == Phase.Waiting) {
             val now = withFrameNanos { it }
-            if (++frames >= HoldFrames || now - start >= HoldNanos) if (phase == Phase.Waiting) phase = Phase.Late
+            if (frames++ == 0) start = now
+            shownFrom = now
+            if ((frames >= HoldFrames || now - start >= HoldNanos) && phase == Phase.Waiting) phase = Phase.Late
         }
-        val shownFrom = withFrameNanos { it }
         if (!lessMotion()) animate(0f, 1f, animationSpec = tween(FadeMillis)) { value, _ -> fade = value }
-        while (withFrameNanos { it } - shownFrom < SettledNanos) Unit
+        do { val now = withFrameNanos { it }; if (shownFrom == 0L) shownFrom = now } while (now - shownFrom < SettledNanos)
         phase = Phase.Done
     }
 }

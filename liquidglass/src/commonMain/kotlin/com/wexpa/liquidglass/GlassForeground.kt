@@ -45,7 +45,7 @@ import kotlin.math.abs
  * The glass itself never changes: only what is drawn on it does. The page is read back very small and at most four times
  * a second, once for all the glass on it, and not at all while nothing moves (once a second on the desktop and the web). Glass that comes
  * later starts with the page as it was last read. Before a theme's first reading, what is on such glass is not drawn: it fades in once its colour is known,
- * or in the theme's colour after a tenth of a second at most; touch, layout and screen readers do not wait. A
+ * or in the theme's colour once the wait has run out (5 frames, 100 ms at most); touch, layout and screen readers do not wait. A
  * change of colour comes up to half a second after the page's; on Android 13, and on a device that cannot keep up with what
  * moves, it comes when the page rests. The stand-in of older versions and the solid of full Increase Contrast look the same
  * over any page, so nothing is read there.
@@ -138,7 +138,7 @@ private data class GlassUnderInk(val seat: GlassInkSeat) : ModifierLocalConsumer
             if (seat.host !== host) seat.host = host
             val region = seat.region
             // Before the first frame is drawn, which is why it is here and not where the page is asked for.
-            if (seat.waits && region != null && host?.ground?.followsThePage == true) region.inkHold.ask(host, pageWasRead = region.probes.any { it.last != null })
+            if (seat.waits && region != null && host?.ground?.followsThePage == true) region.inkHold.ask(host) { region.probes.any { it.last != null } }
         }
     }
 }
