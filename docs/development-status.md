@@ -9,6 +9,10 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Four numbers from an iPhone (31 December)
+
+- **Changed:** Material 3's `DropdownMenu` has 32 dp corners (34 before), **measured** twice on the pull-down menu of iOS 27.4 (31.1 to 31.6 pt, and 32 pt).
+
 ## A sheet's changes in the browser (31 December)
 
 - **Changed**, web only: a sheet keeps its glass while only its content changes; the page under it is put aside as a picture when the sheet is touched, not at the

@@ -1,5 +1,6 @@
 package com.wexpa.liquidglass.material3
 
+import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.GlassStyle
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,6 +22,9 @@ class GlassMenuDefaultsTest {
             assertNotEquals(GlassMaterialDefaults.panel.style(dark)!!.tint, ours.tint, "the menu is not the card panel, dark=$dark")
         }
     }
+
+    /** iOS 27.4's pull-down menu: 31.1 to 31.6 pt and 32 pt, measured twice. */
+    @Test fun theMenusCornerIsTheMeasuredOne() = assertEquals(32.dp, GlassMenuCorner)
 
     @Test fun theSheetDefaultIsTheMeasuredShareSheetInBothAppearances() {
         for (dark in listOf(true, false)) {
