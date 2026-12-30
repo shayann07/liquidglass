@@ -255,7 +255,7 @@ internal class GlassInk {
  * Where glass is on the page and what it is made of, read on the main thread for a prediction off it: [blur] is how far it
  * blurs the page, in the page's pixels, [under] the glass it lies on, lowest first, [shade] what its [GlassTopShade] takes off so many pixels
  * below its top, and [edge] the page's edge near it. [inset] is how far in the middle of its content is at least, from the sides and
- * from the top and bottom.
+ * from the top and bottom: only what is under [content] is looked at.
  */
 @Immutable
 internal class GlassInkView(
@@ -265,8 +265,16 @@ internal class GlassInkView(
     /** Which of [GlassPagePixels.layers] this glass is in; null for the uppermost. */
     val layer: Int? = null,
 ) {
-    /** The places of the whole glass drawn in to where its content is. */
-    fun contentPlace(x: Float, y: Float) = Offset(drawnIn(x, bounds.left, bounds.right, inset.width), drawnIn(y, bounds.top, bounds.bottom, inset.height))
+    /**
+     * The part of the glass its content lies on: a line of text or an icon reaches as far again as half of [inset] beyond its middle (authored). Along
+     * its edges the glass shows more of what is beside it, and nothing is written there.
+     */
+    val content: Rect get() = Rect(bounds.left + inset.width / 2f, bounds.top + inset.height / 2f, bounds.right - inset.width / 2f, bounds.bottom - inset.height / 2f)
 
-    private fun drawnIn(at: Float, from: Float, to: Float, by: Float) = (from + to) / 2f + (at - (from + to) / 2f) * (1f - 2f * by / (to - from)).coerceAtLeast(0f)
+    /** The places of [within], a part of the glass, drawn in to where the middle of its content is. */
+    fun contentPlace(x: Float, y: Float, within: Rect = bounds) = Offset(drawnIn(x, within.left, within.right, bounds.width / 2f - inset.width),
+        drawnIn(y, within.top, within.bottom, bounds.height / 2f - inset.height))
+
+    /** [at], between [from] and [to], as far from the middle as it is when that is [reach] at most. */
+    private fun drawnIn(at: Float, from: Float, to: Float, reach: Float) = (from + to) / 2f + (at - (from + to) / 2f) * (2f * reach / (to - from)).coerceAtLeast(0f)
 }
