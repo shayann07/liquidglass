@@ -144,6 +144,11 @@ using (var second = Image(320, 200, (_, _) => new SKColor(180, 130, 90)))
     painter.DrawSurface(surface.Canvas, SKRect.Create(-20, -10, 90, 70), new float[] { 0, 9, 20, 30 }, new(ReducedTransparency: .5f));
     Save(surface, "source-replacement.png");
 }
+// Version 1's second value was the tint amount: a call that gives one by position must not compile.
+{
+    var old = typeof(GlassSurfaceOptions).GetConstructors().Single(c => c.GetParameters() is { Length: > 1 } p && p[1].ParameterType == typeof(float));
+    Check(old.GetCustomAttributes(typeof(ObsoleteAttribute), false) is [ObsoleteAttribute { IsError: true }], "A tint amount given by position must stop the build");
+}
 // Clarity: 0 is regular glass, 1 the clear end, -1 the tinted end, clamped.
 {
     byte[] RenderClarity(bool dark, float? clarity)

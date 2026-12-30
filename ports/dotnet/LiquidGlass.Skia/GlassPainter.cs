@@ -13,13 +13,18 @@ public sealed record GlassLensOptions(bool Lighting = true, bool Shadow = true, 
 
 /// <summary>A surface's options. <c>LightX</c>/<c>LightY</c> point toward the light (y up is negative):
 /// the default is Compose's <c>GlassLight.Default</c>, as <c>Glass.Regular</c> binds it: straight overhead (0, -1), as
-/// every measured resting iOS 27 rim is lit.</summary>
-public sealed record GlassSurfaceOptions(bool Dark = false, float Density = 1,
+/// every measured resting iOS 27 rim is lit. <c>Clarity</c> is how clear the glass is: 0 regular (the default), 1 clear, any step
+/// between, down to -1, the tinted end. Clamped; NaN and null are 0. Give it by name.</summary>
+public sealed record GlassSurfaceOptions(bool Dark = false, float? Clarity = null, float Density = 1,
     float Materialize = 1, float ReducedTransparency = 0, float IncreasedContrast = 0,
     float LightX = 0f, float LightY = -1f)
 {
-    /// <summary>How clear the glass is: 0 regular (the default), 1 clear, any step between, down to -1, the tinted end. Clamped; NaN and null are 0.</summary>
-    public float? Clarity { get; init; }
+    /// <summary>Version 1's order, whose second value was the tint amount, 0 to 100. A call that gives it by position stops here instead of
+    /// drawing other glass.</summary>
+    [Obsolete("The second value was TintAmount, which is gone. Write Clarity: 1 - tintAmount / 50f instead (50 is Clarity: 0).", error: true)]
+    public GlassSurfaceOptions(bool Dark, float TintAmount, float Density = 1, float Materialize = 1, float ReducedTransparency = 0,
+        float IncreasedContrast = 0, float LightX = 0f, float LightY = -1f)
+        : this(Dark, Clarity: 1 - TintAmount / 50, Density, Materialize, ReducedTransparency, IncreasedContrast, LightX, LightY) { }
 
     /// <summary>A clarity on the scale the material is measured on: 0 to 100, 50 (1 - clarity).</summary>
     internal static float TintOf(float? clarity)
