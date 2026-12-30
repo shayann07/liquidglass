@@ -157,6 +157,39 @@ class GlassSheetMotionTest {
         assertEquals(892f - (panel.height - 16f), tops.last(), 1f, "$tops")
     }
 
+    /** The tops of a sheet that has been open for a while, a frame each, from the frame on in which its content goes from [from] to [to] dp. */
+    private fun resized(from: Int, to: Int): List<Float> {
+        val tops = ArrayList<Float>()
+        runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
+            var height by mutableStateOf(from)
+            mainClock.autoAdvance = false
+            setContent { Undrawn { ModalBottomSheet({}, sheet) { Box(Modifier.fillMaxWidth().height(height.dp)) } } }
+            follow(120)
+            tops += top
+            height = to
+            repeat(60) { mainClock.advanceTimeByFrame(); waitForIdle(); tops += top }
+        }
+        return tops
+    }
+
+    /** Half raised, its upper edge stays in the middle of the window whatever its content does. */
+    @Test fun aHalfRaisedSheetAtRestKeepsItsUpperEdge() {
+        for ((from, to) in listOf(550 to 750, 750 to 550)) {
+            val tops = resized(from, to)
+            assertTrue(tops.all { abs(it - 442f) <= 3f }, "$from to $to: $tops")
+        }
+    }
+
+    /** One that is no taller than half the window grows and shrinks with its content, one way and without a jump. */
+    @Test fun aShortSheetAtRestGrowsAndShrinksOneWay() {
+        for ((from, to) in listOf(200 to 330, 330 to 200)) {
+            val tops = resized(from, to)
+            val steps = tops.zipWithNext { a, b -> if (to > from) a - b else b - a }
+            assertEquals(130f, steps.sum(), 1f, "$from to $to: $tops")
+            assertTrue(steps.min() >= -.5f && steps.max() < 26f, "$from to $to, steps of ${steps.min()} to ${steps.max()}: $tops")
+        }
+    }
+
     @Test fun aSheetKeepsUpWithContentThatAnimatesItself() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
         var content by mutableStateOf(300)
         setContent { Undrawn { ModalBottomSheet({}, sheet, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
