@@ -127,15 +127,21 @@ class GlassLevelPredictionTest {
         assertTrue(blurred.high - blurred.low < .1f, "$blurred")
     }
 
-    /** On a thumb that is lighter than its track, and beside it: the words of a segmented control share one colour, so both count for each. */
-    @Test fun aControlsWordsAreJudgedOnTheThumbAndBesideIt() {
-        val bounds = Rect(200f, 100f, 600f, 200f)
+    /** The words of a segmented control share one colour wherever one reads on the thumb and beside it; elsewhere each is judged on what it lies on. */
+    @Test fun aControlsWordsAreJudgedTogetherWhereOneColourReads() {
         val style = GlassTabBarStyle.Segmented(dark = true)
-        fun levels(pill: GlassStyle?, both: Boolean) = page { _, _ -> Color.Gray }.levelsUnder(
-            GlassInkView(bounds, GlassInkGround(style.bar, LiquidGlassState(Color.Black, 0f, 0f, 0f, 1f), true, pill = pill, both = both), 0f))!!
-        val beside = levels(null, false); val on = levels(style.pill, false); val all = levels(style.pill, true)
-        assertTrue(on.low > beside.high, "the thumb $on is lighter than the track $beside")
-        assertEquals(GlassInkLevels(beside.low, on.high), all)
+        var together = 0; var apart = 0
+        for (grey in 0..255 step 5) {
+            fun levels(pill: GlassStyle?, alike: GlassStyle?) = page { _, _ -> Color(grey, grey, grey) }.levelsUnder(
+                GlassInkView(Rect(200f, 100f, 600f, 200f), GlassInkGround(style.bar, LiquidGlassState(Color.Black, 0f, 0f, 0f, 1f), true, pill = pill, alike = alike), 0f))!!
+            val beside = levels(null, null); val on = levels(style.pill, null)
+            val both = GlassInkLevels(minOf(beside.low, on.low), maxOf(beside.high, on.high))
+            val one = maxOf(both.reach(true), both.reach(false)) >= 4.5f
+            assertEquals(if (one) both else beside, levels(null, style.pill), "beside the thumb, grey $grey")
+            assertEquals(if (one) both else on, levels(style.pill, style.pill), "on the thumb, grey $grey")
+            if (one) together++ else apart++
+        }
+        assertTrue(together > 25 && apart > 0, "$together together, $apart apart")
     }
 
     @Test fun aButtonOnASheetIsJudgedOverTheSheet() {

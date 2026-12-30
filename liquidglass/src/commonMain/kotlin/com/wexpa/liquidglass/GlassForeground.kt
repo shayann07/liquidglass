@@ -130,12 +130,12 @@ private data class GlassUnderInk(val seat: GlassInkSeat) : ModifierLocalConsumer
 /**
  * What a piece of glass is made of, as far as the ink on it is concerned. [pill] is what lies on it under this ink, a tab bar's
  * selection: the ink is chosen for that, wherever on the glass it is, and on the stand-in's plain surfaces for both, since nothing
- * there leads a held selection over to the bar. With [both] it is chosen for the glass with the pill and without it, as one: the words of a segmented control
- * have one colour, on the thumb and beside it. [topShade] darkens the upper part of the glass.
+ * there leads a held selection over to the bar. [alike] is a control's thumb: the words on it and beside it take one colour
+ * wherever one can be read on both ([together]). [topShade] darkens the upper part of the glass.
  */
 @Immutable
 internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlassState, val dark: Boolean, val pill: GlassStyle? = null, val topShade: GlassTopShade? = null,
-                                    val both: Boolean = false) {
+                                    val alike: GlassStyle? = null) {
     /** False where the ink never depends on the page: under the stand-in, on the solid of full Increase Contrast, on a lens. */
     val followsThePage: Boolean get() = glassDrawsWithShaders && state.contrast < 1f && style.hasInk
 
@@ -145,13 +145,18 @@ internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlass
         val own = if (glassDrawsWithShaders) glassLevel(style, state.background, 0f, state.frost, 1f, dark)
             else glassStandInSurface(style, GlassStandInSettings(dark, state.frost, state.contrast)).copy(alpha = 1f)
         val level = own.luminance()
-        val onPill = (if (glassDrawsWithShaders) onPill(own, state.frost)
-            else pill?.let { glassSelectorStandIn(it, style, dark, shaders = false).fallbackSurface.compositeOver(own) })?.luminance() ?: level
-        return GlassInkLevels(minOf(level, onPill), maxOf(level, onPill))
+        val onPill = (if (glassDrawsWithShaders) onPill(own, state.frost, pill ?: alike)
+            else (pill ?: alike)?.let { glassSelectorStandIn(it, style, dark, shaders = false).fallbackSurface.compositeOver(own) })?.luminance() ?: level
+        val both = GlassInkLevels(minOf(level, onPill), maxOf(level, onPill))
+        return if (pill == null && alike != null) together(GlassInkLevels(level, level), both) else both
     }
 
     /** The colour of [pill] where this glass has the colour [own]; null without one. Increase Contrast puts no solid on it. */
-    fun onPill(own: Color, frost: Float): Color? = pill?.let { glassLevel(it, own, 0f, frost, 0f, dark) }
+    fun onPill(own: Color, frost: Float, pill: GlassStyle? = this.pill): Color? = pill?.let { glassLevel(it, own, 0f, frost, 0f, dark) }
+
+    /** What a control's word is chosen for: [both] the thumb and the track while one colour reads on both, else [own], what it lies on itself. */
+    fun together(own: GlassInkLevels, both: GlassInkLevels): GlassInkLevels =
+        if (maxOf(both.reach(white = true), both.reach(white = false)) >= GlassInkChoice.Readable) both else own
 
     /**
      * The side the content starts on. A strong tint says it: an app's purple button has a white label in a light theme too, and

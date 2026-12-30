@@ -127,16 +127,18 @@ internal fun GlassPagePixels.levelsUnder(view: GlassInkView): GlassInkLevels? {
     // Percentiles need no more than a few hundred of them.
     val every = sqrt((right - left) * (bottom - top) / MostSamples.toFloat()).toInt() + 1
     val levels = FloatArray(((right - left - 1) / every + 1) * ((bottom - top - 1) / every + 1))
-    val beside = if (view.ground.both) FloatArray(levels.size) else null
+    val ground = view.ground
+    val beside = if (ground.alike != null) FloatArray(levels.size) else null
     var n = 0
     for (y in top until bottom step every) for (x in left until right step every) {
         val own = seenThrough(view, x, y, view.contentPlace((x + .5f) * step, (y + .5f) * step))
-        beside?.set(n, own.luminance())
-        levels[n++] = (view.ground.onPill(own, view.frost) ?: own).luminance()
+        // The thumb for the words beside it, and the track for the one on it.
+        beside?.set(n, (if (ground.pill == null) ground.onPill(own, view.frost, ground.alike) ?: own else own).luminance())
+        levels[n++] = (ground.onPill(own, view.frost) ?: own).luminance()
     }
     val under = levels.tenthAndNinetieth()
     val other = beside?.tenthAndNinetieth() ?: return under
-    return GlassInkLevels(minOf(under.low, other.low), maxOf(under.high, other.high))
+    return ground.together(under, GlassInkLevels(minOf(under.low, other.low), maxOf(under.high, other.high)))
 }
 
 private fun FloatArray.tenthAndNinetieth(): GlassInkLevels {
