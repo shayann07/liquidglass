@@ -178,14 +178,14 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val morph = remember { GlassMorphHandle() }
     val withMorph = modifierLocalProvider(ModifierLocalGlassMorph) { morph }
     val portal = LocalGlassPortal.current
+    val region = LocalGlassRegion.current
     KnowGlass(morph)
     LocalGlassMembership.current?.let {
         morph.portal = portal
         morph.madeOf(it.ground)
         val member = withMorph.then(it.member(shape, morph))
-        return@composed member.onGloballyPositioned { at -> morph.place = at }
+        return@composed member.onGloballyPositioned { at -> morph.place = at }.inkVeil(region, morph)
     }
-    val region = LocalGlassRegion.current
     val inOverlay = region != null && portal != null
     val lens = style.profile == GlassProfile.Lens
     val state = region?.let { rememberStateOnGlass(it.rememberStateFor(defaults), portal) }
@@ -197,7 +197,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     if (region != null && state != null && inOverlay && !lens) {
         morph.entry = null
         return@composed GlassLiesOn(state).then(GlassInside).then(withMorph).glassInPlace(state, shape, style, resolved.light(defaults.dark),
-            if (resolved.isInteractive) responseInUse else null, link, morph, resolved.contrastSide)
+            if (resolved.isInteractive) responseInUse else null, link, morph, resolved.contrastSide).inkVeil(region, morph)
     }
     if (region == null || state == null) {
         GlassWarnings.missingRoot()
@@ -233,7 +233,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     // as the backdrop holds neither this glass nor what sits on it.
     if (!inPlace) return@composed modifier.drawWithContent {
         if (inOverlay && entry.within == null) drawContent() else entry.foreground.record { this@drawWithContent.drawContent() }
-    }
+    }.inkVeil(region, morph)
     // A lens learns what it lies on after it was composed, and is drawn once before it is composed again. In that frame the glass in
     // place would show the page under the glass the lens is on: it goes into a recording nobody draws, and only the content is kept.
     val unseen = rememberGraphicsLayer()
@@ -241,7 +241,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
         if (entry.within == null) drawContent() else unseen.record { this@drawWithContent.drawContent() }
     }.glassInPlace(state, shape, style, entry.light, entry.interaction, link, morph, resolved.contrastSide).drawWithContent {
         if (entry.within == null) drawContent() else entry.foreground.record { this@drawWithContent.drawContent() }
-    }
+    }.inkVeil(region, morph)
 }
 
 /** Keeps [glass] in [GlassRegion.glass] while it is composed, also where [LocalGlassAdaptiveForeground] is off: a sheet over it may ask. */
@@ -374,6 +374,8 @@ internal class GlassRegion(state: LiquidGlassState) {
 
     /** The readers of the page and of what lies under open portals, while the ink on some glass asks for them ([GlassForeground]). */
     val probes = mutableStateListOf<GlassPageProbe>()
+    /** Keeps the content of the first glass unseen until its colour is known. */
+    val inkHold = GlassInkHold()
 
     /** The overlay's own layout: it composes the layers while it is placed, after the page. */
     val overlay = GlassRelayout()

@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.modifier.ModifierLocalConsumer
 import androidx.compose.ui.modifier.ModifierLocalReadScope
+import androidx.compose.ui.platform.LocalInspectionMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -89,6 +90,8 @@ private fun rememberGlassInkSeat(): GlassInkSeat {
     val host = seat.host
     val region = LocalGlassRegion.current
     seat.region = region
+    // A preview reads no page, so it has nothing to wait for.
+    seat.waits = !LocalInspectionMode.current
     val follows = host?.ground?.followsThePage == true
     // The ink on a selection also follows the bar's, which nothing else may ask for: an app can colour the selected tab only.
     val bar = host?.raise?.host
@@ -105,6 +108,8 @@ internal class GlassInkSeat {
     var host: GlassMorphHandle? by mutableStateOf(null)
     /** Where the page is read; it is there before [host] is. */
     var region: GlassRegion? = null
+    /** Whether the content on the glass may be held back until the page was read ([GlassInkHold]). */
+    var waits = false
     /** One object each for the seat's life: whoever calls it reads the states behind it, and is composed or drawn again with them. */
     val readable: (Color) -> Color = { colour -> readable(colour, GlassInkChoice.Aimed) }
     val readableIcon: (Color) -> Color = { colour -> readable(colour, GlassInkChoice.ReadableIcon) }
@@ -128,7 +133,12 @@ internal class GlassInkSeat {
 private data class GlassUnderInk(val seat: GlassInkSeat) : ModifierLocalConsumer {
     override fun onModifierLocalsUpdated(scope: ModifierLocalReadScope) {
         val host = with(scope) { ModifierLocalGlassMorph.current }
-        Snapshot.withoutReadObservation { if (seat.host !== host) seat.host = host }
+        Snapshot.withoutReadObservation {
+            if (seat.host !== host) seat.host = host
+            val region = seat.region
+            // Before the first frame is drawn, which is why it is here and not where the page is asked for.
+            if (seat.waits && region != null && host?.ground?.followsThePage == true) region.inkHold.ask(host)
+        }
     }
 }
 
@@ -221,6 +231,8 @@ internal class GlassInk {
     }
 
     fun isMadeFor(themeDark: Boolean) = madeFor == themeDark
+    /** How far the content still is from the side it is going to, 0 to 1. */
+    val unsettled: Float get() = abs(white.value - white.targetValue)
     val undecided: Boolean get() = choice?.undecided == true
     /** Glass that is nowhere on the page waits for nothing: it starts again when it is back. */
     fun drop() { choice = null; madeFor = null }

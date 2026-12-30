@@ -1,0 +1,95 @@
+package com.wexpa.liquidglass
+
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+
+/*
+ * A new screen's page can be read only once it was drawn, so the colour of the text on its glass is known a few frames late.
+ * Until then that content is drawn unseen, so that no wrong colour is shown. It is only drawn so: it is laid out, takes touches
+ * and is told to screen readers from the first frame. Once, for the first glass of a theme. Every number here is authored.
+ */
+
+/** The longest wait for the first reading: this many frames or this long, whichever comes first. A slow device waits no longer. */
+private const val HoldFrames = 5
+private const val HoldNanos = 100_000_000L
+private const val FadeMillis = 100
+/** The ink's own change of side has ended by then ([GlassMotion.Ink]). */
+private const val SettledNanos = 200_000_000L
+
+internal class GlassInkHold {
+    private enum class Phase { Waiting, Answered, Late, Done }
+
+    private var phase by mutableStateOf(Phase.Waiting)
+    /** Whether any text has asked: the wait is counted from then. */
+    var asked by mutableStateOf(false)
+        private set
+    private var fade by mutableFloatStateOf(0f)
+
+    val over: Boolean get() = phase == Phase.Done
+
+    /** Text lies on [host]. */
+    fun ask(host: GlassMorphHandle) {
+        if (over) return
+        host.holdsInk = true
+        asked = true
+    }
+
+    /** Some glass was judged by the page. */
+    fun answered() { if (phase == Phase.Waiting) phase = Phase.Answered }
+
+    /** How much of the content on [host] is seen, 0 to 1. */
+    fun shows(host: GlassMorphHandle, lessMotion: Boolean): Float {
+        val now = phase
+        if (now == Phase.Done || !host.holdsInk) return 1f
+        if (now == Phase.Waiting) return 0f
+        // What has to go over to the other side is seen only as it arrives there.
+        val left = if (now == Phase.Answered) host.ink.unsettled else 0f
+        if (lessMotion) return if (left < .01f) 1f else 0f
+        return fade * (1f - left) * (1f - left)
+    }
+
+    /** From the first text that asked: the limit, then the short fade, then nothing more. */
+    suspend fun run(lessMotion: () -> Boolean) {
+        val start = withFrameNanos { it }
+        var frames = 0
+        while (phase == Phase.Waiting) {
+            val now = withFrameNanos { it }
+            if (++frames >= HoldFrames || now - start >= HoldNanos) if (phase == Phase.Waiting) phase = Phase.Late
+        }
+        val shownFrom = withFrameNanos { it }
+        if (!lessMotion()) animate(0f, 1f, animationSpec = tween(FadeMillis)) { value, _ -> fade = value }
+        while (withFrameNanos { it } - shownFrom < SettledNanos) Unit
+        phase = Phase.Done
+    }
+}
+
+@Composable
+internal fun RunInkHold(region: GlassRegion) {
+    val hold = region.inkHold
+    if (hold.asked && !hold.over) LaunchedEffect(hold) { hold.run { region.reduceMotion } }
+}
+
+/** Draws the content on [host] as much as [GlassInkHold] lets it be seen; innermost, so that the glass itself is not touched. */
+internal fun Modifier.inkVeil(region: GlassRegion?, host: GlassMorphHandle): Modifier = if (region == null) this else drawWithContent {
+    val shows = region.inkHold.shows(host, region.reduceMotion)
+    if (shows >= 1f) return@drawWithContent drawContent()
+    // Content may reach past its element, a badge or a shadow: the layer it is faded in is far larger than that.
+    val out = size.maxDimension
+    drawIntoCanvas { canvas ->
+        canvas.saveLayer(Rect(-out, -out, size.width + out, size.height + out), Paint().apply { alpha = shows })
+        drawContent()
+        canvas.restore()
+    }
+}
