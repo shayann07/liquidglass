@@ -2990,7 +2990,7 @@ data class GlassTabBarStyle(
          * 19/255 below the bar (iOS 236 over its white page, IMG_7048 108-140 s; 18 October). The App Store's light pill
          * is invisible over white: give it a `tintLift` of 0.
          */
-        fun CalmClear(dark: Boolean = true): GlassTabBarStyle = Calm(dark).let { calm ->
+        internal fun CalmClear(dark: Boolean = true): GlassTabBarStyle = Calm(dark).let { calm ->
             if (dark) calm else calm.copy(pill = calm.pill.copy(tintLift = -19f / 255f))
         }
 
@@ -3012,7 +3012,7 @@ data class GlassTabBarStyle(
          * if they were sRGB (they are HDR10): every dark level about 10-13 grey levels too light
          * on a real display. Kept to reproduce the earlier passes and their evidence.
          */
-        fun CalmRecordedSpace(dark: Boolean = true): GlassTabBarStyle = V3(
+        internal fun CalmRecordedSpace(dark: Boolean = true): GlassTabBarStyle = V3(
             dark = dark, spec = GlassSelectorSpec(response = GlassResponse.Calm),
         ).let { v3 -> v3.copy(
             // The held lens's rim over black in video2 (x 190, 1.7 s): an outer edge line of 62,
@@ -3124,7 +3124,7 @@ data class GlassTabBarStyle(
          * the bar like the lens does, so this is a dark tint over the bar's own output and every
          * optical term at zero; what makes it read as glass is what happens when you touch it.
          */
-        val RestingInset: GlassStyle = GlassStyle.DarkChrome.copy(
+        internal val RestingInset: GlassStyle = GlassStyle.DarkChrome.copy(
             blurRadius = 0.dp,
             backdropBlur = 0.dp,
             refractionBand = 8.dp,
@@ -3159,7 +3159,7 @@ data class GlassTabBarStyle(
          *  - There is no bead, no mirrored echo and no inner shadow. The "bead" an earlier pass
          *    fitted from a video was this edge-line, band and hairline blurred together.
          */
-        val HeldLens: GlassStyle = GlassStyle.DarkChrome.copy(
+        internal val HeldLens: GlassStyle = GlassStyle.DarkChrome.copy(
             blurRadius = 0.dp,
             backdropBlur = 0.dp,
             refractionBand = 13.dp,
@@ -3197,7 +3197,7 @@ data class GlassTabBarStyle(
          * content where the bar reads 67. No optics ([GlassProfile.Held] at 0 is identity), no
          * rim, a soft edge of about a point. Dark appearance; the light one was not captured.
          */
-        val RestingInsetMeasured: GlassStyle = GlassStyle(
+        internal val RestingInsetMeasured: GlassStyle = GlassStyle(
             profile = GlassProfile.Held,
             heldLens = 0f,
             blurRadius = 0.dp,
@@ -3230,7 +3230,7 @@ data class GlassTabBarStyle(
          *    decays over about 5 pt inward.
          *  - Colour fringes along the band, blue outermost, about 2-3 px at the runs.
          */
-        val HeldLensMeasured: GlassStyle = GlassStyle(
+        internal val HeldLensMeasured: GlassStyle = GlassStyle(
             profile = GlassProfile.Held,
             heldLens = 1f,
             rawShare = 0.11f,
@@ -3263,7 +3263,7 @@ data class GlassTabBarStyle(
         )
 
         /** A dark-appearance bar, every number measured off the reference. */
-        val Dark = GlassTabBarStyle()
+        internal val Dark = GlassTabBarStyle()
 
         /**
          * The bar on the measured material.
@@ -3279,7 +3279,7 @@ data class GlassTabBarStyle(
          * captured yet, so the indicator is the one part of this preset that is not measured
          * the same way.
          */
-        fun Measured(dark: Boolean = true, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassTabBarStyle =
+        internal fun Measured(dark: Boolean = true, tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT): GlassTabBarStyle =
             Dark.copy(
                 // The legacy resting-corner map: the tab bar's caps were scored against the recordings with it
                 // and carry their own cap lens (capFold); toolbar() itself moved to the measured map (#97). The bar keeps
@@ -3317,7 +3317,7 @@ data class GlassTabBarStyle(
          * correct coloured transmission, so bulk ink dispersion is off and only the page material
          * splits (V3-MODEL section 8.3).
          */
-        fun V3(
+        internal fun V3(
             dark: Boolean = true,
             tintAmount: Float = GlassMaterial.DEFAULT_TINT_AMOUNT,
             spec: GlassSelectorSpec = GlassSelectorSpec(),
@@ -3425,7 +3425,7 @@ data class GlassTabBarStyle(
          * continuous transparency slider whose default is its midpoint, so there is no longer
          * one correct opacity to match. Treat [GlassStyle.tint] as the host's to set.
          */
-        val Ios27: GlassTabBarStyle = Dark.copy(
+        internal val Ios27: GlassTabBarStyle = Dark.copy(
             bar = Dark.bar.copy(
                 specular = Dark.bar.specular * (0.256f / 0.213f),
                 bevel = Dark.bar.bevel * (2.37f / 1.8f),

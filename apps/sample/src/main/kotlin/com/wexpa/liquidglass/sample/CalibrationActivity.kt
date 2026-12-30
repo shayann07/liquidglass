@@ -159,9 +159,9 @@ private fun Calibration(tint0: Int, dark0: Boolean, target0: String, wide0: Bool
     fun GlassStyle.calibrated() = copy(
         blurRadius = blurRadius * lengthFactor, wideKernel = wideKernel * lengthFactor, bevel = bevel * lengthFactor,
     )
-    val style = GlassStyle.inApp(dark = dark, tintAmount = tint.toFloat()).wideSwitch().calibrated()
+    val style = atTint(dark, tint).wideSwitch().calibrated()
     // The fourth box is the toolbar capsule, which is its own role.
-    val toolbar = GlassStyle.toolbar(dark = dark, tintAmount = tint.toFloat()).wideSwitch().calibrated()
+    val toolbar = atTint(dark, tint).wideSwitch().calibrated()
         .copy(restMap = if (restMap0) GlassRestMap.Measured else GlassRestMap.Legacy)
 
     LiquidGlassTheme(dark = true, background = Color.Black) {
@@ -212,6 +212,9 @@ private class PathCapsule : Shape {
 internal val fixtureBoxes = listOf(
     Triple("closed", 40, 150), Triple("path", 330, 150), Triple("held_path", 40, 250), Triple("fused_closed", 330, 250),
 )
+/** Regular glass at iOS's Tint Amount, 0 (clear) to 100. */
+private fun atTint(dark: Boolean, tint: Int): GlassStyle = Glass.Regular.clarity(1f - tint / 50f).style(dark)!!
+
 internal const val FIXTURE_W = 200
 internal const val FIXTURE_H = 60
 internal const val FIXTURE_FUSED_W = 120
@@ -224,7 +227,7 @@ private fun PathFixture(renderScale: Float, padPx: Float, target0: String) {
     val density = LocalDensity.current
     fun px(v: Int): Dp = with(density) { v.toDp() }
     // Style whose recorded pad is padPx exactly: wide kernel off, blur radius padPx px (dp = px / density).
-    val base = GlassStyle.inApp(dark = true, tintAmount = 50f).copy(
+    val base = atTint(dark = true, tint = 50).copy(
         wideKernel = 0.dp, fineShare = 1f, blurRadius = with(density) { padPx.toDp() }, bevel = with(density) { (2f * 3f).toDp() },
     )
     val held = base.copy(profile = GlassProfile.Held)

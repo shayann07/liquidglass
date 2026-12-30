@@ -29,14 +29,14 @@ import androidx.compose.ui.unit.dp
  * recording measures a toolbar's group geometry as a rule, only the Photos screen's own elements.
  * Needs a [LiquidGlassTheme] above it, like [glassEffect].
  *
- * @param glass the capsule's material; [Glass.Toolbar] by default.
+ * @param glass the capsule's material; [Glass.Regular] by default.
  * @param minHeight the group is at least this tall (44 dp). Each action still sizes and hits itself; the group enforces no touch target.
  * @param contentPadding space between the capsule's ends and its first and last action.
  */
 @Composable
 fun GlassToolbarGroup(
     modifier: Modifier = Modifier,
-    glass: Glass = Glass.Toolbar,
+    glass: Glass = Glass.Regular,
     minHeight: Dp = 44.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 4.dp),
     content: @Composable RowScope.() -> Unit,

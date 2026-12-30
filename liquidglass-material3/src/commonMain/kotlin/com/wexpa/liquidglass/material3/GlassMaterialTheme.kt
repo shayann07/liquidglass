@@ -55,7 +55,7 @@ object GlassMaterialDefaults {
      * above (0.0 degrees), and no dispersion (iOS 27's glass has none to 0.002 px). Choosing iOS 27's rim for Material components is authored; the core's
      * [Glass.Regular] keeps the iOS 26 material.
      */
-    val control: Glass = GlassForComponents.control(Overhead, ::Ios27Rim)
+    internal val control: Glass = GlassForComponents.control(Overhead, ::Ios27Rim)
 
     /**
      * Prominent glass, as SwiftUI's `.glassProminent` button style: glass tinted with [color] (the
@@ -74,7 +74,7 @@ object GlassMaterialDefaults {
      * A toolbar's or rail's material ([GlassStyle.toolbar]) with the same iOS 27 rim as [control]. The two are the same
      * glass: iOS's toolbar, address pill and buttons share one measured material (#200).
      */
-    val toolbar: Glass = GlassForComponents.control(Overhead, ::Ios27Rim)
+    internal val toolbar: Glass = GlassForComponents.control(Overhead, ::Ios27Rim)
 
     /**
      * The frost under [panel] at the default clarity: 7.7 dp, measured on iOS's system backdrops (Control Center, App

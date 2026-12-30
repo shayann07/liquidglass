@@ -57,18 +57,17 @@ class TabBarFixtureActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val v3 = intent?.getBooleanExtra("v3", true) ?: true
         val phone = intent?.getBooleanExtra("phone", false) ?: false
         val compact = intent?.getBooleanExtra("compact", false) ?: false
         // A fixture renders at full resolution whatever the frame rate (#250).
-        setContent { CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) { TabBarFixture(v3, phone, compact) } }
+        setContent { CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) { TabBarFixture(phone, compact) } }
     }
 }
 
 private val Labels = listOf("Now", "Activity", "Communities", "Chats", "You")
 
 @Composable
-private fun TabBarFixture(v3: Boolean, phone: Boolean, compact: Boolean) {
+private fun TabBarFixture(phone: Boolean, compact: Boolean) {
     // Matched Phone proportions from IMG_6756, independent of the Vitals page/content.
     // Android glyph/font shapes still differ; this fixture is a geometry/optics comparison,
     // not a whole-image pixel parity gate.
@@ -93,16 +92,12 @@ private fun TabBarFixture(v3: Boolean, phone: Boolean, compact: Boolean) {
                     .padding(bottom = 24.dp).width(348.dp)
                 else Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 24.dp),
-            style = if (v3) {
-                GlassTabBarStyle.V3(dark = true).copy(
-                    height = 62.dp, shape = RoundedCornerShape(percent = 50),
-                    // IMG_6756 Phone and settled6701 both support about4pt per side.
-                    pillInset = 4.dp,
-                    pillWidth = if (phone) (284f / 3f).dp else 84.dp,
-                )
-            } else {
-                GlassTabBarStyle.Measured(dark = true).copy(height = 62.dp, shape = RoundedCornerShape(percent = 50))
-            },
+            style = GlassTabBarStyle.Calm(dark = true).copy(
+                height = 62.dp, shape = RoundedCornerShape(percent = 50),
+                // IMG_6756 Phone and settled6701 both support about 4 pt per side.
+                pillInset = 4.dp,
+                pillWidth = if (phone) (284f / 3f).dp else 84.dp,
+            ),
         ) { index, isSelected ->
             FixtureTab(labels[index], isSelected)
         }
