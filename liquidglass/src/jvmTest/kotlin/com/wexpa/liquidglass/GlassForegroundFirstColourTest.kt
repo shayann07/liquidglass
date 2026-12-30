@@ -77,13 +77,6 @@ class GlassForegroundFirstColourTest {
         }
     }
 
-    private fun seenIn(pixels: PixelMap, piece: Int = 0): Seen {
-        fun light(x: Int) = pixels[x, piece * 60 + 30].convert(ColorSpaces.Oklab).red
-        val glass = light(104)
-        fun strength(x: Int) = (light(x) - glass).let { if (it > 0f) it / (1f - glass) else it / glass }
-        return Seen(strength(30), strength(62))
-    }
-
     @Composable private fun Screen(scene: Scene?) = LiquidGlassTheme(dark = true) {
         Box(Modifier.size(136.dp, 120.dp)) {
             Canvas(Modifier.fillMaxSize()) { drawRect(Color.White) }
@@ -223,6 +216,13 @@ class GlassForegroundFirstColourTest {
     }
 
     private companion object {
+        fun seenIn(pixels: PixelMap, piece: Int = 0): Seen {
+            fun light(x: Int) = pixels[x, piece * 60 + 30].convert(ColorSpaces.Oklab).red
+            val glass = light(104)
+            fun strength(x: Int) = (light(x) - glass).let { if (it > 0f) it / (1f - glass) else it / glass }
+            return Seen(strength(30), strength(62))
+        }
+
         /** How much of the wrong colour counts as seen, and of the right one as there. Authored. */
         const val Wrong = .2f
         const val Right = .4f
