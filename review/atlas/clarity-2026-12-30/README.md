@@ -7,7 +7,7 @@ app's sheet, dark.
 
 - Buttons, chips, cards and the tab bar go from a soft page to a sharp one. Menus and sheets stay soft at every step and let more light through, as iOS 27.4's menu does over its own
   Liquid Glass slider (stills at its clear, default and tinted marks; the fit is in `GlassMaterial`). A sheet's steps are authored from the menu's.
-- **Contrast of the segmented control's two words on the dark sheet**, read from these pictures: regular 4.6 (selected) and 9.7, half 3.8 and 6.4, clear 6.7 and 5.3. Both words have one
-  colour, so at half the selected one stays under 4.5:1.
+- **Contrast of the segmented control's two words on the dark sheet**, read from these pictures, the selected one first: regular 4.6 and 9.7 (both white), half 5.5 (black) and 6.4 (white), clear
+  6.7 and 5.3 (both black). They share a colour unless that would cost one of them its contrast, as at half.
 
-Drawn off screen by `:desktop:planetsCapture` (set `clarity`) at `059d5522` on a Tesla T4 with OpenGL. Inter stands in for the platform's font. Not a phone's screen.
+Drawn off screen by `:desktop:planetsCapture` (set `clarity`) at `f46f7563` on a Tesla T4 with OpenGL. Inter stands in for the platform's font. Not a phone's screen.
