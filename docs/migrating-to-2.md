@@ -27,11 +27,12 @@ constructor are kept for code compiled against 1.0.0.
 ### Names that are gone
 
 2.0 has one kind of glass with a scale: `Glass.Regular` at 0, `Glass.Clear` at 1, and `clarity` for every step. The presets that came before it are no longer public.
+"The same" below means the same style in 2.0. Regular glass itself [looks different from 1.0](#what-looks-different-by-default).
 
-| In 1.0 | In 2.0 | The same picture? |
+| In 1.0 | In 2.0 | The same? |
 | :-- | :-- | :-- |
 | `Glass.Toolbar` | `Glass.Regular` | yes |
-| `GlassStyle.inApp(dark)`, `GlassStyle.toolbar(dark)` | `Glass.Regular`, or `Glass.Regular.style(dark)` for the style itself | yes |
+| `GlassStyle.inApp(dark)`, `GlassStyle.toolbar(dark)` | `Glass.Regular`, or `Glass.Regular.style(dark)` for the style itself | yes; `Glass.Regular` follows the theme, a style of yours keeps its side |
 | the same with a `tintAmount` | `Glass.Regular.clarity(1f - tintAmount / 50f)` | yes |
 | `GlassStyle.Regular` | `Glass.Regular` | no: it was light in every theme and had another rim |
 | `GlassStyle.Clear` | `Glass.Clear` | no: [its numbers](#the-exact-old-looks) |
@@ -42,9 +43,9 @@ constructor are kept for code compiled against 1.0.0.
 | `GlassStyle.systemBackdrop()`, `shellIcon()`, `dock()` | none: they are iOS's own surfaces, not an app's | |
 | `GlassStyle.coverSheet()` | leave out the `style` of `LiquidGlassCoverSheet` | yes |
 | `GlassTabBarStyle.CalmClear(dark)` | `GlassTabBarStyle.Calm(dark)` | in dark yes; in light its pill at rest is 9 levels of 255 lighter |
-| `GlassTabBarStyle.Dark` | `GlassTabBarStyle.Calm()`, or `GlassTabBarStyle()` for the old look | with `GlassTabBarStyle()` yes |
+| `GlassTabBarStyle.Dark`, `RestingInset`, `HeldLens` | `GlassTabBarStyle.Calm()`; for the old look `GlassTabBarStyle()`, its `pill` and its `lens` | `GlassTabBarStyle()` and its parts: yes |
 | `GlassTabBarStyle.Ios27`, `Measured()`, `V3()`, `CalmRecordedSpace()` | `GlassTabBarStyle.Calm(dark)` | no |
-| `GlassTabBarStyle.RestingInset`, `HeldLens`, `RestingInsetMeasured`, `HeldLensMeasured` | the `pill` and `lens` of a style: `GlassTabBarStyle.Calm(dark).lens` | no |
+| `GlassTabBarStyle.RestingInsetMeasured`, `HeldLensMeasured` | `GlassTabBarStyle.Calm(dark).pill` and `.lens` | no |
 | `GlassMaterialDefaults.control`, `GlassMaterialDefaults.toolbar` | `GlassMaterialDefaults.regular` | yes, except on a sheet, card or menu, where it takes the panel's frost |
 
 A bar you give no `style` follows the theme's appearance and clarity. One with `Calm(dark)` follows neither.

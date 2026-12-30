@@ -12,7 +12,7 @@ What a frame of the bar costs, where that goes, and what was taken out without c
 
 Release builds signed with the debug key. **Tablet:** the sample's planets app, light, the bar's lens dragged across the bar and back, three drags; the
 figure is the median interval between drawn frames from `dumpsys gfxinfo framestats`. The resolution was fixed where a
-table says so; elsewhere the theme's own rule chose it. **Pixel:** `TabBarFixtureActivity --ez phone true` with the script of
+table says so; elsewhere the theme's own rule chose it. **Pixel:** `TabBarFixtureActivity --ez phone true` (the V3 bar, up to commit `fc4e5eae`; it draws `Calm` since) with the script of
 [25 December](../pixel7-frame-budget-2026-12-25/README.md): 12 taps, 8 drags and 6 holds a round, times in milliseconds, medians. The measuring builds read their switches from a file at
 start; that code is not in the repository.
 

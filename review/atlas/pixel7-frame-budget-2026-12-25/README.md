@@ -6,7 +6,7 @@ unplaced-glass fix. Before the search and first-tap fixes of the same day, which
 
 ## Method
 
-`TabBarFixtureActivity --ez phone true`: the three-tab dark bar over black, warm. Per round 24 taps (`input tap`, 1 s apart),
+`TabBarFixtureActivity --ez phone true`: the three-tab dark bar over black, warm (the V3 bar, up to commit `fc4e5eae`; the fixture draws `Calm` since, so new figures do not compare with these). Per round 24 taps (`input tap`, 1 s apart),
 8 drags across the whole bar (1 s) and 6 holds without movement (1 s); two rounds a build, builds alternated. `dumpsys gfxinfo
 framestats` is reset before each gesture. 60 Hz is the system's `peak_refresh_rate` set to 60 for the run and put back after.
 
