@@ -86,7 +86,19 @@ internal data class GlassBubbleTravel(
     val give: Dp,
     /** Whether it grows about the finger, above or below the track's middle, as in the tab bar. False keeps it on the middle. */
     val across: Boolean = false,
+    /** How long after the press a hold brings the bubble up, in seconds; see [GlassSwitchWaitSeconds]. The default is a segment's. */
+    val wait: Float = GlassSegmentWaitSeconds,
 )
+
+/*
+ * When a finger that stays brings the bubble up. MEASURED on iOS 27.4, on pages that scroll (31 December 2026): a switch's about 195 ms after the touch, a
+ * slider's after 25 to 50 (also on a page that does not scroll). A segment was not measured: it takes .180 for the switch's figure. A switch is told of its
+ * press by Compose, which holds it back 100 ms inside anything that scrolls, so its own wait is that much shorter. INFERRED from how iOS's scroll views hold
+ * touches back, not measured: a switch that does not scroll waits less, here 80 ms.
+ */
+internal const val GlassSegmentWaitSeconds = .180f
+internal const val GlassSwitchWaitSeconds = .080f
+internal const val GlassSliderWaitSeconds = .030f
 
 /**
  * The bubble's motion with a control's [travel]; null is the tab bar's, where it was measured.
@@ -126,9 +138,8 @@ internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
         liftOmega = 25.4f + (25.1f - 25.4f) * large, liftZeta = .57f + .43f * large,
         dropOmega = 14.2f + (25.1f - 14.2f) * large, dropZeta = .67f + .33f * large,
         liftLanding = .08f + .10f * large,
-        // A tap's bubble comes up as it sets off, within a frame of it (five filmed taps of the switch, the finger down for 60 ms): it waits that long and a
-        // little more for a hold. How long iOS waits is not known; Settings, which scrolls, takes longer. Authored.
-        selectedPressSeconds = .080f,
+        // A tap's bubble comes up as it sets off, within a frame of it (five filmed taps of the switch, the finger down for 60 ms). A hold waits:
+        selectedPressSeconds = travel.wait,
         centreOmega = 17.4f, centreZeta = .92f,
         // The lift is all that a tap or a landing does to it. What the tab bar's pill does on its way was measured there and stays there.
         tapAreaGain = 0f, tapElongationSlots = 0f, tapRecoilArea = false, tapRecoilGain = 0f,
