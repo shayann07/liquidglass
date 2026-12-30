@@ -28,9 +28,10 @@ Unity's picture came a day later, from its editor: [28 December](../unity-2026-1
 - Flutter: `tintAmount: 62` (default 50) on both pieces, for the same reason as in Qt.
 - Qt: the bar has `tintAmount: 80` (default 50), because its labels stand on the lit side.
 
-## Seen while making them, not traced
+## Seen while making them
 
-- .NET: enlarged, the bar's glass shows faint repeats of the page under it.
+- .NET: enlarged, the bar's glass shows faint repeats of the page under it. Traced on 30 December: the rim's fold, measured on iOS 27, mirrors the page in the
+  outer 12 px or so of the bar, 1.5 levels strong. The Compose bar has it too.
 - Flutter, and Qt until its new picture: enlarged, faint steps beside the planet's edge under the card. Possibly the ports' thirteen-tap kernel.
 
 The planets are this project's own shader renders. The scenes' sources are beside this page.

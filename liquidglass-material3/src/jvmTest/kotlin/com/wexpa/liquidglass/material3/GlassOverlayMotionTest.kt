@@ -25,6 +25,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import java.util.concurrent.Executor
 import javax.swing.SwingUtilities
 import kotlin.math.abs
@@ -35,7 +36,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.asCoroutineDispatcher
 
 /** Menus and dialogs come and go in motion: in every frame of 1/60 s over a white page, where dark glass is easy to see. */
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, LiquidGlassDiagnosticApi::class)
 class GlassOverlayMotionTest {
     private val eventThread = Executor { SwingUtilities.invokeLater(it) }.asCoroutineDispatcher()
 
