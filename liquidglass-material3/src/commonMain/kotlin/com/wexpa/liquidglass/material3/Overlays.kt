@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, LiquidGlassDiagnosticApi::class)
 
 package com.wexpa.liquidglass.material3
 
@@ -39,10 +39,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.wexpa.liquidglass.CapsuleShape
 import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.GlassForComponents.leavingAs
 import com.wexpa.liquidglass.GlassOverlay
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import com.wexpa.liquidglass.glassEffect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.material3.DropdownMenuItem as M3DropdownMenuItem
 
@@ -99,10 +102,11 @@ fun BasicAlertDialog(
     properties: DialogProperties = DialogProperties(),
     content: @Composable () -> Unit,
 ) = GlassOverlay {
+    val clock = rememberPanelClock()
     DismissOnBack(properties.dismissOnBackPress) { onDismissRequest() }
-    Box(Modifier.fillMaxSize().background(Scrim).clickable(interactionSource = remember { MutableInteractionSource() },
+    Box(Modifier.fillMaxSize().leavingAs(ScrimExit).graphicsLayer { alpha = PanelOpening.alpha(abs(clock())) }.background(Scrim).clickable(interactionSource = remember { MutableInteractionSource() },
         indication = null) { if (properties.dismissOnClickOutside) onDismissRequest() })
-    Box(modifier.align(Alignment.Center).padding(24.dp)
+    Box(modifier.align(Alignment.Center).padding(24.dp).opensAsPanel(clock)
         // Swallow taps on the panel so they do not reach the scrim.
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}) { content() }
 }
@@ -310,7 +314,7 @@ private fun menuWidth(): Dp {
  * placed in, as Material's), in the app's window. Tap outside to dismiss. It is 250 dp wide in a phone's window, upright or on its side, and
  * 224 dp where the shorter side is 600 dp or more; a width in [modifier] replaces that. The panel is
  * [GlassMaterialDefaults.menu] (blurrier and more opaque than a card); pass [GlassMaterialDefaults.panel]
- * for the look before 2.0.0.
+ * for the look before 2.0.0. It opens and closes as iOS 27's: out of its anchor, and away about its own middle.
  */
 @Composable
 fun DropdownMenu(
@@ -330,6 +334,8 @@ fun DropdownMenu(
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     GlassOverlay {
+        val motion = rememberMenuMotion()
+        val body = remember(motion, shape) { motion.shape(shape) }
         DismissOnBack { onDismissRequest() }
         Box(Modifier.fillMaxSize()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismissRequest))
@@ -346,7 +352,9 @@ fun DropdownMenu(
                     var x = start + dx
                     if (x + size.width > window.width) x = end - size.width - dx
                     var y = anchor.bottom - origin.y + dy
-                    if (y + size.height > window.height) y = anchor.top - origin.y - size.height - dy
+                    val above = y + size.height > window.height
+                    if (above) y = anchor.top - origin.y - size.height - dy
+                    motion.comesFrom(anchor, above)
                     IntOffset((if (rtl) window.width - x - size.width else x).roundToInt(), y.roundToInt())
                 }
             }
@@ -354,8 +362,11 @@ fun DropdownMenu(
             Column(
                 modifier
                     .width(menuWidth())
-                    .glassEffect(glass, shape)
+                    .leavingAs(MenuExit, ShadowRoom)
+                    .then(with(motion) { Modifier.body() })
+                    .glassEffect(glass, body)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                    .then(with(motion) { Modifier.content(body) })
                     .padding(vertical = 8.dp)
                     .verticalScroll(rememberScrollState()),
             ) { OnGlassPanel { InkInPlace { content() } } }

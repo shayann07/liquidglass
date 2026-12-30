@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.snapshots.Snapshot
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntSize
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.unit.toSize
+import kotlinx.coroutines.CoroutineScope
 import kotlin.math.roundToInt
 
 /**
@@ -117,10 +119,13 @@ fun LiquidGlassTheme(
     region.adopt(state)
     // A nested theme's settings view was given the controller there was when it was made.
     region.views.values.forEach { it.adaptive = adaptive }
+    region.reduceMotion = rememberGlassSystemAccessibility().reduceMotion
+    val leavingIn = rememberCoroutineScope()
+    DisposableEffect(region, leavingIn) { region.leavingIn = leavingIn; onDispose { region.leavingIn = null } }
     CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults, LocalGlassClarity provides clear) {
         Box(Modifier.onPlaced { region.root = it }.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
             Box(Modifier.liquidGlassSource(state, { region.views.values }, keeps = true), propagateMinConstraints = true) { content() }
-            GlassOverlay(region, Modifier.matchParentSize())
+            GlassOverlay(region, Modifier.matchParentSize().drawsLeaving(region))
         }
         GlassPageProbes(region)
     }
@@ -322,6 +327,10 @@ internal class GlassRegion(state: LiquidGlassState) {
     /** All the glass there is, for the ink of what lies over it ([GlassPageProbe]). */
     val glass = LinkedHashSet<GlassMorphHandle>()
     private val consumers = HashMap<ViewKey, Int>()
+    /** The dialogs, menus and tooltips on their way out, and where that runs; null while there is no theme to draw them. */
+    val leaving = mutableStateListOf<GlassLeaving>()
+    var leavingIn: CoroutineScope? = null
+    var reduceMotion = false
 
     /** Holds one view reference for this consumer until its keys change or composition ends. */
     @Composable

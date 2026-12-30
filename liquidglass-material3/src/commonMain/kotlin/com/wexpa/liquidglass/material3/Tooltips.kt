@@ -116,7 +116,7 @@ fun TooltipBox(
         // The provider answers from the left in both layout directions.
         PlacedInWindow({ origin, window, size ->
             anchor?.let { positionProvider.calculatePosition(it.translate(-origin.x, -origin.y), window, direction, size) }
-        }) { Box { GlassTooltipScope.tooltip() } }
+        }) { Box(Modifier.opensAsPanel(rememberPanelClock())) { GlassTooltipScope.tooltip() } }
     }
 }
 

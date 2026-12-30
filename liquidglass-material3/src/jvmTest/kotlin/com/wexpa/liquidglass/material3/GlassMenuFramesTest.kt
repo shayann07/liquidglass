@@ -44,11 +44,11 @@ class GlassMenuFramesTest {
         return result!!.getOrThrow()
     }
 
-    /** 230 x 130 dp at 2 px per dp, settled. */
+    /** 230 x 130 dp at 2 px per dp, settled: a menu takes half a second to open. */
     private inner class Film(content: @Composable () -> Unit) : AutoCloseable {
         private var nanos = 0L
         private val scene = onEventThread { ImageComposeScene(460, 260, Density(2f), LayoutDirection.Ltr, eventThread, content) }
-        init { repeat(12) { frame() } }
+        init { repeat(40) { frame() } }
         fun frame(): PixelMap = onEventThread { nanos += 16_666_667; scene.render(nanos).use { it.toComposeImageBitmap().toPixelMap() } }
         fun pointer(type: PointerEventType, at: Offset) = onEventThread { scene.sendPointerEvent(type, at, timeMillis = nanos / 1_000_000) }
         override fun close() = onEventThread { scene.close() }

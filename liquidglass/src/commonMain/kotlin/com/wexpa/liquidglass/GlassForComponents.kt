@@ -2,6 +2,12 @@ package com.wexpa.liquidglass
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalGraphicsContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * Regular glass for a component that is not in this module: made for what it is drawn as, at the clarity of the theme it is in, and with a [Glass.clarity]
@@ -25,6 +31,21 @@ object GlassForComponents {
     /** [GlassTabBarStyle.Calm] in the theme it is composed in. */
     @Composable
     fun tabBar(dark: Boolean): GlassTabBarStyle = calmInTheme(dark)
+
+    /** Whether the system asks for less motion. */
+    @Composable
+    fun reducesMotion(): Boolean = rememberGlassSystemAccessibility().reduceMotion
+
+    /** Gives an element of a [GlassOverlay] a way out: see [GlassExit]. [room] is how far it draws outside its bounds, a shadow or a rim. */
+    @Composable
+    fun Modifier.leavingAs(exit: GlassExit, room: Dp = 0.dp): Modifier {
+        val region = LocalGlassRegion.current
+        if (region == null || LocalGlassPortal.current == null) return this
+        val context = LocalGraphicsContext.current
+        val picture = remember(region, context) { GlassLastPicture(region, context) }
+        picture.exit = exit
+        return onGloballyPositioned(picture::place).drawWithContent { with(picture) { draw(room) } }
+    }
 }
 
 /** What a tab bar, a search row and a segmented control's glass track are drawn as when the app gives no style: [GlassTabBarStyle.Calm] at the theme's clarity. */
