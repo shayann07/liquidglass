@@ -106,7 +106,9 @@ class PlanetsAppTest {
         waitForIdle()
         val sheet = onNodeWithTag("sheet").getBoundsInRoot()
         assertTrue(sheet.top >= 0.dp && sheet.bottom <= 390.dp, "The sheet is at $sheet")
-        onNodeWithContentDescription("Save Jupiter").performScrollTo().assertIsDisplayed()
+        // The heart on the page is called "Save Jupiter" too.
+        onNodeWithText("Save").performScrollTo().assertIsDisplayed()
+        onNodeWithText("9.9 hours").performScrollTo().assertIsDisplayed()
     }
 
     /** The text at twice its size is taller than a phone on its side: a Pixel 7, the width of our pictures, a Huawei JKM-LX1. */
