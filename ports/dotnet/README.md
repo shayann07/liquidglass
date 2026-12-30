@@ -41,10 +41,11 @@ On Windows, run the interactive example:
 
 ```sh
 dotnet restore ports/dotnet/WinFormsDemo/WinFormsDemo.csproj --locked-mode
-dotnet run --project ports/dotnet/WinFormsDemo --no-restore
+dotnet run --project ports/dotnet/WinFormsDemo --no-restore            # a planet, a glass card, a glass bar and a clarity slider
+dotnet run --project ports/dotnet/WinFormsDemo --no-restore -- --lens  # a lens to drag and a card to pull
 ```
 
-Drag the lens, use arrow keys to move it, and use plus/minus to change magnification. Native checkboxes
+In the first, tap a tab or drag the selector along the bar. In the second, drag the lens, use arrow keys to move it, and use plus/minus to change magnification. Native checkboxes
 control dark glass, reduced transparency and contrast. Resizing rebuilds the backdrop and cancels a
 drag. Hold and pull the card for calm material feedback; its labels and hit bounds stay anchored.
 The Reduce motion checkbox cancels feedback immediately. `-- --capture <directory>` saves nine app-owned canvas snapshots and a host verification report,
@@ -77,8 +78,8 @@ glass.DrawSurface(canvas, SKRect.Create(30, 260, 300, 100), radius: 24,
 // Draw ordinary labels afterward; they keep their host layout and semantics.
 ```
 
-The complete [Windows Forms host](WinFormsDemo/Program.cs) demonstrates one captured page shared
-by a lens and a card. Its `SKControl` uses CPU Skia rendering. Move this painter into an existing
+The [Windows Forms demo](WinFormsDemo/PlanetForm.cs) draws its page once and puts a card and a tab bar over it; the
+[test page](WinFormsDemo/Program.cs) (`--lens`) shares one page between a lens and a card. Their `SKControl` uses CPU Skia rendering. Move this painter into an existing
 Skia draw callback to integrate it; adding a reference alone does not capture arbitrary UI widgets.
 
 If your page already draws through Skia, the painter can own the snapshot:
@@ -158,8 +159,9 @@ glass.Render(canvas => painter.DrawSurface(canvas, SKRect.Create(40 * (float)sca
 ```
 
 Capture again after the backdrop's content or layout changes, not when only the glass moves. The
-[WPF host](WpfDemo/Program.cs) shows a page of WPF text, a button and colour bands with a glass card
-and a lens you drag. `--capture DIR` lays it out without a window, renders it, checks the pixels and
+[WPF demo](WpfDemo/PlanetWindow.cs) is a planet with a glass card, a glass bar whose selector follows the pointer, a slider for
+`Clarity` and dark and light. `--test` shows the [test page](WpfDemo/TestPage.cs): WPF text, a button and colour bands with a glass
+card and a lens you drag. `--capture DIR` lays that page out without a window, renders it, checks the pixels and
 saves `wpf-glass.png`; CI runs that on Windows. [Evidence](../../review/atlas/wpf-2026-10-19/README.md).
 
 ### Use existing Avalonia content as the backdrop
@@ -182,9 +184,10 @@ glass.Render(canvas => painter.DrawSurface(canvas, cardRectInDevicePixels, 28, n
 ```
 
 Avalonia 12 is built on SkiaSharp 3.119 and accepts the painter's SkiaSharp 4.153.1 in the same
-process; the [Avalonia host](AvaloniaDemo/Program.cs) runs headlessly with Avalonia's Skia renderer,
-draws a glass card and a lens over Avalonia content, checks the pixels and saves
-`avalonia-glass.png`. CI runs it on Linux and Windows. [Evidence](../../review/atlas/avalonia-2026-10-19/README.md).
+process. The [Avalonia demo](AvaloniaDemo/PlanetPage.cs) is the same planet; it runs headlessly with Avalonia's Skia renderer and
+saves three pictures, and `PlanetPage` follows the pointer in an app that has the `Avalonia.Desktop` package. With a directory as its
+only argument the project renders its [test page](AvaloniaDemo/TestPage.cs), a glass card and a lens over Avalonia content, checks the
+pixels and saves `avalonia-glass.png`. CI runs that on Linux and Windows. [Evidence](../../review/atlas/avalonia-2026-10-19/README.md).
 
 ### .NET MAUI: glass over your own MAUI views
 
@@ -218,8 +221,10 @@ video, a spinner) shows its state at the last capture. MAUI's own `CaptureAsync`
 Android: there it copies the window's pixels over the element's bounds, overlays included, so the glass
 refracted itself in the first device run.
 
-The [MAUI demo](MauiDemo/MauiProgram.cs) (`net10.0-android`, and `net10.0-windows10.0.19041.0` when built on
-Windows) is a light glass card and a dark glass bar over 24 rows of native MAUI views. It runs on a Pixel 7
+The [MAUI demo](MauiDemo/PlanetPage.cs) (`net10.0-android`, and `net10.0-windows10.0.19041.0` when built on
+Windows) is a planet with a glass card, a glass bar, a slider for `Clarity` and dark and light. Its moving pill is a plain translucent
+shape: the MAUI package has no tab selector. The [test page](MauiDemo/RowsPage.cs) (`--rows` on Windows, `--es page rows` with `adb shell am start` on
+Android), a light glass card and a dark glass bar over 24 rows of native MAUI views, ran on a Pixel 7
 ([evidence](../../review/atlas/maui-2026-10-20/README.md)) and on Windows 11
 ([evidence](../../review/atlas/maui-windows-2026-12-22/README.md)); CI builds the library for all three targets and
 the demo on Windows, packs `LiquidGlass.Maui` and checks it ships no iOS assets. On Windows the demo is an

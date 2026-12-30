@@ -9,6 +9,11 @@ namespace MauiDemo;
                            ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.Density)]
 public class MainActivity : MauiAppCompatActivity
 {
+    protected override void OnCreate(Android.OS.Bundle? savedInstanceState)
+    {
+        App.ShowRows = Intent?.GetStringExtra("page") == "rows";
+        base.OnCreate(savedInstanceState);
+    }
 }
 
 [Application]

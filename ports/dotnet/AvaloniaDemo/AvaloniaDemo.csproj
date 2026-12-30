@@ -11,6 +11,8 @@
   <ItemGroup>
     <ProjectReference Include="../LiquidGlass.Skia/LiquidGlass.Skia.csproj" />
     <ProjectReference Include="../LiquidGlass.Avalonia/LiquidGlass.Avalonia.csproj" />
+    <Compile Include="../Planets/PlanetGlass.cs" Link="PlanetGlass.cs" />
+    <EmbeddedResource Include="../../../docs/assets/planets/earth-dark.webp;../../../docs/assets/planets/earth-light.webp" LogicalName="%(Filename)%(Extension)" />
     <PackageReference Include="Avalonia.Headless" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
