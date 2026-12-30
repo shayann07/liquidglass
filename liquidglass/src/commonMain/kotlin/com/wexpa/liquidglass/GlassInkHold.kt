@@ -40,6 +40,8 @@ internal class GlassInkHold {
     var asked by mutableStateOf(false)
         private set
     private var fade by mutableFloatStateOf(0f)
+    /** The glass that is held back. */
+    private val held = HashSet<GlassMorphHandle>()
 
     val over: Boolean get() = phase == Phase.Done
 
@@ -47,6 +49,7 @@ internal class GlassInkHold {
     fun ask(host: GlassMorphHandle, pageWasRead: () -> Boolean) {
         if (phase != Phase.Waiting || pageWasRead()) return
         host.holdsInk = true
+        held += host
         asked = true
     }
 
@@ -75,7 +78,12 @@ internal class GlassInkHold {
             if (++frames == 0) { start = now; previous = now }
             val slow = now - previous >= HoldNanos || phase == Phase.Waiting && now - start >= HoldNanos
             previous = now
-            if (slow) { phase = Phase.Done; break }
+            if (slow) {
+                // No frames to spare for the ink's own change of side: it is there with the content.
+                for (host in held) host.ink.arrive()
+                phase = Phase.Done
+                break
+            }
             if (phase == Phase.Waiting) {
                 if (frames < HoldFrames) continue
                 phase = Phase.Late
@@ -84,6 +92,7 @@ internal class GlassInkHold {
             fade = FastOutSlowInEasing.transform(((now - fadeFrom).toFloat() / FadeNanos).coerceIn(0f, 1f))
             if (now - fadeFrom >= SettledNanos) phase = Phase.Done
         }
+        held.clear()
     }
 }
 

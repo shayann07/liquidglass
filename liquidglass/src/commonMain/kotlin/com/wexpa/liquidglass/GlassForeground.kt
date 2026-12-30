@@ -232,6 +232,8 @@ internal class GlassInk {
     }
 
     fun isMadeFor(themeDark: Boolean) = madeFor == themeDark
+    /** Ends a change of side that is under way. */
+    suspend fun arrive() = white.snapTo(white.targetValue)
     /** How far the content still is from the side it is going to, 0 to 1. */
     val unsettled: Float get() = abs(white.value - white.targetValue)
     val undecided: Boolean get() = choice?.undecided == true
