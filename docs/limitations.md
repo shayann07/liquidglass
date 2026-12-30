@@ -93,6 +93,14 @@ The live demo does the same; there, pulled glass follows the finger up and down 
 Do not use it where the page itself must scroll with a finger on the canvas. The `<liquid-glass>` element follows the page in the same way: give a bar
 that stays in place `touch-action: none` if its buttons should follow a finger up and down.
 
+## Compose web apps on an iPhone over plain http
+
+Test your page over `https`. Since iOS 27, Safari runs a page that was opened from a plain `http://` address without its fast code for JavaScript and
+WebAssembly, and that includes the address of your own computer on the home network. WebKit's developers say this is intended
+([WebKit bug 324968](https://bugs.webkit.org/show_bug.cgi?id=324968)). On our iPhone 13 a loop in WebAssembly took nine times as long there, and the live
+demo drew two to five pictures a second and took 16 seconds to start instead of one. The same demo with fast code draws about 60 while a tab changes.
+Any Compose web app meets this, with or without glass, and pages served over `https` are not affected.
+
 ## Compose web apps in Safari 27.2 on a Mac
 
 In this browser a Compose Multiplatform web app loses decimal numbers it hands to Skia: a 0 or 1 arrives as nonsense. An app with
