@@ -58,7 +58,7 @@ these entries, with the measurements and every changed default, are in
 - `GlassScrollEdgeStyle.Hard` looks like the bar iOS 27 draws over a scrolled page: the content is blurred and darkened evenly, with a fine line where it ends.
 - Material 3: a sheet grows and shrinks smoothly when its content changes height, and the search field presses and pulls like the buttons.
 - Web: a change on a sheet, a switched segment or a text that fades, draws far less. On an iPhone 13 the demo's sheet went from 8 to 13 slow pictures
-  (over 34 ms) per switch to 3 to 5.
+  (over 34 ms) per switch to 3 to 6.
 - Material 3: the date pickers' own days, years and labels are readable on glass, like other text.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
 - Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1

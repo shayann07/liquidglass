@@ -9,6 +9,16 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## A sheet's changes in the browser (31 December)
+
+- **Changed**, web only: a sheet keeps its glass while only its content changes; the page under it is put aside as a picture when the sheet is touched, not at the
+  first step of what the touch sets off; and one more thing under way no longer has the page drawn again.
+- **Measured** on an iPhone 13 (iOS 27.4, Safari, the web demo, touches injected over the cable): switching the sheet between Facts and Moons had 8 to 13 pictures
+  slower than 34 ms in one run of four switches, now 3 to 6 in two runs of four. Tab taps stay at 17 ms a picture.
+- **Measured** on a Pixel 7 (the Android demo, not changed by this): 11 ms a picture for tab taps, drags, the sheet, the same switch and a list under the bar.
+- **Left:** the picture in which the page is put aside takes 50 to 140 ms, at the touch, before anything moves.
+- **Known:** on iOS 27 a page opened over plain `http` runs without fast code ([limitations](limitations.md#compose-web-apps-on-an-iphone-over-plain-http)).
+
 ## Menus, dialogs and tooltips in motion (30 December)
 
 - **Changed:** Material 3's menus, dialogs and tooltips open and close in motion. Before, they were there in one frame and gone in one.

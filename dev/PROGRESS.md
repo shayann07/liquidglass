@@ -1,3 +1,11 @@
+## 31 December 2026 - the sheet on the web (Claude, p10/final)
+
+- Judge and measure Safari on iOS 27 only over https or on a tab it has restored: a page navigated to over http has no fast code, and everything crawls (the loop on a test page: 440 ms, restored 24).
+- What is read while drawing must be the question itself. `glassPiecesStand` read the NUMBER of things under way to ask whether there is any: each one more or less recorded the page and its glass again.
+- A layout step under glass draws the glass again. The demo's fade was a relayout for every step; alpha in a layer's block is not.
+- To find it: passes and pixels of every picture (Skia's render targets), not times alone. About .3 ms a pass and .5 ms a megapixel on an iPhone 13.
+- Rejected: counting an open sheet as under way for as long as it is open. It would be the cheapest, and glass at rest would be a rounding away from itself.
+
 ## 30 December 2026 - motion of overlays, the old presets out, the ports' one number (Claude, p10/final)
 
 - The 25 old names are deleted, not only internal: `Calm`'s numbers are written out once. 143 pictures of tab bars are equal before and after; the tests hold the numbers.
