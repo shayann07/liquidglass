@@ -53,6 +53,9 @@ useEffect(() => { makeImageFromView(pageRef).then(setBackdrop); }, []);
 
 `GlassLens` takes `magnification` (1 to 2.5, 1.25 by default) and `lighting` (on by default; off leaves the magnification alone).
 
+A whole screen, a planet with a card, a bar whose selector moves, a clarity slider, dark and light, is in
+[`example/`](https://github.com/shayann07/liquidglass/tree/main/ports/react-native/example).
+
 ## Regular, clear and everything between
 
 `clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.

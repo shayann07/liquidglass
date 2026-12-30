@@ -9,7 +9,8 @@ target: on iOS 26 the system's own glass is the native choice.
 ![Neptune behind a glass card and a glass bar on a Pixel 7](https://raw.githubusercontent.com/shayann07/liquidglass/main/ports/flutter/doc/pixel7.png)
 
 *Our capture: [a small test app](https://github.com/shayann07/liquidglass/blob/main/review/atlas/stack-renders-2026-12-27/flutter/main.dart) on a Pixel 7
-(Android 17), Impeller on Vulkan, `screencap`. The example in this package is a scrolling list.*
+(Android 17), Impeller on Vulkan, `screencap`. The example in this package is the same page, with a clarity
+slider and a light theme.*
 
 ## Install
 
@@ -87,13 +88,13 @@ The frosted stand-in follows `clarity` too, with less blur and less tint, by eye
   - the generated shader compiles with Flutter's shader compiler and loads;
   - the Dart uniforms equal the CanvasKit port's, to 1e-6, for three surfaces;
   - the widget lays out and paints without Impeller.
-- The example (`example/`) runs the material on a Pixel 7 on Impeller's Vulkan backend, and on the
+- The example's list page (`example/lib/list_page.dart`) ran the material on a Pixel 7 on Impeller's Vulkan backend, and on the
   Android 17 emulator on its OpenGL ES backend. See [the evidence](https://github.com/shayann07/liquidglass/blob/main/review/atlas/flutter-2026-10-19/README.md).
 
 ## Performance
 
 The glass is expensive on weak GPUs. On a budget tablet (G-Tab C30, Unisoc T606, Mali-G57, Android 14,
-1920 x 1200, Impeller on Vulkan) the example, with a full-width glass card and bar over a scrolling list,
+1920 x 1200, Impeller on Vulkan) the example's list page, with a full-width glass card and bar over a scrolling list,
 ran at 14-17 frames a second (raster p50 61-71 ms). The same page without the glass ran at 58.5 (raster
 p50 10.5 ms). On a Pixel 7 the same build kept the display's 90 Hz with and without the glass (raster p50
 2.9-3.1 against 2.2-2.5 ms). Test on your slowest target. See
