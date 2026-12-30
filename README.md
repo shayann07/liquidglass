@@ -39,6 +39,11 @@ a recent iPhone.
 
 The grey circle is the finger. All nine are the sample app, rendered by its own code ([how](review/atlas/readme-clips-2026-12-28/README.md)); click one for the full video.
 
+<p align="center">
+  <a href="review/atlas/readme-clips-2026-12-28/menu-before-now.mp4"><img src="review/atlas/readme-clips-2026-12-28/menu-before-now.webp" width="720" alt="A glass menu before and now: before, it is there in one frame; now it grows out of its button as a drop and shrinks away"></a>
+  <br>A menu before and now: it grows out of its button and shrinks away, as iOS 27's does. First at normal speed, then six times slower.
+</p>
+
 ## Install
 
 ```kotlin

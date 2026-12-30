@@ -1,7 +1,7 @@
 # The README's nine clips (28 December 2026)
 
 Each clip is the planets app (`apps/desktop`) drawn frame by frame by its own code, with a scripted finger. Nothing is
-filmed or edited. Source revision `c66d8be0`, drawn on 31 December with the new menu and sheet; the first set was of 28 December.
+filmed, and only the last one below is edited. Source revision `c66d8be0`, drawn on 31 December with the new menu and sheet; the first set was of 28 December.
 
 | Clip | What the finger does |
 | :-- | :-- |
@@ -14,6 +14,12 @@ filmed or edited. Source revision `c66d8be0`, drawn on 31 December with the new 
 | `clip-lens` | holds the tab bar's selection and drags it to the last tab and back |
 | `clip-search` | opens the search field and closes it |
 | `clip-menu` | opens the menu and closes it |
+
+## The menu, before and now
+
+`menu-before-now.mp4` sets two of these clips side by side: the menu of `4de34e44` (28 December) on the left, that of `c66d8be0` on the right. This one is
+edited: the labels are added, and the opening and the closing are shown again six times slower. The menu on the right has one row more, "Clear glass", because
+the app got one in between.
 
 ## How they were made
 
