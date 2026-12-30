@@ -201,7 +201,7 @@ LiquidGlassTheme(clarity = 0.5f) {
 - Menus and sheets stay soft at every step, as iOS's do, and let more of the page's light through.
 - You can put the number on a slider or animate it. Only the glass is drawn again.
 - A nested theme that sets no `clarity` has its parent's.
-- With Reduce Transparency on, no glass is clearer than regular.
+- With Reduce Transparency on, no glass is clearer than regular; at full, [surfaces are solid](accessibility.md#reduce-transparency-no-android-setting-exists).
 - Text on clear glass lies on a page that is hardly softened. The Material components keep theirs readable; for your own, use
   [`GlassForeground`](api-reference.md#glassforeground).
 

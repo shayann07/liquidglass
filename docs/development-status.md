@@ -4,10 +4,25 @@ description: "What has changed in liquidglass, how it was checked against iOS 27
 
 # Development status and visual guide
 
-Updated **30 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
+Updated **31 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
+
+## Reduce Transparency, the tooltip and the hold, measured (31 December)
+
+- **Changed:** Reduce Transparency at its full setting makes bars, buttons, panels, menus, dialogs and sheets solid, and their text is judged against that
+  colour. A tint the app gave stays. A lens, a tab bar's selector and a control's thumb keep their glass. Below the full setting nothing changes.
+- **Measured** on an iPhone 13 with iOS 27.4: those surfaces are solid, 20 of 255 in dark and 255 in light, the same over black, white and stripes; a held
+  switch, segment and tab bar lens stay clear.
+- **Changed:** a Material 3 tooltip is there at once and leaves with a 340 ms fade. iPhones have no tooltips: **measured** on the date picker's bubble, the
+  nearest relative.
+- **Changed:** a held slider's bubble comes up 30 ms after the touch, a segment's after 180 ms and a switch's 80 ms after Compose reports the press (180 ms
+  after the touch inside anything that scrolls). It was 80 ms for all. **Measured** on pages that scroll: a switch about 195 ms, a slider 25 to 50. A segment
+  takes the switch's figure; a switch that does not scroll is **inferred** from how iOS scroll views hold touches back.
+- **Not done:** the held lens's rim under Reduce Transparency (iOS drops its fold) and the faint light line iOS keeps along a solid's lower edge. The ports
+  keep their earlier Reduce Transparency.
+- **Not verified:** on a phone.
 
 ## A sheet's changes in the browser (31 December)
 
@@ -21,10 +36,10 @@ research remains available; this page identifies which later changes supersede i
 
 ## Menus, dialogs and tooltips in motion (30 December)
 
-- **Changed:** Material 3's menus, dialogs and tooltips open and close in motion. Before, they were there in one frame and gone in one.
+- **Changed:** Material 3's menus, dialogs and tooltips open and close in motion (the tooltip's has since been replaced, above). Before, they were there in one frame and gone in one.
 - **Measured** on an iPhone 13 with iOS 27.4, dark and light alike, one picture for each press: a menu hangs out of its button as a drop, grows on one spring (19.3 rad/s, damping
   0.70) 2.5 % past its size and back, and rises to its place in about a third of a second. It closes about its own middle, without a swing, in about a tenth.
-- **Authored:** dialogs and tooltips (from 92 % of their size, 0.26 s, back in 0.15 s), and the fade of a menu's words.
+- **Authored:** dialogs (from 92 % of their size, 0.26 s, back in 0.15 s), and the fade of a menu's words.
 - What closes is a picture: it takes no touches, and content that reads what the app has just set to null is not composed again.
 - **Changed:** `GlassScrollEdgeStyle.Hard` is iOS 27's bar over a scrolled page, within 5 levels of it in dark (3 in the mean). Its blur, and all of it in light, are authored.
 - **Tested** on a Huawei with Android 9: the Views tests, one of them in a right-to-left layout.
