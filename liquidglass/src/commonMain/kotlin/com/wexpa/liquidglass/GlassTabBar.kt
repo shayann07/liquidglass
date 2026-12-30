@@ -2824,94 +2824,18 @@ data class GlassTabBarStyle(
     val slotWidth: Dp = Dp.Unspecified,
 ) {
     companion object {
-        /** Recommended navigation preset. Material responds gently; the selector deforms
-         * along travel only. Existing V3/Measured presets remain available for comparison.
+        /**
+         * The recommended navigation bar, measured on iOS 26 and 27. Its glass answers a finger gently, and the selection's bubble deforms along its
+         * travel only.
          *
-         * The bar is the measured in-app material of [Glass.Regular] in both appearances since 29 December (#203). The
-         * earlier toolbar fit was scored over black and pale pages only, where both read the same; over the App Store's coloured
-         * cards on iOS 27 it was off by 26 / 13 / 30 levels a channel in dark and 10 / 4 / 20 in light, the measured material
-         * by 13 / 9 / 13 and 7 / 7 / 8. A held bar answers only the vertical part of a pull (it rises toward an upward drag, the
-         * IMG_6756 T04 law); a drag along it leaves its edges where they are and moves the lens instead. */
+         * The bar is the measured in-app material of [Glass.Regular] in both appearances (#203): over the App Store's coloured cards on iOS 27 it is off
+         * by 13 / 9 / 13 levels a channel in dark and 7 / 7 / 8 in light. A held bar answers only the vertical part of a pull (it rises toward an upward
+         * drag, IMG_6756); a drag along it leaves its edges where they are and moves the lens instead.
+         */
         fun Calm(dark: Boolean = true): GlassTabBarStyle = Calm(dark, clarity = 0f)
 
         /** [Calm] whose bar is at [clarity] ([Glass.clarity]). The selection's bubble, clear glass already, and its resting pill are the same at every one. */
-        internal fun Calm(dark: Boolean, clarity: Float): GlassTabBarStyle = CalmRecordedSpace(dark).let { recorded ->
-            if (!dark) calmLight(recorded, clarity) else recorded.copy(
-                // Re-fitted in display colours (2026-10-15): the recordings are HDR10 and had been
-                // decoded as if sRGB, which raised every dark level. Measured over five recordings
-                // decoded correctly (docs/1, docs/2, IMG_6756, JGEY2190, LOLL8185; 117 rest moments,
-                // .local/sxs/levels.py): iOS's bar at rest 33 (ours read 46 at lift 45/255), its
-                // resting pill 15 (ours 27 at .42 black), its held bar 43.5 (ours 53).
-                // Page text under the bar reads as one soft copy, as iOS's does ([GlassStyle.softDetail]).
-                // Its rounded ends lens what lies beyond them (GlassStyle.capFold, 18 October; IMG_7049).
-                // Its rim line in display colours (#96, 26 October, IMG_6756 34.3 s): 99, 79, 63, 45 inward over an
-                // interior of 37, top and bottom alike; the recorded-space halving read 70, 66, 55, 44. Specular 0.25
-                // (was 0.125 after the halving) read 98, 88, 65, 45; with the one-pixel outline ramp (#202, 18 November) its
-                // first row read 106, so it is 0.226: 100, 84, 63, 45. The bar's line inside a held lens is iOS's too.
-                // It rests on the measured map (#247, 25 December): within ~10 px of its bottom edge, and round its ends,
-                // iOS shows the page text ~79 px further in, upside down and soft (docs/2 0.5 s, IMG_7049 5.0 s).
-                bar = recorded.bar.copy(softDetail = 1f, capFold = 1f, specular = 0.226f, restMap = GlassRestMap.Measured)
-                    .onLabMaterial(dark = true, clarity),
-                // Pass 16 (all five recordings, catalogued from the touches the bar shows): iOS's held
-                // bar 45-47 (ours 42-43 at 10/255), its held lens on a black page only ~2 above its
-                // bar (ours +12: 55 against 48-49), its resting pill 10 on black pages and 15 on
-                // docs/2's Calls page (ours 14-15 and 15 at .55 black). The lens's grey falls from
-                // 0x3A to 0x2B; the pill's black rises to .58, between the two pages (30 Calls-page
-                // moments at 0, 14 black-page moments at +4).
-                heldLift = 13f / 255f,
-                touchLift = true,
-                // The icons stay put when the bar is touched; only the glass grows (18 October).
-                itemsFollowBarPress = false,
-                // 26 October (#94): the tapped selector folds again in transit. iOS stretches the ink
-                // it carries into the rim (dots into teardrops along the top, the label streaked
-                // along the bottom, docs/1 0.95-1.12 s); held optics instead cut the label at the
-                // bottom rim. The 18 October smear came from the full-band mirror (1.0, gain 0.4);
-                // the narrow stretch (0.3, gain 0.15) clears before landing.
-                // Pass 18: both are clear glass with an offset, not a tint. Over a black page that
-                // reads the same as a tint; over content it does not. The resting pill shows the bar
-                // less 22/255, as the inset was first measured ("0.857 of the bar minus 17/255", in
-                // the sRGB-decoded space): docs/2's Calls page under it p10/50/75 12/29/47 against
-                // iOS's 15/25/51 (14/21/29 at .58 black), black 10 against 10. The held lens shows
-                // the bar less 3/255: IMG_6756's black page 48/49 against 48/49. (Pass 18 added 0.30 of
-                // the raw page to reach docs/2's percentiles; scored by region on 17 October that drew the
-                // page's text under the lens sharp and white, p90 155 against iOS's 102, where iOS's lens
-                // veils it as the bar does: without it 91, black page unchanged.) The share returns
-                // blurred ([GlassStyle.rawBlur], 17 October): iOS's lens reads ~10 above ours wherever
-                // the page has content and the same over black, which a blurred page term does and a
-                // tint or glow cannot. Scored by region (.local/sxs/hazescore.py, docs/2 5.75 s and
-                // IMG_6756 35.47 s), iOS / ours: text p50 82/83, p90 102/99, bottom band 75/70, black
-                // interior 47/48, top band 64/53; five regions 5.6 rms (9.7 without the share).
-                // #192 (T192-dark.MP4): iOS resting pill reads 143 white, 131-133 text (231), 10-15 black (~0.51*bg + 10).
-                // Black at 0.13 over the 0.59*bg+32 bar less 18/255 gives 0.513*bg + 9.8: 10 black, 128 text, 141 white.
-                // It also blurs what it lies on (#247): the bar's text keeps 0.21 of its contrast under it, and an avatar's edge takes 24 px
-                // from a tenth to nine tenths (docs/2 0.4 s). FITTED with the light pill's, below.
-                pill = recorded.pill.copy(tint = Color.Black.copy(alpha = 0.13f), tintLift = -18f / 255f,
-                    blurRadius = GlassCalmPillBlur, softDetail = 1f),
-                // The held lens's rim band at 0.3 of the body's own (18 October): with the full band the
-                // bar's straight edges and rounded end showed through as a second capsule inside the
-                // lens ("two glasses", the owner's device check); iOS's lens fills with the bar nearly
-                // to its rim and bends what lies beyond into a thin crescent (IMG_6756 35.47 s, docs/2
-                // 5.75 s). Region levels move by 2 at most (top band 53 -> 51). Its raw page then wider and
-                // stronger (0.5 at 50 dp, was 0.22 at 20 dp; 18 October): top band 60 against iOS's 64 (51),
-                // bottom 73/75, text p90 / p50 101/102 and 86/82, black 48/47; five regions 2.8 rms (6.6).
-                // 26 October (#77, owner: "check which one looks visually more close to the ios
-                // references"): the band is back to 1.1 of the body's own. Measured on the bar's straight
-                // edge under a held lens, iOS pulls it +10.9 px toward the lens centre on every recording
-                // and 0.3 gave -2.2; 1.0 gives +9.8 and ~1.1 matches. Side by side with IMG_6756 35.5 /
-                // 43.8 s and LOLL8185 24.3 s, 1.1 reproduces iOS's dark band inside the lens's top and
-                // bottom rims, which 0.3 lacks (review/atlas/refraction-band-2026-10-26).
-                // Its rim (#92, 26 October, IMG_6756 43.8 s in display colours): over the black page the
-                // outline peaks 62-76 and the glow inside falls to 13 within 3 px and 5 by 8 px (ours
-                // 63, 47, 13, 9, 8 ... with the glow at 0.4 over 2 dp; it was 1.5 over 5 dp, still 14 at
-                // 15 px); at the sides the outline is a dark step, 14 over the bar's 48 (ours 21).
-                lens = recorded.lens.copy(tint = Color.Transparent, rawShare = 0.5f, rawBlur = 50.dp,
-                    tintLift = -3f / 255f, softDetail = 1f, bodyBandScale = GlassCalmLensBand,
-                    heldGlow = 0.4f, heldGlowReach = 2.dp, heldEdgeTone = 92f / 255f),
-            )
-        }
-
-        /** [Calm] with every number written out. */
-        internal fun CalmWritten(dark: Boolean, clarity: Float): GlassTabBarStyle = if (dark) calmDark(clarity) else calmLight(clarity)
+        internal fun Calm(dark: Boolean, clarity: Float): GlassTabBarStyle = if (dark) calmDark(clarity) else calmLight(clarity)
 
         /**
          * Dark [Calm]. Levels are out of 255 in display colours, read on five recordings (docs/1, docs/2, IMG_6756, JGEY2190, LOLL8185): iOS's bar rests
@@ -3008,73 +2932,6 @@ data class GlassTabBarStyle(
         )
 
         /**
-         * Light [Calm], measured on the owner's light recording (IMG_7048, display colours, 17 October;
-         * Phone keypad page 36-60 s, App Store 64-100 s, WhatsApp 108-140 s). The bar is the measured light in-app
-         * material ([Glass.Regular], 29 December); until then white at 0.41 plus 10/255, fitted to seven grey levels of
-         * the page (171-245), left coloured pages up to 20 levels off in blue. Its rim is iOS 27's
-         * light contour just outside the glass ([GlassStyle.outerContour] -0.30, floor 0.13, both measured; 25 December):
-         * over white the ends read 178-180 and 215-219 in the first two pixels, ours 179 and 217, the straight runs
-         * 246 above and 242 below, ours 245 and 243. The highlight is off: over white it only clips. It casts a faint
-         * shadow (253). The resting pill is clear glass 10/255 below the bar: iOS's
-         * Phone pill reads 245 on the white keypad page (36-37 s, 58 s; 18 October, was 13/255 = 242 as a
-         * compromise with WhatsApp's 236; the App Store's is invisible over
-         * white, 255, and its scene sets that).
-         * The held lens is clear glass over the bar; its edge is a thin line outside
-         * the glass ([GlassStyle.outerContour]) round a white crown, where dark Calm's is a 65-level line (the 226-227
-         * once read along its top is the page's separator refracted into the lens, not its outline). It adds no raw page and, since 1 November,
-         * no inner band ([GlassStyle.innerShadow] 0): the 18 October .08 drew a dark line along the lower
-         * rim (IMG_7049 row 648: 238, iOS 254; #104). It casts a shadow under itself, outside the lens only:
-         * [GlassStyle.contactShadow] .35 at 9 dp blur, 11 dp down (1 November, IMG_7049 39.41-39.87 s held on
-         * Contacts: rows 640-684 3.43 levels rms, was 7.18; iOS stays clear to the lower rim and darkens
-         * gradually below it, deepest ~20 px down). It replaced .45 at 6 dp blur, 5 dp down, half inside the
-         * lens (18 October, IMG_7048 38.5 / 42 s: profile rms 2.6 levels). The bar lifts for any touch, page text under
-         * bar and lens is one soft copy, and tap optics follow dark Calm (behaviour, not levels).
-         */
-        private fun calmLight(recorded: GlassTabBarStyle, clarity: Float): GlassTabBarStyle = recorded.copy(
-            bar = recorded.bar.copy(softDetail = 1f, edgeShadow = 0f, specular = 0f, bevelPeak = 0f, capFold = 1f,
-                // At rest it lies on the measured map, as dark Calm does: iOS's light bar mirrors the page's text along its lower
-                // edge (IMG_7048 75 s) and keeps a page line near its top edge out of the glass (IMG_7049 48.85 s: 255 on every row
-                // of the bar at x 250, where the old map drew a 251 veil).
-                restMap = GlassRestMap.Measured,
-                // Its shadow is a faint band of its own shape straight below it (#128): iOS reads 253 from
-                // just under the rim to a sharp end ~20 px (7 dp) down, and 255 above and beside it, so the
-                // gap to the search button stays white (IMG_7049 48.9-49.5 s). The default soft shadow
-                // (0.2, 11-22 dp blur, 4 dp down) read 251 in that gap and 252-254 beside the bar's ends.
-                // Read from the frames, not fitted.
-                contactShadow = 0.06f, contactShadowBlur = 1.5.dp, contactShadowOffset = 6.5.dp,
-                // Its outline is iOS 27's light contour, outside the glass (GlassStyle.outerContour, measured on the
-                // navigation buttons; #239, #104 items 51-53, 25 December). iOS's bar removes 75-82 and 36-40 levels in the
-                // first two pixels outside its ends, over white and over a coloured page alike, and 9-13 and 4-8 along its
-                // straight runs (IMG_7049 36.0 and 48.9 s). Until then a line 1.5 px inside the edge (edgeShadow 0.12,
-                // capEdgeShadow 2) stood in for it: too thin, and pale over the lifted held bar.
-                outerContour = -0.3f, outerContourFloor = 0.13f).onLabMaterial(dark = false, clarity),
-            barInteraction = recorded.barInteraction?.copy(releaseStiffness = 530f, releaseDamping = 0.6f),
-            touchLift = true,
-            itemsFollowBarPress = false,
-            // It blurs what it lies on (#247): the page's text keeps 0.28-0.30 of the contrast it has in the bar beside it
-            // (IMG_7048 75 and 90 s).
-            pill = recorded.pill.copy(tint = Color.Transparent, tintLift = -10f / 255f, blurRadius = GlassCalmPillBlur, softDetail = 1f),
-            // The held lens's crown is white inside its outline, as iOS's is over a white page (#104; it was 248/255 while the
-            // outline was drawn inside the glass).
-            lens = recorded.lens.copy(tint = Color.Transparent, rawShare = 0f, rawBlur = 0.dp, tintLift = 0f,
-                softDetail = 1f, heldEdgeTone = 1f, innerShadow = 0f,
-                // Its outline is the bar's kind, a thin line outside the glass, a little weaker: iOS reads 218-240 over the page 10
-                // to 40 degrees off the crown, 187-215 at the ends and nothing at the crown's top (IMG_7049 37.6 and 39.64 s).
-                // FITTED to those, against the bar's measured -0.30 and 0.13. Until 26 December a line inside the edge stood in
-                // for it at the ends only (edgeShadow with capEdgeShadow 1.82).
-                outerContour = -0.27f, outerContourFloor = 0.08f, edgeShadow = 0f, contactShadow = 0.35f, bodyBandScale = GlassCalmLensBand,
-                // No inner thickness line (#104): it drew a dark line along the lens's lower rim (row 648: 238, iOS 254;
-                // with none 248), and the outline (heldEdgeTone) already draws the top rim.
-                // Its shadow lower, lighter and outside the lens only, against the previous light Calm values (0.45, half of it
-                // inside, 6 dp blur, 5 dp down; #104 item 50). Measured: iOS's light held lens stays clear to its lower rim (rows
-                // 644-648: 255) and its shadow darkens gradually below it, deepest ~20 px down (247 at row 660, 242 at 672; IMG_7049
-                // 39.41-39.87 s, held on Contacts). Authored: 0.35, none inside, 9 dp of blur, 11 dp down, fitted to those
-                // frames; the replay then reads rows 640-684 at 3.43 levels rms (main 7.18).
-                contactShadowInside = 0f, contactShadowBlur = 9.dp, contactShadowOffset = 11.dp),
-            tapTintFade = 1f, tapSelectedScale = 1.15f, tapOptics = 1f, tapOpticsFold = 1f,
-        )
-
-        /**
          * [Calm] as WhatsApp's and the App Store's tab bars show it. Since 29 December [Calm] carries the measured in-app
          * material itself, so in dark appearance the two are the same bar; before, only this preset had it.
          *
@@ -3091,19 +2948,6 @@ data class GlassTabBarStyle(
          */
         internal fun CalmClear(dark: Boolean = true): GlassTabBarStyle = Calm(dark).let { calm ->
             if (dark) calm else calm.copy(pill = calm.pill.copy(tintLift = -19f / 255f))
-        }
-
-        /**
-         * This bar on the measured in-app material ([GlassStyle.toolbar], #200) at [clarity], keeping the fields that belong to the tab
-         * bar rather than to the material: the rest map, cap lens, rim, edge fold and soft detail copy (#203), and in light
-         * appearance its outline and shadow.
-         */
-        private fun GlassStyle.onLabMaterial(dark: Boolean, clarity: Float): GlassStyle = GlassStyle.regular(GlassSurface.Control, dark, clarity).copy(
-            restMap = restMap, capFold = capFold, specular = specular, bevelPeak = bevelPeak, edgeFold = edgeFold,
-            softDetail = softDetail,
-        ).let { lab ->
-            if (dark) lab else lab.copy(edgeShadow = edgeShadow, contactShadow = contactShadow, contactShadowBlur = contactShadowBlur,
-                contactShadowOffset = contactShadowOffset, outerContour = outerContour, outerContourFloor = outerContourFloor)
         }
 
         /**
