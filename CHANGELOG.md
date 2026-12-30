@@ -16,7 +16,8 @@ these entries, with the measurements and every changed default, are in
 - `LiquidGlassView`, for Android screens built from Views and XML.
 - `<liquid-glass variant="lens">`: a loose lens to look through, as on the project's front page.
 - Search in the tab bar: a button that opens into a field (`searchState`, `searchField`).
-- `GlassForeground`: your own text and icons on glass stay readable over any page.
+- `GlassForeground`: your own text and icons on glass stay readable over any page. On a first screen they appear a moment after it, once their colour
+  is known, so that the wrong one is never shown.
 - `Modifier.glassScrollEdge`, the blur and fade where a list runs under a bar.
 - `GlassToolbarGroup`, one capsule behind a row of actions.
 - `GlassStyle.menu`, sheet materials and a Control Center tile.

@@ -44,7 +44,8 @@ import kotlin.math.abs
  *
  * The glass itself never changes: only what is drawn on it does. The page is read back very small and at most four times
  * a second, once for all the glass on it, and not at all while nothing moves (once a second on the desktop and the web). Glass that comes
- * later starts with the page as it was last read; before the first reading the app's background is assumed, and what was wrong of that fades. A
+ * later starts with the page as it was last read. Before a theme's first reading, what is on such glass is not drawn: it fades in once its colour is known,
+ * or in the theme's colour after a tenth of a second at most; touch, layout and screen readers do not wait. A
  * change of colour comes up to half a second after the page's; on Android 13, and on a device that cannot keep up with what
  * moves, it comes when the page rests. The stand-in of older versions and the solid of full Increase Contrast look the same
  * over any page, so nothing is read there.
