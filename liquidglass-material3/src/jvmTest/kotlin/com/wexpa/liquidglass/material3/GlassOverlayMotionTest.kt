@@ -162,7 +162,7 @@ class GlassOverlayMotionTest {
             val panel = closing.map { it.dark(x, y) }
             println("DIALOG_MOTION closing $panel")
             // The first frame an animation is given is its beginning.
-            assertTrue(panel[0] > .1f && panel[3] in .1f..<rest.dark(x, y) - .05f, "it does not fade: $panel")
+            assertTrue(panel[0] > .1f && panel[3] > .1f && panel[3] < panel[0] - .05f, "it does not fade: $panel")
             assertEquals(0f, panel.last(), .004f, "something of the dialog stays")
             assertEquals(0f, closing.last().scrim(), .004f, "the scrim stays")
         }

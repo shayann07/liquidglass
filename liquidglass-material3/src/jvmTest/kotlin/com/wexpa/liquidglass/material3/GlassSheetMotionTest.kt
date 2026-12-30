@@ -226,6 +226,23 @@ class GlassSheetMotionTest {
         assertEquals(600f + rest, panel.height, 1f)
     }
 
+    /** Two changes at once that are no animation, two frames apart: rows that load, then a picture under them. Neither may be seen as a jump of its whole height. */
+    @Test fun aSecondJumpRightAfterTheFirstIsSmoothedToo() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
+        var content by mutableStateOf(200)
+        setContent { Undrawn { ModalBottomSheet({}, sheet, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Box(Modifier.fillMaxWidth().height(content.dp))
+        } } }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        val heights = arrayListOf(panel.height)
+        content += 200; heights += follow(2).map { it.height }
+        content += 200; heights += follow(50).map { it.height }
+        val steps = heights.zipWithNext { a, b -> b - a }
+        println("SECOND_JUMP $steps")
+        assertTrue(steps.max() < 60f, "it jumped by ${steps.max()} px: $steps")
+        assertEquals(400f, heights.last() - heights.first(), 1f)
+    }
+
     @Test fun aButtonOnARaisedSheetIsPulledUpAndTheSheetStillComesDown() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
         val source = MutableInteractionSource()
         var pressed = false
