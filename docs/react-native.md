@@ -56,7 +56,7 @@ It is a plain prop: keep it in your app's state or a context to set every piece 
 <GlassSurface source={backdrop} x={16} y={40} width={200} height={64} clarity={0.5} />
 ```
 
-`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. A `clarity` that is given wins.
+It replaces `tintAmount` and `clear: true`, which 2.0 no longer has: [old and new](migrating-to-2.md#other-stacks).
 
 ## How it is checked
 

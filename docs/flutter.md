@@ -61,7 +61,7 @@ Pass the same value to every piece, from your app's state, to set the whole app 
 GlassSurface(clarity: 0.5, child: Row(children: icons))   // 0 is regular, 1 is clear
 ```
 
-`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. It keeps working; a `clarity` that is given wins.
+It replaces `tintAmount`, which 2.0 no longer has: [old and new](migrating-to-2.md#other-stacks).
 
 ## How it works
 

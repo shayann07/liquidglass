@@ -150,6 +150,19 @@ In every port the default light is now straight overhead. Pass `(-0.35, -0.94)` 
 `LightX`, `LightY`) for the earlier one. Regular glass follows the new material, except in the npm
 component's HTML/CSS engine, which keeps its own approximation.
 
+How clear the glass is has one name everywhere, `clarity`. The two older ways to say it are gone; what they drew stays the same:
+
+| Stack | In 1.0 | In 2.0 |
+| :-- | :-- | :-- |
+| Skia, React Native, Flutter, Qt Quick | `tintAmount: t` | `clarity: 1 - t / 50` |
+| .NET | `new GlassSurfaceOptions(TintAmount: t)` | `new GlassSurfaceOptions { Clarity = 1 - t / 50f }` |
+| .NET MAUI | `TintAmount` | `Clarity = 1 - t / 50` |
+| Unity | `tintAmount` in the inspector | `clarity = 1 - t / 50`, set once per scene |
+| Skia, React Native | `clear: true` | `clarity: 1` |
+| .NET | `clear: true` | `Clarity = 1` in the options, or `clarity: 1` |
+
+**.NET, check this by eye:** `TintAmount` was the second value of `GlassSurfaceOptions`. `new GlassSurfaceOptions(true, 30)` still compiles, but its 30 is the density now.
+
 - **React Native, Skia and .NET:** a free-standing lens now draws a rim, tint and shadow. Pass
   `lighting: false` (.NET: `Lighting: false`) for the bare magnifier.
 - **Web component, React Native, Skia and .NET:** the Calm selector's motion follows Compose's.

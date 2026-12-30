@@ -69,6 +69,7 @@ these entries, with the measurements and every changed default, are in
   `inApp()`, `toolbar()`, `menu()` without a theme, `systemBackdrop()`, `shellIcon()`, `dock()`, `coverSheet()`; `GlassTabBarStyle.CalmClear()`,
   `CalmRecordedSpace()`, `V3()`, `Measured()`, `Dark`, `Ios27` and their four materials; `GlassMaterialDefaults.control` and `toolbar`.
   [What to write instead](docs/migrating-to-2.md#names-that-are-gone).
+- Ports: `tintAmount` and `clear: true`, which said the same as `clarity` ([old and new](docs/migrating-to-2.md#other-stacks)).
 
 ### Fixed
 

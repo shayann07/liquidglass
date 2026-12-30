@@ -37,8 +37,7 @@ Bind every piece to one property of your window to set the whole app at once.
 GlassSurface { backdrop: list; clarity: window.glassClarity }   // or a number: clarity: 0.5
 ```
 
-`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. A `clarity` other than `0` wins; at `0` `tintAmount` is read,
-so leave it out when you use `clarity`.
+It replaces `tintAmount`, which 2.0 no longer has: [old and new](migrating-to-2.md#other-stacks).
 
 ## Setting it up
 

@@ -589,12 +589,9 @@ Photos toolbar's 72 px ends in the closeout; it changes only the resting-corner 
 extrapolation at any other radius. Ignored by the legacy profile and by the held family. See
 [limitations](limitations.md#the-rest-lens-is-measured-at-one-size-and-selected-per-style).
 
-**Factories** (every number measured): `inApp(dark, tintAmount)` for a navigation pill or
-buttons; `toolbar(dark, tintAmount)` for a toolbar or tab bar, the pill's kernels with the
-toolbar's own tint (white at 0.55-0.67 in light; black at 0.41-0.63 over the 35/255 lift in
-dark, more opaque than the pill at Clear and less responsive to Tint Amount);
-`systemBackdrop(tintAmount)` for a full-screen layer such as Control Center; `menu(dark)` for a menu or popover and `sheet(dark)` for a sheet (below), and `menu()`, the earlier dark-only fit;
-`shellIcon()`; `dock()`; `coverSheet()`; `controlCenterTile(active)` for a Control Center tile (below). `Regular` is `inApp(dark = false)`.
+**Factories** (every number measured): `menu(dark)` for a menu or popover and `sheet(dark)` for a sheet (below), `controlCenterTile(active)` for a Control
+Center tile (below), and `clearLens(magnification)`, the magnifier. Regular glass as a style is `Glass.Regular.style(dark)`; the factories 1.0 had besides these are
+[in the migration guide](migrating-to-2.md#names-that-are-gone).
 
 **Menus and sheets** (#102, #204): `GlassStyle.menu(dark)` is iOS 27's pop-up menu in the dark appearance, measured
 on the Quick Look title-pill menu, and the Safari `<select>` panel in the light one (no light pop-up menu was recorded).

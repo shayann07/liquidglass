@@ -42,7 +42,7 @@ uses this exact API. For a rounded in-app card, the same painter provides:
 
 ```js
 glass.drawSurface(canvas, { x: 40, y: 240, width: 260, height: 88, radius: 22 },
-  { dark: true, tintAmount: 50 });
+  { dark: true, clarity: 0 });
 ```
 
 It owns the fine/wide kernel setup and maps the production parameters of `Glass.Regular`, checked

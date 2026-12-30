@@ -19,10 +19,10 @@ Windows-specific control-backdrop helper. On NuGet from 0.2.1: `LiquidGlass`, `L
 | --- | --- |
 | `ports/dotnet/LiquidGlass.Skia` | .NET 8; production painter, shader passes and framework-independent controller |
 | `ports/dotnet/LiquidGlass.WinForms` | .NET 10/Windows 10 build 19041+; owned-control capture |
-| `ports/dotnet/WinFormsDemo` | .NET 10/Windows; interactive lens/card and native-control examples |
+| `ports/dotnet/WinFormsDemo` | .NET 10/Windows; a planet with a glass card, bar and clarity slider; `--lens` and `--controls` open the test pages |
 | `ports/dotnet/Checks` | .NET 8; renderer, fixture, lifecycle and interaction verification |
 | `ports/dotnet/LiquidGlass.Maui` | .NET 10; Android and Windows (not iOS); `GlassSurface` over your own MAUI views |
-| `ports/dotnet/MauiDemo` | .NET 10 Android; glass card and bar over a scrolling page |
+| `ports/dotnet/MauiDemo` | .NET 10 Android; a planet with a glass card, bar and clarity slider; `--rows` opens the scrolling test page |
 
 The packages ask for SkiaSharp 4.153.1 or newer, and the checks also run on 4.159. Linux rendering needs matching native assets,
 fontconfig and fonts. Windows Forms is Windows-only; other SkiaSharp host frameworks need their own
@@ -115,8 +115,8 @@ var bar = new GlassSurface { Backdrop = backdrop, Clarity = 0.5, Content = tabs 
 <Style TargetType="glass:GlassSurface"><Setter Property="Clarity" Value="0.5" /></Style>
 ```
 
-`TintAmount` (0 to 100) is the older name of the number: `TintAmount = 50 * (1 - Clarity)`. It keeps working; a `Clarity` that is set wins.
-The bar takes `Clarity` too (`DrawCalmBar`), and its `clear: true` is `Clarity = 1`; the selector is clear glass already and does not change.
+It replaces `TintAmount` and `clear: true`, which 2.0 no longer has: [old and new](migrating-to-2.md#other-stacks). The bar takes `Clarity` too (`DrawCalmBar`);
+the selector is clear glass already and does not change.
 
 ## Calm interaction
 
