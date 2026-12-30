@@ -102,9 +102,9 @@ class GlassSheetMotionTest {
 
     /**
      * The tops of a half raised sheet, a frame each, whose content goes from [from] to [to] dp in the third frame of its opening; [then] acts in every frame
-     * after it. The opening itself moves it 66 px in its fastest frame.
+     * after it. [fastest] is a little over what the opening itself moves it in one frame: 66 px to the middle, 83 to the top.
      */
-    private fun opening(from: Int, to: Int, then: ComposeUiTest.(frame: Int) -> Unit): List<Float> {
+    private fun opening(from: Int, to: Int, fastest: Float = 72f, then: ComposeUiTest.(frame: Int) -> Unit): List<Float> {
         val tops = ArrayList<Float>()
         runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
             var height by mutableStateOf(from)
@@ -119,7 +119,7 @@ class GlassSheetMotionTest {
             repeat(150) { i -> then(i); mainClock.advanceTimeByFrame(); waitForIdle(); tops += top }
         }
         val step = tops.zipWithNext { a, b -> abs(b - a) }.max()
-        assertTrue(step < 72f, "it jumped by $step px: $tops")
+        assertTrue(step < fastest, "it jumped by $step px: $tops")
         return tops
     }
 
@@ -153,7 +153,7 @@ class GlassSheetMotionTest {
 
     /** A spinner first, then the rows: with no partial stop to begin with, the sheet goes to its expanded one and grows there, as it did before. */
     @Test fun aSheetThatGrowsPastTheMiddleWhileItOpensIsExpanded() {
-        val tops = opening(200, 750) { }
+        val tops = opening(200, 750, fastest = 90f) { }
         assertEquals(892f - (panel.height - 16f), tops.last(), 1f, "$tops")
     }
 
