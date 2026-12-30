@@ -7,8 +7,6 @@ Before 2.0.0 (28 December):
 - [ ] The Redmi Note 13 with those cuts (about 8 a second before them; it is no longer here).
 - [ ] A tap on the sheet's segments at 60 pictures a second on an iPhone 13 (20 to 25 on 30 December: the sheet, the fade and the lens move at once).
 - [ ] The switch, slider and segments by finger on an Android phone with the new bubble.
-- [ ] A tab bar's drag goes on while the theme's `clarity` is animated: `style` is a key of the gesture's `pointerInput` in `GlassTabBar.kt`, so every step restarts it. The drag's feel is approved; change the key, nothing else.
-- [ ] A half raised sheet whose content grows while it opens rises about 157 px past its stop and glides back; it should turn to the new stop on the way.
 - [ ] Material 3 `SearchBar` calls `glass.interactive()` and so replaces a press response the caller has chosen (`GlassInteraction.Calm`, or none).
 - [ ] The earlier start of a tapped control on an iPhone, judged in motion by the owner.
 - [ ] The remaining differences from iOS (#247; its rows are in the sections below).

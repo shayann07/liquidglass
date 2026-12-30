@@ -27,8 +27,8 @@ research remains available; this page identifies which later changes supersede i
   the touch, it is 54 to 99 % across in 10 of 10 taps; without this it was under 10 % in 9 of 10 (both builds in turns, taps 4.5 s apart; iOS: about 80 %). In 6 of the 10 the first picture is already
   half way. How that looks in motion has not been judged.
 - **Fixed** after an independent reading of the code: a list scrolled with a finger on a switch could flip it; a slider that got shorter while it was held lost its bubble; a half raised sheet whose content
-  grew while it opened dropped 156 px in one frame (improved, not solved: it still rises as far past its stop and glides back); a segment, or a switch that had been carried, lifted its bubble for changes made by the app. Each has a test that fails without the fix.
-- **Known:** a drag on a tab bar is dropped if the theme's `clarity` changes meanwhile, as when it is animated. Taps are not affected.
+  grew while it opened rose 157 px past its stop and dropped back in one frame; a segment, or a switch that had been carried, lifted its bubble for changes made by the app. Each has a test that fails without the fix.
+- **Fixed:** a drag on a tab bar was dropped if the theme's `clarity` changed meanwhile, as when it is animated.
 - **Not verified:** on an Android device.
 
 ## Segmented controls and search fields (30 December)
