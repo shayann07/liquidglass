@@ -64,7 +64,7 @@ internal data class GlassBubbleMaterial(
             return own.copy(rest = flatFill(color).copy(fallbackSurface = color), lens = own.lens.onAControl(SmallLensLift).copy(fallbackSurface = color))
         }
 
-        // The numbers are written once, in the tab bar's preset, where they were measured.
+        // The numbers are written once, in the tab bar's style, where they were measured.
         private val OwnDark by lazy { GlassTabBarStyle.Calm(dark = true).bubbleMaterial() }
         private val OwnLight by lazy { GlassTabBarStyle.Calm(dark = false).bubbleMaterial().copy(ringShadow = true) }
     }

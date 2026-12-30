@@ -86,8 +86,8 @@ class GlassContinuousReplayTest {
         }
         assertTrue(peak > .8f, "transit optics never formed: $peak")
         assertTrue(peak <= .95f)
-        // Historical styles are unchanged.
-        val v3 = GlassTabBarStyle.V3()
+        // A style whose taps have no optics keeps the plain morph.
+        val v3 = TestBars.v3()
         assertEquals(glassTransitStyle(lerpGlassStyle(v3.pill, v3.lens, .1f), .9f, v3.tapTintFade),
             glassSelectorMaterial(v3, .1f, .9f))
     }
@@ -132,8 +132,8 @@ class GlassContinuousReplayTest {
         assertEquals(0.9f, glassSelectorFormation(calm, 0.05f, 0.9f, 0f), 1e-6f)
         // A held lens's travel keeps its rim mirror at the caps.
         assertEquals(0.6f, glassSelectorFormation(calm, 1f, 0f, 0.6f), 1e-6f)
-        // The fold it replaced stays on CalmRecordedSpace: the folding rim mirror at the caps.
-        val style = GlassTabBarStyle.CalmRecordedSpace()
+        // A bar that no touch lifts has no clear tap bubble: it keeps the folding rim mirror at the caps.
+        val style = calm.copy(touchLift = false)
         val transit = glassSelectorMaterial(style, 0.05f, 0.9f)
         assertEquals(GlassProfile.Measured, transit.profile)
         assertEquals(GlassSelectorTransitFoldCorners, transit.foldAtCorners); assertTrue(transit.rimMirror > 0f)
@@ -144,8 +144,8 @@ class GlassContinuousReplayTest {
         assertEquals(0f, glassSelectorFormation(style, 1f, 0f, 0f))
         assertEquals(0.6f, glassSelectorFormation(style, 1f, 0f, 0.6f), 1e-6f)
         assertTrue(calm.lensInkAll)
-        // Historical styles never fold or mirror.
-        val v3 = GlassTabBarStyle.V3()
+        // A style whose taps have no optics never folds or mirrors.
+        val v3 = TestBars.v3()
         assertEquals(0f, glassSelectorFormation(v3, 0.05f, 0.9f, 0.6f))
         assertEquals(0f, glassSelectorMaterial(v3, 0.05f, 0.9f).rimMirror)
     }

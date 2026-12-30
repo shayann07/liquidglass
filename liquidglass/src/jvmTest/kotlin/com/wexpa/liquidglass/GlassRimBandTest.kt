@@ -72,7 +72,7 @@ class GlassRimBandTest {
         // negative cases below.
         for (container in listOf(false, true)) for (dark in listOf(true, false)) {
             val app = (if (dark) "dark" else "light") + if (container) " merged" else ""
-            val style = GlassStyle.inApp(dark = dark)
+            val style = TestGlass.inApp(dark = dark)
             GlassLabScene(style, container = container).use { scene ->
                 for (bottom in listOf(false, true)) for ((depth, at) in expected) {
                     val side = if (bottom) "bottom" else "top"
@@ -102,7 +102,7 @@ class GlassRimBandTest {
         // the soft copy is a real blur and the old blend would mix the crisp copy back in at the rim.
         for (scatter in listOf(false, true)) for (dark in listOf(true, false)) {
             val app = (if (dark) "dark" else "light") + if (scatter) " scatter" else " lab"
-            val style = GlassStyle.inApp(dark = dark).let { if (scatter) it.copy(blurRadius = 4.dp) else it }
+            val style = TestGlass.inApp(dark = dark).let { if (scatter) it.copy(blurRadius = 4.dp) else it }
             GlassLabScene(style).use { alone ->
                 GlassLabScene(style, container = true).use { merged ->
                     for (bottom in listOf(false, true)) for (depth in listOf(13, 24, 33, 43)) {

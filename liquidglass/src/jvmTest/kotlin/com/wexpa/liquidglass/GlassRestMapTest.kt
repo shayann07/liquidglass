@@ -133,7 +133,7 @@ class GlassRestMapTest {
         assertEquals(GlassRestMap.Legacy, s.restMap)
         assertEquals(GlassRestMap.Legacy, GlassStyle().restMap)
         // In-app glass uses the measured map since 26 October (#97), the role it was measured on.
-        assertEquals(GlassRestMap.Measured, GlassStyle.inApp(dark = true).restMap)
+        assertEquals(GlassRestMap.Measured, TestGlass.inApp(dark = true).restMap)
         assertEquals(GlassRestMap.Measured, GlassStyle().copy(restMap = GlassRestMap.Measured).restMap)
     }
 

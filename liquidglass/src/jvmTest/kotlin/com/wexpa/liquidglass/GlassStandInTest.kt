@@ -89,9 +89,9 @@ class GlassStandInTest {
     private val pages = listOf(Color.White, Color.Black, Color(0xFF808080), Color(0xFFE0408A))
 
     @Test fun textReadsOnEveryMaterialInBothAppearances() {
-        val glasses = mapOf("Regular" to Glass.Regular, "Clear" to Glass.Clear, "TabBar" to Glass.TabBar, "Toolbar" to Glass.Toolbar,
-            "Thick" to Glass(GlassStyle.Thick), "Chrome" to Glass(GlassStyle.Chrome), "Plain" to Glass(GlassStyle()),
-            "Regular style" to Glass(GlassStyle.Regular),
+        val glasses = mapOf("Regular" to Glass.Regular, "Clear" to Glass.Clear, "TabBar" to Glass.TabBar,
+            "Thick" to Glass(TestGlass.thick), "Chrome" to Glass(TestGlass.chrome), "Plain" to Glass(GlassStyle()),
+            "Regular style" to Glass(DefaultGlassStyle),
             "Menu" to Glass(GlassStyle.menu(false), GlassStyle.menu(true)), "Sheet" to Glass(GlassStyle.sheet(false), GlassStyle.sheet(true)))
         val failures = mutableListOf<String>()
         for ((name, glass) in glasses) for (dark in listOf(false, true)) for (page in pages) {
@@ -106,8 +106,8 @@ class GlassStandInTest {
 
     /** A style tied to one appearance keeps it in both themes: one that does not invert, or whose tint is nearly solid. */
     @Test fun aStyleMadeForOneAppearanceKeepsIt() {
-        val light = listOf(GlassStyle().copy(invertsWithBackdrop = false), GlassStyle.Regular.copy(tint = Color.White.copy(alpha = .9f)))
-        val darkOnes = listOf(GlassStyle.menu(true), GlassStyle.Regular.copy(tint = Color.Black.copy(alpha = .9f)))
+        val light = listOf(GlassStyle().copy(invertsWithBackdrop = false), DefaultGlassStyle.copy(tint = Color.White.copy(alpha = .9f)))
+        val darkOnes = listOf(GlassStyle.menu(true), DefaultGlassStyle.copy(tint = Color.Black.copy(alpha = .9f)))
         for (dark in listOf(false, true)) for (page in pages) {
             for ((i, style) in light.withIndex()) worst(panel(Glass(style), dark, page), Color.Black).let {
                 assertTrue(it >= 4.5f, "light style $i, dark=$dark over $page: $it")
@@ -150,7 +150,7 @@ class GlassStandInTest {
     @Test fun aCoverSheetsEdgeLeavesTheSheetVisible() {
         val p = shoot(dark = false, page = Color.White) {
             Box(Modifier.offset(100.dp, 50.dp).size(200.dp, 100.dp)
-                .glassEffect(Glass(GlassStyle.coverSheet()), RoundedCornerShape(20.dp)))
+                .glassEffect(Glass(CoverSheetGlass), RoundedCornerShape(20.dp)))
         }
         assertTrue(difference(p[200, 100], Color.White) <= 25f, "the sheet's content is covered: ${p[200, 100]}")
     }
@@ -180,19 +180,19 @@ class GlassStandInTest {
 
     @Test fun aSurfaceTheAppSetsIsPaintedAsBefore() {
         val surface = Color(0xFF2060A0)
-        val style = GlassStyle.Regular.copy(fallbackSurface = surface)
+        val style = DefaultGlassStyle.copy(fallbackSurface = surface)
         val p = panel(Glass(style), dark = false, page = Color.Black, shape = RectangleShape)
         // The tint runs from 1.9 times its opacity at the lit top to 0.85 at the bottom, over the app's surface.
         val top = (style.tint.alpha * 1.9f).coerceAtMost(1f)
         val expected = style.tint.copy(alpha = top + (style.tint.alpha * .85f - top) * .895f).compositeOver(surface)
         assertTrue(difference(p[200, 139], expected) <= 3f, "${p[200, 139]} for $expected")
         // The old default, set by an app, is a value like any other.
-        val old = panel(Glass(GlassStyle.Clear.copy(fallbackSurface = Color(0xF2141416))), dark = false, page = Color.White)
+        val old = panel(Glass(TestGlass.clear.copy(fallbackSurface = Color(0xF2141416))), dark = false, page = Color.White)
         assertTrue(old[200, 100].luminance() < .05f, "a dark surface an app asked for stays dark: ${old[200, 100]}")
     }
 
     @Test fun reduceTransparencyLeavesNothingOfThePage() {
-        for (dark in listOf(false, true)) for (style in listOf(Glass.Regular, Glass.Clear, Glass(GlassStyle.Clear.copy(fallbackSurface = Color(0xE02060A0))))) {
+        for (dark in listOf(false, true)) for (style in listOf(Glass.Regular, Glass.Clear, Glass(TestGlass.clear.copy(fallbackSurface = Color(0xE02060A0))))) {
             val over = pages.map { panel(style, dark, it, reduceTransparency = 1f)[200, 100] }
             assertTrue(over.all { it == over[0] }, "dark=$dark $style: $over")
         }
@@ -239,7 +239,7 @@ class GlassStandInTest {
     }
 
     private val barStyles: Map<String, (Boolean) -> GlassTabBarStyle> = mapOf("Calm" to { GlassTabBarStyle.Calm(it) },
-        "CalmClear" to { GlassTabBarStyle.CalmClear(it) }, "V3" to { GlassTabBarStyle.V3(it) }, "Measured" to { GlassTabBarStyle.Measured(it) })
+        "a darker pill" to { TestBars.darkerPill(it) }, "V3" to { TestBars.v3(it) }, "capsule" to { TestBars.capsule(it) })
 
     private fun PixelMap.blocks(ink: Color): Pair<Int, List<Int>> {
         val xs = (50 until 350).filter { x -> (62 until 122).any { y -> difference(this[x, y], ink) <= 1f } }

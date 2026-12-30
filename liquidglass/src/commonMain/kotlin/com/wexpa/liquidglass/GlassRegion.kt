@@ -518,7 +518,7 @@ internal class GlassOverlayEntry(
     /** The part of [bounds] its ancestors leave visible (a scrolled list clips it). */
     var visible by mutableStateOf(Rect.Zero)
     var shape: Shape by mutableStateOf(CapsuleShape)
-    var style: GlassStyle by mutableStateOf(GlassStyle.Regular)
+    var style: GlassStyle by mutableStateOf(DefaultGlassStyle)
     var interaction: GlassInteraction? by mutableStateOf(null)
     var light: GlassLight by mutableStateOf(GlassLight.Default)
     var state: LiquidGlassState? by mutableStateOf(null)

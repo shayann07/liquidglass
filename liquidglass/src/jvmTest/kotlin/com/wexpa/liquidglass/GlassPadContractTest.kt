@@ -28,7 +28,7 @@ class GlassPadContractTest {
     @Test
     fun recordPadIsWholeLayerPixelsAtEveryRenderScale() {
         for (rs in listOf(1f, 0.75f, 0.5f, 0.25f)) {
-            for (style in listOf(GlassStyle.Regular, GlassStyle.Thick, GlassStyle.Regular.copy(profile = GlassProfile.Held))) {
+            for (style in listOf(DefaultGlassStyle, TestGlass.thick, DefaultGlassStyle.copy(profile = GlassProfile.Held))) {
                 val pad = style.recordPad(radii, size, fuse = null, density = density, renderScale = rs)
                 assertTrue(wholeLayerPixels(pad, rs), "pad $pad at renderScale $rs is not whole layer pixels")
                 assertTrue(pad >= style.padPx(density), "pad $pad is below the kernel reach ${style.padPx(density)}")
@@ -38,9 +38,9 @@ class GlassPadContractTest {
 
     @Test
     fun heldProfileRecordsTheOutwardSamplingMargin() {
-        val plain = GlassStyle.Regular.recordPad(radii, size, null, density, 1f)
-        val held = GlassStyle.Regular.copy(profile = GlassProfile.Held).recordPad(radii, size, null, density, 1f)
-        val band = GlassStyle.Regular.copy(profile = GlassProfile.Held).bandPx(radii, size, density)
+        val plain = DefaultGlassStyle.recordPad(radii, size, null, density, 1f)
+        val held = DefaultGlassStyle.copy(profile = GlassProfile.Held).recordPad(radii, size, null, density, 1f)
+        val band = DefaultGlassStyle.copy(profile = GlassProfile.Held).bandPx(radii, size, density)
         assertTrue(held >= plain, "held pad $held must not be below the plain pad $plain")
         assertTrue(held >= band * 0.3f, "held pad $held must cover 0.3 of the band $band")
     }
@@ -63,7 +63,7 @@ class GlassPadContractTest {
      */
     @Test
     fun aDeformingBodyKeepsOneLayerSize() {
-        val held = GlassStyle.Regular.copy(profile = GlassProfile.Held)
+        val held = DefaultGlassStyle.copy(profile = GlassProfile.Held)
         val bands = listOf(340f, 320f, 300f, 280f, 300f, 340f, 360f, 340f)
         for (rs in listOf(1f, 0.75f, 0.5f, 0.25f)) {
             val floor = GlassPadFloor()
@@ -88,7 +88,7 @@ class GlassPadContractTest {
      */
     @Test
     fun aFuseMarginIsNeverHeld() {
-        val held = GlassStyle.Regular.copy(profile = GlassProfile.Held)
+        val held = DefaultGlassStyle.copy(profile = GlassProfile.Held)
         // A neighbour well clear of the body (dp, relative to the element's top left).
         val fuse = GlassFuse(DpRect(260.dp, 4.dp, 300.dp, 40.dp), cornerRadius = 18.dp, anchored = true)
         for (rs in listOf(1f, 0.75f, 0.5f, 0.25f)) {

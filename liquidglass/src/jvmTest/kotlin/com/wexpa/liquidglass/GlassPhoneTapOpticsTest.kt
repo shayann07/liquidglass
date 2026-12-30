@@ -10,12 +10,12 @@ import kotlin.math.abs
 class GlassPhoneTapOpticsTest {
     init { startTestGraphics() }
 
-    /** The pill material these interior patches were calibrated with (V3: black .5, lift -10).
+    /** The pill material these interior patches were calibrated with (black .5, lift -10).
      * The 13 October resting measurement over both recordings reads the inset at .57-.69 of
      * the bar, not this law; the two disagree early in transit (frame6: 14 observed, 22 with
      * the new pill) and in the repeated long tap's pigment return (~50 ms late). Both are open
      * in review/atlas/reference-replay-2026-10-13; these tests keep the previous calibration. */
-    private fun patchStyle() = GlassTabBarStyle.Calm().let { it.copy(pill = GlassTabBarStyle.V3().pill) }
+    private fun patchStyle() = GlassTabBarStyle.Calm().let { it.copy(pill = TestBars.v3().pill) }
     private fun bar() = GlassSelectorBar(834f,186f,21.75f,3,93f,139f,83.75f,90f,150f,150f,3f,800f)
 
     @Test fun longTapRetainsItsClearInteriorThroughLateTravel() = checkLongInteriors(
@@ -290,25 +290,23 @@ class GlassPhoneTapOpticsTest {
         assertEquals(0f,c.transitAppearance)
     }
 
-    @Test fun stationaryHoldAndHistoricalStylesRetainExistingOptics() {
+    @Test fun aStationaryHoldAndAStyleWithoutTapLooksKeepTheirOptics() {
         val b=bar();val c=GlassPoseController(GlassPoseSpec.Calm)
         c.attach(b,null,null);c.snapToRest(0);c.pointerDown(b.firstCentre,b.centreY,0.0,true)
         for(i in 0..240){c.advanceTo(i/240f);assertEquals(0f,c.transitAppearance)}
         c.pointerUp(0)
         for(i in 1..240){c.advanceTo(1f+i/240f);assertEquals(0f,c.transitAppearance)}
-        // The light preset light Calm replaced keeps the old tap appearance.
-        val oldLight=GlassTabBarStyle.CalmRecordedSpace(dark=false)
-        val style=lerpGlassStyle(oldLight.pill,oldLight.lens,.15f)
-        assertEquals(style,glassTransitStyle(style,.95f,oldLight.tapTintFade))
-        assertEquals(1f,glassTransitInkScale(oldLight,.15f,.95f))
+        // A style that asks for no tap appearance has none.
+        val plain=TestBars.v3(dark=false)
+        val style=lerpGlassStyle(plain.pill,plain.lens,.15f)
+        assertEquals(style,glassTransitStyle(style,.95f,plain.tapTintFade))
+        assertEquals(1f,glassTransitInkScale(plain,.15f,.95f))
         // Light Calm taps as dark Calm does: on the owner's light recording (IMG_7048 6.8-6.9 s) the
         // travelling pill refracts as clear glass and the selected ink grows, as in dark.
         val light=GlassTabBarStyle.Calm(dark=false)
         assertEquals(GlassTabBarStyle.Calm().tapTintFade,light.tapTintFade)
         assertEquals(GlassTabBarStyle.Calm().tapSelectedScale,light.tapSelectedScale)
         assertTrue(glassTransitInkScale(light,.15f,.95f)>1f)
-        assertEquals(GlassTabBarStyle.V3().tapSelectedScale,1f)
-        assertEquals(GlassTabBarStyle.V3().tapTintFade,0f)
     }
 
     @Test fun calmTapRisesIntoAGlassLens() {

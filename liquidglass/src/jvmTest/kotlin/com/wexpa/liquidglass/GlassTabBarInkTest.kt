@@ -146,7 +146,7 @@ class GlassTabBarInkTest {
     }
 
     /** The V3 style, with the resting indicator where the selected item is. */
-    private val v3 = GlassTabBarStyle.V3(dark = true)
+    private val v3 = TestBars.v3(dark = true)
 
     /**
      * Optically identity and visually absent: profile Legacy with no displacement, no tint, no
@@ -179,7 +179,7 @@ class GlassTabBarInkTest {
             legibility = 0f,
             invertsWithBackdrop = false,
         )
-        GlassTabBarStyle.V3(dark = true).copy(pill = clear, lens = clear, heldLift = 0f, heldScale = 1f)
+        TestBars.v3(dark = true).copy(pill = clear, lens = clear, heldLift = 0f, heldScale = 1f)
     }
 
     /**

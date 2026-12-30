@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 class GlassRestLayoutTest {
     private fun bar(widthDp: Float, density: Float = 3f, count: Int = 5) = glassSelectorBarOf(
         Density(density), widthDp * density, 62f * density,
-        GlassTabBarStyle.V3(true).copy(height = 62.dp), count, 0f, GlassSelectorSpec(),
+        TestBars.v3(true).copy(height = 62.dp), count, 0f, GlassSelectorSpec(),
     )
 
     @Test fun firstPublishedRestIsContainedAtEveryAnchorAcrossCompactLayouts() {
@@ -78,12 +78,12 @@ class GlassRestLayoutTest {
         assertEquals(252f, 2f * pixel.baseHalfWidth, .01f)
         val phone = glassSelectorBarOf(
             Density(3f), 834f, 186f,
-            GlassTabBarStyle.V3(true).copy(height = 62.dp, pillWidth = (284f / 3f).dp),
+            TestBars.v3(true).copy(height = 62.dp, pillWidth = (284f / 3f).dp),
             3, 0f, GlassSelectorSpec(),
         )
         assertEquals(284f, 2f * phone.baseHalfWidth, .01f)
         val previousController = glassSelectorBarOf(
-            Density(3f), 1044f, 186f, GlassTabBarStyle.V3(true).copy(height = 62.dp),
+            Density(3f), 1044f, 186f, TestBars.v3(true).copy(height = 62.dp),
             5, 0f, GlassSelectorSpec(poseMotion = false),
         )
         assertEquals(252f, 2f * previousController.baseHalfWidth, .01f)

@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class GlassTabBarV3GestureTest : GlassTabBarGestureTest() {
 
-    override val style: GlassTabBarStyle get() = GlassTabBarStyle.V3(dark = true)
+    override val style: GlassTabBarStyle get() = TestBars.v3(dark = true)
 
     @Test
     fun aMatureHoldCanMovePurelyVerticallyAndReturnWithoutLosingOwnership() = run { rec, node ->

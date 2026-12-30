@@ -13,7 +13,7 @@ class GlassHeldRimReferenceTest {
         // at189, ~3 at196 and~1 at202. The second chromatic bar edge is at208..211.
         // These broad luma limits test the missing boundary, not calibrated photometry or
         // exact RGB parity. A black source isolates lighting from the second refracted edge.
-        val s = GlassTabBarStyle.V3(true).lens
+        val s = TestBars.v3(true).lens
         val width = 350; val height = 224; val pad = 24; val stride = width + 2 * pad
         val pixels = GlassRender.render(
             width, height, pad, profile = 2f, heldLens = 1f,

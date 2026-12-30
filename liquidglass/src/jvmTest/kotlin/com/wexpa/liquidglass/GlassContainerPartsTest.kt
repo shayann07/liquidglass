@@ -72,7 +72,7 @@ class GlassContainerPartsTest {
     fun legibilityRaisesTheTintUnderTextInAContainerToo() {
         for (dark in listOf(true, false)) {
             val app = if (dark) "dark" else "light"
-            val base = GlassStyle.inApp(dark = dark)
+            val base = TestGlass.inApp(dark = dark)
             val on = base.copy(legibility = 0.9f)
             parity("$app legibility 0.9", on)
             // The term has to matter, or the parity above proves nothing.
@@ -88,11 +88,11 @@ class GlassContainerPartsTest {
     fun theAbsorbingTintAndTintZeroMatchALonePiece() {
         for (dark in listOf(true, false)) {
             val app = if (dark) "dark" else "light"
-            parity("$app absorbing tint", GlassStyle.inApp(dark = dark).copy(tintAbsorption = 0.8f))
+            parity("$app absorbing tint", TestGlass.inApp(dark = dark).copy(tintAbsorption = 0.8f))
             // Tint 0 on the measured fit (#208; legibility 0).
-            parity("$app Tint 0 (measured fit)", GlassStyle.inApp(dark = dark, tintAmount = 0f))
+            parity("$app Tint 0 (measured fit)", TestGlass.inApp(dark = dark, tintAmount = 0f))
             // The case the text-stem check used to exempt: the earlier fit at Tint 0 carried legibility 0.6.
-            parity("$app Tint 0 with the earlier fit's legibility 0.6", GlassStyle.inApp(dark = dark, tintAmount = 0f).copy(legibility = 0.6f))
+            parity("$app Tint 0 with the earlier fit's legibility 0.6", TestGlass.inApp(dark = dark, tintAmount = 0f).copy(legibility = 0.6f))
         }
         assertTrue(failures.isEmpty(), failures.joinToString("; "))
     }
@@ -102,7 +102,7 @@ class GlassContainerPartsTest {
         // A reach above the four-tap lab reach takes the scatter kernel, whose rotation softDetail switches.
         for (dark in listOf(true, false)) for (soft in listOf(0f, 1f)) {
             val app = "${if (dark) "dark" else "light"} softDetail ${soft.toInt()}"
-            parity(app, GlassStyle.inApp(dark = dark).copy(blurRadius = 4.dp, softDetail = soft))
+            parity(app, TestGlass.inApp(dark = dark).copy(blurRadius = 4.dp, softDetail = soft))
         }
         assertTrue(failures.isEmpty(), failures.joinToString("; "))
     }
@@ -118,7 +118,7 @@ class GlassContainerPartsTest {
         val recorded = mapOf(true to 6.67, false to 4.92)
         for (dark in listOf(true, false)) {
             val app = if (dark) "dark" else "light"
-            val style = GlassStyle.inApp(dark = dark)
+            val style = TestGlass.inApp(dark = dark)
             val e = GlassLabScene(style).use { alone -> GlassLabScene(style, container = true).use { merged -> rms(alone.ringFrame(), merged.ringFrame()) } }
             check(e <= recorded.getValue(dark) + 0.3, "$app rim band over a split edge: the ring differs by %.2f levels rms (open, recorded %.2f)".format(e, recorded.getValue(dark)))
         }
@@ -130,7 +130,7 @@ class GlassContainerPartsTest {
         val light = GlassLight(0.85f, 0.15f)
         for (dark in listOf(true, false)) {
             val app = if (dark) "dark" else "light"
-            val style = GlassStyle.inApp(dark = dark)
+            val style = TestGlass.inApp(dark = dark)
             parity("$app light from the right", style, light, ring = true)
             val moved = GlassLabScene(style, container = true, light = light).use { it.ringFrame() }
             val home = GlassLabScene(style, container = true).use { it.ringFrame() }

@@ -33,16 +33,13 @@ import kotlin.test.assertTrue
 
 /** [glassLevel] against the glass as it is drawn, through the production modifier. */
 class GlassLevelPredictionTest {
-    /** Every public style, by what a guide would call it. Lenses are looked through and carry no ink. */
+    /** The library's styles, and three of version 0.1 an app may still write. Lenses are looked through and carry no ink. */
     private fun styles(dark: Boolean): Map<String, GlassStyle> = mapOf(
-        "Regular" to GlassStyle.Regular, "inApp" to GlassStyle.inApp(dark), "inApp tint 0" to GlassStyle.inApp(dark, 0f),
-        "inApp tint 1" to GlassStyle.inApp(dark, 1f), "toolbar" to GlassStyle.toolbar(dark), "systemBackdrop" to GlassStyle.systemBackdrop(),
-        "menu(dark)" to GlassStyle.menu(dark), "sheet" to GlassStyle.sheet(dark), "menu()" to GlassStyle.menu(), "shellIcon" to GlassStyle.shellIcon(),
+        "Regular" to DefaultGlassStyle, "inApp" to TestGlass.inApp(dark), "inApp tint 0" to TestGlass.inApp(dark, 0f),
+        "inApp tint 1" to TestGlass.inApp(dark, 1f), "menu" to GlassStyle.menu(dark), "sheet" to GlassStyle.sheet(dark),
         "controlCenterTile" to GlassStyle.controlCenterTile(), "controlCenterTile active" to GlassStyle.controlCenterTile(true),
-        "dock" to GlassStyle.dock(), "coverSheet" to GlassStyle.coverSheet(), "Chrome" to GlassStyle.Chrome, "DarkChrome" to GlassStyle.DarkChrome,
-        "Clear" to GlassStyle.Clear, "Thick" to GlassStyle.Thick, "Calm bar" to GlassTabBarStyle.Calm(dark).bar,
-        "CalmClear bar" to GlassTabBarStyle.CalmClear(dark).bar, "CalmRecordedSpace bar" to GlassTabBarStyle.CalmRecordedSpace(dark).bar,
-        "Dark bar" to GlassTabBarStyle.Dark.bar, "Measured bar" to GlassTabBarStyle.Measured(dark).bar, "Ios27 bar" to GlassTabBarStyle.Ios27.bar,
+        "coverSheet" to CoverSheetGlass, "chrome" to TestGlass.chrome, "clear" to TestGlass.clear, "thick" to TestGlass.thick,
+        "Calm bar" to GlassTabBarStyle.Calm(dark).bar, "default bar" to GlassTabBarStyle().bar, "capsule bar" to TestBars.capsule(dark).bar,
         "tinted" to Glass.Regular.tint(Color(0xFF6750A4)).style(dark)!!,
     )
 
@@ -105,12 +102,12 @@ class GlassLevelPredictionTest {
 
     private fun hex(c: Color) = (c.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0')
 
-    private fun view(bounds: Rect, style: GlassStyle = GlassStyle.inApp(true), blur: Float = 0f, under: GlassInkView? = null, contrast: Float = 0f) =
+    private fun view(bounds: Rect, style: GlassStyle = TestGlass.inApp(true), blur: Float = 0f, under: GlassInkView? = null, contrast: Float = 0f) =
         GlassInkView(bounds, GlassInkGround(style, LiquidGlassState(Color.Black, 0f, 0f, contrast, 1f), true), 0f, blur, listOfNotNull(under))
 
     private fun page(at: (x: Int, y: Int) -> Color) = GlassPagePixels(IntArray(100 * 50) { at(it % 100, it / 100).toArgb() }, 100, 50, 8f)
 
-    private fun level(page: Color, style: GlassStyle = GlassStyle.inApp(true)) = glassLevel(style, page, 0f, 0f, 0f, true).luminance()
+    private fun level(page: Color, style: GlassStyle = TestGlass.inApp(true)) = glassLevel(style, page, 0f, 0f, 0f, true).luminance()
 
     @Test fun halfBlackAndHalfWhiteGivesBoth() {
         val levels = assertNotNull(page { x, _ -> if (x < 50) Color.Black else Color.White }.levelsUnder(view(Rect(200f, 100f, 600f, 200f))))
@@ -175,7 +172,7 @@ class GlassLevelPredictionTest {
     /** At the edge of the page a frosted panel shows the app's background, black here, in its middle too. */
     @Test fun frostedGlassAtTheEdgeIsPredictedAsItIsDrawn() {
         for (dark in listOf(true, false)) {
-            val panel = GlassStyle.inApp(dark).copy(backdropSigma = 7.7.dp)
+            val panel = TestGlass.inApp(dark).copy(backdropSigma = 7.7.dp)
             val blur = panel.toneBlur.value
             for ((w, h) in listOf(44 to 28, 200 to 28, 44 to 44, 200 to 60, 200 to 120)) for (top in listOf(12, 80)) {
                 val bounds = Rect(30f, top.toFloat(), 30f + w, top.toFloat() + h)

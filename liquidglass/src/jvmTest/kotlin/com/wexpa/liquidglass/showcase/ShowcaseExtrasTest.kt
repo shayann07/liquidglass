@@ -23,13 +23,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wexpa.liquidglass.DefaultGlassStyle
 import com.wexpa.liquidglass.GlassGallery
 import com.wexpa.liquidglass.GlassScrollEdge
 import com.wexpa.liquidglass.GlassScrollEdgeStyle
-import com.wexpa.liquidglass.GlassStyle
 import com.wexpa.liquidglass.LiquidGlassCoverSheet
 import com.wexpa.liquidglass.LiquidGlassTheme
 import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.TestGlass
 import com.wexpa.liquidglass.glassEffect
 import com.wexpa.liquidglass.liquidGlass
 import com.wexpa.liquidglass.liquidGlassSource
@@ -87,7 +88,7 @@ class ShowcaseExtrasTest {
                         ArticleBackdrop(Modifier.fillMaxSize().liquidGlassSource(glass))
                         if (style != null) GlassScrollEdge(ground = Color(0xFFF6F4EF), height = 70.dp, style = style)
                         Box(Modifier.padding(12.dp).fillMaxWidth().height(44.dp)
-                            .liquidGlass(glass, CircleShape, GlassStyle.inApp(dark = false)), contentAlignment = Alignment.Center) {
+                            .liquidGlass(glass, CircleShape, TestGlass.inApp(dark = false)), contentAlignment = Alignment.Center) {
                             BasicText("Toolbar", style = TextStyle(color = Color(0xFF111111), fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
                         }
                         Box(Modifier.align(Alignment.BottomCenter).background(Color(0xCC0E1222)).padding(6.dp)) {
@@ -108,7 +109,7 @@ class ShowcaseExtrasTest {
                 Box(Modifier.fillMaxSize()) {
                 PhotoBackdrop(Modifier.fillMaxSize())
                 Box(Modifier.align(Alignment.Center).size(220.dp, 110.dp)
-                    .glassEffect(Glass(GlassStyle.Regular), RoundedCornerShape(30.dp)), contentAlignment = Alignment.Center) {
+                    .glassEffect(Glass(DefaultGlassStyle), RoundedCornerShape(30.dp)), contentAlignment = Alignment.Center) {
                     BasicText("LiquidGlassTheme", style = TextStyle(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold))
                 }
                 }

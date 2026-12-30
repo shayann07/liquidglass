@@ -42,7 +42,7 @@ class GlassCoverageDiagnosticTest {
     private val density = Density(2.75f)
 
     /** The fixture's own style: wide kernel off, blur radius = padPx px, bevel 6 px (sample/CalibrationActivity). */
-    private val base = GlassStyle.inApp(dark = true, tintAmount = 50f).copy(
+    private val base = TestGlass.inApp(dark = true, tintAmount = 50f).copy(
         wideKernel = 0.dp, fineShare = 1f,
         blurRadius = with(density) { 22.5f.toDp() }, bevel = with(density) { 6f.toDp() },
     )

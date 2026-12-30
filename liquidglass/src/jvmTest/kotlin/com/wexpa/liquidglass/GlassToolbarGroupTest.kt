@@ -77,17 +77,15 @@ class GlassToolbarGroupTest {
         assertTrue(inside.red > outside.red + 0.03f, "capsule ${inside.red} over page ${outside.red}")
     }
 
-    /** The group draws Glass.Toolbar unless told otherwise. Toolbar and Regular share the lab material by measurement (#200:
-     * `GlassStyle.toolbar` and `GlassStyle.inApp` both resolve through `towardLab`), so the two cannot be told apart by pixels;
-     * the check is that the default renders exactly as an explicit Glass.Toolbar, and visibly unlike the preset GlassStyle.Clear.
-     * Glass.Clear itself is no use here since 30 December 2026: it has the toolbar's own lift, so over a black page the two read alike. */
-    @Test fun theDefaultMaterialIsTheToolbars() = runComposeUiTest(testTimeout = 4.minutes) {
+    /** The group draws Glass.Regular unless told otherwise: exactly what an explicit Glass.Regular gives, and visibly unlike the clear glass of version
+     * 0.1. Glass.Clear is no use here: it has regular glass's own lift, so over a black page the two read alike. */
+    @Test fun theDefaultMaterialIsRegularGlass() = runComposeUiTest(testTimeout = 4.minutes) {
         setContent {
             LiquidGlassTheme(dark = true, background = Color.Black) {
                 Row(Modifier.size(420.dp, 100.dp).background(Color.Black), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     GlassToolbarGroup(Modifier.testTag("default")) { Box(Modifier.size(80.dp, 32.dp)) }
-                    GlassToolbarGroup(Modifier.testTag("toolbar"), glass = Glass.Toolbar) { Box(Modifier.size(80.dp, 32.dp)) }
-                    GlassToolbarGroup(Modifier.testTag("clear"), glass = Glass(GlassStyle.Clear)) { Box(Modifier.size(80.dp, 32.dp)) }
+                    GlassToolbarGroup(Modifier.testTag("regular"), glass = Glass.Regular) { Box(Modifier.size(80.dp, 32.dp)) }
+                    GlassToolbarGroup(Modifier.testTag("clear"), glass = Glass(TestGlass.clear)) { Box(Modifier.size(80.dp, 32.dp)) }
                 }
             }
         }
@@ -99,9 +97,9 @@ class GlassToolbarGroupTest {
         }
         fun diff(a: Color, b: Color) = kotlin.math.abs(a.red - b.red) + kotlin.math.abs(a.green - b.green) + kotlin.math.abs(a.blue - b.blue)
         val default = centre("default")
-        val toolbar = centre("toolbar")
+        val regular = centre("regular")
         val clear = centre("clear")
-        assertTrue(diff(default, toolbar) < 0.004f, "default $default vs explicit Toolbar $toolbar")
+        assertTrue(diff(default, regular) < 0.004f, "default $default vs explicit Regular $regular")
         // Clear is the see-through material: if the default ever drifted to it, the group would read as a different glass.
         assertTrue(diff(default, clear) > 0.01f, "default $default vs Clear $clear: the check cannot tell materials apart")
     }

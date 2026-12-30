@@ -42,6 +42,26 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+/** The gallery's sheet: the heavy glass of version 0.1, for a surface that must hold a lot of content. */
+private val HeavyGlass = GlassStyle(
+    profile = GlassProfile.Legacy,
+    blurRadius = 16.dp,
+    refractionBand = 22.dp,
+    refractionDepth = 12.dp,
+    dispersion = 0.015f,
+    mirror = 0.14f,
+    bevel = 5.dp,
+    tint = Color.White.copy(alpha = 0.13f),
+    adaptivity = 0.80f,
+    legibility = 0.5f,
+    specular = 0.45f,
+    specularPower = 7f,
+    fresnel = 0.08f,
+    innerShadow = 0.10f,
+    // A sheet is a large surface: it adapts to its backdrop but never flips polarity.
+    invertsWithBackdrop = false,
+)
+
 /**
  * A tuning surface for the material.
  *
@@ -67,23 +87,23 @@ fun GlassGallery(modifier: Modifier = Modifier) {
                 Spacer(Modifier.height(24.dp))
 
                 GlassPanel("Clear · capsule", Glass.Clear, CircleShape, 64.dp)
-                GlassPanel("Regular · card", Glass(GlassStyle.Regular), RoundedCornerShape(28.dp), 96.dp)
-                GlassPanel("Thick · sheet", Glass(GlassStyle.Thick), RoundedCornerShape(32.dp), 150.dp)
+                GlassPanel("Regular · card", Glass(DefaultGlassStyle), RoundedCornerShape(28.dp), 96.dp)
+                GlassPanel("Thick · sheet", Glass(HeavyGlass), RoundedCornerShape(32.dp), 150.dp)
 
                 // Apple's actual corner geometry, with the material's field matching the clip.
-                GlassPanel("Squircle · n=4", Glass(GlassStyle.Regular),
+                GlassPanel("Squircle · n=4", Glass(DefaultGlassStyle),
                     GlassSquircleShape(cornerRadius = 34.dp, power = 4f), 110.dp)
 
                 // No closed form: the host measures this one and the shader reads the measurement.
-                GlassPanel("Path · star", Glass(GlassStyle.Regular), StarShape, 190.dp)
+                GlassPanel("Path · star", Glass(DefaultGlassStyle), StarShape, 190.dp)
 
                 Label("Press it - scale, glow, magnifier", size = 13)
-                GlassPanel("Interactive", Glass(GlassStyle.Regular).interactive(response = GlassInteraction.Default),
+                GlassPanel("Interactive", Glass(DefaultGlassStyle).interactive(response = GlassInteraction.Default),
                     RoundedCornerShape(30.dp), 92.dp)
 
                 Spacer(Modifier.height(4.dp))
                 Label("Container - members fusing", size = 13)
-                GlassEffectContainer(Modifier.fillMaxWidth().height(110.dp), spacing = 40.dp, glass = Glass(GlassStyle.Regular)) {
+                GlassEffectContainer(Modifier.fillMaxWidth().height(110.dp), spacing = 40.dp, glass = Glass(DefaultGlassStyle)) {
                     Row(
                         modifier = Modifier.fillMaxSize(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -99,10 +119,10 @@ fun GlassGallery(modifier: Modifier = Modifier) {
                 Label("Reduce Transparency · Increase Contrast", size = 13)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     LiquidGlassTheme(dark = LiquidGlassSupport.hasShaders, reduceTransparency = 1f) {
-                        GlassPanel("Frosted", Glass(GlassStyle.Regular), RoundedCornerShape(24.dp), 84.dp, Modifier.weight(1f))
+                        GlassPanel("Frosted", Glass(DefaultGlassStyle), RoundedCornerShape(24.dp), 84.dp, Modifier.weight(1f))
                     }
                     LiquidGlassTheme(dark = LiquidGlassSupport.hasShaders, increaseContrast = 1f) {
-                        GlassPanel("Contrast", Glass(GlassStyle.Regular), RoundedCornerShape(24.dp), 84.dp, Modifier.weight(1f))
+                        GlassPanel("Contrast", Glass(DefaultGlassStyle), RoundedCornerShape(24.dp), 84.dp, Modifier.weight(1f))
                     }
                 }
 
