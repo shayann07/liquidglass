@@ -39,7 +39,7 @@ function navMaterial(material, selector, ratio) {
   const m = material;
   return {dark: m.dark ?? true, density: (m.density ?? 1) * ratio, formation: selector.formation, touch: selector.touch ?? 0, rimPulse: selector.rimPulse ?? 0,
     materialize: m.materialize ?? 1, reducedTransparency: m.reducedTransparency ?? 0, increasedContrast: m.increasedContrast ?? 0,
-    clarity: m.clarity ?? null, clear: m.clear ?? false};
+    clarity: m.clarity ?? null};
 }
 
 // The page with the bar's glass over it: the selector's lens looks through the bar, as in Compose.

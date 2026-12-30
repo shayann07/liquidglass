@@ -53,9 +53,8 @@ export function createGlassScene(kit, options) {
       remove() { layers.delete(layer); },
     };
   }
-  // A material that says how clear it is keeps that; any other takes the scene's. A bar never read `tintAmount`.
-  const settled = ({kind, material: m}) => clarity == null || m.clarity != null || m.clear || (kind === 'surface' && m.tintAmount != null)
-    ? m : {...m, clarity};
+  // A material that says how clear it is keeps that; any other takes the scene's.
+  const settled = ({material: m}) => clarity == null || m.clarity != null ? m : {...m, clarity};
   // A lens's options (all optional): `lighting` (default true) is the Compose clear-lens preset, false the bare lens; density scales by the pixel ratio.
   const lensOptions = (m, ratio) => ({lighting: m.lighting ?? true, shadow: m.shadow ?? true,
     density: (m.density ?? 1) * ratio, ...(m.light ? {light: m.light} : {})});

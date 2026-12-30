@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import CanvasKitInit from 'canvaskit-wasm';
 import * as current from './renderer.mjs';
+import {clearLensUniforms} from './material.mjs';
 
 const baseline=process.argv[2]?await import(pathToFileURL(process.argv[2]).href):null;
 const kit=await CanvasKitInit();
@@ -15,7 +16,7 @@ const entries=[];
 try {
   for(const [name,module] of [...(baseline?[['baseline',baseline]]:[]),['current',current]]) {
     const effects=module.compileGlassEffects(kit,sources);
-    entries.push({name,effects,values:module.clearMaterialUniforms(effects,{width:160,height:160}),milliseconds:[]});
+    entries.push({name,effects,values:clearLensUniforms(effects,{width:160,height:160}),milliseconds:[]});
   }
   function batch(entry) {
     const start=performance.now();

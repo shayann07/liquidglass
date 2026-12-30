@@ -79,10 +79,10 @@ internal static class SelectorChecks
             Check(Math.Abs(Alpha(t) - MathF.Floor(rest * (1 - MathF.Min((float)t, .95f)) * 255 + .5f) / 255) <= 1.5f / 255, $"Pigment fade unchanged from .45 up at {t}");
     }
 
-    // Clarity on the bar: 0 is the Calm bar, clear is 1, and only the numbers that move with the Tint Amount change.
+    // Clarity on the bar: 0 is the Calm bar, 1 is clear, and only the numbers that move with clarity change.
     private static void ClarityChecks()
     {
-        static Dictionary<string, float[]> Bar(bool dark, float? clarity, bool clear = false) => CalmSelectorMaterial.Bar(dark, 0, 0, clear, 0, clarity).Values.ToDictionary(p => p.Key, p => p.Value);
+        static Dictionary<string, float[]> Bar(bool dark, float? clarity) => CalmSelectorMaterial.Bar(dark, 0, clarity: clarity).Values.ToDictionary(p => p.Key, p => p.Value);
         static bool Same(Dictionary<string, float[]> a, Dictionary<string, float[]> b) => a.Count == b.Count && a.All(p => p.Value.SequenceEqual(b[p.Key]));
         static bool Near(float a, float b) => Math.Abs(a - b) < 1e-6f;
         string[] moves = ["uTint", "uFineShare", "uDetailLift", "uToneCurve", "uChromaGain", "uChromaSlope", "uChromaWeight"];
@@ -91,8 +91,8 @@ internal static class SelectorChecks
             var side = dark ? "dark" : "light";
             Dictionary<string, float[]> calm = Bar(dark, null), clear = Bar(dark, 1), tinted = Bar(dark, -1);
             Check(Near(calm["uTint"][3], (dark ? 102f : 127f) / 255) && calm["uWideKernel"][0] == 15.5f && calm["uDetailCross"][0] == 1f && calm["uLegibility"][0] == 0f, $"{side} regular bar");
-            Check(Same(Bar(dark, 0), calm) && Same(Bar(dark, float.NaN), calm) && Same(Bar(dark, 0, clear: true), calm), $"{side} bar at clarity 0 must be the Calm bar");
-            Check(Same(Bar(dark, null, clear: true), clear) && Same(Bar(dark, 5), clear), $"{side} clear bar must be clarity 1");
+            Check(Same(Bar(dark, 0), calm) && Same(Bar(dark, float.NaN), calm), $"{side} bar at clarity 0 must be the Calm bar");
+            Check(Same(Bar(dark, 5), clear), $"{side} bar clarity must be clamped");
             // The measured ends (GlassMaterial.measured*).
             Check(Near(clear["uTint"][3], MathF.Round((dark ? .401f : .382f) * 255) / 255) && Near(clear["uFineShare"][0], dark ? .663f : .664f)
                 && Near(clear["uDetailLift"][0], dark ? -.336f : .334f) && Near(clear["uToneCurve"][0], dark ? 101.6f / 255 : 0), $"{side} clear bar");

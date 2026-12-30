@@ -1,7 +1,24 @@
 /** Apache-2.0. In-app material parameters from GlassStyle.inApp / GlassMaterial.
  * This is an adapter to the production shader, not another optical implementation.
  */
-import {clearMaterialUniforms} from './renderer.mjs';
+/** The uniforms every pass starts from: the bare magnifier, which `drawLens` draws with `lighting: false`. Internal. */
+export function clearMaterialUniforms(effects, {width, height, pad = 32, magnification = 1.25}) {
+  if (![width, height, pad, magnification].every(Number.isFinite) || width <= 0 || height <= 0 ||
+      pad < 0 || magnification < 1 || magnification > 2.5) throw new RangeError('Invalid material geometry');
+  const values = Object.fromEntries(effects.layout('material').map(u =>
+    [u.name, u.columns * u.rows === 1 ? 0 : Array(u.columns * u.rows).fill(0)]));
+  Object.assign(values, {
+    uSize: [width,height], uPad: pad, uBackdrop: [0,0,width+2*pad,height+2*pad],
+    uRadii: Array(4).fill(Math.min(width,height)/2), uRefractBand: 24, uRefractDepth: 12,
+    uIor: 1.5, uBevelPower: 2, uCornerPower: 2, uFieldRange: 1, uFieldScale: 1,
+    uBevel: 2, uLight: [0,-1], uSpecularPow: 4, uCounterLight: 1, uEdgeLight: 1,
+    uTint: [1,1,1,0], uProfile: 3, uFormation: 1, uHeldLens: 1,
+    uHeldMagnification: 1-1/magnification, uFineShare: 1, uWideScale: .25,
+    uTouch: [width/2,height/2], uMaterialize: 1,
+    uPoseA: [1,0,0,1], uPoseAInv: [1,0,0,1], uPoseD: [1,1,1,0], uPoseE: [0,3,0,0],
+  });
+  return values;
+}
 
 const lightOpacity=[[0,.435],[31,.514],[50,.565],[62,.600],[100,.733]];
 const darkOpacity=[[0,.416],[29,.439],[50,.451],[62,.510],[86,.655],[100,.737]];
@@ -113,13 +130,11 @@ function readableTint(rgb,alpha,lift,cover) {
 }
 
 /**
- * The Tint Amount (0 to 100) a material's options ask for. `clarity` is the public number: 0 regular glass, 1 clear, -1 the
- * tinted end, clamped, NaN as 0; `tintAmount` is its older name, 50 (1 - clarity). `clear: true` is clarity 1. A clarity that is
- * given wins over `clear`, and `clear` over `tintAmount`. With neither, `tintAmount` comes back as it is, for the caller to check.
+ * A clarity (0 regular glass, 1 clear, -1 the tinted end; clamped, null and NaN as 0) on the scale the material is measured
+ * on: iOS's Tint Amount, 0 to 100, which is 50 (1 - clarity).
  */
-export function tintAmountOf({clarity=null,clear=false,tintAmount=DEFAULT_TINT_AMOUNT}={}) {
-  if(clarity==null&&!clear)return tintAmount;
-  const c=clarity==null?1:Number(clarity);
+export function tintAmountOf(clarity) {
+  const c=Number(clarity??0);
   return 50*(1-(Number.isNaN(c)?0:Math.min(1,Math.max(-1,c))));
 }
 
@@ -134,19 +149,19 @@ export function controlInterior(dark,tintAmount) {
 }
 
 /** Lengths are device pixels; density converts the measured dp material constants only.
- * `clarity` (0 regular, 1 clear, -1 tinted) is how clear the glass is; `tintAmount` is its older name (tintAmountOf).
+ * `clarity` (0 regular, 1 clear, -1 tinted) is how clear the glass is.
  * `tint` ([r, g, b, a], sRGB 0..1) is Compose's `Glass.tint(color)`: it replaces the tint colour and
  * its opacity, quantized to 8 bits per channel as Compose's sRGB Color is; the dark lift stays.
  * `light` ([x, y], toward the light, y up negative) is Compose's GlassLight: the default is
  * `GlassLight.Default`, as `Glass.Regular` binds it; [0, -1] is iOS 27's measured overhead light. */
 export function inAppMaterialUniforms(effects, {width,height,pad=2,radius=20,density=1,
-  dark=false,clarity=null,clear=false,tintAmount:amount=50,materialize=1,reducedTransparency=0,increasedContrast=0,tint=null,
+  dark=false,clarity=null,materialize=1,reducedTransparency=0,increasedContrast=0,tint=null,
   light=[0,-1]}) {
-  const tintAmount=tintAmountOf({clarity,clear,tintAmount:amount});
-  if (![density,tintAmount,materialize,reducedTransparency,increasedContrast].every(Number.isFinite)||
-      density<=0||tintAmount<0||tintAmount>100||
+  const tintAmount=tintAmountOf(clarity);
+  if (![density,materialize,reducedTransparency,increasedContrast].every(Number.isFinite)||
+      density<=0||
       [materialize,reducedTransparency,increasedContrast].some(x=>x<0||x>1)||typeof dark!=='boolean')
-    throw new RangeError('Invalid material options: positive density, tint 0..100, preferences 0..1, boolean dark required');
+    throw new RangeError('Invalid material options: positive density, preferences 0..1, boolean dark required');
   const lightDir=Array.from(light??[]);
   if(lightDir.length!==2||lightDir.some(x=>!Number.isFinite(x)))
     throw new RangeError('Light requires two finite components');
@@ -192,7 +207,7 @@ export function inAppMaterialUniforms(effects, {width,height,pad=2,radius=20,den
  * The Compose clear lens, GlassStyle.clearLens, as shader uniforms: what `Glass.Lens(magnification)` binds, so a
  * free-standing lens has its rim, thin tint and highlight without a host binding them by hand. Authored in
  * Compose ("not an Apple calibration"), not measured: the values are GlassStyle.clearLens's, and every other
- * term is GlassStyle's default, as LiquidGlass.kt binds it. `clearMaterialUniforms` stays the bare magnifier.
+ * term is GlassStyle's default, as LiquidGlass.kt binds it.
  * Lengths are device pixels; `density` converts the dp terms (bevel 1.2 dp, refraction depth 14 dp).
  * `light` ([x, y], toward the light, y up negative) defaults to GlassLight.Default. `contactShadow` is the host
  * term (0.15 of glassShadow's alpha), which the painter draws under the lens.

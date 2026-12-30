@@ -29,7 +29,7 @@ void main() {
       final material = GlassMaterial(
         radius: n('radius', 20),
         dark: input['dark'] as bool,
-        tintAmount: n('tintAmount', 50),
+        clarity: n('clarity', 0),
         light: Offset(light[0].toDouble(), light[1].toDouble()),
         tint: tint == null
             ? null
@@ -64,21 +64,23 @@ void main() {
     });
   }
 
-  test('clarity: 0 is regular glass, 1 is Tint 0, -1 is Tint 100, and it wins', () {
+  test('clarity: 0 is regular glass, clamped to -1 and 1', () {
     for (final dark in [true, false]) {
-      Map<String, List<double>> at({double? clarity, double tintAmount = 50}) =>
+      Map<String, List<double>> at({double clarity = 0}) =>
           glassMaterialUniforms(
-            GlassMaterial(dark: dark, clarity: clarity, tintAmount: tintAmount),
+            GlassMaterial(dark: dark, clarity: clarity),
             const Size(300, 120),
             3,
           );
-      final regular = at();
+      final regular = glassMaterialUniforms(
+        GlassMaterial(dark: dark),
+        const Size(300, 120),
+        3,
+      );
       expect(at(clarity: 0), regular);
       expect(at(clarity: double.nan), regular);
-      expect(at(clarity: 0, tintAmount: 0), regular);
-      expect(at(clarity: 1), at(tintAmount: 0));
-      expect(at(clarity: -1), at(tintAmount: 100));
       expect(at(clarity: 9), at(clarity: 1));
+      expect(at(clarity: -9), at(clarity: -1));
       final shares = [
         for (final c in [-1.0, -.5, 0.0, .5, 1.0]) at(clarity: c)['uFineShare']![0],
       ];

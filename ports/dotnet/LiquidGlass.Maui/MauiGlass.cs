@@ -190,7 +190,6 @@ public class GlassSurface : ContentView
     public static readonly BindableProperty RadiusProperty = Redraws(nameof(Radius), typeof(double), 20.0);
     public static readonly BindableProperty DarkProperty = Redraws(nameof(Dark), typeof(bool), false);
     public static readonly BindableProperty ClarityProperty = Redraws(nameof(Clarity), typeof(double), 0.0);
-    public static readonly BindableProperty TintAmountProperty = Redraws(nameof(TintAmount), typeof(double), 50.0);
     public static readonly BindableProperty LightProperty = Redraws(nameof(Light), typeof(Point), new Point(0, -1));
     public static readonly BindableProperty MaterializeProperty = Redraws(nameof(Materialize), typeof(double), 1.0);
     public static readonly BindableProperty ReducedTransparencyProperty = Redraws(nameof(ReducedTransparency), typeof(double), 0.0);
@@ -235,9 +234,6 @@ public class GlassSurface : ContentView
     /// for <see cref="GlassSurface"/> in the application's resources sets it for the whole app.</summary>
     public double Clarity { get => (double)GetValue(ClarityProperty); set => SetValue(ClarityProperty, value); }
 
-    /// <summary>The older name of <see cref="Clarity"/>: 0 to 100, 50 (1 - Clarity). Default 50. A Clarity that is set wins.</summary>
-    public double TintAmount { get => (double)GetValue(TintAmountProperty); set => SetValue(TintAmountProperty, value); }
-
     /// <summary>Toward the light (y up is negative). (0, -1) is iOS 27's measured overhead light.</summary>
     public Point Light { get => (Point)GetValue(LightProperty); set => SetValue(LightProperty, value); }
 
@@ -281,9 +277,9 @@ public class GlassSurface : ContentView
         c.Scale((float)(e.Info.Width / Width) / s);   // backdrop px -> this view's device px
         c.Translate(-bounds.Left, -bounds.Top);
         painter.DrawSurface(c, bounds, (float)Radius * s, new GlassSurfaceOptions(
-            Dark: Dark, TintAmount: (float)TintAmount, Density: s, Materialize: (float)Materialize,
+            Dark: Dark, Density: s, Materialize: (float)Materialize,
             ReducedTransparency: (float)ReducedTransparency, IncreasedContrast: (float)IncreasedContrast,
-            LightX: (float)Light.X, LightY: (float)Light.Y) { Clarity = IsSet(ClarityProperty) ? (float)Clarity : null });
+            LightX: (float)Light.X, LightY: (float)Light.Y) { Clarity = (float)Clarity });
         c.Restore();
     }
 }

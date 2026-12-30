@@ -14,19 +14,17 @@ public sealed record GlassLensOptions(bool Lighting = true, bool Shadow = true, 
 /// <summary>A surface's options. <c>LightX</c>/<c>LightY</c> point toward the light (y up is negative):
 /// the default is Compose's <c>GlassLight.Default</c>, as <c>Glass.Regular</c> binds it: straight overhead (0, -1), as
 /// every measured resting iOS 27 rim is lit.</summary>
-public sealed record GlassSurfaceOptions(bool Dark = false, float TintAmount = 50, float Density = 1,
+public sealed record GlassSurfaceOptions(bool Dark = false, float Density = 1,
     float Materialize = 1, float ReducedTransparency = 0, float IncreasedContrast = 0,
     float LightX = 0f, float LightY = -1f)
 {
-    /// <summary>How clear the glass is: 0 regular (the default), 1 clear, any step between, down to -1, the tinted end. Clamped, NaN as 0.
-    /// <c>TintAmount</c> is its older name, 50 (1 - Clarity), for surfaces only; a Clarity that is given wins.</summary>
+    /// <summary>How clear the glass is: 0 regular (the default), 1 clear, any step between, down to -1, the tinted end. Clamped; NaN and null are 0.</summary>
     public float? Clarity { get; init; }
 
-    /// <summary>The Tint Amount of a clarity, null when there is none: <paramref name="clear"/> is clarity 1, and a clarity wins over it.</summary>
-    internal static float? TintOf(float? clarity, bool clear = false)
+    /// <summary>A clarity on the scale the material is measured on: 0 to 100, 50 (1 - clarity).</summary>
+    internal static float TintOf(float? clarity)
     {
-        if (clarity is null && !clear) return null;
-        var c = clarity ?? 1;
+        var c = clarity ?? 0;
         return 50 * (1 - (float.IsNaN(c) ? 0 : Math.Clamp(c, -1, 1)));
     }
 }
@@ -139,20 +137,20 @@ public sealed class GlassPainter : IDisposable
 
     private Dictionary<string, float[]> SurfaceUniforms(SKRect bounds, IReadOnlyList<float> radii, GlassSurfaceOptions o)
     {
-        o = o with { TintAmount = GlassSurfaceOptions.TintOf(o.Clarity) ?? o.TintAmount };
-        if (!float.IsFinite(o.Density) || o.Density <= 0 || !float.IsFinite(o.TintAmount) || o.TintAmount is < 0 or > 100 ||
+        if (!float.IsFinite(o.Density) || o.Density <= 0 ||
             new[] { o.Materialize, o.ReducedTransparency, o.IncreasedContrast }.Any(v => !float.IsFinite(v) || v is < 0 or > 1) ||
             !float.IsFinite(o.LightX) || !float.IsFinite(o.LightY))
             throw new ArgumentOutOfRangeException(nameof(o));
         var v = ClearUniforms(material, bounds.Width, bounds.Height, 2, 1);
         var r = radii.Select(x => Math.Min(x, Math.Min(bounds.Width, bounds.Height) / 2)).ToArray();
-        var t = o.TintAmount / 100;
+        var tintAmount = GlassSurfaceOptions.TintOf(o.Clarity);
+        var t = tintAmount / 100;
         var tint = o.Dark ? 0 : 241f / 255;
         Set(v, "uRadii", r); Set(v, "uRefractBand", .6f * r.Max()); Set(v, "uRefractDepth", 14 * o.Density);
         Set(v, "uProfile", 1); Set(v, "uFormation", 0); Set(v, "uHeldLens", 0); Set(v, "uHeldMagnification", 0);
         Set(v, "uHeldGlow", 1); Set(v, "uAberration", .07f);
         Set(v, "uWideKernel", 10 * o.Density); Set(v, "uFineShare", .95f * MathF.Pow(1 - t, 1.5f));
-        Set(v, "uTint", tint, tint, tint, MathF.Round(Interpolate(o.Dark ? DarkOpacity : LightOpacity, o.TintAmount) * 255) / 255);
+        Set(v, "uTint", tint, tint, tint, MathF.Round(Interpolate(o.Dark ? DarkOpacity : LightOpacity, tintAmount) * 255) / 255);
         Set(v, "uLift", o.Dark ? 35f / 255 : 0); Set(v, "uBevel", 1.33f * o.Density); Set(v, "uBevelPeak", .25f);
         Set(v, "uSpecular", .25f); Set(v, "uSpecularPow", 6); Set(v, "uEdgeLight", 0); Set(v, "uLegibility", .6f);
         Set(v, "uLight", o.LightX, o.LightY);
@@ -233,7 +231,7 @@ public sealed class GlassPainter : IDisposable
         Set(v, "uLift", o.Dark ? 31.72f / 255 : 5.5f / 255);
         Set(v, "uWideKernel", LabWideKernel * o.Density);
         Set(v, "uLegibility", 0); Set(v, "uSoftDetail", 1);
-        SetInterior(v, o.Dark, o.TintAmount);
+        SetInterior(v, o.Dark, GlassSurfaceOptions.TintOf(o.Clarity));
     }
 
     /// <summary>The numbers of a control's material (a button, a bar) that move with the Tint Amount. The lift, the kernels and the rim are
@@ -287,12 +285,11 @@ public sealed class GlassPainter : IDisposable
     /// <summary>Draw a Calm navigation bar's glass in the Compose Calm bar material
     /// (GlassTabBarStyle.Calm; its held lift follows the selector's <paramref name="formation"/>, or for
     /// any touch <paramref name="touch"/>, <see cref="CalmNavigation.Touch"/>).
-    /// Device px; <c>options.Density</c> is px per dp, <c>options.Clarity</c> is how clear the bar's glass is and
-    /// <paramref name="clear"/> is clarity 1; <c>options.TintAmount</c> is not used. <paramref name="fuse"/> (<see cref="AccessoryFuse.Compute"/>,
+    /// Device px; <c>options.Density</c> is px per dp, <c>options.Clarity</c> is how clear the bar's glass is. <paramref name="fuse"/> (<see cref="AccessoryFuse.Compute"/>,
     /// device px) draws the neck to a free button beside the bar. <paramref name="rimPulse"/>
     /// (<see cref="CalmNavigation.RimPulse"/>, #111) pulses the bar's rim highlight after a tap that commits to another tab.</summary>
     public void DrawCalmBar(SKCanvas canvas, SKRect bar, float formation = 0, GlassSurfaceOptions? options = null, float touch = 0,
-        bool clear = false, float[]? fuse = null, float rimPulse = 0)
+        float[]? fuse = null, float rimPulse = 0)
     {
         Ready(canvas, bar);
         options ??= new(Dark: true);
@@ -307,7 +304,7 @@ public sealed class GlassPainter : IDisposable
             ? MathF.Ceiling(Math.Max(2, Math.Max(Math.Abs(fuse![0]) + fuse[2] - bar.Width / 2, Math.Abs(fuse[1]) + fuse[3] - bar.Height / 2)) + fuse[5] / 4 + 2)
             : 2;
         var v = ClearUniforms(material, bar.Width, bar.Height, pad, 1);
-        Apply(v, CalmSelectorMaterial.Bar(options.Dark, formation, touch, clear, rimPulse, options.Clarity), options);
+        Apply(v, CalmSelectorMaterial.Bar(options.Dark, formation, touch, rimPulse, options.Clarity), options);
         Set(v, "uContrastSolid", ContrastSolid(v["uTint"], v["uLift"][0], options.Dark, options.IncreasedContrast));
         Set(v, "uRadii", Enumerable.Repeat(bar.Height / 2, 4).ToArray()); Set(v, "uRefractBand", .6f * bar.Height / 2);
         Set(v, "uFormation", 0); Set(v, "uScale", Math.Clamp((Math.Min(bar.Width, bar.Height) / options.Density - 56) / 264, 0, 1));
@@ -324,7 +321,7 @@ public sealed class GlassPainter : IDisposable
     /// controller's. The material is the Compose Calm selector's own (<see cref="CalmSelectorMaterial"/>).
     /// Like Compose, the lens looks through the bar: pass <paramref name="through"/>, an image the size of the
     /// source holding the backdrop with the bar's glass drawn over it, and a share of the raw backdrop is added
-    /// on top; without it the lens sees the backdrop alone. <c>options.TintAmount</c> is not used.</summary>
+    /// on top; without it the lens sees the backdrop alone. <c>options.Clarity</c> does not change it: it is clear glass already.</summary>
     public void DrawSelector(SKCanvas canvas, SKRect bar, CalmSelectorPose pose, float formation = 0, GlassSurfaceOptions? options = null,
         float transit = 0, float heldTravel = 0, SKImage? through = null, float[]? fuse = null, bool shadow = true) =>
         DrawSelector(canvas, bar, pose, formation, transit, heldTravel, false, options, through, fuse, shadow);
@@ -518,7 +515,8 @@ public sealed class GlassPainter : IDisposable
         return surface.Snapshot();
     }
 
-    public static Dictionary<string, float[]> ClearUniforms(GlassEffectPass effect, float width, float height,
+    // The uniforms every pass starts from: the bare magnifier, which DrawLens draws with Lighting false.
+    internal static Dictionary<string, float[]> ClearUniforms(GlassEffectPass effect, float width, float height,
         float pad = 32, float magnification = 1.25f)
     {
         if (new[] { width, height, pad, magnification }.Any(v => !float.IsFinite(v)) || width <= 0 || height <= 0 || pad < 0 || magnification is < 1 or > 2.5f)
@@ -537,7 +535,7 @@ public sealed class GlassPainter : IDisposable
     }
 
     /// <summary>The Compose clear lens (<c>GlassStyle.clearLens</c>) as uniforms: what <c>Glass.Lens(magnification)</c> binds.
-    /// <see cref="ClearUniforms"/> stays the bare magnifier. Lengths are device px; <paramref name="density"/> converts the dp
+    /// Lengths are device px; <paramref name="density"/> converts the dp
     /// terms. Authored in Compose, not measured.</summary>
     public static Dictionary<string, float[]> ClearLensUniforms(GlassEffectPass effect, float width, float height, float pad = 2,
         float magnification = 1.25f, float density = 1, float lightX = ClearLens.LightX, float lightY = ClearLens.LightY)

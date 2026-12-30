@@ -85,7 +85,7 @@ export function regularStyle(dark, clarity = 0) {
 }
 
 /**
- * GlassStyle.Clear (authored in Kotlin: the 0.1 "legacy" model, Apple's zero adaptivity), the same in both appearances.
+ * The clear look of version 0.1 (authored in Kotlin: the "legacy" model, Apple's zero adaptivity), the same in both appearances.
  * `variant="lens"` draws it: a loose piece of glass with a strong bend and next to no tint. `variant="clear"` is regularStyle at clarity 1.
  */
 export function clearStyle() {
@@ -167,7 +167,7 @@ export const PROVENANCE = Object.freeze([
   {name: 'Fine share', value: '0.95 (1 - t/100)^1.5 = 0.336 at Tint 50', kind: 'inherited', kotlin: 'measured', source: 'GlassMaterial.fineShare'},
   {name: 'Refraction band', value: '0.6 of the corner radius', kind: 'inherited', kotlin: 'measured', source: 'GlassMaterial.BEVEL_RATIO, GlassStyle.bandPx'},
   {name: 'Resting corner source map', value: 'restSourceLegacy table; straight runs u + 0.06 (1-u)^2', kind: 'inherited', kotlin: 'measured', source: 'GlassRestMap.kt, GlassSourceMapSource.kt foldSource'},
-  {name: 'Regular rim', value: 'bevel 1.33 dp, peak 0.25, specular 0.25, power 6, counter-light 1, glow 0.05', kind: 'inherited', kotlin: 'measured', source: 'GlassStyle.inApp, GlassShaderSource lighting'},
+  {name: 'Regular rim', value: 'bevel 1.33 dp, peak 0.25, specular 0.25, power 6, counter-light 1, glow 0.05', kind: 'inherited', kotlin: 'measured', source: 'Glass.Regular, GlassShaderSource lighting'},
   {name: 'Light direction', value: '(0, -1)', kind: 'inherited', kotlin: 'measured', source: 'the resting rims (GlassLight.Default)'},
   {name: 'Clear (clarity 1)', value: 'tint 0.435 light, 0.416 dark; fine kernel 0.5 dp, fine share 0.95', kind: 'inherited', kotlin: 'measured', source: 'the same functions at Tint 0'},
   {name: 'Tinted (clarity -1)', value: 'tint 0.733 light, 0.737 dark; fine kernel 2 dp, fine share 0', kind: 'inherited', kotlin: 'measured', source: 'the same functions at Tint 100'},

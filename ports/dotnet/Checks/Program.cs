@@ -45,10 +45,10 @@ byte[] Pixels(SKSurface surface, int width, int height)
     Check(surface.ReadPixels(bitmap.Info, bitmap.GetPixels(), bitmap.RowBytes, 0, 0), "Pixel read failed");
     var bytes = new byte[width * height * 4]; Marshal.Copy(bitmap.GetPixels(), bytes, 0, bytes.Length); return bytes;
 }
-void DrawOver(SKSurface surface, SKImage page, GlassPainter painter, SKRect bounds, float tint)
+void DrawOver(SKSurface surface, SKImage page, GlassPainter painter, SKRect bounds, float clarity)
 {
     surface.Canvas.DrawImage(page, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
-    painter.DrawSurface(surface.Canvas, bounds, 20, new(Dark: true, TintAmount: tint));
+    painter.DrawSurface(surface.Canvas, bounds, 20, new(Dark: true) { Clarity = clarity });
 }
 void Save(SKSurface surface, string name)
 {
@@ -135,25 +135,25 @@ using (var second = Image(320, 200, (_, _) => new SKColor(180, 130, 90)))
     painter.SetSource(second); surface.Canvas.DrawImage(second, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None)); painter.DrawSurface(surface.Canvas, bounds, 20, new(Dark: true));
     var b = Pixels(surface, 320, 200); Check(b[p] > a[p] + 50, "Source replacement retained stale wide kernel");
     Check(first.Handle != IntPtr.Zero && second.Handle != IntPtr.Zero, "Painter consumed source");
-    // Surfaces at Tint 50 and Tint 0 use different wide-kernel sigmas; alternating between them must keep each one's
-    // tone image (a cache keyed by sigma), drawing the same pixels as the first Tint 50 draw.
-    DrawOver(surface, second, painter, bounds, 50); var t50 = Pixels(surface, 320, 200);
-    DrawOver(surface, second, painter, bounds, 0); var t0 = Pixels(surface, 320, 200);
-    DrawOver(surface, second, painter, bounds, 50);
-    Check(!t0.SequenceEqual(t50) && t50.SequenceEqual(Pixels(surface, 320, 200)), "Alternating Tint 50 and 0 changed the Tint 50 surface");
+    // Surfaces that alternate between regular and clear glass must keep the source's tone image (a cache keyed by sigma),
+    // drawing the same pixels as the first regular draw.
+    DrawOver(surface, second, painter, bounds, 0); var regular = Pixels(surface, 320, 200);
+    DrawOver(surface, second, painter, bounds, 1); var clear = Pixels(surface, 320, 200);
+    DrawOver(surface, second, painter, bounds, 0);
+    Check(!clear.SequenceEqual(regular) && regular.SequenceEqual(Pixels(surface, 320, 200)), "Alternating clarity 0 and 1 changed the regular surface");
     painter.DrawSurface(surface.Canvas, SKRect.Create(-20, -10, 90, 70), new float[] { 0, 9, 20, 30 }, new(ReducedTransparency: .5f));
     Save(surface, "source-replacement.png");
 }
-// Clarity: 0 is regular glass, 1 is Tint 0, -1 is Tint 100, and it wins over the older name.
+// Clarity: 0 is regular glass, 1 the clear end, -1 the tinted end, clamped.
 {
-    byte[] RenderClarity(bool dark, float? clarity, float tintAmount = 50)
+    byte[] RenderClarity(bool dark, float? clarity)
     {
         using var surface = SKSurface.Create(new SKImageInfo(320, 200, SKColorType.Rgba8888, SKAlphaType.Premul));
         using var painter = new GlassPainter();
         using var page = Image(320, 200, (x, _) => x / 8 % 2 == 0 ? new SKColor(230, 220, 60) : new SKColor(30, 40, 160));
         painter.SetSource(page);
         surface.Canvas.DrawImage(page, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
-        painter.DrawSurface(surface.Canvas, SKRect.Create(40, 40, 200, 100), 20, new(Dark: dark, TintAmount: tintAmount) { Clarity = clarity });
+        painter.DrawSurface(surface.Canvas, SKRect.Create(40, 40, 200, 100), 20, new(Dark: dark) { Clarity = clarity });
         return Pixels(surface, 320, 200);
     }
     foreach (var dark in new[] { true, false })
@@ -161,8 +161,7 @@ using (var second = Image(320, 200, (_, _) => new SKColor(180, 130, 90)))
         var side = dark ? "Dark" : "Light";
         var regular = RenderClarity(dark, null);
         Check(RenderClarity(dark, 0).SequenceEqual(regular) && RenderClarity(dark, float.NaN).SequenceEqual(regular), $"{side} clarity 0 changed regular glass");
-        Check(RenderClarity(dark, 0, 0).SequenceEqual(regular), $"{side} clarity must win over TintAmount");
-        Check(RenderClarity(dark, 1).SequenceEqual(RenderClarity(dark, null, 0)) && RenderClarity(dark, -1).SequenceEqual(RenderClarity(dark, null, 100)), $"{side} clarity 1 and -1 are Tint 0 and 100");
+        Check(RenderClarity(dark, 5).SequenceEqual(RenderClarity(dark, 1)) && RenderClarity(dark, -5).SequenceEqual(RenderClarity(dark, -1)), $"{side} clarity must be clamped to -1 and 1");
         // The stripes' contrast through the middle of the glass, on green: each step towards clear shows more of the page.
         int Contrast(float clarity) { var p = RenderClarity(dark, clarity); var row = Enumerable.Range(100, 80).Select(x => (int)p[(90 * 320 + x) * 4 + 1]).ToArray(); return row.Max() - row.Min(); }
         var steps = new[] { -1f, -.5f, 0f, .5f, 1f }.Select(Contrast).ToArray();
@@ -173,23 +172,23 @@ results.Add(new { check = "clarity from tinted to clear", passed = true });
 
 results.Add(new { check = "in-app material, cached redraw, source replacement, partial surface", passed = true });
 
-// The colour transfer (#201), over flat colour at the lab's Tint 50: tone(y) + (g0 + g1 y) (x - y) per channel, about the
+// The colour transfer (#201), over flat colour on regular glass (the lab's Tint 50): tone(y) + (g0 + g1 y) (x - y) per channel, about the
 // Rec. 709 luma y of the sRGB code values (GlassMaterial.chromaOf), clipped. The checks at Tint 50 and the zeros at Tint 0 are the Kotlin chromaOf's.
 {
-    byte[] RenderFlat(bool dark, float tintAmount, byte r, byte g, byte b)
+    byte[] RenderFlat(bool dark, byte r, byte g, byte b)
     {
         using var surface = SKSurface.Create(new SKImageInfo(320, 200, SKColorType.Rgba8888, SKAlphaType.Premul));
         using var painter = new GlassPainter();
         using var image = Image(320, 200, (_, _) => new SKColor(r, g, b));
         painter.SetSource(image);
         surface.Canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
-        painter.DrawSurface(surface.Canvas, SKRect.Create(40, 40, 200, 100), 20, new(Dark: dark, TintAmount: tintAmount));
+        painter.DrawSurface(surface.Canvas, SKRect.Create(40, 40, 200, 100), 20, new(Dark: dark));
         return Pixels(surface, 320, 200);
     }
     var at = (90 * 320 + 140) * 4;
     foreach (var dark in new[] { true, false })
     {
-        var pixels = RenderFlat(dark, 50, 200, 60, 40);
+        var pixels = RenderFlat(dark, 200, 60, 40);
         var want = Expected(dark, 200, 60, 40);
         for (var c = 0; c < 3; c++)
             Check(Math.Abs(pixels[at + c] - want[c]) <= 4, $"{(dark ? "Dark" : "Light")} colour transfer channel {c}: {pixels[at + c]} vs {want[c]:0.#}");
@@ -247,7 +246,7 @@ using (var painter = new GlassPainter())
 {
     painter.SetSource(backdrop); surface.Canvas.DrawImage(backdrop, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None));
     painter.DrawLens(surface.Canvas, SKRect.Create(375, 45, 180, 180), 1.4f);
-    painter.DrawSurface(surface.Canvas, SKRect.Create(32, 225, 300, 95), 24, new(Dark: true, TintAmount: 50));
+    painter.DrawSurface(surface.Canvas, SKRect.Create(32, 225, 300, 95), 24, new(Dark: true));
     using var paint = new SKPaint { Color = new SKColor(220, 240, 242), IsAntialias = true };
     var withoutText = Pixels(surface, 640, 360);
     using var font = new SKFont(SKTypeface.Default, 20);

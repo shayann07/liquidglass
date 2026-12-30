@@ -8,7 +8,7 @@ import {CanvasKit, Skia, headless, glass, pagePixels, pageImage, canvasKitPage, 
 const W = 480, H = 320;
 const scene = painter => [
   ['drawSurface', {x: 30, y: 200, width: 220, height: 84, radius: 26}, {dark: true, density: 2}],
-  ['drawSurface', {x: 270, y: 30, width: 180, height: 120, radius: [30, 30, 12, 12]}, {dark: false, tintAmount: 30, light: [0, -1]}],
+  ['drawSurface', {x: 270, y: 30, width: 180, height: 120, radius: [30, 30, 12, 12]}, {dark: false, clarity: 0.4, light: [0, -1]}],
   ['drawLens', {x: 60, y: 40, width: 140, magnification: 1.5}],
 ].forEach(([method, bounds, options]) => painter[method](painter.canvasForTest, bounds, options));
 
@@ -76,15 +76,13 @@ test('GlassSurface and GlassLens render inside a React Native Skia tree', async 
   assert.ok(block(420, 290, 10) < 1, `no glass far from both (${block(420, 290, 10).toFixed(1)})`);
 });
 
-test('clarity: 0 is regular glass, 1 is Tint 0, and it wins over the older name', async () => {
+test('clarity: 0 is regular glass and 1 is clear', async () => {
   const source = pageImage();
   const render = async props => pixelsOf(await headless.drawOffscreen(headless.makeOffscreenSurface(W, H), React.createElement(headless.Group, null,
     React.createElement(headless.Image, {image: source, x: 0, y: 0, width: W, height: H}),
     React.createElement(glass.GlassSurface, {source, x: 30, y: 200, width: 220, height: 84, radius: 26, dark: true, pixelRatio: 1, ...props}))));
   const regular = await render({}), clear = await render({clarity: 1});
   assert.equal(difference(await render({clarity: 0}), regular).max, 0);
-  assert.equal(difference(await render({clarity: 0, tintAmount: 0}), regular).max, 0);
-  assert.equal(difference(await render({tintAmount: 0}), clear).max, 0);
   assert.ok(difference(clear, regular).max > 5, 'clear glass draws like regular glass');
 });
 

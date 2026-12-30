@@ -1,4 +1,9 @@
-// Apache-2.0. A real Windows Forms control using the shared native painter.
+// Apache-2.0. A planet under Liquid Glass in a Windows Forms window, and the test pages.
+//
+//   dotnet run --project ports/dotnet/WinFormsDemo                               the planet (PlanetForm.cs): tap or drag the bar, move the clarity slider
+//   dotnet run --project ports/dotnet/WinFormsDemo -- --lens                     the test page below: a lens to drag, a card to pull
+//   dotnet run --project ports/dotnet/WinFormsDemo -- --capture DIR              the test page replayed: nine PNGs and a report, then exit
+//   dotnet run --project ports/dotnet/WinFormsDemo -- --controls [--capture DIR] native controls as the backdrop
 using System.Text.Json;
 using System.Diagnostics;
 using LiquidGlass.Skia;
@@ -11,6 +16,7 @@ internal static class Program
     private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        if (args.Length == 0) { Application.Run(new PlanetForm()); return; }
         if (args.Length > 0 && args[0] == "--controls")
         {
             ControlBackdropDemo.Run(args.Length == 3 && args[1] == "--capture" ? Path.GetFullPath(args[2]) : null);
