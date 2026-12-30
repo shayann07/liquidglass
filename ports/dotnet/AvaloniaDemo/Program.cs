@@ -50,7 +50,7 @@ internal static class Program
     private static void RenderPlanet(string directory)
     {
         var time = 0d;
-        var page = new PlanetPage(() => time);
+        var page = new PlanetPage(() => time, runs: false);
         var window = new Window { Width = PlanetGlass.Width, Height = PlanetGlass.Height, Content = page };
         window.Show();
         window.UpdateLayout();

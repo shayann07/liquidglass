@@ -24,14 +24,16 @@ internal sealed class PlanetPage : ThemeVariantScope
     private readonly CheckBox dark = new() { Content = "Dark", IsChecked = true, FontSize = 15 };
     private readonly DispatcherTimer frames = new() { Interval = TimeSpan.FromMilliseconds(8) };
     private readonly Func<double> clock;
+    private readonly bool runs;
     private PlanetGlass? glass;
     private GlassBitmap? overlay;
     private bool pressed;
 
     /// <param name="clock">Monotonic seconds.</param>
-    public PlanetPage(Func<double> clock)
+    /// <param name="runs">False where the caller moves the clock and calls <see cref="Advance"/>: a timer would wait for a clock that stands still.</param>
+    public PlanetPage(Func<double> clock, bool runs = true)
     {
-        this.clock = clock;
+        this.clock = clock; this.runs = runs;
         Put(page, planet, PlanetGlass.Planet.Left, PlanetGlass.Planet.Top);
         Put(page, heading, 42, 20); Put(page, place, 48, 138);
         var labels = new Canvas();
@@ -102,7 +104,7 @@ internal sealed class PlanetPage : ThemeVariantScope
     public bool Press(Point p)
     {
         if (glass is null || !glass.Press(p.X, p.Y, clock())) return false;
-        frames.Start();
+        if (runs) frames.Start();
         return true;
     }
     public void Drag(Point p) => glass?.Drag(p.X, p.Y, clock());
