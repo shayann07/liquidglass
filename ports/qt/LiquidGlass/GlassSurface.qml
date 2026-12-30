@@ -18,8 +18,6 @@ Item {
     property bool dark: false
     /** How clear the glass is: 0 regular, 1 clear, any step between, down to -1, the tinted end. Clamped. */
     property real clarity: 0
-    /** The older name of clarity: 0 to 100, 50 (1 - clarity). It is read only while clarity is 0. */
-    property real tintAmount: 50
     /** Toward the light (y up is negative); Qt.point(0, -1) is iOS 27's measured overhead light. */
     property point light: Qt.point(0, -1)
     /** [r, g, b, a] in sRGB 0..1 replacing the tint colour and opacity, or null. */
@@ -55,7 +53,7 @@ Item {
     function updateUniforms() {
         if (width <= 0 || height <= 0) return
         const values = Material.uniforms({
-            radius: radius, dark: dark, clarity: clarity, tintAmount: tintAmount, light: [light.x, light.y], tint: tint,
+            radius: radius, dark: dark, clarity: clarity, light: [light.x, light.y], tint: tint,
             materialize: materialize, reducedTransparency: reducedTransparency, increasedContrast: increasedContrast,
         }, width * dpr, height * dpr, dpr)
         values.uBase = [backdropColor.r, backdropColor.g, backdropColor.b]
@@ -109,7 +107,6 @@ Item {
     onRadiusChanged: Qt.callLater(updateUniforms)
     onDarkChanged: Qt.callLater(updateUniforms)
     onClarityChanged: Qt.callLater(updateUniforms)
-    onTintAmountChanged: Qt.callLater(updateUniforms)
     onLightChanged: Qt.callLater(updateUniforms)
     onTintChanged: Qt.callLater(updateUniforms)
     onMaterializeChanged: Qt.callLater(updateUniforms)

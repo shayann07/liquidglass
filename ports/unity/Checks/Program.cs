@@ -38,7 +38,7 @@ foreach (var entry in fixture.EnumerateArray())
     double N(string k, double fallback) => c.TryGetProperty(k, out var e) ? e.GetDouble() : fallback;
     var light = c.GetProperty("light");
     var look = GlassLook.Default;
-    look.Radius = N("radius", 20); look.Dark = c.GetProperty("dark").GetBoolean(); look.TintAmount = N("tintAmount", 50);
+    look.Radius = N("radius", 20); look.Dark = c.GetProperty("dark").GetBoolean(); look.Clarity = N("clarity", 0);
     look.LightX = light[0].GetDouble(); look.LightY = light[1].GetDouble();
     look.Materialize = N("materialize", 1); look.ReducedTransparency = N("reducedTransparency", 0);
     look.IncreasedContrast = N("increasedContrast", 0);
@@ -66,18 +66,17 @@ foreach (var entry in fixture.EnumerateArray())
     caseIndex++;
 }
 
-// Clarity: 0 is regular glass, 1 is Tint 0, -1 is Tint 100; it wins over the older name, which is read while it is 0.
+// Clarity: 0 is regular glass, 1 the clear end, -1 the tinted end, clamped.
 foreach (var isDark in new[] { true, false })
 {
-    Dictionary<string, double[]> At(double clarity, double tintAmount = 50)
+    Dictionary<string, double[]> At(double clarity)
     {
-        var look = GlassLook.Default; look.Dark = isDark; look.Clarity = clarity; look.TintAmount = tintAmount;
+        var look = GlassLook.Default; look.Dark = isDark; look.Clarity = clarity;
         return GlassMaterial.Uniforms(look, 300, 120, 3);
     }
     bool Same(Dictionary<string, double[]> a, Dictionary<string, double[]> b) => a.Count == b.Count && a.All(p => p.Value.SequenceEqual(b[p.Key]));
     var side = isDark ? "dark" : "light";
-    Check(Same(At(double.NaN), At(0)) && Same(At(1), At(0, 0)) && Same(At(-1), At(0, 100)) && Same(At(9), At(1)), $"{side}: clarity 0, 1 and -1 are Tint 50, 0 and 100");
-    Check(Same(At(1, 80), At(1)) && !Same(At(1), At(0)), $"{side}: clarity wins over the older name");
+    Check(Same(At(double.NaN), At(0)) && Same(At(9), At(1)) && Same(At(-9), At(-1)) && !Same(At(1), At(0)), $"{side}: clarity is clamped, and NaN is 0");
     var shares = new[] { -1, -.5, 0, .5, 1 }.Select(c => At(c)["uFineShare"][0]).ToArray();
     Check(shares.Zip(shares.Skip(1)).All(p => p.Second > p.First), $"{side}: each step towards clear shows more of the page");
 }

@@ -1,5 +1,5 @@
 // Apache-2.0. The in-app material's uniforms: a line-for-line port of the Flutter port's material.dart,
-// itself a port of ports/skia's clearMaterialUniforms (renderer.mjs) and inAppMaterialUniforms
+// itself a port of ports/skia's clearMaterialUniforms and inAppMaterialUniforms
 // (material.mjs), which carry Compose's GlassStyle.inApp. Lengths are device pixels; the density
 // converts the dp constants. No UnityEngine types, so ports/unity/Checks tests it against the same
 // fixture the Flutter and Qt ports are checked against.
@@ -17,8 +17,6 @@ namespace LiquidGlass
         public bool Dark;
         /// <summary>How clear the glass is: 0 regular, 1 clear, any step between, down to -1, the tinted end. Clamped.</summary>
         public double Clarity;
-        /// <summary>The older name of <see cref="Clarity"/>: 0 to 100, 50 (1 - Clarity). It is read only while Clarity is 0.</summary>
-        public double TintAmount;
         public double LightX, LightY;
         public bool HasTint;
         public double TintR, TintG, TintB, TintA;
@@ -28,7 +26,7 @@ namespace LiquidGlass
 
         public static GlassLook Default => new GlassLook
         {
-            Radius = 20, TintAmount = 50, LightX = 0f, LightY = -1f, Materialize = 1,
+            Radius = 20, LightX = 0f, LightY = -1f, Materialize = 1,
         };
     }
 
@@ -182,21 +180,15 @@ namespace LiquidGlass
             return new[] { Q8(rgb[0]), Q8(rgb[1]), Q8(rgb[2]), Q8(alpha) };
         }
 
-        /// <summary>The Tint Amount a look asks for. A struct field always has a value, so a Clarity of 0 (or NaN) leaves the choice to
-        /// TintAmount, whose default is regular too.</summary>
-        static double TintAmountOf(GlassLook m)
-        {
-            double c = double.IsNaN(m.Clarity) ? 0 : Math.Min(1, Math.Max(-1, m.Clarity));
-            return c == 0 ? m.TintAmount : 50 * (1 - c);
-        }
+        /// <summary>A clarity on the scale the material is measured on: 0 to 100, 50 (1 - clarity); NaN is 0.</summary>
+        static double TintAmountOf(double clarity) => 50 * (1 - (double.IsNaN(clarity) ? 0 : Math.Min(1, Math.Max(-1, clarity))));
 
         /// <summary>Every material uniform the shader reads, by name, for a surface of
         /// <paramref name="width"/> × <paramref name="height"/> device pixels (without the 2 px padding) at
         /// <paramref name="density"/> device pixels per logical pixel. Uniforms not listed stay 0.</summary>
         public static Dictionary<string, double[]> Uniforms(GlassLook m, double width, double height, double density)
         {
-            double tintAmount = TintAmountOf(m);
-            if (tintAmount < 0 || tintAmount > 100) throw new ArgumentOutOfRangeException(nameof(m), "TintAmount must be 0 to 100");
+            double tintAmount = TintAmountOf(m.Clarity);
             var v = new Dictionary<string, double[]>
             {
                 // clearMaterialUniforms (magnification 1).

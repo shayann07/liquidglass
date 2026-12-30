@@ -1,5 +1,5 @@
 // Apache-2.0. The in-app material's uniforms: a line-for-line port of ports/skia's
-// clearMaterialUniforms (renderer.mjs) and inAppMaterialUniforms (material.mjs), which carry
+// clearMaterialUniforms and inAppMaterialUniforms (material.mjs), which carry
 // Compose's GlassStyle.inApp. Lengths are device pixels; the density converts the dp constants.
 part of '../liquiglass.dart';
 
@@ -160,13 +160,10 @@ List<double> _readableTint(
   return [for (final v in rgb) mixed(v, k)];
 }
 
-/// The Tint Amount [m] asks for: its clarity (0 regular, 1 clear, -1 the tinted end; clamped, NaN as 0) when it
-/// has one, else its older name, as it is.
-double _tintAmountOf(GlassMaterial m) {
-  final c = m.clarity;
-  if (c == null) return m.tintAmount;
-  return 50 * (1 - (c.isNaN ? 0.0 : c.clamp(-1.0, 1.0)));
-}
+/// The clarity of [m] (0 regular, 1 clear, -1 the tinted end; clamped, NaN as 0) on the scale the material is
+/// measured on: 0 to 100, `50 * (1 - clarity)`.
+double _tintAmountOf(GlassMaterial m) =>
+    50 * (1 - (m.clarity.isNaN ? 0.0 : m.clarity.clamp(-1.0, 1.0)));
 
 /// How much of regular glass's blur and tint the stand-in keeps at [m]'s clarity: the wide tone's share and the
 /// tint's opacity over what they are at 0.
@@ -186,8 +183,6 @@ Map<String, List<double>> glassMaterialUniforms(
   double density,
 ) {
   final tintAmount = _tintAmountOf(m);
-  if (tintAmount < 0 || tintAmount > 100)
-    throw RangeError.range(tintAmount, 0, 100, 'tintAmount');
   const pad = 2.0;
   final width = size.width, height = size.height;
   final values = <String, List<double>>{

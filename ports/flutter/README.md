@@ -42,7 +42,6 @@ Stack(children: [
 | `radius` | 20 | corner radius, logical pixels |
 | `dark` | false | the dark material |
 | `clarity` | 0 | how clear the glass is: 0 regular, 1 clear, -1 tinted |
-| `tintAmount` | 50 | the older name of `clarity`, 0 to 100 |
 | `tint` | none | replaces the tint colour and opacity, as Compose's `Glass.tint(color)` |
 | `light` | `Offset(0, -1)` | toward the light; straight overhead, as every measured resting iOS 27 rim is lit |
 | `materialize` | 1 | glass materializes in and out rather than fading |
@@ -61,8 +60,8 @@ Pass the same value to every piece, from your app's state, to set the whole app 
 GlassSurface(clarity: 0.5, child: Row(children: icons))   // 0 is regular, 1 is clear
 ```
 
-`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. It keeps working; a `clarity` that is given wins.
-The frosted stand-in follows it too, with less blur and less tint, by eye and not by measurement.
+1.0.0 had the same number as `tintAmount`, 0 to 100: `clarity: 1 - tintAmount / 50`. It went in 2.0.0.
+The frosted stand-in follows `clarity` too, with less blur and less tint, by eye and not by measurement.
 
 ## How it works
 
