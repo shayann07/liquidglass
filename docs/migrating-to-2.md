@@ -32,7 +32,7 @@ constructor are kept for code compiled against 1.0.0.
 | In 1.0 | In 2.0 | The same? |
 | :-- | :-- | :-- |
 | `Glass.Toolbar` | `Glass.Regular` | yes |
-| `GlassStyle.inApp(dark)`, `GlassStyle.toolbar(dark)` | `Glass.Regular`, or `Glass.Regular.style(dark)` for the style itself | yes; `Glass.Regular` follows the theme, a style of yours keeps its side |
+| `GlassStyle.inApp(dark)`, `GlassStyle.toolbar(dark)` | `Glass.Regular`, or `Glass.Regular.style(dark)!!` for the style itself | yes; `Glass.Regular` follows the theme, a style of yours keeps its side |
 | the same with a `tintAmount` | `Glass.Regular.clarity(1f - tintAmount / 50f)` | yes |
 | `GlassStyle.Regular` | `Glass.Regular` | no: it was light in every theme and had another rim |
 | `GlassStyle.Clear` | `Glass.Clear` | no: [its numbers](#the-exact-old-looks) |
@@ -46,7 +46,7 @@ constructor are kept for code compiled against 1.0.0.
 | `GlassTabBarStyle.Dark`, `RestingInset`, `HeldLens` | `GlassTabBarStyle.Calm()`; for the old look `GlassTabBarStyle()`, its `pill` and its `lens` | `GlassTabBarStyle()` and its parts: yes |
 | `GlassTabBarStyle.Ios27`, `Measured()`, `V3()`, `CalmRecordedSpace()` | `GlassTabBarStyle.Calm(dark)` | no |
 | `GlassTabBarStyle.RestingInsetMeasured`, `HeldLensMeasured` | `GlassTabBarStyle.Calm(dark).pill` and `.lens` | no |
-| `GlassMaterialDefaults.control`, `GlassMaterialDefaults.toolbar` | `GlassMaterialDefaults.regular` | yes, except on a sheet, card or menu, where it takes the panel's frost |
+| `GlassMaterialDefaults.control`, `GlassMaterialDefaults.toolbar` | `GlassMaterialDefaults.regular`, which is read in a composable | yes, except on a sheet, card or menu, where it takes the panel's frost |
 
 A bar you give no `style` follows the theme's appearance and clarity. One with `Calm(dark)` follows neither.
 
