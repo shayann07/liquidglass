@@ -791,7 +791,12 @@ internal fun Modifier.liquidGlassCore(
             @Suppress("UNUSED_EXPRESSION") panelPosition
             val delta = panelOffsetInSource(state.sourceCoordinates, coordinates)
 
-            if (source != null && delta != null && glassDrawsWithShaders) {
+            // Under Reduce Transparency at full, a surface is painted solid below ([glassIsSolid]); what is looked through keeps its glass, and
+            // without the frost, which would cloud a bubble that iOS leaves clear.
+            val lookedThrough = refractContent || body != null || poseBody != null || style.profile == GlassProfile.Held ||
+                style.profile == GlassProfile.Lens || flat != null
+            val solid = !lookedThrough && glassIsSolid(style, state.frost)
+            if (source != null && delta != null && glassDrawsWithShaders && !solid) {
                 glassHasDrawn = true
                 // Apple's material samples "an area larger than itself" — that is what makes it
                 // lens rather than merely blur. Record that margin, or displacement at the rim
@@ -946,7 +951,7 @@ internal fun Modifier.liquidGlassCore(
                         pressGrade = GlassPressGrade * press.still * (interaction?.illumination ?: 0f),
                         pressWhite = if (interaction?.quickAction == true) GlassQuickActionWhite * press.amount else 0f,
                         materialize = materialize.coerceIn(0f, 1f),
-                        frost = state.frost,
+                        frost = if (lookedThrough && state.frost >= 1f) 0f else state.frost,
                         contrast = state.contrast,
                         contrastSolid = glassContrastSolid(style, state.contrast, themeDark,
                             flip = if (style.invertsWithBackdrop && sizeFactor < 0.5f) state.inversion else 0f,

@@ -126,8 +126,9 @@ internal fun LiquidGlassContainer(
 
                 val delta = panelOffsetInSource(state.sourceCoordinates, coordinates)
 
+                // Solid under Reduce Transparency at full ([glassIsSolid]): each member is painted on its own below, and nothing joins.
                 if (source != null && delta != null &&
-                    glassDrawsWithShaders && active.isNotEmpty()
+                    glassDrawsWithShaders && active.isNotEmpty() && !glassIsSolid(style, state.frost)
                 ) {
                     glassHasDrawn = true
                     // Whole layer pixels, as recordPad gives a single panel: the layer is sized
@@ -260,7 +261,7 @@ internal fun LiquidGlassContainer(
                         glassLayer.renderEffect = effect
                         translate(-pad, -pad) { drawLayer(glassLayer) }
                     }
-                } else if (!glassDrawsWithShaders || (noBackdrop && source == null)) {
+                } else if (!glassDrawsWithShaders || glassIsSolid(style, state.frost) || (noBackdrop && source == null)) {
                     drawMemberStandIns(members, origin, style, light, standIn)
                 }
                 drawContent()
