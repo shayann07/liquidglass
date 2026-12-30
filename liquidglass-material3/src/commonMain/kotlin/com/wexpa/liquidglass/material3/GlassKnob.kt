@@ -55,13 +55,16 @@ internal object KnobSpec {
 
     /** Measured: the native switch's on track in the dark appearance, display sRGB (47, 210, 88). */
     val OnTrackDark = Color(47, 210, 88)
-    /** Measured: the native switch's off track in the dark appearance, display sRGB (90, 90, 94). */
-    val OffTrackDark = Color(90, 90, 94)
+    /**
+     * The native switch's off track in the dark appearance is see-through: white-ish (235, 235, 245) at 0.3. Measured on
+     * iOS 27.4: (101, 101, 105) on a card of 44, and (90, 90, 94) on a page of 28.
+     */
+    val OffTrackDark = Color(235, 235, 245).copy(alpha = .30f)
     /**
      * Measured on Safari's switch on a light page (`Ctl-safari-controls-light`), opaque over black and white alike.
      * No native light switch is recorded. The two pairs match: the greens are iOS's light and dark system green, and
-     * white-ish (235, 235, 245) at 0.3 over the dark card gives (90, 90, 94) where (60, 60, 67) at 0.3 over white
-     * gives (197, 197, 199), so the web switch is taken as the light appearance's own.
+     * the dark off track is white-ish (235, 235, 245) at 0.3 where (60, 60, 67) at 0.3 over white gives (197, 197, 199),
+     * so the web switch is taken as the light appearance's own.
      */
     val OnTrackLight = Color(51, 200, 89)
     val OffTrackLight = Color(197, 197, 199)

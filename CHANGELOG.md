@@ -38,6 +38,8 @@ these entries, with the measurements and every changed default, are in
   `LocalGlassAdaptiveForeground provides false` keeps the colours as given.
 - Material 3: the switch, sliders, menus and sheets have iOS 27's sizes and materials.
 - Material 3: a menu's corners are 32 dp, as measured on iOS 27.4; they were 24 dp.
+- Material 3: in a dark theme a switch that is off has a see-through track, as iOS 27.4's: it reads (101, 101, 105) on a card of 44 and (90, 90, 94)
+  on a page of 28. It was an opaque (90, 90, 94).
 - Material 3: a menu keeps 12 dp from the window's edges and is as wide as iOS's: 250 dp on a phone, 224 dp on a tablet or desktop. It was up to 280 dp;
   a width in its `modifier` replaces that.
 - Frosted glass (sheets, dialogs, search, any style with `backdropSigma` and a `wideKernel`) blurs the page as far on the desktop and the web as on

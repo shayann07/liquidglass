@@ -243,11 +243,11 @@ class GlassKnobTest {
     }
 
     /** Track colour of a settled switch, read from the rendered pixels at the track end away from the knob. */
-    private fun androidx.compose.ui.test.ComposeUiTest.trackColour(dark: Boolean, checked: Boolean, custom: Color? = null): Color {
+    private fun androidx.compose.ui.test.ComposeUiTest.trackColour(dark: Boolean, checked: Boolean, custom: Color? = null, ground: Color? = null): Color {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(scale)) {
                 MaterialTheme(colorScheme = if (dark) androidx.compose.material3.darkColorScheme() else lightColorScheme()) {
-                    Box(Modifier.background(if (dark) Color.Black else Color.White).padding(8.dp)) {
+                    Box(Modifier.background(ground ?: if (dark) Color.Black else Color.White).padding(8.dp)) {
                         if (custom != null) Switch(checked, {}, Modifier.testTag("sw"), colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = custom, uncheckedTrackColor = custom))
                         else Switch(checked, {}, Modifier.testTag("sw"))
                     }
@@ -274,7 +274,40 @@ class GlassKnobTest {
     @Test fun aDarkSwitchOffTrackIsTheMeasuredGrey() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
         mainClock.autoAdvance = false
         val off = trackColour(dark = true, checked = false)
-        assertRgb(90, off.red, "off red"); assertRgb(90, off.green, "off green"); assertRgb(94, off.blue, "off blue")
+        // Over black: 0.3 of (235, 235, 245).
+        assertRgb(71, off.red, "off red"); assertRgb(71, off.green, "off green"); assertRgb(74, off.blue, "off blue")
+    }
+
+    /** The off track lets its ground through: iOS 27.4's reads (101, 101, 105) on a card of 44. */
+    @Test fun aDarkSwitchOffTrackLetsACardThrough() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
+        mainClock.autoAdvance = false
+        val off = trackColour(dark = true, checked = false, ground = Color(44, 44, 44))
+        assertRgb(101, off.red, "off red"); assertRgb(101, off.green, "off green"); assertRgb(105, off.blue, "off blue")
+    }
+
+    /** On its way between the see-through grey and the opaque green, the track is never darker than the grey it starts from. */
+    @Test fun aDarkSwitchTurningOnHasNoDarkMoment() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
+        mainClock.autoAdvance = false
+        var checked by mutableStateOf(false)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(scale)) {
+                MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+                    Box(Modifier.background(Color(44, 44, 44)).padding(8.dp)) { Switch(checked, {}, Modifier.testTag("sw")) }
+                }
+            }
+        }
+        mainClock.advanceTimeBy(600)
+        // Above the knob, which keeps 2 dp from the track's edge.
+        fun luma(): Float {
+            val px = onNodeWithTag("sw").captureToImage().toPixelMap()
+            val c = px[px.width / 2, (1 * scale).toInt()]
+            return (.299f * c.red + .587f * c.green + .114f * c.blue) * 255f
+        }
+        val start = luma()
+        checked = true
+        val way = List(36) { mainClock.advanceTimeByFrame(); luma() }
+        println("SWITCH dark off to on, luma over a card of 44: $start -> ${way.joinToString { "%.0f".format(it) }}")
+        assertTrue(way.all { it >= start - 2f }, "a dark moment: $start -> $way")
     }
 
     /** The light off track is a light grey (197 measured on Safari's switch, GlassNativeControlsTest), not the dark one. */

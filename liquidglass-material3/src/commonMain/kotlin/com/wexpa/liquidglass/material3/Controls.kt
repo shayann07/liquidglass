@@ -88,7 +88,7 @@ fun Switch(
 
 /**
  * The switch's default track colours. In a dark scheme they are the iOS 27 ones, measured on the native
- * Bluetooth switch (dark appearance): on (47, 210, 88), off (90, 90, 94). In a light scheme they are those of
+ * Bluetooth switch (dark appearance): on (47, 210, 88), off see-through, (235, 235, 245) at 0.3. In a light scheme they are those of
  * Safari's switch on iOS 27: on (51, 200, 89), off (197, 197, 199); no native light switch is recorded.
  */
 @Composable

@@ -12,6 +12,8 @@ research remains available; this page identifies which later changes supersede i
 ## Four numbers from an iPhone (31 December)
 
 - **Changed:** Material 3's `DropdownMenu` has 32 dp corners (34 before), **measured** twice on the pull-down menu of iOS 27.4 (31.1 to 31.6 pt, and 32 pt).
+- **Changed:** in a dark theme the track of a switch that is off is see-through, (235, 235, 245) at 0.30 (opaque (90, 90, 94) before). **Measured** on iOS 27.4: it reads
+  (101, 101, 105) on a card of 44 and (90, 90, 94) on a page of 28. The light theme is unchanged.
 
 ## A sheet's changes in the browser (31 December)
 
