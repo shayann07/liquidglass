@@ -42,7 +42,8 @@ import kotlin.math.abs
  * ```
  *
  * The glass itself never changes: only what is drawn on it does. The page is read back very small and at most four times
- * a second, once for all the glass on it, and not at all while nothing moves (once a second on the desktop and the web). A
+ * a second, once for all the glass on it, and not at all while nothing moves (once a second on the desktop and the web). Glass that comes
+ * later starts with the page as it was last read; before the first reading the app's background is assumed, and what was wrong of that fades. A
  * change of colour comes up to half a second after the page's; on Android 13, and on a device that cannot keep up with what
  * moves, it comes when the page rests. The stand-in of older versions and the solid of full Increase Contrast look the same
  * over any page, so nothing is read there.
@@ -87,6 +88,7 @@ private fun rememberGlassInkSeat(): GlassInkSeat {
     val seat = remember { GlassInkSeat() }
     val host = seat.host
     val region = LocalGlassRegion.current
+    seat.region = region
     val follows = host?.ground?.followsThePage == true
     // The ink on a selection also follows the bar's, which nothing else may ask for: an app can colour the selected tab only.
     val bar = host?.raise?.host
@@ -101,6 +103,8 @@ private fun rememberGlassInkSeat(): GlassInkSeat {
 @Stable
 internal class GlassInkSeat {
     var host: GlassMorphHandle? by mutableStateOf(null)
+    /** Where the page is read; it is there before [host] is. */
+    var region: GlassRegion? = null
     /** One object each for the seat's life: whoever calls it reads the states behind it, and is composed or drawn again with them. */
     val readable: (Color) -> Color = { colour -> readable(colour, GlassInkChoice.Aimed) }
     val readableIcon: (Color) -> Color = { colour -> readable(colour, GlassInkChoice.ReadableIcon) }
@@ -111,11 +115,12 @@ internal class GlassInkSeat {
         val ground = host?.ground ?: return colour
         if (colour.isUnspecified) return colour
         if (ground.followsThePage && host.ink.isMadeFor(ground.dark)) return host.ink.readable(colour, ground.dark, ratio, host.raise)
-        // Before the page was read: as if there were only the app's background under the glass.
-        val levels = ground.fixedLevels() ?: return colour
-        val choice = GlassInkChoice(ground.dark, ground.startsLight)
-        val white = choice.judge(levels, 0L)
-        return colour.onGlass(white, ratio) { if (white) choice.whiteReach else choice.blackReach }
+        // Before it is judged: over the page as that was last read, and before that as if there were only the app's background under the glass.
+        val seen = if (ground.followsThePage) region?.lastLevels(host, ground) else null
+        val levels = seen ?: ground.fixedLevels() ?: return colour
+        val choice = if (ground.followsThePage) host.ink.before(levels, ground, host.raise?.bar?.takeIf { seen != null })
+            else GlassInkChoice(ground.dark, ground.startsLight).also { it.judge(levels, 0L) }
+        return colour.onGlass(choice.white, ratio) { if (choice.white) choice.whiteReach else choice.blackReach }
     }
 }
 
@@ -194,13 +199,33 @@ internal class GlassInk {
     private val blackReach = Animatable(0f)
     /** Whether an accent was asked for: nothing else shows the reaches, and then they need no frames to fade in. */
     private var accents = false
+    /** The side the content was shown on before the first answer, light or not; null where none has asked. No state, as [accents] is none. */
+    private var shown: Boolean? = null
+    private var early: Early? = null
+
+    /** What the glass was found to look like before it was judged, over which reading of the page. */
+    private class Early(val page: GlassLastPage, val ground: GlassInkGround, val placed: Boolean, val levels: GlassInkLevels?)
+
+    /** What [look] finds, asked once for each [page], [ground] and [placed]: all the content on the glass asks. */
+    fun early(page: GlassLastPage, ground: GlassInkGround, placed: Boolean, look: () -> GlassInkLevels?): GlassInkLevels? {
+        early?.let { if (it.page === page && it.ground === ground && it.placed == placed) return it.levels }
+        return look().also { early = Early(page, ground, placed, it) }
+    }
+
+    /** The choice until this glass is judged, on [levels] that are a guess. A selection starts on its [bar]'s side, as in [judge]. */
+    fun before(levels: GlassInkLevels, ground: GlassInkGround, bar: GlassInk?): GlassInkChoice {
+        val side = bar?.let { if (it.madeFor == ground.dark) it.white.targetValue == 1f else it.shown }
+        val choice = GlassInkChoice(ground.dark, side ?: ground.startsLight, keeps = side != null)
+        shown = choice.judge(levels, 0L)
+        return choice
+    }
 
     fun isMadeFor(themeDark: Boolean) = madeFor == themeDark
     val undecided: Boolean get() = choice?.undecided == true
     /** Glass that is nowhere on the page waits for nothing: it starts again when it is back. */
     fun drop() { choice = null; madeFor = null }
 
-    /** Glass that has just come takes the page as it was last read, until the next sample decides as the first one does. */
+    /** Glass that has just come takes the page as it was last read, until the next sample decides as the first one does; where that is another answer, it fades in. */
     fun guess(levels: GlassInkLevels, ground: GlassInkGround, scope: CoroutineScope, bar: GlassInk? = null) {
         if (madeFor == ground.dark) return
         judge(levels, ground.dark, 0L, scope, GlassMotion.Ink, ground.startsLight, bar)
@@ -214,15 +239,23 @@ internal class GlassInk {
         val side = bar?.takeIf { it.madeFor == themeDark }?.let { it.white.targetValue == 1f }
         val next = known ?: GlassInkChoice(themeDark, side ?: startsLight, keeps = side != null).also { choice = it }
         next.judge(levels, now)
-        fun Animatable<Float, *>.follow(target: Float, fades: Boolean = known != null) {
-            // Undispatched: the first answer is there at once.
+        // Content that was shown on the other side until now, by a guess or before one could be made, goes over as it does later. Else the first answer is there at once.
+        val guessed = known != null || madeFor == themeDark
+        val from = shown?.takeIf { !guessed && it != next.white }?.let { if (it) 1f else 0f }
+        fun Animatable<Float, *>.follow(target: Float, fades: Boolean, from: Float? = null) {
+            // Undispatched: what does not fade is there at once.
             // A fade stops where it is when the probe that ran it goes: the next one takes it on.
-            if (targetValue != target || !isRunning && value != target) scope.launch(start = CoroutineStart.UNDISPATCHED) { if (fades) animateTo(target, fadeWith) else snapTo(target) }
+            if (from != null || targetValue != target || !isRunning && value != target) scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                if (from != null) snapTo(from)
+                if (fades) animateTo(target, fadeWith) else snapTo(target)
+            }
         }
-        white.follow(if (next.white) 1f else 0f)
-        whiteReach.follow(next.whiteReach, known != null && accents)
-        blackReach.follow(next.blackReach, known != null && accents)
+        white.follow(if (next.white) 1f else 0f, guessed || from != null, from)
+        whiteReach.follow(next.whiteReach, guessed && accents)
+        blackReach.follow(next.blackReach, guessed && accents)
         madeFor = themeDark
+        shown = null
+        early = null
     }
 
     fun readable(colour: Color, themeDark: Boolean, ratio: Float, raise: GlassInkRaise? = null): Color {
@@ -255,7 +288,7 @@ internal class GlassInk {
  * Where glass is on the page and what it is made of, read on the main thread for a prediction off it: [blur] is how far it
  * blurs the page, in the page's pixels, [under] the glass it lies on, lowest first, [shade] what its [GlassTopShade] takes off so many pixels
  * below its top, and [edge] the page's edge near it. [inset] is how far in the middle of its content is at least, from the sides and
- * from the top and bottom.
+ * from the top and bottom: only what is under [content] is looked at.
  */
 @Immutable
 internal class GlassInkView(
@@ -265,8 +298,16 @@ internal class GlassInkView(
     /** Which of [GlassPagePixels.layers] this glass is in; null for the uppermost. */
     val layer: Int? = null,
 ) {
-    /** The places of the whole glass drawn in to where its content is. */
-    fun contentPlace(x: Float, y: Float) = Offset(drawnIn(x, bounds.left, bounds.right, inset.width), drawnIn(y, bounds.top, bounds.bottom, inset.height))
+    /**
+     * The part of the glass its content lies on: a line of text or an icon reaches as far again as half of [inset] beyond its middle (authored). Along
+     * its edges the glass shows more of what is beside it, and nothing is written there.
+     */
+    val content: Rect get() = Rect(bounds.left + inset.width / 2f, bounds.top + inset.height / 2f, bounds.right - inset.width / 2f, bounds.bottom - inset.height / 2f)
 
-    private fun drawnIn(at: Float, from: Float, to: Float, by: Float) = (from + to) / 2f + (at - (from + to) / 2f) * (1f - 2f * by / (to - from)).coerceAtLeast(0f)
+    /** The places of [within], a part of the glass, drawn in to where the middle of its content is. */
+    fun contentPlace(x: Float, y: Float, within: Rect = bounds) = Offset(drawnIn(x, within.left, within.right, bounds.width / 2f - inset.width),
+        drawnIn(y, within.top, within.bottom, bounds.height / 2f - inset.height))
+
+    /** [at], between [from] and [to], as far from the middle as it is when that is [reach] at most. */
+    private fun drawnIn(at: Float, from: Float, to: Float, reach: Float) = (from + to) / 2f + (at - (from + to) / 2f) * (2f * reach / (to - from)).coerceAtLeast(0f)
 }

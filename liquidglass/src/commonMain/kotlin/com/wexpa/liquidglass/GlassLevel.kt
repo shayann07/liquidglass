@@ -115,23 +115,28 @@ internal class GlassPagePixels(val argb: IntArray, val width: Int, val height: I
     }
 }
 
-/** How many places under one piece of glass are looked at. */
+/** How many places under one piece of glass are looked at, and how many for a guess before it has a place. */
 private const val MostSamples = 256
+internal const val FewSamples = 64
 
-/** What the content of [view]'s glass lies on over this page, all along the glass wherever a pill on it is; null while none of it is on the page. */
-internal fun GlassPagePixels.levelsUnder(view: GlassInkView): GlassInkLevels? {
-    val b = view.bounds
+/**
+ * What the content of [view]'s glass lies on over this page, all along the glass wherever a pill on it is; null while none of it is on the page.
+ * Glass so small, or so far off the page, that no pixel is under its [GlassInkView.content] is looked at whole.
+ */
+internal fun GlassPagePixels.levelsUnder(view: GlassInkView, most: Int = MostSamples): GlassInkLevels? = levelsIn(view, view.content, most) ?: levelsIn(view, view.bounds, most)
+
+private fun GlassPagePixels.levelsIn(view: GlassInkView, b: Rect, most: Int): GlassInkLevels? {
     val left = (b.left / step).roundToInt().coerceIn(0, width); val right = (b.right / step).roundToInt().coerceIn(0, width)
     val top = (b.top / step).roundToInt().coerceIn(0, height); val bottom = (b.bottom / step).roundToInt().coerceIn(0, height)
     if (left >= right || top >= bottom) return null
     // Percentiles need no more than a few hundred of them.
-    val every = sqrt((right - left) * (bottom - top) / MostSamples.toFloat()).toInt() + 1
+    val every = sqrt((right - left) * (bottom - top) / most.toFloat()).toInt() + 1
     val levels = FloatArray(((right - left - 1) / every + 1) * ((bottom - top - 1) / every + 1))
     val ground = view.ground
     val beside = if (ground.alike != null) FloatArray(levels.size) else null
     var n = 0
     for (y in top until bottom step every) for (x in left until right step every) {
-        val own = seenThrough(view, x, y, view.contentPlace((x + .5f) * step, (y + .5f) * step))
+        val own = seenThrough(view, x, y, view.contentPlace((x + .5f) * step, (y + .5f) * step, b))
         // The thumb for the words beside it, and the track for the one on it.
         beside?.set(n, (if (ground.pill == null) ground.onPill(own, view.frost, ground.alike) ?: own else own).luminance())
         levels[n++] = (ground.onPill(own, view.frost) ?: own).luminance()
