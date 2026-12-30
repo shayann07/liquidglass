@@ -10,6 +10,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -46,12 +49,22 @@ class GlassOverlayMotionTest {
         return result!!.getOrThrow()
     }
 
+    /** What the system asks for, as the core reads it on the desktop: its hook is internal there. */
+    @Suppress("UNCHECKED_CAST")
+    private fun lessMotion(): ProvidedValue<*> {
+        val hook = Class.forName("com.wexpa.liquidglass.GlassSystemAccessibility_jvmKt").getMethod("getLocalGlassSystemAccessibility").invoke(null) as ProvidableCompositionLocal<Any>
+        val flag = Boolean::class.javaPrimitiveType
+        return hook provides Class.forName("com.wexpa.liquidglass.GlassSystemAccessibility").getConstructor(flag, flag, flag).newInstance(true, false, false)
+    }
+
     /** 360 x 420 dp at 1 px per dp. */
-    private inner class Film(content: @Composable () -> Unit) : AutoCloseable {
+    private inner class Film(reduced: Boolean = false, content: @Composable () -> Unit) : AutoCloseable {
         private var nanos = 0L
         private val scene = onEventThread {
             ImageComposeScene(360, 420, Density(1f), LayoutDirection.Ltr, eventThread) {
-                MaterialTheme(darkColorScheme(background = Color.White)) { Scaffold { _ -> Box(Modifier.fillMaxSize().background(Color.White)) { content() } } }
+                CompositionLocalProvider(*(if (reduced) arrayOf(lessMotion()) else emptyArray())) {
+                    MaterialTheme(darkColorScheme(background = Color.White)) { Scaffold { _ -> Box(Modifier.fillMaxSize().background(Color.White)) { content() } } }
+                }
             }
         }
         fun frame(): PixelMap = onEventThread { nanos += 16_666_667; scene.render(nanos).use { it.toComposeImageBitmap().toPixelMap() } }
@@ -129,6 +142,30 @@ class GlassOverlayMotionTest {
             assertTrue(sizes.takeWhile { it > 0 }.size in 3..9, "it takes another time than 50 to 150 ms: $sizes")
             assertTrue(sizes.zipWithNext().all { (a, b) -> b <= a }, "it grows as it goes: $sizes")
             assertEquals(0f, closing.last().dark(x, y), .004f, "something of the menu stays")
+        }
+    }
+
+    /** With less motion a menu and a dialog are at their size and place in every frame that shows them, and only fade. */
+    @Test fun withLessMotionTheyOnlyFade() {
+        var menu by mutableStateOf(false); var dialog by mutableStateOf(false)
+        Film(reduced = true) { Menu(menu); if (dialog) AlertDialog({}, { Text("OK") }, title = { Text("Io") }, text = { Text("A moon of Jupiter") }) }.use { film ->
+            fun look(what: String, x: Int, y: Int, open: () -> Unit, close: () -> Unit) {
+                film.frames(3)
+                film.change(open)
+                val opening = film.frames(30)
+                film.change(close)
+                val closing = film.frames(16)
+                val rest = opening.last().across(y, x)!!
+                val seen = (opening + closing).mapNotNull { it.across(y, x) }
+                val shades = opening.map { it.dark(x, y) }; val going = closing.map { it.dark(x, y) }
+                println("LESS_MOTION $what $rest, ${seen.toSet()}; $shades; $going")
+                assertTrue(seen.all { abs(it.first - rest.first) <= 2 && abs(it.last - rest.last) <= 2 }, "$what moves: $seen")
+                assertTrue(shades.count { it > .03f && it < shades.last() * .9f } >= 2, "$what does not fade in: $shades")
+                assertTrue(going.count { it > .03f && it < shades.last() * .9f } >= 2, "$what does not fade out: $going")
+                assertEquals(0f, going.last(), .004f, "something of the $what stays")
+            }
+            look("menu", 150, 170, { menu = true }, { menu = false })
+            look("dialog", 180, 210, { dialog = true }, { dialog = false })
         }
     }
 
