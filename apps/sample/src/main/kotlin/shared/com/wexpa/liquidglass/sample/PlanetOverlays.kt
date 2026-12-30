@@ -1,9 +1,8 @@
 package com.wexpa.liquidglass.sample
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -47,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -78,7 +76,6 @@ import com.wexpa.liquidglass.material3.SingleChoiceSegmentedButtonRow
 import com.wexpa.liquidglass.material3.Slider
 import com.wexpa.liquidglass.material3.TextButton
 import com.wexpa.liquidglass.material3.rememberModalBottomSheetState
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /**
@@ -112,7 +109,17 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
         Column(Modifier.roomBelow(PressRoom).verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(start = 24.dp, end = 24.dp, bottom = PressRoom),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(planet.title, Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
+            // What stays is above what changes: the sheet grows and shrinks at its lower end, and nothing there has to move out of the way.
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                Text(planet.title, Modifier.weight(1f).semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
+                Button({ state.toggleSaved(planet) }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = if (planet in state.saved) "Unsave ${planet.title}" else "Save ${planet.title}" },
+                    glass = GlassMaterialDefaults.prominent()) { Text(if (planet in state.saved) "Unsave" else "Save") }
+            }
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
+                Text("Zoom")
+                Slider(state.zoom, { state.zoom = it }, Modifier.weight(1f).semantics { contentDescription = "Zoom" }.testTag("zoom"),
+                    valueRange = PlanetsState.ZoomRange)
+            }
             SingleChoiceSegmentedButtonRow {
                 listOf("Facts", "Moons").forEachIndexed { i, label ->
                     SegmentedButton(state.sheetMoons == (i == 1), { state.sheetMoons = i == 1 }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
@@ -128,51 +135,40 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
                 planet.moons.forEach { moon -> ListRow({ MoonDisc(moon, dark) }, moon.name, kilometres(moon.diameterKm) + " across") }
                 if (planet.moons.isNotEmpty()) TextButton(onAllMoons, Modifier.heightIn(min = 48.dp)) { Text("Open in Moons") }
             })
-            // Under both halves, so that it stays when the one goes and the other comes.
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
-                Text("Zoom")
-                Slider(state.zoom, { state.zoom = it }, Modifier.weight(1f).semantics { contentDescription = "Zoom" }.testTag("zoom"),
-                    valueRange = PlanetsState.ZoomRange)
-            }
-            Button({ state.toggleSaved(planet) }, Modifier.heightIn(min = 48.dp), glass = GlassMaterialDefaults.prominent()) {
-                Text(if (planet in state.saved) "Unsave ${planet.title}" else "Save ${planet.title}")
-            }
         }
     }
 
 /**
- * The [facts] or the [moons], and the way between them: one spring moves the lower edge to the other's height while the one fades out and the other in, so
- * that what is below slides along and nothing appears by itself. Both are composed once the sheet stands: a list that is built at the tap is seen to come.
+ * The [facts] or the [moons]. The one fades out, then the other in, and the sheet goes to the height of those that are seen by itself. Both are composed
+ * once the sheet stands: a list that is built at the tap is seen to come.
  */
 @Composable
 private fun Halves(showsMoons: Boolean, facts: @Composable ColumnScope.() -> Unit, moons: @Composable ColumnScope.() -> Unit) {
     val way = remember { Animatable(if (showsMoons) 1f else 0f) }
     var both by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(SheetRiseMillis); both = true }
-    LaunchedEffect(showsMoons) { way.animateTo(if (showsMoons) 1f else 0f, HalvesSpring) }
+    LaunchedEffect(showsMoons) { way.animateTo(if (showsMoons) 1f else 0f, tween(HalvesMillis, easing = LinearEasing)) }
     // Asked for whether a half is seen, not how much: the content is not composed again on the way.
     val seesFacts by remember { derivedStateOf { way.value < 1f } }
     val seesMoons by remember { derivedStateOf { way.value > 0f } }
     Layout({
         Column(Modifier.fillMaxWidth()) { if (both || seesFacts || !showsMoons) facts() }
         Column(Modifier.fillMaxWidth()) { if (both || seesMoons || showsMoons) moons() }
-    }, Modifier.clipToBounds()) { (factsHalf, moonsHalf), constraints ->
-        val room = constraints.copy(minHeight = 0)
-        val one = factsHalf.measure(room)
-        val other = moonsHalf.measure(room)
-        val at = way.value
-        layout(constraints.maxWidth, (one.height + (other.height - one.height) * at).roundToInt()) {
-            // The one is gone before the other is half there: words over words cannot be read.
-            val leaving = 1f - at / .45f
-            val coming = (at - .25f) / .75f
-            if (leaving >= 1f) one.place(0, 0) else if (leaving > 0f) one.placeWithLayer(0, 0) { alpha = leaving }
-            if (coming >= 1f) other.place(0, 0) else if (coming > 0f) other.placeWithLayer(0, 0) { alpha = coming }
+    }) { halves, constraints ->
+        val (one, other) = halves.map { it.measure(constraints.copy(minHeight = 0)) }
+        val (goes, comes) = if (showsMoons) one to other else other to one
+        // Words over words cannot be read: the one is nearly gone when the other begins.
+        val on = if (showsMoons) way.value else 1f - way.value
+        val gone = 1f - on / .4f
+        val come = (on - .3f) / .7f
+        layout(constraints.maxWidth, if (gone > 0f) maxOf(goes.height, comes.height) else comes.height) {
+            if (gone > 0f) goes.placeWithLayer(0, 0) { alpha = gone }
+            if (come >= 1f) comes.place(0, 0) else if (come > 0f) comes.placeWithLayer(0, 0) { alpha = come }
         }
     }
 }
 
-/** The way between the halves: no overshoot, there in about a third of a second, as the sheet's own rise. */
-private val HalvesSpring = spring(Spring.DampingRatioNoBouncy, 380f, .001f)
+private const val HalvesMillis = 280
 private const val SheetRiseMillis = 600L
 
 /** What a pressed button needs below it, inside the scroll: the scroll's edge would cut it. */
