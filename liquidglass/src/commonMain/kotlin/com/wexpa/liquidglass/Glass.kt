@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.Dp
  * ```
  *
  * [Regular], [Clear] and [Identity] are Apple's three. Regular and clear glass are the two ends of one scale, and
- * [clarity] is any step of it. [Lens], [TabBar] and [Toolbar] are measured materials of particular iOS elements.
+ * [clarity] is any step of it. [TabBar] and [ControlCenterTile] are measured materials of particular iOS elements, and [Lens] is a magnifier.
  * `Glass(style = GlassStyle(...))` exposes every optical parameter, for anything else.
  *
  * Variants that differ between dark and light appearances follow [LiquidGlassTheme]'s `dark`, and glass without a clarity of its own
@@ -117,10 +117,6 @@ class Glass private constructor(
         /** iOS 26's tab bar material, measured on recordings (`GlassTabBarStyle.Calm`). */
         val TabBar: Glass = Glass(GlassLook(hasClarity = true) { dark, clarity -> GlassTabBarStyle.Calm(dark, clarity).bar }, null, false, GlassInteraction.Fluid, "TabBar",
             { dark -> GlassTabBarStyle.Calm(dark).light })
-
-        /** A toolbar's material, which iOS makes of the same glass as its buttons: it draws what [Regular] draws. */
-        internal val Toolbar: Glass = Glass(GlassLook(hasClarity = true) { dark, clarity -> GlassStyle.regular(GlassSurface.Control, dark, clarity) },
-            null, false, GlassInteraction.Fluid, "Toolbar")
 
         /**
          * A round quick-action button of iOS 27's Control Center (flashlight, timer, camera): the inactive

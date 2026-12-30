@@ -218,9 +218,9 @@ object GlassMaterial {
     /**
      * The colour transfer's uniforms for a style: g0 (R, G, B), g1 (R, G, B) and the weight (`uChromaGain`,
      * `uChromaSlope`, `uChromaWeight`). Derived from [GlassStyle.detailLift], so no new style field is needed: the
-     * sign picks the appearance and |c| / 0.22 is the weight (at most 1; full from Tint 50 down to 0, where it is an authored extrapolation, and falling to none at 100), which [GlassStyle.inApp] and [GlassStyle.toolbar]
-     * set as `measuredDetailLift(dark, tint)`. Zero lift, as on every style without the lab material (the tab
-     * bar's earlier fit among them), leaves the per-channel tone alone.
+     * sign picks the appearance and |c| / 0.22 is the weight (at most 1; full from Tint 50 down to 0, where it is an authored extrapolation, and falling to none at 100), which regular glass
+     * sets as `measuredDetailLift(dark, tint)`. Zero lift, as on every style without the lab material, leaves the
+     * per-channel tone alone.
      */
     internal fun chromaOf(detailLift: Float): FloatArray {
         val dark = detailLift < 0f

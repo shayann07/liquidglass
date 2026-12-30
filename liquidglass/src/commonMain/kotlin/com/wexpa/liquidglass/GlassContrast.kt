@@ -50,7 +50,7 @@ internal fun glassBarContrastSide(bar: GlassStyle): Boolean? =
  * `uContrastSolid`: the solid's colour, and the share of the glass it covers.
  *
  * - Tinted glass keeps its tint, opaque, moved toward black or white only as far as content on it needs.
- * - Glass made dark whatever the theme (dark in-app glass used on its own, a Control Center tile, the dock) goes dark.
+ * - Glass made dark whatever the theme (dark in-app glass used on its own, a Control Center tile) goes dark.
  * - Everything else follows the theme it is composed in ([themeDark]). A light tint does not decide: one light style is often shared by both themes,
  *   with white content in the dark one.
  * - Glass that inverted with its page ([flip]) inverted its content as well, so its solid inverts too.

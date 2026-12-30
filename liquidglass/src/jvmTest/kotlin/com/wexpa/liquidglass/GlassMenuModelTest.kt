@@ -1,6 +1,5 @@
 package com.wexpa.liquidglass
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.ceil

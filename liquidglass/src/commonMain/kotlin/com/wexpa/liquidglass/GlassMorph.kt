@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.lerp
  * The reason this exists rather than "just animate the size": Apple states that the material's
  * characteristics change *with* size — deeper shadows, more pronounced lensing, softer
  * scattering as an element grows. So a 48dp button becoming a 280dp menu is not one shape
- * growing, it is a `Regular` becoming something nearer `Thick`, and the numbers have to travel
+ * growing, it is a light glass becoming a heavier one, and the numbers have to travel
  * with the geometry.
  *
  * The observable failure is specific and worth knowing: hold the edge parameters constant while
@@ -105,8 +105,8 @@ fun lerpGlassStyle(start: GlassStyle, stop: GlassStyle, fraction: Float): GlassS
         inkDispersion = s(start.inkDispersion, stop.inkDispersion),
         // A decision, like the profile and the rest map beside it: it snaps at the midpoint. Two
         // styles a component morphs between must therefore agree on it, or the ink's source map
-        // changes shape halfway through the morph. `GlassTabBarStyleTest` asserts that for the
-        // presets this library ships.
+        // changes shape halfway through the morph. `GlassTabBarStyleTest` asserts that for
+        // `GlassTabBarStyle.Calm`.
         heldInkContinuous = if (t < 0.5f) start.heldInkContinuous else stop.heldInkContinuous,
     )
 }
