@@ -7,6 +7,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
@@ -149,12 +150,38 @@ internal class GlassPageProbe(val portal: GlassPortalEntry?) {
     val readers = LinkedHashMap<GlassMorphHandle, Int>()
     /** Told when a [GlassMorphHandle] joins the [readers]. */
     val arrivals = Channel<Unit>(Channel.CONFLATED)
+    /** The page as it was last read; null before that. */
+    var last: GlassLastPage? = null
     /** Copies made; for tests. */
     var reads = 0
     /** How often a piece of glass was looked at to find what lies on what, for the last copy; for tests. */
     var looks = 0
     /** What was last copied; for tests. */
     var copied: GraphicsLayer? = null
+}
+
+/**
+ * One reading of the page, for glass that has come since. [under] says what a piece of glass looks like over it, where that is known, and
+ * [background] is the app's at that time: after a change of theme the page that was read is the old one.
+ */
+internal class GlassLastPage(val background: Color, val under: (GlassMorphHandle) -> GlassInkLevels?)
+
+/** Whether there is a place to look at under this glass. A state, but for a tab bar and a member of a container, so that whoever asks before is told. */
+private val GlassMorphHandle.isPlaced: Boolean get() = entry.let { if (it != null) it.placed else (place ?: drawn.sourceCoordinates) != null }
+
+/**
+ * What [host], which has not been judged yet, looks like over the page as that was last read; null before the first reading. For content that is
+ * composed or drawn before the next one: worked out once for each reading, and again when the glass gets its place. A dialog or menu
+ * that was never read under is taken to lie on the page.
+ */
+internal fun GlassRegion.lastLevels(host: GlassMorphHandle, ground: GlassInkGround): GlassInkLevels? {
+    val placed = host.isPlaced
+    // Nothing else is observed: the glass moves in every frame of a scroll.
+    return Snapshot.withoutReadObservation {
+        val under = host.portal?.root
+        val page = probes.firstOrNull { it.portal === under }?.last ?: probes.firstOrNull { it.portal == null }?.last
+        if (page == null || page.background != state.background) null else host.ink.early(page, ground, placed) { page.under(host) }
+    }
 }
 
 /** Has the page under [host] read until the returned function is called. */
@@ -246,7 +273,26 @@ private class GlassPageReader(
     /** Whether the last sample had the same pixels as the one before. */
     private var same = false
 
-    fun close() { closed = true; if (!busy) copier.close() }
+    fun close() { closed = true; probe.last = null; if (!busy) copier.close() }
+
+    private fun lastPixels() = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep, lastLayers) }
+
+    /** [GlassLastPage.under]. Main thread: once for each piece of glass that comes, and a quarter of that before it has its place. */
+    private fun lastUnder(host: GlassMorphHandle): GlassInkLevels? {
+        val pixels = lastPixels() ?: return null
+        GlassInkViews(region, density, beneath()).of(host)?.let { return pixels.levelsUnder(it) }
+        return everywhere(host)?.let { pixels.levelsUnder(it, FewSamples) }
+    }
+
+    /**
+     * [host] as if it lay all over the page. A lazy list composes its next row before there is a place for it: over a page of one tone its text is then right
+     * from the first frame it is seen in, and over any other it is no worse a guess than the app's background.
+     */
+    private fun everywhere(host: GlassMorphHandle): GlassInkView? {
+        val ground = host.ground ?: return null
+        val liesOn = ground.state.liesOn?.takeIf { it !== host }?.let { everywhere(it) }
+        return GlassInkView(Rect(Offset.Zero, region.state.sourceSize), ground, 0f, with(density) { ground.style.toneBlur.toPx() }, listOfNotNull(liesOn))
+    }
 
     /** Starts a copy; false when there is nothing to copy yet or one is still on its way. */
     fun read(): Boolean {
@@ -269,13 +315,11 @@ private class GlassPageReader(
 
     /** Has the glass without an answer judge the page as it was last read. On the main thread: a few pieces, and once each. */
     fun guess() {
-        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep, lastLayers) } ?: return
-        val views = GlassInkViews(region, density, beneath())
+        if (last == null) return
         for (host in probe.readers.keys) {
-            val dark = host.ground?.dark ?: continue
-            if (host.ink.isMadeFor(dark)) continue
-            val view = views.of(host) ?: continue
-            pixels.levelsUnder(view)?.let { host.ink.guess(it, view.ground, scope, host.raise?.bar) }
+            val ground = host.ground ?: continue
+            if (host.ink.isMadeFor(ground.dark) || host.boundsOnPage(region)?.isEmpty != false) continue
+            region.lastLevels(host, ground)?.let { host.ink.guess(it, ground, scope, host.raise?.bar) }
         }
     }
 
@@ -283,11 +327,11 @@ private class GlassPageReader(
 
     /** The page as it was last read counts as another sample for the glass that waits for one. */
     fun judgeAgain() {
-        val pixels = last?.let { GlassPagePixels(it, lastSize.width, lastSize.height, ProbeStep, lastLayers) } ?: return
+        val pixels = lastPixels() ?: return
         val views = GlassInkViews(region, density, beneath())
         for (host in probe.readers.keys) if (host.ink.undecided) {
             val view = views.of(host)
-            val levels = view?.let(pixels::levelsUnder)
+            val levels = view?.let { pixels.levelsUnder(it) }
             if (view == null || levels == null) host.ink.drop() else host.ink.judge(levels, view.ground.dark, signal.now(), scope, fade(), view.ground.startsLight, host.raise?.bar)
         }
     }
@@ -370,6 +414,7 @@ private class GlassPageReader(
                 last = buffer
                 lastSize = small
                 lastLayers = layers
+                if (!closed) probe.last = GlassLastPage(background, ::lastUnder)
             }
         } catch (e: CancellationException) {
             throw e
