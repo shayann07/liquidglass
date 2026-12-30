@@ -14,6 +14,8 @@ const picture = recordGlass(painter, backdrop, (p, canvas) => {
 });
 // @ts-expect-error a surface needs its size
 const broken = <GlassSurface source={backdrop} x={0} y={0} />;
+// @ts-expect-error tintAmount went in 2.0.0: clarity is 1 - tintAmount / 50
+const older = <GlassSurface source={backdrop} x={0} y={0} width={10} height={10} tintAmount={0} />;
 // @ts-expect-error clarity is a number
 const word = <GlassSurface source={backdrop} x={0} y={0} width={10} height={10} clarity="clear" />;
-void [surface, clear, word, lens, picture, broken];
+void [surface, clear, older, word, lens, picture, broken];

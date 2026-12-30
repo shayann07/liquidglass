@@ -47,7 +47,6 @@ useEffect(() => { makeImageFromView(pageRef).then(setBackdrop); }, []);
 | `radius` | 20 | one radius or four (top-left, top-right, bottom-right, bottom-left) |
 | `dark` | false | the dark material |
 | `clarity` | 0 | how clear the glass is: 0 regular, 1 clear, -1 tinted |
-| `tintAmount` | 50 | the older name of `clarity`, 0 to 100 |
 | `tint` | none | `[r, g, b, a]` in sRGB 0..1, as Compose's `Glass.tint(color)` |
 | `light` | `[0, -1]` | toward the light; straight overhead, as every measured resting iOS 27 rim is lit |
 | `materialize`, `reducedTransparency`, `increasedContrast` | 1, 0, 0 | 0 to 1 |
@@ -64,7 +63,7 @@ It is a plain prop: keep it in your app's state or a context to set every piece 
 <GlassSurface source={backdrop} x={16} y={40} width={200} height={64} clarity={0.5} />
 ```
 
-`tintAmount` is the older name of the number, on its own scale: `tintAmount = 50 * (1 - clarity)`. It keeps working; a `clarity` that is given wins.
+1.0.0 had the same number as `tintAmount`, 0 to 100: `clarity={1 - tintAmount / 50}`. It went in 2.0.0.
 
 ## The painter
 

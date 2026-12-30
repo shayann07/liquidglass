@@ -1,6 +1,6 @@
 /** Apache-2.0. Framework-independent surfaces and lenses using production SkSL. */
-import {compileGlassEffects, clearMaterialUniforms} from './renderer.mjs';
-import {contrastSolid, inAppMaterialUniforms, clearLensUniforms, CLEAR_LENS} from './material.mjs';
+import {compileGlassEffects} from './renderer.mjs';
+import {contrastSolid, inAppMaterialUniforms, clearMaterialUniforms, clearLensUniforms, CLEAR_LENS} from './material.mjs';
 import {createBackdropSampler} from './backdrop.mjs';
 import {glassShaderSources} from './shaders.mjs';
 import {calmSelectorMaterial, calmBarMaterial, calmMaterialUniforms, calmPillBlur} from './selector-material.mjs';
@@ -156,12 +156,12 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
     /**
      * Draw a Calm navigation bar's glass with the Compose Calm bar material (GlassTabBarStyle.Calm,
      * its held lift following the selector's `formation`, or for any touch the navigation's `touch`, its rim pulsing with the tap commit's `rimPulse`;
-     * `clarity` from 0, regular, to 1, clear, or `clear` for 1; `fuse` from accessoryFuse, in device px,
+     * `clarity` from 0, regular, to 1, clear; `fuse` from accessoryFuse, in device px,
      * for the neck to a free button beside the bar).
      * Device px; `density` is px per dp.
      */
     drawCalmBar(canvas,{x,y,width,height},{dark=true,density=1,formation=0,touch=0,rimPulse=0,materialize=1,
-      reducedTransparency=0,increasedContrast=0,clarity=null,clear=false,fuse=null}={}) {
+      reducedTransparency=0,increasedContrast=0,clarity=null,fuse=null}={}) {
       checkAlive();
       if(!source)throw new Error('Call setSource before drawing glass');
       if(![x,y,width,height,density,formation].every(Number.isFinite)||width<=0||height<=0||density<=0)
@@ -173,7 +173,7 @@ export function createGlassPainter(kit, sources = glassShaderSources) {
       const pad=fusing?Math.ceil(Math.max(2,Math.abs(fuse[0])+fuse[2]-width/2,Math.abs(fuse[1])+fuse[3]-height/2)+fuse[5]/4+2):2;
       const originX=x-pad,originY=y-pad;
       const uniforms=clearMaterialUniforms(effects,{width,height,pad,magnification:1});
-      assignMaterial(uniforms,calmMaterialUniforms(calmBarMaterial({dark,formation,touch,clarity,clear,rimPulse}),density));
+      assignMaterial(uniforms,calmMaterialUniforms(calmBarMaterial({dark,formation,touch,clarity,rimPulse}),density));
       Object.assign(uniforms,{
         uRadii:Array(4).fill(height/2),uRefractBand:.6*height/2,uFormation:0,
         uScale:sizeFactor(width,height,density),uMaterialize:materialize,uFrost:reducedTransparency,uContrast:increasedContrast,

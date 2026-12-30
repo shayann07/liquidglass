@@ -118,7 +118,7 @@ as Compose's `GlassTabBarStyle.slotWidth` does: the end tabs close up until thei
 `pillInset` inside the bar's end. Draw your items at `centreOf(bar, i)`.
 
 `clarity` on the bar material (`calmBarMaterial({clarity})`, `painter.drawCalmBar(..., {clarity})`,
-or `material: {clarity: 1}` on `addNavigation`) is how clear the bar's glass is; `clear: true` is `clarity: 1`.
+or `material: {clarity: 1}` on `addNavigation`) is how clear the bar's glass is.
 The bar has the in-app material with Calm's bar-only fields, and clarity moves the same numbers on it as on a surface.
 The selector does not change with it: it is clear glass already. Pass the same bar as `through` so the lens follows it.
 
@@ -293,8 +293,8 @@ scene.addSurface(bounds, { dark: true, clarity: 1 });                           
 scene.setClarity(slider.value);                                                       // then draw again
 ```
 
-`clear: true` is the same as `clarity: 1`. `tintAmount` is the older name of the number, on its own scale: `tintAmount = 50 * (1 - clarity)`.
-It keeps working, on surfaces only; a `clarity` that is given wins. The values at 0, 1 and -1 are measured on iOS 27 at Tint Amount 50, 0 and
+1.0.0 had the same number as `tintAmount`, 0 to 100: `clarity: 1 - tintAmount / 50`. It went in 2.0.0, and so did `clear: true`, which is `clarity: 1`.
+The values at 0, 1 and -1 are measured on iOS 27 at Tint Amount 50, 0 and
 100, and the steps between are linear. This port draws surfaces and bars, no menus or sheets; the
 Compose library's menus and sheets stay soft at every step and let more of the page's light through.
 
@@ -311,7 +311,7 @@ glass.drawSurface(canvas, {
 This follows `GlassStyle.inApp`: the production measured profile, fine detail kernel, wide tone
 kernel, per-appearance tint and edge lighting. `radius` is one pixel value or four values in
 top-left, top-right, bottom-right, bottom-left order. Each is limited to the shape's inradius.
-Options are `dark` (default false), `clarity` (-1 to 1, default 0), `tintAmount` (its older name, 0–100, default 50), `density` (positive, default 1),
+Options are `dark` (default false), `clarity` (-1 to 1, default 0), `density` (positive, default 1),
 `materialize`, `reducedTransparency` and `increasedContrast` (each 0–1; defaults 1, 0, 0), and
 `tint` ([r, g, b, a], sRGB 0–1; default none): Compose's `Glass.tint(color)`, which replaces the tint
 colour and opacity (quantized to 8 bits, as Compose's Color is) and keeps the dark lift. `light`
@@ -347,10 +347,10 @@ Load `shaders/material.sksl`, `content.sksl` and `endpoint.sksl` as text using y
 filesystem or same-origin fetch. Then:
 
 ```js
-import { compileGlassEffects, clearMaterialUniforms } from './renderer.mjs';
+import { compileGlassEffects, clearLensUniforms } from './renderer.mjs';
 
 const effects = compileGlassEffects(CanvasKit, { material, content, endpoint });
-const uniforms = clearMaterialUniforms(effects, {
+const uniforms = clearLensUniforms(effects, {
   width: 160, height: 160, pad: 32, magnification: 1.25,
 });
 // backdropShader samples an OPAQUE 224 × 224 padded source, origin at its top left.
@@ -382,9 +382,9 @@ its result as a GPU performance claim or a timing-sensitive CI assertion.
 Create effects once, reuse textures until the backdrop changes, and rebuild GPU resources after
 context/device loss. Returned shaders and caller-owned sources must be deleted by their owner.
 
-`clearMaterialUniforms` configures a simple clear lens. It does **not** recreate the Compose
-toolbar style; `clearLensUniforms(effects, {width, height, magnification, density, light})` (from `material.mjs`)
-is the Compose clear-lens preset's uniforms behind `drawLens(..., {lighting: true})`. Advanced callers can set the production uniforms documented in each shader,
+`clearLensUniforms(effects, {width, height, pad, magnification, density, light})` is the Compose clear-lens
+preset's uniforms, a whole set to start from: what `drawLens` binds, without its contact shadow. It does **not** recreate the
+Compose toolbar style. Advanced callers can set the production uniforms documented in each shader,
 including refraction, blur, shape fields and pose geometry. Provide a correctly constructed
 wide-blur strip before enabling `uWideStrip`; setting a number does not create that texture.
 

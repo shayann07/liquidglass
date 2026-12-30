@@ -19,7 +19,11 @@ const painter = createGlassPainter(kit); painter.setSource(image);
 painter.drawSurface(canvas, card.bounds, {density: 2}); painter.drawLens(canvas, lens.bounds);
 painter.drawLens(canvas, lens.bounds, {lighting: true, shadow: false, density: 2, light: [0, -1]});
 painter.drawSurface(canvas, card.bounds, {dark: true, tint: [0.04, 0.52, 1, 0.5]});
-painter.drawSurface(canvas, card.bounds, {clarity: .5}); painter.drawSurface(canvas, card.bounds, {clear: true});
+painter.drawSurface(canvas, card.bounds, {clarity: .5});
+// @ts-expect-error `clear` went in 2.0.0: clarity 1.
+painter.drawSurface(canvas, card.bounds, {clear: true});
+// @ts-expect-error So did `tintAmount`: clarity is 1 - tintAmount / 50.
+painter.drawSurface(canvas, card.bounds, {tintAmount: 0});
 painter.drawCalmBar(canvas, {x: 0, y: 0, width: 300, height: 62}, {clarity: 1});
 createGlassScene(kit, {width: 480, height: 320, clarity: .5}).setClarity(null); card.setMaterial({clarity: 1});
 // @ts-expect-error Clarity is a number, not a word.

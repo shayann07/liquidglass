@@ -60,21 +60,5 @@ export function compileGlassEffects(kit, sources) {
   };
 }
 
-/** Minimal clear material configuration. This is not the Compose toolbar style/host pipeline. */
-export function clearMaterialUniforms(effects, {width, height, pad = 32, magnification = 1.25}) {
-  if (![width, height, pad, magnification].every(Number.isFinite) || width <= 0 || height <= 0 ||
-      pad < 0 || magnification < 1 || magnification > 2.5) throw new RangeError('Invalid material geometry');
-  const values = Object.fromEntries(effects.layout('material').map(u =>
-    [u.name, u.columns * u.rows === 1 ? 0 : Array(u.columns * u.rows).fill(0)]));
-  Object.assign(values, {
-    uSize: [width,height], uPad: pad, uBackdrop: [0,0,width+2*pad,height+2*pad],
-    uRadii: Array(4).fill(Math.min(width,height)/2), uRefractBand: 24, uRefractDepth: 12,
-    uIor: 1.5, uBevelPower: 2, uCornerPower: 2, uFieldRange: 1, uFieldScale: 1,
-    uBevel: 2, uLight: [0,-1], uSpecularPow: 4, uCounterLight: 1, uEdgeLight: 1,
-    uTint: [1,1,1,0], uProfile: 3, uFormation: 1, uHeldLens: 1,
-    uHeldMagnification: 1-1/magnification, uFineShare: 1, uWideScale: .25,
-    uTouch: [width/2,height/2], uMaterialize: 1,
-    uPoseA: [1,0,0,1], uPoseAInv: [1,0,0,1], uPoseD: [1,1,1,0], uPoseE: [0,3,0,0],
-  });
-  return values;
-}
+/** A whole set of `material` uniforms to start from: the lens `drawLens` draws. */
+export {clearLensUniforms} from './material.mjs';

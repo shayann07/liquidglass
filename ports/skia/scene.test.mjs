@@ -136,14 +136,13 @@ test('the scene clarity reaches every surface and bar without one of its own', (
   assert.deepEqual(render({clarity: 1}), clear);
   assert.deepEqual(render({}, {}, {}, scene => scene.setClarity(1)), clear);
   assert.deepEqual(render({clarity: 1}, {clarity: 0}, {clarity: 0}), regular, 'its own clarity wins');
-  assert.deepEqual(render({clarity: 1}, {tintAmount: 50}, {clarity: 0}), regular, 'and so does the older name on a surface');
 });
 
 test('drawing restores the host canvas even when a material fails validation', () => {
   const f = fixture(), scene = createGlassScene(kit, {width: 240, height: 160});
   try {
     scene.setSource(f.image);
-    const bad = scene.addSurface({x: 10, y: 20, width: 100, height: 60}, {tintAmount: NaN});
+    const bad = scene.addSurface({x: 10, y: 20, width: 100, height: 60}, {materialize: NaN});
     const saved = f.canvas.getSaveCount();
     assert.throws(() => scene.draw(f.canvas, .5));
     assert.equal(f.canvas.getSaveCount(), saved, 'failed draw leaked a canvas transform');
