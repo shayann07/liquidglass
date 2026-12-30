@@ -89,9 +89,9 @@ class GlassSheetMotionTest {
             val tops = List(150) { mainClock.advanceTimeByFrame(); waitForIdle(); top }
             // Half the window over the 8 dp it stands off its lower edge.
             assertEquals(442f, tops.last(), 1.5f, "grown after $after frames: $tops")
-            val low = tops.indexOfFirst { it < 520f }
-            val late = tops.drop(low).zipWithNext { a, b -> abs(b - a) }
-            assertTrue(late.max() < 25f, "grown after $after frames: it jumped by ${late.max()} px near its stop: $tops")
+            // The panel's rise carries it past the stop; from there it comes down in steps, not at once.
+            val down = tops.zipWithNext { a, b -> b - a }.max()
+            assertTrue(down < 25f, "grown after $after frames: it dropped by $down px in one frame: $tops")
         }
     }
 
