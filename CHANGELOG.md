@@ -76,6 +76,7 @@ these entries, with the measurements and every changed default, are in
 
 ### Fixed
 
+- A dialog, menu or tab bar whose content reads what the app has just cleared, as in `if (name != null) AlertDialog { Text(name!!) }`, crashed as it went.
 - Material 3: a button, chip, card or search bar keeps the press response you give its `glass`, as in `Glass.Regular.interactive(response = GlassInteraction.Calm)`.
 - Android: the first tap on a tab bar no longer stalls for about half a second.
 - Android 12 and older: glass is a plain light or dark surface instead of near-black, and the tab bar's selection has the right size.

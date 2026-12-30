@@ -109,8 +109,8 @@ class GlassOverlayMotionTest {
             val x = 150; val y = 170
             val rest = opening.last()
             val wide = rest.across(y, x)!!.length; val high = rest.down(x, y)!!.length
-            // Its outline lies 2 px outside the glass on every side.
-            near(254f, wide.toFloat(), 2f, "the menu's width"); near(220f, high.toFloat(), 2f, "the menu's height")
+            // 250 x 216 dp; at the sides, where no light falls on the rim, its outline of 2 px outside the glass counts as dark too.
+            near(254f, wide.toFloat(), 2f, "the menu's width"); near(216f, high.toFloat(), 2f, "the menu's height")
             val widths = opening.map { it.across(y, x)?.length ?: 0 }
             println("MENU_MOTION opening $widths")
             assertTrue(widths[2] in 100..190, "it does not begin as a drop: $widths")
@@ -157,7 +157,8 @@ class GlassOverlayMotionTest {
             val closing = film.frames(14)
             val panel = closing.map { it.dark(x, y) }
             println("DIALOG_MOTION closing $panel")
-            assertTrue(panel[1] > .1f && panel[1] < rest.dark(x, y), "it does not fade: $panel")
+            // The first frame an animation is given is its beginning.
+            assertTrue(panel[0] > .1f && panel[3] in .1f..<rest.dark(x, y) - .05f, "it does not fade: $panel")
             assertEquals(0f, panel.last(), .004f, "something of the dialog stays")
             assertEquals(0f, closing.last().scrim(), .004f, "the scrim stays")
         }
