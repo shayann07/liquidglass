@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.GlassOverlay
@@ -159,8 +160,8 @@ private fun Halves(showsMoons: Boolean, facts: @Composable ColumnScope.() -> Uni
         val (goes, comes) = if (showsMoons) one to other else other to one
         // Words over words cannot be read: the one is nearly gone when the other begins.
         val on = if (showsMoons) way.value else 1f - way.value
-        val gone = 1f - on / .4f
-        val come = (on - .3f) / .7f
+        val gone = 1f - on / .3f
+        val come = (on - .2f) / .8f
         layout(constraints.maxWidth, if (gone > 0f) maxOf(goes.height, comes.height) else comes.height) {
             if (gone > 0f) goes.placeWithLayer(0, 0) { alpha = gone }
             if (come >= 1f) comes.place(0, 0) else if (come > 0f) comes.placeWithLayer(0, 0) { alpha = come }
@@ -204,11 +205,11 @@ internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, 
     // The panel's glass shows the page through this scrim. It is deep because the text on the panel is white over a bright planet.
     var open by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { open = true }
-    val scrim by animateFloatAsState(if (open) .8f else 0f, tween(PictureFadeMillis))
+    val shown by animateFloatAsState(if (open) 1f else 0f, tween(PictureFadeMillis))
     val ground = planetGround(dark)
-    Box(Modifier.fillMaxSize().drawBehind { drawRect(ground, alpha = scrim) }
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(ground, alpha = .8f * shown) }
         .clickable(remember { MutableInteractionSource() }, null, onClick = state::closeSearch))
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = shown }) {
         // On its side a phone has no height to spare, and the field stands between the status bar's icons.
         val sides = if (maxHeight < 480.dp) WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical
         BoxWithConstraints(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime).only(sides))
