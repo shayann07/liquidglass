@@ -123,7 +123,7 @@ fun LiquidGlassTheme(
     val leavingIn = rememberCoroutineScope()
     DisposableEffect(region, leavingIn) { region.leavingIn = leavingIn; onDispose { region.leavingIn = null } }
     CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults, LocalGlassClarity provides clear) {
-        Box(Modifier.onPlaced { region.root = it }.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
+        Box((if (glassPiecesKept) Modifier.countsTouches() else Modifier).onPlaced { region.root = it }.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
             Box(Modifier.liquidGlassSource(state, { region.views.values }, keeps = true), propagateMinConstraints = true) { content() }
             GlassOverlay(region, Modifier.matchParentSize().drawsLeaving(region))
         }

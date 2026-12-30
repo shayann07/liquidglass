@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
@@ -229,6 +230,32 @@ class GlassLensMotionTest {
         val sharp = sheet(true, true); val same = sheet(true, true, share = .5f)
         for (i in sharp.indices) assertEquals(0, off(sharp[i], same[i]).max(), "$i at one pixel to a dp")
         assertTrue(wrong.isEmpty(), wrong.joinToString("; "))
+    }
+
+    /** What a tap on a sheet sets off finds the page put aside already: the sheet counts as under way from the touch, for a while, and what is touched gets the touch. */
+    @Test fun aTouchedSheetCountsAsUnderWayAtOnce() {
+        glassPiecesKept = true
+        val touched = mutableListOf<String>()
+        fun Modifier.hears(name: String) = pointerInput(name) { awaitPointerEventScope { while (true) if (awaitPointerEvent().type == PointerEventType.Press) touched += name } }
+        ImageComposeScene(400, 300, Density(1f)) {
+            LiquidGlassTheme(dark = true, background = Color.Black) {
+                Box(Modifier.fillMaxSize().hears("page"))
+                GlassOverlay { Box(Modifier.offset(10.dp, 100.dp).size(380.dp, 200.dp).glassEffect(Glass.Regular)) { Box(Modifier.offset(20.dp, 30.dp).size(100.dp, 46.dp).hears("control")) } }
+            }
+        }.use { scene ->
+            var t = 0L
+            fun steps(n: Int) = repeat(n) { scene.render((t * 1_000_000L).also { t += 16 }).close() }
+            fun touch(at: Offset) { scene.sendPointerEvent(PointerEventType.Press, at, timeMillis = t); steps(2); scene.sendPointerEvent(PointerEventType.Release, at, timeMillis = t) }
+            steps(45)
+            assertEquals(0, GlassTravel.lenses, "at rest")
+            touch(Offset(60f, 150f))
+            assertEquals(1, GlassTravel.lenses, "touched"); assertEquals(1, GlassTravel.panels)
+            steps(30)
+            assertEquals(0, GlassTravel.lenses, "at rest again")
+            touch(Offset(60f, 40f))
+            steps(30)
+        }
+        assertEquals(listOf("control", "page"), touched)
     }
 
     /** One piece, or many made at once, at 60 and at 20 frames a second: none grows older than the limit, and none is due the moment it is made. */

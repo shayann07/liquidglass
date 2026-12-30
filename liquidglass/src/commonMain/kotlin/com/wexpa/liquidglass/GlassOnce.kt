@@ -71,6 +71,8 @@ internal object GlassTravel {
     var panels = 0
     /** How many of [lenses] lie on such a panel, as a segmented control's on a sheet. Nothing on the page leans towards those either. */
     var onPanels = 0
+    /** How many touches there have been, for a panel to know that something is about to happen on it. */
+    var touches by mutableIntStateOf(0)
 }
 
 /**

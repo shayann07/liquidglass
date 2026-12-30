@@ -531,7 +531,7 @@ internal fun Modifier.liquidGlassCore(
     val keepsPieces = glassPiecesKept
     val flat = remember(style) { style.flatColor }
     if (picture != null && keepsPieces && state.inPortal) LaunchedEffect(picture) {
-        glassTravels(keeps = true, { if (state.liesOn == null) panelPosition else null }, panel = true) { picture.travels = it }
+        glassTravels(keeps = true, { if (state.liesOn == null) panelPosition else null }, panel = true, touches = { GlassTravel.touches }) { picture.travels = it }
     }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     // The size, for the same reason: reading `coordinates.size` in composition never sees a
