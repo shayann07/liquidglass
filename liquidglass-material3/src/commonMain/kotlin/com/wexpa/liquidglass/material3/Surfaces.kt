@@ -54,7 +54,7 @@ fun Surface(
     glass: Glass = surfaceGlass(color),
     content: @Composable () -> Unit,
 ) = Box(
-    modifier.glassEffect(if (enabled) glass.interactive() else glass, shape)
+    modifier.glassEffect(if (enabled) glass.pressing() else glass, shape)
         .then(border?.let { Modifier.border(it, shape) } ?: Modifier)
         .clickable(interactionSource = interactionSource, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
     propagateMinConstraints = true,

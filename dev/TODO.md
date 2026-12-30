@@ -7,7 +7,6 @@ Before 2.0.0 (28 December):
 - [ ] The Redmi Note 13 with those cuts (about 8 a second before them; it is no longer here).
 - [ ] A tap on the sheet's segments at 60 pictures a second on an iPhone 13 (20 to 25 on 30 December: the sheet, the fade and the lens move at once).
 - [ ] The switch, slider and segments by finger on an Android phone with the new bubble.
-- [ ] Material 3 `SearchBar` calls `glass.interactive()` and so replaces a press response the caller has chosen (`GlassInteraction.Calm`, or none).
 - [ ] The earlier start of a tapped control on an iPhone, judged in motion by the owner.
 - [ ] The remaining differences from iOS (#247; its rows are in the sections below).
 - [x] Frosted panels blur what is behind them as far on the desktop and the web as on Android (#262).

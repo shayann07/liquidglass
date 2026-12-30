@@ -51,7 +51,7 @@ fun AssistChip(
     labelColor: Color = MaterialTheme.colorScheme.onSurface,
     interactionSource: MutableInteractionSource? = null,
 ) = GlassComponent {
-    M3AssistChip(onClick = onClick, label = { InkOnGlass(content = label) }, modifier = modifier.glassEffect(if (enabled) glass.interactive() else glass, shape),
+    M3AssistChip(onClick = onClick, label = { InkOnGlass(content = label) }, modifier = modifier.glassEffect(if (enabled) glass.pressing() else glass, shape),
         enabled = enabled, leadingIcon = inkOnGlass(true, leadingIcon), trailingIcon = inkOnGlass(true, trailingIcon), shape = shape,
         colors = AssistChipDefaults.assistChipColors(containerColor = Color.Transparent, labelColor = labelColor,
             leadingIconContentColor = labelColor, trailingIconContentColor = labelColor),
@@ -74,7 +74,7 @@ fun FilterChip(
     interactionSource: MutableInteractionSource? = null,
 ) = GlassComponent {
     M3FilterChip(selected = selected, onClick = onClick, label = { InkOnGlass(content = label) },
-        modifier = modifier.glassEffect(if (enabled) glass.interactive() else glass, shape), enabled = enabled,
+        modifier = modifier.glassEffect(if (enabled) glass.pressing() else glass, shape), enabled = enabled,
         leadingIcon = inkOnGlass(true, leadingIcon), trailingIcon = inkOnGlass(true, trailingIcon), shape = shape,
         colors = FilterChipDefaults.filterChipColors(containerColor = Color.Transparent, selectedContainerColor = Color.Transparent,
             labelColor = labelColor, selectedLabelColor = labelColor, iconColor = labelColor,
@@ -99,7 +99,7 @@ fun InputChip(
     interactionSource: MutableInteractionSource? = null,
 ) = GlassComponent {
     M3InputChip(selected = selected, onClick = onClick, label = { InkOnGlass(content = label) },
-        modifier = modifier.glassEffect(if (enabled) glass.interactive() else glass, shape), enabled = enabled,
+        modifier = modifier.glassEffect(if (enabled) glass.pressing() else glass, shape), enabled = enabled,
         leadingIcon = inkOnGlass(true, leadingIcon), avatar = avatar, trailingIcon = inkOnGlass(true, trailingIcon), shape = shape,
         colors = InputChipDefaults.inputChipColors(containerColor = Color.Transparent, selectedContainerColor = Color.Transparent,
             labelColor = labelColor, selectedLabelColor = labelColor),
@@ -120,7 +120,7 @@ fun SuggestionChip(
     interactionSource: MutableInteractionSource? = null,
 ) = GlassComponent {
     M3SuggestionChip(onClick = onClick, label = { InkOnGlass(content = label) },
-        modifier = modifier.glassEffect(if (enabled) glass.interactive() else glass, shape), enabled = enabled, icon = inkOnGlass(true, icon),
+        modifier = modifier.glassEffect(if (enabled) glass.pressing() else glass, shape), enabled = enabled, icon = inkOnGlass(true, icon),
         shape = shape, colors = SuggestionChipDefaults.suggestionChipColors(containerColor = Color.Transparent, labelColor = labelColor),
         elevation = null, border = null, interactionSource = interactionSource)
 }

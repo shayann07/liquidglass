@@ -56,6 +56,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -280,13 +281,13 @@ private fun MenuSlider(label: String, value: Float, tag: String, onChange: (Floa
     }
 }
 
-/** A menu row that is one switch to a finger and to a screen reader; the press shows on the switch's glass knob. */
+/** A menu row that is one switch to a screen reader and to a tap anywhere on it; the press shows on the switch's glass knob, which a finger can also carry across. */
 @Composable
 private fun MenuSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val touch = remember { MutableInteractionSource() }
     Row(Modifier.fillMaxWidth().toggleable(checked, touch, null, role = Role.Switch, onValueChange = onChange)
         .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-        Switch(checked, null, interactionSource = touch)
+        Switch(checked, onChange, Modifier.clearAndSetSemantics { }, interactionSource = touch)
     }
 }

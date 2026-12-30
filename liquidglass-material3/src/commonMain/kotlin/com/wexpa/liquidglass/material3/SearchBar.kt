@@ -67,7 +67,7 @@ fun SearchBar(
     LaunchedEffect(active) { if (!active && focused) focus.clearFocus() }
     Column(modifier.then(escape).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).glassEffect(if (enabled) glass.interactive() else glass, shape).padding(horizontal = 14.dp),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).glassEffect(if (enabled) glass.pressing() else glass, shape).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leadingIcon?.let { InkOnGlass(ink.copy(alpha = .7f), icon = true, content = it) }
