@@ -57,7 +57,8 @@ these entries, with the measurements and every changed default, are in
   glass cards 15 ms a frame instead of 25.
 - Android: on the very first start after an install the page appears first and its glass follows, once the graphics chip has prepared it. On a budget
   phone (realme RMX3939) the page is there after about 1 s and the glass about 5 s later; every other start has both at once.
-- Dragging a tab bar's bubble on a budget phone (realme RMX3939) runs at 60 frames a second; it took 44 ms a frame. On an Android 14 tablet with a
+- Dragging a tab bar's bubble on a budget phone (realme RMX3939) ran at 60 frames a second in December's build, from 44 ms a frame; it was not measured again after
+  the resolution rule above changed. On an Android 14 tablet with a
   weak GPU a frame takes about 22 ms instead of 34. It looks the same.
 - Material 3: segmented buttons and tab rows work like iOS 27's segmented control: a solid thumb that turns into a clear lens while it is held. A press on
   another segment dims its label and selects it when the finger lifts. Every label has the same colour; `activeContentColor` sets another for the selected one.
