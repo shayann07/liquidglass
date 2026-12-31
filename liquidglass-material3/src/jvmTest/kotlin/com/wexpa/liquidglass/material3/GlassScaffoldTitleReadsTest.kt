@@ -56,8 +56,8 @@ import androidx.compose.material3.MediumTopAppBar as M3MediumTopAppBar
 import androidx.compose.material3.TopAppBar as M3TopAppBar
 
 /**
- * A glass card scrolled under a `Scaffold`'s top bar leaves the bar's title readable: around the title the screen is what it is with
- * no card there at all. At rest, and with no glass in the content, the bar changes nothing: the screen is what Material's own bar draws.
+ * A glass card scrolled under a `Scaffold`'s top bar leaves the bar's title readable: around the title the screen differs from the one
+ * with no card there by no more than the strength iOS 27 leaves a card under a bar (.25 dark, .17 light) of what the full card changes. At rest, and with no glass in the content, the bar changes nothing: the screen is what Material's own bar draws.
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassScaffoldTitleReadsTest {
@@ -146,19 +146,27 @@ class GlassScaffoldTitleReadsTest {
     private fun reads(bar: Bar, dark: Boolean, content: Content = Content.GlassCards) {
         val scrolled = screen(bar, dark, content, scrolled = true, ours = true, save = "$content-$bar-${if (dark) "dark" else "light"}")
         val bare = screen(bar, dark, Content.Nothing, scrolled = true, ours = true)
-        var low = 1f
-        var high = 0f
+        // The same card drawn in full over the same title, as under a bar that does nothing to it.
+        val full = screen(bar, dark, content, scrolled = true, ours = false)
+        val kept = if (dark) .25f else .17f
         var total = 0f
+        var strong = 0f
         var count = 0
+        var low = 1f; var high = 0f
+        var bareLow = 1f; var bareHigh = 0f
         for (x in bare.titleLeft until bare.titleRight) for (y in bare.titleTop until bare.titleBottom) {
-            val l = bare.pixels[x, y].luminance()
-            low = minOf(low, l); high = maxOf(high, l)
-            total += apart(scrolled.pixels[x, y], bare.pixels[x, y]); count++
+            val b = bare.pixels[x, y]
+            val s = scrolled.pixels[x, y]
+            low = minOf(low, s.green); high = maxOf(high, s.green)
+            bareLow = minOf(bareLow, b.green); bareHigh = maxOf(bareHigh, b.green)
+            total += apart(s, b); strong += apart(full.pixels[x, y], b); count++
         }
         val mean = total / count
-        println("title-reads $content $bar dark=$dark: mean difference under the title $mean, the title's own range ${high - low}")
-        assertTrue(high - low > .4f, "the title is not there: ${high - low}")
-        assertTrue(mean < .02f, "the card shows under the title: mean difference $mean")
+        val whole = strong / count
+        println("title-reads $content $bar dark=$dark: under the title $mean, the full card $whole, title range ${high - low} of ${bareHigh - bareLow}")
+        assertTrue(bareHigh - bareLow > .6f, "the title is not there: ${bareHigh - bareLow}")
+        assertTrue(high - low > (1f - kept) * (bareHigh - bareLow) - .05f, "the title lost its contrast: ${high - low} of ${bareHigh - bareLow}")
+        assertTrue(mean < kept * whole + .01f, "the card shows under the title: $mean, the full card $whole")
     }
 
     private fun apart(a: Color, b: Color) = max(abs(a.red - b.red), max(abs(a.green - b.green), abs(a.blue - b.blue)))

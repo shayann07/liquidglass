@@ -65,14 +65,15 @@ object GlassForComponents {
     }
 
     /**
-     * On a top bar in a slot made by [InBar] that has no ground of its own: the content's glass dissolves as it passes under it, as at
-     * iOS 26's scroll edge, so the bar's title stays readable. Elsewhere it changes nothing.
+     * On a top bar in a slot made by [InBar] that has no ground of its own: the content's glass is blurred and faint under it, as at
+     * iOS 27's scroll edge (where nothing can be blurred, it fades out), so the bar's title stays readable. Elsewhere it changes nothing.
      */
     @Composable
     fun Modifier.dissolvesContentGlass(): Modifier {
         val region = LocalGlassRegion.current
         if (region == null || !LocalGlassBar.current || LocalGlassPortal.current != null) return this
         val bar = remember(region) { GlassTopBar() }
+        bar.dark = LocalGlassDefaults.current.dark
         DisposableEffect(region, bar) {
             region.topBars.add(bar)
             onDispose { region.topBars.remove(bar) }
