@@ -112,7 +112,8 @@ class GlassKnobTest {
         onNodeWithTag("sw").performTouchInput { down(center) }
         val heights = ArrayList<Float>()
         val widths = ArrayList<Float>()
-        repeat(16) {
+        // 24 frames: a held switch waits 180 ms before its lens starts, and the peak comes after that.
+        repeat(24) {
             mainClock.advanceTimeByFrame()
             val knob = onNodeWithTag(GlassKnobTestTag, useUnmergedTree = true).inDp(scale)
             heights += knob.height
