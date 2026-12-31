@@ -109,6 +109,7 @@ these entries, with the measurements and every changed default, are in
 
 ### Fixed
 
+- Web: a menu, dialog or sheet that closes keeps its glass while it fades. The page behind it went out of the glass at once.
 - What an app set on a `LiquidGlassTheme` around a glass `Scaffold` was dropped inside it: `reduceTransparency`, `increaseContrast`, `glass`,
   `containerSpacing` and `renderScale`. A theme nested inside another now keeps each of these it is not given from the one above.
 - Material 3: a switch's track takes the other side's colour as a dragged knob gets there, as iOS 27.4's does, not only when the finger lifts.
