@@ -47,6 +47,11 @@ internal class MenuRows {
     var menu: LayoutCoordinates? = null
     /** The row that carries the light now. */
     var lit by mutableStateOf<MenuRow?>(null)
+    /**
+     * A pointer is down on an item. The press would give that item the focus, whose shade stays when the finger slides on (and lies
+     * square under the light until then), so no item takes the focus meanwhile. The keyboard's focus is not touched.
+     */
+    var touching = false
 
     fun boundsOf(row: MenuRow): Rect? {
         val menu = menu?.takeIf { it.isAttached } ?: return null
@@ -83,6 +88,7 @@ internal fun Modifier.slidesOverItems(menu: MenuRows, scroll: ScrollState): Modi
         val scrolls = scroll.maxValue > 0
         var slid = false
         menu.lit = start.takeIf { it.enabled }
+        menu.touching = true
         try {
             while (true) {
                 val first = awaitPointerEvent(PointerEventPass.Initial)
@@ -106,6 +112,7 @@ internal fun Modifier.slidesOverItems(menu: MenuRows, scroll: ScrollState): Modi
                 menu.lit = row?.takeIf { it.enabled }
             }
         } finally {
+            menu.touching = false
             menu.lit = null
         }
     }
