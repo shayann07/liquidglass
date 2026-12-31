@@ -1,3 +1,9 @@
+## 31 December: the last changes of 2.0.0 (`p13/final`)
+
+- Joined: title under the top bar, the menu (colour, place, slide), the slider's bubble (first frame 80 to 48 ms in the test clock, not checked on a phone), words on see-through tiles, the `Calm()` bar at 62 dp. `docs/development-status.md` has what is measured, authored and not matched.
+- Menu not matched: horizontal place, one movement from the button, the dark panel brightening under a finger. The ports have none of the five.
+- Next: the full test run, then the phone check, films and the owner's look, then the pull request on his yes.
+
 ## 31 December: the second candidate (`p12/second`)
 
 - `p10/final` plus: the held dark bar lights up as iOS 27.4's (owner approved), a glass `Scaffold` keeps the app's accessibility settings, a dragged switch's track changes under the finger.

@@ -9,11 +9,63 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Title, menu, slider, tile text and tab bar height (31 December)
+
+The last changes chosen for 2.0.0. The slider's and the title's nearby tests passed on the desktop renderer; the menu, tile text and bar height have
+tests whose result is not reported here until the full run. A before and after picture exists for the title only. **Not checked** on a phone, and no
+iPhone was recorded again.
+
+### Top bar titles over glass cards
+
+- **Fixed:** in our `Scaffold`, glass cards scrolled under one of our top app bars (iOS layout) fade out under it, so the title stays readable, small,
+  medium and large. It covers cards, glass containers and segmented controls. At rest nothing changes, and content that is not glass is drawn as
+  Material draws it. The app's own floating glass placed under the top bar inside a `Scaffold` fades too.
+- **Authored:** the 16 dp fade and the 64 dp of room for the shadow. This is our own fade, not a measurement of iOS, and it blurs nothing.
+- **Not covered:** custom top bars and bars outside our `Scaffold`. **Not checked:** collapsing and collapsed Medium and Large bars with a
+  `scrollBehavior`, large font scale, a small `expandedHeight`, a list that also has `glassScrollEdge`. Its cost was not timed.
+
+![Glass cards under a top bar, before and after](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/last-changes-2026-12-31/title.png)
+
+### The menu
+
+- **Changed (behaviour):** `DropdownMenu` covers its button instead of opening below it ([migrating](migrating-to-2.md#a-menu-under-a-text-field)).
+  **Measured** on iOS 27.4: the menu's top is the button's top, within 3 px. Our default `offset` of 4 dp is kept, so ours sits 4 dp below it.
+- **Changed:** the menu keeps the page's colour. **Measured** on iOS 27.4 over a coloured picture, one clip in each appearance: it keeps 0.895 (dark) and
+  0.818 (light) of the blurred page's colour; a second light still read 0.866. Ours uses 0.9 and 0.82. Dark has no second ground.
+  **Authored:** how it changes over the Tint Amount.
+- **Changed:** a finger can go down on an open item and slide; the row under it is lit and lifting picks it. The press ripple is left out. A menu that
+  scrolls keeps the drag for scrolling.
+- **Not matched:** the menu's horizontal place stays Material's start edge (iOS centred it on the button in the one case recorded); a finger cannot go
+  down on the app's button and slide into the menu in one movement; the whole dark panel does not brighten under a finger as the iPhone's does. The
+  sheet's colour was not measured and its material is unchanged.
+
+### The slider's bubble
+
+- **Changed:** a held slider's bubble no longer waits: it was 30 ms after the press. Measured in the desktop test clock, **not on a phone**: first seen
+  at 48 ms (was 80). The iPhone's pictures, read again under the same rule, first change at 40 to 49 ms, and show clear glass at 56 to 77 ms. The
+  iPhone's figure includes its own input-to-screen time, ours does not.
+- **Authored:** a finger that goes more than 3 dp up or down, further than along, in its first 64 ms is taken for a scroll and lifts nothing. Only sliders
+  without stops; the switch and the segmented control still wait 175 ms.
+- **The cost:** a finger that rests on a slider and then scrolls sees a lens come and go.
+
+### Words on see-through tiles
+
+- **Fixed:** on glass that blurs nothing, such as a Control Center tile, where neither black nor white reads on both the darkest and the brightest
+  part, the words take the one that reads on most of the glass, so they no longer stay black on a mostly dark tile. The rule is ours; no iOS rule for it
+  was measured. A tile half dark and half bright has one colour only, and part of it can read badly. Regular and clear glass are not changed by it.
+
+### Tab bar height
+
+- **Changed:** the `Calm()` tab bar, dark and light, is 62 dp tall (64 before), so its resting pill is 54 dp and its held lens 72 dp high.
+  **Measured** on iOS 27.4: the Clock app's bar is 62 pt and its held lens 72.7 pt. A style built with the constructor keeps 64.
+
+The ports have none of these changes.
+
 ## Cards under a Scaffold's bars (31 December)
 
 - **Fixed:** in our `Scaffold`, the glass cards of a scrolled list were drawn over the top bar, the navigation bar and the floating button. The bars are now
   drawn over the content's glass, and a small or centred top bar title stays over it. It was so in 1.0.0 too.
-- **Not covered:** a medium or large top bar title, a bar's own content that is not glass, and bars outside our `Scaffold`.
+- **Not covered:** a bar's own content that is not glass, and bars outside our `Scaffold`. Medium and large titles are covered since the fade above.
 - **Verified** by tests on the desktop renderer. **Not verified:** on a phone. What it costs was not measured.
 ## A dragged switch, and settings around a `Scaffold` (31 December)
 
@@ -46,10 +98,9 @@ research remains available; this page identifies which later changes supersede i
   nearest relative.
 - **Changed:** a Material 3 dialog comes down from 1.2 of its size as it fades in, leaves by fading alone, and dims a dark page by .48 (light stays .2). It
   takes 0.35 s each way; it was 0.26 s in from 92 % and 0.15 s out. **Measured** on the iOS 27.4 system glass alert.
-- **Changed:** a held slider's bubble waits 30 ms after its press, a switch's and a segment's 175 ms (the lens is first seen about 200 ms after the touch). It was 80 ms for all. **Measured** on pages that scroll:
-  a switch about 195 ms, a slider 25 to 50. A segment takes the switch's figure. **Inferred**, not measured: on iOS a switch that does not scroll comes up
+- **Changed:** a held slider's bubble does not wait after its press, a switch's and a segment's waits 175 ms (the lens is first seen about 200 ms after
+  the touch). It was 80 ms for all. **Measured** on pages that scroll: a switch about 195 ms, a slider 40 to 49 (read again; see the slider above). A segment takes the switch's figure. **Inferred**, not measured: on iOS a switch that does not scroll comes up
   sooner; here it waits the same.
-- **Short of iOS:** our slider's bubble is first seen after about 83 ms, iOS's after 30 to 50.
 - **Not done:** the held lens's rim under Reduce Transparency (iOS drops its fold) and the faint light line iOS keeps along a solid's lower edge. The ports
   keep their earlier Reduce Transparency.
 - **Not verified:** on a phone.

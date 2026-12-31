@@ -39,7 +39,8 @@ these entries, with the measurements and every changed default, are in
 - With Reduce Transparency at full (`1`), bars, buttons, panels, menus, dialogs and sheets are solid, as on iOS 27.4; nothing of the page shows through. A
   lens, a tab bar's selector and a control's thumb stay clear. It used to raise the glass's opacity only.
 - Material 3: text and icons on glass turn lighter or darker with the page behind it, so that they stay readable.
-  `LocalGlassAdaptiveForeground provides false` keeps the colours as given.
+  `LocalGlassAdaptiveForeground provides false` keeps the colours as given. On see-through glass that blurs nothing, such as a Control Center tile,
+  where neither black nor white reads everywhere, they take the one that reads on most of it.
 - Material 3: the switch, sliders, menus and sheets have iOS 27's sizes and materials.
 - Material 3: a menu's corners are 32 dp, as measured on iOS 27.4; they were 24 dp.
 - Material 3: in a dark theme a switch that is off has a see-through track, as iOS 27.4's: it reads (101, 101, 105) on a card of 44 and (90, 90, 94)
@@ -62,7 +63,14 @@ these entries, with the measurements and every changed default, are in
   On a slow page a tap's trip takes in up to 0.1 s of the time since the finger lifted.
 - The lens a finger holds on a switch, a slider or a segmented control has its own rim, measured on iOS 27.4: the track under it bends at the rim as it
   does there, with a soft shade inside the top, a thin neutral line of light and, in the dark, a shadow. It no longer wears the tab bar's rim.
-- A held control's bubble comes up after a wait set from iOS 27.4: a slider's at once, a switch's and a segment's after about a fifth of a second.
+- A held control's bubble comes up after a wait set from iOS 27.4: a slider's at once (first seen about 48 ms after the touch in the desktop test clock,
+  not measured on a phone), a switch's and a segment's after about a fifth of a second. A scroll that only begins on a slider still raises nothing.
+- Material 3: a `DropdownMenu` covers its button, as iOS 27.4's does, instead of opening below it. An app that wants the old place, under a text field
+  for one, passes an `offset` ([how](docs/migrating-to-2.md#a-menu-under-a-text-field)).
+- Material 3: the menu keeps the page's colour, as iOS 27.4's does, where it came through nearly grey.
+- Material 3: a finger can go down on a `DropdownMenu` item and slide to another: the row under it is lit, and lifting picks it.
+- The `Calm()` tab bar is 62 dp tall, as iOS 27.4's is; it was 64. Its resting pill is 54 dp and its held lens 72 dp. A style built with the
+  constructor keeps 64.
 - Material 3: menus and dialogs open and close in motion; they were there and gone in one frame. A menu grows out of its button and shrinks away
   as iOS 27's does. A tooltip is there at once and leaves with a fade. What closes takes no touches and runs none of your code any more. With reduced motion
   they only fade.
@@ -95,7 +103,8 @@ these entries, with the measurements and every changed default, are in
   `containerSpacing` and `renderScale`. A theme nested inside another now keeps each of these it is not given from the one above.
 - Material 3: a switch's track takes the other side's colour as a dragged knob gets there, as iOS 27.4's does, not only when the finger lifts.
   `onCheckedChange` is still called once, on release.
-- A `Scaffold`'s list scrolled over its top bar, navigation bar and floating button where its cards were glass. The bars are drawn over the content's glass; a medium or large title still lies under it.
+- A `Scaffold`'s list scrolled over its top bar, navigation bar and floating button where its cards were glass. The bars are drawn over the content's glass, and
+  glass cards scrolled under a top app bar now fade out under it, so the bar's title stays readable, medium and large titles included.
 - A dialog, menu or tab bar whose content reads what the app has just cleared, as in `if (name != null) AlertDialog { Text(name!!) }`, crashed as it went.
 - Material 3: text on glass that has just come, such as a row that scrolls in, starts in a readable colour, and on a card under a dark bar it is judged by
   what is under the text, not under the card's edge.

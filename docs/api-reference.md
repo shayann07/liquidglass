@@ -380,7 +380,8 @@ The search button expands into `searchField` and a close button (#112); see [Sea
 ### `GlassTabBarStyle`
 
 `GlassTabBarStyle.Calm(dark)` is iOS 27's tab bar and what a bar without a `style` uses; `Segmented(dark)` is its segmented control. Start from one and `copy` what you
-need. `GlassTabBarStyle()` with nothing given is iOS 26's dark bar, the look of 0.1.
+need. `GlassTabBarStyle()` with nothing given is iOS 26's dark bar, the look of 0.1. `height` is 64 dp for a style built by hand;
+`GlassTabBarStyle.Calm()` is 62 dp tall, as iOS 27.4's bar is.
 
 ```kotlin
 @Immutable
@@ -606,11 +607,16 @@ no detail term (Regular keeps 0.277 of the fine detail), fitted on the panel's i
 | `sheet(dark = false)` | 8.67 dp | white 0.5664 | 0.64/255 | 32.72/255 | 2.25 / 1.82 |
 
 The dark menu and the dark sheet are the same material within 3 levels over every grey up to 240; their blurs differ. Rim, shadow,
-corner and colour are not measured; the rim fields are `inApp`'s. iOS does not dim the page behind the title-pill menu or
+corner are not measured here, nor the sheet's colour (the menu's is, below); the rim fields are `inApp`'s. iOS does not dim the page behind the title-pill menu or
 the share sheet; the Photos long-press menu dims it to 0.52, and reads 11 to 31 levels lighter than the pop-up menu fit
 (open known difference). `menu()` without an argument remains the earlier fit on the Photos menu. Material 3's
 `DropdownMenu` draws `GlassMaterialDefaults.menu` and `ModalBottomSheet` draws `GlassMaterialDefaults.sheet` by default;
-`GlassMaterialDefaults.panel` is the look before 2.0.0.
+`GlassMaterialDefaults.panel` is the look before 2.0.0. Both menu styles keep the page's colour (`chromaGain` 0.9 dark, 0.82 light; **measured** on
+iOS 27.4 over a coloured picture, one clip in each appearance).
+
+`DropdownMenu` covers its anchor, the layout it is placed in: its top is `offset.y` below the anchor's top (default 4 dp), starting at the anchor's
+start; with no room downward its bottom is `offset.y` above the anchor's bottom. For a menu under a text field, see
+[migrating](migrating-to-2.md#a-menu-under-a-text-field). A finger can go down on a `DropdownMenuItem` and slide to another; lifting picks it.
 
 **Control Center tiles** (#206): `GlassStyle.controlCenterTile(active = false)` is the glass of an iOS 27 Control Center
 tile (a round toggle, a wide Focus pill, the media tile, a slider track) over the Control Center layer, measured on
@@ -1110,7 +1116,7 @@ The `GlassScene` host this section used to open with was removed on 18 October; 
 | `GlassStyle.toneCurve` | Appended parameter (#200), default 0. The bow `toneCurve * x (1 - x)` added per channel after the tint blend and before the lift, where x and the result are fractions of full scale (0 to 1), not 0-255 levels. Measured: 101.01/255 = 0.396 for dark Tint 50 (a fit of the dark tone table, rms 0.22 levels), 0 for light; pass 0.396, not 101. No range is checked or clamped; 0 is straight. Scaled by the material fade and the tint coverage, not by the tint opacity. |
 | `GlassStyle.chromaGain` | Appended parameter (#206), default `Float.NaN` (unset: the colour transfer stays the one `detailLift` selects, byte-identical to before). Set to g, the glass keeps g times the backdrop's chroma about its own luma after the tint blend and lift (`uChromaGain` = g on all three channels, slope 0, weight 1), clamped to 0..4; a morph snaps it at the midpoint when only one end sets it. |
 | `GlassStyle.controlCenterTile(active)` | Companion factory (#206): the iOS 27 Control Center tile, shell glass. Inactive: black 0.097, lift 51.1/255, no blur, `chromaGain` 1.58 (measured). Active: white body at 250, `chromaGain` 0.5 (fitted). Rim authored. |
-| `GlassStyle.menu(dark: Boolean)` | Companion factory (#102, #204): a menu or popover. Dark: iOS 27's pop-up menu, measured on the Quick Look title-pill menu (black at 0.7047, lift 53.14/255, bow 95.22/255, 8.17 dp blur). Light: the Safari `<select>` panel (11.8 dp; no light pop-up menu was recorded). A pure blur, then a compressed tone, no detail term. Interior only: rim, shadow and corner are not measured, and the rim fields are `inApp`'s. Dimming the page behind it is the host's job. `menu()` without an argument is the earlier dark-only fit and is unchanged. |
+| `GlassStyle.menu(dark: Boolean)` | Companion factory (#102, #204): a menu or popover. Dark: iOS 27's pop-up menu, measured on the Quick Look title-pill menu (black at 0.7047, lift 53.14/255, bow 95.22/255, 8.17 dp blur). Light: the Safari `<select>` panel (11.8 dp; no light pop-up menu was recorded). A pure blur, then a compressed tone, no detail term; it keeps the page's colour (`chromaGain` 0.9 dark, 0.82 light, measured on iOS 27.4). Interior only: rim, shadow and corner are not measured, and the rim fields are `inApp`'s. Dimming the page behind it is the host's job. `menu()` without an argument is the earlier dark-only fit and is unchanged. |
 | `GlassStyle.sheet(dark: Boolean)` | Companion factory (#102): a sheet, measured on iOS 27's share sheet in both appearances (dark black at 0.7164, lift 54.10/255, bow 96.21/255, 7.17 dp; light white at 0.5664, lift 0.64/255, bow 32.72/255, 8.67 dp). No detail term. Interior only: rim, shadow, corner and grabber are not measured. The KDoc says the page behind is not dimmed, as on iOS; `ModalBottomSheet` keeps its scrim, an open known difference. |
 | `GlassMaterialDefaults.menu`, `GlassMaterialDefaults.sheet` (liquidglass-material3) | `Glass` values with a light style (`GlassStyle.menu(dark = false)`, `GlassStyle.sheet(dark = false)`) and a dark one (`dark = true`), both with the iOS 27 rim of `control`. `DropdownMenu` draws `menu` and `ModalBottomSheet` draws `sheet` by default; pass `GlassMaterialDefaults.panel` for the earlier look. No scrim is added. |
 | `Modifier.glassScrollEdge(...)`, `GlassScrollEdges { Top, Bottom, Both }` | Appended modifier and enum (#207), documented under [`glassScrollEdge`](#glassscrolledge). `GlassScrollEdges` names the edges drawn (default `Top`). Overloads for a raw intensity lambda, `ScrollState` and `LazyListState`, and, in liquidglass-material3, `TopAppBarScrollBehavior`, which drives only the top edge (a `Bottom` or `Both` request leaves the bottom off there; use the scroll-state overloads for a bottom edge) and tracks Material's experimental `overlappedFraction`. Intensity is read in the draw phase. |

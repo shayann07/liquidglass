@@ -1671,7 +1671,25 @@ waited 80 ms for a hold (replaced on 31 December, next paragraph), and all of it
 
 **31 December: the wait for a hold.** A switch and a segment now wait 175 ms after their press and a slider 30 ms, in place of 80 ms for all. **Measured** on iOS 27.4, on pages that scroll: a switch's
 bubble about 195 ms after the touch, a slider's 25 to 50 ms (also on a page that does not scroll). A segment was not measured and takes the switch's wait. **Inferred**, not measured: a switch that
-does not scroll comes up sooner on iOS; here it waits the same. Our slider's bubble is first seen after about 83 ms.
+does not scroll comes up sooner on iOS; here it waits the same.
+
+**Later the same day: the slider's wait was dropped** (30 ms to none). The bubble takes three 16 ms frames to be seen by itself, and the wait made it five.
+**Measured** in the desktop test clock, not on a phone: first seen at 48 ms (was 80). The iPhone's 56 single presses, read again under the same rule (the first
+picture that differs from the resting one), first change at 40 to 49 ms (nothing at 35 ms or earlier), with clear glass at 56 to 77 ms. **Authored:** a finger
+that goes more than 3 dp up or down the page, further than along, in its first 64 ms is taken for a scroll and lifts nothing.
+
+**31 December: the menu, the tab bar's height, and two faults of ours.**
+
+- **Measured** on iOS 27.4's menu over a coloured picture, one clip in each appearance, the page known from the frame before the menu opened: it keeps 0.895 of
+  the blurred page's colour about its luma in dark (rms 19.1 levels with no colour term, 5.1 with it) and 0.818 in light (13.0, 6.2); a second light still over
+  red and green read 0.866. Dark has no second ground. Ours takes 0.9 and 0.82. **Authored:** how it goes over the Tint Amount.
+- **Measured:** the menu's top is its button's top (within 3 px), it is centred on the button and 250 pt wide; the lit row is 42 pt high, 10 pt in, a capsule,
+  34 levels lighter in dark and 32 darker in light. Ours takes the vertical place only and stays at Material's start edge, 4 dp lower. **Not built:** the whole
+  dark panel brightening while a finger is down (156/109/68 at rest to 192/129/74).
+- **Measured:** the Clock app's tab bar is 62 pt, its held lens 72.7 pt. `Calm()` is 62 dp now (64 before). A striped-page test read differently at 62 only
+  because the stripes fell 3 px elsewhere under the glass: shifted to match, 62 reads what 64 reads.
+- **Ours, not iOS's:** glass cards under a `Scaffold`'s top bar fade out under it (16 dp, authored), and text on glass that blurs nothing takes the colour that
+  reads on most of it where neither black nor white reads everywhere.
 
 ---
 
