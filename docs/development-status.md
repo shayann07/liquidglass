@@ -9,8 +9,11 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
-## Settings around a `Scaffold` (31 December)
+## A dragged switch, and settings around a `Scaffold` (31 December)
 
+- **Fixed:** a dragged switch's track takes the other side's colour as the knob reaches it, in 0.23 s; `onCheckedChange` is still called once, on release.
+  **Measured** on iOS 27.4 recordings, dark and light: not at the middle, and before the finger lifts. **Authored:** the curve, and the colour coming back when
+  the knob reaches the first end again (no recording has that). Checked in desktop renders, not on a phone.
 - **Fixed:** a glass `Scaffold` dropped an app's Reduce Transparency, Increase Contrast, default glass, container spacing and render scale set on a theme
   around it. A nested theme now keeps what it is not given. Checked by desktop render tests, not on a phone.
 

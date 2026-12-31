@@ -70,6 +70,14 @@ internal object KnobSpec {
     val OffTrackLight = Color(197, 197, 199)
     /** Measured on Safari's switch: the track colour lags the knob and settles in about 420 ms. */
     const val TrackFadeMillis = 420
+    /**
+     * Measured on iOS 27.4's native switch, held and dragged across, dark and light (60 fps): the track starts to take the other
+     * side's colour as the knob reaches the other end, not at the middle, and has it 13 to 15 frames later. The curve is authored.
+     * No recording has a finger that goes back; that the colour returns when the knob reaches the first end again is authored.
+     */
+    const val TrackUnderFingerFadeMillis = 230
+    /** How near the knob's middle must be to its place at an end to have reached it. Authored. */
+    val TrackEndSlack = 1.dp
 
     /** Measured on the native slider: 18 px. (Safari's web slider, used before, has 4 dp.) */
     val SliderTrackHeight = 6.dp
