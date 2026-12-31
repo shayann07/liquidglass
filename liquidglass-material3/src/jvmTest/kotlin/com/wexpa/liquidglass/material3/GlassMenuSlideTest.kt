@@ -1,0 +1,149 @@
+package com.wexpa.liquidglass.material3
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+
+/** A finger on a [DropdownMenu]: it slides from item to item, the light goes with it, and lifting picks. */
+@OptIn(ExperimentalTestApi::class)
+class GlassMenuSlideTest {
+    private val picks = mutableListOf<String>()
+    private var slider by mutableStateOf(0f)
+
+    private fun menu(dark: Boolean = true, names: List<String> = listOf("Mercury", "Venus", "Earth", "Mars"), withSlider: Boolean = false,
+                     window: Int = 400, test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(390, window, testTimeout = 4.minutes) {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MaterialTheme(if (dark) darkColorScheme() else lightColorScheme()) {
+                    Scaffold { _ ->
+                        Box(Modifier.fillMaxSize()) {
+                            Box(Modifier.size(40.dp)) {
+                                DropdownMenu(true, {}) {
+                                    for (name in names) DropdownMenuItem({ Text(name) }, { picks += name }, Modifier.testTag(name), enabled = name != "Earth")
+                                    if (withSlider) Slider(slider, { slider = it }, Modifier.testTag("slider"))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        test()
+    }
+
+    private fun ComposeUiTest.middle(name: String) = onNodeWithTag(name).fetchSemanticsNode().boundsInRoot.center
+
+    /** Down at the first place, over the others, and up at the last. */
+    private fun ComposeUiTest.slide(places: List<Offset>) {
+        onRoot().performTouchInput {
+            down(places.first())
+            for (place in places.drop(1)) { advanceEventTime(100); moveTo(place) }
+            advanceEventTime(100)
+            up()
+        }
+        waitForIdle()
+    }
+
+    @Test fun aTapPicksItsItemOnce() = menu {
+        onNodeWithTag("Venus").performTouchInput { click() }
+        assertEquals(listOf("Venus"), picks)
+    }
+
+    @Test fun liftingPicksTheItemTheFingerSlidTo() = menu {
+        slide(listOf(middle("Mercury"), middle("Venus"), middle("Mars")))
+        assertEquals(listOf("Mars"), picks)
+    }
+
+    @Test fun slidingBackPicksTheFirstItemOnce() = menu {
+        slide(listOf(middle("Mercury"), middle("Venus"), middle("Mercury")))
+        assertEquals(listOf("Mercury"), picks)
+    }
+
+    @Test fun aDisabledItemIsSlidOverAndNotPicked() = menu {
+        slide(listOf(middle("Venus"), middle("Earth")))
+        assertEquals(emptyList<String>(), picks)
+        slide(listOf(middle("Earth"), middle("Mars")))
+        assertEquals(listOf("Mars"), picks)
+    }
+
+    @Test fun aFingerThatLeavesTheMenuPicksNothing() = menu {
+        slide(listOf(middle("Venus"), Offset(385f, 395f)))
+        assertEquals(emptyList<String>(), picks)
+    }
+
+    @Test fun theKeyboardAndAScreenReaderStillClick() = menu {
+        onNodeWithTag("Venus").performSemanticsAction(SemanticsActions.OnClick)
+        onNodeWithTag("Mars").requestFocus().performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(listOf("Venus", "Mars"), picks)
+    }
+
+    @Test fun aMouseButtonHeldDownSlidesToo() = menu {
+        val from = middle("Mercury"); val to = middle("Mars")
+        onRoot().performMouseInput { moveTo(from); press(); moveTo(to); release() }
+        waitForIdle()
+        assertEquals(listOf("Mars"), picks)
+    }
+
+    @Test fun aSliderInTheMenuKeepsItsDrag() = menu(withSlider = true) {
+        val bounds = onNodeWithTag("slider").fetchSemanticsNode().boundsInRoot
+        slide(listOf(Offset(bounds.left + 20f, bounds.center.y), Offset(bounds.right - 20f, bounds.center.y - 2f)))
+        assertTrue(slider > .7f, "the slider did not move: $slider")
+        assertEquals(emptyList<String>(), picks)
+    }
+
+    @Test fun aMenuThatScrollsKeepsTheDragForScrolling() = menu(names = List(20) { "Item $it" }, window = 300) {
+        val from = middle("Item 3")
+        val before = onNodeWithTag("Item 0").fetchSemanticsNode().positionInRoot.y
+        slide(listOf(from, from - Offset(0f, 40f), from - Offset(0f, 90f)))
+        assertTrue(onNodeWithTag("Item 0").fetchSemanticsNode().positionInRoot.y < before - 30f, "the menu did not scroll")
+        assertEquals(emptyList<String>(), picks)
+    }
+
+    /** The light in the pixels: brighter than the glass in the dark, darker in the light, on the row under the finger and no other. */
+    @Test fun theRowUnderTheFingerIsLit() {
+        for (dark in listOf(true, false)) menu(dark) {
+            // Beside the words, inside the capsule.
+            fun look(name: String): Int {
+                val bounds = onNodeWithTag(name).fetchSemanticsNode().boundsInRoot
+                val c = onRoot().captureToImage().toPixelMap()[(bounds.right - 30).roundToInt(), bounds.center.y.roundToInt()]
+                return (c.red * 255).roundToInt()
+            }
+            val before = look("Mars") to look("Venus")
+            val from = middle("Venus"); val to = middle("Mars")
+            onRoot().performTouchInput { down(from); advanceEventTime(100); moveTo(to) }
+            waitForIdle()
+            val after = look("Mars") to look("Venus")
+            val sign = if (dark) 1 else -1
+            println("MENU_LIGHT dark=$dark before $before after $after")
+            assertTrue((after.first - before.first) * sign in 24..42, "dark=$dark: the row under the finger changed ${after.first - before.first}")
+            assertTrue(kotlin.math.abs(after.second - before.second) <= 3, "dark=$dark: the row it left is still lit: ${before.second} to ${after.second}")
+            onRoot().performTouchInput { up() }
+        }
+    }
+}

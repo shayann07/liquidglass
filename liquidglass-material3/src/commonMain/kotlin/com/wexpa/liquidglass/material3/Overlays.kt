@@ -316,8 +316,11 @@ private fun menuWidth(): Dp {
 internal val GlassMenuCorner = 32.dp
 
 /**
- * Material 3's `DropdownMenu` as an iOS menu: a glass panel below its anchor (the layout it is
- * placed in, as Material's), in the app's window. Tap outside to dismiss. It is 250 dp wide in a phone's window, upright or on its side, and
+ * Material 3's `DropdownMenu` as an iOS menu: a glass panel that covers its anchor (the layout it is
+ * placed in, as Material's), in the app's window. Its top is [offset]'s height below the anchor's top, starting at the anchor's start;
+ * with no room downward its bottom is that far above the anchor's bottom instead. Before 2.0.0 it stood below the anchor, as
+ * Material's does: an app that wants that, under a text field for one, passes the anchor's height in [offset].
+ * A finger can go down on an item and slide to another: lifting picks it. Tap outside to dismiss. It is 250 dp wide in a phone's window, upright or on its side, and
  * 224 dp where the shorter side is 600 dp or more; a width in [modifier] replaces that. The panel is
  * [GlassMaterialDefaults.menu] (blurrier and more opaque than a card); pass [GlassMaterialDefaults.panel]
  * for the look before 2.0.0. It opens and closes as iOS 27's: out of its anchor, and away about its own middle.
@@ -341,14 +344,17 @@ fun DropdownMenu(
     GlassOverlay {
         val motion = rememberMenuMotion()
         val body = remember(motion, shape) { motion.shape(shape) }
+        val rows = remember { MenuRows() }
+        val scroll = rememberScrollState()
+        val dark = MaterialTheme.colorScheme.isDark
         DismissOnBack { onDismissRequest() }
         Box(Modifier.fillMaxSize()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismissRequest))
         PlacedInWindow({ origin, window, size ->
             anchor?.let { anchor ->
                 with(density) {
-                    // Below the anchor, starting at its start, as Material's; where that would leave
-                    // the window, ending at its end, and above it, then kept inside.
+                    // Over the anchor, as iOS 27.4's pull-down menu (its top is the button's), starting at its start; where that
+                    // would leave the window, ending at its end, and growing upward from its bottom, then kept inside.
                     val dx = offset.x.toPx(); val dy = offset.y.toPx()
                     val left = anchor.left - origin.x; val right = anchor.right - origin.x
                     // Measured from the window's start, as `offset` is.
@@ -356,9 +362,9 @@ fun DropdownMenu(
                     val end = if (rtl) window.width - left else right
                     var x = start + dx
                     if (x + size.width > window.width) x = end - size.width - dx
-                    var y = anchor.bottom - origin.y + dy
+                    var y = anchor.top - origin.y + dy
                     val above = y + size.height > window.height
-                    if (above) y = anchor.top - origin.y - size.height - dy
+                    if (above) y = anchor.bottom - origin.y - size.height - dy
                     motion.comesFrom(anchor.center.x - origin.x, above)
                     IntOffset((if (rtl) window.width - x - size.width else x).roundToInt(), y.roundToInt())
                 }
@@ -372,9 +378,12 @@ fun DropdownMenu(
                     .glassEffect(glass, body)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                     .then(with(motion) { Modifier.content(body) })
+                    .slidesOverItems(rows, scroll)
+                    .rowLight(rows, dark)
                     .padding(vertical = 8.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) { OnGlassPanel { InkInPlace { content() } } }
+                    // A menu with nothing to scroll leaves the drag to the finger that slides over its items.
+                    .verticalScroll(scroll, enabled = scroll.maxValue > 0),
+            ) { CompositionLocalProvider(LocalMenuRows provides rows) { OnGlassPanel { InkInPlace { content() } } } }
         }
     }
 }
@@ -391,6 +400,19 @@ fun DropdownMenuItem(
     colors: MenuItemColors = MenuDefaults.itemColors(),
     contentPadding: PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
     interactionSource: MutableInteractionSource? = null,
-) = M3DropdownMenuItem(text = { InkOnGlass(content = text) }, onClick = onClick, modifier = modifier, leadingIcon = inkOnGlass(true, leadingIcon),
-    trailingIcon = inkOnGlass(true, trailingIcon), enabled = enabled, colors = colors, contentPadding = contentPadding,
-    interactionSource = interactionSource)
+) {
+    val rows = LocalMenuRows.current
+    var placed = modifier
+    if (rows != null) {
+        val row = remember { MenuRow() }
+        SideEffect { row.enabled = enabled; row.onClick = onClick }
+        DisposableEffect(rows) { rows.rows += row; onDispose { rows.rows -= row } }
+        placed = modifier.onGloballyPositioned { row.at = it }
+    }
+    val item: @Composable () -> Unit = {
+        M3DropdownMenuItem(text = { InkOnGlass(content = text) }, onClick = onClick, modifier = placed, leadingIcon = inkOnGlass(true, leadingIcon),
+            trailingIcon = inkOnGlass(true, trailingIcon), enabled = enabled, colors = colors, contentPadding = contentPadding,
+            interactionSource = interactionSource)
+    }
+    if (rows != null) WithoutPressRipple(item) else item()
+}
