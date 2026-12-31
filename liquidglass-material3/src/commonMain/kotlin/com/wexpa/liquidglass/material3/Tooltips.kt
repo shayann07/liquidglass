@@ -70,11 +70,12 @@ fun TooltipBox(
                 // Shown once the finger has been down for the long-press timeout, or, if the up
                 // arrives first but late (a batched gesture), on the up.
                 var shown = false
-                val timer = scope.launch { delay(longPress); shown = true; state.show() }
+                // Not for a finger that has opened a menu from this very button by then ([opensMenu]).
+                val timer = scope.launch { delay(longPress); if (MenuFinger.held == null) { shown = true; state.show() } }
                 val up = waitForUpOrCancellation(PointerEventPass.Initial)
                 if (!shown) {
                     timer.cancel()
-                    if (up != null && up.uptimeMillis - down.uptimeMillis >= longPress) {
+                    if (up != null && MenuFinger.held == null && up.uptimeMillis - down.uptimeMillis >= longPress) {
                         shown = true
                         scope.launch { state.show() }
                     }

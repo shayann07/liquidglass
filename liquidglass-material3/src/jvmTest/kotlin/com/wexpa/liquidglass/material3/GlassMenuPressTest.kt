@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalTestApi::class)
+@file:OptIn(ExperimentalTestApi::class, ExperimentalMaterial3Api::class)
 
 package com.wexpa.liquidglass.material3
 
@@ -10,9 +10,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.TooltipState
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -133,6 +138,38 @@ class GlassMenuPressTest {
         waitForIdle()
         assertFalse(open)
         assertEquals(0, opened)
+    }
+
+    /** The button of a menu often has a tooltip, which waits for a long press too. */
+    @Test fun aTooltipStaysAwayFromTheOpenMenu() = runDesktopComposeUiTest(390, 500, testTimeout = 4.minutes) {
+        open = false
+        lateinit var tooltip: TooltipState
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MaterialTheme(darkColorScheme()) {
+                    Scaffold { _ ->
+                        tooltip = rememberTooltipState()
+                        Box {
+                            TooltipBox(TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below), { PlainTooltip { Text("More") } }, tooltip) {
+                                IconButton({ open = true }, Modifier.testTag("button").opensMenu { open = true }) { Box(Modifier.size(24.dp)) }
+                            }
+                            DropdownMenu(open, { open = false }) { DropdownMenuItem({ Text("Mars") }, {}) }
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        val from = middle("button")
+        onRoot().performTouchInput { down(from) }
+        mainClock.advanceTimeBy(1500)
+        waitForIdle()
+        assertTrue(open)
+        assertFalse(tooltip.isVisible, "the tooltip came up over the menu")
+        onRoot().performTouchInput { up() }
+        mainClock.advanceTimeBy(500)
+        waitForIdle()
+        assertFalse(tooltip.isVisible, "the tooltip came up after the finger had lifted")
     }
 
     @Test fun switchedOffItChangesNothing() = button(enabled = false) {
