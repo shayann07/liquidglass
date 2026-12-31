@@ -1,10 +1,12 @@
 package com.wexpa.liquidglass
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.GraphicsContext
@@ -20,6 +22,7 @@ import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 
 /**
@@ -67,20 +70,20 @@ internal class GlassLastPicture(private val region: GlassRegion, private val con
 /** One picture on its way out. */
 @OptIn(LiquidGlassDiagnosticApi::class)
 internal class GlassLeaving(val layer: GraphicsLayer, private val at: Offset, private val exit: GlassExit) {
-    private val millis = Animatable(0f)
+    private var millis by mutableFloatStateOf(0f)
 
     suspend fun run(reduced: Boolean) {
         look = if (reduced) ReducedExit else exit
         // Android would work out the glass in the picture anew for every step of its alpha and scale. As pixels it is drawn once.
         if (glassEffectsKeepOneArea) layer.compositingStrategy = CompositingStrategy.Offscreen
-        millis.animateTo(look.millis.toFloat(), tween(look.millis, easing = LinearEasing))
+        glassExitClock(look.millis) { millis = it }
     }
 
     private var look = exit
 
     fun ContentDrawScope.draw() {
         if (layer.isReleased) return
-        val now = millis.value
+        val now = millis
         layer.alpha = look.alpha(now).coerceIn(0f, 1f)
         val scale = look.scale(now)
         layer.scaleX = scale
@@ -88,6 +91,27 @@ internal class GlassLeaving(val layer: GraphicsLayer, private val at: Offset, pr
         translate(at.x, at.y) { drawLayer(layer) }
     }
 }
+
+/**
+ * Tells [at] how far an exit of [millis] is, in each frame. A slow phone takes long over the first picture of what leaves; by the clock alone the rest would be
+ * skipped and the menu gone at once, so one frame counts for [LongestStep] at most. As Compose's own animations it follows the system's animation scale.
+ */
+internal suspend fun glassExitClock(millis: Int, at: (Float) -> Unit) {
+    val slower = currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
+    var now = 0f
+    if (slower > 0f) {
+        var last = withFrameNanos { it }
+        while (now < millis) withFrameNanos { frame ->
+            now = (now + ((frame - last) / 1e6f).coerceAtMost(LongestStep) / slower).coerceAtMost(millis.toFloat())
+            last = frame
+            at(now)
+        }
+    }
+    at(millis.toFloat())
+}
+
+/** Two frames at 60 Hz. Authored. */
+private const val LongestStep = 34f
 
 /** Runs [picture] out over everything else and calls [gone] after it; at once where the theme is on its way out itself. */
 internal fun GlassRegion.leaves(picture: GlassLeaving, gone: () -> Unit) {

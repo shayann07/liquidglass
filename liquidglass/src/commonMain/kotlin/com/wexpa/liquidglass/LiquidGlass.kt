@@ -542,7 +542,7 @@ internal fun Modifier.liquidGlassCore(
     // A sheet or a dialog that slides: the page under it stands still, and what lies on it goes with it.
     val keepsPieces = glassPiecesKept
     val flat = remember(style) { style.flatColor }
-    if (keepsPieces && state.inOpenPanel) DisposableEffect(Unit) { GlassTravel.open++; onDispose { GlassTravel.open-- } }
+    if (keepsPieces && state.inOpenPanel) DisposableEffect(Unit) { GlassTravel.open++; GlassTravel.openedAt = glassClockNanos(); onDispose { GlassTravel.open-- } }
     if (picture != null && keepsPieces && state.inPortal) LaunchedEffect(picture) {
         glassTravels(keeps = true, { if (state.liesOn == null) panelPosition else null }, panel = true, touches = { if (state.liesOn == null) GlassTravel.touches else 0 }) { picture.travels = it }
     }

@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +56,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -98,6 +100,7 @@ internal fun MoonsScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
     val chips = rememberScrollState()
     ListPage("Moons", state, dark, padding, startScroll, onSwitchScreen) {
         item(span = { GridItemSpan(maxLineSpan) }) {
+            KeptInList()
             if (state.searching) Spacer(Modifier.height(56.dp)) else Row(Modifier.toEdges(ListMargin).horizontalScroll(chips).padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
                 Arrangement.spacedBy(8.dp)) {
                 (listOf(null) + Planet.entries.filter { it.moons.isNotEmpty() }).forEach { planet ->
@@ -138,6 +141,16 @@ internal fun SavedScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
     }
 
 private val ListMargin = 16.dp
+
+/** Keeps the list item it stands in while that is scrolled away. A row of glass chips takes several frames to build, and would be built each time it comes back. */
+@Composable
+private fun KeptInList() {
+    val item = LocalPinnableContainer.current
+    DisposableEffect(item) {
+        val held = item?.pin()
+        onDispose { held?.release() }
+    }
+}
 
 /** Widens a scrolling row by the list's [margin] on both sides, so it runs to the screen's edges instead of being cut short of them. */
 private fun Modifier.toEdges(margin: Dp) = layout { measurable, constraints ->
