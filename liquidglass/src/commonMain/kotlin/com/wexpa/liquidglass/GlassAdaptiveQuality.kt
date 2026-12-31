@@ -334,11 +334,6 @@ internal class GlassAdaptiveScale(initial: Float = 1f) {
     var pageMoves by mutableStateOf(false)
     /** [pageMoves], and a finger scrolls it: the pieces on it move too, and are many. */
     var scrolls by mutableStateOf(false)
-    /**
-     * The scale has been lowered here once. From then on the page is kept as pixels where the platform does that ([LiquidGlassState.keepsPage]): each piece of glass
-     * draws all of it several times over. Never back, or all glass would be made anew whenever the scale changes.
-     */
-    var slow by mutableStateOf(initial < 1f)
     /** The factor for glass that has not changed since it was drawn last. */
     val standing: Float get() = if (pageMoves) factor else 1f
     /** There is a rest to wait for. Read by the polling only, never while composing. */
@@ -434,7 +429,6 @@ internal fun rememberGlassAdaptiveScale(enabled: Boolean): GlassAdaptiveScale {
         scale.waiting = governor.waitsForRest || scale.pageMoves && !governor.isTooSlowToRefine
         if (scale.factor == governor.factor) return
         scale.factor = governor.factor
-        if (governor.factor < 1f) scale.slow = true
         LiquidGlassDiagnostics.adaptiveQualityListener?.invoke(governor.factor)
     }
     val page = remember(governor) { GlassPageWatch() }
