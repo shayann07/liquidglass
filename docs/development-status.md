@@ -15,6 +15,13 @@ research remains available; this page identifies which later changes supersede i
   drawn over the content's glass, and a small or centred top bar title stays over it. It was so in 1.0.0 too.
 - **Not covered:** a medium or large top bar title, a bar's own content that is not glass, and bars outside our `Scaffold`.
 - **Verified** by tests on the desktop renderer. **Not verified:** on a phone. What it costs was not measured.
+## A dragged switch, and settings around a `Scaffold` (31 December)
+
+- **Fixed:** a dragged switch's track takes the other side's colour as the knob reaches it, in 0.23 s; `onCheckedChange` is still called once, on release.
+  **Measured** on iOS 27.4 recordings, dark and light: not at the middle, and before the finger lifts. **Authored:** the curve, and the colour coming back when
+  the knob reaches the first end again (no recording has that). Checked in desktop renders, not on a phone.
+- **Fixed:** a glass `Scaffold` dropped an app's Reduce Transparency, Increase Contrast, default glass, container spacing and render scale set on a theme
+  around it. A nested theme now keeps what it is not given. Checked by desktop render tests, not on a phone.
 
 ## The held lens on a switch, a slider and a segmented control (31 December)
 

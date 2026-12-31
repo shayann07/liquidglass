@@ -70,7 +70,9 @@ import kotlin.math.roundToInt
  * It records what is drawn below it once per frame. Glass inside it draws nothing in place: it is
  * drawn over the recording, with its own content on top, so no glass ever sees itself. A theme
  * nested inside another changes the defaults, appearance and accessibility settings for its
- * subtree; the outermost one records, and its [background] is the one used.
+ * subtree; the outermost one records, and its [background] is the one used. What a nested theme is
+ * not given it keeps from the one above: [glass], [containerSpacing], [renderScale],
+ * [reduceTransparency], [increaseContrast] and [clarity]. A glass `Scaffold` is such a theme.
  *
  * @param dark the appearance glass variants use; follows the system by default.
  * @param background the colour behind the app wherever it draws nothing.
@@ -94,11 +96,11 @@ import kotlin.math.roundToInt
 fun LiquidGlassTheme(
     dark: Boolean = isSystemInDarkTheme(),
     background: Color = if (dark) Color.Black else Color.White,
-    glass: Glass = Glass.Regular,
-    containerSpacing: Dp = 20.dp,
-    renderScale: Float = 1f,
-    reduceTransparency: Float = if (rememberGlassSystemAccessibility().reduceTransparency) 1f else 0f,
-    increaseContrast: Float = if (rememberGlassSystemAccessibility().increaseContrast) 1f else 0f,
+    glass: Glass = outerTheme()?.glass ?: Glass.Regular,
+    containerSpacing: Dp = outerTheme()?.containerSpacing ?: 20.dp,
+    renderScale: Float = outerTheme()?.renderScale ?: 1f,
+    reduceTransparency: Float = outerTheme()?.reduceTransparency ?: if (rememberGlassSystemAccessibility().reduceTransparency) 1f else 0f,
+    increaseContrast: Float = outerTheme()?.increaseContrast ?: if (rememberGlassSystemAccessibility().increaseContrast) 1f else 0f,
     clarity: Float = LocalGlassClarity.current,
     content: @Composable () -> Unit,
 ) {
@@ -131,17 +133,22 @@ fun LiquidGlassTheme(
     }
 }
 
+/** The settings of the theme above, null outside every theme: what a nested one that is not given them keeps. */
+@Composable
+@ReadOnlyComposable
+private fun outerTheme(): GlassDefaults? = if (LocalGlassRegion.current != null) LocalGlassDefaults.current else null
+
 /** Keeps the theme before `clarity` for code compiled against it. */
 @Deprecated("Binary compatibility with the theme before clarity", level = DeprecationLevel.HIDDEN)
 @Composable
 fun LiquidGlassTheme(
     dark: Boolean = isSystemInDarkTheme(),
     background: Color = if (dark) Color.Black else Color.White,
-    glass: Glass = Glass.Regular,
-    containerSpacing: Dp = 20.dp,
-    renderScale: Float = 1f,
-    reduceTransparency: Float = if (rememberGlassSystemAccessibility().reduceTransparency) 1f else 0f,
-    increaseContrast: Float = if (rememberGlassSystemAccessibility().increaseContrast) 1f else 0f,
+    glass: Glass = outerTheme()?.glass ?: Glass.Regular,
+    containerSpacing: Dp = outerTheme()?.containerSpacing ?: 20.dp,
+    renderScale: Float = outerTheme()?.renderScale ?: 1f,
+    reduceTransparency: Float = outerTheme()?.reduceTransparency ?: if (rememberGlassSystemAccessibility().reduceTransparency) 1f else 0f,
+    increaseContrast: Float = outerTheme()?.increaseContrast ?: if (rememberGlassSystemAccessibility().increaseContrast) 1f else 0f,
     content: @Composable () -> Unit,
 ) = LiquidGlassTheme(dark, background, glass, containerSpacing, renderScale, reduceTransparency, increaseContrast, LocalGlassClarity.current, content)
 
