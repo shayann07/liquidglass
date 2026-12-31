@@ -85,8 +85,6 @@ internal object GlassTravel {
     var pageDrags = 0
     /** How many pieces of glass lie in an open sheet, menu or dialog, at rest or not: with one open a finger moves nothing on the page. */
     var open = 0
-    /** When one of them came last, on [glassClockNanos]. */
-    var openedAt = Long.MIN_VALUE / 2
 }
 
 /**

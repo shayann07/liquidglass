@@ -397,13 +397,17 @@ internal class GlassPageWatch {
     private var late = 0
     private var byLateness = false
     private var inTimeSince = Long.MIN_VALUE
+    /** When the first of the panels that are open came. One more piece of glass on it, or a second panel over it, opens nothing anew. */
+    private var openedAt = Long.MIN_VALUE
 
     /** Before a frame is drawn: whether a finger has moved the page since the last one. */
     fun dragged(): Boolean = (GlassTravel.pageDrags != drags).also { drags = GlassTravel.pageDrags; if (it) byLateness = false }
 
-    /** After one: whether the page is taken to move from now on, given that it [moves] so far. With a [panel] standing open it is still, and late frames are the panel's. */
+    /** After one: whether the page is taken to move from now on, given that it [moves] so far. With a [panel] open for [OpensNanos] it is still, and
+     * late frames are the panel's. */
     fun moves(moves: Boolean, finished: Long, duration: Long, gpu: Long, panel: Boolean): Boolean {
-        if (panel) { late = 0; byLateness = false; return false }
+        if (!panel) openedAt = Long.MIN_VALUE else if (openedAt == Long.MIN_VALUE) openedAt = finished
+        if (panel && finished - openedAt > OpensNanos) { late = 0; byLateness = false; return false }
         val isLate = if (gpu > 0) gpu > FrameNanos else duration > FrameNanos * 3 / 2
         late = if (isLate) late + 1 else 0
         if (isLate) inTimeSince = Long.MIN_VALUE else if (inTimeSince == Long.MIN_VALUE) inTimeSince = finished
@@ -415,14 +419,13 @@ internal class GlassPageWatch {
         const val FrameNanos = 16_666_667L
         /** Authored: about as long as a page takes to fade over another. */
         const val InTimeNanos = 300_000_000L
+        /**
+         * How long a panel opens. What lies under it changes meanwhile (a button swings back, a title fades), and a large one is made anew in each frame: late
+         * frames lower it like any glass on a page that moves. Authored.
+         */
+        const val OpensNanos = 1_000_000_000L
     }
 }
-
-/**
- * How long a panel opens. What lies under it changes meanwhile (a button swings back, a title fades), and a large one is made anew in each frame: late frames lower
- * it like any glass on a page that moves. Authored.
- */
-private const val OpensNanos = 1_000_000_000L
 
 /** The scale [LiquidGlassTheme] adapts, kept at 1 while not [enabled]. A change only draws the glass again. */
 @OptIn(LiquidGlassDiagnosticApi::class)
@@ -446,7 +449,7 @@ internal fun rememberGlassAdaptiveScale(enabled: Boolean): GlassAdaptiveScale {
         val now = glassClockNanos()
         // At full scale all glass is alike, and a phone that cannot refine keeps all of it lowered.
         if (scale.factor < 1f && !governor.isTooSlowToRefine) {
-            val moves = page.moves(scale.pageMoves, now - age, duration, gpu, panel = GlassTravel.open > 0 && now - GlassTravel.openedAt > OpensNanos)
+            val moves = page.moves(scale.pageMoves, now - age, duration, gpu, panel = GlassTravel.open > 0)
             // What was late was so with the still glass sharp: it says nothing about the scale in force.
             if (moves && !scale.pageMoves) governor.forget(now)
             scale.pageMoves = moves

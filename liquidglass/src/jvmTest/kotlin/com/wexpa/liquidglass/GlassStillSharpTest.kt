@@ -169,7 +169,22 @@ class GlassStillSharpTest {
         repeat(18) { assertTrue(frame(9), "in time for ${(it + 1) * 16} ms") }
         repeat(2) { frame(9) }
         assertFalse(moves, "in time for 300 ms")
-        repeat(6) { assertFalse(frame(40, panel = true), "a menu's own frames") }
+        repeat(2) { assertFalse(frame(40, panel = true)) }
+        assertTrue(frame(40, panel = true), "a panel that opens over a page that still changes")
+    }
+
+    @Test fun aPanelIsLoweredOnlyWhileItOpens() {
+        val ms = 1_000_000L
+        val watch = GlassPageWatch()
+        var moves = false
+        fun late(at: Long, panel: Boolean = true): Boolean { moves = watch.moves(moves, at * ms, 40 * ms, 40 * ms, panel); return moves }
+        for (t in 5_000L..6_000L step 40) late(t)
+        assertTrue(moves, "while it opens")
+        // A segment tapped on the sheet, or a menu over it, brings more glass: the page underneath stands all the same.
+        for (t in 6_040L..9_000L step 40) assertFalse(late(t), "open since 5000, at $t")
+        late(9_040, panel = false)
+        for (t in 9_080L..9_160L step 40) late(t)
+        assertTrue(moves, "the next panel opens")
     }
 
     @Test fun aDraggedPageMovesUntilAllRests() {
@@ -179,6 +194,7 @@ class GlassStillSharpTest {
         GlassTravel.pageDrags++
         assertTrue(watch.dragged()); assertFalse(watch.dragged())
         for (i in 1..100L) assertTrue(watch.moves(true, i * 16 * ms, 16 * ms, 9 * ms, panel = false), "frame $i")
-        assertFalse(watch.moves(true, 2_000 * ms, 16 * ms, 9 * ms, panel = true), "a menu that opens over it: the page is still")
+        watch.moves(true, 2_000 * ms, 16 * ms, 9 * ms, panel = true)
+        assertFalse(watch.moves(true, 3_100 * ms, 16 * ms, 9 * ms, panel = true), "a menu that stands open over it: the page is still")
     }
 }
