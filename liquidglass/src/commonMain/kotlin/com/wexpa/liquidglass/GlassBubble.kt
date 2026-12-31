@@ -125,8 +125,9 @@ internal data class GlassBubbleTravel(
  * the switch's wait. INFERRED from how iOS's scroll views hold touches back, not measured: a switch that does not scroll comes up sooner on iOS; here it
  * waits the same, for there is no reliable way to ask whether a control scrolls.
  *
- * A slider does not wait at all. Its bubble takes two frames to start (the press is heard of, then the first frame of its loop) and a third to be seen, which is
- * the 25 to 50 ms by itself; the 30 ms it waited until 31 December made that the fifth frame. Not 0, which the controller takes for "no wait of its own".
+ * A slider does not wait at all. Its bubble takes two frames to start (the press is heard of, then the first frame of its loop) and a third to be seen: 48 ms
+ * at 60 frames a second. iOS's first change is 40 to 49 ms after the touch (the same day's pictures read again). The 30 ms it waited until 31 December made
+ * ours the fifth frame. Not 0, which the controller takes for "no wait of its own".
  */
 internal const val GlassHoldWaitSeconds = .175f
 internal const val GlassSliderWaitSeconds = .001f
