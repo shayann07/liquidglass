@@ -130,7 +130,7 @@ A round button shows a little past the corner of the menu that lies over it. On 
 `glass = if (open) Glass.Identity else GlassMaterialDefaults.regular` and its icon `Modifier.alpha(if (open) 0f else 1f)`.
 
 A menu's items have more room at their sides, 28 dp before the words and 20 dp after them (12 dp in Material), so that the words stand clear of the light
-under a finger, and their text is `bodyLarge` (`labelLarge` in Material). `contentPadding` and a `style` on the text change both.
+under a finger, and their text is `bodyLarge` without extra letter spacing (`labelLarge` in Material). `contentPadding` and a `style` on the text change both.
 
 ## How clear the glass is
 

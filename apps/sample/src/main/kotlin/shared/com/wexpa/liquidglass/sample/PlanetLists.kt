@@ -280,7 +280,7 @@ private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () 
 @Composable
 private fun MenuSlider(label: String, value: Float, tag: String, onChange: (Float) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 28.dp, end = 20.dp, top = 4.dp, bottom = 4.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Text(label, style = MaterialTheme.typography.bodyLarge.copy(letterSpacing = 0.sp))
         Slider(value, onChange, Modifier.weight(1f).semantics { contentDescription = label }.testTag(tag))
     }
 }
@@ -291,7 +291,7 @@ private fun MenuSwitch(label: String, checked: Boolean, onChange: (Boolean) -> U
     val touch = remember { MutableInteractionSource() }
     Row(Modifier.fillMaxWidth().toggleable(checked, touch, null, role = Role.Switch, onValueChange = onChange)
         .heightIn(min = 48.dp).padding(start = 28.dp, end = 20.dp, top = 4.dp, bottom = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(letterSpacing = 0.sp))
         Switch(checked, onChange, Modifier.clearAndSetSemantics { }, interactionSource = touch)
     }
 }
