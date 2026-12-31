@@ -60,7 +60,10 @@ class GlassLeavingGlassTest {
                     Column(Modifier.fillMaxSize().background(Color.Black)) {
                         for (i in 0 until 10) Box(Modifier.fillMaxWidth().height(20.dp).background(if (i % 2 == 0) Color(230, 120, 40) else Color(20, 40, 120)))
                     }
+                    Box(Modifier.offset(150.dp, 10.dp).size(40.dp).glassEffect(Glass.Regular, RoundedCornerShape(20.dp)))
                     if (shown) GlassOverlay {
+                        // As a menu's: what catches a tap beside it. With it, and with the page's glass, the panel looks through layers of the overlay's own.
+                        Box(Modifier.fillMaxSize())
                         Box(Modifier.offset(40.dp, 50.dp).size(120.dp, 100.dp).leavingAs(stays).glassEffect(glass, RoundedCornerShape(24.dp)))
                     }
                 }
