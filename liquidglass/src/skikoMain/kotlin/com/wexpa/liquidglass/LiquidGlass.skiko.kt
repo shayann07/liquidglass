@@ -279,6 +279,7 @@ internal fun glassShaderBuilder(
     builder.uniform("uHeldGlowReach", uniforms.heldGlowReach)
     builder.uniform("uHeldEdgeRecovery", uniforms.heldEdgeRecovery)
     builder.uniform("uHeldEdgeTone", uniforms.heldEdgeTone)
+    builder.uniform("uHeldFree", uniforms.heldFree[0], uniforms.heldFree[1], uniforms.heldFree[2], uniforms.heldFree[3])
     builder.uniform("uHeldGlowFloor", uniforms.heldGlowFloor)
     builder.uniform("uSoftDetail", uniforms.softDetail)
     builder.uniform("uDetailLift", uniforms.detailLift)

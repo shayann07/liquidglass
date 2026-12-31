@@ -882,6 +882,7 @@ internal fun Modifier.liquidGlassCore(
                         rimMirrorGain = style.rimMirrorGain.coerceIn(.05f, 1f),
                         heldEdgeRecovery = style.heldEdgeRecovery.toPx().coerceAtLeast(0f),
                         heldEdgeTone = style.heldEdgeTone.coerceIn(0f, 1f),
+                        heldFree = shadowRing?.lensRim?.let { floatArrayOf(1.dp.toPx(), it.shade, it.crown, it.side) } ?: NO_LENS_RIM,
                         heldGlowFloor = style.heldGlowFloor.coerceIn(0f, 1f),
                         softDetail = style.softDetail.coerceIn(0f, 1f),
                         detailLift = style.detailLift.coerceIn(-1f, 1f),
@@ -1634,6 +1635,11 @@ internal data class GlassShadowRing(
     val width: Dp,
     val blur: Dp,
     val minHalfHeight: Dp = 0.dp,
+    /**
+     * The rim of a bubble on a control, which casts this shadow; null keeps the tab bar's lens. It travels here because one more parameter of
+     * [liquidGlassCore] would pass 32, and the second mask of its defaults then shows in the public ABI dump.
+     */
+    val lensRim: GlassLensRim? = null,
 )
 
 /**
@@ -2263,11 +2269,14 @@ internal fun GlassUniforms.scaledBy(s: Float): GlassUniforms =
             // A recovery length in layer pixels, compared against the scaled layer's depth.
             heldEdgeRecovery = heldEdgeRecovery * s,
             heldGlowReach = heldGlowReach * s,
+            heldFree = if (heldFree[0] == 0f) heldFree else floatArrayOf(heldFree[0] * s, heldFree[1], heldFree[2], heldFree[3]),
             topShadeReach = topShadeReach * s,
             fieldRange = fieldRange * s,
             fieldScale = fieldScale / s,
         )
     }
+
+private val NO_LENS_RIM = FloatArray(4)
 
 @Stable
 internal data class GlassUniforms(
@@ -2309,6 +2318,8 @@ internal data class GlassUniforms(
     val heldEdgeRecovery: Float = 0f,
     /** [GlassStyle.heldEdgeTone]. */
     val heldEdgeTone: Float = 0f,
+    /** A control's bubble ([GlassLensRim]): layer pixels per dp, shade, crown, side. */
+    val heldFree: FloatArray = NO_LENS_RIM,
     /** [GlassStyle.heldGlowFloor]. */
     val heldGlowFloor: Float = 0f,
     /** [GlassStyle.softDetail]. */
@@ -2474,7 +2485,7 @@ internal data class GlassUniforms(
             heldMagnification == other.heldMagnification && heldGlow == other.heldGlow &&
             heldGlowReach == other.heldGlowReach && foldCorners == other.foldCorners && inkFoldCorners.compareTo(other.inkFoldCorners) == 0 &&
             rimMirror == other.rimMirror && rimMirrorGain == other.rimMirrorGain &&
-            heldEdgeRecovery == other.heldEdgeRecovery && heldEdgeTone == other.heldEdgeTone && softDetail == other.softDetail && detailLift == other.detailLift && toneCurve == other.toneCurve && detailCross == other.detailCross && chroma.contentEquals(other.chroma) && heldGlowFloor == other.heldGlowFloor &&
+            heldEdgeRecovery == other.heldEdgeRecovery && heldFree.contentEquals(other.heldFree) && heldEdgeTone == other.heldEdgeTone && softDetail == other.softDetail && detailLift == other.detailLift && toneCurve == other.toneCurve && detailCross == other.detailCross && chroma.contentEquals(other.chroma) && heldGlowFloor == other.heldGlowFloor &&
             restMap == other.restMap &&
             body.contentEquals(other.body) && bodyY == other.bodyY && bodyKind == other.bodyKind &&
             poseA.contentEquals(other.poseA) && poseAInv.contentEquals(other.poseAInv) &&

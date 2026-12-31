@@ -9,6 +9,18 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## The held lens on a switch, a slider and a segmented control (31 December)
+
+- **Changed:** what a finger holds on these controls no longer wears the tab bar's rim. It bends the track about 3 pt at its rim on a band about 20 pt wide,
+  carries a soft shade inside its top, a thin neutral line of light along the top and bottom, a dark line at its ends and its own shadow. The tab bar's
+  lens is unchanged: of 143 pictures of it, only the segmented control's differ.
+- **Measured** on stills of held controls in iOS 27.4's Settings, both appearances: the bend, the light it adds to what is under it, the shade and the shadow.
+  **Fitted** to those readings: the curves. **Authored:** where the inward bend starts to fade toward the middle.
+- **Compared** in desktop renders against the same stills, not on a phone.
+- **Left:** the shadow under a switch's lens is within 2 levels of iOS's, but the dark line at its ends lies about 0.7 pt inside iOS's; a slider's line is
+  about 1 pt thinner than iOS's under the lens's round ends; iOS's segment lens has a faint colour fringe, ours none. A word under the rim of a segment's
+  lens on its way to a tap smears, as it did before.
+
 ## A sheet's changes in the browser (31 December)
 
 - **Changed**, web only: a sheet keeps its glass while only its content changes; the page under it is put aside as a picture when the sheet is touched, not at the

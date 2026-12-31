@@ -26,6 +26,8 @@ these entries, with the measurements and every changed default, are in
 ### Changed
 
 - `Glass.Clear` is iOS 27's clear glass, the clear end of its own setting. It was a preset of its own; the migration guide has its numbers.
+- The lens a finger holds on a switch, a slider or a segmented control has its own rim, measured on iOS 27.4: the track under it bends at the rim as it
+  does there, with a soft shade inside the top, a thin neutral line of light and, in the dark, a shadow. It no longer wears the tab bar's rim.
 - Regular glass is refitted to iOS 27: greys, colour, rim and outline. The light now comes from straight above.
 - The `Calm()` tab bar's glass lets more of the page's colour through, as iOS's does, in both themes.
 - The `Calm()` tab bar moves and looks closer to iOS: taps, the held lens, landing after a throw, and the way it joins the

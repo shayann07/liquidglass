@@ -96,7 +96,12 @@ class GlassCalmNumbersTest {
             GlassTabBarStyle(
                 bar = plain(Color(118, 118, 128).copy(alpha = if (appearance) 0.24f else 0.12f)),
                 pill = plain(if (appearance) Color(235, 235, 245).copy(alpha = 0.30f) else Color.White),
-                lens = if (appearance) darkLens(rawShare = 0f, rawBlur = 0.dp) else lightLens,
+                // The tab bar's lens without its outline, glow and contour: the held segment's rim is its own (decided 31 December).
+                lens = (if (appearance) darkLens(rawShare = 0f, rawBlur = 0.dp) else lightLens).copy(
+                    tintLift = if (appearance) 0f else 18f / 255f, liftAdaptivity = if (appearance) 0f else .07f,
+                    heldEdgeTone = 0f, heldGlow = 0f, heldEdgeRecovery = 0.dp, specular = 0f, edgeShadow = 0f, outerContour = 0f, outerContourFloor = 0f,
+                    contactShadow = .35f, contactShadowInside = 0f,
+                ),
                 height = 45.dp, contentPadding = 2.dp, pillInset = 2.dp, lensOverflow = 6.5.dp, lensExtraWidth = 25.dp,
                 lensInteraction = GlassInteraction(pressScale = 1f, illumination = 0.15f, gel = false), flingVelocity = Dp.Infinity,
                 selector = GlassSelectorSpec(response = GlassResponse.Calm), lensInkAll = true,

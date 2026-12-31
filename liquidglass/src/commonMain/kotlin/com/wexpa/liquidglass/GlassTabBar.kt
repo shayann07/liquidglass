@@ -636,7 +636,7 @@ private fun glassTabBarFrame(inputs: GlassTabBarInputs, layout: GlassTabBarLayou
     }
     // An app may have given the style another lens; the shadow under the light one was measured with its own.
     val bubble = remember(style, usePose) {
-        if (usePose && spec?.response == GlassResponse.Calm) style.bubbleMaterial().copy(ringShadow = style.lens == CalmLightLens) else null
+        if (usePose && spec?.response == GlassResponse.Calm) style.bubbleMaterial().let { it.copy(ringShadow = it.rim != null || style.lens == CalmLightLens) } else null
     }
     val travel = if (bubble?.restsPlain == true) remember(style, layout.slotWidthDp) { glassControlTravel(style, layout.slotWidthDp) } else null
     val poseHandle = if (spec != null && usePose) {
@@ -2053,7 +2053,7 @@ private fun BoxScope.GlassTabBarLens(frame: GlassTabBarFrame, look: GlassTabBarL
                 endpointComposite = lensCarriesInk,
                 packedEndpoint = supportsGlassEndpointInputs && spec?.response == GlassResponse.Calm,
                 tintWithinThrough = if (spec?.response == GlassResponse.Calm) barDrawing else null,
-                shadowRing = if (style.lens == CalmLightLens) glassBubbleShadow(style.height) else null,
+                shadowRing = if (style.lens == CalmLightLens || style.lens == SegmentLightLens) glassBubbleShadow(style.height) else null,
                 contrastSide = glassBarContrastSide(style.bar),
                 // The page-driven lift belongs to a lens a hold formed (#72): a tap's transit, which forms the
                 // selector part way, keeps the tone it had before the lift.
@@ -2945,7 +2945,7 @@ data class GlassTabBarStyle(
          * another segment dims that segment's label and moves nothing until it lifts. The track answers no finger.
          */
         fun Segmented(dark: Boolean = true): GlassTabBarStyle = Calm(dark).let { calm -> calm.copy(
-            lens = calm.lens.onAControl(0f),
+            lens = calm.lens.onAControl(dark, lifts = false),
             bar = flatFill(if (dark) Color(118, 118, 128).copy(alpha = .24f) else Color(118, 118, 128).copy(alpha = .12f)),
             pill = if (dark) SegmentThumbDark else SegmentThumbLight,
             height = 45.dp, contentPadding = 2.dp, pillInset = 2.dp, pillWidth = Dp.Unspecified, lensOverflow = 6.5.dp, lensExtraWidth = 25.dp,
@@ -3117,10 +3117,12 @@ internal fun glassAccessoryYield(formation: Float, endEdge: Float, barWidth: Flo
 internal fun GlassTabBarStyle.bubbleMaterial(): GlassBubbleMaterial = GlassBubbleMaterial(
     rest = pill, lens = lens,
     // A bar without a lit rim is a light one. A plain track has no rim in either appearance: there the lens tells.
-    lightAppearance = bar.specular == 0f && (bar.flatColor == null || lens == CalmLightLens),
+    lightAppearance = bar.specular == 0f && (bar.flatColor == null || lens == CalmLightLens || lens == SegmentLightLens),
     lit = light, interaction = lensInteraction, touchLift = touchLift,
     selectedScale = selectedScale, tapTintFade = tapTintFade, tapSelectedScale = tapSelectedScale, tapOptics = tapOptics,
     tapOpticsFold = tapOpticsFold, tapTransitFold = tapTransitFold,
+    // A segmented control's own lens, on whatever track; an app's lens keeps the tab bar's rim.
+    rim = when (lens) { SegmentDarkLens -> GlassLensRim.SegmentDark; SegmentLightLens -> GlassLensRim.SegmentLight; else -> null },
 )
 
 /** [GlassBubbleMaterial.at] of a bar's style. */
@@ -3209,6 +3211,8 @@ internal fun glassControlTravel(style: GlassTabBarStyle, slot: Dp): GlassBubbleT
 /** Light `Calm()`'s bar as it is built: the top shade is for exactly this bar (#128). */
 private val CalmLightBar by lazy { GlassTabBarStyle.Calm(dark = false).bar }
 private val CalmLightLens by lazy { GlassTabBarStyle.Calm(dark = false).lens }
+private val SegmentDarkLens by lazy { GlassTabBarStyle.Segmented(dark = true).lens }
+private val SegmentLightLens by lazy { GlassTabBarStyle.Segmented(dark = false).lens }
 
 /**
  * The bar's top shade (#128), for light `Calm()`'s own bar only, at every clarity the same (authored; it was read on regular glass); a style whose
