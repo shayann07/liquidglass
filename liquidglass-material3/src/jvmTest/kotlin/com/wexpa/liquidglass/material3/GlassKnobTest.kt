@@ -350,13 +350,13 @@ class GlassKnobTest {
         assertTrue(frames * frame in 170f..230f, "the bubble began to grow ${(frames * frame).toInt()} ms after the touch")
     }
 
-    /** iOS 27.4: a slider's after 25 to 50 ms. Here the bubble's own start takes a few frames: 83 ms in this test's clock. */
+    /** iOS 27.4: a slider's after 25 to 50 ms; the frame itself is pinned in [GlassSliderFirstFrameTest]. */
     @Test fun aSlidersBubbleComesAtOnce() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
         mainClock.autoAdvance = false
         setContent { Frame { Slider(.5f, {}, Modifier.width(100.dp).testTag("sl")) } }
         mainClock.advanceTimeBy(100)
         val frames = framesToGrow("sl", SliderThumbTestTag)
-        assertTrue(frames * frame <= 100f, "the bubble began to grow ${(frames * frame).toInt()} ms after the touch")
+        assertTrue(frames * frame <= 55f, "the bubble began to grow ${(frames * frame).toInt()} ms after the touch")
     }
 
     @Test fun theSliderThumbIs37By24AndTheSwitchsBubbleWhileHeld() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
