@@ -1,3 +1,10 @@
+## 31 December, evening: the pull request's second push (`p13/next` into `p13/final`, #269)
+
+- Joined: `Modifier.opensMenu` (#271, first point), step dots under a slider (#270), the scroll edge's blur on the desktop and the web (#274), an open drawer whole over a
+  top bar, a menu's light that goes with the scroll, 12 dp between the round button and a small bar's title, the new README and the front page's comparison film.
+- Two readings of the diff by fresh eyes found five faults; all are fixed with a test each. A sixth, the button's glass that may follow the finger under its open menu, is in #271.
+- Next: the owner's look at the README, the checks on GitHub, the merge on his word, then the release list in `dev/TODO.md`. A release only on his word for exactly 2.0.0.
+
 ## 31 December: the last changes of 2.0.0 (`p13/final`)
 
 - Joined: title under the top bar, the menu (colour, place, slide), the slider's bubble (first frame 80 to 48 ms in the test clock, not checked on a phone), words on see-through tiles, the `Calm()` bar at 62 dp. `docs/development-status.md` has what is measured, authored and not matched.

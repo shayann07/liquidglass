@@ -1,3 +1,12 @@
+## 31 December, evening: menus from their button, step dots, scroll edge, drawer (`p13/next`)
+
+- `opensMenu`: the wait of 0.2 s is authored; no iPhone button of that kind was found to measure. A tooltip on the same button stays away while its menu is open.
+- Step dots, measured in the dark recording of 31 December: 3 pt wide, 8.5 pt below the track, white at .12. Light authored.
+- `glassScrollEdge`: Compose's `BlurEffect` takes Android's radius on every platform; the desktop and the web were given the sigma. Edge widths 4.51, 3.79, 2.92, 1.68, 0.63 px against
+  4.4, 3.9, 3.0, 1.5, 0.4 measured (3.96, 3.15, 2.22, 1.15, 0.35 before). `platformBlurRadiusForSigma` still hands over the sigma there: the glass was fitted with it.
+- Top bars were listed for the whole theme, so a drawer over a `Scaffold` was dissolved under its bar. They now belong to the theme they are in (`GlassTopBars`).
+- The new tests for the drawer and the menu's light fail on the code before.
+
 ## 31 December: the last changes of 2.0.0 (`p13/final`)
 
 - Joined: title under the top bar, the menu (colour, place, slide), the slider's bubble (first frame 80 to 48 ms in the test clock, not checked on a phone), words on see-through tiles, the `Calm()` bar at 62 dp. `docs/development-status.md` has what is measured, authored and not matched.

@@ -16,6 +16,12 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](../docs/migratin
 - The default look changed in many places. The table lists every entry that says so.
 - 25 names of old glass are no longer public ([what to write instead](../docs/migrating-to-2.md#names-that-are-gone)); nothing else public was removed since 1.0.0.
 
+Added on the evening of 31 December, after the pull request was opened:
+
+- **Added:** `Modifier.opensMenu(enabled, onOpen)` in the Material 3 module. Held 0.2 s (authored), the button's menu opens under the finger; see `docs/api-reference.md`.
+- **Added:** dots under a stepped `Slider` and `RangeSlider` (measured in the dark, authored in the light); an `inactiveTickColor` of the app's own colours them.
+- **Fixed before release:** the scroll edge's blur on the desktop and the web, glass over a whole `Scaffold` under its top bar, the menu's light while it scrolls, and the title's gap.
+
 ### The last changes (31 December)
 
 - Default look changed: `DropdownMenu` covers its anchor (top at the anchor's top plus `offset.y`, default 4 dp); it opened below it.

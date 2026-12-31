@@ -1,3 +1,10 @@
+## 31 December, evening (`p13/next`)
+
+- [ ] The drawer over a top bar on an Android phone: tested on the desktop only (the demo has no drawer).
+- [ ] The wait of `opensMenu` on an iPhone: find a native pull-down button to measure.
+- [ ] The glass's own blurs on the desktop and the web go through `platformBlurRadiusForSigma`, which hands over a sigma where Compose takes a radius. Correcting it needs the desktop fits done again.
+- [ ] The rest of milestone 2.0.1: #271 to #273 and #275.
+
 ## 31 December: the last changes of 2.0.0 (`p13/final`)
 
 - Joined: title under the top bar, the menu (colour, place, slide), the slider's bubble (first frame 80 to 48 ms in the test clock, not checked on a phone), words on see-through tiles, the `Calm()` bar at 62 dp. `docs/development-status.md` has what is measured, authored and not matched.
