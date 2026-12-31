@@ -125,7 +125,7 @@ internal data class GlassBubbleTravel(
  * the switch's wait. INFERRED from how iOS's scroll views hold touches back, not measured: a switch that does not scroll comes up sooner on iOS; here it
  * waits the same, for there is no reliable way to ask whether a control scrolls.
  */
-internal const val GlassHoldWaitSeconds = .180f
+internal const val GlassHoldWaitSeconds = .175f
 internal const val GlassSliderWaitSeconds = .030f
 
 /**
