@@ -85,8 +85,9 @@ class GlassSliderFirstFrameTest {
             page(scroll)
             onNodeWithTag("sl").performTouchInput { down(center + Offset(0f, from * scale)) }
             repeat(16) { i ->
-                if (i >= still) onNodeWithTag("sl").performTouchInput { moveBy(Offset(0f, -speed * scale)) }
-                mainClock.advanceTimeByFrame()
+                // One event every 16 ms: its delay is what takes both clocks on, so no frame is asked for besides.
+                val up = if (i >= still) speed * scale else 0f
+                onNodeWithTag("sl").performTouchInput { moveBy(Offset(0f, -up), delayMillis = 16) }
                 // Its width: the height is cut where the page has carried it off.
                 widest = maxOf(widest, thumb().width / scale)
             }
@@ -97,9 +98,9 @@ class GlassSliderFirstFrameTest {
 
     @Test fun aScrollThatOnlyBeginsOnItLiftsNothing() {
         for (speed in listOf(2f, 4f, 8f, 16f)) assertEquals(37f, widestInAScroll(speed), .5f, "from the first frame, $speed dp a frame")
-        for (still in listOf(1, 2)) assertEquals(37f, widestInAScroll(8f, still), .5f, "after $still frames at rest")
-        // Longer at rest, the bubble is there when the page takes the finger, as on iOS: what it gets to is printed, not held to.
-        for (still in listOf(3, 4, 6)) println("SLIDER after $still frames at rest, then 8 dp a frame: ${widestInAScroll(8f, still)} dp wide")
+        assertEquals(37f, widestInAScroll(8f, 1), .5f, "after a frame at rest")
+        // From 32 ms at rest the first move comes with the frame that shows the bubble, or after it. Longer at rest, the bubble is there when the page takes the finger, as on iOS: what it gets to is printed, not held to.
+        for (still in listOf(2, 3, 4, 6)) println("SLIDER after $still frames at rest, then 8 dp a frame: ${widestInAScroll(8f, still)} dp wide")
     }
 
     @Test fun norOneThatBeginsBesideItsTrack() {

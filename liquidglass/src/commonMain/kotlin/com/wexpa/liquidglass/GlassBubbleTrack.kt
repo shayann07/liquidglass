@@ -378,7 +378,7 @@ private class TrackBubble(given: BubbleTravel) {
         }
     }
 
-    private fun follow(cancelled: Boolean) { println("DBG follow cancelled=$cancelled pressed=$pressed scrolling=$scrolling held=$held t=${handle?.clock}")
+    private fun follow(cancelled: Boolean) {
         val now = pressed && !scrolling || carrying
         if (now == held) return
         held = now
@@ -393,7 +393,7 @@ private class TrackBubble(given: BubbleTravel) {
         h.wake()
     }
 
-    fun scrolls(away: Boolean) { println("DBG scrolls $away held=$held pressed=$pressed handle=${handle != null} form=${handle?.formation}")
+    fun scrolls(away: Boolean) {
         scrolling = away
         follow(cancelled = away)
     }
@@ -522,7 +522,7 @@ private fun Modifier.yieldsToScroll(bubble: TrackBubble): Modifier = pointerInpu
         while (true) {
             val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
             if (!change.pressed || change.uptimeMillis - down.uptimeMillis > ScrollSignMillis) break
-            val by = change.position - down.position; println("DBG move ${by.x} ${by.y} at ${change.uptimeMillis - down.uptimeMillis}")
+            val by = change.position - down.position
             if (abs(by.y) > ScrollSignTravel.toPx() && abs(by.y) > abs(by.x)) {
                 bubble.scrolls(true)
                 break

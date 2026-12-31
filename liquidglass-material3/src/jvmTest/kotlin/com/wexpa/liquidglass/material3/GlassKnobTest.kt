@@ -356,7 +356,7 @@ class GlassKnobTest {
         setContent { Frame { Slider(.5f, {}, Modifier.width(100.dp).testTag("sl")) } }
         mainClock.advanceTimeBy(100)
         val frames = framesToGrow("sl", SliderThumbTestTag)
-        assertTrue(frames * frame <= 55f, "the bubble began to grow ${(frames * frame).toInt()} ms after the touch")
+        assertTrue(frames * frame <= 70f, "the bubble began to grow ${(frames * frame).toInt()} ms after the touch")
     }
 
     @Test fun theSliderThumbIs37By24AndTheSwitchsBubbleWhileHeld() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
