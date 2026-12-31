@@ -11,7 +11,9 @@ research remains available; this page identifies which later changes supersede i
 
 ## Title, menu, slider, tile text and tab bar height (31 December)
 
-The last changes chosen for 2.0.0. Checked by tests and pictures of our desktop renderer. **Not checked** on a phone, and no iPhone was recorded again.
+The last changes chosen for 2.0.0. The slider's and the title's nearby tests passed on the desktop renderer; the menu, tile text and bar height have
+tests whose result is not reported here until the full run. A before and after picture exists for the title only. **Not checked** on a phone, and no
+iPhone was recorded again.
 
 ### Top bar titles over glass cards
 

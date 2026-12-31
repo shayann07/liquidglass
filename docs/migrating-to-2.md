@@ -10,10 +10,11 @@ description: Moving from LiquidGlass 1.0.0 to 2.0.0 - the glass presets that are
 2. Move to Kotlin 2.5 if you can.
 3. Change the LiquidGlass version to `2.0.0` and rebuild. If the compiler no longer finds a preset such as `GlassStyle.Thick`, [the table](#names-that-are-gone) says what to write.
 4. Look at your screens. [The glass looks different](#what-looks-different-by-default), and [text and icons on it can change colour](#readable-text-over-any-page).
+5. If a `DropdownMenu` belongs under a text field, [pass an offset](#a-menu-under-a-text-field): it now covers its anchor.
 
 ## Code
 
-**Only code that names an old glass preset has to change.**
+**Only code that names an old glass preset has to change to build.** A menu under a text field also needs [an offset](#a-menu-under-a-text-field).
 
 The library is built with Kotlin 2.5 (1.0 used 2.4). Move your app to 2.5 too if you can; what older versions can read is in
 [Support and compatibility](compatibility.md#platforms).

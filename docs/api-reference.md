@@ -607,7 +607,7 @@ no detail term (Regular keeps 0.277 of the fine detail), fitted on the panel's i
 | `sheet(dark = false)` | 8.67 dp | white 0.5664 | 0.64/255 | 32.72/255 | 2.25 / 1.82 |
 
 The dark menu and the dark sheet are the same material within 3 levels over every grey up to 240; their blurs differ. Rim, shadow,
-corner and colour are not measured; the rim fields are `inApp`'s. iOS does not dim the page behind the title-pill menu or
+corner are not measured here, nor the sheet's colour (the menu's is, below); the rim fields are `inApp`'s. iOS does not dim the page behind the title-pill menu or
 the share sheet; the Photos long-press menu dims it to 0.52, and reads 11 to 31 levels lighter than the pop-up menu fit
 (open known difference). `menu()` without an argument remains the earlier fit on the Photos menu. Material 3's
 `DropdownMenu` draws `GlassMaterialDefaults.menu` and `ModalBottomSheet` draws `GlassMaterialDefaults.sheet` by default;

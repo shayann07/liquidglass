@@ -103,9 +103,9 @@ GlassTabBar(
 ) { index, isSelected -> Tab(index, isSelected) }
 ```
 
-The `Calm()` bar is 62 dp tall, as iOS 27.4's is; `GlassTabBarStyle.Calm().copy(height = 64.dp)` keeps the height it had before 2.0.
-
 Those are WhatsApp's numbers: its widest label plus 8 dp. The App Store uses 64 dp. The pill, the lens, the touch areas and the drag all follow.
+
+The `Calm()` bar is 62 dp tall, as iOS 27.4's is; `GlassTabBarStyle.Calm().copy(height = 64.dp)` keeps the height it had before 2.0.
 
 ## A neighbouring control: the search button
 
