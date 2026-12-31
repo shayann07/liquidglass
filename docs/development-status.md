@@ -9,6 +9,13 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Cards under a Scaffold's bars (31 December)
+
+- **Fixed:** in our `Scaffold`, the glass cards of a scrolled list were drawn over the top bar, the navigation bar and the floating button. The bars are now
+  drawn over the content's glass, and a small or centred top bar title stays over it. It was so in 1.0.0 too.
+- **Not covered:** a medium or large top bar title, a bar's own content that is not glass, and bars outside our `Scaffold`.
+- **Verified** by tests on the desktop renderer. **Not verified:** on a phone. What it costs was not measured.
+
 ## The held lens on a switch, a slider and a segmented control (31 December)
 
 - **Changed:** what a finger holds on these controls no longer wears the tab bar's rim. It bends the track about 3 pt at its rim on a band about 20 pt wide,
@@ -36,6 +43,7 @@ research remains available; this page identifies which later changes supersede i
   a switch about 195 ms, a slider 25 to 50. A segment takes the switch's figure. **Inferred**, not measured: on iOS a switch that does not scroll comes up
   sooner; here it waits the same.
 - **Short of iOS:** our slider's bubble is first seen after about 83 ms, iOS's after 30 to 50.
+- **Known:** our Material 3 `Scaffold` has a glass theme of its own and does not pass on a `reduceTransparency` or `increaseContrast` that the app sets on a theme around it. The system's settings are not affected.
 - **Not done:** the held lens's rim under Reduce Transparency (iOS drops its fold) and the faint light line iOS keeps along a solid's lower edge. The ports
   keep their earlier Reduce Transparency.
 - **Not verified:** on a phone.
