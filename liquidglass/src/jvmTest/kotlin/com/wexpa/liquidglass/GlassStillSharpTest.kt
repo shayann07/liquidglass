@@ -22,6 +22,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -91,11 +95,25 @@ class GlassStillSharpTest {
             settled(); lower(.25f); move(124)
             val soft = step()
             assertTrue(off(moved, soft, 110..219) > 8)
-            val until = System.nanoTime() + 5_000_000_000L
-            var now = soft
-            while (off(moved, now, 110..219) > 0 && System.nanoTime() < until) { Thread.sleep(50); Snapshot.sendApplyNotifications(); now = step() }
-            assertEquals(0, off(moved, now, 0..219), "the piece is drawn once more, sharp")
+            // Drawn again for any reason, it has not changed: what [GlassSettle] asks for.
+            lower(.3f)
+            assertEquals(0, off(moved, step(), 0..219), "the piece is drawn once more, sharp")
         }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun aPieceAsksToBeDrawnAgain150MsAfterItWasLastSoft() = runTest {
+        val settle = GlassSettle(this) { currentTime * 1_000_000L }
+        repeat(20) { settle.drawnSoft(); advanceTimeBy(16) }
+        assertEquals(0, settle.read(), "while it moves")
+        advanceTimeBy(100)
+        assertEquals(0, settle.read())
+        advanceTimeBy(150)
+        assertEquals(1, settle.read(), "once, when it has stopped")
+        advanceTimeBy(5_000)
+        assertEquals(1, settle.read())
+        settle.drawnSoft(); advanceTimeBy(300)
+        assertEquals(2, settle.read(), "and again after the next movement")
     }
 
     @Test fun aSmallPieceThatMovesStaysSharp() {

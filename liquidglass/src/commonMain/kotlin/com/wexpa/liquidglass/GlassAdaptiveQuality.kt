@@ -323,7 +323,7 @@ internal fun movingGlassScale(learned: Float, full: Float, size: Size, room: Flo
 }
 
 /** Has a piece of glass drawn once more, sharp, when it has stopped changing: other glass and a finger may go on moving for long. */
-internal class GlassSettle(private val scope: CoroutineScope) {
+internal class GlassSettle(private val scope: CoroutineScope, private val clock: () -> Long = ::glassClockNanos) {
     private var again by mutableIntStateOf(0)
     private var softAt = 0L
     private var waits = false
@@ -333,12 +333,12 @@ internal class GlassSettle(private val scope: CoroutineScope) {
 
     /** It was drawn at the learned scale now. */
     fun drawnSoft() {
-        softAt = glassClockNanos()
+        softAt = clock()
         if (waits) return
         waits = true
         scope.launch {
             try {
-                while (glassClockNanos() - softAt < SettleMillis * 1_000_000L) delay(SettleMillis / 3)
+                while (clock() - softAt < SettleMillis * 1_000_000L) delay(SettleMillis / 3)
                 again++
             } finally { waits = false }
         }
