@@ -37,8 +37,10 @@ internal fun glassLevel(style: GlassStyle, page: Color, sizeFactor: Float, frost
     val tint = floatArrayOf(style.tint.red, style.tint.green, style.tint.blue)
     if (!measured) toneMap(tint, y, style.adaptivity)
     val strength = (style.tint.alpha * (if (measured) 1f else .9f + .35f * sizeFactor) +
-        // At the full setting, what is not solid is looked through and takes no frost.
-        (if (frost >= 1f) 0f else frost.coerceIn(0f, 1f)) * .35f).coerceIn(0f, .95f)
+        // At the full setting a lens, a selector and a film are looked through and take no frost ([glassIsSolid]); a thin surface of a style's own
+        // keeps it.
+        (if (frost >= 1f && (style.profile == GlassProfile.Held || style.profile == GlassProfile.Lens || style.flatColor != null)) 0f
+        else frost.coerceIn(0f, 1f)) * .35f).coerceIn(0f, .95f)
     val absorb = style.tintAbsorption.coerceIn(0f, 1f)
     val chroma = GlassMaterial.chromaOf(style.detailLift.coerceIn(-1f, 1f), style.chromaGain)
     val lift = (style.tintLift - style.liftAdaptivity * y).let { if (style.liftAdaptivity > 0f) it.coerceAtLeast(0f) else it }
