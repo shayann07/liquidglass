@@ -3,8 +3,10 @@ package com.wexpa.liquidglass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
@@ -36,6 +38,27 @@ internal class GlassTopBar {
 }
 
 /**
+ * The top bars of one theme, and so of one `Scaffold`. Only glass inside that theme passes under them: a drawer or a panel laid over the
+ * whole `Scaffold` is over its bar too. Glass in a theme inside this one passes under them as well, through [outer].
+ */
+@Stable
+internal class GlassTopBars(val outer: GlassTopBars?) {
+    val own = mutableStateListOf<GlassTopBar>()
+
+    val isEmpty: Boolean get() = own.isEmpty() && outer?.isEmpty != false
+
+    inline fun forEach(block: (GlassTopBar) -> Unit) {
+        var bars: GlassTopBars? = this
+        while (bars != null) {
+            for (i in bars.own.indices) block(bars.own[i])
+            bars = bars.outer
+        }
+    }
+}
+
+internal val LocalGlassTopBars = staticCompositionLocalOf<GlassTopBars?> { null }
+
+/**
  * Measured, iOS 27.4 (iPhone 13, a Settings list scrolled under its bar): what is left of the content under the bar, and the blur's sigma at
  * the height of the bar's title. It steps down at the bar's lower edge. iOS blurs less at the edge (1.3 to 1.7 pt) and more above the title
  * (6.7 and 4.7 pt); one strength here, the title's, since a blur that grows needs a second blurred copy of every card under the bar.
@@ -57,18 +80,16 @@ private val ShadowRoomDp = 64.dp
  * Below the bar, and all of it at rest, the glass is drawn as it is. For a node placed at the root's origin; [at] is where its glass is.
  */
 @Composable
-internal fun Modifier.dissolvesUnderTopBars(region: GlassRegion, at: () -> Rect): Modifier {
-    if (region.topBars.isEmpty()) return this
+internal fun Modifier.dissolvesUnderTopBars(region: GlassRegion, topBars: GlassTopBars?, at: () -> Rect): Modifier {
+    if (topBars == null || topBars.isEmpty) return this
     val sharp = rememberGraphicsLayer()
     val soft = rememberGraphicsLayer()
     return drawWithContent {
         var bars: ArrayList<GlassTopBar>? = null
         val glass = at()
-        for (i in region.topBars.indices) {
-            val bar = region.topBars[i]
+        topBars.forEach { bar ->
             // Glass wholly above a bar that is lower on the screen has not passed under it.
-            if (!glass.overlaps(bar.bounds.deflate(.5f))) continue
-            (bars ?: ArrayList<GlassTopBar>(1).also { bars = it }) += bar
+            if (glass.overlaps(bar.bounds.deflate(.5f))) (bars ?: ArrayList<GlassTopBar>(1).also { bars = it }) += bar
         }
         val under = bars
         if (under == null) { drawContent(); return@drawWithContent }

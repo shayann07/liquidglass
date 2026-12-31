@@ -110,7 +110,10 @@ fun LiquidGlassTheme(
     val adaptive = if (parent == null) rememberGlassAdaptiveScale(LocalGlassAdaptiveQuality.current) else null
     val defaults = GlassDefaults(dark, glass, containerSpacing, reduceTransparency, increaseContrast, renderScale)
     if (parent != null) {
-        CompositionLocalProvider(LocalGlassDefaults provides defaults, LocalGlassClarity provides clear, content = content)
+        // A theme of its own round a bar changes nothing about whose bar it is.
+        val outer = LocalGlassTopBars.current
+        val bars = if (LocalGlassBar.current) outer else remember(outer) { GlassTopBars(outer) }
+        CompositionLocalProvider(LocalGlassDefaults provides defaults, LocalGlassClarity provides clear, LocalGlassTopBars provides bars, content = content)
         return
     }
     val state = rememberLiquidGlassState(background, 0f, reduceTransparency, increaseContrast, renderScale)
@@ -124,7 +127,8 @@ fun LiquidGlassTheme(
     region.reduceMotion = rememberGlassSystemAccessibility().reduceMotion
     val leavingIn = rememberCoroutineScope()
     DisposableEffect(region, leavingIn) { region.leavingIn = leavingIn; onDispose { region.leavingIn = null } }
-    CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults, LocalGlassClarity provides clear) {
+    val bars = remember { GlassTopBars(null) }
+    CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults, LocalGlassClarity provides clear, LocalGlassTopBars provides bars) {
         Box((if (glassPiecesKept) Modifier.countsTouches() else Modifier).onPlaced { region.root = it }.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
             Box(Modifier.liquidGlassSource(state, { region.views.values }, keeps = true), propagateMinConstraints = true) { content() }
             GlassOverlay(region, Modifier.matchParentSize().drawsLeaving(region))
@@ -221,6 +225,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     morph.entry = entry
     entry.portal = portal
     entry.inBar = inBar
+    entry.topBars = LocalGlassTopBars.current
     if (lens) state.lens = entry
     val changed = entry.show(shape, style, resolved.light(defaults.dark), if (resolved.isInteractive) responseInUse else null,
         state, defaults, link, resolved.contrastSide)
@@ -390,8 +395,6 @@ internal class GlassRegion(state: LiquidGlassState) {
     /** The overlay's own layout: it composes the layers while it is placed, after the page. */
     val overlay = GlassRelayout()
 
-    /** The top bars the page's glass dissolves under ([dissolvesUnderTopBars]). */
-    val topBars = mutableStateListOf<GlassTopBar>()
 
     fun add(layer: Any) { layers += layer; overlay.placeAgain() }
     fun remove(layer: Any) { layers -= layer; overlay.placeAgain() }
@@ -640,6 +643,8 @@ internal abstract class GlassLayer : GlassPlaced {
     var region: GlassRegion? = null
     /** In a bar that lies over the content ([LocalGlassBar]). */
     var inBar = false
+    /** The top bars it dissolves under ([dissolvesUnderTopBars]): those of the themes it is in. */
+    var topBars: GlassTopBars? = null
     /** Placed at least once, so there is somewhere to draw it. */
     var laidOut = false
         protected set
@@ -767,7 +772,7 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry, version:
         Modifier
             .relayoutBy(entry.layout)
             // Before [layout], so it draws in the root's coordinates.
-            .then(if (ofThePage) Modifier.dissolvesUnderTopBars(region) { entry.drawn } else Modifier)
+            .then(if (ofThePage) Modifier.dissolvesUnderTopBars(region, entry.topBars) { entry.drawn } else Modifier)
             .layout { measurable, _ ->
                 val b = entry.drawn
                 val w = b.width.roundToInt().coerceAtLeast(0)

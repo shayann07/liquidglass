@@ -56,10 +56,11 @@ internal class MenuRows {
      */
     var touching = false
 
-    fun boundsOf(row: MenuRow): Rect? {
+    /** [clipped] to what of it is in sight. */
+    fun boundsOf(row: MenuRow, clipped: Boolean = true): Rect? {
         val menu = menu?.takeIf { it.isAttached } ?: return null
         val at = row.at?.takeIf { it.isAttached } ?: return null
-        return menu.localBoundingBoxOf(at)
+        return menu.localBoundingBoxOf(at, clipped)
     }
 
     fun rowAt(position: Offset): MenuRow? = rows.firstOrNull { boundsOf(it)?.contains(position) == true }
@@ -123,21 +124,28 @@ internal fun Modifier.slidesOverItems(menu: MenuRows, scroll: ScrollState): Modi
     }
 }
 
-/** Draws the light under the items. In [MenuRows.menu]'s coordinates, so it goes on the same place in the chain. */
+/**
+ * Draws the light under the items. In [MenuRows.menu]'s coordinates, so it goes on the same place in the chain. The light is drawn where
+ * its row is now, so it goes along when the menu [scroll]s, as it does when the keyboard's focus moves to a row that was out of sight.
+ */
 @Composable
-internal fun Modifier.rowLight(menu: MenuRows, dark: Boolean): Modifier {
+internal fun Modifier.rowLight(menu: MenuRows, scroll: ScrollState, dark: Boolean): Modifier {
     val reduced = GlassForComponents.reducesMotion()
     val shown = remember { Animatable(0f) }
-    val top = remember { Animatable(0f) }
-    var height by remember { mutableFloatStateOf(0f) }
+    // How far the light still is from its row, on its way from the one before.
+    val behind = remember { Animatable(0f) }
+    var on by remember { mutableStateOf<MenuRow?>(null) }
     LaunchedEffect(menu, reduced) {
         // collectLatest: the next row takes over from where the light is.
         snapshotFlow { menu.shown }.collectLatest { row ->
-            val bounds = row?.let(menu::boundsOf)
-            if (bounds == null) shown.animateTo(0f, MenuRowLight.Out)
+            val to = row?.let { menu.boundsOf(it, clipped = false) }
+            if (row == null || to == null) shown.animateTo(0f, MenuRowLight.Out)
             else coroutineScope {
-                height = bounds.height
-                if (shown.value == 0f || reduced) top.snapTo(bounds.top) else launch { top.animateTo(bounds.top, MenuRowLight.Move) }
+                val from = on?.let { menu.boundsOf(it, clipped = false) }
+                val start = if (from == null || shown.value == 0f || reduced) 0f else from.top + behind.value - to.top
+                behind.snapTo(start)
+                on = row
+                if (start != 0f) launch { behind.animateTo(0f, MenuRowLight.Move) }
                 shown.animateTo(1f, MenuRowLight.In)
             }
         }
@@ -145,10 +153,13 @@ internal fun Modifier.rowLight(menu: MenuRows, dark: Boolean): Modifier {
     return onGloballyPositioned { menu.menu = it }.drawBehind {
         val alpha = shown.value
         if (alpha <= 0f) return@drawBehind
+        // Drawn again whenever the menu scrolls: its rows move without being laid out.
+        scroll.value
+        val row = on?.let { menu.boundsOf(it, clipped = false) } ?: return@drawBehind
         val inset = MenuRowInset.toPx()
         val levels = if (dark) DarkRowLevels else LightRowLevels
         // Plus adds the grey's levels; Difference with a grey darker than everything under it takes them away, as nothing else here does.
-        drawRoundRect(Color(levels, levels, levels), Offset(inset, top.value), Size(size.width - 2 * inset, height), CornerRadius(height / 2f),
+        drawRoundRect(Color(levels, levels, levels), Offset(inset, row.top + behind.value), Size(size.width - 2 * inset, row.height), CornerRadius(row.height / 2f),
             alpha = alpha, blendMode = if (dark) BlendMode.Plus else BlendMode.Difference)
     }
 }

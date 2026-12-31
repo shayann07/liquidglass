@@ -175,6 +175,24 @@ class GlassMenuSlideTest {
         }
     }
 
+    /** The focus goes to a row out of sight: the menu scrolls to it, and the light is on it, whole. */
+    @Test fun theLightGoesWithAMenuThatScrollsToTheFocus() {
+        for (dark in listOf(true, false)) menu(dark, List(20) { "Item $it" }, window = 300) {
+            fun look(name: String): Int {
+                val bounds = onNodeWithTag(name).fetchSemanticsNode().boundsInRoot
+                return (onRoot().captureToImage().toPixelMap()[(bounds.right - 30).roundToInt(), bounds.center.y.roundToInt()].red * 255).roundToInt()
+            }
+            onNodeWithTag("Item 0").requestFocus()
+            waitForIdle()
+            repeat(12) { onNodeWithTag("Item $it").performKeyInput { pressKey(Key.Tab) }; waitForIdle() }
+            val row = onNodeWithTag("Item 12").fetchSemanticsNode()
+            assertTrue(row.boundsInRoot.height > row.size.height - 1, "the menu did not scroll to the row with the focus: ${row.boundsInRoot}")
+            val change = (look("Item 12") - look("Item 11")) * (if (dark) 1 else -1)
+            println("MENU_SCROLL dark=$dark $change")
+            assertTrue(change in 24..42, "dark=$dark: the row with the focus differs from the one above by $change")
+        }
+    }
+
     /** Without a pointer the keyboard's focus is where the light is, and it goes on with the focus. */
     @Test fun theRowWithTheKeyboardsFocusHasTheLight() {
         for (dark in listOf(true, false)) menu(dark) {

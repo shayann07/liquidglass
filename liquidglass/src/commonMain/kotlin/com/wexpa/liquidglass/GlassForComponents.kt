@@ -74,9 +74,10 @@ object GlassForComponents {
         if (region == null || !LocalGlassBar.current || LocalGlassPortal.current != null) return this
         val bar = remember(region) { GlassTopBar() }
         bar.dark = LocalGlassDefaults.current.dark
-        DisposableEffect(region, bar) {
-            region.topBars.add(bar)
-            onDispose { region.topBars.remove(bar) }
+        val bars = LocalGlassTopBars.current
+        DisposableEffect(bars, bar) {
+            bars?.own?.add(bar)
+            onDispose { bars?.own?.remove(bar) }
         }
         return onGloballyPositioned {
             val root = region.root

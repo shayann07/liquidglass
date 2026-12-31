@@ -236,6 +236,7 @@ internal fun GlassPortal(modifier: Modifier, aboveLink: GlassAccessoryLink? = nu
     }
     val entry = remember(region) { GlassPortalEntry().also { it.region = region } }
     entry.inBar = LocalGlassBar.current
+    entry.topBars = LocalGlassTopBars.current
     entry.aboveLink = aboveLink
     entry.belowLink = belowLink
     val parent = LocalGlassPortal.current
@@ -373,7 +374,7 @@ private fun PortalLayout(region: GlassRegion, entry: GlassPortalEntry) {
         // A container or a segmented control on the page dissolves under a top bar as the page's other glass does.
         val ofThePage = !entry.inBar && entry.root == null
         Layout(content = { entry.content(entry.state ?: region.state) }, modifier = Modifier.relayoutBy(entry.layout)
-            .then(if (ofThePage) Modifier.dissolvesUnderTopBars(region) { Rect(entry.position.toOffset(), entry.size.toSize()) } else Modifier)
+            .then(if (ofThePage) Modifier.dissolvesUnderTopBars(region, entry.topBars) { Rect(entry.position.toOffset(), entry.size.toSize()) } else Modifier)
         ) { measurables, overlay ->
             if (entry.fillRoot) {
                 val all = measurables.map { it.measure(Constraints.fixed(overlay.maxWidth, overlay.maxHeight)) }
