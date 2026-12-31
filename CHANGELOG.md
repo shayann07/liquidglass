@@ -78,7 +78,7 @@ these entries, with the measurements and every changed default, are in
 
 ### Fixed
 
-- A `Scaffold`'s list scrolled over its top bar, navigation bar and floating button where its cards were glass. The bars are drawn over the content's glass.
+- A `Scaffold`'s list scrolled over its top bar, navigation bar and floating button where its cards were glass. The bars are drawn over the content's glass; a medium or large title still lies under it.
 - A dialog, menu or tab bar whose content reads what the app has just cleared, as in `if (name != null) AlertDialog { Text(name!!) }`, crashed as it went.
 - Material 3: text on glass that has just come, such as a row that scrolls in, starts in a readable colour, and on a card under a dark bar it is judged by
   what is under the text, not under the card's edge.

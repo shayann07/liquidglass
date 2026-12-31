@@ -72,6 +72,36 @@ class GlassScaffoldOverBarsTest {
         }
     } finally { LiquidGlassDiagnostics.standIn = false }
 
+    /** The overlay draws the title from a recording made on the page: a change on the page has to reach it. */
+    @Test fun aTitleThatChangesIsDrawnAnew() = try {
+        LiquidGlassDiagnostics.standIn = true
+        runDesktopComposeUiTest(360, 640, testTimeout = 6.minutes) {
+            var color by mutableStateOf(Color.Red)
+            var open by mutableStateOf(false)
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) { MaterialTheme(darkColorScheme()) {
+                    Scaffold(topBar = { TopAppBar({ Box(Modifier.size(20.dp).testTag("title").background(color)) }) }) { _ ->
+                        Box(Modifier.fillMaxSize())
+                        if (open) AlertDialog({}, { Text("OK") })
+                    }
+                } }
+            }
+            fun seen(): Color {
+                waitForIdle()
+                val at = onNodeWithTag("title", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center
+                return onRoot().captureToImage().toPixelMap()[at.x.toInt(), at.y.toInt()]
+            }
+            assertTrue(seen().red > .8f, "the title is not there")
+            color = Color.Green
+            seen().let { assertTrue(it.green > .8f && it.red < .2f, "the title kept its old picture: $it") }
+            open = true
+            waitForIdle()
+            color = Color.Blue
+            // Under the scrim, black at .2: .8 of what is there.
+            seen().let { assertTrue(it.blue > .7f && it.green < .2f, "under a dialog the title kept its old picture: $it") }
+        }
+    } finally { LiquidGlassDiagnostics.standIn = false }
+
     @Test fun picturesOfAScrolledScreen() {
         for (dark in listOf(true, false)) runDesktopComposeUiTest(540, 960, testTimeout = 6.minutes) {
             setContent {
