@@ -87,6 +87,11 @@ public final class com/wexpa/liquidglass/material3/GlassNavigationDefaults {
 	public final fun itemColors-RGew2ao (JJJLandroidx/compose/runtime/Composer;II)Landroidx/compose/material3/NavigationBarItemColors;
 }
 
+public final class com/wexpa/liquidglass/material3/MenuPressKt {
+	public static final fun opensMenu (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function0;)Landroidx/compose/ui/Modifier;
+	public static synthetic fun opensMenu$default (Landroidx/compose/ui/Modifier;ZLkotlin/jvm/functions/Function0;ILjava/lang/Object;)Landroidx/compose/ui/Modifier;
+}
+
 public abstract interface class com/wexpa/liquidglass/material3/MultiChoiceSegmentedButtonRowScope : androidx/compose/foundation/layout/RowScope {
 }
 

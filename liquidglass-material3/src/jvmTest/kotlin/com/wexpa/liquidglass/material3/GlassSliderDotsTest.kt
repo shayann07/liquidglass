@@ -29,13 +29,13 @@ import kotlin.time.Duration.Companion.minutes
 
 /** A stepped slider has a dot under its track at every step, as iOS 27.4 draws them: 3 dp wide, 8.5 dp below, .12 of white in the dark. */
 class GlassSliderDotsTest {
-    private val density = 4f
+    private val scale = 4f
 
     private fun shoot(dark: Boolean, steps: Int): PixelMap {
         lateinit var pixels: PixelMap
         runDesktopComposeUiTest(1280, 400, testTimeout = 4.minutes) {
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(density)) {
+                CompositionLocalProvider(LocalDensity provides Density(scale)) {
                     MaterialTheme(if (dark) darkColorScheme() else lightColorScheme()) {
                         Scaffold { _ -> Box(Modifier.fillMaxSize(), Alignment.Center) { Slider(0f, {}, Modifier.width(260.dp), steps = steps) } }
                     }
@@ -49,7 +49,7 @@ class GlassSliderDotsTest {
 
     /** The places, across, where [with] differs from [without] at the dots' height. */
     private fun dots(with: PixelMap, without: PixelMap): List<IntRange> {
-        val y = (with.height / 2f + 8.5f * density).roundToInt()
+        val y = (with.height / 2f + 8.5f * scale).roundToInt()
         val out = mutableListOf<IntRange>()
         for (x in 0 until with.width) if (abs(with[x, y].green - without[x, y].green) > .04f) {
             val run = out.lastOrNull()
@@ -66,11 +66,11 @@ class GlassSliderDotsTest {
             println("SLIDER_DOTS dark=$dark $dots")
             // Seven places; the thumb rests on the first and covers its dot.
             assertEquals(6, dots.size, "dark=$dark: $dots")
-            for (dot in dots) assertTrue(dot.count() / density in 2.4f..3.4f, "dark=$dark: a dot ${dot.count() / density} dp wide")
-            val gaps = dots.zipWithNext { a, b -> (b.first - a.first) / density }
+            for (dot in dots) assertTrue(dot.count() / scale in 2.4f..3.4f, "dark=$dark: a dot ${dot.count() / scale} dp wide")
+            val gaps = dots.zipWithNext { a, b -> (b.first - a.first) / scale }
             for (gap in gaps) assertTrue(abs(gap - gaps.average()) < .6f, "dark=$dark: uneven gaps $gaps")
             val x = (dots[2].first + dots[2].last) / 2
-            val y = (stepped.height / 2f + 8.5f * density).roundToInt()
+            val y = (stepped.height / 2f + 8.5f * scale).roundToInt()
             val from = plain[x, y].green
             val strength = (stepped[x, y].green - from) / ((if (dark) 1f else 0f) - from)
             assertTrue(abs(strength - .12f) < .02f, "dark=$dark: strength $strength")
