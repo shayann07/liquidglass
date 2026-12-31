@@ -101,7 +101,7 @@ internal fun MoonsScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
             if (state.searching) Spacer(Modifier.height(56.dp)) else Row(Modifier.toEdges(ListMargin).horizontalScroll(chips).padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
                 Arrangement.spacedBy(8.dp)) {
                 (listOf(null) + Planet.entries.filter { it.moons.isNotEmpty() }).forEach { planet ->
-                    FilterChip(state.moonsOf == planet, { state.moonsOf = planet }, { Text(planet?.title ?: "All") },
+                    FilterChip(state.moonsOf == planet, { state.moonsOf = planet }, { ButtonWord(planet?.title ?: "All") },
                         Modifier.heightIn(min = ButtonHeight).testTag("chip-${planet?.name ?: "All"}"),
                         glass = if (state.moonsOf == planet) GlassMaterialDefaults.prominent() else GlassMaterialDefaults.regular)
                 }
@@ -125,7 +125,7 @@ internal fun SavedScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
                 Text("Nothing saved yet", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text("Tap the heart on a planet and it is kept here.", Modifier.widthIn(max = 280.dp).padding(bottom = 16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.5.sp, textAlign = TextAlign.Center)
-                Button({ state.tab = PlanetsTab.Planets }, glass = GlassMaterialDefaults.prominent(), contentPadding = WordPadding) { Text("Browse planets") }
+                Button({ state.tab = PlanetsTab.Planets }, glass = GlassMaterialDefaults.prominent(), contentPadding = WordPadding) { ButtonWord("Browse planets") }
             }
         }
         items(state.saved, key = { it.name }) { planet ->
@@ -216,11 +216,15 @@ internal fun tooltipPosition(insets: WindowInsets = WindowInsets.safeDrawing): P
     return remember(safe, density) { with(density) { TooltipPosition(safe, 12.dp.roundToPx(), 8.dp.roundToPx()) } }
 }
 
-/** As high as iOS 27.4's buttons, round ones and those with a word. A finger has 48 dp all the same: Compose keeps that much round what can be clicked. */
+/** As high as iOS 27.4's buttons, round ones and those with a word. */
 internal val ButtonHeight = 44.dp
 
 /** Beside a button's word: iOS 27.4's 17 pt, measured. */
 internal val WordPadding = PaddingValues(horizontal = 17.dp)
+
+/** A button's word as iOS 27.4 sets it: 17 pt, from its capitals of 12.0 pt (measured). */
+@Composable
+internal fun ButtonWord(text: String) = Text(text, fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = 0.sp)
 
 /** What a pressed row lights up in: round, as all that lies around it. */
 internal val RowShape = RoundedCornerShape(24.dp)

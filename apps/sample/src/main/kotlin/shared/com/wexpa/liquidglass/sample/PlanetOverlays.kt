@@ -115,7 +115,7 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                 Text(planet.title, Modifier.weight(1f).semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
                 Button({ state.toggleSaved(planet) }, Modifier.semantics { contentDescription = if (planet in state.saved) "Unsave ${planet.title}" else "Save ${planet.title}" },
-                    glass = GlassMaterialDefaults.prominent(), contentPadding = WordPadding) { Text(if (planet in state.saved) "Unsave" else "Save") }
+                    glass = GlassMaterialDefaults.prominent(), contentPadding = WordPadding) { ButtonWord(if (planet in state.saved) "Unsave" else "Save") }
             }
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
                 Text("Zoom")
@@ -224,7 +224,7 @@ internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, 
             SearchBar(
                 state.query, { state.query = it }, { found.firstOrNull()?.let { (planet, moon) -> onFound(planet, moon) } },
                 active = room >= maxOf(48.dp, line), onActiveChange = { if (!it) state.closeSearch() }, modifier = Modifier.focusRequester(focus).testTag("search"),
-                placeholder = { Text("Planets and moons") }, leadingIcon = { Icon(PlanetIcons.Search, null) },
+                placeholder = { Text("Planets and moons") }, leadingIcon = { Icon(PlanetIcons.Find, null) },
                 trailingIcon = {
                     Box(Modifier.size(48.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) {
                         if (state.query.isEmpty()) state.closeSearch() else state.query = ""
