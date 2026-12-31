@@ -24,8 +24,6 @@ configuration change it causes. The desktop has no portable setting, so nothing 
 
 ## Reduce Transparency — no Android setting exists
 
-**Known limit:** our Material 3 `Scaffold` does not pass on a `reduceTransparency` that the app sets itself (the system's setting does work). It has a theme of its own, so an Android app has no way yet to turn the glass inside it solid.
-
 iOS has it. Android does not, at any API level. So `reduceTransparency` is driven by whatever
 control **your app** exposes, and an app that ships this material without offering one is giving
 users less control than iOS does.

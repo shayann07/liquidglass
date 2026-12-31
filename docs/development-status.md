@@ -50,7 +50,6 @@ research remains available; this page identifies which later changes supersede i
   a switch about 195 ms, a slider 25 to 50. A segment takes the switch's figure. **Inferred**, not measured: on iOS a switch that does not scroll comes up
   sooner; here it waits the same.
 - **Short of iOS:** our slider's bubble is first seen after about 83 ms, iOS's after 30 to 50.
-- **Known:** our Material 3 `Scaffold` has a glass theme of its own and does not pass on a `reduceTransparency` or `increaseContrast` that the app sets on a theme around it. The system's settings are not affected.
 - **Not done:** the held lens's rim under Reduce Transparency (iOS drops its fold) and the faint light line iOS keeps along a solid's lower edge. The ports
   keep their earlier Reduce Transparency.
 - **Not verified:** on a phone.

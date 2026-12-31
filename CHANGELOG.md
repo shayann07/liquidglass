@@ -143,7 +143,6 @@ these entries, with the measurements and every changed default, are in
 
 ### Known problems
 
-- Our Material 3 `Scaffold` does not pass on a `reduceTransparency` or `increaseContrast` that the app sets itself; the system's settings work.
 - A long list of glass cards still misses frames at 90 Hz on a Pixel 7, and budget phones and tablets are slow.
 - On the web, a sheet with glass controls on it reaches about 25 pictures a second on a phone while it slides, not 60.
 - On the web, a first press on some Material 3 controls can still pause the page while the browser compiles a shader.

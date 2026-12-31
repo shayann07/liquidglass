@@ -1,3 +1,9 @@
+## 31 December: the second candidate (`p12/second`)
+
+- `p10/final` plus: the held dark bar lights up as iOS 27.4's (owner approved), a glass `Scaffold` keeps the app's accessibility settings, a dragged switch's track changes under the finger.
+- The ports' shader exports and selector material are regenerated for the bar's light. The ports have no finger light; their taps lift the bar by 10 levels.
+- Not checked on a phone. A full test run of this tip comes before the pull request.
+
 ## 31 December: everything for 2.0.0 on one branch (`p10/final`)
 
 - Holds what follows below and: the old presets deleted, menus and dialogs in motion, a hard scroll edge like iOS's, the ports' one `clarity`, text judged from the first frame, content that

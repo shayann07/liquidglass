@@ -1667,7 +1667,11 @@ asked for, calibrated on a page that draws its own clock. The switch is from the
   9.3, 12.7, 16.0 in light. It shows no detail of the page at any step.
 
 **Authored:** the line between two measured Tint Amounts, a sheet away from the default (the menu's changes on its own numbers), what lies between a held height of 38 and 57 dp, that a control
-waits 80 ms for a hold, and all of it in light beyond the menu.
+waited 80 ms for a hold (replaced on 31 December, next paragraph), and all of it in light beyond the menu.
+
+**31 December: the wait for a hold.** A switch and a segment now wait 175 ms after their press and a slider 30 ms, in place of 80 ms for all. **Measured** on iOS 27.4, on pages that scroll: a switch's
+bubble about 195 ms after the touch, a slider's 25 to 50 ms (also on a page that does not scroll). A segment was not measured and takes the switch's wait. **Inferred**, not measured: a switch that
+does not scroll comes up sooner on iOS; here it waits the same. Our slider's bubble is first seen after about 83 ms.
 
 ---
 
