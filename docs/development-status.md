@@ -11,10 +11,10 @@ research remains available; this page identifies which later changes supersede i
 
 ## Hold-and-slide menus, step dots, the scroll edge and a drawer (31 December, evening)
 
-- **New:** `Modifier.opensMenu` on a menu's button: a finger held on it for 0.2 s opens the menu, slides on to an item and picks it by lifting. The wait is
+- **New:** `Modifier.opensMenu` on a menu's button: a finger held on it for 0.3 s opens the menu, slides on to an item and picks it by lifting. The wait is
   **authored**; it could not be measured on an iPhone. Tested on the desktop and with injected touches
-  on a Pixel 7 (each case five times): holding, sliding on to an item, lifting beside the menu, taps, and swipes that begin on the button. The menu was first seen
-  222 to 233 ms after the first frame that shows the press. Opening it costs the same frames as a tap: median 15.7 ms against 16.1 at 90 Hz, p90 34 against 29.
+  on a Pixel 7 (each case five times): holding, sliding on to an item, lifting beside the menu, taps, and swipes that begin on the button. With a wait
+  of 0.2 s, as it was then, the menu was first seen 222 to 233 ms after the first frame that shows the press. Opening it costs the same frames as a tap: median 15.7 ms against 16.1 at 90 Hz, p90 34 against 29.
   Rows of the app's own in a menu, such as the demo's switches, are not items: they take no light and are not picked by sliding.
 - **New:** a `Slider` or `RangeSlider` with `steps` has a dot under its track at each step. **Measured** on iOS 27.4 in the dark: 3 pt wide, 8.5 pt below the
   track's middle, white at .12. The light theme's black at .12 is **authored**.

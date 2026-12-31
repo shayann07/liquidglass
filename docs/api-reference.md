@@ -617,9 +617,9 @@ iOS 27.4 over a coloured picture, one clip in each appearance).
 `DropdownMenu` covers its anchor, the layout it is placed in: its top is `offset.y` below the anchor's top (0 by default; it was 4 dp under the anchor before 2.0), starting at the anchor's
 start; with no room downward its bottom is `offset.y` above the anchor's bottom. For a menu under a text field, see
 [migrating](migrating-to-2.md#a-menu-under-a-text-field). A finger can go down on a `DropdownMenuItem` and slide to another; lifting picks it.
-`Modifier.opensMenu(enabled = true) { open = true }` on the button opens the menu while the finger is still down (held for 0.2 s, authored), and the same finger slides on to an item.
+`Modifier.opensMenu(enabled = true) { open = true }` on the button opens the menu while the finger is still down (held for 0.3 s, authored), and the same finger slides on to an item.
 The button keeps its `onClick` for a tap, the keyboard and a screen reader. Give the button and the menu the same parent.
-In a list, a finger that rests on such a button for 0.2 s and then scrolls gets the menu instead of the scroll.
+In a list, a finger that rests on such a button for 0.3 s and then scrolls gets the menu instead of the scroll.
 
 **Control Center tiles** (#206): `GlassStyle.controlCenterTile(active = false)` is the glass of an iOS 27 Control Center
 tile (a round toggle, a wide Focus pill, the media tile, a slider track) over the Control Center layer, measured on

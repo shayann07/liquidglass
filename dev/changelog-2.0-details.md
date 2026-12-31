@@ -18,7 +18,7 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](../docs/migratin
 
 Added on the evening of 31 December, after the pull request was opened:
 
-- **Added:** `Modifier.opensMenu(enabled, onOpen)` in the Material 3 module. Held 0.2 s (authored), the button's menu opens under the finger; see `docs/api-reference.md`.
+- **Added:** `Modifier.opensMenu(enabled, onOpen)` in the Material 3 module. Held 0.3 s (authored), the button's menu opens under the finger; see `docs/api-reference.md`.
 - **Added:** dots under a stepped `Slider` and `RangeSlider` (measured in the dark, authored in the light); an `inactiveTickColor` of the app's own colours them.
 - **Fixed before release:** the scroll edge's blur on the desktop and the web, glass over a whole `Scaffold` under its top bar, the menu's light while it scrolls, and the title's gap.
 

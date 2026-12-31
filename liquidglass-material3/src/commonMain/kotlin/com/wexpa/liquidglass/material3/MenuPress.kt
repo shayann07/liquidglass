@@ -27,8 +27,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
-/** Authored: how long a finger rests on the button before its menu opens. As long as iOS 27.4 waits on a held switch; for a menu's button it was not measured. */
-private const val MenuHoldMillis = 200L
+/** Authored, by hand on a phone: how long a finger rests on the button before its menu opens. For a menu's button iOS was not measured; .2 s, its wait on a held switch, felt too quick. */
+private const val MenuHoldMillis = 300L
 
 /**
  * On the button that opens a [DropdownMenu]: a finger held on it opens the menu, slides on to an item and picks it by lifting, all in

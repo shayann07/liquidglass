@@ -242,7 +242,7 @@ internal fun Modifier.liquidGlassSource(
             for (m in mirrors()) { m.sourceCoordinates = coords; m.sourceSize = size }
         }
         // A page in a layer of its own is recorded when something on it has changed. In its parent's it was recorded with every step of whatever moved over
-        // it, a sheet for one, and all the glass on it had to be worked out again. Android keeps no pieces and is left as it was: not measured there.
+        // it, a sheet for one, and all the glass on it had to be worked out again.
         // The frame begins outside of it: within, one in which only the glass over the page changed would not count, and that glass would keep old pictures.
         .drawWithContent { beginGlassFrame(); drawContent() }
         .then(if (keeps && glassPiecesKept) Modifier.graphicsLayer() else Modifier)
@@ -1154,7 +1154,7 @@ internal fun Modifier.liquidGlassCore(
                     ) else null
                     val pictureStands = ofNow != null && ofNow == pictureOf[0]
                     pictureOf[0] = ofNow
-                    val throughIsFlat = glassPiecesStand && !stands && !frostInRecording && pictured == null && (useWide || rs != 1f) &&
+                    val throughIsFlat = glassPiecesStand && !glassEffectsKeepOneArea && !stands && !frostInRecording && pictured == null && (useWide || rs != 1f) &&
                         throughLayer != null && effectiveThroughDelta != null
                     if (throughIsFlat) {
                         throughFlatLayer.record(size = fullPadded) {
@@ -1369,7 +1369,7 @@ internal fun Modifier.liquidGlassCore(
                             return@drawWithContent
                         }
                     }
-                    if (made != null && (pullDeformation != GlassPullDeformation.None || materialPressX != 1f || materialPressY != 1f)) {
+                    if (made != null && !glassEffectsKeepOneArea && (pullDeformation != GlassPullDeformation.None || materialPressX != 1f || materialPressY != 1f)) {
                         drawGlassPulled(pulled, pulledLayer, kept, keptLayer, paddedSize, rs, pad, pullDeformation, materialPressX, materialPressY)
                     } else withGlassMaterialPull(pullDeformation, materialPressX, materialPressY) {
                         scale(1f / rs, 1f / rs, pivot = Offset.Zero) {
