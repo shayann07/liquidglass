@@ -68,7 +68,8 @@ these entries, with the measurements and every changed default, are in
 - Material 3: a `DropdownMenu` covers its button, as iOS 27.4's does, instead of opening below it. An app that wants the old place, under a text field
   for one, passes an `offset` ([how](docs/migrating-to-2.md#a-menu-under-a-text-field)).
 - Material 3: the menu keeps the page's colour, as iOS 27.4's does, where it came through nearly grey.
-- Material 3: a finger can go down on a `DropdownMenu` item and slide to another: the row under it is lit, and lifting picks it.
+- Material 3: a finger can go down on a `DropdownMenu` item and slide to another: the row under it is lit, and lifting picks it. The same light shows the row a mouse is over or the keyboard's
+  focus is on.
 - Material 3: a `DropdownMenuItem`'s words stand 28 dp in, clear of that light, and end 20 dp before the menu's edge (12 dp in Material), and are
   `bodyLarge` without extra letter spacing (`labelLarge` in Material). `contentPadding` and a `style` on the text change both.
 - The `Calm()` tab bar is 62 dp tall, as iOS 27.4's is; it was 64. Its resting pill is 54 dp and its held lens 72 dp. A style built with the

@@ -47,6 +47,8 @@ internal class MenuRows {
     var menu: LayoutCoordinates? = null
     /** The row that carries the light now. */
     var lit by mutableStateOf<MenuRow?>(null)
+    /** The row the light belongs to: the finger's, or else the one a mouse is over, or the keyboard's focus is on. */
+    val shown: MenuRow? get() = lit ?: rows.firstOrNull { it.hovered } ?: rows.firstOrNull { it.focused }
     /**
      * A pointer is down on an item. The press would give that item the focus, whose shade stays when the finger slides on (and lies
      * square under the light until then), so no item takes the focus meanwhile. The keyboard's focus is not touched.
@@ -66,6 +68,8 @@ internal class MenuRows {
 internal class MenuRow {
     var at: LayoutCoordinates? = null
     var enabled = true
+    var hovered by mutableStateOf(false)
+    var focused by mutableStateOf(false)
     var onClick: () -> Unit = {}
 }
 
@@ -127,7 +131,7 @@ internal fun Modifier.rowLight(menu: MenuRows, dark: Boolean): Modifier {
     var height by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(menu, reduced) {
         // collectLatest: the next row takes over from where the light is.
-        snapshotFlow { menu.lit }.collectLatest { row ->
+        snapshotFlow { menu.shown }.collectLatest { row ->
             val bounds = row?.let(menu::boundsOf)
             if (bounds == null) shown.animateTo(0f, MenuRowLight.Out)
             else coroutineScope {
@@ -148,12 +152,15 @@ internal fun Modifier.rowLight(menu: MenuRows, dark: Boolean): Modifier {
     }
 }
 
-/** The item's own press shade would be a second, square light over the capsule: it is left out. Hover and keyboard focus stay. */
+/**
+ * The item's own shades for a press, a mouse over it and the keyboard's focus are squares as wide as the menu, which stand past its round corners in the
+ * first and the last row. They are left out: the capsule shows all three.
+ */
 @Composable
-internal fun WithoutPressRipple(content: @Composable () -> Unit) {
+internal fun WithoutOwnShade(content: @Composable () -> Unit) {
     val own = LocalRippleConfiguration.current
     if (own == null) return content()
     val usual = own.rippleAlpha ?: RippleDefaults.RippleAlpha
     CompositionLocalProvider(LocalRippleConfiguration provides RippleConfiguration(own.color,
-        RippleAlpha(usual.draggedAlpha, usual.focusedAlpha, usual.hoveredAlpha, 0f)), content = content)
+        RippleAlpha(usual.draggedAlpha, 0f, 0f, 0f)), content = content)
 }

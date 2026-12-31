@@ -7,6 +7,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -411,16 +413,19 @@ fun DropdownMenuItem(
 ) {
     val rows = LocalMenuRows.current
     var placed = modifier
+    val source = interactionSource ?: remember { MutableInteractionSource() }
     if (rows != null) {
         val row = remember { MenuRow() }
-        SideEffect { row.enabled = enabled; row.onClick = onClick }
+        val hovered by source.collectIsHoveredAsState()
+        val focused by source.collectIsFocusedAsState()
+        SideEffect { row.enabled = enabled; row.onClick = onClick; row.hovered = hovered; row.focused = focused }
         DisposableEffect(rows) { rows.rows += row; onDispose { rows.rows -= row } }
         placed = modifier.onGloballyPositioned { row.at = it }.focusProperties { if (rows.touching) canFocus = false }
     }
     val item: @Composable () -> Unit = {
         M3DropdownMenuItem(text = { ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(letterSpacing = 0.sp)) { InkOnGlass(content = text) } }, onClick = onClick, modifier = placed, leadingIcon = inkOnGlass(true, leadingIcon),
             trailingIcon = inkOnGlass(true, trailingIcon), enabled = enabled, colors = colors, contentPadding = contentPadding,
-            interactionSource = interactionSource)
+            interactionSource = source)
     }
-    if (rows != null) WithoutPressRipple(item) else item()
+    if (rows != null) WithoutOwnShade(item) else item()
 }

@@ -154,4 +154,24 @@ class GlassMenuSlideTest {
             assertTrue(kotlin.math.abs(left - before.second) <= 3, "dark=$dark: a shade stays on the row the finger left: ${before.second} to $left")
         }
     }
+
+    /** A menu opens under the mouse. Its row has the capsule, and nothing square beside it: not at the menu's sides, not past its round corners. */
+    @Test fun aRowUnderTheMouseHasTheCapsuleAndNothingBesideIt() {
+        for (dark in listOf(true, false)) menu(dark) {
+            val row = onNodeWithTag("Mercury").fetchSemanticsNode().boundsInRoot
+            val before = onRoot().captureToImage().toPixelMap()
+            onNodeWithTag("Mercury").performMouseInput { moveTo(center) }
+            waitForIdle()
+            val after = onRoot().captureToImage().toPixelMap()
+            fun change(x: Int, y: Int) = ((after[x, y].red - before[x, y].red) * 255).roundToInt()
+            val lit = change((row.right - 30).roundToInt(), row.center.y.roundToInt()) * (if (dark) 1 else -1)
+            assertTrue(lit in 24..42, "dark=$dark: the row under the mouse changed $lit")
+            for (y in row.top.roundToInt() until row.bottom.roundToInt()) for (x in listOf(0, 2, 5, 8)) for (at in listOf(row.left.roundToInt() + x, row.right.roundToInt() - 1 - x))
+                assertTrue(kotlin.math.abs(change(at, y)) <= 3, "dark=$dark: a shade of ${change(at, y)} at $at, $y, beside the capsule in $row")
+            onNodeWithTag("Mercury").performMouseInput { exit() }
+            waitForIdle()
+            val left = onRoot().captureToImage().toPixelMap()
+            assertTrue(kotlin.math.abs(left[(row.right - 30).roundToInt(), row.center.y.roundToInt()].red - before[(row.right - 30).roundToInt(), row.center.y.roundToInt()].red) * 255 <= 3, "dark=$dark: the light stays when the mouse has gone")
+        }
+    }
 }
