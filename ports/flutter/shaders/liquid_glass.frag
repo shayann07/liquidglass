@@ -87,6 +87,7 @@ uniform float   uEdgeLight;    // brightness of the outermost line relative to t
 uniform float   uBevelPeak;    // where in the bevel the highlight peaks: 0 at the edge (chamfer), 0.4 inside (bead)
 uniform float   uEdgeShadow;   // dark separating contour at the outermost pixel, 0..1
 uniform vec2  uTopShade;     // strength, reach px: a shade along the top (GlassTopShade, #128)
+uniform vec2  uFingerLight;  // strength, reach px: the light round the finger on a held bar (GlassFingerLight)
 uniform float   uCapEdgeShadow; // the contour times 1 + this x nx^2: darker where it faces sideways (GlassStyle.capEdgeShadow)
 uniform vec2  uOuterContour;  // x: the dark contour outside the outline at the unlit sides, y: its share at the lit poles (GlassStyle.outerContour)
 uniform vec2  uLayer;        // x: layer pixels per screen pixel, 0 reads as 1; y: 1 when the body uFuse names draws itself, so only the neck to it is ours
@@ -2043,7 +2044,13 @@ vec4 glassMain(vec2 coord) {
     // Illumination from within, under the fingertip. A sixth of a stop at the peak: measured
     // against a device, where anything near 0.2 reads as a camera flash rather than as glass
     // responding to a touch.
-    col += vec3(float(touchFall * 0.06 * mat));
+    // A held dark tab bar has a wider light of its own round the finger (GlassFingerLight), which takes this one's place
+    // where it is the stronger. It only lights: the pull toward the finger above stays the touch's.
+    // Guarded and bounded, both: with the light off its reach is 1, the exponent reaches minus hundreds of thousands, where the
+    // raster backend's exp can return NaN, and 0 x NaN drew every plain panel black. That backend runs both sides of the if.
+    float fingerFall = 0.0;
+    if (uFingerLight.x > 0.0) { fingerFall = uFingerLight.x * exp(-min(dot(touchDelta, touchDelta) / max(uFingerLight.y * uFingerLight.y, 1.0), 40.0)); }
+    col += vec3(float(max(touchFall * 0.06, fingerFall) * mat));
 
     // Increase Contrast: Apple's guidance is that the material becomes predominantly black or
     // white with a contrasting border, rather than losing the effect entirely. One colour for the whole

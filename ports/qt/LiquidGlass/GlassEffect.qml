@@ -66,6 +66,7 @@ ShaderEffect {
     property real uBevelPeak
     property real uEdgeShadow
     property point uTopShade
+    property point uFingerLight
     property real uCapEdgeShadow
     property point uOuterContour
     property point uLayer
@@ -159,6 +160,7 @@ ShaderEffect {
         v = values.uBevelPeak; if (v) uBevelPeak = v[0]
         v = values.uEdgeShadow; if (v) uEdgeShadow = v[0]
         v = values.uTopShade; if (v) uTopShade = Qt.point(v[0], v[1])
+        v = values.uFingerLight; if (v) uFingerLight = Qt.point(v[0], v[1])
         v = values.uCapEdgeShadow; if (v) uCapEdgeShadow = v[0]
         v = values.uOuterContour; if (v) uOuterContour = Qt.point(v[0], v[1])
         v = values.uLayer; if (v) uLayer = Qt.point(v[0], v[1])

@@ -104,7 +104,10 @@ test('host and shader terms the HTML engine reproduces match the Kotlin source',
   assert.match(shader, /strength = clamp\(strength \* mat, 0\.0, 0\.95\);/);
   assert.match(shader, /half3 blended = mix\(bg, tinted, half\(strength\)\);/);
   assert.match(shader, /col = mix\(col, solid, half\(uContrastSolid\.a \* mat\)\);/);
-  assert.match(shader, /col \+= half3\(half\(touchFall \* 0\.06 \* mat\)\);/);
+  // The HTML engine reproduces the 0.06 press light. The host's finger light on a held tab bar is off unless the
+  // host turns it on, and no port does.
+  assert.match(shader, /float fingerFall = 0\.0;\s+if \(uFingerLight\.x > 0\.0\)/);
+  assert.match(shader, /col \+= half3\(half\(max\(touchFall \* 0\.06, fingerFall\) \* mat\)\);/);
   assert.match(shader, /float touchSigma = max\(min\(uSize\.x, uSize\.y\), 1\.0\);/);
   assert.match(shader, /mix\(0\.05, 0\.063, heldAmt\)/, 'measured rim glow');
   assert.match(shader, /float lens = uRefractDepth \* mix\(0\.85, 1\.25, scale\) \* mat;/);
