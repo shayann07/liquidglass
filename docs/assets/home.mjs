@@ -432,7 +432,7 @@ function start() {
   hero.dataset.ready = 'true';
   heroLens(hero);
   const {ride, turn} = space(document.getElementById('lg-space'));
-  film(document.querySelector('.lg-film video'));
+  for (const video of document.querySelectorAll('.lg-film video, .lg-beside video')) film(video);
   stacks(document.getElementById('stacks'), turn);
   follow(ride);
   afterwards(() => { if (hero.isConnected) warm(hero); });

@@ -120,8 +120,12 @@ body:has(.lg-home) .lg-foot { position: relative; margin-top: -2px; } /* covers 
 .lg-film > video { display: block; width: min(21rem, 42vh); height: auto; cursor: pointer; border-radius: 2rem; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent), 0 2rem 5rem rgb(0 60 70 / .45); transform-origin: 50% 100%; }
 .lg-film p { margin: 1.2rem 0 0; font-size: .9rem; line-height: 1.6; color: var(--quiet); }
 .lg-film a { display: inline-block; margin-top: 1.4rem; font-size: .9rem; }
-.lg-film a, .lg-more a, .lg-code a { color: var(--band); font-weight: 700; }
-.lg-film a:hover, .lg-more a:hover, .lg-code a:hover { text-decoration: underline; text-underline-offset: .25em; }
+.lg-beside { position: relative; display: grid; justify-items: center; padding: 4rem 1.2rem 6rem; text-align: center; }
+.lg-beside p { margin: 1rem 0 2rem; font-size: .9rem; line-height: 1.6; color: var(--quiet); }
+.lg-beside > video { display: block; width: min(46rem, 100%); height: auto; cursor: pointer; border-radius: clamp(1rem, 3vw, 2rem); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+.lg-beside a { display: inline-block; margin-top: 1.4rem; font-size: .9rem; }
+.lg-beside a, .lg-film a, .lg-more a, .lg-code a { color: var(--band); font-weight: 700; }
+.lg-beside a:hover, .lg-film a:hover, .lg-more a:hover, .lg-code a:hover { text-decoration: underline; text-underline-offset: .25em; }
 
 /* Stacks: a lens the size of each name, what that stack really draws, and its code on glass over the picture's edge. */
 .lg-stacks { position: relative; isolation: isolate; overflow: clip; padding: 5.5rem 1.2rem 6rem; }
