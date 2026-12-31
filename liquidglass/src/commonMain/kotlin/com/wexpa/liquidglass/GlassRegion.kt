@@ -742,7 +742,7 @@ private fun SubcomposeMeasureScope.compose(region: GlassRegion, layer: Any): Lis
     return subcompose(layer, content)
 }
 
-private fun composableOf(region: GlassRegion, layer: GlassLayer, version: Int): @Composable () -> Unit = {
+private fun composableOf(region: GlassRegion, layer: GlassLayer, version: Int): @Composable () -> Unit = { KeepsLayersWhileLeaving(region) {
     layer.own = rememberGraphicsLayer()
     when (layer) {
         is GlassOverlayEntry -> CompositionLocalProvider(LocalGlassDefaults provides (layer.defaults ?: LocalGlassDefaults.current)) {
@@ -751,7 +751,7 @@ private fun composableOf(region: GlassRegion, layer: GlassLayer, version: Int): 
         is GlassPortalEntry -> PortalContent(region, layer, version)
         is GlassBarContentEntry -> BarContent(layer)
     }
-}
+} }
 
 /** Draws what a bar recorded of its own content, where that is laid out. */
 @Composable

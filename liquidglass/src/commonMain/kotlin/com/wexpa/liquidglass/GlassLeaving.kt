@@ -1,9 +1,13 @@
 package com.wexpa.liquidglass
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
@@ -16,6 +20,7 @@ import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -23,6 +28,8 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -114,6 +121,35 @@ internal suspend fun glassExitClock(millis: Int, at: (Float) -> Unit) {
 /** One frame at 60 Hz, and two. Authored. */
 private const val FirstStep = 17f
 private const val LongestStep = 34f
+
+/**
+ * Gives an overlay's [content] a graphics context that holds a layer back while pictures of what has left are drawn. The glass of a panel is drawn from layers it
+ * keeps itself, and they are released with the panel, before its last picture is drawn for the first time: without this the picture had no page in its glass, and
+ * in Safari no glass at all.
+ */
+@Composable
+internal fun KeepsLayersWhileLeaving(region: GlassRegion, content: @Composable () -> Unit) {
+    val real = LocalGraphicsContext.current
+    CompositionLocalProvider(LocalGraphicsContext provides remember(region, real) { HeldLayers(region, real) }, content = content)
+}
+
+private class HeldLayers(private val region: GlassRegion, private val real: GraphicsContext) : GraphicsContext by real {
+    private val held = ArrayList<GraphicsLayer>()
+
+    override fun releaseGraphicsLayer(layer: GraphicsLayer) {
+        val scope = region.leavingIn?.takeIf { it.isActive } ?: return real.releaseGraphicsLayer(layer)
+        held += layer
+        if (held.size > 1) return
+        // Undispatched: a theme that goes in the same moment still releases them.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                // What leaves may say so only after its layers are gone.
+                withFrameNanos { }
+                snapshotFlow { region.leaving.isEmpty() }.first { it }
+            } finally { held.forEach(real::releaseGraphicsLayer); held.clear() }
+        }
+    }
+}
 
 /** Runs [picture] out over everything else and calls [gone] after it; at once where the theme is on its way out itself. */
 internal fun GlassRegion.leaves(picture: GlassLeaving, gone: () -> Unit) {
