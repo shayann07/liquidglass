@@ -184,11 +184,9 @@ object GlassMaterial {
      * measured on greys, so without it each channel went through the grey curve and a coloured page came through nearly grey. **Measured** on iOS 27.4's
      * pull-down menu over a coloured picture (31 December 2026, one clip in each appearance, the page known from the frame before the menu opened):
      * dark 0.895 (rms 19.1 levels before, 5.1 with it), light 0.818 (13.0 before, 6.2 with it); a second light still over red and green read 0.866.
-     * Dark has no second ground. Over the Tint Amount it is AUTHORED: it goes as the share of the page the material lets through
-     * ([menuOpacity]), so the tinted end shows less colour and the clear end more.
+     * Dark has no second ground. Measured at the default Tint Amount only; holding it at the slider's other places is AUTHORED.
      */
-    internal fun menuChromaGain(dark: Boolean, tintAmount: Float = DEFAULT_TINT_AMOUNT): Float =
-        (if (dark) 0.9f else 0.82f) * (1f - menuOpacity(dark, tintAmount)) / (1f - menuOpacity(dark))
+    internal fun menuChromaGain(dark: Boolean): Float = if (dark) 0.9f else 0.82f
 
     /**
      * Sheet (#102), measured on iOS 27's share sheet over the calibration chart (`sheet-dark`, cross-checked on an

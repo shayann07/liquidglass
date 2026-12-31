@@ -1279,7 +1279,7 @@ internal enum class GlassSurface {
         )
         Menu -> GlassInterior(
             GlassMaterial.menuOpacity(dark, tintAmount), GlassMaterial.menuLift(dark), GlassMaterial.menuToneCurve(dark, tintAmount),
-            GlassMaterial.menuWideKernel(dark, tintAmount), chromaGain = GlassMaterial.menuChromaGain(dark, tintAmount),
+            GlassMaterial.menuWideKernel(dark, tintAmount), chromaGain = GlassMaterial.menuChromaGain(dark),
         )
         Sheet -> GlassInterior(
             GlassMaterial.sheetOpacity(dark, tintAmount), GlassMaterial.sheetLift(dark), GlassMaterial.sheetToneCurve(dark, tintAmount),
