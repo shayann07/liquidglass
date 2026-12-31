@@ -36,6 +36,15 @@ research remains available; this page identifies which later changes supersede i
 - **Not done:** the held lens's rim under Reduce Transparency (iOS drops its fold) and the faint light line iOS keeps along a solid's lower edge. The ports
   keep their earlier Reduce Transparency.
 - **Not verified:** on a phone.
+## Four numbers from an iPhone (31 December)
+
+- **Changed:** Material 3's `DropdownMenu` has 32 dp corners (34 before), **measured** twice on the pull-down menu of iOS 27.4 (31.1 to 31.6 pt, and 32 pt).
+- **Changed:** in a dark theme the track of a switch that is off is see-through, (235, 235, 245) at 0.30 (opaque (90, 90, 94) before). **Measured** on iOS 27.4: it reads
+  (101, 101, 105) on a card of 44 and (90, 90, 94) on a page of 28. The light theme is unchanged.
+
+- **Changed:** the dark `Calm()` tab bar, while it is held, is 10 levels of 255 lighter all over (13 before) and has a light round the finger, 14 levels at its
+  middle, falling off as exp(-(r / 90 dp)^2). It comes and goes with the hold. A tap does not show it and lifts the bar by 13 as before, and the light theme is unchanged. **Measured** in the Clock app
+  of iOS 27.4 over black: 32 at rest, 42 far from the finger while held, 56 at the finger.
 
 ## A sheet's changes in the browser (31 December)
 

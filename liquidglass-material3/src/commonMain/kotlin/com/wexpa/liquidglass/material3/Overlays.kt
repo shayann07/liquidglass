@@ -312,6 +312,9 @@ private fun menuWidth(): Dp {
     return if (with(LocalDensity.current) { minOf(window.width, window.height).toDp() } < 600.dp) 250.dp else 224.dp
 }
 
+/** Measured on the pull-down menu of iOS 27.4, twice: its corner reads 31.1 to 31.6 pt and 32 pt. (27.0's read about 33; we drew 34.) */
+internal val GlassMenuCorner = 32.dp
+
 /**
  * Material 3's `DropdownMenu` as an iOS menu: a glass panel below its anchor (the layout it is
  * placed in, as Material's), in the app's window. Tap outside to dismiss. It is 250 dp wide in a phone's window, upright or on its side, and
@@ -325,8 +328,7 @@ fun DropdownMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     offset: DpOffset = DpOffset(0.dp, 4.dp),
-    // 34 dp (#102, 26 October): iOS 27's menu corner is ~100 px at 3x (COSG3073 279.5 s); was 24.
-    shape: Shape = RoundedCornerShape(34.dp),
+    shape: Shape = RoundedCornerShape(GlassMenuCorner),
     glass: Glass = GlassMaterialDefaults.menu,
     content: @Composable ColumnScope.() -> Unit,
 ) {
