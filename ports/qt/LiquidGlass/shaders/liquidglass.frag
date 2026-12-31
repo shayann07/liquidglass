@@ -65,7 +65,6 @@ layout(std140, binding = 0) uniform buf {
     float uBevelPeak;
     float uEdgeShadow;
     vec2 uTopShade;
-    vec2 uFingerLight;
     float uCapEdgeShadow;
     vec2 uOuterContour;
     vec2 uLayer;
@@ -2054,10 +2053,7 @@ vec4 glassMain(vec2 coord) {
     // Illumination from within, under the fingertip. A sixth of a stop at the peak: measured
     // against a device, where anything near 0.2 reads as a camera flash rather than as glass
     // responding to a touch.
-    // A held dark tab bar has a wider light of its own round the finger (GlassFingerLight), which takes this one's place
-    // where it is the stronger. It only lights: the pull toward the finger above stays the touch's.
-    float fingerFall = uFingerLight.x * exp(-dot(touchDelta, touchDelta) / max(uFingerLight.y * uFingerLight.y, 1.0));
-    col += vec3(float(max(touchFall * 0.06, fingerFall) * mat));
+    col += vec3(float(touchFall * 0.06 * mat));
 
     // Increase Contrast: Apple's guidance is that the material becomes predominantly black or
     // white with a contrasting border, rather than losing the effect entirely. One colour for the whole

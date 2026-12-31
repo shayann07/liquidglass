@@ -71,7 +71,6 @@ float uEdgeLight;    // brightness of the outermost line relative to the bevel l
 float uBevelPeak;    // where in the bevel the highlight peaks: 0 at the edge (chamfer), 0.4 inside (bead)
 float uEdgeShadow;   // dark separating contour at the outermost pixel, 0..1
 float2 uTopShade;     // strength, reach px: a shade along the top (GlassTopShade, #128)
-float2 uFingerLight;  // strength, reach px: the light round the finger on a held bar (GlassFingerLight)
 float uCapEdgeShadow; // the contour times 1 + this x nx^2: darker where it faces sideways (GlassStyle.capEdgeShadow)
 float2 uOuterContour;  // x: the dark contour outside the outline at the unlit sides, y: its share at the lit poles (GlassStyle.outerContour)
 float2 uLayer;        // x: layer pixels per screen pixel, 0 reads as 1; y: 1 when the body uFuse names draws itself, so only the neck to it is ours
@@ -2028,10 +2027,7 @@ float4 glassMain(float2 coord) {
     // Illumination from within, under the fingertip. A sixth of a stop at the peak: measured
     // against a device, where anything near 0.2 reads as a camera flash rather than as glass
     // responding to a touch.
-    // A held dark tab bar has a wider light of its own round the finger (GlassFingerLight), which takes this one's place
-    // where it is the stronger. It only lights: the pull toward the finger above stays the touch's.
-    float fingerFall = uFingerLight.x * exp(-dot(touchDelta, touchDelta) / max(uFingerLight.y * uFingerLight.y, 1.0));
-    col += ((float3)(float(max(touchFall * 0.06, fingerFall) * mat)));
+    col += ((float3)(float(touchFall * 0.06 * mat)));
 
     // Increase Contrast: Apple's guidance is that the material becomes predominantly black or
     // white with a contrasting border, rather than losing the effect entirely. One colour for the whole

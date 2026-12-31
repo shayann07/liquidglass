@@ -61,7 +61,6 @@ namespace LiquidGlass
             ("uBevelPeak", 1),
             ("uEdgeShadow", 1),
             ("uTopShade", 2),
-            ("uFingerLight", 2),
             ("uCapEdgeShadow", 1),
             ("uOuterContour", 2),
             ("uLayer", 2),
