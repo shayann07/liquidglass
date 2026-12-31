@@ -86,6 +86,30 @@ class GlassScaffoldTitleReadsTest {
         }
     }
 
+    /** A bar that is not at the window's top, as in a panel's own `Scaffold`: glass wholly above it has not passed under it. */
+    @Test fun glassAboveALowerBarStays() = same(lower(ours = true), lower(ours = false), "glass above a lower bar")
+
+    private fun lower(ours: Boolean): Shot {
+        lateinit var shot: Shot
+        runDesktopComposeUiTest(360, 640, testTimeout = 6.minutes) {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    MaterialTheme(darkColorScheme()) {
+                        Scaffold { _ ->
+                            Column(Modifier.fillMaxSize()) {
+                                Card(Modifier.fillMaxWidth().height(200.dp)) { Text("A card above the panel") }
+                                Scaffold(Modifier.weight(1f), topBar = { Bar(Bar.Small, ours) }) { _ -> Box(Modifier.fillMaxSize()) }
+                            }
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            shot = Shot(onRoot().captureToImage().toPixelMap(), 0, 0, 0, 0)
+        }
+        return shot
+    }
+
     private class Shot(val pixels: PixelMap, val titleLeft: Int, val titleTop: Int, val titleRight: Int, val titleBottom: Int)
 
     private fun reads(bar: Bar, dark: Boolean, content: Content = Content.GlassCards) {
