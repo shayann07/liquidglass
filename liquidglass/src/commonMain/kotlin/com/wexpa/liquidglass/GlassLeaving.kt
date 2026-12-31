@@ -129,6 +129,8 @@ private const val LongestStep = 34f
  */
 @Composable
 internal fun KeepsLayersWhileLeaving(region: GlassRegion, content: @Composable () -> Unit) {
+    // Elsewhere a layer that another one draws keeps what it holds after its release. A picture taken outside Compose ([GlassOnce]) is not counted.
+    if (!glassDrawsOnce) return content()
     val real = LocalGraphicsContext.current
     CompositionLocalProvider(LocalGraphicsContext provides remember(region, real) { HeldLayers(region, real) }, content = content)
 }
