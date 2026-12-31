@@ -108,7 +108,7 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
         glass = if (dark) remember(state.clarity) { darkSheet(state.clarity) } else GlassMaterialDefaults.sheet) {
         val scroll = rememberScrollState()
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
-        Column(Modifier.roomBelow(PressRoom).verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(start = 24.dp, end = 24.dp, bottom = PressRoom),
+        Column(Modifier.roomAround(PressRoom).verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 24.dp, vertical = PressRoom),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // What stays is above what changes: the sheet grows and shrinks at its lower end, and nothing there has to move out of the way.
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
@@ -173,14 +173,14 @@ private fun Halves(showsMoons: Boolean, facts: @Composable ColumnScope.() -> Uni
 private const val HalvesMillis = 280
 private const val SheetRiseMillis = 600L
 
-/** What a pressed button needs below it, inside the scroll: the scroll's edge would cut it. */
+/** What a pressed button needs above and below it, inside the scroll: it grows, and the scroll's edge would cut it. */
 private val PressRoom = 16.dp
 
-/** Lets the content reach [room] further down than it reports, into the padding the sheet has there. */
-private fun Modifier.roomBelow(room: Dp) = layout { measurable, constraints ->
+/** Lets the content reach [room] further up and down than it reports, into what the sheet keeps free there. */
+private fun Modifier.roomAround(room: Dp) = layout { measurable, constraints ->
     val extra = room.roundToPx()
-    val placeable = measurable.measure(constraints.offset(vertical = extra))
-    layout(placeable.width, (placeable.height - extra).coerceAtLeast(0)) { placeable.place(0, 0) }
+    val placeable = measurable.measure(constraints.offset(vertical = 2 * extra))
+    layout(placeable.width, (placeable.height - 2 * extra).coerceAtLeast(0)) { placeable.place(0, -extra) }
 }
 
 /** One figure; with a large font the value moves under its label. */
