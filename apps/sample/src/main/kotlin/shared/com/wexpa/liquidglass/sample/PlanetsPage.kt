@@ -206,7 +206,7 @@ internal fun SaveButton(planet: Planet, saved: Boolean, modifier: Modifier, safe
     val label = if (saved) "Remove ${planet.title} from saved" else "Save ${planet.title}"
     val click by rememberUpdatedState(onClick)
     // A finger has 48 dp, the button is 44: over the pager, which takes every touch that is not on the button itself, the rest needs a place of its own.
-    Box(Modifier.requiredSize(48.dp).pointerInput(Unit) { detectTapGestures { click() } })
+    Box(Modifier.matchParentSize().requiredSize(48.dp).pointerInput(Unit) { detectTapGestures { click() } })
     TooltipBox(tooltipPosition(safe), { PlainTooltip { Text(label) } }, rememberTooltipState()) {
         IconButton(onClick, Modifier.testTag("save")) {
             Icon(if (saved) PlanetIcons.Saved else PlanetIcons.Unsaved, label,
