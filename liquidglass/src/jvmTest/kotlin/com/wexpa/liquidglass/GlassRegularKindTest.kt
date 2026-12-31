@@ -40,12 +40,12 @@ class GlassRegularKindTest {
         )
     }
 
-    @Test fun aMenuChangesTheToneTheBlurAndTheDetailOnly() {
+    @Test fun aMenuChangesTheToneTheBlurTheDetailAndTheColourOnly() {
         for (dark in listOf(true, false)) assertEquals(
             TestGlass.inApp(dark).copy(
                 tint = ground(dark).copy(alpha = if (dark) 0.7047f else 0.5143f),
                 tintLift = if (dark) 53.14f / 255f else 3.91f / 255f, toneCurve = if (dark) 95.22f / 255f else 35.25f / 255f,
-                wideKernel = if (dark) 8.17.dp else 11.8.dp, fineShare = 0f, detailLift = 0f,
+                wideKernel = if (dark) 8.17.dp else 11.8.dp, fineShare = 0f, detailLift = 0f, chromaGain = if (dark) 0.9f else 0.82f,
             ),
             GlassStyle.menu(dark), "dark=$dark",
         )

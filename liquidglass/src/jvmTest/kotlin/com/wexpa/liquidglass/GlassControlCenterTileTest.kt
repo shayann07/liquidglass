@@ -58,7 +58,7 @@ class GlassControlCenterTileTest {
     @Test
     fun unsetChromaGainLeavesEveryExistingStyleOnTheLabTransfer() {
         val styles = listOf(
-            GlassStyle(), DefaultGlassStyle, TestGlass.clear, TestGlass.thick, GlassStyle.menu(true), GlassStyle.sheet(false),
+            GlassStyle(), DefaultGlassStyle, TestGlass.clear, TestGlass.thick, GlassStyle.sheet(true), GlassStyle.sheet(false),
             CoverSheetGlass, GlassStyle.clearLens(), TestGlass.inApp(true), TestGlass.inApp(false),
             TestGlass.inApp(true, 20f), TestGlass.inApp(false, 75f), TestBars.capsule(true).bar, TestBars.capsule(false).bar,
         )
@@ -68,6 +68,9 @@ class GlassControlCenterTileTest {
             val lift = s.detailLift.coerceIn(-1f, 1f)
             assertContentEquals(GlassMaterial.chromaOf(lift), GlassMaterial.chromaOf(lift, s.chromaGain))
         }
+        // The menu sets it: iOS 27.4's keeps this share of the page's colour (measured 0.895 and 0.818).
+        assertEquals(0.9f, GlassStyle.menu(true).chromaGain)
+        assertEquals(0.82f, GlassStyle.menu(false).chromaGain)
         // Setting it to NaN again, or copying through the primary copy, keeps the style equal (NaN compares equal in a data class).
         assertEquals(DefaultGlassStyle, DefaultGlassStyle.copy(chromaGain = Float.NaN))
         assertTrue(DefaultGlassStyle != DefaultGlassStyle.copy(chromaGain = 1.2f))
