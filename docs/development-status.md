@@ -44,7 +44,7 @@ iPhone was recorded again.
 - **Changed:** a held slider's bubble no longer waits: it was 30 ms after the press. Measured in the desktop test clock, **not on a phone**: first seen
   at 48 ms (was 80). The iPhone's pictures, read again under the same rule, first change at 40 to 49 ms, and show clear glass at 56 to 77 ms. The
   iPhone's figure includes its own input-to-screen time, ours does not.
-- **Authored:** a finger that goes more than 3 dp up or down, further than along, in its first 64 ms is taken for a scroll and lifts nothing. Only sliders
+- **Authored:** a finger that goes more than 3 dp up or down, further than along, in its first 64 ms is taken for a scroll and lifts nothing, unless no scroll has taken it 100 ms later. Only sliders
   without stops; the switch and the segmented control still wait 175 ms.
 - **The cost:** a finger that rests on a slider and then scrolls sees a lens come and go.
 

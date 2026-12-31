@@ -1686,7 +1686,7 @@ does not scroll comes up sooner on iOS; here it waits the same.
 **Later the same day: the slider's wait was dropped** (30 ms to none). The bubble takes three 16 ms frames to be seen by itself, and the wait made it five.
 **Measured** in the desktop test clock, not on a phone: first seen at 48 ms (was 80). The iPhone's 56 single presses, read again under the same rule (the first
 picture that differs from the resting one), first change at 40 to 49 ms (nothing at 35 ms or earlier), with clear glass at 56 to 77 ms. **Authored:** a finger
-that goes more than 3 dp up or down the page, further than along, in its first 64 ms is taken for a scroll and lifts nothing.
+that goes more than 3 dp up or down the page, further than along, in its first 64 ms is taken for a scroll and lifts nothing, unless no scroll has taken it 100 ms later.
 
 **31 December: the menu, the tab bar's height, and two faults of ours.**
 
