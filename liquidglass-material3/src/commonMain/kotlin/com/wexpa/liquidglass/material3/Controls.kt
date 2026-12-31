@@ -172,16 +172,15 @@ private fun defaultSwitchColors(): SwitchColors {
 private fun defaultSliderColors(): SliderColors {
     val scheme = MaterialTheme.colorScheme
     val unfilled = if (scheme.isDark) Color.White else Color.Black
-    return SliderDefaults.colors(activeTrackColor = scheme.primary, inactiveTrackColor = unfilled.copy(alpha = KnobSpec.SliderUnfilledAlpha),
-        inactiveTickColor = unfilled.copy(alpha = KnobSpec.SliderDotAlpha), disabledInactiveTickColor = unfilled.copy(alpha = KnobSpec.SliderDotAlpha / 2f))
+    return SliderDefaults.colors(activeTrackColor = scheme.primary, inactiveTrackColor = unfilled.copy(alpha = KnobSpec.SliderUnfilledAlpha))
 }
 
 /**
  * Material 3's `Slider`, iOS style: a 6 dp track running under the thumb's whole travel, filled in the
  * scheme's primary (as iOS fills it in the app's tint), and a 37 x 24 dp opaque white thumb, both measured on
  * iOS 27's native slider. Held, the thumb is iOS's glass bubble, the switch's, and shows the track through itself; pulled past an end it takes
- * the track with it. With [steps] a dot under the track marks every place the thumb can rest, in the colors' inactive tick colour, as on iOS;
- * dots that would run together are left out. The gesture, the steps, the keys and what a screen reader is told are Material's, and so are the parameters.
+ * the track with it. With [steps] a dot under the track marks every place the thumb can rest, as on iOS; an
+ * `inactiveTickColor` of your own colours it, and dots that would run together are left out. The gesture, the steps, the keys and what a screen reader is told are Material's, and so are the parameters.
  */
 @Composable
 fun Slider(
@@ -305,6 +304,15 @@ private fun GlassSliderTrack(state: SliderState, range: ClosedFloatingPointRange
     SliderBubble({ state.value }, range, enabled, source, finger, Modifier.roundTheThumb()) { centre -> TrackLine(colors, enabled, steps, null, centre) }
 }
 
+/** The dots' colour: iOS's, unless the app gave a tick colour that is not Material's own. */
+@Composable
+private fun dotColor(colors: SliderColors, enabled: Boolean): Color {
+    val material = SliderDefaults.colors()
+    val given = if (enabled) colors.inactiveTickColor else colors.disabledInactiveTickColor
+    if (given != if (enabled) material.inactiveTickColor else material.disabledInactiveTickColor) return given
+    return (if (MaterialTheme.colorScheme.isDark) Color.White else Color.Black).copy(alpha = if (enabled) KnobSpec.SliderDotAlpha else KnobSpec.SliderDotAlpha / 2f)
+}
+
 /**
  * The track's line, filled from [from], or from its start where that is null, to [to]: the middles of the thumbs, px from the left. A thumb past
  * its last place draws the line out and thin ([KnobSpec.SliderStretchNear], [KnobSpec.SliderStretchThin]).
@@ -313,7 +321,7 @@ private fun GlassSliderTrack(state: SliderState, range: ClosedFloatingPointRange
 private fun BoxScope.TrackLine(colors: SliderColors, enabled: Boolean, steps: Int, from: (() -> Float)?, to: () -> Float) {
     val active = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor
     val inactive = if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
-    val dot = if (enabled) colors.inactiveTickColor else colors.disabledInactiveTickColor
+    val dot = dotColor(colors, enabled)
     val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(Modifier.matchParentSize()) {
         val inset = KnobSpec.KnobInset.roundToPx().toFloat()
