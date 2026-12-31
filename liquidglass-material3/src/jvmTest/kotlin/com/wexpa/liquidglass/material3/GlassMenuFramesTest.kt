@@ -28,6 +28,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlinx.coroutines.asCoroutineDispatcher
+import com.wexpa.liquidglass.Glass
 
 /**
  * An open [DropdownMenu] in every frame of 1/60 s, for faults that last one frame. The scene lives on the event thread and
@@ -57,8 +58,8 @@ class GlassMenuFramesTest {
     private var switch = Rect.Zero
 
     /** A menu of 180 dp with one switch at its end. */
-    @Composable private fun Menu(checked: Boolean, onChange: (Boolean) -> Unit) = Box(Modifier.size(20.dp)) {
-        DropdownMenu(true, {}) {
+    @Composable private fun Menu(checked: Boolean, glass: Glass = GlassMaterialDefaults.menu, onChange: (Boolean) -> Unit) = Box(Modifier.size(20.dp)) {
+        DropdownMenu(true, {}, glass = glass) {
             Row(Modifier.width(180.dp).padding(12.dp), Arrangement.End) { Switch(checked, onChange, Modifier.onGloballyPositioned { switch = it.boundsInRoot() }) }
         }
     }
@@ -106,16 +107,32 @@ class GlassMenuFramesTest {
     /**
      * The page is magenta, which no part of the switch is: its knob is white and its track green. So nothing in the knob may be
      * more magenta than the menu's own glass, which has the page behind it.
+     *
+     * The dark menu keeps 0.9 of the page's colour about its luma. Magenta's luma is 0.2848 x 255 = 72.6, the menu's grey there
+     * `53.14 + 170.52 x - 95.22 x^2` = 94, so its glass is (255, 94 - 0.9 x 72.6 = 29, 255): 226 more red and blue than green,
+     * against the page's 255.
      */
-    @Test fun aPressedSwitchInAMenuNeverShowsThePage() = Film {
+    @Test fun aPressedSwitchInAMenuNeverShowsThePage() = pressASwitchOverMagenta(null) { most, _ ->
+        assertTrue(abs(most - 226) <= 6, "the menu's glass over magenta is $most magenta, not 226")
+    }
+
+    /**
+     * The same on a menu that keeps no colour, whose glass is far from the page: a knob that showed only a part of the page
+     * stands out against it, which it would not against glass nearly as magenta as the page.
+     */
+    @Test fun aPressedSwitchInAGreyMenuNeverShowsThePage() = pressASwitchOverMagenta(
+        Glass(GlassMaterialDefaults.menu.style(false)!!.copy(chromaGain = Float.NaN), GlassMaterialDefaults.menu.style(true)!!.copy(chromaGain = Float.NaN))
+    ) { most, bare -> assertTrue(bare > 2 * most, "the menu's glass is nearly as magenta as the page: $most and $bare") }
+
+    private fun pressASwitchOverMagenta(glassOfMenu: Glass?, apartFromThePage: (most: Int, bare: Int) -> Unit) = Film {
         MaterialTheme(darkColorScheme()) {
-            Scaffold { _ -> Box(Modifier.fillMaxSize().background(Color.Magenta)) { Menu(true) {} } }
+            Scaffold { _ -> Box(Modifier.fillMaxSize().background(Color.Magenta)) { Menu(true, glassOfMenu ?: GlassMaterialDefaults.menu) {} } }
         }
     }.use { film ->
         fun magenta(c: List<Int>) = minOf(c[0], c[2]) - c[1]
         val rest = film.frame()
         val most = magenta(rest.rgb(glass)); val bare = magenta(rest.rgb(page))
-        assertTrue(bare > 2 * most, "the menu's glass is nearly as magenta as the page: $most and $bare")
+        apartFromThePage(most, bare)
         // The middle half of the knob at rest: the held lens is larger, so its rim is outside.
         val middle = Offset(switch.left + (KnobSpec.KnobInset + KnobSpec.KnobTravel + KnobSpec.KnobWidth / 2).value * 2f, switch.center.y)
         val places = (-4..4).flatMap { i -> (-4..4).map { j -> middle + Offset(KnobSpec.KnobWidth.value * i / 8f, KnobSpec.KnobHeight.value * j / 8f) } }

@@ -322,8 +322,8 @@ class GlassMaterialComponentsTest {
 
     /** Placed from its measured size, a piece must not wait a frame for it: it would show in the window's corner first. */
     @Test fun aMenuAppearsInItsPlace() = appearsInPlace("menu") {
-        // Its start at its anchor's, 4 dp below it: 250 dp wide, it has room there.
-        assertEquals(androidx.compose.ui.geometry.Offset(90f, 344f), it)
+        // Its start at its anchor's, its top 4 dp below the anchor's top (it covers the anchor, as iOS's): 250 dp wide, it has room there.
+        assertEquals(androidx.compose.ui.geometry.Offset(90f, 304f), it)
     }
 
     @Test fun aTooltipAppearsInItsPlace() = appearsInPlace("tooltip") {
@@ -419,7 +419,8 @@ class GlassMaterialComponentsTest {
         val bounds = onNodeWithTag("menu", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue(bounds.left >= 0f && bounds.right <= 390f, "the menu leaves the window sideways: $bounds")
         assertTrue(bounds.top >= 0f && bounds.bottom <= 700f, "the menu leaves the window vertically: $bounds")
-        assertTrue(bounds.bottom <= 660f + 1f, "with no room below, the menu opens above its anchor: $bounds")
+        // It grows upward over the anchor from 4 dp above the anchor's bottom (696), and is kept 12 dp inside the window.
+        assertEquals(688f, bounds.bottom, 1f, "with no room below, the menu grows upward over its anchor: $bounds")
     }
 
     @Test fun buttonsClickAndOverlaysOpenAndDismiss() = runDesktopComposeUiTest(390, 700, testTimeout = 4.minutes) {

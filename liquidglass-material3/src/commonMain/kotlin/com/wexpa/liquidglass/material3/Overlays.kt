@@ -20,6 +20,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -407,7 +408,7 @@ fun DropdownMenuItem(
         val row = remember { MenuRow() }
         SideEffect { row.enabled = enabled; row.onClick = onClick }
         DisposableEffect(rows) { rows.rows += row; onDispose { rows.rows -= row } }
-        placed = modifier.onGloballyPositioned { row.at = it }
+        placed = modifier.onGloballyPositioned { row.at = it }.focusProperties { if (rows.touching) canFocus = false }
     }
     val item: @Composable () -> Unit = {
         M3DropdownMenuItem(text = { InkOnGlass(content = text) }, onClick = onClick, modifier = placed, leadingIcon = inkOnGlass(true, leadingIcon),

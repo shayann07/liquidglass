@@ -136,7 +136,12 @@ class GlassMenuSlideTest {
             }
             val before = look("Mars") to look("Venus")
             val from = middle("Venus"); val to = middle("Mars")
-            onRoot().performTouchInput { down(from); advanceEventTime(100); moveTo(to) }
+            onRoot().performTouchInput { down(from) }
+            waitForIdle()
+            // The light alone: no shade of the item's own lies under it.
+            val held = look("Venus") - before.second
+            assertTrue(held * (if (dark) 1 else -1) in 24..42, "dark=$dark: the row the finger went down on changed $held")
+            onRoot().performTouchInput { advanceEventTime(100); moveTo(to) }
             waitForIdle()
             val after = look("Mars") to look("Venus")
             val sign = if (dark) 1 else -1
@@ -144,6 +149,9 @@ class GlassMenuSlideTest {
             assertTrue((after.first - before.first) * sign in 24..42, "dark=$dark: the row under the finger changed ${after.first - before.first}")
             assertTrue(kotlin.math.abs(after.second - before.second) <= 3, "dark=$dark: the row it left is still lit: ${before.second} to ${after.second}")
             onRoot().performTouchInput { up() }
+            waitForIdle()
+            val left = look("Venus")
+            assertTrue(kotlin.math.abs(left - before.second) <= 3, "dark=$dark: a shade stays on the row the finger left: ${before.second} to $left")
         }
     }
 }
