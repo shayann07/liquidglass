@@ -308,6 +308,18 @@ class GlassQualityGovernorTest {
         assertFalse(g.rest(t + 60_000 * ms))
     }
 
+    /** The refined frame came 400 ms after its vsync, behind a program that was compiled; the GPU took 50 over it. */
+    @Test fun aStallDoesNotEndTheRefining() {
+        val g = GlassQualityGovernor()
+        val t = g.draw(0, 12, g.device(38f))
+        assertTrue(g.rest(t + 600 * ms))
+        g.onDraw(t + 601 * ms)
+        g.onFrame(t + 1_001 * ms, 400 * ms, 50 * ms)
+        assertFalse(g.isTooSlowToRefine)
+        g.onDraw(t + 5_000 * ms)
+        assertTrue(g.rest(t + 5_700 * ms))
+    }
+
     @Test fun theLadderEndsAtTheRenderersFloor() {
         assertEquals(1f, GlassQualityLadder.first())
         assertEquals(0.25f, GlassQualityLadder.last())

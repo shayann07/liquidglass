@@ -156,12 +156,26 @@ class GlassStillSharpTest {
         }
     }
 
-    @Test fun lateFramesWithNoGlassMovingAreThePage() {
+    @Test fun lateFramesLowerTheStillGlassUntilFramesAreInTime() {
         val ms = 1_000_000L
         val watch = GlassPageWatch()
-        fun late(at: Long, glassMovedAt: Long) = watch.movesUnseen(at * ms, 20 * ms, 25 * ms, glassMovedAt * ms)
-        assertFalse(late(1_000, 990)); assertFalse(late(1_020, 1_010)); assertFalse(late(1_040, 1_030)); assertFalse(late(1_060, 1_050), "glass moves")
-        assertFalse(late(2_000, 1_050)); assertFalse(late(2_020, 1_050)); assertTrue(late(2_040, 1_050), "three late frames and no glass that moves")
-        assertFalse(watch.movesUnseen(2_060 * ms, 20 * ms, 9 * ms, 0), "a frame in time")
+        var t = 1_000L
+        var moves = false
+        fun frame(gpu: Long, panel: Boolean = false): Boolean { t += 16; moves = watch.moves(moves, t * ms, 20 * ms, gpu * ms, panel); return moves }
+        assertFalse(frame(40)); assertFalse(frame(40)); assertFalse(frame(9)); assertFalse(frame(40)); assertFalse(frame(40))
+        assertTrue(frame(40), "three late frames in a row")
+        repeat(18) { assertTrue(frame(9), "in time for ${(it + 1) * 16} ms") }
+        repeat(2) { frame(9) }
+        assertFalse(moves, "in time for 300 ms")
+        repeat(6) { assertFalse(frame(40, panel = true), "a menu's own frames") }
+    }
+
+    @Test fun aDraggedPageMovesUntilAllRests() {
+        val ms = 1_000_000L
+        val watch = GlassPageWatch()
+        assertFalse(watch.dragged())
+        GlassTravel.pageDrags++
+        assertTrue(watch.dragged()); assertFalse(watch.dragged())
+        for (i in 1..100L) assertTrue(watch.moves(true, i * 16 * ms, 16 * ms, 9 * ms, panel = false), "frame $i")
     }
 }

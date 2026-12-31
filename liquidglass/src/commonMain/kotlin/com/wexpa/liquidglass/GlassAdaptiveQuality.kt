@@ -97,6 +97,9 @@ internal class GlassQualityGovernor(
     var refined = false
         private set
 
+    /** Starts the evidence over: something else than the scale has been changed for it. */
+    fun forget(now: Long) { loads.clear(); drawnNanos = 0L; changedAt = now }
+
     /** Nothing has been drawn for as long as a rest takes. */
     fun isAtRest(now: Long): Boolean = now - lastDraw >= PauseNanos
 
@@ -137,7 +140,8 @@ internal class GlassQualityGovernor(
         lastFinish = maxOf(previous, finished)
         lastDraw = maxOf(lastDraw, finished)
         val began = finished - duration
-        if (refined && !refining && duration > TooSlowNanos) memory.refiningIsTooSlow = true
+        // The GPU's own time where it is known: a frame can also be late for a program that is compiled, or for the frames before it.
+        if (refined && !refining && (if (gpu > 0) gpu else duration) > TooSlowNanos) memory.refiningIsTooSlow = true
         if (previous == Long.MIN_VALUE || began - previous > RestNanos) movedAt = began
         // Frames on their way when the scale changed, and the queue they leave behind.
         if (refined || (changedAt != Long.MIN_VALUE && began < changedAt + StepSettles)) return false
@@ -303,8 +307,6 @@ internal class GlassAdaptiveScale(initial: Float = 1f) {
     var pageMoves by mutableStateOf(false)
     /** The factor for glass that has not changed since it was drawn last. */
     val standing: Float get() = if (pageMoves) factor else 1f
-    /** When a piece of glass last changed. Not observed. */
-    var glassMovedAt = Long.MIN_VALUE
     /** There is a rest to wait for. Read by the polling only, never while composing. */
     var waiting by mutableStateOf(false)
 }
@@ -356,22 +358,33 @@ internal fun rememberGlassSettle(): GlassSettle {
     return remember(scope) { GlassSettle(scope) }
 }
 
-/** Tells when what lies under the glass moves: a finger drags on no glass, or frames are late while no glass has changed. */
+/**
+ * Tells when what lies under the glass moves. A finger that drags on no glass says so, until all rests. Otherwise only late frames do: a page that a tab has
+ * changed has all the glass on it made anew, and that glass is the first to be lowered, before what moves is drawn any coarser. That ends once frames have
+ * been in time for [InTimeNanos].
+ */
 internal class GlassPageWatch {
     private var drags = GlassTravel.pageDrags
     private var late = 0
+    private var byLateness = false
+    private var inTimeSince = Long.MIN_VALUE
 
-    fun dragged(): Boolean = (GlassTravel.pageDrags != drags).also { drags = GlassTravel.pageDrags }
+    /** Before a frame is drawn: whether a finger has moved the page since the last one. */
+    fun dragged(): Boolean = (GlassTravel.pageDrags != drags).also { drags = GlassTravel.pageDrags; if (it) byLateness = false }
 
-    fun movesUnseen(finished: Long, duration: Long, gpu: Long, glassMovedAt: Long): Boolean {
-        val still = glassMovedAt == Long.MIN_VALUE || finished - duration - glassMovedAt > StillNanos
-        late = if (still && (if (gpu > 0) gpu > FrameNanos else duration > FrameNanos * 3 / 2)) late + 1 else 0
-        return late >= 3
+    /** After one: whether the page is taken to move from now on, given that it [moves] so far. With a [panel] open it is still, and late frames are the panel's. */
+    fun moves(moves: Boolean, finished: Long, duration: Long, gpu: Long, panel: Boolean): Boolean {
+        val isLate = if (gpu > 0) gpu > FrameNanos else duration > FrameNanos * 3 / 2
+        late = if (isLate) late + 1 else 0
+        if (isLate) inTimeSince = Long.MIN_VALUE else if (inTimeSince == Long.MIN_VALUE) inTimeSince = finished
+        if (!moves) { byLateness = !panel && late >= 3; return byLateness }
+        return !(byLateness && inTimeSince != Long.MIN_VALUE && finished - inTimeSince >= InTimeNanos)
     }
 
     private companion object {
         const val FrameNanos = 16_666_667L
-        const val StillNanos = 100_000_000L
+        /** Authored: about as long as a page takes to fade over another. */
+        const val InTimeNanos = 300_000_000L
     }
 }
 
@@ -395,7 +408,13 @@ internal fun rememberGlassAdaptiveScale(enabled: Boolean): GlassAdaptiveScale {
         if (changed) publish()
     }) { duration, gpu, age ->
         val now = glassClockNanos()
-        if (page.movesUnseen(now - age, duration, gpu, scale.glassMovedAt)) scale.pageMoves = true
+        // At full scale all glass is alike, and a phone that cannot refine keeps all of it lowered.
+        if (scale.factor < 1f && !governor.isTooSlowToRefine) {
+            val moves = page.moves(scale.pageMoves, now - age, duration, gpu, panel = GlassTravel.open > 0)
+            // What was late was so with the still glass sharp: it says nothing about the scale in force.
+            if (moves && !scale.pageMoves) governor.forget(now)
+            scale.pageMoves = moves
+        }
         governor.onFrame(now - age, duration, gpu, now)
         publish()
     }

@@ -837,7 +837,6 @@ internal fun Modifier.liquidGlassCore(
                     touchGlow, touchGlowAt, pullDeformation, materialPressX, materialPressY, barLight, shadowRing, contrastSide, broadContentLift, source, picture?.glassOnIt)
                 val moves = shows != shown[0]
                 shown[0] = shows
-                if (moves) state.adaptive?.glassMovedAt = glassClockNanos()
                 val fromPicture = glassPiecesStand && !refractContent && picture?.travels != true && (picture?.glassOnIt ?: 0) == 0
                 settles.read()
                 val standScale = state.standScale
