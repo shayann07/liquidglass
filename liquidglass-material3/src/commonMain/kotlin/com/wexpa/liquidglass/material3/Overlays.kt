@@ -389,7 +389,13 @@ fun DropdownMenu(
     }
 }
 
-/** Material 3's `DropdownMenuItem`, inside a glass [DropdownMenu]. */
+/** The room an item's words have in the menu. The row under a finger is lit from 10 dp in, a capsule: at Material's 12 dp the words would stand in its round end. */
+private val GlassMenuItemPadding = PaddingValues(start = 28.dp, end = 20.dp)
+
+/**
+ * Material 3's `DropdownMenuItem`, inside a glass [DropdownMenu]. Its words are `bodyLarge`, as large as an iOS menu's, and stand further in than
+ * Material's, clear of the light under a finger; [contentPadding] moves them.
+ */
 @Composable
 fun DropdownMenuItem(
     text: @Composable () -> Unit,
@@ -399,7 +405,7 @@ fun DropdownMenuItem(
     trailingIcon: @Composable (() -> Unit)? = null,
     enabled: Boolean = true,
     colors: MenuItemColors = MenuDefaults.itemColors(),
-    contentPadding: PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
+    contentPadding: PaddingValues = GlassMenuItemPadding,
     interactionSource: MutableInteractionSource? = null,
 ) {
     val rows = LocalMenuRows.current
@@ -411,7 +417,7 @@ fun DropdownMenuItem(
         placed = modifier.onGloballyPositioned { row.at = it }.focusProperties { if (rows.touching) canFocus = false }
     }
     val item: @Composable () -> Unit = {
-        M3DropdownMenuItem(text = { InkOnGlass(content = text) }, onClick = onClick, modifier = placed, leadingIcon = inkOnGlass(true, leadingIcon),
+        M3DropdownMenuItem(text = { ProvideTextStyle(MaterialTheme.typography.bodyLarge) { InkOnGlass(content = text) } }, onClick = onClick, modifier = placed, leadingIcon = inkOnGlass(true, leadingIcon),
             trailingIcon = inkOnGlass(true, trailingIcon), enabled = enabled, colors = colors, contentPadding = contentPadding,
             interactionSource = interactionSource)
     }
