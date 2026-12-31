@@ -1,3 +1,9 @@
+## 1 January: before the third push (`p13/next` into `p13/final`, #269)
+
+- In: sharp glass on slow phones, faster search and menu, the demo's iOS sizes. `docs/performance.md` has the figures, `docs/development-status.md` what is not matched.
+- Before the push: the full test run on the tip, a comparison of all screens with the last pushed look, the web demo on an iPhone, the final app on a nubia Z2473 by hand, the README's new pictures seen by the owner.
+- Then GitHub's checks, the merge on his word, the release list in `dev/TODO.md`. A release only on his word for exactly 2.0.0.
+
 ## 31 December, evening: the pull request's second push (`p13/next` into `p13/final`, #269)
 
 - Joined: `Modifier.opensMenu` (#271, first point), step dots under a slider (#270), the scroll edge's blur on the desktop and the web (#274), an open drawer whole over a

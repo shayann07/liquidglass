@@ -3,6 +3,10 @@
 - The owner on a nubia Z2473: blurry, blocky, stutters. Cause of the stutter: render thread passes, not GPU fill (atrace: 110 passes, 323 fills a frame). Cause of the blur: one resolution for all glass, and a quarter after one heavy moment.
 - Kept pictures and the one-draw lift ported from the web; the governor's coarse steps need a phone that stays slow; still glass keeps its scale. A fixed floor of 0.5625 was tried and dropped: a Xiaomi (GPU-bound) drew 18 frames a drag with it.
 - Demo: Save in the planet's sheet was cut by the scroll it lies at the top of; pressed rows light up round.
+- Then "stuttery and jerky" (search, menu, scrolling). Found by switching one suspect at a time off in one build, by turns. Search: the panel's glass at full scale in each frame while it opens. Menu: its glass worked out for every step of the fade. Chips: a glass row built again when it scrolls back.
+- Tried and taken back, no gain on a phone: the page kept as pixels for all glass, the panel's height taken once after the keyboard, the scroll edge's strip mixed once a frame. Not the cause: the reading of the page for the text's colour, the search's scrim, its fade, the keyboard.
+- A phone path that the JVM tests do not take crashed twice in a trial build. Such a path needs a switch that a test can force.
+- The Material menu tests take about 30 minutes together. Give them that before calling them hung.
 - Not measured again: realme RMX3939, Android 14 tablet.
 
 ## 31 December, evening: menus from their button, step dots, scroll edge, drawer (`p13/next`)
