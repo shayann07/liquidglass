@@ -11,11 +11,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -57,11 +62,22 @@ private data object GlassTouchCount : ModifierNodeElement<GlassTouchCountNode>()
     override fun update(node: GlassTouchCountNode) = Unit
 }
 
-private class GlassTouchCountNode : Modifier.Node(), PointerInputModifierNode {
+private class GlassTouchCountNode : Modifier.Node(), PointerInputModifierNode, CompositionLocalConsumerModifierNode {
+    private var from = Offset.Unspecified
+
     override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
         if (pass == PointerEventPass.Initial && pointerEvent.type == PointerEventType.Press) GlassTravel.touches++
+        if (pass != PointerEventPass.Final) return
+        val finger = pointerEvent.changes.firstOrNull() ?: return
+        // A finger that moves and is on no glass scrolls the page, or may.
+        if (!finger.pressed) from = Offset.Unspecified
+        else if (pointerEvent.type == PointerEventType.Press || !from.isSpecified) from = finger.position
+        else if (!GlassHeldPresses.any && (finger.position - from).getDistance() > currentValueOf(LocalViewConfiguration).touchSlop) {
+            GlassTravel.pageDrags++
+            from = finger.position
+        }
     }
-    override fun onCancelPointerInput() = Unit
+    override fun onCancelPointerInput() { from = Offset.Unspecified }
     override fun sharePointerInputWithSiblings() = true
 }
 

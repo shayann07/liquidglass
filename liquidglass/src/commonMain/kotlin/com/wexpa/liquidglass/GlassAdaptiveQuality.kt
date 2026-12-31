@@ -44,7 +44,10 @@ import kotlin.time.TimeSource
  * larger one. Time at rest does not count. A climb that has to be taken back doubles the wait, up to 80 seconds.
  * What was learned holds for the life of the process, through pauses and new screens.
  *
- * **At rest**, 600 ms after the last frame and with no finger on glass, the glass is drawn once more at the theme's own
+ * **Only what moves**: glass that stays as it was while another piece moves keeps the theme's own `renderScale`. It is made once and costs
+ * the next frames nothing. When what lies under the glass moves, a list that scrolls, all of it takes the learned scale.
+ *
+ * **At rest**, 600 ms after the last frame, also under a finger that rests, the glass is drawn once more at the theme's own
  * `renderScale`. The first frame of whatever moves next is back at the learned scale. If something keeps ending those
  * rests without a touch, the pause grows to 4.8 seconds, and a device that needs more than 250 ms for that one frame is not asked again.
  *
@@ -86,6 +89,12 @@ internal class GlassQualityGovernor(
     /** The glass is at rest and was drawn once at full scale; the rung stays what it was. */
     var refined = false
         private set
+
+    /** Nothing has been drawn for as long as a rest takes. */
+    fun isAtRest(now: Long): Boolean = now - lastDraw >= PauseNanos
+
+    /** The full-scale frame at rest took too long once: nothing is drawn at full scale again. */
+    val isTooSlowToRefine: Boolean get() = memory.refiningIsTooSlow
 
     /** Something to do at the next rest. */
     val waitsForRest: Boolean get() = climbDue || (memory.rung > 0 && !refined && !memory.refiningIsTooSlow)
@@ -244,7 +253,7 @@ internal class GlassQualityGovernor(
 
 /**
  * The presses on glass that are down, anywhere in the app. A finger that rests on glass draws no frame, so it would
- * look like a rest: [rememberGlassAdaptiveScale] waits for the lift instead, however long the hold. Whoever
+ * look like one that is gone: a finger that moves while none is down here moves the page ([GlassTravel.pageDrags]). Whoever
  * counts a press down also counts it up when its element leaves the screen (the pointer handlers in a `finally`, [rememberGlassPressSource] when it is disposed), so none is left behind.
  */
 internal object GlassHeldPresses {
@@ -280,8 +289,36 @@ internal expect fun GlassFrameTimes(enabled: Boolean, onDraw: () -> Unit, onFram
 @Stable
 internal class GlassAdaptiveScale(initial: Float = 1f) {
     var factor by mutableFloatStateOf(initial)
+    /**
+     * What lies under the glass moves, so every piece is made anew in each frame. Glass that itself stays as it is ([standing]) is drawn at the
+     * learned scale only then: it is made once and kept otherwise, and costs a frame nothing at any scale.
+     */
+    var pageMoves by mutableStateOf(false)
+    /** The factor for glass that has not changed since it was drawn last. */
+    val standing: Float get() = if (pageMoves) factor else 1f
+    /** When a piece of glass last changed. Not observed. */
+    var glassMovedAt = Long.MIN_VALUE
     /** There is a rest to wait for. Read by the polling only, never while composing. */
     var waiting by mutableStateOf(false)
+}
+
+/** Tells when what lies under the glass moves: a finger drags on no glass, or frames are late while no glass has changed. */
+internal class GlassPageWatch {
+    private var drags = GlassTravel.pageDrags
+    private var late = 0
+
+    fun dragged(): Boolean = (GlassTravel.pageDrags != drags).also { drags = GlassTravel.pageDrags }
+
+    fun movesUnseen(finished: Long, duration: Long, gpu: Long, glassMovedAt: Long): Boolean {
+        val still = glassMovedAt == Long.MIN_VALUE || finished - duration - glassMovedAt > StillNanos
+        late = if (still && (if (gpu > 0) gpu > FrameNanos else duration > FrameNanos * 3 / 2)) late + 1 else 0
+        return late >= 3
+    }
+
+    private companion object {
+        const val FrameNanos = 16_666_667L
+        const val StillNanos = 100_000_000L
+    }
 }
 
 /** The scale [LiquidGlassTheme] adapts, kept at 1 while not [enabled]. A change only draws the glass again. */
@@ -291,13 +328,20 @@ internal fun rememberGlassAdaptiveScale(enabled: Boolean): GlassAdaptiveScale {
     val governor = remember(enabled) { GlassQualityGovernor(GlassQualityMemory.Process) }
     val scale = remember(enabled) { GlassAdaptiveScale(if (enabled) governor.factor else 1f) }
     fun publish() {
-        scale.waiting = governor.waitsForRest
+        if (governor.isTooSlowToRefine) scale.pageMoves = true
+        scale.waiting = governor.waitsForRest || scale.pageMoves && !governor.isTooSlowToRefine
         if (scale.factor == governor.factor) return
         scale.factor = governor.factor
         LiquidGlassDiagnostics.adaptiveQualityListener?.invoke(governor.factor)
     }
-    GlassFrameTimes(enabled, onDraw = { if (governor.onDraw(glassClockNanos(), GlassHeldPresses.downs)) publish() }) { duration, gpu, age ->
+    val page = remember(governor) { GlassPageWatch() }
+    GlassFrameTimes(enabled, onDraw = {
+        val changed = governor.onDraw(glassClockNanos(), GlassHeldPresses.downs)
+        if (page.dragged()) scale.pageMoves = true
+        if (changed) publish()
+    }) { duration, gpu, age ->
         val now = glassClockNanos()
+        if (page.movesUnseen(now - age, duration, gpu, scale.glassMovedAt)) scale.pageMoves = true
         governor.onFrame(now - age, duration, gpu, now)
         publish()
     }
@@ -306,7 +350,10 @@ internal fun rememberGlassAdaptiveScale(enabled: Boolean): GlassAdaptiveScale {
             snapshotFlow { scale.waiting }.first { it }
             // A delay requests no frame, so an idle screen stays idle.
             delay(200)
-            if (!GlassHeldPresses.any) governor.rest(glassClockNanos(), GlassHeldPresses.downs)
+            val now = glassClockNanos()
+            // Also under a finger that rests: what it holds is sharp until it moves on.
+            if (governor.isAtRest(now) && !governor.isTooSlowToRefine) scale.pageMoves = false
+            governor.rest(now, GlassHeldPresses.downs)
             publish()
         }
     }

@@ -81,6 +81,8 @@ internal object GlassTravel {
     var onPanels = 0
     /** How many touches there have been, for a panel to know that something is about to happen on it. */
     var touches by mutableIntStateOf(0)
+    /** How often a finger that is on no glass has moved, for the theme to know that what lies under the glass may be under way ([GlassAdaptiveScale]). */
+    var pageDrags = 0
 }
 
 /**
