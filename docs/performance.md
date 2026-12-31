@@ -339,8 +339,8 @@ Two more waits on the same nubia, found by switching one suspect at a time off i
 
 | | Before | Now | What it was |
 | :-- | --: | --: | :-- |
-| A search panel opens | 44-48 ms | 21-26 ms | the panel's glass was made anew at full resolution in every frame while the page under it still changed. Late frames now lower it during its first second |
-| A menu closes | 76 ms | 8-9 ms | the leaving menu's glass was worked out for every step of its fade. It is drawn once and faded, and a late first frame no longer skips the fade |
+| A search panel opens | 44-48 ms | 21-31 ms | the panel's glass was made anew at full resolution in every frame while the page under it still changed. Late frames now lower it during its first second |
+| A menu closes | 76 ms | 8-13 ms | the leaving menu's glass was worked out for every step of its fade. It is drawn once and faded, and a late first frame no longer skips the fade |
 
 With the scroll edge taken away the same list runs at 12 to 15 ms, so on such a phone it is the first thing to leave out. A row of glass chips in a lazy list is built again each time it
 scrolls back in, which took 60 to 110 ms there; the demo pins that item (`LocalPinnableContainer`), which makes such stalls rarer but does not end them.
