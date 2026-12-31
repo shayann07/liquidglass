@@ -29,7 +29,7 @@ of October and November further down are the record of their day: check one agai
 - [x] Before 2.0.0, owner's decision of 27 December: quick flicks closer to iOS and a faster first visit of the web demo. What is left of the web demo's
   first load is #78 and the row "#78, 27 Dec" below.
 - [x] Ink on glass that follows the backdrop (`p8/ink`), on by default by the owner's decision; accents keep their hue and colour.
-- [ ] (31 December: what is on the glass of a first screen is now drawn only once its colour is known, checked frame by frame in the JVM tests; not yet seen on a phone) Readable text: a new screen shows the theme's ink until its second or third frame (0.17 s on the busy test screen, during the opening), then snaps.
+- [ ] (30 December, half done: still two or three frames late, because a page must be drawn once before it can be read; what was wrong fades instead of snapping) Readable text: a new screen shows the theme's ink until its second or third frame (0.17 s on the busy test screen, during the opening), then snaps.
 - [x] (30 December: done, only what is under the content's part of the glass counts) Readable text: the glass's tone beside a much darker area is predicted too dark, so white text can stay where black reads better. Test screen on a
   Pixel 7, first pink card under the black app bar: white 3.5:1, black would be 5.2:1. The same card further down is right. Likely cause,
   not tested: `levelsUnder` takes the page through the wide blur only and leaves out the shader's detail term (`fineShare`, `detailLift`), which is sharper.

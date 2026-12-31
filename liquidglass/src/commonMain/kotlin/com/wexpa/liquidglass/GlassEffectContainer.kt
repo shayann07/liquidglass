@@ -178,8 +178,6 @@ internal class GlassMorphHandle(
     val ink: GlassInk by lazy(LazyThreadSafetyMode.NONE) { GlassInk() }
     /** For the ink on a tab bar's selection: what it follows while the selection is raised. */
     var raise: GlassInkRaise? = null
-    /** Whether a [GlassForeground] has found this glass; until then its content is never held back ([inkVeil]). */
-    var holdsInk by mutableStateOf(false)
 
     /** Unobserved: the element composes for its own reasons. */
     fun madeOf(next: GlassInkGround?) = Snapshot.withoutReadObservation { if (ground != next) ground = next }
