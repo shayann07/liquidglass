@@ -26,8 +26,6 @@ these entries, with the measurements and every changed default, are in
 ### Changed
 
 - `Glass.Clear` is iOS 27's clear glass, the clear end of its own setting. It was a preset of its own; the migration guide has its numbers.
-- The lens a finger holds on a switch, a slider or a segmented control has its own rim, measured on iOS 27.4: the track under it bends at the rim as it
-  does there, with a soft shade inside the top, a thin neutral line of light and, in the dark, a shadow. It no longer wears the tab bar's rim.
 - Regular glass is refitted to iOS 27: greys, colour, rim and outline. The light now comes from straight above.
 - The `Calm()` tab bar's glass lets more of the page's colour through, as iOS's does, in both themes.
 - The `Calm()` tab bar moves and looks closer to iOS: taps, the held lens, landing after a throw, and the way it joins the
@@ -60,12 +58,14 @@ these entries, with the measurements and every changed default, are in
 - Material 3: the switch, the slider and the segmented buttons lift the tab bar's own bubble, at iOS 27's pace: the small ones swing a little past their size
   and back, a segment does not, and a tap keeps the bubble up until it is nearly there. The bubble looks through to what lies under it.
   On a slow page a tap's trip takes in up to 0.1 s of the time since the finger lifted.
+- The lens a finger holds on a switch, a slider or a segmented control has its own rim, measured on iOS 27.4: the track under it bends at the rim as it
+  does there, with a soft shade inside the top, a thin neutral line of light and, in the dark, a shadow. It no longer wears the tab bar's rim.
+- A held control's bubble comes up after a wait set from iOS 27.4: a slider's at once, a switch's and a segment's after about a fifth of a second.
 - Material 3: menus and dialogs open and close in motion; they were there and gone in one frame. A menu grows out of its button and shrinks away
   as iOS 27's does. A tooltip is there at once and leaves with a fade. What closes takes no touches and runs none of your code any more. With reduced motion
   they only fade.
 - Material 3: a dialog comes and goes as iOS 27.4's system alert does: down from 1.2 of its size as it fades in, out by fading alone, over a page dimmed
   more in a dark scheme (black .48; light stays .2).
-- A held control's bubble comes up at iOS 27's time: a slider's at once, a switch's and a segment's after about a fifth of a second.
 - `GlassScrollEdgeStyle.Hard` looks like the bar iOS 27 draws over a scrolled page: the content is blurred and darkened evenly, with a fine line where it ends.
 - Material 3: a sheet grows and shrinks smoothly when its content changes height, and the search field presses and pulls like the buttons.
 - Web: a change on a sheet, a switched segment or a text that fades, draws far less. On an iPhone 13 the demo's sheet went from 8 to 13 slow pictures

@@ -20,6 +20,8 @@ research remains available; this page identifies which later changes supersede i
 - **Left:** the shadow under a switch's lens is within 2 levels of iOS's, but the dark line at its ends lies about 0.7 pt inside iOS's; a slider's line is
   about 1 pt thinner than iOS's under the lens's round ends; iOS's segment lens has a faint colour fringe, ours none. A word under the rim of a segment's
   lens on its way to a tap smears, as it did before.
+- [Our pictures before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/controls-2026-12-31/README.md), with the dialog, the tooltip and solid glass.
+
 ## Reduce Transparency, the tooltip and the hold, measured (31 December)
 
 - **Changed:** Reduce Transparency at its full setting makes bars, buttons, panels, menus, dialogs and sheets solid, and their text is judged against that
@@ -33,10 +35,12 @@ research remains available; this page identifies which later changes supersede i
 - **Changed:** a held slider's bubble waits 30 ms after its press, a switch's and a segment's 175 ms (the lens is first seen about 200 ms after the touch). It was 80 ms for all. **Measured** on pages that scroll:
   a switch about 195 ms, a slider 25 to 50. A segment takes the switch's figure. **Inferred**, not measured: on iOS a switch that does not scroll comes up
   sooner; here it waits the same.
+- **Short of iOS:** our slider's bubble is first seen after about 83 ms, iOS's after 30 to 50.
 - **Not done:** the held lens's rim under Reduce Transparency (iOS drops its fold) and the faint light line iOS keeps along a solid's lower edge. The ports
   keep their earlier Reduce Transparency.
 - **Not verified:** on a phone.
-## Four numbers from an iPhone (31 December)
+
+## A menu's corner and a dark switch's off track (31 December)
 
 - **Changed:** Material 3's `DropdownMenu` has 32 dp corners (34 before), **measured** twice on the pull-down menu of iOS 27.4 (31.1 to 31.6 pt, and 32 pt).
 - **Changed:** in a dark theme the track of a switch that is off is see-through, (235, 235, 245) at 0.30 (opaque (90, 90, 94) before). **Measured** on iOS 27.4: it reads
