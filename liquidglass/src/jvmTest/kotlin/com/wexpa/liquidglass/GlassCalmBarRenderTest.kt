@@ -225,7 +225,10 @@ class GlassCalmBarRenderTest {
                     Box(Modifier.fillMaxSize().liquidGlassSource(state).background(bg)) {
                         if (pageMode == 1) {
                             // Dense black text stripes on white (~11% black -> mean ~228) simulating dark type under the bar.
-                            Column(Modifier.fillMaxSize()) {
+                            // The lines are laid from the bar's top edge, 38 dp down under the 64 dp bar these gates were first read with: a lower bar
+                            // starts lower, and its page with it. What a patch reads depends on where the 1 dp lines fall under the glass (the pill
+                            // 134 to 138, the held lens's p10 204 to 225 at either height), not on the height itself.
+                            Column(Modifier.fillMaxSize().offset(y = (64.dp - GlassTabBarStyle.Calm(dark = true).height) / 2)) {
                                 repeat(18) {
                                     Box(Modifier.fillMaxWidth().height(1.dp).background(Color.Black))
                                     Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White))
