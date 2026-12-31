@@ -1698,7 +1698,10 @@ that goes more than 3 dp up or down the page, further than along, in its first 6
   dark panel brightening while a finger is down (156/109/68 at rest to 192/129/74).
 - **Measured:** the Clock app's tab bar is 62 pt, its held lens 72.7 pt. `Calm()` is 62 dp now (64 before). A striped-page test read differently at 62 only
   because the stripes fell 3 px elsewhere under the glass: shifted to match, 62 reads what 64 reads.
-- **Ours, not iOS's:** glass cards under a `Scaffold`'s top bar fade out under it (16 dp, authored), and text on glass that blurs nothing takes the colour that
+- **Under a top bar** (iPhone 13, iOS 27.4, 17 stills of a Settings list at rest): content keeps .25 (dark) and .17 (light) of its strength, +-.04, from the
+  bar's lower edge at once, and is blurred by a sigma of 1.3 to 1.7 pt at the edge, 4.7 and 4 pt at the title, 6.7 and 4.7 pt above it (+-2 pt). Glass cards under a
+  `Scaffold`'s top bar have those strengths and the title's sigma; where Android cannot blur they fade out over 16 dp (authored).
+- **Ours, not iOS's:** text on glass that blurs nothing takes the colour that
   reads on most of it where neither black nor white reads everywhere.
 
 ---

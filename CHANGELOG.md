@@ -106,7 +106,7 @@ these entries, with the measurements and every changed default, are in
 - Material 3: a switch's track takes the other side's colour as a dragged knob gets there, as iOS 27.4's does, not only when the finger lifts.
   `onCheckedChange` is still called once, on release.
 - A `Scaffold`'s list scrolled over its top bar, navigation bar and floating button where its cards were glass. The bars are drawn over the content's glass, and
-  glass cards scrolled under a top app bar now fade out under it, so the bar's title stays readable, medium and large titles included.
+  glass cards scrolled under a top app bar are now blurred and faint under it, as on iOS 27, so the bar's title stays readable, medium and large titles included.
 - A dialog, menu or tab bar whose content reads what the app has just cleared, as in `if (name != null) AlertDialog { Text(name!!) }`, crashed as it went.
 - Material 3: text on glass that has just come, such as a row that scrolls in, starts in a readable colour, and on a card under a dark bar it is judged by
   what is under the text, not under the card's edge.

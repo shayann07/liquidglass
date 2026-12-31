@@ -126,7 +126,7 @@ colour fringes. Controls default to unblurred glass;
 on a panel they take the panel's frost and look through the panel (a `Glass.Lens`, as in a held `Switch`, does too). A sheet, dialog or menu also shows what it lies on: its scrim, glass on the page, and a sheet under it. The bars and the navigation bar take
 `layout = GlassLayout.Material` to keep Material's own full-width layout, made of glass.
 
-Glass in the content of a glass `Scaffold` dissolves as it scrolls under one of its top app bars (iOS layout), so the title stays readable. At rest nothing changes, and
+Glass in the content of a glass `Scaffold` is blurred and faint while it is under one of its top app bars (iOS layout), as on iOS 27, so the title stays readable. At rest nothing changes, and
 content that is not glass is drawn as Material draws it.
 
 ## Behaviour and limits

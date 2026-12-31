@@ -12,19 +12,22 @@ research remains available; this page identifies which later changes supersede i
 ## Title, menu, slider, tile text and tab bar height (31 December)
 
 The last changes chosen for 2.0.0. The slider's and the title's nearby tests passed on the desktop renderer; the menu, tile text and bar height have
-tests whose result is not reported here until the full run. A before and after picture exists for the title only. **Not checked** on a phone, and no
+tests whose result is not reported here until the full run. A picture exists for the title only. **Not checked** on a phone, and no
 iPhone was recorded again.
 
 ### Top bar titles over glass cards
 
-- **Fixed:** in our `Scaffold`, glass cards scrolled under one of our top app bars (iOS layout) fade out under it, so the title stays readable, small,
+- **Fixed:** in our `Scaffold`, glass cards scrolled under one of our top app bars (iOS layout) are blurred and faint under it, so the title stays readable, small,
   medium and large. It covers cards, glass containers and segmented controls. At rest nothing changes, and content that is not glass is drawn as
-  Material draws it. The app's own floating glass placed under the top bar inside a `Scaffold` fades too.
-- **Authored:** the 16 dp fade and the 64 dp of room for the shadow. This is our own fade, not a measurement of iOS, and it blurs nothing.
+  Material draws it. The app's own floating glass placed under the top bar inside a `Scaffold` does so too.
+- **Measured** on iOS 27.4 (iPhone 13, stills of a Settings list under its bar): content keeps about .25 of its strength in the dark and .17 in the light,
+  from the bar's lower edge at once, and is blurred by 1.3 to 1.7 pt there, about 4.7 (dark) and 4 pt (light) at the title and up to 6.7 and 4.7 above it.
+  Ours has the measured strengths and the title's blur over the whole bar. iOS's thin line at the bar's edge and the ground behind its bar are left out.
+- **Authored:** the 64 dp of room for the shadow, and on Android before 12, which cannot blur, a fade over 16 dp instead.
 - **Not covered:** custom top bars and bars outside our `Scaffold`. **Not checked:** collapsing and collapsed Medium and Large bars with a
   `scrollBehavior`, large font scale, a small `expandedHeight`, a list that also has `glassScrollEdge`. Its cost was not timed.
 
-![Glass cards under a top bar, before and after](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/last-changes-2026-12-31/title.png)
+![Glass cards under a top bar, light and dark](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/last-changes-2026-12-31/title.png)
 
 ### The menu
 

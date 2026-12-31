@@ -7,9 +7,7 @@ among them. *Before* is the code without the change, *after* with it.
 
 ## Glass cards under a top bar
 
-Page glass in a `Scaffold` now fades out under a top app bar. The exact revision of each render was not recorded; the picture was saved before commit
-`743d49e7`, which keeps the fade within the bar's own rectangle. Top to bottom: a small bar over glass cards, dark and light; a medium bar,
-dark; a large bar, light. Before, a card lay over the title or covered it. The page's own colour is what the title then lies on: in the light pair it is a
-dark ground under dark lettering.
+Page glass in a `Scaffold` is blurred and faint under a top app bar, as content is on iOS 27.4: .25 of its strength in the dark, .17 in the light.
+A small bar over glass cards, scrolled, light and dark, drawn at commit `26ab6ecf`. Without the change the first card lies over the title in full.
 
-![Titles over glass cards, before and after](title.png)
+![Titles over glass cards, light and dark](title.png)

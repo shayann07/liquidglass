@@ -23,7 +23,7 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](../docs/migratin
 - Changed: a finger slides over `DropdownMenu` items; no press ripple on them.
 - Default changed: the slider's bubble wait is 0.001 s (30 ms before; 0 would read as unset). First seen at 48 ms in the test clock (80). Scroll veto, stopless tracks: 3 dp, 64 ms (authored).
 - Default changed: `Calm()` bar height 62 dp (64), pill 54, held lens 72.
-- Fixed: page glass under a top app bar in a `Scaffold` fades out (16 dp, shadow room 64 dp, authored).
+- Fixed: page glass under a top app bar in a `Scaffold` keeps .25 (dark) or .17 (light) of its strength and is blurred (sigma 4.7 and 4 dp), measured on iOS 27.4; before Android 12 it fades out over 16 dp (authored).
 - Fixed: ink on glass with no blur and no pill takes the colour of the typical place where neither reaches 4.5:1 on both ends.
 - Test expectations: `GlassKnobTest.aSlidersBubbleComesAtOnce` <= 100 ms -> <= 70 ms; `GlassCalmNumbersTest` Calm height 64 -> 62 dp; `GlassMaterialComponentsTest` menu top 344 -> 304, no room below: bottom <= 661 -> 688; `GlassMenuFramesTest` dark menu over magenta: under half the page's -> 226 +-6 (old premise kept on a colourless menu).
 
