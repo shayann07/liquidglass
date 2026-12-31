@@ -320,6 +320,15 @@ class GlassQualityGovernorTest {
         assertTrue(g.rest(t + 5_700 * ms))
     }
 
+    /** A sheet that comes in on a phone at 0.5625, seven budgets a frame as long as it takes. */
+    @Test fun anOpenPanelNeverMakesTheEdgeCoarse() {
+        val g = GlassQualityGovernor()
+        var t = g.draw(0, 12, g.device(38f))
+        assertEquals(.5625f, g.factor)
+        repeat(100) { t += frame; g.onFrame(t, frame, 117 * ms, panel = true) }
+        assertEquals(.5625f, g.factor)
+    }
+
     @Test fun theLadderEndsAtTheRenderersFloor() {
         assertEquals(1f, GlassQualityLadder.first())
         assertEquals(0.25f, GlassQualityLadder.last())

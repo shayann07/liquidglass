@@ -44,7 +44,7 @@ import kotlin.time.TimeSource
  * **Down** at once when three of the last five frames were late, by one or two rungs, as far as the late frames say is
  * needed; by one when more than a quarter of the last twenty were. One slow frame never does it. Below 0.5625 the glass's edge is drawn
  * in steps and its rim is gone, so it takes more to go there: three of the last five frames over eight 60 Hz frames long, or more than half
- * of the last twenty over two. A menu that opens is a few heavy frames, and a page that changes is twenty just late ones, which are the
+ * of the last twenty over two, and none of them with a menu or sheet open. One that opens is a few heavy frames, and a page that changes is twenty just late ones, which are the
  * page's own work: neither is a slow device.
  *
  * **Back up** one rung after five seconds of drawing without a late frame, and only if the GPU time measured there leaves room for the
@@ -132,9 +132,10 @@ internal class GlassQualityGovernor(
 
     /**
      * Feeds one rendered frame: when it finished, how long it took from its vsync and how long the GPU worked on it (0
-     * when unknown). The report comes at [now], with later frames already on their way. Returns true when [factor] changed.
+     * when unknown). The report comes at [now], with later frames already on their way. With a [panel] open, a menu or a sheet, nothing is
+     * learned that leads below 0.5625: it has just come in, or changes for a moment. Returns true when [factor] changed.
      */
-    fun onFrame(finished: Long, duration: Long, gpu: Long, now: Long = finished): Boolean {
+    fun onFrame(finished: Long, duration: Long, gpu: Long, now: Long = finished, panel: Boolean = false): Boolean {
         follow()
         val previous = lastFinish
         lastFinish = maxOf(previous, finished)
@@ -147,6 +148,7 @@ internal class GlassQualityGovernor(
         if (refined || (changedAt != Long.MIN_VALUE && began < changedAt + StepSettles)) return false
         // The start of a movement pays for the rest before it (clocks, caches), not for the resolution.
         if (began - movedAt < WarmUp) return false
+        if (panel && memory.rung >= Sharp) return false
         val held = minOf(duration, finished - previous)
         val load = if (gpu > 0) gpu / BudgetNanos else (held / (1.5f * BudgetNanos)).let { if (it > 1f) it else 0f }
         loads.addLast(load)
@@ -305,6 +307,8 @@ internal class GlassAdaptiveScale(initial: Float = 1f) {
      * learned scale only then: it is made once and kept otherwise, and costs a frame nothing at any scale.
      */
     var pageMoves by mutableStateOf(false)
+    /** [pageMoves], and a finger scrolls it: the pieces on it move too, and are many. */
+    var scrolls by mutableStateOf(false)
     /** The factor for glass that has not changed since it was drawn last. */
     val standing: Float get() = if (pageMoves) factor else 1f
     /** There is a rest to wait for. Read by the polling only, never while composing. */
@@ -405,7 +409,7 @@ internal fun rememberGlassAdaptiveScale(enabled: Boolean): GlassAdaptiveScale {
     val page = remember(governor) { GlassPageWatch() }
     GlassFrameTimes(enabled, onDraw = {
         val changed = governor.onDraw(glassClockNanos(), GlassHeldPresses.downs)
-        if (page.dragged()) scale.pageMoves = true
+        if (page.dragged()) { scale.pageMoves = true; scale.scrolls = true }
         if (changed) publish()
     }) { duration, gpu, age ->
         val now = glassClockNanos()
@@ -415,8 +419,9 @@ internal fun rememberGlassAdaptiveScale(enabled: Boolean): GlassAdaptiveScale {
             // What was late was so with the still glass sharp: it says nothing about the scale in force.
             if (moves && !scale.pageMoves) governor.forget(now)
             scale.pageMoves = moves
+            if (!moves) scale.scrolls = false
         }
-        governor.onFrame(now - age, duration, gpu, now)
+        governor.onFrame(now - age, duration, gpu, now, panel = GlassTravel.open > 0)
         publish()
     }
     LaunchedEffect(governor, scale) {
@@ -426,7 +431,7 @@ internal fun rememberGlassAdaptiveScale(enabled: Boolean): GlassAdaptiveScale {
             delay(200)
             val now = glassClockNanos()
             // Also under a finger that rests: what it holds is sharp until it moves on.
-            if (governor.isAtRest(now) && !governor.isTooSlowToRefine) scale.pageMoves = false
+            if (governor.isAtRest(now) && !governor.isTooSlowToRefine) { scale.pageMoves = false; scale.scrolls = false }
             governor.rest(now, GlassHeldPresses.downs)
             publish()
         }
