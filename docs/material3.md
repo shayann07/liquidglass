@@ -89,7 +89,7 @@ To draw all of them exactly as given, provide `LocalGlassAdaptiveForeground prov
 | `PrimaryTabRow`, `SecondaryTabRow`, `TabRow`, `Tab` | the same segmented control |
 | `ScrollableTabRow` | Material's tabs scrolling inside a glass capsule |
 | `SearchBar`, `DockedSearchBar` | a glass capsule field and, while active, a glass results panel (the classic `query`/`active` parameters) |
-| `AlertDialog`, `BasicAlertDialog` | an iOS alert: a glass panel over a light scrim. Authored: no iOS recording of an alert exists, and a system alert may be an opaque card over a scrim rather than glass, so the glass panel is a design choice, not a measurement. Its short opening and closing are authored too |
+| `AlertDialog`, `BasicAlertDialog` | an iOS alert: a glass panel over a scrim. It comes down from 1.2 of its size as it fades in and leaves by fading alone, over black .48 in a dark scheme and .2 in light: measured on iOS 27.4's system alert. Its size, shape and glass are authored |
 | `ModalBottomSheet`, `rememberModalBottomSheetState` | an iOS sheet: a floating glass panel in the measured sheet material (`GlassMaterialDefaults.sheet`: a 7.17 / 8.67 dp blur and a compressed tone, no detail term); drag down or tap outside to dismiss; pass `glass = GlassMaterialDefaults.panel` for the card-like look before 2.0.0 |
 | `DropdownMenu`, `DropdownMenuItem` | an iOS menu: a glass panel under its anchor, 250 dp wide on a phone and 224 dp where the window's shorter side is 600 dp or more (iOS's widths; a `modifier` with a width replaces them), in the measured menu material (`GlassMaterialDefaults.menu`: an 8.17 / 11.8 dp blur and a compressed tone, no detail term); pass `glass = GlassMaterialDefaults.panel` for the card-like look before 2.0.0. It grows out of its anchor and shrinks away about its own middle (measured on an iPhone 13, iOS 27.4) |
 | `Snackbar` (both) | a glass capsule |
@@ -97,7 +97,7 @@ To draw all of them exactly as given, provide `LocalGlassAdaptiveForeground prov
 | `ElevatedAssistChip`, `ElevatedFilterChip`, `ElevatedSuggestionChip` | the glass chips (glass carries its own depth) |
 | `RangeSlider` | iOS's thin track filled between two thumbs, each like `Slider`'s |
 | `Surface` (both) | a frosted glass panel; `color` tints it |
-| `TooltipBox`, `PlainTooltip`, `RichTooltip` | a glass capsule or panel in the app's window, placed by Material's position provider; long press or hover shows it. It opens and closes as a dialog does |
+| `TooltipBox`, `PlainTooltip`, `RichTooltip` | a glass capsule or panel in the app's window, placed by Material's position provider; long press or hover shows it. It is there at once and leaves with a fade |
 | `ModalDrawerSheet`, `DismissibleDrawerSheet`, `PermanentDrawerSheet`, `NavigationDrawerItem` | iPadOS's sidebar: a floating frosted panel inside Material's drawer; the selected item is a prominent glass capsule |
 | `DatePickerDialog`, `TimePickerDialog`, `DatePicker`, `DateRangePicker` | a glass dialog in the app's window; the pickers lose their opaque container |
 | `LeadingIconTab`, `PrimaryScrollableTabRow`, `SecondaryScrollableTabRow` | glass segments; Material's scrolling tabs in a glass capsule |

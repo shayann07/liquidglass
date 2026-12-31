@@ -67,7 +67,7 @@ Children using the same settings share one view.
 | `glass` | What `glassEffect` draws when it is given no `Glass`. |
 | `containerSpacing` | `GlassEffectContainer`'s default merge distance. |
 | `renderScale` | 0.25 to 1. The fraction of full resolution the glass renders at. See [Performance](performance.md#rendering-at-reduced-resolution). On Android the theme lowers it by itself while frames are missed; see `LocalGlassAdaptiveQuality`. |
-| `reduceTransparency` | 0 to 1. Reduce Transparency: raises the material's opacity. Android has no system setting; drive it from your own. See [Accessibility](accessibility.md). |
+| `reduceTransparency` | 0 to 1. Reduce Transparency: raises the material's opacity; at 1 surfaces are solid. Android has no system setting; drive it from your own. See [Accessibility](accessibility.md). |
 | `increaseContrast` | 0 to 1. Increase Contrast: the material goes predominantly white (light theme) or black (dark theme) with a contrasting border; tinted glass keeps its tint. See [Accessibility](accessibility.md#increase-contrast-a-partial-analogue). |
 | `clarity` | How clear the glass below is: 0 regular, 1 clear, down to -1 more solid than regular. Every bar, button, card, menu and sheet takes it, except glass with a `clarity` of its own and glass made from a `GlassStyle` or a `GlassTabBarStyle` you pass. A nested theme that does not set it has its parent's. It can be animated. The two accessibility settings have the last word: under full Reduce Transparency no glass is clearer than regular. |
 

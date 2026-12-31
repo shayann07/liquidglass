@@ -45,16 +45,18 @@ import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import com.wexpa.liquidglass.glassEffect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.material3.DropdownMenuItem as M3DropdownMenuItem
 
 private val Scrim = Color.Black.copy(alpha = .2f)
 
+/** A dialog dims the page more in dark: MEASURED on iOS 27.4's system alert, black at .48 there and .20 in light (31 December 2026). */
+private val DarkDialogScrim = Color.Black.copy(alpha = .48f)
+
 // ---- Dialogs ---------------------------------------------------------------------------------------
 
 /**
- * Material 3's `AlertDialog` as an iOS 26 alert: a glass panel over a light scrim, drawn in the same
+ * Material 3's `AlertDialog` as an iOS alert: a glass panel over a scrim, drawn in the same
  * window as the app (in [GlassOverlay]) so the glass refracts the screen behind it. The same parameters.
  */
 @Composable
@@ -94,7 +96,7 @@ fun AlertDialog(
     } }
 }
 
-/** Material 3's `BasicAlertDialog`: [content] centred over a light scrim, in the app's window. */
+/** Material 3's `BasicAlertDialog`: [content] centred over a scrim, in the app's window. */
 @Composable
 fun BasicAlertDialog(
     onDismissRequest: () -> Unit,
@@ -103,8 +105,9 @@ fun BasicAlertDialog(
     content: @Composable () -> Unit,
 ) = GlassOverlay {
     val clock = rememberPanelClock()
+    val scrim = if (MaterialTheme.colorScheme.isDark) DarkDialogScrim else Scrim
     DismissOnBack(properties.dismissOnBackPress) { onDismissRequest() }
-    Box(Modifier.fillMaxSize().leavingAs(ScrimExit).graphicsLayer { alpha = PanelOpening.alpha(abs(clock())) }.background(Scrim).clickable(interactionSource = remember { MutableInteractionSource() },
+    Box(Modifier.fillMaxSize().leavingAs(ScrimExit).graphicsLayer { alpha = PanelOpening.alpha(clock()) }.background(scrim).clickable(interactionSource = remember { MutableInteractionSource() },
         indication = null) { if (properties.dismissOnClickOutside) onDismissRequest() })
     Box(modifier.align(Alignment.Center).padding(24.dp).opensAsPanel(clock)
         // Swallow taps on the panel so they do not reach the scrim.

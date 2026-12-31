@@ -296,6 +296,35 @@ class GlassKnobTest {
      * Held it is the switch's bubble: 174 x 114 px in iOS 27.4's Settings, a white pill here, where nothing can refract. Until
      * 30 December it was held to its resting size, which Safari's web slider keeps; no native one had been recorded held.
      */
+    /** The frames from the touch until the knob behind [tag] has begun to grow. */
+    private fun androidx.compose.ui.test.ComposeUiTest.framesToGrow(control: String, tag: String): Int {
+        val rest = onNodeWithTag(tag, useUnmergedTree = true).inDp(scale).height
+        onNodeWithTag(control).performTouchInput { down(center) }
+        repeat(40) { i ->
+            mainClock.advanceTimeByFrame()
+            if (onNodeWithTag(tag, useUnmergedTree = true).inDp(scale).height > rest + .5f) return i + 1
+        }
+        error("$control never grew")
+    }
+
+    /** iOS 27.4: a switch on a page that scrolls shows its bubble about 195 ms after the touch. */
+    @Test fun aHeldSwitchWaitsAboutAsLongAsOniOS() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
+        mainClock.autoAdvance = false
+        setContent { Frame { Switch(false, {}, Modifier.testTag("sw")) } }
+        mainClock.advanceTimeBy(100)
+        val frames = framesToGrow("sw", GlassKnobTestTag)
+        assertTrue(frames * frame in 170f..230f, "the bubble began to grow ${(frames * frame).toInt()} ms after the touch")
+    }
+
+    /** iOS 27.4: a slider's after 25 to 50 ms. Here the bubble's own start takes a few frames: 83 ms in this test's clock. */
+    @Test fun aSlidersBubbleComesAtOnce() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
+        mainClock.autoAdvance = false
+        setContent { Frame { Slider(.5f, {}, Modifier.width(100.dp).testTag("sl")) } }
+        mainClock.advanceTimeBy(100)
+        val frames = framesToGrow("sl", SliderThumbTestTag)
+        assertTrue(frames * frame <= 100f, "the bubble began to grow ${(frames * frame).toInt()} ms after the touch")
+    }
+
     @Test fun theSliderThumbIs37By24AndTheSwitchsBubbleWhileHeld() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
         mainClock.autoAdvance = false
         var value by mutableStateOf(.5f)

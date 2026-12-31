@@ -36,6 +36,8 @@ these entries, with the measurements and every changed default, are in
 - On Android the theme lowers the glass's resolution while the GPU falls behind, then raises it again.
   `LocalGlassAdaptiveQuality provides false` turns that off.
 - Glass follows the system's reduced motion, reduced transparency and contrast settings unless you set them yourself.
+- With Reduce Transparency at full (`1`), bars, buttons, panels, menus, dialogs and sheets are solid, as on iOS 27.4; nothing of the page shows through. A
+  lens, a tab bar's selector and a control's thumb stay clear. It used to raise the glass's opacity only.
 - Material 3: text and icons on glass turn lighter or darker with the page behind it, so that they stay readable.
   `LocalGlassAdaptiveForeground provides false` keeps the colours as given.
 - Material 3: the switch, sliders, menus and sheets have iOS 27's sizes and materials.
@@ -55,8 +57,12 @@ these entries, with the measurements and every changed default, are in
 - Material 3: the switch, the slider and the segmented buttons lift the tab bar's own bubble, at iOS 27's pace: the small ones swing a little past their size
   and back, a segment does not, and a tap keeps the bubble up until it is nearly there. The bubble looks through to what lies under it.
   On a slow page a tap's trip takes in up to 0.1 s of the time since the finger lifted.
-- Material 3: menus, dialogs and tooltips open and close in motion; they were there and gone in one frame. A menu grows out of its button and shrinks away
-  as iOS 27's does. What closes takes no touches and runs none of your code any more. With reduced motion they only fade.
+- Material 3: menus and dialogs open and close in motion; they were there and gone in one frame. A menu grows out of its button and shrinks away
+  as iOS 27's does. A tooltip is there at once and leaves with a fade. What closes takes no touches and runs none of your code any more. With reduced motion
+  they only fade.
+- Material 3: a dialog comes and goes as iOS 27.4's system alert does: down from 1.2 of its size as it fades in, out by fading alone, over a page dimmed
+  more in a dark scheme (black .48; light stays .2).
+- A held control's bubble comes up at iOS 27's time: a slider's at once, a switch's and a segment's after about a fifth of a second.
 - `GlassScrollEdgeStyle.Hard` looks like the bar iOS 27 draws over a scrolled page: the content is blurred and darkened evenly, with a fine line where it ends.
 - Material 3: a sheet grows and shrinks smoothly when its content changes height, and the search field presses and pulls like the buttons.
 - Web: a change on a sheet, a switched segment or a text that fades, draws far less. On an iPhone 13 the demo's sheet went from 8 to 13 slow pictures

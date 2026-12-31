@@ -37,9 +37,10 @@ LiquidGlassTheme(
 
 It has the last word over the theme's and a glass's own `clarity`: at 1 no glass is clearer than regular.
 
-It raises the material's opacity rather than switching it off, which keeps the shape and the
-edge lighting intact for anyone who wants to keep seeing them. It is a slider, not a boolean, if
-you want to offer that.
+At `1` bars, buttons, panels, menus, dialogs and sheets are solid, as on iOS 27.4 (measured: 20 of 255 in dark,
+255 in light): nothing of the page shows through, and a tint you gave stays. A lens, a tab bar's selector and a
+control's thumb stay clear, as iOS's held bubbles do. Between 0 and 1 the glass only gets more opaque, so it is a
+slider, not a boolean, if you want to offer that.
 
 On Android 12 and older, which draw a plain surface instead of glass, both settings act on that surface: it becomes
 solid, and Increase Contrast adds a border. A `Glass.Lens` stays clear.
