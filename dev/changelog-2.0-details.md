@@ -25,7 +25,7 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](../docs/migratin
 - Default changed: `Calm()` bar height 62 dp (64), pill 54, held lens 72.
 - Fixed: page glass under a top app bar in a `Scaffold` fades out (16 dp, shadow room 64 dp, authored).
 - Fixed: ink on glass with no blur and no pill takes the colour of the typical place where neither reaches 4.5:1 on both ends.
-- Test expectations: `GlassKnobTest.aSlidersBubbleComesAtOnce` <= 100 ms -> <= 70 ms; `GlassCalmNumbersTest` Calm height 64 -> 62 dp.
+- Test expectations: `GlassKnobTest.aSlidersBubbleComesAtOnce` <= 100 ms -> <= 70 ms; `GlassCalmNumbersTest` Calm height 64 -> 62 dp; `GlassMaterialComponentsTest` menu top 344 -> 304, no room below: bottom <= 661 -> 688; `GlassMenuFramesTest` dark menu over magenta: under half the page's -> 226 +-6 (old premise kept on a colourless menu).
 
 ### A pull leans, as on iOS 27 (28 December)
 
