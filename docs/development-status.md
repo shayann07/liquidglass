@@ -19,7 +19,7 @@ research remains available; this page identifies which later changes supersede i
 - **Demo:** round and word buttons are 44 dp high with 17 sp words, icon lines 2.1 dp, and the tab bar's icons 22 to 26 dp with the moon and star filled: **measured** in iOS 27.4's Clock, Settings and
   Safari on an iPhone 13, in the dark. The chips have no counterpart there and take the word button's size (**authored**). Menu rows, alerts and sheet headers still differ ([#276](https://github.com/shayann07/liquidglass/issues/276)).
 - Judged by the project owner on a nubia Z2473 and a Pixel 7. He found the search and scrolling jerky first and good after the next change.
-- **Changed:** a panel that opens is lowered by late frames during its first second, a closing menu is drawn once and faded, and a scroll edge's strip is mixed once a frame on Android
+- **Changed:** a panel that opens is lowered by late frames during its first second, and a closing menu is drawn once and faded
   ([figures](performance.md#glass-that-stands-still-while-a-bubble-travels-1-january)). **Not matched:** scrolling a list under glass still drops frames on the nubia (median 18 ms, now and then 60).
 
 ## Hold-and-slide menus, step dots, the scroll edge and a drawer (31 December, evening)
