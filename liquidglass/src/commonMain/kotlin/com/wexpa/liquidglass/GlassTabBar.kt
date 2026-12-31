@@ -2359,6 +2359,7 @@ private fun ItemRow(
     // screen reader would read each label two or three times.
     // A mirrored RTL bar (#161) orders its tabs with traversal indices; the group keeps those indices to its own tabs.
     val mirrorCount = LocalGlassTabMirrorCount.current
+    val region = LocalGlassRegion.current
     val group = Modifier
         .fillMaxSize()
         .then(if (onClick != null) Modifier.selectableGroup() else Modifier.clearAndSetSemantics {})
@@ -2369,7 +2370,7 @@ private fun ItemRow(
         // target half the gap to the nearer neighbour, so a closed-up end never overlaps the next.
         Layout(
             modifier = group,
-            content = { repeat(count) { index -> ItemCell(index, Modifier.inkOn(inkOf(index)), true, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale, index == marked) } },
+            content = { repeat(count) { index -> ItemCell(index, Modifier.inkOn(inkOf(index), region), true, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale, index == marked) } },
         ) { measurables, constraints ->
             val h = constraints.maxHeight
             val placeables = measurables.mapIndexed { index, m ->
@@ -2391,14 +2392,14 @@ private fun ItemRow(
             // Keyed by the app's own tab, so a mirrored bar (#161) whose item count changes keeps each tab's state
             // and focus with that tab, not with the slot it was drawn in.
             androidx.compose.runtime.key(if (mirrorCount > 0) mirrorCount - 1 - index else index) {
-                ItemCell(index, Modifier.inkOn(inkOf(index)).weight(1f), false, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale, index == marked)
+                ItemCell(index, Modifier.inkOn(inkOf(index), region).weight(1f), false, selectedFor, onClick, item, emphasisIndex, emphasis, onMeasured, semanticSelected, allScale, index == marked)
             }
         }
     }
 }
 
-private fun Modifier.inkOn(glass: GlassMorphHandle?): Modifier =
-    if (glass != null) modifierLocalProvider(ModifierLocalGlassMorph) { glass } else this
+private fun Modifier.inkOn(glass: GlassMorphHandle?, region: GlassRegion?): Modifier =
+    if (glass != null) modifierLocalProvider(ModifierLocalGlassMorph) { glass }.inkVeil(region, glass) else this
 
 @Composable
 private fun ItemCell(

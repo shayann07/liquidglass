@@ -205,6 +205,7 @@ internal fun GlassPageProbes(region: GlassRegion) {
     // A preview has no renderer to read the page back from.
     if (LocalInspectionMode.current) return
     for (probe in region.probes) key(probe) { RunProbe(region, probe) }
+    RunInkHold(region)
 }
 
 @Composable
@@ -437,6 +438,7 @@ private class GlassPageReader(
             return
         }
         for ((host, ground, level) in levels) if (level != null) host.ink.judge(level, ground.dark, at, scope, fade(), ground.startsLight, host.raise?.bar)
+        if (levels.any { it.third != null }) region.inkHold.answered()
     }
 }
 
