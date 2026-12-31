@@ -97,10 +97,33 @@ exactly, stay on `1.0.0`. The full list is in the
 | `Switch` | 63 x 28 dp, iOS's green and grey tracks, a larger clear lens while held | `colors` for the colours |
 | `Slider`, `RangeSlider` | a 37 x 24 dp white thumb that stays opaque while dragged (was a glass lens) | no switch |
 | Single-choice segmented buttons, tab rows that do not scroll | iOS's solid thumb that turns into a clear lens while held; the selected label has the others' colour | `activeContentColor` or `selectedContentColor` for the label |
-| `DropdownMenu` | menu material, 32 dp corners (was 24) | `glass = GlassMaterialDefaults.panel` for the material |
+| `DropdownMenu` | menu material that keeps the page's colour, 32 dp corners (was 24) | `glass = GlassMaterialDefaults.panel` for the material |
+| `DropdownMenu`'s place | over its button; it opened below it | [an `offset`](#a-menu-under-a-text-field) |
+| `Calm` tab bar height | 62 dp, iOS 27.4's (was 64) | `GlassTabBarStyle.Calm().copy(height = 64.dp)` |
 | `ModalBottomSheet` | frosted sheet material | `glass = GlassMaterialDefaults.panel` |
 
 `GlassLight` is the `light` argument of `Glass(style, light = ...)`.
+
+## A menu under a text field
+
+A `DropdownMenu` now covers its anchor, the layout it is placed in: its top is `offset`'s height below the anchor's top (4 dp by default), and with no
+room downward its bottom is that far above the anchor's bottom. In 1.0 it stood below the anchor. That suits a button, not a text field whose text must
+stay visible. To keep the earlier place, add the anchor's height to the offset:
+
+```kotlin
+val density = LocalDensity.current
+var fieldHeight by remember { mutableIntStateOf(0) }
+Box(Modifier.onSizeChanged { fieldHeight = it.height }) {
+    OutlinedTextField(value = text, onValueChange = onText)
+    DropdownMenu(
+        expanded = open,
+        onDismissRequest = { open = false },
+        offset = DpOffset(0.dp, with(density) { fieldHeight.toDp() } + 4.dp),
+    ) { /* items */ }
+}
+```
+
+The same offset keeps the place above the field when there is no room below.
 
 ## How clear the glass is
 

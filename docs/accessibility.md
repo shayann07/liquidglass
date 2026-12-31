@@ -137,6 +137,9 @@ Box(Modifier.glassEffect()) {
   colour keeps its hue.
 - Text aims at 4.5:1 and icons at 3:1, so an icon keeps more of its colour. Colours you pass to a component are adjusted too; how see-through they are is kept.
 - What sets a colour of its own is left alone: a `Text` with a `color`, a `tint` on an `Icon`, and the hours of Material's time picker. The date pickers' colours are adjusted, except on the filled circles Material draws itself.
+- On see-through glass that blurs nothing, such as a Control Center tile, a picture can be dark in one part and bright in another. Where neither black
+  nor white reads on both, the text takes the one that reads on most of the glass; a tile half dark and half bright has one colour only, and part of it
+  can read badly.
 - The glass itself does not change. Switches, sliders and lenses are left alone, and so are pictures and badges with colours of their own.
 - A label on strongly tinted glass, such as a prominent button's, starts from the tint and not from the theme: white on purple stays white while it reads 4.5:1.
 - One piece of glass has one answer, and a tab bar has two: its selected tab lies on a darker or lighter pill, so over a mid tone the selected

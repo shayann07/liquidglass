@@ -57,8 +57,8 @@ Notes:
   sides of the field. The same reading on that take's top bar gives white 33 to 46 and steps of 1 to 5. In the App Store
   (light) the last 14 dp under the tab bar still hold black text at 0 with steps of 235. `Bottom` and `Both` remain for
   apps that want the effect there; that look is ours, not iOS's.
-- A taller bar: iOS measures from the bar's own edge, which was not measured here. The `height` parameter scales the
-  measured profile, so a taller bar can stretch it; that stretching is authored.
+- A bar of another height than `Calm()`'s 62 dp: iOS measures from the bar's own edge, which was not measured here. The `height`
+  parameter scales the measured profile, so a taller bar can stretch it; that stretching is authored.
 
 [`GlassScrollEdge`](../adaptation.md#the-scroll-edge-effect), the composable, stays for a chrome that does not sit on a
 scrolling container. It is always drawn and its numbers are authored.
