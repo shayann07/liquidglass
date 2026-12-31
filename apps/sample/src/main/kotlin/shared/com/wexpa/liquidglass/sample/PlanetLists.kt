@@ -261,7 +261,7 @@ private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () 
         }
         DropdownMenu(open, { open = false }) {
             MenuSwitch("Dark theme", dark) { state.darkChoice = it }
-            MenuSwitch("Match the system", state.darkChoice == null) { state.darkChoice = if (it) null else dark }
+            MenuSwitch("Match system", state.darkChoice == null) { state.darkChoice = if (it) null else dark }
             MenuSlider("Clear glass", state.clarity, "clarity") { state.clarity = it }
             DropdownMenuItem({ Text("Clear saved planets") }, { open = false; clearing = true }, enabled = state.saved.isNotEmpty())
             DropdownMenuItem({ Text("Atlas Studio") }, { open = false; onSwitchScreen() })
