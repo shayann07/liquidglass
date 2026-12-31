@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -214,11 +216,14 @@ internal fun tooltipPosition(insets: WindowInsets = WindowInsets.safeDrawing): P
     return remember(safe, density) { with(density) { TooltipPosition(safe, 12.dp.roundToPx(), 8.dp.roundToPx()) } }
 }
 
+/** What a pressed row lights up in: round, as all that lies around it. */
+internal val RowShape = RoundedCornerShape(24.dp)
+
 /** A picture, two lines and what stands at the end: the row of every list in the app. */
 @Composable
 internal fun ListRow(picture: @Composable () -> Unit, title: String, subtitle: String, modifier: Modifier = Modifier,
                      onClick: (() -> Unit)? = null, trailing: @Composable RowScope.() -> Unit = {}) =
-    Row(modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+    Row(modifier.fillMaxWidth().then(if (onClick != null) Modifier.clip(RowShape).clickable(role = Role.Button, onClick = onClick) else Modifier)
         .heightIn(min = 72.dp).padding(horizontal = 8.dp, vertical = 8.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         picture()

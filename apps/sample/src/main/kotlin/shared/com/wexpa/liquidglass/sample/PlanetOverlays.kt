@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -249,7 +250,7 @@ internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, 
 /** A result on one line, for a phone on its side with the keyboard up. */
 @Composable
 private fun ShortRow(planet: Planet, moon: Moon?, name: String, about: String, dark: Boolean, modifier: Modifier, onClick: () -> Unit) =
-    Row(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 8.dp),
+    Row(modifier.fillMaxWidth().clip(RowShape).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 8.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         if (moon == null) PlanetDisc(planet, dark, size = 32.dp) else MoonDisc(moon, dark, 32.dp)
         Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
