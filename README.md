@@ -58,6 +58,10 @@ import com.wexpa.liquidglass.material3.TopAppBar
 import com.wexpa.liquidglass.material3.Card
 ```
 
+The components, on three screens of one app:
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/material3-all-dark.webp"><img src="docs/assets/material3-all-light.webp" width="820" alt="Three phone screens in glass: a trip with a top bar, segments, a switch, sliders, chips and buttons; a list with search, an open menu and a snackbar; and a bottom sheet with tabs and a calendar"></picture></p>
+
 [All components](docs/material3.md), and [the tab bar](docs/tab-bar.md) with its search button.
 
 ## Soft to clear, one number
