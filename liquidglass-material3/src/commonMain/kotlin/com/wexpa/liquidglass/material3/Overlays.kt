@@ -416,8 +416,9 @@ fun DropdownMenuItem(
     val source = interactionSource ?: remember { MutableInteractionSource() }
     if (rows != null) {
         val row = remember { MenuRow() }
-        val hovered by source.collectIsHoveredAsState()
-        val focused by source.collectIsFocusedAsState()
+        // Read here, not in the effect: only what the composition reads composes it again.
+        val hovered = source.collectIsHoveredAsState().value
+        val focused = source.collectIsFocusedAsState().value
         SideEffect { row.enabled = enabled; row.onClick = onClick; row.hovered = hovered; row.focused = focused }
         DisposableEffect(rows) { rows.rows += row; onDispose { rows.rows -= row } }
         placed = modifier.onGloballyPositioned { row.at = it }.focusProperties { if (rows.touching) canFocus = false }
