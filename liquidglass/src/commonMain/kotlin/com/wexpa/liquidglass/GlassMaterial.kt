@@ -182,7 +182,7 @@ object GlassMaterial {
     /**
      * Menu panel, colour: about its luma the menu keeps this share of the blurred page's colour ([GlassStyle.chromaGain]). The tone tables above were
      * measured on greys, so without it each channel went through the grey curve and a coloured page came through nearly grey. **Measured** on iOS 27.4's
-     * pull-down menu over a coloured picture (31 December 2026, one clip in each appearance, the page known from the frame before the menu opened):
+     * pull-down menu (Safari's `<select>`) over a coloured picture (31 December 2026, one clip in each appearance, the page known from the frame before the menu opened):
      * dark 0.895 (rms 19.1 levels before, 5.1 with it), light 0.818 (13.0 before, 6.2 with it); a second light still over red and green read 0.866.
      * Dark has no second ground. Measured at the default Tint Amount only; holding it at the slider's other places is AUTHORED.
      */
