@@ -94,7 +94,8 @@ internal class GlassLeaving(val layer: GraphicsLayer, private val at: Offset, pr
 
 /**
  * Tells [at] how far an exit of [millis] is, in each frame. A slow phone takes long over the first picture of what leaves; by the clock alone the rest would be
- * skipped and the menu gone at once, so one frame counts for [LongestStep] at most. As Compose's own animations it follows the system's animation scale.
+ * skipped and the menu gone at once, so one frame counts for [LongestStep] at most, and the
+ * first for [FirstStep]: a menu is a third smaller after two. As Compose's own animations it follows the system's animation scale.
  */
 internal suspend fun glassExitClock(millis: Int, at: (Float) -> Unit) {
     val slower = currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
@@ -102,7 +103,7 @@ internal suspend fun glassExitClock(millis: Int, at: (Float) -> Unit) {
     if (slower > 0f) {
         var last = withFrameNanos { it }
         while (now < millis) withFrameNanos { frame ->
-            now = (now + ((frame - last) / 1e6f).coerceAtMost(LongestStep) / slower).coerceAtMost(millis.toFloat())
+            now = (now + ((frame - last) / 1e6f).coerceAtMost(if (now == 0f) FirstStep else LongestStep) / slower).coerceAtMost(millis.toFloat())
             last = frame
             at(now)
         }
@@ -110,7 +111,8 @@ internal suspend fun glassExitClock(millis: Int, at: (Float) -> Unit) {
     at(millis.toFloat())
 }
 
-/** Two frames at 60 Hz. Authored. */
+/** One frame at 60 Hz, and two. Authored. */
+private const val FirstStep = 17f
 private const val LongestStep = 34f
 
 /** Runs [picture] out over everything else and calls [gone] after it; at once where the theme is on its way out itself. */

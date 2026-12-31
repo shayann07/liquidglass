@@ -25,9 +25,9 @@ class GlassExitClockTest {
 
     @Test fun framesInTimeFollowTheClock() = assertEquals(listOf(16f, 32f, 48f), steps(1_000, 1_016, 1_032, 1_048))
 
-    @Test fun aSlowFirstPictureDoesNotEatTheFade() = assertEquals(listOf(34f, 50f), steps(1_000, 1_120, 1_136))
+    @Test fun aSlowFirstPictureDoesNotEatTheFade() = assertEquals(listOf(17f, 33f), steps(1_000, 1_120, 1_136))
 
-    @Test fun itEndsAtItsEnd() = assertEquals(listOf(34f, 68f, 100f, 100f), steps(0, 40, 80, 120))
+    @Test fun itEndsAtItsEnd() = assertEquals(listOf(17f, 51f, 85f, 100f, 100f), steps(0, 40, 80, 120, 160))
 
     @Test fun animationsSwitchedOffEndItAtOnce() = assertEquals(listOf(100f), steps(scale = 0f))
 
