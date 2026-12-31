@@ -9,6 +9,18 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Hold-and-slide menus, step dots, the scroll edge and a drawer (31 December, evening)
+
+- **New:** `Modifier.opensMenu` on a menu's button: a finger held on it for 0.2 s opens the menu, slides on to an item and picks it by lifting. The wait is
+  **authored**; it could not be measured on an iPhone. Tested on the desktop, **not on a phone yet**.
+- **New:** a `Slider` or `RangeSlider` with `steps` has a dot under its track at each step. **Measured** on iOS 27.4 in the dark: 3 pt wide, 8.5 pt below the
+  track's middle, white at .12. The light theme's black at .12 is **authored**.
+- **Fixed:** on the desktop and the web `glassScrollEdge` blurred less than its numbers say. Its edges are now 4.51, 3.79, 2.92, 1.68 and 0.63 px wide at five
+  heights where iOS 27 **measured** 4.4, 3.9, 3.0, 1.5 and 0.4 (3.96, 3.15, 2.22, 1.15 and 0.35 before). The glass itself uses the same conversion there; it was
+  fitted with it and is unchanged.
+- **Fixed:** glass laid over a whole `Scaffold`, an open drawer for one, was blurred and faint where it covered the top bar. Tested on the desktop only.
+- **Fixed:** the light on a menu's row stayed behind when the menu scrolled. A small bar's title stands 12 dp from the round button before it (2 dp before).
+
 ## Title, menu, slider, tile text and tab bar height (31 December)
 
 The last changes chosen for 2.0.0. The slider's and the title's nearby tests passed on the desktop renderer; the menu, tile text and bar height have
@@ -38,8 +50,7 @@ iPhone was recorded again.
   **Authored:** how it changes over the Tint Amount.
 - **Changed:** a finger can go down on an open item and slide; the row under it is lit and lifting picks it. The press ripple is left out. A menu that
   scrolls keeps the drag for scrolling.
-- **Not matched:** the menu's horizontal place stays Material's start edge (iOS centred it on the button in the one case recorded); a finger cannot go
-  down on the app's button and slide into the menu in one movement; the whole dark panel does not brighten under a finger as the iPhone's does. The
+- **Not matched:** the menu's horizontal place stays Material's start edge (iOS centred it on the button in the one case recorded); the whole dark panel does not brighten under a finger as the iPhone's does. The
   sheet's colour was not measured and its material is unchanged.
 
 ### The slider's bubble
