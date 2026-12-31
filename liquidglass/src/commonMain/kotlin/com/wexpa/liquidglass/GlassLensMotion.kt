@@ -120,7 +120,6 @@ internal suspend fun glassTravels(keeps: Boolean, place: () -> Any?, panel: Bool
         if (GlassTravel.lenses == 0) renewKeptGlass(0L)
     }
     fun travels(yes: Boolean) { moving(yes); travels = yes; count() }
-    if (panel) GlassTravel.open++
     count()
     if (keeps && panel) launch {
         snapshotFlow(touches).drop(1).collectLatest {
@@ -138,5 +137,5 @@ internal suspend fun glassTravels(keeps: Boolean, place: () -> Any?, panel: Bool
             awaitGlassFrames((if (opens) GlassPanelOpensMillis else GlassLensRestMillis) * 1_000_000L)
             travels(false)
         }
-    } finally { touched = false; travels(false); if (panel) GlassTravel.open-- }
+    } finally { touched = false; travels(false) }
 }

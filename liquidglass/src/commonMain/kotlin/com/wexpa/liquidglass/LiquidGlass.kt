@@ -141,6 +141,9 @@ internal class LiquidGlassState(
 
     internal val inPortal: Boolean get() = portal != null
 
+    /** Whether this state's glass is in a dialog, sheet, menu or tooltip, which lies over the whole page, and not in a bar on it. */
+    internal val inOpenPanel: Boolean get() = portal?.root != null
+
     /** Whether this state's glass lies on glass over the page, as on a sheet. */
     internal val onPanel: Boolean get() = portal != null && liesOn != null
 
@@ -539,6 +542,7 @@ internal fun Modifier.liquidGlassCore(
     // A sheet or a dialog that slides: the page under it stands still, and what lies on it goes with it.
     val keepsPieces = glassPiecesKept
     val flat = remember(style) { style.flatColor }
+    if (keepsPieces && state.inOpenPanel) DisposableEffect(Unit) { GlassTravel.open++; onDispose { GlassTravel.open-- } }
     if (picture != null && keepsPieces && state.inPortal) LaunchedEffect(picture) {
         glassTravels(keeps = true, { if (state.liesOn == null) panelPosition else null }, panel = true, touches = { if (state.liesOn == null) GlassTravel.touches else 0 }) { picture.travels = it }
     }

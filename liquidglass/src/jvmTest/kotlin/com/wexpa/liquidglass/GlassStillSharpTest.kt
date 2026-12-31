@@ -1,0 +1,137 @@
+package com.wexpa.liquidglass
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.use
+import kotlin.math.abs
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** While a phone's GPU falls behind, only glass that moves is drawn at the lowered resolution ([GlassAdaptiveScale]). */
+@OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
+class GlassStillSharpTest {
+    init { startTestGraphics() }
+
+    @AfterTest fun reset() { glassPiecesKept = glassKeepsPieces; GlassTravel.open = 0 }
+
+    private inner class Page(val scene: ImageComposeScene, val move: (Int) -> Unit, private val region: () -> GlassRegion) {
+        private var t = 0L
+        val scale = GlassAdaptiveScale(1f)
+
+        fun step(): IntArray = GlassLabScene.pixelsOf(scene.render((t * 1_000_000L).also { t += 16 }))
+
+        fun settled(): IntArray { repeat(6) { step() }; return step() }
+
+        fun lower(factor: Float) { region().state.adaptive = scale; scale.factor = factor; Snapshot.sendApplyNotifications() }
+
+        fun press(type: PointerEventType, x: Float, y: Float) { scene.sendPointerEvent(type, Offset(x, y), timeMillis = t); step() }
+    }
+
+    /** Two round pieces over stripes: one stands at 20, 20, the other at 120 and 20 or a little further. */
+    private fun page(block: Page.() -> Unit) {
+        var at by mutableIntStateOf(120)
+        lateinit var region: GlassRegion
+        ImageComposeScene(220, 110, Density(1f)) {
+            LiquidGlassTheme(dark = true, background = Color.Black) {
+                region = LocalGlassRegion.current!!
+                Box(Modifier.fillMaxSize()) {
+                    Canvas(Modifier.fillMaxSize()) { for (x in 0 until 220 step 10) if (x / 10 % 2 == 0) drawRect(Color(0xFFE8A050), Offset(x.toFloat(), 0f), Size(10f, 110f)) }
+                    Box(Modifier.offset(20.dp, 20.dp).size(70.dp).glassEffect(Glass.Regular, CircleShape))
+                    Box(Modifier.offset { IntOffset(at, 20) }.size(70.dp).glassEffect(Glass.Regular, CircleShape))
+                }
+            }
+        }.use { scene -> Page(scene, { at = it; Snapshot.sendApplyNotifications() }, { region }).block() }
+    }
+
+    /** The most that [a] and [b] differ in the columns [x]. */
+    private fun off(a: IntArray, b: IntArray, x: IntRange): Int =
+        a.indices.filter { it % 220 in x }.maxOf { i -> (0..16 step 8).maxOf { abs((a[i] ushr it and 255) - (b[i] ushr it and 255)) } }
+
+    @Test fun glassThatStandsKeepsItsResolution() {
+        lateinit var moved: IntArray
+        page { settled(); move(124); moved = settled() }
+        page {
+            val before = settled()
+            lower(.25f)
+            assertEquals(0, off(before, step(), 0..219), "a lower scale alone changes no glass that stands")
+            move(124)
+            val now = step()
+            assertEquals(0, off(before, now, 0..105), "nor does another piece that moves")
+            assertTrue(off(moved, now, 110..219) > 8, "the piece that moves is drawn at the lower scale")
+        }
+    }
+
+    @Test fun aPieceIsSharpAgainWhenItHasStopped() {
+        lateinit var moved: IntArray
+        page { settled(); move(124); moved = settled() }
+        page {
+            settled(); lower(.25f); move(124)
+            val soft = step()
+            assertTrue(off(moved, soft, 110..219) > 8)
+            val until = System.nanoTime() + 5_000_000_000L
+            var now = soft
+            while (off(moved, now, 110..219) > 0 && System.nanoTime() < until) { Thread.sleep(50); Snapshot.sendApplyNotifications(); now = step() }
+            assertEquals(0, off(moved, now, 0..219), "the piece is drawn once more, sharp")
+        }
+    }
+
+    @Test fun allGlassIsLoweredWhileThePageMovesUnderIt() = page {
+        val before = settled()
+        lower(.25f)
+        scale.pageMoves = true
+        Snapshot.sendApplyNotifications()
+        val now = step()
+        assertTrue(off(before, now, 0..105) > 8 && off(before, now, 110..219) > 8)
+        scale.pageMoves = false
+        Snapshot.sendApplyNotifications()
+        assertEquals(0, off(before, step(), 0..219))
+    }
+
+    @Test fun aFingerThatDragsOnNoGlassMovesThePage() {
+        glassPiecesKept = true
+        page {
+            settled()
+            fun drag(from: Float): Int {
+                val before = GlassTravel.pageDrags
+                press(PointerEventType.Press, from, 100f)
+                for (i in 1..6) press(PointerEventType.Move, from, 100f - i * 10f)
+                press(PointerEventType.Release, from, 40f)
+                return GlassTravel.pageDrags - before
+            }
+            assertTrue(drag(105f) > 0, "a finger on the page")
+            GlassTravel.open = 1
+            assertEquals(0, drag(105f), "a finger while a menu is open")
+        }
+    }
+
+    @Test fun lateFramesWithNoGlassMovingAreThePage() {
+        val ms = 1_000_000L
+        val watch = GlassPageWatch()
+        fun late(at: Long, glassMovedAt: Long) = watch.movesUnseen(at * ms, 20 * ms, 25 * ms, glassMovedAt * ms)
+        assertFalse(late(1_000, 990)); assertFalse(late(1_020, 1_010)); assertFalse(late(1_040, 1_030)); assertFalse(late(1_060, 1_050), "glass moves")
+        assertFalse(late(2_000, 1_050)); assertFalse(late(2_020, 1_050)); assertTrue(late(2_040, 1_050), "three late frames and no glass that moves")
+        assertFalse(watch.movesUnseen(2_060 * ms, 20 * ms, 9 * ms, 0), "a frame in time")
+    }
+}
