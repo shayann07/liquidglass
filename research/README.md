@@ -1688,6 +1688,10 @@ that goes more than 3 dp up or down the page, further than along, in its first 6
   dark panel brightening while a finger is down (156/109/68 at rest to 192/129/74).
 - **Measured:** the Clock app's tab bar is 62 pt, its held lens 72.7 pt. `Calm()` is 62 dp now (64 before). A striped-page test read differently at 62 only
   because the stripes fell 3 px elsewhere under the glass: shifted to match, 62 reads what 64 reads.
+- **A stepped slider's dots** (iPhone 13, iOS 27.4, dark, one recording): 9.1 px wide at 3 px per point, their middle 25.5 px below the track's, one under every place the
+  thumb can rest, (55, 54, 57) to (57, 56, 59) on a card of (28, 28, 30): white at .12. Not measured in light.
+- **The scroll edge's widths**, measured before (4.4, 3.9, 3.0, 1.5 and 0.4 px), are met on the desktop to 0.23 px since its blur gets the radius Compose asks for; it was up to
+  0.78 px short.
 - **Under a top bar** (iPhone 13, iOS 27.4, 17 stills of a Settings list at rest): content keeps .25 (dark) and .17 (light) of its strength, +-.04, from the
   bar's lower edge at once, and is blurred by a sigma of 1.3 to 1.7 pt at the edge, 4.7 and 4 pt at the title, 6.7 and 4.7 pt above it (+-2 pt). Glass cards under a
   `Scaffold`'s top bar have those strengths and the title's sigma; where Android cannot blur they fade out over 16 dp (authored).
