@@ -373,7 +373,7 @@ private fun PortalLayout(region: GlassRegion, entry: GlassPortalEntry) {
         // Laid out over the whole overlay and placed where the call site is, so that touches reach it.
         // A container or a segmented control on the page dissolves under a top bar as the page's other glass does.
         val ofThePage = !entry.inBar && entry.root == null
-        Layout(content = { entry.content(entry.state ?: region.state) }, modifier = Modifier.relayoutBy(entry.layout)
+        Layout(content = { KeepsLayersWhileLeaving(region) { entry.content(entry.state ?: region.state) } }, modifier = Modifier.relayoutBy(entry.layout)
             .then(if (ofThePage) Modifier.dissolvesUnderTopBars(region, entry.topBars) { Rect(entry.position.toOffset(), entry.size.toSize()) } else Modifier)
         ) { measurables, overlay ->
             if (entry.fillRoot) {

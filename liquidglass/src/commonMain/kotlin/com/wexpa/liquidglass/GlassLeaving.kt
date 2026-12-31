@@ -124,8 +124,8 @@ private const val LongestStep = 34f
 
 /**
  * Gives an overlay's [content] a graphics context that holds a layer back while pictures of what has left are drawn. The glass of a panel is drawn from layers it
- * keeps itself, and they are released with the panel, before its last picture is drawn for the first time: without this the picture had no page in its glass, and
- * in Safari no glass at all.
+ * keeps itself, and they are released with the panel, before its last picture is drawn for the first time: without this the picture had no page in its glass on
+ * the web. Round the content itself: a portal's is composed under its call site, with the locals there.
  */
 @Composable
 internal fun KeepsLayersWhileLeaving(region: GlassRegion, content: @Composable () -> Unit) {
