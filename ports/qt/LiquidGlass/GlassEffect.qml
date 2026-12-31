@@ -43,6 +43,7 @@ ShaderEffect {
     property real uHeldEdgeTone
     property real uHeldGlowReach
     property real uHeldEdgeRecovery
+    property vector4d uHeldFree
     property real uRestMap
     property real uWideStrip
     property real uWideScale
@@ -65,6 +66,7 @@ ShaderEffect {
     property real uBevelPeak
     property real uEdgeShadow
     property point uTopShade
+    property point uFingerLight
     property real uCapEdgeShadow
     property point uOuterContour
     property point uLayer
@@ -135,6 +137,7 @@ ShaderEffect {
         v = values.uHeldEdgeTone; if (v) uHeldEdgeTone = v[0]
         v = values.uHeldGlowReach; if (v) uHeldGlowReach = v[0]
         v = values.uHeldEdgeRecovery; if (v) uHeldEdgeRecovery = v[0]
+        v = values.uHeldFree; if (v) uHeldFree = Qt.vector4d(v[0], v[1], v[2], v[3])
         v = values.uRestMap; if (v) uRestMap = v[0]
         v = values.uWideStrip; if (v) uWideStrip = v[0]
         v = values.uWideScale; if (v) uWideScale = v[0]
@@ -157,6 +160,7 @@ ShaderEffect {
         v = values.uBevelPeak; if (v) uBevelPeak = v[0]
         v = values.uEdgeShadow; if (v) uEdgeShadow = v[0]
         v = values.uTopShade; if (v) uTopShade = Qt.point(v[0], v[1])
+        v = values.uFingerLight; if (v) uFingerLight = Qt.point(v[0], v[1])
         v = values.uCapEdgeShadow; if (v) uCapEdgeShadow = v[0]
         v = values.uOuterContour; if (v) uOuterContour = Qt.point(v[0], v[1])
         v = values.uLayer; if (v) uLayer = Qt.point(v[0], v[1])

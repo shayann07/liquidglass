@@ -43,6 +43,7 @@ layout(std140, binding = 0) uniform buf {
     float uHeldEdgeTone;
     float uHeldGlowReach;
     float uHeldEdgeRecovery;
+    vec4 uHeldFree;
     float uRestMap;
     float uWideStrip;
     float uWideScale;
@@ -65,6 +66,7 @@ layout(std140, binding = 0) uniform buf {
     float uBevelPeak;
     float uEdgeShadow;
     vec2 uTopShade;
+    vec2 uFingerLight;
     float uCapEdgeShadow;
     vec2 uOuterContour;
     vec2 uLayer;

@@ -122,6 +122,12 @@
    "uHeldEdgeRecovery": [
     0
    ],
+   "uHeldFree": [
+    0,
+    0,
+    0,
+    0
+   ],
    "uRestMap": [
     0
    ],
@@ -191,6 +197,10 @@
     0
    ],
    "uTopShade": [
+    0,
+    0
+   ],
+   "uFingerLight": [
     0,
     0
    ],
@@ -454,6 +464,12 @@
    "uHeldEdgeRecovery": [
     0
    ],
+   "uHeldFree": [
+    0,
+    0,
+    0,
+    0
+   ],
    "uRestMap": [
     0
    ],
@@ -523,6 +539,10 @@
     0
    ],
    "uTopShade": [
+    0,
+    0
+   ],
+   "uFingerLight": [
     0,
     0
    ],
@@ -795,6 +815,12 @@
    "uHeldEdgeRecovery": [
     0
    ],
+   "uHeldFree": [
+    0,
+    0,
+    0,
+    0
+   ],
    "uRestMap": [
     0
    ],
@@ -864,6 +890,10 @@
     0
    ],
    "uTopShade": [
+    0,
+    0
+   ],
+   "uFingerLight": [
     0,
     0
    ],
@@ -1127,6 +1157,12 @@
    "uHeldEdgeRecovery": [
     0
    ],
+   "uHeldFree": [
+    0,
+    0,
+    0,
+    0
+   ],
    "uRestMap": [
     0
    ],
@@ -1196,6 +1232,10 @@
     0
    ],
    "uTopShade": [
+    0,
+    0
+   ],
+   "uFingerLight": [
     0,
     0
    ],
@@ -1459,6 +1499,12 @@
    "uHeldEdgeRecovery": [
     0
    ],
+   "uHeldFree": [
+    0,
+    0,
+    0,
+    0
+   ],
    "uRestMap": [
     0
    ],
@@ -1528,6 +1574,10 @@
     0
    ],
    "uTopShade": [
+    0,
+    0
+   ],
+   "uFingerLight": [
     0,
     0
    ],
@@ -1792,6 +1842,12 @@
    "uHeldEdgeRecovery": [
     0
    ],
+   "uHeldFree": [
+    0,
+    0,
+    0,
+    0
+   ],
    "uRestMap": [
     0
    ],
@@ -1861,6 +1917,10 @@
     0
    ],
    "uTopShade": [
+    0,
+    0
+   ],
+   "uFingerLight": [
     0,
     0
    ],
@@ -2131,6 +2191,12 @@
    "uHeldEdgeRecovery": [
     0
    ],
+   "uHeldFree": [
+    0,
+    0,
+    0,
+    0
+   ],
    "uRestMap": [
     0
    ],
@@ -2200,6 +2266,10 @@
     0
    ],
    "uTopShade": [
+    0,
+    0
+   ],
+   "uFingerLight": [
     0,
     0
    ],

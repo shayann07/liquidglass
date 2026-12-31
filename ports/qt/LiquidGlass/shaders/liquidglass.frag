@@ -42,6 +42,7 @@ layout(std140, binding = 0) uniform buf {
     float uHeldEdgeTone;
     float uHeldGlowReach;
     float uHeldEdgeRecovery;
+    vec4 uHeldFree;
     float uRestMap;
     float uWideStrip;
     float uWideScale;
@@ -64,6 +65,7 @@ layout(std140, binding = 0) uniform buf {
     float uBevelPeak;
     float uEdgeShadow;
     vec2 uTopShade;
+    vec2 uFingerLight;
     float uCapEdgeShadow;
     vec2 uOuterContour;
     vec2 uLayer;
@@ -1455,6 +1457,31 @@ vec4 glassMain(vec2 coord) {
             rimCopyRise = mix(0.45, 1.0, smoothstep(0.02 * W, 0.11 * W, depth));
         }
     }
+    // The bubble a finger holds on a switch, a slider or a segment. Its rim is as wide as on a large lens, about 20 dp, where the tab
+    // bar's map above is a share of the radius: on a small bubble that left the track's edge almost where it is. MEASURED on held
+    // switches of iOS 27.4 (lossless stills at 3 px per pt, the track's edge followed along 40 rays): at 0.5 / 1 / 2 / 4.5 / 6 / 8.5 /
+    // 12 pt inside the rim it shows what lies 4.7 pt deeper, 2.7 deeper, the same, 3.1 / 3.4 / 3.1 / 2.5 pt shallower; a segment's
+    // bubble, float as large again, shows its track's edge moved by the same 3.1 pt. The two terms are a FIT, 0.2 pt.
+    // From 16 pt inside nothing moves: a slider's 6 pt line, 1.5 pt off the middle line of its bubble, keeps its height (its stills, both
+    // appearances), so the inward bend is gone by 0.86 of its reach. Where it starts to fade, 0.62, is AUTHORED. Under the round ends,
+    // where the bend is radial, our line is still 1 pt thinner than the iPhone's.
+    float seenDepth = depth;
+    bool freeLens = uHeldFree.x > 0.0 && uHeldLens > 0.0 && uProfile > 1.5 && uProfile < 2.5;
+    if (freeLens) {
+        float k = uHeldFree.x;
+        float radius = (uBodyKind > 1.5) ? uPoseD.y * length(vec2(uPoseA.y, uPoseA.w)) : inradius;
+        float reach = max(min(radius, 20.0 * k), 0.001);
+        float held = clamp(uHeldLens, 0.0, 1.0) * mat * axisFade;
+        float inward = sin(1.5707963 * clamp((reach - depth) / (0.74 * reach), 0.0, 1.0)) * (1.0 - smoothstep(0.62 * reach, 0.86 * reach, depth));
+        float shift = (11.0 * k * exp(-depth / (1.65 * k)) - 3.45 * k * inward) * held;
+        seenDepth = depth + shift;
+        push = -nRefract * shift;
+        pushR = push;
+        pushB = push;
+        rimCopy = 0.0;
+        capSplit = 0.0;
+        bend = clamp(abs(shift) / max(uRefractBand, 0.001), 0.0, 1.0);
+    }
     if (uProfile >= 2.5) {
         // Do not layer a tab fold or fingertip-centred warp over a free magnifier.
         base = coord + clearLensDelta(p, halfSize, uHeldMagnification * mat);
@@ -2010,10 +2037,27 @@ vec4 glassMain(vec2 coord) {
         col *= float(1.0 + 0.45 * rimDiagonal * darkRim * rimLine * rimClear * heldAmt * mat);
     }
 
+    if (freeLens) {
+        // Its light, MEASURED on the same stills. The shade in its upper float is its own shadow, a soft ring 6 pt below the outline, seen
+        // through the bend: deepest 6 pt inside the top as that ring is deepest 6 pt below the bottom. Over it a line of light 1.2 pt wide
+        // along the top and the bottom with a faint glow behind it (10 / 6 / 3 levels at 2 / 3 / 4 pt under a switch, a slider and a segment
+        // alike), and at the ends a dark line of the same width; neither has a colour. The curves are FITS to those readings.
+        float k = uHeldFree.x;
+        float share = heldAmt * mat;
+        float ring = (seenDepth + n.y * 6.0 * k) / (4.3 * k);
+        col *= float(1.0 - uHeldFree.y * share * exp(-0.5 * ring * ring));
+        float pole = n.y * n.y * share;
+        col += vec3(float(pole * (0.078 * exp(-depth / (2.1 * k)) + uHeldFree.z * clamp(1.0 - depth / (1.25 * k), 0.0, 1.0))));
+        col *= float(1.0 - uHeldFree.w * share * n.x * n.x * (1.0 - smoothstep(0.0, 1.2 * k, depth)));
+    }
+
     // Illumination from within, under the fingertip. A sixth of a stop at the peak: measured
     // against a device, where anything near 0.2 reads as a camera flash rather than as glass
     // responding to a touch.
-    col += vec3(float(touchFall * 0.06 * mat));
+    // A held dark tab bar has a wider light of its own round the finger (GlassFingerLight), which takes this one's place
+    // where it is the stronger. It only lights: the pull toward the finger above stays the touch's.
+    float fingerFall = uFingerLight.x * exp(-dot(touchDelta, touchDelta) / max(uFingerLight.y * uFingerLight.y, 1.0));
+    col += vec3(float(max(touchFall * 0.06, fingerFall) * mat));
 
     // Increase Contrast: Apple's guidance is that the material becomes predominantly black or
     // white with a contrasting border, rather than losing the effect entirely. One colour for the whole
