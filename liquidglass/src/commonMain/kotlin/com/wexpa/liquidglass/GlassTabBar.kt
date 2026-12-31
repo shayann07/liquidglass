@@ -2682,7 +2682,7 @@ data class GlassTabBarStyle(
     val light: GlassLight = GlassLight(0f, -1f),
     /** The bar's outline. A capsule, as the reference is. */
     val shape: Shape = RoundedCornerShape(percent = 50),
-    /** The reference bar is 64pt tall. */
+    /** 64 unless given. [GlassTabBarStyle.Calm] sets 62, as iOS 27.4's bar reads in two apps. */
     val height: Dp = 64.dp,
     /** Horizontal inset of the item row inside the bar. */
     val contentPadding: Dp = 6.dp,
@@ -2877,6 +2877,8 @@ data class GlassTabBarStyle(
             // iOS 27, from the Phone and App Store tab bars: the pill lies 4 pt inside the bar and is 84 pt wide on a five-tab bar; the lens stands 5.3 pt
             // proud of the bar and is 21 pt wider than the pill.
             pillInset = 4.dp, pillWidth = 84.dp, lensOverflow = 5.dp, lensExtraWidth = 21.dp,
+            // iOS 27.4's bar is 62 pt tall, read in two apps (Clock's bar, and IMG_6756's 186 px at 3x).
+            height = 62.dp,
             lensInteraction = GlassInteraction(pressScale = 1f, illumination = 0.15f, gel = false),
             // iOS 27.4's held bar over black reads 32 -> 42 far from the finger: +10. What it gains toward the finger is [GlassBarFingerLight].
             heldLift = 10f / 255f, touchLift = true,
@@ -2924,6 +2926,8 @@ data class GlassTabBarStyle(
                 dispersion = 0.05f, inkDispersion = 0.03f, edgeFold = 0.8f, invertsWithBackdrop = false,
             ),
             pillInset = 4.dp, pillWidth = 84.dp, lensOverflow = 5.dp, lensExtraWidth = 21.dp,
+            // iOS 27.4's bar is 62 pt tall, read in two apps (Clock's bar, and IMG_6756's 186 px at 3x).
+            height = 62.dp,
             lensInteraction = GlassInteraction(pressScale = 1f, illumination = 0.15f, gel = false),
             heldLift = 16f / 255f, touchLift = true,
             selector = GlassSelectorSpec(response = GlassResponse.Calm), lensInkAll = true,

@@ -71,7 +71,7 @@ class GlassCalmNumbersTest {
                 bar = if (appearance) darkBar(inside) else lightBar(inside),
                 pill = if (appearance) pill(Color.Black.copy(alpha = 0.13f), -18f / 255f) else pill(Color.Transparent, -10f / 255f),
                 lens = if (appearance) darkLens() else lightLens,
-                pillInset = 4.dp, pillWidth = 84.dp, lensOverflow = 5.dp, lensExtraWidth = 21.dp,
+                pillInset = 4.dp, pillWidth = 84.dp, lensOverflow = 5.dp, lensExtraWidth = 21.dp, height = 62.dp,
                 lensInteraction = GlassInteraction(pressScale = 1f, illumination = 0.15f, gel = false),
                 heldLift = if (appearance) 10f / 255f else 16f / 255f, touchLift = true,
                 selector = GlassSelectorSpec(response = GlassResponse.Calm), lensInkAll = true,
