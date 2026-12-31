@@ -1488,7 +1488,10 @@ half4 main(float2 coord) {
     // responding to a touch.
     // A held dark tab bar has a wider light of its own round the finger (GlassFingerLight), which takes this one's place
     // where it is the stronger. It only lights: the pull toward the finger above stays the touch's.
-    float fingerFall = uFingerLight.x * exp(-dot(touchDelta, touchDelta) / max(uFingerLight.y * uFingerLight.y, 1.0));
+    // Guarded and bounded, both: with the light off its reach is 1, the exponent reaches minus hundreds of thousands, where the
+    // raster backend's exp can return NaN, and 0 x NaN drew every plain panel black. That backend runs both sides of the if.
+    float fingerFall = 0.0;
+    if (uFingerLight.x > 0.0) { fingerFall = uFingerLight.x * exp(-min(dot(touchDelta, touchDelta) / max(uFingerLight.y * uFingerLight.y, 1.0), 40.0)); }
     col += half3(half(max(touchFall * 0.06, fingerFall) * mat));
 
     // Increase Contrast: Apple's guidance is that the material becomes predominantly black or
