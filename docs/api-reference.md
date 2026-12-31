@@ -614,7 +614,7 @@ the share sheet; the Photos long-press menu dims it to 0.52, and reads 11 to 31 
 `GlassMaterialDefaults.panel` is the look before 2.0.0. Both menu styles keep the page's colour (`chromaGain` 0.9 dark, 0.82 light; **measured** on
 iOS 27.4 over a coloured picture, one clip in each appearance).
 
-`DropdownMenu` covers its anchor, the layout it is placed in: its top is `offset.y` below the anchor's top (default 4 dp), starting at the anchor's
+`DropdownMenu` covers its anchor, the layout it is placed in: its top is `offset.y` below the anchor's top (0 by default; it was 4 dp under the anchor before 2.0), starting at the anchor's
 start; with no room downward its bottom is `offset.y` above the anchor's bottom. For a menu under a text field, see
 [migrating](migrating-to-2.md#a-menu-under-a-text-field). A finger can go down on a `DropdownMenuItem` and slide to another; lifting picks it.
 

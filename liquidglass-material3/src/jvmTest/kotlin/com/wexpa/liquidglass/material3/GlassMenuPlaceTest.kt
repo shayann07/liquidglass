@@ -54,9 +54,9 @@ class GlassMenuPlaceTest {
 
     private fun near(expected: Float, actual: Float, what: String) = assertTrue(abs(expected - actual) <= 1f, "$what is at $actual, not $expected")
 
-    @Test fun itsTopIsTheButtonsAndTheDefaultOffset() = check(40, 100) { near(104f, it.top, "the menu's top"); near(40f, it.left, "its left") }
+    @Test fun itsTopIsTheButtons() = check(40, 100) { near(100f, it.top, "the menu's top"); near(40f, it.left, "its left") }
     @Test fun anOffsetTheAppPassesMovesIt() = check(40, 100, DpOffset(6.dp, 40.dp)) { near(140f, it.top, "the menu's top"); near(46f, it.left, "its left") }
-    @Test fun rightToLeftItCoversTheButtonToo() = check(280, 100, direction = LayoutDirection.Rtl) { near(104f, it.top, "the menu's top"); near(360f, it.right, "its right") }
-    @Test fun withNoRoomDownwardItGrowsUpFromTheButtonsBottom() = check(40, 350) { near(386f - 64f, it.top, "the menu's top") }
+    @Test fun rightToLeftItCoversTheButtonToo() = check(280, 100, direction = LayoutDirection.Rtl) { near(100f, it.top, "the menu's top"); near(360f, it.right, "its right") }
+    @Test fun withNoRoomDownwardItGrowsUpFromTheButtonsBottom() = check(40, 340) { near(380f - 64f, it.top, "the menu's top") }
     @Test fun itStaysInsideTheWindow() = check(40, 2, DpOffset(0.dp, (-40).dp)) { near(12f, it.top, "the menu's top") }
 }

@@ -107,7 +107,7 @@ exactly, stay on `1.0.0`. The full list is in the
 
 ## A menu under a text field
 
-A `DropdownMenu` now covers its anchor, the layout it is placed in: its top is `offset`'s height below the anchor's top (4 dp by default), and with no
+A `DropdownMenu` now covers its anchor, the layout it is placed in: its top is `offset`'s height below the anchor's top (0 by default; it was 4 dp), and with no
 room downward its bottom is that far above the anchor's bottom. In 1.0 it stood below the anchor. That suits a button, not a text field whose text must
 stay visible. To keep the earlier place, add the anchor's height to the offset:
 

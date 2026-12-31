@@ -29,7 +29,7 @@ iPhone was recorded again.
 ### The menu
 
 - **Changed (behaviour):** `DropdownMenu` covers its button instead of opening below it ([migrating](migrating-to-2.md#a-menu-under-a-text-field)).
-  **Measured** on iOS 27.4: the menu's top is the button's top, within 3 px. Our default `offset` of 4 dp is kept, so ours sits 4 dp below it.
+  **Measured** on iOS 27.4: the menu's top is the button's top, within 3 px. Ours is there too: the default `offset` is 0 (4 dp before).
 - **Changed:** the menu keeps the page's colour. **Measured** on iOS 27.4 over a coloured picture, one clip in each appearance: it keeps 0.895 (dark) and
   0.818 (light) of the blurred page's colour; a second light still read 0.866. Ours uses 0.9 and 0.82. Dark has no second ground.
   **Authored:** how it changes over the Tint Amount.
@@ -52,7 +52,8 @@ iPhone was recorded again.
 
 - **Fixed:** on glass that blurs nothing, such as a Control Center tile, where neither black nor white reads on both the darkest and the brightest
   part, the words take the one that reads on most of the glass, so they no longer stay black on a mostly dark tile. The rule is ours; no iOS rule for it
-  was measured. A tile half dark and half bright has one colour only, and part of it can read badly. Regular and clear glass are not changed by it.
+  was measured. A tile half dark and half bright has one colour only, and part of it can read badly. A dark tile keeps white
+  words, in the light theme too, unless black is clearly better. Regular and clear glass are not changed by it.
 
 ### Tab bar height
 
