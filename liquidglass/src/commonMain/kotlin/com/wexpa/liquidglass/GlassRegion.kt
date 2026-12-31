@@ -178,6 +178,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val morph = remember { GlassMorphHandle() }
     val withMorph = modifierLocalProvider(ModifierLocalGlassMorph) { morph }
     val portal = LocalGlassPortal.current
+    val inBar = LocalGlassBar.current
     KnowGlass(morph)
     LocalGlassMembership.current?.let {
         morph.portal = portal
@@ -212,6 +213,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     entry.morph = morph
     morph.entry = entry
     entry.portal = portal
+    entry.inBar = inBar
     if (lens) state.lens = entry
     val changed = entry.show(shape, style, resolved.light(defaults.dark), if (resolved.isInteractive) responseInUse else null,
         state, defaults, link, resolved.contrastSide)
@@ -284,6 +286,9 @@ private fun PublishDrawn(morph: GlassMorphHandle?, layer: GraphicsLayer) = Dispo
 // ---- Internals ------------------------------------------------------------------------------------
 
 internal val LocalGlassRegion = staticCompositionLocalOf<GlassRegion?> { null }
+
+/** True in a slot that lies over a screen's content, a `Scaffold`'s bars: its glass is drawn over the glass of the content ([GlassRegion.drawOrder]). */
+internal val LocalGlassBar = staticCompositionLocalOf { false }
 internal val LocalGlassDefaults = staticCompositionLocalOf {
     GlassDefaults(dark = true, glass = Glass.Regular, containerSpacing = 20.dp)
 }
@@ -422,20 +427,24 @@ internal class GlassRegion(state: LiquidGlassState) {
             is GlassOverlayEntry -> l.portal?.root
             else -> null
         }
-        if (layers.none { over(it) != null }) return layers
-        val groups = layers.groupBy(::over)
+        // Composition order is not the order on screen: a Scaffold composes its bars before the content they lie over.
+        val composed = if (layers.none { isBar(it) }) layers else layers.sortedBy(::isBar)
+        if (composed.none { over(it) != null }) return composed
+        val groups = composed.groupBy(::over)
         val out = ArrayList<Any>(layers.size)
         fun draw(portal: GlassPortalEntry?) {
             val group = groups[portal].orEmpty()
             if (portal != null) out += portal
             group.filterTo(out) { it !== portal }
-            for (inner in layers) if (inner is GlassPortalEntry && inner.fillRoot && inner !== portal && inner.parent?.root === portal) draw(inner)
+            for (inner in composed) if (inner is GlassPortalEntry && inner.fillRoot && inner !== portal && inner.parent?.root === portal) draw(inner)
         }
         draw(null)
         // In a portal that is on its way out: it leaves with it.
-        if (out.size < layers.size) layers.filterTo(out) { it !in out }
+        if (out.size < composed.size) composed.filterTo(out) { it !in out }
         return out
     }
+
+    private fun isBar(layer: Any) = (layer as? GlassLayer)?.inBar == true
 
     /**
      * [stackedOrder], with each of [lifted] moved over the glass that follows it, or a button pulled off its place would
@@ -450,7 +459,8 @@ internal class GlassRegion(state: LiquidGlassState) {
             val at = out.indexOf(entry)
             // Glass in a portal is ordered by the portal.
             if (at < 0 || entry.portal != null) continue
-            val end = (at + 1 until out.size).firstOrNull { (out[it] as? GlassPortalEntry)?.fillRoot == true } ?: out.size
+            // Nor over a bar: content that is pressed stays under it.
+            val end = (at + 1 until out.size).firstOrNull { (out[it] as? GlassPortalEntry)?.fillRoot == true || isBar(out[it]) && !entry.inBar } ?: out.size
             // A linked bar moves with its button ([linkedOrder]), so what lies on the bar comes along too.
             val link = entry.link
             val covered = out.filterTo(ArrayList<Any>()) {
@@ -472,6 +482,7 @@ internal class GlassRegion(state: LiquidGlassState) {
         when (layer) {
             is GlassOverlayEntry -> layer.bounds
             is GlassPortalEntry -> Rect(layer.position.toOffset(), layer.size.toSize())
+            is GlassBarContentEntry -> layer.bounds
             else -> Rect.Zero
         }
     }
@@ -584,7 +595,28 @@ internal class GlassOverlayEntry(
     }
 }
 
-/** What the overlay draws for something laid out on the page: a [glassEffect] element or a portal. */
+/**
+ * What is not glass in a bar that lies over the content, a title. It is laid out on the page, records its drawing into [picture]
+ * and leaves it to the overlay, which draws glass over the whole page and would otherwise draw the content's glass over it.
+ */
+internal class GlassBarContentEntry(val picture: GraphicsLayer) : GlassLayer() {
+    var bounds = Rect.Zero
+        private set
+
+    override fun place(root: LayoutCoordinates?, coordinates: LayoutCoordinates) {
+        if (root == null || !root.isAttached || !coordinates.isAttached) return
+        val now = Rect(root.localPositionOf(coordinates, Offset.Zero), coordinates.size.toSize())
+        val before = bounds
+        bounds = now
+        if (!laidOut) {
+            laidOut = true
+            region?.overlay?.placeAgain()
+        } else if (now.size != before.size) layout.measureAgain()
+        else if (now != before) layout.placeAgain()
+    }
+}
+
+/** What the overlay draws for something laid out on the page: a [glassEffect] element, a portal or a bar's content. */
 internal abstract class GlassLayer : GlassPlaced {
     private var placedNow by mutableStateOf(false)
     override var placed: Boolean
@@ -596,6 +628,8 @@ internal abstract class GlassLayer : GlassPlaced {
         }
     /** The theme this belongs to; null in a test that builds one by itself. */
     var region: GlassRegion? = null
+    /** In a bar that lies over the content ([LocalGlassBar]). */
+    var inBar = false
     /** Placed at least once, so there is somewhere to draw it. */
     var laidOut = false
         protected set
@@ -669,8 +703,23 @@ private fun composableOf(region: GlassRegion, layer: GlassLayer, version: Int): 
             OverlayGlass(region, layer, version)
         }
         is GlassPortalEntry -> PortalContent(region, layer, version)
+        is GlassBarContentEntry -> BarContent(layer)
     }
 }
+
+/** Draws what a bar recorded of its own content, where that is laid out. */
+@Composable
+private fun BarContent(entry: GlassBarContentEntry) = Box(
+    Modifier.relayoutBy(entry.layout)
+        .layout { measurable, _ ->
+            val at = entry.bounds
+            val w = at.width.roundToInt().coerceAtLeast(0)
+            val h = at.height.roundToInt().coerceAtLeast(0)
+            val placeable = measurable.measure(Constraints.fixed(w, h))
+            layout(w, h) { entry.bounds.let { placeable.place(it.left.roundToInt(), it.top.roundToInt()) } }
+        }
+        .drawWithContent { if (entry.placed && !entry.picture.isReleased) drawLayer(entry.picture) },
+)
 
 /** Composed only for a new [version], and then never skipped, as [PortalContent]. */
 @Suppress("UNUSED_PARAMETER")

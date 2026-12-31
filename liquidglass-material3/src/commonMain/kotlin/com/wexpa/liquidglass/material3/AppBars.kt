@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.GlassForComponents
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import com.wexpa.liquidglass.GlassToolbarGroup
 import com.wexpa.liquidglass.glassEffect
 import androidx.compose.material3.BottomAppBar as M3BottomAppBar
@@ -55,6 +57,12 @@ private fun glassActions(actions: @Composable RowScope.() -> Unit): @Composable 
 /** Material's layout: the actions lie on the bar's own glass. */
 private fun barActions(actions: @Composable RowScope.() -> Unit): @Composable RowScope.() -> Unit = { InkInPlace(icon = true) { actions() } }
 
+/** A small bar's title, over the content's glass in a `Scaffold`. A medium or large bar fades its titles by an ancestor's alpha, which this would not take. */
+@OptIn(LiquidGlassDiagnosticApi::class)
+private fun overContent(title: @Composable () -> Unit): @Composable () -> Unit = {
+    Box(with(GlassForComponents) { Modifier.overContent() }, propagateMinConstraints = true) { title() }
+}
+
 /** A title, on the bar's own glass where the whole bar is glass and else on the page. */
 private fun barTitle(title: @Composable () -> Unit, layout: GlassLayout): @Composable () -> Unit =
     if (layout == GlassLayout.Material) { { InkOnGlass(content = title) } } else title
@@ -78,7 +86,7 @@ fun TopAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     layout: GlassLayout = GlassLayout.Ios,
 ) = M3TopAppBar(
-    title = barTitle(title, layout), modifier = barModifier(modifier, layout),
+    title = barTitle(if (layout == GlassLayout.Ios) overContent(title) else title, layout), modifier = barModifier(modifier, layout),
     navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else inkOnGlass(true, it) } ?: {},
     actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else barActions(it) } ?: {},
     expandedHeight = expandedHeight, windowInsets = windowInsets, colors = clearBarColors(colors),
@@ -98,7 +106,7 @@ fun CenterAlignedTopAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     layout: GlassLayout = GlassLayout.Ios,
 ) = M3CenterAlignedTopAppBar(
-    title = barTitle(title, layout), modifier = barModifier(modifier, layout),
+    title = barTitle(if (layout == GlassLayout.Ios) overContent(title) else title, layout), modifier = barModifier(modifier, layout),
     navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else inkOnGlass(true, it) } ?: {},
     actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else barActions(it) } ?: {},
     expandedHeight = expandedHeight, windowInsets = windowInsets, colors = clearBarColors(colors),
