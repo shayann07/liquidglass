@@ -404,7 +404,7 @@ fun DropdownMenuItem(
     val rows = LocalMenuRows.current
     var placed = modifier
     if (rows != null) {
-        val row = remember { MenuRows.Row() }
+        val row = remember { MenuRow() }
         SideEffect { row.enabled = enabled; row.onClick = onClick }
         DisposableEffect(rows) { rows.rows += row; onDispose { rows.rows -= row } }
         placed = modifier.onGloballyPositioned { row.at = it }

@@ -42,25 +42,26 @@ import kotlinx.coroutines.launch
  * and 10 pt in from the menu's sides; in the dark it adds 34 levels of light to what is under it, in the light it takes 32 away.
  */
 internal class MenuRows {
-    class Row {
-        var at: LayoutCoordinates? = null
-        var enabled = true
-        var onClick: () -> Unit = {}
-    }
-
-    val rows = mutableListOf<Row>()
+    val rows = mutableListOf<MenuRow>()
     /** Where the menu's own content is, which the pointer's positions and the light are measured in. */
     var menu: LayoutCoordinates? = null
     /** The row that carries the light now. */
-    var lit by mutableStateOf<Row?>(null)
+    var lit by mutableStateOf<MenuRow?>(null)
 
-    fun boundsOf(row: Row): Rect? {
+    fun boundsOf(row: MenuRow): Rect? {
         val menu = menu?.takeIf { it.isAttached } ?: return null
         val at = row.at?.takeIf { it.isAttached } ?: return null
         return menu.localBoundingBoxOf(at)
     }
 
-    fun rowAt(position: Offset): Row? = rows.firstOrNull { boundsOf(it)?.contains(position) == true }
+    fun rowAt(position: Offset): MenuRow? = rows.firstOrNull { boundsOf(it)?.contains(position) == true }
+}
+
+/** One item of the menu, as the finger that slides over them knows it. */
+internal class MenuRow {
+    var at: LayoutCoordinates? = null
+    var enabled = true
+    var onClick: () -> Unit = {}
 }
 
 internal val LocalMenuRows = staticCompositionLocalOf<MenuRows?> { null }

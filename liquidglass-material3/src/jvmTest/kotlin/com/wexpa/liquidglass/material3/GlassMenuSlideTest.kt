@@ -59,7 +59,7 @@ class GlassMenuSlideTest {
     private fun ComposeUiTest.middle(name: String) = onNodeWithTag(name).fetchSemanticsNode().boundsInRoot.center
 
     /** Down at the first place, over the others, and up at the last. */
-    private fun ComposeUiTest.slide(vararg places: Offset) {
+    private fun ComposeUiTest.slide(places: List<Offset>) {
         onRoot().performTouchInput {
             down(places.first())
             for (place in places.drop(1)) { advanceEventTime(100); moveTo(place) }
@@ -75,24 +75,24 @@ class GlassMenuSlideTest {
     }
 
     @Test fun liftingPicksTheItemTheFingerSlidTo() = menu {
-        slide(middle("Mercury"), middle("Venus"), middle("Mars"))
+        slide(listOf(middle("Mercury"), middle("Venus"), middle("Mars")))
         assertEquals(listOf("Mars"), picks)
     }
 
     @Test fun slidingBackPicksTheFirstItemOnce() = menu {
-        slide(middle("Mercury"), middle("Venus"), middle("Mercury"))
+        slide(listOf(middle("Mercury"), middle("Venus"), middle("Mercury")))
         assertEquals(listOf("Mercury"), picks)
     }
 
     @Test fun aDisabledItemIsSlidOverAndNotPicked() = menu {
-        slide(middle("Venus"), middle("Earth"))
+        slide(listOf(middle("Venus"), middle("Earth")))
         assertEquals(emptyList<String>(), picks)
-        slide(middle("Earth"), middle("Mars"))
+        slide(listOf(middle("Earth"), middle("Mars")))
         assertEquals(listOf("Mars"), picks)
     }
 
     @Test fun aFingerThatLeavesTheMenuPicksNothing() = menu {
-        slide(middle("Venus"), Offset(385f, 395f))
+        slide(listOf(middle("Venus"), Offset(385f, 395f)))
         assertEquals(emptyList<String>(), picks)
     }
 
@@ -112,7 +112,7 @@ class GlassMenuSlideTest {
 
     @Test fun aSliderInTheMenuKeepsItsDrag() = menu(withSlider = true) {
         val bounds = onNodeWithTag("slider").fetchSemanticsNode().boundsInRoot
-        slide(Offset(bounds.left + 20f, bounds.center.y), Offset(bounds.right - 20f, bounds.center.y - 2f))
+        slide(listOf(Offset(bounds.left + 20f, bounds.center.y), Offset(bounds.right - 20f, bounds.center.y - 2f)))
         assertTrue(slider > .7f, "the slider did not move: $slider")
         assertEquals(emptyList<String>(), picks)
     }
@@ -120,7 +120,7 @@ class GlassMenuSlideTest {
     @Test fun aMenuThatScrollsKeepsTheDragForScrolling() = menu(names = List(20) { "Item $it" }, window = 300) {
         val from = middle("Item 3")
         val before = onNodeWithTag("Item 0").fetchSemanticsNode().positionInRoot.y
-        slide(from, from - Offset(0f, 40f), from - Offset(0f, 90f))
+        slide(listOf(from, from - Offset(0f, 40f), from - Offset(0f, 90f)))
         assertTrue(onNodeWithTag("Item 0").fetchSemanticsNode().positionInRoot.y < before - 30f, "the menu did not scroll")
         assertEquals(emptyList<String>(), picks)
     }
