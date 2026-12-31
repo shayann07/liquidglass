@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -34,26 +33,33 @@ private val ShadowRoomDp = 64.dp
  * its glass is.
  */
 internal fun Modifier.dissolvesUnderTopBars(region: GlassRegion, at: () -> Rect): Modifier = drawWithContent {
+    var bars: ArrayList<Rect>? = null
     var bottom = 0f
     var end = 0f
     if (region.topBars.isNotEmpty()) {
         val glass = at()
         for (i in region.topBars.indices) {
             val bar = region.topBars[i].bounds
-            if (glass.left < bar.right && bar.left < glass.right && glass.top < bar.bottom - .5f) bottom = maxOf(bottom, bar.bottom)
+            // Glass wholly above a bar that is lower on the screen has not passed under it.
+            if (!glass.overlaps(bar.deflate(.5f))) continue
+            (bars ?: ArrayList<Rect>(1).also { bars = it }) += bar
+            bottom = maxOf(bottom, bar.bottom)
         }
         end = glass.bottom
     }
-    if (bottom <= 0f) { drawContent(); return@drawWithContent }
+    val under = bars
+    if (under == null) { drawContent(); return@drawWithContent }
     // Root coordinates, with room for the shadow and rim the glass draws outside its bounds.
     val width = region.root?.size?.width?.toFloat() ?: size.width
     val drawn = Rect(0f, 0f, width, maxOf(bottom, end + ShadowRoomDp.toPx()))
     drawIntoCanvas { canvas ->
         canvas.saveLayer(drawn, Paint())
         drawContent()
-        // Only what is within the rectangle is multiplied: below the bar the glass stays as it is drawn.
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = bottom - DissolveDp.toPx(), endY = bottom),
-            size = Size(width, bottom), blendMode = BlendMode.DstIn)
+        // Only what is within a bar's rectangle is multiplied: elsewhere the glass stays as it is drawn.
+        for (bar in under) {
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = bar.bottom - DissolveDp.toPx(), endY = bar.bottom),
+                topLeft = bar.topLeft, size = bar.size, blendMode = BlendMode.DstIn)
+        }
         canvas.restore()
     }
 }
