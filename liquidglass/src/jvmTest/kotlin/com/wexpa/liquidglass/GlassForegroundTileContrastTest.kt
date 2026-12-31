@@ -58,9 +58,9 @@ class GlassForegroundTileContrastTest {
     private fun shot(content: @Composable () -> Unit): IntArray {
         val scene = onEventThread { ImageComposeScene(Width, Height, Density(3f), coroutineContext = eventThread) { content() } }
         var n = 0L
-        fun frame() = onEventThread { n += 16_666_667; scene.render(n) }
-        // The page is read on a timer on the desktop; give it and the fade their time.
-        repeat(60) { frame().close(); Thread.sleep(25) }
+        fun frame() = onEventThread { n += 100_000_000; scene.render(n) }
+        // The page is read on a timer on the desktop; give it and the fade their time. A frame takes seconds without a graphics card, so they are few.
+        repeat(8) { frame().close(); Thread.sleep(100) }
         val pixels = frame().use { GlassLabScene.pixelsOf(it) }
         onEventThread { scene.close() }
         return pixels

@@ -25,9 +25,10 @@ internal data class GlassInkLevels(val low: Float, val high: Float, val typical:
      * What the two sides are compared by: [reach], but where neither reaches [GlassInkChoice.Readable] on see-through glass the
      * contrast over [typical], so that the colour that reads on most of the glass is taken and not the one that one small part asks for.
      */
-    fun score(white: Boolean): Float =
-        if (typical.isNaN() || reach(white = true) >= GlassInkChoice.Readable || reach(white = false) >= GlassInkChoice.Readable) reach(white)
-        else GlassInkLevels(typical, typical).reach(white)
+    fun score(white: Boolean): Float = if (split) GlassInkLevels(typical, typical).reach(white) else reach(white)
+
+    /** Neither colour reads all over see-through glass. */
+    val split: Boolean get() = !typical.isNaN() && reach(white = true) < GlassInkChoice.Readable && reach(white = false) < GlassInkChoice.Readable
 }
 
 /** The level whose contrast with black is the geometric mean of the contrasts of [levels] with black, and so with white. */
@@ -39,7 +40,8 @@ internal fun typicalLevel(levels: FloatArray): Float {
 
 /**
  * Whether the content on a piece of glass is light or dark: at first as the theme has it, or as [light] says, and then whichever can be read.
- * With [keeps] the first sample needs as good a reason as every later one to leave that side. Pure: the same levels at the same times
+ * With [keeps] the first sample needs as good a reason as every later one to leave that side, and so it does where neither colour reads all over
+ * see-through glass. Pure: the same levels at the same times
  * give the same answers. Every threshold is authored.
  */
 internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark, private val keeps: Boolean = false) {
@@ -61,7 +63,7 @@ internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark
     /** Feeds one sample taken at [now], in milliseconds; returns [white]. The first one decides at once. */
     fun judge(levels: GlassInkLevels, now: Long): Boolean {
         val mine = levels.score(white)
-        val wants = mine < Readable && levels.score(!white) > mine * (if (judged || keeps) Margin else 1f)
+        val wants = mine < Readable && levels.score(!white) > mine * (if (judged || keeps || levels.split) Margin else 1f)
         wanted = if (wants) wanted + 1 else 0
         if (wants && (!judged || wanted >= Samples && (changedAt == Never || now - changedAt >= HoldMillis))) {
             white = !white
