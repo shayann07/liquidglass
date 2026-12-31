@@ -5,6 +5,8 @@ package com.wexpa.liquidglass.material3
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -79,6 +81,15 @@ internal object MenuOpening {
     fun alpha(millis: Float) = along(millis, 0f to .22f, 62f to .49f, 98f to .69f, 165f to .98f, 180f to 1f)
     /** The words: seen from 60 ms on, whole at 190. */
     fun content(millis: Float) = along(millis, 50f to 0f, 190f to 1f)
+}
+
+/** The light row under a finger on a menu, measured on iOS 27.4: it fades in within about 200 ms and goes to the next row without a swing. */
+internal object MenuRowLight {
+    val In = tween<Float>(200, easing = LinearOutSlowInEasing)
+    /** Not measured: iOS's menu closes as the finger lifts. */
+    val Out = tween<Float>(100)
+    /** Critically damped at 50/s, MEASURED: 22, 54, 75, 87 and 94 % of the way after one to five frames of 1/60 s. */
+    val Move = spring<Float>(dampingRatio = 1f, stiffness = 2500f)
 }
 
 /** A menu's closing, measured: it shrinks about its own middle without a swing, and its opacity is the cube of its size. It has run for 30 ms when it is first seen. */

@@ -341,6 +341,9 @@ fun DropdownMenu(
     GlassOverlay {
         val motion = rememberMenuMotion()
         val body = remember(motion, shape) { motion.shape(shape) }
+        val rows = remember { MenuRows() }
+        val scroll = rememberScrollState()
+        val dark = MaterialTheme.colorScheme.isDark
         DismissOnBack { onDismissRequest() }
         Box(Modifier.fillMaxSize()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismissRequest))
@@ -372,9 +375,12 @@ fun DropdownMenu(
                     .glassEffect(glass, body)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                     .then(with(motion) { Modifier.content(body) })
+                    .slidesOverItems(rows, scroll)
+                    .rowLight(rows, dark)
                     .padding(vertical = 8.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) { OnGlassPanel { InkInPlace { content() } } }
+                    // A menu with nothing to scroll leaves the drag to the finger that slides over its items.
+                    .verticalScroll(scroll, enabled = scroll.maxValue > 0),
+            ) { CompositionLocalProvider(LocalMenuRows provides rows) { OnGlassPanel { InkInPlace { content() } } } }
         }
     }
 }
@@ -391,6 +397,19 @@ fun DropdownMenuItem(
     colors: MenuItemColors = MenuDefaults.itemColors(),
     contentPadding: PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
     interactionSource: MutableInteractionSource? = null,
-) = M3DropdownMenuItem(text = { InkOnGlass(content = text) }, onClick = onClick, modifier = modifier, leadingIcon = inkOnGlass(true, leadingIcon),
-    trailingIcon = inkOnGlass(true, trailingIcon), enabled = enabled, colors = colors, contentPadding = contentPadding,
-    interactionSource = interactionSource)
+) {
+    val rows = LocalMenuRows.current
+    var placed = modifier
+    if (rows != null) {
+        val row = remember { MenuRows.Row() }
+        SideEffect { row.enabled = enabled; row.onClick = onClick }
+        DisposableEffect(rows) { rows.rows += row; onDispose { rows.rows -= row } }
+        placed = modifier.onGloballyPositioned { row.at = it }
+    }
+    val item: @Composable () -> Unit = {
+        M3DropdownMenuItem(text = { InkOnGlass(content = text) }, onClick = onClick, modifier = placed, leadingIcon = inkOnGlass(true, leadingIcon),
+            trailingIcon = inkOnGlass(true, trailingIcon), enabled = enabled, colors = colors, contentPadding = contentPadding,
+            interactionSource = interactionSource)
+    }
+    if (rows != null) WithoutPressRipple(item) else item()
+}
