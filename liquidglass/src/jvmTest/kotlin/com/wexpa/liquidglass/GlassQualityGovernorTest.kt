@@ -96,6 +96,26 @@ class GlassQualityGovernorTest {
         assertEquals(1f, g.factor)
     }
 
+    /** A menu opening on a phone that is on time otherwise: eight heavy frames in forty, as often as it likes (nubia Z2473, 1 January). */
+    @Test fun aHeavyMomentNeverMakesTheEdgeCoarse() {
+        val g = GlassQualityGovernor()
+        var t = 0L
+        repeat(20) {
+            t = g.idle(g.draw(t, 80, { i -> if (i in 27 until 35) 45f else 9f }), 1_000)
+            g.onDraw(t)
+            assertEquals(.5625f, g.factor, "opening $it")
+        }
+    }
+
+    /** Late all the time, and not by much: it goes below 0.5625 once half of twenty frames say so. */
+    @Test fun aDeviceThatStaysLateGoesOnDown() {
+        val g = GlassQualityGovernor()
+        val factors = ArrayList<Float>()
+        g.draw(0, 120, { factors += g.factor; 25f })
+        assertTrue(factors.count { it == .5625f } in 20..40, "$factors")
+        assertTrue(factors.last() < .5625f, "$factors")
+    }
+
     @Test fun aHopelessDeviceEndsAtTheFloor() {
         val g = GlassQualityGovernor()
         val seen = LinkedHashSet<Float>()
