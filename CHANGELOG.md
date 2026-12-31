@@ -60,8 +60,7 @@ these entries, with the measurements and every changed default, are in
   they only fade.
 - Material 3: a dialog comes and goes as iOS 27.4's system alert does: down from 1.2 of its size as it fades in, out by fading alone, over a page dimmed
   more in a dark scheme (black .48; light stays .2).
-- A held control's bubble comes up at iOS 27's time: a slider's at once, a switch's and a segment's after about a fifth of a second (a switch outside anything
-  that scrolls sooner).
+- A held control's bubble comes up at iOS 27's time: a slider's at once, a switch's and a segment's after about a fifth of a second.
 - `GlassScrollEdgeStyle.Hard` looks like the bar iOS 27 draws over a scrolled page: the content is blurred and darkened evenly, with a fine line where it ends.
 - Material 3: a sheet grows and shrinks smoothly when its content changes height, and the search field presses and pulls like the buttons.
 - Web: a change on a sheet, a switched segment or a text that fades, draws far less. On an iPhone 13 the demo's sheet went from 8 to 13 slow pictures

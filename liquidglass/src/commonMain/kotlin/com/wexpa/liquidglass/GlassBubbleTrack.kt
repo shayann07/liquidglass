@@ -277,7 +277,7 @@ private class TrackBubble(given: BubbleTravel) {
         handle?.let { return it }
         val g = given
         if (!g.motionEnabled || size.width == 0 || size.height == 0) return null
-        val wait = if (g.stops == 0) GlassSliderWaitSeconds else GlassSwitchWaitSeconds
+        val wait = if (g.stops == 0) GlassSliderWaitSeconds else GlassHoldWaitSeconds
         val spec = glassBubbleSpec(GlassBubbleTravel(with(g.density) { size.height.toDp() }, g.rest, g.held, g.give, wait = wait))
         val next = GlassPoseHandle(GlassPoseController(spec))
         next.controller.attach(aimed(), null, null, 0f)

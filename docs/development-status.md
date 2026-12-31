@@ -19,9 +19,9 @@ research remains available; this page identifies which later changes supersede i
   nearest relative.
 - **Changed:** a Material 3 dialog comes down from 1.2 of its size as it fades in, leaves by fading alone, and dims a dark page by .48 (light stays .2). It
   takes 0.35 s each way; it was 0.26 s in from 92 % and 0.15 s out. **Measured** on the iOS 27.4 system glass alert.
-- **Changed:** a held slider's bubble comes up 30 ms after the touch, a segment's after 180 ms and a switch's 80 ms after Compose reports the press (180 ms
-  after the touch inside anything that scrolls). It was 80 ms for all. **Measured** on pages that scroll: a switch about 195 ms, a slider 25 to 50. A segment
-  takes the switch's figure; a switch that does not scroll is **inferred** from how iOS scroll views hold touches back.
+- **Changed:** a held slider's bubble waits 30 ms after its press, a switch's and a segment's 180 ms. It was 80 ms for all. **Measured** on pages that scroll:
+  a switch about 195 ms, a slider 25 to 50. A segment takes the switch's figure. **Inferred**, not measured: on iOS a switch that does not scroll comes up
+  sooner; here it waits the same.
 - **Not done:** the held lens's rim under Reduce Transparency (iOS drops its fold) and the faint light line iOS keeps along a solid's lower edge. The ports
   keep their earlier Reduce Transparency.
 - **Not verified:** on a phone.
