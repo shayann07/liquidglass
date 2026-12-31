@@ -265,6 +265,13 @@ fun Modifier.glassScrollEdge(
     )
 }
 
+/**
+ * The radius Compose's `BlurEffect` takes for a Gaussian of [sigma] px. It is Android's radius on every platform, of which Compose makes the
+ * sigma .57735 x radius + .5. [platformBlurRadiusForSigma] hands over the sigma itself on the desktop and the web; the glass there was
+ * fitted with that and keeps it.
+ */
+internal fun composeBlurRadius(sigma: Float): Float = ((sigma - .5f) / .57735f).coerceAtLeast(0f)
+
 /** The layers one edge's strip needs: the two blurred copies of the content. */
 private class EdgeLayers(val a: GraphicsLayer, val b: GraphicsLayer)
 
@@ -298,7 +305,8 @@ private fun DrawScope.mixEdge(src: GraphicsLayer, layers: EdgeLayers, atTop: Boo
     val origin = if (atTop) 0f else size.height - strip
     fun copy(layer: GraphicsLayer, sigmaDp: Float) {
         val sigma = sigmaDp * scale * density
-        layer.renderEffect = BlurEffect(platformBlurRadiusForSigma(sigma), platformBlurRadiusForSigma(sigma), TileMode.Clamp)
+        val radius = composeBlurRadius(sigma)
+        layer.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
         layer.record(stripSize) { translate(0f, -origin) { drawLayer(src) } }
     }
     copy(layers.b, GlassScrollEdgeProfile.SigmaBDp)
@@ -323,8 +331,8 @@ private fun DrawScope.hardEdge(src: GraphicsLayer, layers: EdgeLayers, atTop: Bo
     val strip = stripOf(band)
     val origin = if (atTop) 0f else size.height - strip
     val from = if (atTop) 0f else size.height - band
-    val sigma = platformBlurRadiusForSigma(GlassScrollEdgeProfile.SigmaADp * density)
-    layers.a.renderEffect = BlurEffect(sigma, sigma, TileMode.Clamp)
+    val radius = composeBlurRadius(GlassScrollEdgeProfile.SigmaADp * density)
+    layers.a.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
     layers.a.record(IntSize(size.width.toInt().coerceAtLeast(1), strip.toInt().coerceAtLeast(1))) { translate(0f, -origin) { drawLayer(src) } }
     val rect = Rect(0f, from, size.width, from + band)
     isolated(rect, src) {

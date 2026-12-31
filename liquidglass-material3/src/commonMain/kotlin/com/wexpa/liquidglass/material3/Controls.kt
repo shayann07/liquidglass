@@ -172,14 +172,16 @@ private fun defaultSwitchColors(): SwitchColors {
 private fun defaultSliderColors(): SliderColors {
     val scheme = MaterialTheme.colorScheme
     val unfilled = if (scheme.isDark) Color.White else Color.Black
-    return SliderDefaults.colors(activeTrackColor = scheme.primary, inactiveTrackColor = unfilled.copy(alpha = KnobSpec.SliderUnfilledAlpha))
+    return SliderDefaults.colors(activeTrackColor = scheme.primary, inactiveTrackColor = unfilled.copy(alpha = KnobSpec.SliderUnfilledAlpha),
+        inactiveTickColor = unfilled.copy(alpha = KnobSpec.SliderDotAlpha), disabledInactiveTickColor = unfilled.copy(alpha = KnobSpec.SliderDotAlpha / 2f))
 }
 
 /**
  * Material 3's `Slider`, iOS style: a 6 dp track running under the thumb's whole travel, filled in the
  * scheme's primary (as iOS fills it in the app's tint), and a 37 x 24 dp opaque white thumb, both measured on
  * iOS 27's native slider. Held, the thumb is iOS's glass bubble, the switch's, and shows the track through itself; pulled past an end it takes
- * the track with it. The gesture, the steps, the keys and what a screen reader is told are Material's, and so are the parameters.
+ * the track with it. With [steps] a dot under the track marks every place the thumb can rest, in the colors' inactive tick colour, as on iOS;
+ * dots that would run together are left out. The gesture, the steps, the keys and what a screen reader is told are Material's, and so are the parameters.
  */
 @Composable
 fun Slider(
@@ -202,7 +204,7 @@ fun Slider(
         state = state, onValueChange = onValueChange, modifier = if (enabled) modifier.watchesFinger(finger) else modifier, enabled = enabled,
         onValueChangeFinished = onValueChangeFinished, colors = colors, interactionSource = source,
         thumb = { ThumbRoom() },
-        track = { GlassSliderTrack(it, valueRange, colors, enabled, source, finger) },
+        track = { GlassSliderTrack(it, valueRange, steps, colors, enabled, source, finger) },
     )
 }
 
@@ -234,7 +236,7 @@ fun RangeSlider(
         startThumbInteractionSource = start, endThumbInteractionSource = end,
         startThumb = { ThumbRoom() },
         endThumb = { ThumbRoom() },
-        track = { GlassRangeTrack(it, colors, enabled, start, end, finger) },
+        track = { GlassRangeTrack(it, steps, colors, enabled, start, end, finger) },
     )
 }
 
@@ -286,10 +288,10 @@ private fun SliderBubble(value: () -> Float, range: ClosedFloatingPointRange<Flo
 
 /** [GlassSliderTrack] for a range: filled between the two thumbs' centres. */
 @Composable
-private fun GlassRangeTrack(state: RangeSliderState, colors: SliderColors, enabled: Boolean, start: InteractionSource, end: InteractionSource, finger: FloatState) {
+private fun GlassRangeTrack(state: RangeSliderState, steps: Int, colors: SliderColors, enabled: Boolean, start: InteractionSource, end: InteractionSource, finger: FloatState) {
     SliderBubble({ state.endValue }, state.trackRange, enabled, end, finger, Modifier.roundTheThumb()) { endCentre ->
         SliderBubble({ state.startValue }, state.trackRange, enabled, start, finger, Modifier.matchParentSize()) { startCentre ->
-            TrackLine(colors, enabled, startCentre, endCentre)
+            TrackLine(colors, enabled, steps, startCentre, endCentre)
         }
     }
 }
@@ -299,8 +301,8 @@ private fun GlassRangeTrack(state: RangeSliderState, colors: SliderColors, enabl
  * around the thumb (Material's track breaks there). 6 dp tall (measured on the native slider).
  */
 @Composable
-private fun GlassSliderTrack(state: SliderState, range: ClosedFloatingPointRange<Float>, colors: SliderColors, enabled: Boolean, source: InteractionSource, finger: FloatState) {
-    SliderBubble({ state.value }, range, enabled, source, finger, Modifier.roundTheThumb()) { centre -> TrackLine(colors, enabled, null, centre) }
+private fun GlassSliderTrack(state: SliderState, range: ClosedFloatingPointRange<Float>, steps: Int, colors: SliderColors, enabled: Boolean, source: InteractionSource, finger: FloatState) {
+    SliderBubble({ state.value }, range, enabled, source, finger, Modifier.roundTheThumb()) { centre -> TrackLine(colors, enabled, steps, null, centre) }
 }
 
 /**
@@ -308,9 +310,10 @@ private fun GlassSliderTrack(state: SliderState, range: ClosedFloatingPointRange
  * its last place draws the line out and thin ([KnobSpec.SliderStretchNear], [KnobSpec.SliderStretchThin]).
  */
 @Composable
-private fun BoxScope.TrackLine(colors: SliderColors, enabled: Boolean, from: (() -> Float)?, to: () -> Float) {
+private fun BoxScope.TrackLine(colors: SliderColors, enabled: Boolean, steps: Int, from: (() -> Float)?, to: () -> Float) {
     val active = if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor
     val inactive = if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor
+    val dot = if (enabled) colors.inactiveTickColor else colors.disabledInactiveTickColor
     val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(Modifier.matchParentSize()) {
         val inset = KnobSpec.KnobInset.roundToPx().toFloat()
@@ -326,6 +329,15 @@ private fun BoxScope.TrackLine(colors: SliderColors, enabled: Boolean, from: (()
         val thick = KnobSpec.SliderTrackHeight.toPx() * (1f - KnobSpec.SliderStretchThin * min(abs(past) / KnobSpec.Give.toPx(), 1f))
         fun line(color: Color, start: Float, end: Float) =
             drawRoundRect(color, Offset(start, (size.height - thick) / 2f), Size(max(end - start, 0f), thick), CornerRadius(thick / 2f))
+        val wide = KnobSpec.SliderDot.toPx()
+        if (steps > 0 && (last - first) / (steps + 1) >= 2f * wide) {
+            // They go along where the line is drawn out.
+            val drawnOut = (right - left) / (size.width - 2f * inset)
+            for (i in 0..steps + 1) {
+                val x = first + (last - first) * i / (steps + 1)
+                drawCircle(dot, wide / 2f, Offset(left + (x - inset) * drawnOut, size.height / 2f + KnobSpec.SliderDotBelow.toPx()))
+            }
+        }
         line(inactive, left, right)
         line(active, if (other != null) low else if (mirrored) one else left, if (other != null) high else if (mirrored) right else one)
     }

@@ -101,6 +101,14 @@ internal object KnobSpec {
      * One ground each, so the split into colour and alpha is a choice, not a measurement.
      */
     const val SliderUnfilledAlpha = .10f
+
+    /**
+     * The dot under the track at each step of a stepped slider, MEASURED on iOS 27.4 (iPhone 13, dark): 3 pt wide, its middle 8.5 pt below
+     * the track's, white at .12. The light theme's is authored: black at the same strength, as the track's own unfilled part is.
+     */
+    val SliderDot = 3.dp
+    val SliderDotBelow = 8.5.dp
+    const val SliderDotAlpha = .12f
     /**
      * Measured with the bubble 28 px past the end: the track's far end goes with it (26-27 px), its near end follows by 10 px, and it is
      * 9-10 px thick instead of 18. With it 19 px past: 20, 7 and 12 px. So it goes in proportion.
