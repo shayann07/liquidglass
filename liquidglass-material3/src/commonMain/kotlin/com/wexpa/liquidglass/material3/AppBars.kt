@@ -39,9 +39,9 @@ internal val LocalInGlassGroup = staticCompositionLocalOf { false }
 private fun clearBarColors(colors: TopAppBarColors): TopAppBarColors = colors.copy(
     containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent)
 
-/** The navigation icon in a round glass button. */
+/** The navigation icon in a round glass button, with room after it: a small bar's title starts 2 dp behind Material's own icon, whose button is not seen. */
 private fun glassNavigation(icon: @Composable () -> Unit): @Composable () -> Unit = {
-    Box(Modifier.padding(start = 8.dp).size(GlassButtonHeight).glassEffect(GlassMaterialDefaults.regular.interactive(), CircleShape),
+    Box(Modifier.padding(start = 8.dp, end = 10.dp).size(GlassButtonHeight).glassEffect(GlassMaterialDefaults.regular.interactive(), CircleShape),
         contentAlignment = Alignment.Center) {
         CompositionLocalProvider(LocalInGlassGroup provides true) { InkOnGlass(icon = true, content = icon) }
     }

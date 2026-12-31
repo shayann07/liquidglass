@@ -174,4 +174,23 @@ class GlassMenuSlideTest {
             assertTrue(kotlin.math.abs(left[(row.right - 30).roundToInt(), row.center.y.roundToInt()].red - before[(row.right - 30).roundToInt(), row.center.y.roundToInt()].red) * 255 <= 3, "dark=$dark: the light stays when the mouse has gone")
         }
     }
+
+    /** Without a pointer the keyboard's focus is where the light is, and it goes on with the focus. */
+    @Test fun theRowWithTheKeyboardsFocusHasTheLight() {
+        for (dark in listOf(true, false)) menu(dark) {
+            fun look(name: String): Int {
+                val bounds = onNodeWithTag(name).fetchSemanticsNode().boundsInRoot
+                return (onRoot().captureToImage().toPixelMap()[(bounds.right - 30).roundToInt(), bounds.center.y.roundToInt()].red * 255).roundToInt()
+            }
+            val sign = if (dark) 1 else -1
+            val before = look("Mercury") to look("Venus")
+            onNodeWithTag("Mercury").requestFocus()
+            waitForIdle()
+            assertTrue((look("Mercury") - before.first) * sign in 24..42, "dark=$dark: the row with the focus changed ${look("Mercury") - before.first}")
+            onNodeWithTag("Mercury").performKeyInput { pressKey(Key.Tab) }
+            waitForIdle()
+            assertTrue((look("Venus") - before.second) * sign in 24..42, "dark=$dark: the next row changed ${look("Venus") - before.second}")
+            assertTrue(kotlin.math.abs(look("Mercury") - before.first) <= 3, "dark=$dark: the row the focus left is still lit")
+        }
+    }
 }
