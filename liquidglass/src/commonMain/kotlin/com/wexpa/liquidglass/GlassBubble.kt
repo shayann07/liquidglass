@@ -126,7 +126,7 @@ internal data class GlassBubbleTravel(
  * waits the same, for there is no reliable way to ask whether a control scrolls.
  */
 internal const val GlassHoldWaitSeconds = .175f
-internal const val GlassSliderWaitSeconds = .030f
+internal const val GlassSliderWaitSeconds = .001f
 
 /**
  * The bubble's motion with a control's [travel]; null is the tab bar's, where it was measured.
