@@ -20,6 +20,7 @@ iPhone's first visible change. A constant delay between finger and screen would 
 **What still differs.**
 
 - iOS draws a dot under its slider's track at every step. Ours has none ([#270](https://github.com/shayann07/liquidglass/issues/270)).
+- On the same finger our slider ends one step further to the right, and our switch's track turns grey earlier in the drag.
 - The rims and the bent colours in the held lenses are close, not equal ([#272](https://github.com/shayann07/liquidglass/issues/272)).
 - Our words look heavier: they are set in Inter, iOS's in San Francisco.
 - The rest is in the milestone [2.0.1](https://github.com/shayann07/liquidglass/milestone/3).
