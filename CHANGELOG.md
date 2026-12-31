@@ -35,7 +35,8 @@ these entries, with the measurements and every changed default, are in
 - The dark `Calm()` tab bar lights up under a held finger as iOS 27.4's does: 10 levels of 255 lighter all over (it was 13) and 14 more at the finger,
   fading over about 90 dp. A tap and the light theme are as before, to the pixel.
 - Interactive glass presses and pulls like iOS 27's search button. `GlassInteraction.Calm` keeps the old response.
-- On Android the theme lowers the glass's resolution while the GPU falls behind, then raises it again.
+- On Android the theme lowers the resolution of the glass that moves while the GPU falls behind, then raises it again. Glass that stands still keeps its own,
+  and only a phone that stays under 30 frames a second goes below 0.5625, where an edge begins to show steps.
   `LocalGlassAdaptiveQuality provides false` turns that off.
 - Glass follows the system's reduced motion, reduced transparency and contrast settings unless you set them yourself.
 - With Reduce Transparency at full (`1`), bars, buttons, panels, menus, dialogs and sheets are solid, as on iOS 27.4; nothing of the page shows through. A
@@ -51,7 +52,8 @@ these entries, with the measurements and every changed default, are in
   a width in its `modifier` replaces that.
 - Frosted glass (sheets, dialogs, search, any style with `backdropSigma` and a `wideKernel`) blurs the page as far on the desktop and the web as on
   Android; it reached four times as far there. The same holds for merged glass on every platform.
-- Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
+- Glass is faster on Android. While a tab bar's bubble travels, or a sheet or menu opens, the glass that stands still is drawn once and kept, as on the web.
+  A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
   glass cards 15 ms a frame instead of 25.
 - Android: on the very first start after an install the page appears first and its glass follows, once the graphics chip has prepared it. On a budget
   phone (realme RMX3939) the page is there after about 1 s and the glass about 5 s later; every other start has both at once.

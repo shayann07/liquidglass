@@ -9,6 +9,14 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Sharp glass under a finger on slow Android phones (1 January)
+
+- **Changed:** while a bubble travels, or a sheet or menu opens, Android draws the page and the glass at rest once and keeps them, and a held bubble's light is one draw ([figures and method](performance.md#glass-that-stands-still-while-a-bubble-travels-1-january)).
+- **Changed:** only glass that moves takes the lowered resolution. One scale for the whole theme made every piece on the screen soft at the first touch, and kept a menu soft for as long as a finger rested on it.
+- **Changed:** the resolution goes below 0.5625 only on a phone that stays under 30 frames a second. Every threshold is **authored**. A phone between 30 and 60 now keeps sharper glass at fewer frames;
+  the realme RMX3939 and the Android 14 tablet, whose earlier figures are in this page and in the limitations, were **not measured again**.
+- Judged by the project owner on a nubia Z2473 and a Pixel 7. **Not matched:** scrolling a list under glass still drops frames on the nubia (median 17 to 20 ms, now and then 60).
+
 ## Hold-and-slide menus, step dots, the scroll edge and a drawer (31 December, evening)
 
 - **New:** `Modifier.opensMenu` on a menu's button: a finger held on it for 0.3 s opens the menu, slides on to an item and picks it by lifting. The wait is
@@ -21,7 +29,8 @@ research remains available; this page identifies which later changes supersede i
 - **Fixed:** on the desktop and the web `glassScrollEdge` blurred less than its numbers say. Its edges are now 4.51, 3.79, 2.92, 1.68 and 0.63 px wide at five
   heights where iOS 27 **measured** 4.4, 3.9, 3.0, 1.5 and 0.4 (3.96, 3.15, 2.22, 1.15 and 0.35 before). The glass itself uses the same conversion there; it was
   fitted with it and is unchanged.
-- **Fixed:** glass laid over a whole `Scaffold`, an open drawer for one, was blurred and faint where it covered the top bar. Tested on the desktop only.
+- **Fixed:** glass laid over a whole `Scaffold`, an open drawer for one, was blurred and faint where it covered the top bar, and the bar's button and title lay over it.
+  Tested on the desktop only. The button of a bar beside an open drawer is dimmed less by its scrim than the page (.87 against .66): open.
 - **Fixed:** the light on a menu's row stayed behind when the menu scrolled. A small bar's title stands 12 dp from the round button before it (2 dp before).
 
 ## Title, menu, slider, tile text and tab bar height (31 December)

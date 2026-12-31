@@ -317,6 +317,24 @@ the per-panel layer records, the blur pass on each strip and the render-effect p
 CPU and driver time rather than fill rate. That is the next thing to profile; the knob that
 exists today is `renderScale`.
 
+## Glass that stands still while a bubble travels (1 January)
+
+On a nubia Z2473 the GPU was not what a dragged bubble waited for: it needed 13 ms a frame, and the render thread 26 to issue some 110 passes, most of them for the bar, its button and
+the page, which had not changed. On Android 13 and later the page and the glass at rest on it are now recorded once and kept while a bubble travels or a sheet or menu opens, and the light a
+held bubble takes from the page is one draw instead of about twenty. The web demo has done both since December.
+
+Frames drawn in the same gestures (`gfxinfo framestats`, release build of the demo app, injected touches, two turns each; a run holds at most 120 frames):
+
+| | Tab bar drag, before | now | Menu opened and closed twice, before | now | Scrolling, before | now |
+| :-- | --: | --: | --: | --: | --: | --: |
+| nubia Z2473 (Mali-G57, 90 Hz) | 60, 65 | 91, 103 | 53 | 96-102 | 65 | 48-54 |
+| Xiaomi 23129RAA4G (60 Hz) | 38, 45 | 60, 61 | 31, 33 | 61, 56 | 41, 38 | 36, 36 |
+
+"Before" is the same build with the kept pictures off on the Xiaomi, and the build of the evening before on the nubia, which drew at a quarter of the resolution there; "now" is at 0.5625 on the nubia. So
+scrolling is not faster, and on the nubia it pays for the sharper glass. On a Pixel 7 the median frame of a drag went from 19 to 22 ms to 15, and of the menu from 17 to 11. The kept pictures were compared
+with freshly drawn glass there, in both themes, at five places of the bubble, with the page scrolled under it, with a menu and a sheet open: no difference above the noise of two equal runs, except at the
+outline of a held slider's thumb, whose pose differs from run to run. The JVM tests do not run this path: Android's evidence is from these phones only.
+
 ## Text that follows the page
 
 `LocalGlassAdaptiveForeground` ([what it does](accessibility.md#text-that-follows-the-page)) is on by default. The page is read back very
@@ -366,16 +384,18 @@ CompositionLocalProvider(LocalGlassAdaptiveQuality provides false) {
 | :-- | :-- |
 | Resolution | `renderScale` × 0.75, 0.5625, 0.42, 0.32, 0.25, never below 0.25 of full resolution |
 | A late frame | The GPU worked on it for longer than a 60 Hz frame lasts (16.7 ms), whatever the display's own rate. Where Android reports no GPU time: it held the screen up for more than 25 ms. The first 300 ms of a movement do not count, because a GPU raises its clocks only then, nor do the first 100 ms after a step |
+| Which glass | What moves. A piece that stays as it was while another moves keeps the theme's own `renderScale`: it is made once and kept, so its resolution costs the next frames nothing. When what lies under the glass moves (a finger that scrolls the page, or late frames while no glass changes) all of it takes the lowered one |
 | Down | At once, when three of the last five frames were late: one step, or two if one would not be enough. One step when more than a quarter of the last twenty were late |
+| Below 0.5625 | Only on a device that stays slow: three of the last five frames took more than four 60 Hz frames, or more than half of the last twenty more than two. Below it the outline shows steps and the rim's line is gone, and on a nubia Z2473 (Mali-G57, 720 x 1600) it made nothing faster |
 | Up | One step after five seconds of drawing without a late frame, if the GPU time leaves room for the larger picture. It lands at the next rest. Time at rest never counts. The wait doubles each time a step up has to be taken back, to 80 s at most |
 | Memory | What was learned holds for the life of the process, through pauses and new screens |
-| At rest | 600 ms after the last frame, with no finger on glass, the glass is drawn once more at the theme's own `renderScale`. The first frame of whatever moves next is back at the learned scale. Where that one sharp frame takes over 250 ms it is not repeated |
+| At rest | 600 ms after the last frame, also under a finger that rests, the glass is drawn once more at the theme's own `renderScale`. The first frame of whatever moves next is back at the learned scale. Where that one sharp frame takes over 250 ms it is not repeated |
 
 Android's own frame deadline is not used, because it moves with the backlog: on a Pixel 7 that was drawing every frame in about 80 ms
 the reported deadline was 83 ms, so nearly all of them counted as on time, and the rule before 26 December, which asked for the
 deadline, needed seconds to react or did not react at all.
 
-What the lower steps look like while the glass moves: the outline, its width, the position and colour stay, and the compressed image at the
+What the steps down to 0.5625 look like while the glass moves: the outline, its width, the position and colour stay, and the compressed image at the
 rim gets softer. Below about 0.5 the rim stops reading as a lens.
 
 The theme cannot tell what the GPU was busy with. An app whose own drawing is too heavy lowers its glass too; if you see that,

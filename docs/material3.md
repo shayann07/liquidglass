@@ -131,6 +131,8 @@ content that is not glass is drawn as Material draws it.
 
 ## Behaviour and limits
 
+- **Room for a pressed button.** Glass grows by a few dp under a finger and leans after it. In a sheet, a dialog or a menu it is drawn where it is laid out, so a
+  scroll whose edge a button touches cuts it. Keep 16 dp inside the scroll: `Modifier.verticalScroll(state).padding(vertical = 16.dp)`. On the page itself nothing is cut.
 - Dialogs, sheets and menus are drawn in the app's window, in `GlassOverlay`, not in a separate
   window. That is what lets their glass refract the screen behind them. The platform's back gesture
   dismisses them (and tooltips) through Compose's navigation-event dispatcher, which Compose

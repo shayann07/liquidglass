@@ -1,3 +1,10 @@
+## 1 January: glass on slow Android phones (`p13/next`)
+
+- The owner on a nubia Z2473: blurry, blocky, stutters. Cause of the stutter: render thread passes, not GPU fill (atrace: 110 passes, 323 fills a frame). Cause of the blur: one resolution for all glass, and a quarter after one heavy moment.
+- Kept pictures and the one-draw lift ported from the web; the governor's coarse steps need a phone that stays slow; still glass keeps its scale. A fixed floor of 0.5625 was tried and dropped: a Xiaomi (GPU-bound) drew 18 frames a drag with it.
+- Demo: Save in the planet's sheet was cut by the scroll it lies at the top of; pressed rows light up round.
+- Not measured again: realme RMX3939, Android 14 tablet.
+
 ## 31 December, evening: menus from their button, step dots, scroll edge, drawer (`p13/next`)
 
 - `opensMenu`: the wait of 0.3 s (0.2 until 1 January, too quick by hand) is authored; no iPhone button of that kind was found to measure. A tooltip on the same button stays away while its menu is open.
