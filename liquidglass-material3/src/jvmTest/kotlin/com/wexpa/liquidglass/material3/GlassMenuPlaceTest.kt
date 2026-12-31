@@ -28,7 +28,7 @@ import kotlin.time.Duration.Companion.minutes
 @OptIn(ExperimentalTestApi::class)
 class GlassMenuPlaceTest {
     /** A button of 80 x 40 dp with its corner at ([left], [top]) in a window of 390 x 400; the menu's one item is 48 dp, the menu 64 dp. */
-    private fun check(left: Int, top: Int, offset: DpOffset? = null, direction: LayoutDirection = LayoutDirection.Ltr, test: (Rect) -> Unit) =
+    private fun check(left: Int, top: Int, offset: DpOffset? = null, direction: LayoutDirection = LayoutDirection.Ltr, test: ComposeUiTest.(Rect) -> Unit) =
         runDesktopComposeUiTest(390, 400, testTimeout = 4.minutes) {
             setContent {
                 CompositionLocalProvider(LocalDensity provides Density(1f), LocalLayoutDirection provides direction) {
@@ -37,7 +37,7 @@ class GlassMenuPlaceTest {
                             Box(Modifier.fillMaxSize()) {
                                 Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(left.dp, top.dp).size(80.dp, 40.dp)) {
                                     val item: @androidx.compose.runtime.Composable () -> Unit =
-                                        { DropdownMenuItem({ Text("Copy") }, {}, Modifier.testTag("item")) }
+                                        { DropdownMenuItem({ Text("Copy", Modifier.testTag("words")) }, {}, Modifier.testTag("item")) }
                                     if (offset == null) DropdownMenu(true, {}) { item() } else DropdownMenu(true, {}, offset = offset) { item() }
                                 }
                             }
@@ -58,5 +58,12 @@ class GlassMenuPlaceTest {
     @Test fun anOffsetTheAppPassesMovesIt() = check(40, 100, DpOffset(6.dp, 40.dp)) { near(140f, it.top, "the menu's top"); near(46f, it.left, "its left") }
     @Test fun rightToLeftItCoversTheButtonToo() = check(280, 100, direction = LayoutDirection.Rtl) { near(100f, it.top, "the menu's top"); near(360f, it.right, "its right") }
     @Test fun withNoRoomDownwardItGrowsUpFromTheButtonsBottom() = check(40, 340) { near(380f - 64f, it.top, "the menu's top") }
+
+    /** The light under a finger is a capsule from 10 dp in: the words stand clear of its round end, 28 dp in. */
+    @Test fun itsWordsStandClearOfTheLitRow() = check(40, 100) { menu ->
+        val words = onNodeWithTag("words", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        near(menu.left + 28f, words.left, "the words' start")
+        assertTrue(words.left >= menu.left + MenuRowInset.value + 16f, "the words stand in the capsule's round end: $words in $menu")
+    }
     @Test fun itStaysInsideTheWindow() = check(40, 2, DpOffset(0.dp, (-40).dp)) { near(12f, it.top, "the menu's top") }
 }

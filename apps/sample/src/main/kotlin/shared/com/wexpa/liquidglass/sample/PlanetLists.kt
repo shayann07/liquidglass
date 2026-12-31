@@ -47,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -253,7 +254,10 @@ private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () 
     var clearing by rememberSaveable { mutableStateOf(false) }
     Box {
         TooltipBox(tooltipPosition(), { PlainTooltip { Text("Settings") } }, rememberTooltipState()) {
-            IconButton({ open = true }, Modifier.size(48.dp).testTag("settings")) { Icon(PlanetIcons.Settings, "Settings") }
+            // The menu lies over its button and takes its place, as on iOS; its corner is rounder than the button, which would show past it.
+            IconButton({ open = true }, Modifier.size(48.dp).testTag("settings"), glass = if (open) Glass.Identity else GlassMaterialDefaults.regular) {
+                Icon(PlanetIcons.Settings, "Settings", Modifier.alpha(if (open) 0f else 1f))
+            }
         }
         DropdownMenu(open, { open = false }) {
             MenuSwitch("Dark theme", dark) { state.darkChoice = it }

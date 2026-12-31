@@ -126,6 +126,12 @@ Box(Modifier.onSizeChanged { fieldHeight = it.height }) {
 
 The same offset keeps the place above the field when there is no room below.
 
+A round button shows a little past the corner of the menu that lies over it. On iOS the button is not there while its menu is: give it
+`glass = if (open) Glass.Identity else GlassMaterialDefaults.regular` and its icon `Modifier.alpha(if (open) 0f else 1f)`.
+
+A menu's items have more room at their sides, 28 dp before the words and 20 dp after them (12 dp in Material), so that the words stand clear of the light
+under a finger, and their text is `bodyLarge` (`labelLarge` in Material). `contentPadding` and a `style` on the text change both.
+
 ## How clear the glass is
 
 New in 2.0: one number from regular glass (0) to clear glass (1), on a piece of glass (`Glass.Regular.clarity(0.5f)`) or for the whole app
