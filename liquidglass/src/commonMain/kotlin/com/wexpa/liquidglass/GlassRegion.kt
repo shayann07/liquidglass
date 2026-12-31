@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -133,7 +134,9 @@ fun LiquidGlassTheme(
     CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults, LocalGlassClarity provides clear, LocalGlassTopBars provides bars) {
         Box((if (glassPiecesKept) Modifier.countsTouches() else Modifier).onPlaced { region.root = it }.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
             Box(Modifier.liquidGlassSource(state, { region.views.values }, keeps = true), propagateMinConstraints = true) { content() }
-            GlassOverlay(region, Modifier.matchParentSize().drawsLeaving(region))
+            GlassOverlay(region, Modifier.matchParentSize())
+            // In a layer of its own: a step of the fade is not a new drawing of all the glass under it.
+            Box(Modifier.matchParentSize().graphicsLayer().drawsLeaving(region))
         }
         GlassPageProbes(region)
     }

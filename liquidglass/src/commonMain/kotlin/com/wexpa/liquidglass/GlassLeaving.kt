@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -70,6 +71,8 @@ internal class GlassLeaving(val layer: GraphicsLayer, private val at: Offset, pr
 
     suspend fun run(reduced: Boolean) {
         look = if (reduced) ReducedExit else exit
+        // Android would work out the glass in the picture anew for every step of its alpha and scale. As pixels it is drawn once.
+        if (glassEffectsKeepOneArea) layer.compositingStrategy = CompositingStrategy.Offscreen
         millis.animateTo(look.millis.toFloat(), tween(look.millis, easing = LinearEasing))
     }
 
