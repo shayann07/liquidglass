@@ -107,9 +107,11 @@ class GlassSelectorPortMaterialTest {
         val samples = mutableListOf<String>()
         for (dark in listOf(true, false)) {
             val style = GlassTabBarStyle.Calm(dark)
+            // The ports draw no finger light and have no held lift of their own: their `heldLift` is the lift of a tap, so dark
+            // `Calm()`'s held bar is as bright there as before (13 of 255), not dimmed to leave room for a light they lack.
             if (styles.isNotEmpty()) styles.append(",\n")
             styles.append("\"${if (dark) "dark" else "light"}\":{\"pill\":${json(uniforms(style.pill))},\"lens\":${json(uniforms(style.lens) + outline(style.lens))}," +
-                "\"bar\":${json(uniforms(style.bar) + outline(style.bar) + topShade(style))},\"clearBar\":${json(uniforms(style.bar) + outline(style.bar) + topShade(style))},\"heldLift\":${style.heldLift},\"touchLift\":${style.touchLift}," +
+                "\"bar\":${json(uniforms(style.bar) + outline(style.bar) + topShade(style))},\"clearBar\":${json(uniforms(style.bar) + outline(style.bar) + topShade(style))},\"heldLift\":${glassBarLift(style, hold = 0f)},\"touchLift\":${style.touchLift}," +
                 "\"pillInkFollows\":${style.pill.inkDispersion.isNaN()},\"lensInkFollows\":${style.lens.inkDispersion.isNaN()}," +
                 "\"tapOptics\":${style.tapOptics},\"tapOpticsFold\":${style.tapOpticsFold},\"tapTransitFold\":${if (style.tapTransitFold.isNaN()) style.tapOpticsFold else style.tapTransitFold},\"tapTintFade\":${style.tapTintFade}}")
             for (formation in listOf(0f, .2f, .49f, .5f, .7f, 1f)) for (transit in listOf(0f, .3f, .8f, 1f)) for (travel in listOf(0f, .6f)) {

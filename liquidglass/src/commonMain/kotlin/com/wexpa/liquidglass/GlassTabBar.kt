@@ -3243,7 +3243,7 @@ private fun glassBarHold(handle: GlassSelectorHandle?, poseHandle: GlassPoseHand
 }
 
 /** The bar's lift per unit of touch: [GlassTabBarStyle.heldLift], except that a tap on dark `Calm()`'s own bar keeps [GlassCalmTapLift]. */
-private fun glassBarLift(style: GlassTabBarStyle, hold: Float): Float =
+internal fun glassBarLift(style: GlassTabBarStyle, hold: Float): Float =
     if (style.heldLift != 10f / 255f || !isCalmDarkBar(style.bar)) style.heldLift
     else GlassCalmTapLift + (style.heldLift - GlassCalmTapLift) * hold
 
