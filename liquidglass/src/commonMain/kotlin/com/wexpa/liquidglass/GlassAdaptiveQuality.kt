@@ -44,7 +44,8 @@ import kotlin.time.TimeSource
  * **Down** at once when three of the last five frames were late, by one or two rungs, as far as the late frames say is
  * needed; by one when more than a quarter of the last twenty were. One slow frame never does it. Below 0.5625 the glass's edge is drawn
  * in steps and its rim is gone, so it takes more to go there: three of the last five frames over eight 60 Hz frames long, or more than half
- * of the last twenty over three, and none of them with a menu or sheet open. One that opens is a few heavy frames, and a page that changes is twenty just late ones, which are the
+ * of the last twenty over three, and none of them with a menu or sheet open. It stays there only if twenty frames later the
+ * load is down by a quarter; otherwise it goes back and tries again after ten seconds, twenty, and so on. One that opens is a few heavy frames, and a page that changes is twenty just late ones, which are the
  * page's own work: neither is a slow device.
  *
  * **Back up** one rung after five seconds of drawing without a late frame, and only if the GPU time measured there leaves room for the
@@ -78,6 +79,11 @@ internal class GlassQualityMemory {
     var failedClimbs = 0
     /** The full-scale frame at rest took too long once. */
     var refiningIsTooSlow = false
+    /** The load that led below 0.5625, while it is not known yet whether that helped; 0 otherwise. */
+    var coarseFrom = 0f
+    /** How often it did not, and when it was last given up. */
+    var coarseFailures = 0
+    var coarseEndedAt = Long.MIN_VALUE
 
     companion object { val Process = GlassQualityMemory() }
 }
@@ -153,6 +159,17 @@ internal class GlassQualityGovernor(
         val load = if (gpu > 0) gpu / BudgetNanos else (held / (1.5f * BudgetNanos)).let { if (it > 1f) it else 0f }
         loads.addLast(load)
         if (loads.size > Window) loads.removeFirst()
+        // A coarser edge is only worth it where the glass is what takes the time: a page that is heavy by itself is no faster for it.
+        if (memory.rung > Sharp && memory.coarseFrom > 0f && loads.size == Window) {
+            val helped = loads.sorted()[Window / 2] <= memory.coarseFrom * WorthIt
+            memory.coarseFrom = 0f
+            if (!helped) {
+                memory.coarseFailures++
+                memory.coarseEndedAt = now
+                step(Sharp, now)
+                return true
+            }
+        }
         if (load <= 1f) {
             drawnNanos += held
             if (memory.rung > 0 && drawnNanos >= ClimbNanos shl minOf(memory.failedClimbs, MaxDoublings) && hasRoomAbove()) climbDue = true
@@ -168,6 +185,10 @@ internal class GlassQualityGovernor(
             else -> return false
         }
         if (memory.rung == ladder.lastIndex) return false
+        if (memory.rung == Sharp) {
+            if (memory.coarseFailures > 0 && now - memory.coarseEndedAt < CoarseAgainNanos shl minOf(memory.coarseFailures - 1, MaxDoublings)) return false
+            memory.coarseFrom = loads.sorted()[loads.size / 2]
+        }
         if (climbed) memory.failedClimbs++
         climbed = false
         step(minOf(memory.rung + rungs, if (coarse) ladder.lastIndex else Sharp), now)
@@ -247,6 +268,10 @@ internal class GlassQualityGovernor(
         const val CoarseLoad = 8f
         /** How late, all the time, to call for one: under 20 frames a second. On a nubia Z2473 one picture swiped over another takes 2 to 3. */
         const val SlowLoad = 3f
+        /** What is left of the load where a coarser scale is kept. */
+        const val WorthIt = .75f
+        /** How long it is not tried again after it did not help; doubles each time. */
+        const val CoarseAgainNanos = 10_000_000_000L
         /** A gap longer than this between two frames is a rest. */
         const val RestNanos = 100_000_000L
         /** How long a GPU takes to raise its clocks after a rest: 250 to 300 ms on a Pixel 7 (26 December). */

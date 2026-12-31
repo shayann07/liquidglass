@@ -90,6 +90,9 @@ private val DarkSheet: Glass = GlassMaterialDefaults.sheet.let { sheet ->
     Glass(checkNotNull(sheet.style(dark = true)).copy(tint = planetGround(dark = true).copy(alpha = .92f), tintLift = 38f / 255f, toneCurve = 0f), light = sheet.light(dark = true))
 }
 
+/** How far the sheet follows the menu's slider: it is full of words, and clearer than this they stand on whatever lies behind it. Authored. */
+private const val SheetClarity = .4f
+
 /** [DarkSheet] in regular glass, and by [clarity] on its way to the clear sheet the components draw by themselves. */
 private fun darkSheet(clarity: Float): Glass {
     if (clarity <= 0f) return DarkSheet
@@ -106,7 +109,10 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
     ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet"),
         // Half raised, a phone on its side would show the title and one row, with the buttons below the screen.
         rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        glass = if (dark) remember(state.clarity) { darkSheet(state.clarity) } else GlassMaterialDefaults.sheet) {
+        glass = remember(state.clarity, dark) {
+            val clear = state.clarity * SheetClarity
+            if (dark) darkSheet(clear) else GlassMaterialDefaults.sheet.clarity(clear)
+        }) {
         val scroll = rememberScrollState()
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
         Column(Modifier.roomAround(PressRoom).verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 24.dp, vertical = PressRoom),
