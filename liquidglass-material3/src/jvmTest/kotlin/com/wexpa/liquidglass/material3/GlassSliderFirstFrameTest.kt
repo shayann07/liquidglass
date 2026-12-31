@@ -27,8 +27,8 @@ import kotlin.time.Duration.Companion.minutes
 
 /**
  * The first frame in which a touched slider's bubble is seen, and what a scroll that only begins on a slider shows. "Seen" is the first
- * drawn frame whose thumb is at least half a dp taller than at rest, counted from the touch. The test clock's frame is 16 ms. iOS 27.4 shows
- * a slider's glass 25 to 50 ms after the touch reaches the phone, on a page that scrolls and on one that does not.
+ * drawn frame whose thumb's size differs from the resting one, counted from the touch. The test clock's frame is 16 ms. On iOS 27.4 a slider's
+ * thumb first changes 40 to 49 ms after the touch reaches the phone and is plainly glass at 56 to 77.
  */
 @OptIn(ExperimentalTestApi::class)
 class GlassSliderFirstFrameTest {
@@ -36,7 +36,7 @@ class GlassSliderFirstFrameTest {
 
     private fun ComposeUiTest.thumb() = onNodeWithTag(SliderThumbTestTag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
-    private fun ComposeUiTest.page(scroll: ScrollState?) {
+    private fun ComposeUiTest.page(scroll: ScrollState?, range: Boolean = false) {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(scale)) {
                 MaterialTheme(colorScheme = darkColorScheme()) {
@@ -45,7 +45,9 @@ class GlassSliderFirstFrameTest {
                         Column((if (scroll != null) Modifier.verticalScroll(scroll) else Modifier).fillMaxWidth().background(ground)) {
                             Box(Modifier.size(200.dp, 70.dp))
                             var value by remember { mutableStateOf(.5f) }
-                            Slider(value, { value = it }, Modifier.padding(horizontal = 20.dp).width(160.dp).testTag("sl"))
+                            var span by remember { mutableStateOf(.5f..1f) }
+                            val at = Modifier.padding(horizontal = 20.dp).width(160.dp).testTag("sl")
+                            if (range) RangeSlider(span, { span = it }, at) else Slider(value, { value = it }, at)
                             Box(Modifier.size(200.dp, if (scroll != null) 600.dp else 40.dp))
                         }
                     }
@@ -58,11 +60,11 @@ class GlassSliderFirstFrameTest {
     private fun run(test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(600, 480, testTimeout = 8.minutes) { mainClock.autoAdvance = false; test() }
 
     private fun ComposeUiTest.firstSeen(): Int {
-        val rest = thumb().height
+        val rest = thumb().size
         onNodeWithTag("sl").performTouchInput { down(center) }
         repeat(20) { i ->
             mainClock.advanceTimeByFrame()
-            if (thumb().height > rest + .5f * scale) return i + 1
+            if (thumb().size != rest) return i + 1
         }
         error("the bubble never came")
     }
@@ -99,12 +101,52 @@ class GlassSliderFirstFrameTest {
     @Test fun aScrollThatOnlyBeginsOnItLiftsNothing() {
         for (speed in listOf(2f, 4f, 8f, 16f)) assertEquals(37f, widestInAScroll(speed), .5f, "from the first frame, $speed dp a frame")
         assertEquals(37f, widestInAScroll(8f, 1), .5f, "after a frame at rest")
-        // From 32 ms at rest the first move comes with the frame that shows the bubble, or after it. Longer at rest, the bubble is there when the page takes the finger, as on iOS: what it gets to is printed, not held to.
-        for (still in listOf(2, 3, 4, 6)) println("SLIDER after $still frames at rest, then 8 dp a frame: ${widestInAScroll(8f, still)} dp wide")
+        // What the old 30 ms wait showed after the same rests: 37 and 43.3 dp.
+        for ((still, before) in listOf(2 to 37.7f, 3 to 43.3f)) {
+            val widest = widestInAScroll(8f, still)
+            println("SLIDER after $still frames at rest, then 8 dp a frame: $widest dp wide")
+            assertTrue(widest <= before + .5f, "after $still frames at rest the thumb got $widest dp wide")
+        }
+        // Longer at rest the bubble is there when the page takes the finger: printed, not held to.
+        for (still in listOf(4, 6)) println("SLIDER after $still frames at rest, then 8 dp a frame: ${widestInAScroll(8f, still)} dp wide")
+        println("SLIDER 1 dp a frame: ${widestInAScroll(1f)} dp wide")
     }
 
     @Test fun norOneThatBeginsBesideItsTrack() {
-        for (from in listOf(-20f, 20f)) assertEquals(37f, widestInAScroll(4f, from = from), .5f, "$from dp off the middle")
+        for (from in listOf(-20f, 20f)) assertEquals(37f, widestInAScroll(2f, from = from), .5f, "$from dp off the middle")
+    }
+
+    /** It slips on landing and then stays: no scroll comes for it, so it is the slider's. */
+    @Test fun aFingerThatSlipsAndStaysStillLiftsIt() {
+        for (scroll in listOf(null, ScrollState(0))) run {
+            page(scroll)
+            onNodeWithTag("sl").performTouchInput { down(center) }
+            onNodeWithTag("sl").performTouchInput { moveBy(Offset(0f, 5f * scale), delayMillis = 16) }
+            mainClock.advanceTimeBy(600)
+            assertTrue(thumb().width / scale > 55f, "scrolling page ${scroll != null}: the bubble is ${thumb().width / scale} dp wide")
+        }
+    }
+
+    @Test fun aRangeSlidersThumbIsSeenAsSoonAndYieldsToAScroll() {
+        run {
+            page(null, range = true)
+            val thumbs = { onAllNodesWithTag(SliderThumbTestTag, useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot.size } }
+            val rest = thumbs()
+            onNodeWithTag("sl").performTouchInput { down(center) }
+            var frames = 0
+            while (thumbs() == rest && frames < 20) { mainClock.advanceTimeByFrame(); frames++ }
+            assertEquals(3, frames, "frames of 16 ms from the touch: $rest -> ${thumbs()}")
+        }
+        run {
+            val scroll = ScrollState(0)
+            page(scroll, range = true)
+            val widths = { onAllNodesWithTag(SliderThumbTestTag, useUnmergedTree = true).fetchSemanticsNodes().maxOf { it.boundsInRoot.width } / scale }
+            var widest = 0f
+            onNodeWithTag("sl").performTouchInput { down(center) }
+            repeat(16) { onNodeWithTag("sl").performTouchInput { moveBy(Offset(0f, -2f * scale), delayMillis = 16) }; widest = maxOf(widest, widths()) }
+            assertTrue(scroll.value > 0, "the page did not scroll")
+            assertEquals(37f, widest, .5f, "a scroll that begins on a range slider")
+        }
     }
 
     /** A finger that only lies there is not quite still. */
