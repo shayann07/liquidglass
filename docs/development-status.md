@@ -4,7 +4,7 @@ description: "What has changed in liquidglass, how it was checked against iOS 27
 
 # Development status and visual guide
 
-Updated **31 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
+Updated **1 January 2027**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
@@ -18,7 +18,9 @@ research remains available; this page identifies which later changes supersede i
   the realme RMX3939 and the Android 14 tablet, whose earlier figures are in this page and in the limitations, were **not measured again**.
 - **Demo:** round and word buttons are 44 dp high with 17 sp words, icon lines 2.1 dp, and the tab bar's icons 22 to 26 dp with the moon and star filled: **measured** in iOS 27.4's Clock, Settings and
   Safari on an iPhone 13, in the dark. The chips have no counterpart there and take the word button's size (**authored**). Menu rows, alerts and sheet headers still differ ([#276](https://github.com/shayann07/liquidglass/issues/276)).
-- Judged by the project owner on a nubia Z2473 and a Pixel 7. **Not matched:** scrolling a list under glass still drops frames on the nubia (median 17 to 20 ms, now and then 60).
+- Judged by the project owner on a nubia Z2473 and a Pixel 7. He found the search and scrolling jerky first and good after the next change.
+- **Changed:** a panel that opens is lowered by late frames during its first second, a closing menu is drawn once and faded, and a scroll edge's strip is mixed once a frame on Android
+  ([figures](performance.md#glass-that-stands-still-while-a-bubble-travels-1-january)). **Not matched:** scrolling a list under glass still drops frames on the nubia (median 18 ms, now and then 60).
 
 ## Hold-and-slide menus, step dots, the scroll edge and a drawer (31 December, evening)
 

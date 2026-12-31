@@ -335,6 +335,17 @@ scrolling is not faster, and on the nubia it pays for the sharper glass. On a Pi
 with freshly drawn glass there, in both themes, at five places of the bubble, with the page scrolled under it, with a menu and a sheet open: no difference above the noise of two equal runs, except at the
 outline of a held slider's thumb, whose pose differs from run to run. The JVM tests do not run this path: Android's evidence is from these phones only.
 
+Three more waits on the same nubia, found by switching one suspect at a time off in one build (median time between frames, the demo app; for the search with the keyboard up):
+
+| | Before | Now | What it was |
+| :-- | --: | --: | :-- |
+| A search panel opens | 44-48 ms | 21-26 ms | the panel's glass was made anew at full resolution in every frame while the page under it still changed. Late frames now lower it during its first second |
+| A menu closes | 76 ms | 8-9 ms | the leaving menu's glass was worked out for every step of its fade. It is drawn once and faded, and a late first frame no longer skips the fade |
+| A list scrolls under `glassScrollEdge` | 19-20 ms | 18 ms | the blurred strip was mixed again for each piece of glass that looks at the page: 45 render passes a frame, now 35 |
+
+With the scroll edge taken away the same list runs at 12 to 15 ms, so on such a phone it is the first thing to leave out. A row of glass chips in a lazy list is built again each time it
+scrolls back in, which took 60 to 110 ms there; the demo pins that item (`LocalPinnableContainer`).
+
 ## Text that follows the page
 
 `LocalGlassAdaptiveForeground` ([what it does](accessibility.md#text-that-follows-the-page)) is on by default. The page is read back very

@@ -55,6 +55,8 @@ these entries, with the measurements and every changed default, are in
 - Glass is faster on Android. While a tab bar's bubble travels, or a sheet or menu opens, the glass that stands still is drawn once and kept, as on the web.
   A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
   glass cards 15 ms a frame instead of 25.
+- Smoother on slow Android phones: opening a search panel takes 21 to 26 ms a frame instead of 44 to 48 on a nubia Z2473, and closing a menu 8 to 9
+  instead of 76. A slow frame no longer makes a closing menu skip its fade.
 - Android: on the very first start after an install the page appears first and its glass follows, once the graphics chip has prepared it. On a budget
   phone (realme RMX3939) the page is there after about 1 s and the glass about 5 s later; every other start has both at once.
 - Dragging a tab bar's bubble on a budget phone (realme RMX3939) ran at 60 frames a second in December's build, from 44 ms a frame; it was not measured again after
