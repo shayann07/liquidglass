@@ -1,19 +1,25 @@
-# The README's nine clips (28 December 2026)
+# Nine clips of the sample app (28 December 2026)
 
 Each clip is the planets app (`apps/desktop`) drawn frame by frame by its own code, with a scripted finger. Nothing is
 filmed, and only the last one below is edited. Source revision `c66d8be0`, drawn on 31 December with the new menu and sheet; the first set was of 28 December.
 
-| Clip | What the finger does |
-| :-- | :-- |
-| `clip-swipe` | swipes from Saturn to Uranus and Neptune, and back |
-| `clip-sheet` | taps the card, moves the zoom slider, flicks the sheet away |
-| `clip-ink` | scrolls the page from its dark to its light half and back |
-| `clip-melt` | drags one round button into another and out again |
-| `clip-pull` | pulls the card up, down and up again, and lets go |
-| `clip-theme` | turns the switch in the menu off and on |
-| `clip-lens` | holds the tab bar's selection and drags it to the last tab and back |
-| `clip-search` | opens the search field and closes it |
-| `clip-menu` | opens the menu and closes it |
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="clip-swipe.mp4"><img src="clip-swipe.webp" width="250" alt="The finger swipes from Saturn to Uranus and Neptune, and back"></a><br>Swipe: the finger swipes from Saturn to Uranus and Neptune, and back</td>
+    <td align="center" valign="top"><a href="clip-sheet.mp4"><img src="clip-sheet.webp" width="250" alt="The finger taps the card, moves the zoom slider, flicks the sheet away"></a><br>Sheet: the finger taps the card, moves the zoom slider, flicks the sheet away</td>
+    <td align="center" valign="top"><a href="clip-ink.mp4"><img src="clip-ink.webp" width="250" alt="The finger scrolls the page from its dark to its light half and back"></a><br>Ink: the finger scrolls the page from its dark to its light half and back</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="clip-melt.mp4"><img src="clip-melt.webp" width="250" alt="The finger drags one round button into another and out again"></a><br>Melt: the finger drags one round button into another and out again</td>
+    <td align="center" valign="top"><a href="clip-pull.mp4"><img src="clip-pull.webp" width="250" alt="The finger pulls the card up, down and up again, and lets go"></a><br>Pull: the finger pulls the card up, down and up again, and lets go</td>
+    <td align="center" valign="top"><a href="clip-theme.mp4"><img src="clip-theme.webp" width="250" alt="The finger turns the switch in the menu off and on"></a><br>Theme: the finger turns the switch in the menu off and on</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><a href="clip-lens.mp4"><img src="clip-lens.webp" width="250" alt="The finger holds the tab bar's selection and drags it to the last tab and back"></a><br>Lens: the finger holds the tab bar's selection and drags it to the last tab and back</td>
+    <td align="center" valign="top"><a href="clip-search.mp4"><img src="clip-search.webp" width="250" alt="The finger opens the search field and closes it"></a><br>Search: the finger opens the search field and closes it</td>
+    <td align="center" valign="top"><a href="clip-menu.mp4"><img src="clip-menu.webp" width="250" alt="The finger opens the menu and closes it"></a><br>Menu: the finger opens the menu and closes it</td>
+  </tr>
+</table>
 
 ## The menu, before and now
 
