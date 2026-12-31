@@ -86,6 +86,7 @@ import com.wexpa.liquidglass.material3.Slider
 import com.wexpa.liquidglass.material3.Switch
 import com.wexpa.liquidglass.material3.TextButton
 import com.wexpa.liquidglass.material3.TooltipBox
+import com.wexpa.liquidglass.material3.opensMenu
 
 /** Every moon, or one planet's. A row opens its planet with the moons on the sheet. */
 @Composable
@@ -255,7 +256,7 @@ private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () 
     Box {
         TooltipBox(tooltipPosition(), { PlainTooltip { Text("Settings") } }, rememberTooltipState()) {
             // The menu lies over its button and takes its place, as on iOS; its corner is rounder than the button, which would show past it.
-            IconButton({ open = true }, Modifier.size(48.dp).testTag("settings"), glass = if (open) Glass.Identity else GlassMaterialDefaults.regular) {
+            IconButton({ open = true }, Modifier.size(48.dp).testTag("settings").opensMenu { open = true }, glass = if (open) Glass.Identity else GlassMaterialDefaults.regular) {
                 Icon(PlanetIcons.Settings, "Settings", Modifier.alpha(if (open) 0f else 1f))
             }
         }

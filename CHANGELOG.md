@@ -18,6 +18,8 @@ these entries, with the measurements and every changed default, are in
 - Search in the tab bar: a button that opens into a field (`searchState`, `searchField`).
 - `GlassForeground`: your own text and icons on glass stay readable over any page.
 - `Modifier.glassScrollEdge`, the blur and fade where a list runs under a bar.
+- `Modifier.opensMenu`, for the button of a `DropdownMenu`: hold it, slide on to an item and lift to pick, all in one movement, as on iOS.
+- A `Slider` or `RangeSlider` with `steps` has a small dot under its track at each step, as on iOS.
 - `GlassToolbarGroup`, one capsule behind a row of actions.
 - `GlassStyle.menu`, sheet materials and a Control Center tile.
 - Tab bar: a selection haptic, a keyboard focus ring, a hover lift, and a magnified tab at large text sizes.

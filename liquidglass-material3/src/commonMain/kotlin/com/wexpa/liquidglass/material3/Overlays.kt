@@ -340,8 +340,9 @@ fun DropdownMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var anchor by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    val place = remember { ButtonPlace() }
     // Where the anchor (this call's parent) is, in the window.
-    Layout(Modifier.onGloballyPositioned { c -> c.parentLayoutCoordinates?.let { anchor = it.boundsInRoot() } }) { _, _ -> layout(0, 0) {} }
+    Layout(Modifier.onGloballyPositioned { c -> place.at = c; c.parentLayoutCoordinates?.let { anchor = it.boundsInRoot() } }) { _, _ -> layout(0, 0) {} }
     if (!expanded) return
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -349,6 +350,7 @@ fun DropdownMenu(
         val motion = rememberMenuMotion()
         val body = remember(motion, shape) { motion.shape(shape) }
         val rows = remember { MenuRows() }
+        TakesFinger(rows, { anchor }, { place.at })
         val scroll = rememberScrollState()
         val dark = MaterialTheme.colorScheme.isDark
         DismissOnBack { onDismissRequest() }

@@ -1,0 +1,156 @@
+@file:OptIn(ExperimentalTestApi::class)
+
+package com.wexpa.liquidglass.material3
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.*
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+
+/** [opensMenu]: held, the button opens its menu, and the same finger slides on to an item and picks it. */
+class GlassMenuPressTest {
+    private var open by mutableStateOf(false)
+    private var clicks = 0
+    private var opened = 0
+    private val picks = mutableListOf<String>()
+
+    private fun button(scrolls: Boolean = false, enabled: Boolean = true, test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(390, 500, testTimeout = 4.minutes) {
+        open = false; clicks = 0; opened = 0; picks.clear()
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MaterialTheme(darkColorScheme()) {
+                    Scaffold { _ ->
+                        Column(if (scrolls) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxSize()) {
+                            Box {
+                                IconButton({ clicks++; open = !open }, Modifier.testTag("button").opensMenu(enabled) { opened++; open = true }) { Box(Modifier.size(24.dp)) }
+                                DropdownMenu(open, { open = false }) {
+                                    for (name in listOf("Mercury", "Venus", "Earth", "Mars"))
+                                        DropdownMenuItem({ Text(name) }, { picks += name; open = false }, Modifier.testTag(name), enabled = name != "Earth")
+                                }
+                            }
+                            Spacer(Modifier.height(900.dp))
+                        }
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        test()
+    }
+
+    private fun ComposeUiTest.middle(name: String) = onNodeWithTag(name).fetchSemanticsNode().boundsInRoot.center
+
+    private fun ComposeUiTest.hold(): Offset {
+        val from = middle("button")
+        onRoot().performTouchInput { down(from) }
+        mainClock.advanceTimeBy(400)
+        waitForIdle()
+        return from
+    }
+
+    @Test fun oneMovementOpensAndPicks() = button {
+        hold()
+        assertTrue(open, "holding did not open the menu")
+        val to = middle("Venus")
+        onRoot().performTouchInput { advanceEventTime(50); moveTo(to) }
+        waitForIdle()
+        onRoot().performTouchInput { advanceEventTime(50); up() }
+        waitForIdle()
+        assertEquals(listOf("Venus"), picks)
+        assertEquals(0, clicks, "the button was clicked too")
+        assertEquals(1, opened)
+        assertFalse(open)
+    }
+
+    @Test fun liftedWhereItWentDownTheMenuStays() = button {
+        hold()
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+        assertTrue(open, "the menu closed")
+        assertEquals(emptyList<String>(), picks)
+        assertEquals(0, clicks)
+        // The menu is then an ordinary one.
+        onNodeWithTag("Mars").performTouchInput { click() }
+        waitForIdle()
+        assertEquals(listOf("Mars"), picks)
+    }
+
+    @Test fun aDisabledItemAndAPlaceBesideTheMenuPickNothing() {
+        for (beside in listOf(true, false)) button {
+            hold()
+            val to = if (beside) Offset(380f, 490f) else middle("Earth")
+            onRoot().performTouchInput { advanceEventTime(50); moveTo(to); advanceEventTime(50); up() }
+            waitForIdle()
+            assertEquals(emptyList<String>(), picks)
+            assertTrue(open)
+        }
+    }
+
+    @Test fun aTapIsTheButtonsOwn() = button {
+        onNodeWithTag("button").performTouchInput { click() }
+        waitForIdle()
+        assertEquals(1, clicks)
+        assertEquals(0, opened)
+        assertTrue(open)
+    }
+
+    @Test fun aScreenReaderStillClicks() = button {
+        onNodeWithTag("button").performSemanticsAction(SemanticsActions.OnClick)
+        waitForIdle()
+        assertEquals(1, clicks)
+        assertTrue(open)
+    }
+
+    @Test fun aScrollThatBeginsOnTheButtonOpensNothing() = button(scrolls = true) {
+        val from = middle("button")
+        onRoot().performTouchInput { down(from); advanceEventTime(30); moveTo(from + Offset(0f, 200f)); advanceEventTime(30); moveTo(from + Offset(0f, 220f)) }
+        mainClock.advanceTimeBy(400)
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+        assertFalse(open)
+        assertEquals(0, opened)
+    }
+
+    @Test fun switchedOffItChangesNothing() = button(enabled = false) {
+        hold()
+        assertFalse(open)
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+        assertEquals(1, clicks)
+    }
+
+    @Test fun aMenuThatGoesAwayUnderTheFingerPicksNothing() = button {
+        hold()
+        val to = middle("Venus")
+        open = false
+        mainClock.advanceTimeBy(1000)
+        waitForIdle()
+        onRoot().performTouchInput { advanceEventTime(50); moveTo(to); advanceEventTime(50); up() }
+        waitForIdle()
+        assertEquals(emptyList<String>(), picks)
+    }
+}

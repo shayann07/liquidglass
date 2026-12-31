@@ -96,7 +96,7 @@ exactly, stay on `1.0.0`. The full list is in the
 | Accessibility | follows the platform's motion, transparency and contrast settings | pass the values yourself |
 | Text and icons on Material components | lighter or darker with the page behind the glass | `LocalGlassAdaptiveForeground provides false` |
 | `Switch` | 63 x 28 dp, iOS's green and grey tracks, a larger clear lens while held | `colors` for the colours |
-| `Slider`, `RangeSlider` | a 37 x 24 dp white thumb that stays opaque while dragged (was a glass lens) | no switch |
+| `Slider`, `RangeSlider` | a 37 x 24 dp white thumb that turns into a clear glass bubble while it is held (it was a glass lens at all times), and a dot under the track at each of its `steps` | no switch |
 | Single-choice segmented buttons, tab rows that do not scroll | iOS's solid thumb that turns into a clear lens while held; the selected label has the others' colour | `activeContentColor` or `selectedContentColor` for the label |
 | `DropdownMenu` | menu material that keeps the page's colour, 32 dp corners (was 24) | `glass = GlassMaterialDefaults.panel` for the material |
 | `DropdownMenu`'s place | over its button; it opened below it | [an `offset`](#a-menu-under-a-text-field) |
