@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -51,6 +52,7 @@ class GlassScaffoldBarsOnTopTest {
         Box(Modifier.size(size.dp).testTag(name).background(marks.first { it.first == name }.second))
 
     private fun scrolled(glass: Boolean, readable: Boolean) = runDesktopComposeUiTest(360, 640, testTimeout = 6.minutes) {
+        val state = LazyListState()
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f), LocalGlassAdaptiveForeground provides readable) {
                 MaterialTheme(darkColorScheme()) {
@@ -59,9 +61,10 @@ class GlassScaffoldBarsOnTopTest {
                         bottomBar = { NavigationBar { for (i in 0..3) NavigationBarItem(i == 0, {}, { if (i == 2) Mark("label") }) } },
                         floatingActionButton = { FloatingActionButton({}) { Mark("fab") } },
                     ) { padding ->
-                        LazyColumn(Modifier.fillMaxSize().testTag("list"), contentPadding = padding) {
+                        LazyColumn(Modifier.fillMaxSize().testTag("list"), state, contentPadding = padding) {
                             items(30) {
-                                val card: @Composable () -> Unit = { Box(Modifier.fillMaxWidth().height(150.dp)) }
+                                // Opaque content, so that a card over a mark hides it whatever its glass looks like.
+                                val card: @Composable () -> Unit = { Box(Modifier.fillMaxWidth().height(150.dp).background(Color.Cyan)) }
                                 if (glass) Card(Modifier.fillMaxWidth()) { card() }
                                 else M3Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.Blue)) { card() }
                             }
@@ -76,6 +79,8 @@ class GlassScaffoldBarsOnTopTest {
         list.performTouchInput { down(center); repeat(10) { moveBy(Offset(0f, -30f)) } }
         check("during the scroll", wrong)
         list.performTouchInput { advanceEventTime(300); up() }
+        waitForIdle()
+        assertTrue(state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 100, "the list did not scroll")
         check("after the scroll", wrong)
         assertTrue(wrong.isEmpty(), "the list is over the bars:\n" + wrong.joinToString("\n"))
     }

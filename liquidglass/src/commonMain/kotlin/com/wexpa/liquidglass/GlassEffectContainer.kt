@@ -233,6 +233,7 @@ internal fun GlassPortal(modifier: Modifier, aboveLink: GlassAccessoryLink? = nu
         return
     }
     val entry = remember(region) { GlassPortalEntry().also { it.region = region } }
+    entry.inBar = LocalGlassBar.current
     entry.aboveLink = aboveLink
     entry.belowLink = belowLink
     val parent = LocalGlassPortal.current

@@ -1,6 +1,7 @@
 package com.wexpa.liquidglass
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -35,6 +36,10 @@ object GlassForComponents {
     /** Whether the system asks for less motion. */
     @Composable
     fun reducesMotion(): Boolean = rememberGlassSystemAccessibility().reduceMotion
+
+    /** [content] lies over a screen's content, as a `Scaffold`'s bars do: its glass is drawn over the content's glass. Adds no layout. */
+    @Composable
+    fun InBar(content: @Composable () -> Unit) = CompositionLocalProvider(LocalGlassBar provides true, content = content)
 
     /** Gives an element of a [GlassOverlay] a way out: see [GlassExit]. [room] is how far it draws outside its bounds, a shadow or a rim. */
     @Composable
