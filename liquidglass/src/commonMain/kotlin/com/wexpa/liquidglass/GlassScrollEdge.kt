@@ -1,10 +1,10 @@
 package com.wexpa.liquidglass
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -24,19 +24,14 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.draw
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import kotlin.math.ceil
-import kotlin.math.floor
 
 /** How the scroll edge effect dissolves content beneath floating chrome. */
 enum class GlassScrollEdgeStyle {
@@ -210,8 +205,8 @@ fun Modifier.glassScrollEdge(
                 mixEdge(src, bottom, atTop = false, bi, scale, band)
             }
         } else {
-            if (ti > 0f) mixedOnce(top, Rect(0f, 0f, w, topStrip)) { isolated(it, src) { mixEdge(src, top, atTop = true, ti, scale, band) } }
-            if (bi > 0f) mixedOnce(bottom, Rect(0f, size.height - bottomStrip, w, size.height)) { isolated(it, src) { mixEdge(src, bottom, atTop = false, bi, scale, band) } }
+            if (ti > 0f) isolated(Rect(0f, 0f, w, topStrip), src) { mixEdge(src, top, atTop = true, ti, scale, band) }
+            if (bi > 0f) isolated(Rect(0f, size.height - bottomStrip, w, size.height), src) { mixEdge(src, bottom, atTop = false, bi, scale, band) }
         }
         if (inverted && ti > 0f) tintEdge(atTop = true, ti, scale, band)
         if (inverted && bi > 0f) tintEdge(atTop = false, bi, scale, band)
@@ -277,39 +272,15 @@ fun Modifier.glassScrollEdge(
  */
 internal fun composeBlurRadius(sigma: Float): Float = ((sigma - .5f) / .57735f).coerceAtLeast(0f)
 
-/** The layers one edge's strip needs: the two blurred copies of the content, and on Android the finished strip ([mixedOnce]). */
-private class EdgeLayers(val a: GraphicsLayer, val b: GraphicsLayer, val mixed: GraphicsLayer)
+/** The layers one edge's strip needs: the two blurred copies of the content. */
+private class EdgeLayers(val a: GraphicsLayer, val b: GraphicsLayer)
 
 @Composable
 private fun rememberEdgeLayers(): EdgeLayers {
     val a = rememberGraphicsLayer()
     val b = rememberGraphicsLayer()
-    val mixed = rememberGraphicsLayer()
-    return remember(a, b, mixed) { EdgeLayers(a, b, mixed) }
+    return remember(a, b) { EdgeLayers(a, b) }
 }
-
-/** Whether an edge's strip is drawn into a layer of its own ([mixedOnce]). Replaced in tests. */
-internal var glassMixesEdgeOnce = glassEffectsKeepOneArea
-
-/**
- * Draws [block], the strip in [rect]. Android draws the page again for each piece of glass that looks through it, and would mix the strip's layers
- * again each time: there the strip is drawn into a layer of its own once and stands in the page as that picture.
- */
-private fun DrawScope.mixedOnce(layers: EdgeLayers, rect: Rect, block: DrawScope.(Rect) -> Unit) {
-    if (!glassMixesEdgeOnce) return block(rect)
-    // On whole pixels, so the picture is drawn as it is and not resampled.
-    val top = floor(rect.top)
-    val whole = size
-    layers.mixed.compositingStrategy = CompositingStrategy.Offscreen
-    // With a density of its own: the short form of record hands on this scope, which then asks itself for its density without end.
-    layers.mixed.record(Density(density, fontScale), layoutDirection, IntSize(ceil(rect.width).toInt().coerceAtLeast(1), (ceil(rect.bottom) - top).toInt().coerceAtLeast(1))) {
-        translate(0f, -top) { sized(whole) { block(rect) } }
-    }
-    translate(0f, top) { drawLayer(layers.mixed) }
-}
-
-/** [block] with [whole] for its size: a layer's own scope has the layer's. */
-private fun DrawScope.sized(whole: Size, block: DrawScope.() -> Unit) = drawIntoCanvas { draw(Density(density, fontScale), layoutDirection, it, whole, null, block) }
 
 /** [block] in an isolated layer over [rect] that starts as the sharp content [src] there. */
 private fun DrawScope.isolated(rect: Rect, src: GraphicsLayer, block: DrawScope.() -> Unit) = drawIntoCanvas { canvas ->
