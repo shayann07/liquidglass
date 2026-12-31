@@ -93,7 +93,8 @@ private fun ContentDrawScope.blurredUnder(bars: List<GlassTopBar>, glass: Rect, 
         val from = band.inflate(sigma * 3f)
         val left = floor(from.left)
         val top = floor(from.top)
-        val radius = platformBlurRadiusForSigma(sigma)
+        // Compose's BlurEffect takes Android's radius on every platform and makes its sigma of it, .57735 x radius + .5.
+        val radius = ((sigma - .5f) / .57735f).coerceAtLeast(0f)
         soft.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
         soft.alpha = if (bar.dark) KeptDark else KeptLight
         soft.record(IntSize(ceil(from.right - left).toInt(), ceil(from.bottom - top).toInt())) { translate(-left, -top) { drawLayer(sharp) } }
