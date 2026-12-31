@@ -62,7 +62,8 @@ class GlassBarOrderTest {
         assertEquals(listOf<Any>(card, tabs, bubble), order(tabs, bubble, card))
 
         assertEquals(listOf<Any>(below, card, button), order(button, card, below, lifted = listOf(card)), "a pressed card goes over the page's glass and stays under the bar")
-        val second = glass(0f, bar = true)
+        // Apart from the first: what overlaps pressed glass goes up with it.
+        val second = glass(300f, bar = true)
         assertEquals(listOf<Any>(card, second, button), order(button, second, card, lifted = listOf(button)), "pressed glass of a bar still goes on top")
         // With no bar, composition order as before.
         assertEquals(listOf<Any>(card, below), order(card, below))
