@@ -6,11 +6,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 
 /**
  * Regular glass for a component that is not in this module: made for what it is drawn as, at the clarity of the theme it is in, and with a [Glass.clarity]
@@ -59,6 +62,25 @@ object GlassForComponents {
         }
         return tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }
             .drawWithContent { picture.record { this@drawWithContent.drawContent() } }
+    }
+
+    /**
+     * On a top bar in a slot made by [InBar] that has no ground of its own: the content's glass dissolves as it passes under it, as at
+     * iOS 26's scroll edge, so the bar's title stays readable. Elsewhere it changes nothing.
+     */
+    @Composable
+    fun Modifier.dissolvesContentGlass(): Modifier {
+        val region = LocalGlassRegion.current
+        if (region == null || !LocalGlassBar.current || LocalGlassPortal.current != null) return this
+        val bar = remember(region) { GlassTopBar() }
+        DisposableEffect(region, bar) {
+            region.topBars.add(bar)
+            onDispose { region.topBars.remove(bar) }
+        }
+        return onGloballyPositioned {
+            val root = region.root
+            if (root != null && root.isAttached && it.isAttached) bar.bounds = Rect(root.localPositionOf(it, Offset.Zero), it.size.toSize())
+        }
     }
 
     /** Gives an element of a [GlassOverlay] a way out: see [GlassExit]. [room] is how far it draws outside its bounds, a shadow or a rim. */
