@@ -57,8 +57,8 @@ settings copy.
 LiquidGlassTheme(background = ground, increaseContrast = if (highContrastEnabled) 1f else 0f) { App() }
 ```
 
-Both settings apply to every glass element under the theme. A theme nested inside another
-changes them for its subtree only.
+Both settings apply to every glass element under the theme, also inside a glass `Scaffold`. A theme nested inside another
+changes them for its subtree only, and keeps each one it is not given from the theme above.
 
 The material goes predominantly black or white with a contrasting border. That is Apple's stated
 behaviour: the effect becomes solid rather than disappearing, so the element keeps its shape and its

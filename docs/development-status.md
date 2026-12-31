@@ -9,6 +9,11 @@ Full iOS parity is not established: the measured differences are open as issues 
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Settings around a `Scaffold` (31 December)
+
+- **Fixed:** a glass `Scaffold` dropped an app's Reduce Transparency, Increase Contrast, default glass, container spacing and render scale set on a theme
+  around it. A nested theme now keeps what it is not given. Checked by desktop render tests, not on a phone.
+
 ## The held lens on a switch, a slider and a segmented control (31 December)
 
 - **Changed:** what a finger holds on these controls no longer wears the tab bar's rim. It bends the track about 3 pt at its rim on a band about 20 pt wide,
