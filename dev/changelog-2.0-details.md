@@ -20,7 +20,7 @@ Added on the evening of 31 December, after the pull request was opened:
 
 - **Added:** `Modifier.opensMenu(enabled, onOpen)` in the Material 3 module. Held 0.3 s (authored), the button's menu opens under the finger; see `docs/api-reference.md`.
 - **Added:** dots under a stepped `Slider` and `RangeSlider` (measured in the dark, authored in the light); an `inactiveTickColor` of the app's own colours them.
-- **Changed (1 January):** Android keeps the page and resting glass while a lens or panel travels (`glassKeepsPieces`), lifts in one draw (`GlassLift.android.kt`), lowers only what moves (`GlassAdaptiveScale.pageMoves`), and goes below 0.5625 only under 30 frames a second.
+- **Changed (1 January):** Android keeps the page and resting glass while a lens or panel travels (`glassKeepsPieces`), lifts in one draw (`GlassLift.android.kt`), lowers only what moves (`GlassAdaptiveScale.pageMoves`), and goes below 0.5625 only under 20 frames a second.
 - **Fixed before release:** a bar's button and title over an open drawer (`GlassRegion.themedOrder`), the scroll edge's blur on the desktop and the web, glass over a whole `Scaffold` under its top bar, the menu's light while it scrolls, and the title's gap.
 
 ### The last changes (31 December)

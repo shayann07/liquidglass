@@ -14,7 +14,7 @@ research remains available; this page identifies which later changes supersede i
 - **Changed:** while a bubble travels, or a sheet or menu opens, Android draws the page and the glass at rest once and keeps them, and a held bubble's light is one draw ([figures and method](performance.md#glass-that-stands-still-while-a-bubble-travels-1-january)).
 - **Changed:** only glass that moves takes the lowered resolution, a small piece such as a pressed button keeps its own (it is given at least 50 000 pixels), and a larger one is sharp again
   150 ms after it stopped, also while the finger stays down. One scale for the whole theme made every piece on the screen soft at the first touch, and kept a menu soft for as long as a finger rested on it.
-- **Changed:** the resolution goes below 0.5625 only on a phone that stays under 30 frames a second. Every threshold is **authored**. A phone between 30 and 60 now keeps sharper glass at fewer frames;
+- **Changed:** the resolution goes below 0.5625 only on a phone that stays under 20 frames a second. Every threshold is **authored**. A phone between 20 and 60 now keeps sharper glass at fewer frames;
   the realme RMX3939 and the Android 14 tablet, whose earlier figures are in this page and in the limitations, were **not measured again**.
 - **Demo:** round and word buttons are 44 dp high with 17 sp words, icon lines 2.1 dp, and the tab bar's icons 22 to 26 dp with the moon and star filled: **measured** in iOS 27.4's Clock, Settings and
   Safari on an iPhone 13, in the dark. The chips have no counterpart there and take the word button's size (**authored**). Menu rows, alerts and sheet headers still differ ([#276](https://github.com/shayann07/liquidglass/issues/276)).

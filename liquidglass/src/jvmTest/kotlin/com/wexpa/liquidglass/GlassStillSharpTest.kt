@@ -121,6 +121,8 @@ class GlassStillSharpTest {
         lateinit var moved: IntArray
         page { settled(); move(124); moved = settled() }
         page { settled(); lower(.25f); move(124); assertEquals(0, off(moved, step(), 0..219)) }
+        // Also over a page that is taken to move, where glass that stands is lowered.
+        page { settled(); lower(.25f); scale.pageMoves = true; Snapshot.sendApplyNotifications(); step(); move(124); assertEquals(0, off(moved, step(), 110..219)) }
         // A pressed button and a menu on a 720 x 1600 phone at 2 px a dp.
         assertEquals(1f, movingGlassScale(.5625f, 1f, Size(160f, 96f), 96f))
         assertEquals(.5625f, movingGlassScale(.5625f, 1f, Size(500f, 530f), 96f))

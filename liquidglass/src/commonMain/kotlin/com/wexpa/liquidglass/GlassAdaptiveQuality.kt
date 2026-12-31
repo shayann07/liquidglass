@@ -44,7 +44,7 @@ import kotlin.time.TimeSource
  * **Down** at once when three of the last five frames were late, by one or two rungs, as far as the late frames say is
  * needed; by one when more than a quarter of the last twenty were. One slow frame never does it. Below 0.5625 the glass's edge is drawn
  * in steps and its rim is gone, so it takes more to go there: three of the last five frames over eight 60 Hz frames long, or more than half
- * of the last twenty over two, and none of them with a menu or sheet open. One that opens is a few heavy frames, and a page that changes is twenty just late ones, which are the
+ * of the last twenty over three, and none of them with a menu or sheet open. One that opens is a few heavy frames, and a page that changes is twenty just late ones, which are the
  * page's own work: neither is a slow device.
  *
  * **Back up** one rung after five seconds of drawing without a late frame, and only if the GPU time measured there leaves room for the
@@ -245,8 +245,8 @@ internal class GlassQualityGovernor(
         const val Sharp = 2
         /** How late a frame has to be there to call for a coarser one at once. */
         const val CoarseLoad = 8f
-        /** How late, all the time, to call for one: under 30 frames a second. */
-        const val SlowLoad = 2f
+        /** How late, all the time, to call for one: under 20 frames a second. On a nubia Z2473 one picture swiped over another takes 2 to 3. */
+        const val SlowLoad = 3f
         /** A gap longer than this between two frames is a rest. */
         const val RestNanos = 100_000_000L
         /** How long a GPU takes to raise its clocks after a rest: 250 to 300 ms on a Pixel 7 (26 December). */

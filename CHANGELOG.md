@@ -36,7 +36,7 @@ these entries, with the measurements and every changed default, are in
   fading over about 90 dp. A tap and the light theme are as before, to the pixel.
 - Interactive glass presses and pulls like iOS 27's search button. `GlassInteraction.Calm` keeps the old response.
 - On Android the theme lowers the resolution of the glass that moves while the GPU falls behind, then raises it again. Glass that stands still keeps its own,
-  and only a phone that stays under 30 frames a second goes below 0.5625, where an edge begins to show steps.
+  and only a phone that stays under 20 frames a second goes below 0.5625, where an edge begins to show steps.
   `LocalGlassAdaptiveQuality provides false` turns that off.
 - Glass follows the system's reduced motion, reduced transparency and contrast settings unless you set them yourself.
 - With Reduce Transparency at full (`1`), bars, buttons, panels, menus, dialogs and sheets are solid, as on iOS 27.4; nothing of the page shows through. A

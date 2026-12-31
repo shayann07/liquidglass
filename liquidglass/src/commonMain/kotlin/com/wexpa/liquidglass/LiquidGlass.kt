@@ -844,7 +844,7 @@ internal fun Modifier.liquidGlassCore(
                     pathField == null && (!moves || fromPicture) -> standScale
                     // A list that scrolls holds many pieces, and a lens has a sharp edge at any scale.
                     pathField != null || refractContent || state.adaptive?.scrolls == true -> state.drawScale
-                    else -> movingGlassScale(state.drawScale, standScale, size, 48.dp.toPx())
+                    else -> movingGlassScale(state.drawScale, state.renderScale.coerceIn(.25f, 1f), size, 48.dp.toPx())
                 }
                 if (scaleNow < standScale) settles.drawnSoft()
                 val renderScale = inMotion.takeIf { it < 1f }?.let { (scaleNow * it).coerceAtLeast(0.25f) } ?: scaleNow
