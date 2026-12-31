@@ -67,7 +67,8 @@ class GlassScaffoldOverBarsTest {
             assertTrue(red() > .8f, "the title is not there")
             open = true
             val dimmed = red()
-            assertTrue(dimmed < .8f, "the title is over what was opened: $dimmed")
+            // The scrim is black at .2: the red under it reads .8.
+            assertTrue(dimmed < .9f, "the title is over what was opened: $dimmed")
         }
     } finally { LiquidGlassDiagnostics.standIn = false }
 
