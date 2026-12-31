@@ -98,6 +98,8 @@ class GlassSliderFirstFrameTest {
     @Test fun aScrollThatOnlyBeginsOnItLiftsNothing() {
         for (speed in listOf(2f, 4f, 8f, 16f)) assertEquals(37f, widestInAScroll(speed), .5f, "from the first frame, $speed dp a frame")
         for (still in listOf(1, 2)) assertEquals(37f, widestInAScroll(8f, still), .5f, "after $still frames at rest")
+        // Longer at rest, the bubble is there when the page takes the finger, as on iOS: what it gets to is printed, not held to.
+        for (still in listOf(3, 4, 6)) println("SLIDER after $still frames at rest, then 8 dp a frame: ${widestInAScroll(8f, still)} dp wide")
     }
 
     @Test fun norOneThatBeginsBesideItsTrack() {
