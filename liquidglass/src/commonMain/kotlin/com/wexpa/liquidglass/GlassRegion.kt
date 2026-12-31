@@ -482,6 +482,7 @@ internal class GlassRegion(state: LiquidGlassState) {
         when (layer) {
             is GlassOverlayEntry -> layer.bounds
             is GlassPortalEntry -> Rect(layer.position.toOffset(), layer.size.toSize())
+            is GlassBarContentEntry -> layer.bounds
             else -> Rect.Zero
         }
     }
@@ -594,7 +595,28 @@ internal class GlassOverlayEntry(
     }
 }
 
-/** What the overlay draws for something laid out on the page: a [glassEffect] element or a portal. */
+/**
+ * What is not glass in a bar that lies over the content, a title. It is laid out on the page, records its drawing into [picture]
+ * and leaves it to the overlay, which draws glass over the whole page and would otherwise draw the content's glass over it.
+ */
+internal class GlassBarContentEntry(val picture: GraphicsLayer) : GlassLayer() {
+    var bounds = Rect.Zero
+        private set
+
+    override fun place(root: LayoutCoordinates?, coordinates: LayoutCoordinates) {
+        if (root == null || !root.isAttached || !coordinates.isAttached) return
+        val now = Rect(root.localPositionOf(coordinates, Offset.Zero), coordinates.size.toSize())
+        val before = bounds
+        bounds = now
+        if (!laidOut) {
+            laidOut = true
+            region?.overlay?.placeAgain()
+        } else if (now.size != before.size) layout.measureAgain()
+        else if (now != before) layout.placeAgain()
+    }
+}
+
+/** What the overlay draws for something laid out on the page: a [glassEffect] element, a portal or a bar's content. */
 internal abstract class GlassLayer : GlassPlaced {
     private var placedNow by mutableStateOf(false)
     override var placed: Boolean
@@ -681,8 +703,23 @@ private fun composableOf(region: GlassRegion, layer: GlassLayer, version: Int): 
             OverlayGlass(region, layer, version)
         }
         is GlassPortalEntry -> PortalContent(region, layer, version)
+        is GlassBarContentEntry -> BarContent(layer)
     }
 }
+
+/** Draws what a bar recorded of its own content, where that is laid out. */
+@Composable
+private fun BarContent(entry: GlassBarContentEntry) = Box(
+    Modifier.relayoutBy(entry.layout)
+        .layout { measurable, _ ->
+            val at = entry.bounds
+            val w = at.width.roundToInt().coerceAtLeast(0)
+            val h = at.height.roundToInt().coerceAtLeast(0)
+            val placeable = measurable.measure(Constraints.fixed(w, h))
+            layout(w, h) { entry.bounds.let { placeable.place(it.left.roundToInt(), it.top.roundToInt()) } }
+        }
+        .drawWithContent { if (entry.placed && !entry.picture.isReleased) drawLayer(entry.picture) },
+)
 
 /** Composed only for a new [version], and then never skipped, as [PortalContent]. */
 @Suppress("UNUSED_PARAMETER")

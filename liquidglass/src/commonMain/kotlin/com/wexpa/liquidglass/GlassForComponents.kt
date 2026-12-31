@@ -2,9 +2,11 @@ package com.wexpa.liquidglass
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.Dp
@@ -40,6 +42,24 @@ object GlassForComponents {
     /** [content] lies over a screen's content, as a `Scaffold`'s bars do: its glass is drawn over the content's glass. Adds no layout. */
     @Composable
     fun InBar(content: @Composable () -> Unit) = CompositionLocalProvider(LocalGlassBar provides true, content = content)
+
+    /**
+     * In a slot made by [InBar], this element's own drawing, which is not glass, is drawn over the content's glass too. It does not take
+     * the alpha of what it is in, as glass does not. Elsewhere it changes nothing.
+     */
+    @Composable
+    fun Modifier.overContent(): Modifier {
+        val region = LocalGlassRegion.current
+        if (region == null || !LocalGlassBar.current || LocalGlassPortal.current != null) return this
+        val picture = rememberGraphicsLayer()
+        val entry = remember(region, picture) { GlassBarContentEntry(picture).also { it.region = region; it.inBar = true } }
+        DisposableEffect(region, entry) {
+            region.add(entry)
+            onDispose { region.remove(entry) }
+        }
+        return tracksPlacement(entry).onGloballyPositioned { entry.place(region.root, it) }
+            .drawWithContent { picture.record { this@drawWithContent.drawContent() } }
+    }
 
     /** Gives an element of a [GlassOverlay] a way out: see [GlassExit]. [room] is how far it draws outside its bounds, a shadow or a rim. */
     @Composable
