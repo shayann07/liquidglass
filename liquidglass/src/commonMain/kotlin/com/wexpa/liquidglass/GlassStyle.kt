@@ -1138,7 +1138,8 @@ data class GlassStyle(
          * A menu or popover: iOS 27's pop-up menu in the dark appearance (#102, measured on the Quick Look title-pill
          * menu: black reads 59, the tone peaks near 129, 8.17 dp blur) and the Safari `<select>` panel in the light one
          * (#204, 11.8 dp; no light pop-up menu was recorded). A pure blur, then a compressed tone, with no detail term
-         * (Regular keeps 0.277 of the fine detail; the menu keeps none). Panel interior only: rim, shadow and corner
+         * (Regular keeps 0.277 of the fine detail; the menu keeps none). It keeps the page's colour ([chromaGain], 0.9 dark and 0.82 light,
+         * measured on the `<select>` menu of iOS 27.4 over a coloured picture). Panel interior only: rim, shadow and corner
          * are not measured, and the rim fields are regular glass's. The page behind the title-pill menu was not dimmed;
          * the Photos long-press menu dims it to 0.52 (measured), which is the host's job.
          */
@@ -1221,8 +1222,8 @@ data class GlassStyle(
 
 /**
  * What a glass does to the page inside its rim, `lin = B + k (D - B) + c |D - B|` and then the tone: the tint's [opacity] and
- * [lift] and the [toneCurve]'s bow, the sigma of B ([wideKernel]), k ([detailShare]) and c ([detailLift]). A menu
- * and a sheet differ from a button in these six and in nothing else.
+ * [lift] and the [toneCurve]'s bow, the sigma of B ([wideKernel]), k ([detailShare]) and c ([detailLift]), and the colour a menu keeps
+ * ([chromaGain]). A menu and a sheet differ from a button in these and in nothing else.
  */
 @Immutable
 internal data class GlassInterior(
@@ -1232,6 +1233,7 @@ internal data class GlassInterior(
     val wideKernel: Dp,
     val detailShare: Float = 0f,
     val detailLift: Float = 0f,
+    val chromaGain: Float = Float.NaN,
 )
 
 /** This glass with [interior] inside it: its rim, its bend and its shadow are kept. */
@@ -1242,6 +1244,7 @@ internal fun GlassStyle.withInterior(interior: GlassInterior, dark: Boolean): Gl
     wideKernel = interior.wideKernel,
     fineShare = interior.detailShare,
     detailLift = interior.detailLift,
+    chromaGain = interior.chromaGain,
     // Held, not blended: at this reach the host picks the four-tap detail kernel (uDetailCross), and a
     // wider reach would draw four displaced copies.
     blurRadius = GlassMaterial.labDetailReach,
@@ -1276,7 +1279,7 @@ internal enum class GlassSurface {
         )
         Menu -> GlassInterior(
             GlassMaterial.menuOpacity(dark, tintAmount), GlassMaterial.menuLift(dark), GlassMaterial.menuToneCurve(dark, tintAmount),
-            GlassMaterial.menuWideKernel(dark, tintAmount),
+            GlassMaterial.menuWideKernel(dark, tintAmount), chromaGain = GlassMaterial.menuChromaGain(dark, tintAmount),
         )
         Sheet -> GlassInterior(
             GlassMaterial.sheetOpacity(dark, tintAmount), GlassMaterial.sheetLift(dark), GlassMaterial.sheetToneCurve(dark, tintAmount),
