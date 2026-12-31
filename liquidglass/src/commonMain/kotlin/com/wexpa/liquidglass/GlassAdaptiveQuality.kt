@@ -37,7 +37,8 @@ import kotlin.time.TimeSource
  * **Down** at once when three of the last five frames were late, by one or two rungs, as far as the late frames say is
  * needed; by one when more than a quarter of the last twenty were. One slow frame never does it. Below 0.5625 the glass's edge is drawn
  * in steps and its rim is gone, so it takes more to go there: three of the last five frames over four 60 Hz frames long, or more than half
- * of the last twenty late. A menu that opens is a few heavy frames, not a slow device.
+ * of the last twenty over two. A menu that opens is a few heavy frames, and a page that changes is twenty just late ones, which are the
+ * page's own work: neither is a slow device.
  *
  * **Back up** one rung after five seconds of drawing without a late frame, and only if the GPU time measured there leaves room for the
  * larger one. Time at rest does not count. A climb that has to be taken back doubles the wait, up to 80 seconds.
@@ -141,7 +142,7 @@ internal class GlassQualityGovernor(
         val late = loads.takeLast(Burst).filter { it > if (coarse) CoarseLoad else 1f }.sorted()
         val rungs = when {
             late.size >= BurstLate -> rungsFor(late[late.size / 2])
-            loads.size == Window && loads.count { it > 1f } > Window / (if (coarse) 2 else 4) -> 1
+            loads.size == Window && (if (coarse) loads.count { it > SlowLoad } > Window / 2 else loads.count { it > 1f } > Window / 4) -> 1
             else -> return false
         }
         if (memory.rung == ladder.lastIndex) return false
@@ -222,6 +223,8 @@ internal class GlassQualityGovernor(
         const val Sharp = 2
         /** How late a frame has to be there to call for a coarser one at once. */
         const val CoarseLoad = 4f
+        /** How late, all the time, to call for one: under 30 frames a second. */
+        const val SlowLoad = 2f
         /** A gap longer than this between two frames is a rest. */
         const val RestNanos = 100_000_000L
         /** How long a GPU takes to raise its clocks after a rest: 250 to 300 ms on a Pixel 7 (26 December). */

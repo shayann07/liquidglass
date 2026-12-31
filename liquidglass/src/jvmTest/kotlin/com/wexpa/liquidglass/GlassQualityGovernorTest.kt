@@ -107,11 +107,20 @@ class GlassQualityGovernorTest {
         }
     }
 
-    /** Late all the time, and not by much: it goes below 0.5625 once half of twenty frames say so. */
-    @Test fun aDeviceThatStaysLateGoesOnDown() {
+    /** The same phone's page changing: twenty frames of 20 ms, whatever the glass is drawn at. */
+    @Test fun aPageThatIsJustLateNeverMakesTheEdgeCoarse() {
+        val g = GlassQualityGovernor()
+        var t = 0L
+        repeat(10) { t = g.idle(g.draw(t, 90, { 20f }), 1_000) }
+        g.onDraw(t)
+        assertEquals(.5625f, g.factor)
+    }
+
+    /** Under 30 frames a second all the time: it goes below 0.5625 once half of twenty frames say so. */
+    @Test fun aDeviceThatStaysSlowGoesOnDown() {
         val g = GlassQualityGovernor()
         val factors = ArrayList<Float>()
-        g.draw(0, 120, { factors += g.factor; 25f })
+        g.draw(0, 120, { factors += g.factor; 40f })
         assertTrue(factors.count { it == .5625f } in 20..40, "$factors")
         assertTrue(factors.last() < .5625f, "$factors")
     }
