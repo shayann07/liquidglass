@@ -156,7 +156,7 @@ class GlassScaffoldTitleReadsTest {
                 val size = Modifier.fillMaxWidth().height(200.dp)
                 when (content) {
                     Content.GlassCards -> Card(size) { words() }
-                    Content.GlassPieces -> GlassEffectContainer { Box(size.glassEffect(Glass.Regular, RoundedCornerShape(16.dp))) { words() } }
+                    Content.GlassPieces -> GlassEffectContainer(size) { Box(size.glassEffect(Glass.Regular, RoundedCornerShape(16.dp))) { words() } }
                     Content.OpaqueCards -> M3Card(size, colors = CardDefaults.cardColors()) { words() }
                     Content.Nothing -> Box(size)
                 }
