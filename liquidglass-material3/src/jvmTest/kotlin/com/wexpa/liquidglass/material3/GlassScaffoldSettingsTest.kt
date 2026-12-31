@@ -121,6 +121,15 @@ class GlassScaffoldSettingsTest {
         assertTrue(far(inside[0], inside[1]) > 3f, "regular glass lets the page through: $inside")
     }
 
+    @Test fun aThemeInsideMayTurnIncreaseContrastOffAgain() {
+        val expected = render(nothing, scaffold = true)
+        assertTrue(!same(expected, render(contrast, scaffold = true)), "Increase Contrast must change the glass for this to say anything")
+        val inside = render(Setting("contrast off again") { content ->
+            LiquidGlassTheme(dark = true, increaseContrast = 1f) { LiquidGlassTheme(dark = true, increaseContrast = 0f, content = content) }
+        }, scaffold = true)
+        assertTrue(same(expected, inside), "off again $inside, never on $expected")
+    }
+
     /** A theme that does say has its own way, also inside one that says otherwise. */
     @Test fun aThemeInsideMaySayNoAgain() {
         val expected = render(nothing, scaffold = true)
