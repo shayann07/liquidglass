@@ -32,9 +32,10 @@ import kotlin.test.assertTrue
 /** While a phone's GPU falls behind, only glass that moves is drawn at the lowered resolution ([GlassAdaptiveScale]). */
 @OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class)
 class GlassStillSharpTest {
-    init { startTestGraphics() }
+    // The pieces here are small enough to stay sharp: most tests take that away.
+    init { startTestGraphics(); glassMovingPixels = 0f }
 
-    @AfterTest fun reset() { glassPiecesKept = glassKeepsPieces; GlassTravel.open = 0 }
+    @AfterTest fun reset() { glassPiecesKept = glassKeepsPieces; GlassTravel.open = 0; glassMovingPixels = 40_000f }
 
     private inner class Page(val scene: ImageComposeScene, val move: (Int) -> Unit, private val region: () -> GlassRegion) {
         private var t = 0L
@@ -95,6 +96,17 @@ class GlassStillSharpTest {
             while (off(moved, now, 110..219) > 0 && System.nanoTime() < until) { Thread.sleep(50); Snapshot.sendApplyNotifications(); now = step() }
             assertEquals(0, off(moved, now, 0..219), "the piece is drawn once more, sharp")
         }
+    }
+
+    @Test fun aSmallPieceThatMovesStaysSharp() {
+        glassMovingPixels = 40_000f
+        lateinit var moved: IntArray
+        page { settled(); move(124); moved = settled() }
+        page { settled(); lower(.25f); move(124); assertEquals(0, off(moved, step(), 0..219)) }
+        // A pressed button and a menu on a 720 x 1600 phone at 2 px a dp.
+        assertEquals(1f, movingGlassScale(.5625f, 1f, Size(160f, 96f), 96f))
+        assertEquals(.5625f, movingGlassScale(.5625f, 1f, Size(500f, 530f), 96f))
+        assertEquals(.3125f, movingGlassScale(.25f, 1f, Size(500f, 530f), 96f))
     }
 
     @Test fun allGlassIsLoweredWhileThePageMovesUnderIt() = page {

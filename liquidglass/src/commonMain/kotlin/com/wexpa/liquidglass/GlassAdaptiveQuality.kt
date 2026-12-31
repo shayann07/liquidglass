@@ -12,10 +12,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Size
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.floor
+import kotlin.math.sqrt
 import kotlin.time.TimeSource
 
 /**
@@ -49,7 +52,7 @@ import kotlin.time.TimeSource
  * What was learned holds for the life of the process, through pauses and new screens.
  *
  * **Only what moves**: glass that stays as it was while another piece moves keeps the theme's own `renderScale`. It is made once and costs
- * the next frames nothing; and a piece that has moved is sharp again 150 ms after it stopped. When what lies under the glass moves, a list that scrolls, all of it takes the learned scale.
+ * the next frames nothing; a small piece that moves, a pressed button, keeps it too; and a larger one is sharp again 150 ms after it stopped. When what lies under the glass moves, a list that scrolls, all of it takes the learned scale.
  *
  * **At rest**, 600 ms after the last frame, also under a finger that rests, the glass is drawn once more at the theme's own
  * `renderScale`. The first frame of whatever moves next is back at the learned scale. If something keeps ending those
@@ -304,6 +307,19 @@ internal class GlassAdaptiveScale(initial: Float = 1f) {
     var glassMovedAt = Long.MIN_VALUE
     /** There is a rest to wait for. Read by the polling only, never while composing. */
     var waiting by mutableStateOf(false)
+}
+
+/**
+ * The pixels that a piece which moves by itself is given at least: about those of a phone's tab bar at 0.5625. A pressed button has fewer at full scale, where
+ * a lowered one shows steps at its edge and saves nothing. Authored. Replaced in tests.
+ */
+internal var glassMovingPixels = 40_000f
+
+/** The scale for a piece of [size] with [room] around it that moves: [learned], or more of [full] where the piece is small. In sixteenths, so that few differ. */
+internal fun movingGlassScale(learned: Float, full: Float, size: Size, room: Float): Float {
+    if (learned >= full) return learned
+    val fits = sqrt(glassMovingPixels / ((size.width + room) * (size.height + room)).coerceAtLeast(1f))
+    return (floor(fits * 16f) / 16f).coerceIn(learned, full)
 }
 
 /** Has a piece of glass drawn once more, sharp, when it has stopped changing: other glass and a finger may go on moving for long. */
