@@ -313,7 +313,7 @@ internal class GlassAdaptiveScale(initial: Float = 1f) {
  * The pixels that a piece which moves by itself is given at least: about those of a phone's tab bar at 0.5625. A pressed button has fewer at full scale, where
  * a lowered one shows steps at its edge and saves nothing. Authored. Replaced in tests.
  */
-internal var glassMovingPixels = 40_000f
+internal var glassMovingPixels = 50_000f
 
 /** The scale for a piece of [size] with [room] around it that moves: [learned], or more of [full] where the piece is small. In sixteenths, so that few differ. */
 internal fun movingGlassScale(learned: Float, full: Float, size: Size, room: Float): Float {

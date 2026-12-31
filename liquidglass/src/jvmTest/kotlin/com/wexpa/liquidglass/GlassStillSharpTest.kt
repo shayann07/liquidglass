@@ -35,7 +35,7 @@ class GlassStillSharpTest {
     // The pieces here are small enough to stay sharp: most tests take that away.
     init { startTestGraphics(); glassMovingPixels = 0f }
 
-    @AfterTest fun reset() { glassPiecesKept = glassKeepsPieces; GlassTravel.open = 0; glassMovingPixels = 40_000f }
+    @AfterTest fun reset() { glassPiecesKept = glassKeepsPieces; GlassTravel.open = 0; glassMovingPixels = 50_000f }
 
     private inner class Page(val scene: ImageComposeScene, val move: (Int) -> Unit, private val region: () -> GlassRegion) {
         private var t = 0L
@@ -99,7 +99,7 @@ class GlassStillSharpTest {
     }
 
     @Test fun aSmallPieceThatMovesStaysSharp() {
-        glassMovingPixels = 40_000f
+        glassMovingPixels = 50_000f
         lateinit var moved: IntArray
         page { settled(); move(124); moved = settled() }
         page { settled(); lower(.25f); move(124); assertEquals(0, off(moved, step(), 0..219)) }
