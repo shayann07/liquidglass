@@ -97,8 +97,8 @@ class GlassScaffoldOverBarsTest {
             open = true
             waitForIdle()
             color = Color.Blue
-            // Under the scrim, black at .2: .8 of what is there.
-            seen().let { assertTrue(it.blue > .7f && it.green < .2f, "under a dialog the title kept its old picture: $it") }
+            // Under a dialog's scrim in the dark, black at .48 (iOS's system alert): .52 of what is there.
+            seen().let { assertTrue(it.blue in .47f.. .57f && it.green < .1f, "under a dialog the title kept its old picture: $it") }
         }
     } finally { LiquidGlassDiagnostics.standIn = false }
 
