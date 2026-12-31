@@ -2,6 +2,8 @@
 
 package com.wexpa.liquidglass.material3
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -24,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -43,16 +47,17 @@ class GlassMenuPressTest {
     private var opened = 0
     private val picks = mutableListOf<String>()
 
-    private fun button(scrolls: Boolean = false, enabled: Boolean = true, test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(390, 500, testTimeout = 4.minutes) {
+    private fun button(scrolls: Boolean = false, enabled: Boolean = true, whileOpen: Boolean = false, taken: Boolean = false, test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(390, 500, testTimeout = 4.minutes) {
         open = false; clicks = 0; opened = 0; picks.clear()
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) {
                 MaterialTheme(darkColorScheme()) {
                     Scaffold { _ ->
                         Column(if (scrolls) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxSize()) {
-                            Box {
+                            // [taken]: something outside takes the finger's down, as a list on the move does.
+                            Box(if (taken) Modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(pass = PointerEventPass.Initial).consume() } } else Modifier) {
                                 IconButton({ clicks++; open = !open }, Modifier.testTag("button").opensMenu(enabled) { opened++; open = true }) { Box(Modifier.size(24.dp)) }
-                                DropdownMenu(open, { open = false }) {
+                                if (open || !whileOpen) DropdownMenu(open, { open = false }) {
                                     for (name in listOf("Mercury", "Venus", "Earth", "Mars"))
                                         DropdownMenuItem({ Text(name) }, { picks += name; open = false }, Modifier.testTag(name), enabled = name != "Earth")
                                 }
@@ -170,6 +175,34 @@ class GlassMenuPressTest {
         mainClock.advanceTimeBy(500)
         waitForIdle()
         assertFalse(tooltip.isVisible, "the tooltip came up after the finger had lifted")
+    }
+
+    @Test fun aGestureTheSystemTakesAwayPicksNothing() = button {
+        hold()
+        val to = middle("Venus")
+        onRoot().performTouchInput { advanceEventTime(50); moveTo(to) }
+        waitForIdle()
+        onRoot().performTouchInput { advanceEventTime(50); cancel() }
+        waitForIdle()
+        assertEquals(emptyList<String>(), picks)
+        assertEquals(0, clicks)
+    }
+
+    @Test fun aMenuComposedOnlyWhileOpenTakesTheFingerToo() = button(whileOpen = true) {
+        hold()
+        val to = middle("Venus")
+        onRoot().performTouchInput { advanceEventTime(50); moveTo(to) }
+        waitForIdle()
+        onRoot().performTouchInput { advanceEventTime(50); up() }
+        waitForIdle()
+        assertEquals(listOf("Venus"), picks)
+    }
+
+    @Test fun aFingerThatStopsAListOpensNothing() = button(taken = true) {
+        hold()
+        assertFalse(open)
+        assertEquals(0, opened)
+        onRoot().performTouchInput { up() }
     }
 
     @Test fun switchedOffItChangesNothing() = button(enabled = false) {

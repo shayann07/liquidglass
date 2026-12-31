@@ -4,11 +4,13 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
@@ -22,6 +24,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 /** Authored: how long a finger rests on the button before its menu opens. As long as iOS 27.4 waits on a held switch; for a menu's button it was not measured. */
 private const val MenuHoldMillis = 200L
@@ -40,7 +44,7 @@ private const val MenuHoldMillis = 200L
  * The button keeps its own `onClick` for a tap, the keyboard and a screen reader; a finger that opened the menu does not click it too.
  * Give the button and the menu the same parent, and keep the button in the composition while the menu is open.
  *
- * @param enabled false leaves the button as it is without this.
+ * @param enabled false leaves the button as it is without this. A disabled button needs false here too.
  * @param onOpen show the menu; called once for each hold.
  */
 fun Modifier.opensMenu(enabled: Boolean = true, onOpen: () -> Unit): Modifier = if (!enabled) this else composed {
@@ -48,7 +52,8 @@ fun Modifier.opensMenu(enabled: Boolean = true, onOpen: () -> Unit): Modifier = 
     val button = remember { ButtonPlace() }
     onGloballyPositioned { button.at = it }.pointerInput(button) {
         awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false)
+            // Before the button takes it. A finger that stops a list on the move is the list's: it comes consumed.
+            val down = awaitFirstDown(requireUnconsumed = true, pass = PointerEventPass.Initial)
             if (down.type == PointerType.Mouse && !currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
             var last = down.position
             try {
@@ -71,10 +76,12 @@ fun Modifier.opensMenu(enabled: Boolean = true, onOpen: () -> Unit): Modifier = 
                 while (true) {
                     // Before the button: this finger is the menu's now, and lifting it does not click.
                     val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                    // A gesture the system took away ends as a lift that is consumed already: it picks nothing.
+                    val cancelled = change.isConsumed
                     change.consume()
                     if ((change.position - last).getDistance() > viewConfiguration.touchSlop) slid = true
                     if (!change.pressed) {
-                        if (slid) finger.pick(change.position)
+                        if (slid && !cancelled) finger.pick(change.position)
                         break
                     }
                     if (slid) finger.moveTo(change.position)
@@ -136,10 +143,12 @@ internal class MenuFinger(private val button: ButtonPlace) {
 @Composable
 internal fun TakesFinger(rows: MenuRows, anchor: () -> Rect?, beside: () -> LayoutCoordinates?) {
     val finger = remember { MenuFinger.held }
-    DisposableEffect(finger, rows) {
-        val at = anchor()
+    if (finger == null) return
+    LaunchedEffect(finger, rows) {
+        // A menu that is composed only while it is open does not know its place yet.
+        val at = snapshotFlow { anchor() }.filterNotNull().first()
         val near = beside()
-        if (finger != null && at != null && near != null && finger.isOn(at, near)) finger.menu = rows
-        onDispose { if (finger?.menu === rows) finger.leave() }
+        if (MenuFinger.held === finger && near != null && finger.isOn(at, near)) finger.menu = rows
     }
+    DisposableEffect(finger, rows) { onDispose { if (finger.menu === rows) finger.leave() } }
 }
