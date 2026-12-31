@@ -202,9 +202,12 @@ class GlassForegroundFirstColourTest {
                 val second = see()
                 println("held=$held, $apart ms apart: $first then $second")
                 assertTrue(kotlin.math.abs(first.inside) < Gone, "seen in the first frame: $first")
-                // Black where the page was read, the theme's white where it was not; never the other on the way.
-                val (inside, beside) = if (held) second.inside to second.beside else -second.inside to -second.beside
-                assertTrue(inside >= Right && beside >= Right, "held=$held, $apart ms: $second")
+                // Frames this far apart end the wait before the page can be read: the theme's white, until it is.
+                assertTrue(second.inside >= Right && second.beside >= Right, "held=$held, $apart ms: $second")
+                if (held) return@use
+                repeat(6) { now += apart; see() }
+                val last = see()
+                assertTrue(last.inside <= -Right && last.beside <= -Right, "the page was read and the text did not follow: $last")
             }
             signal.work.release()
         }
