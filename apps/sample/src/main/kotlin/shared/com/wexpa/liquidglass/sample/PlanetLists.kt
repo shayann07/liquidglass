@@ -102,7 +102,7 @@ internal fun MoonsScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
                 Arrangement.spacedBy(8.dp)) {
                 (listOf(null) + Planet.entries.filter { it.moons.isNotEmpty() }).forEach { planet ->
                     FilterChip(state.moonsOf == planet, { state.moonsOf = planet }, { Text(planet?.title ?: "All") },
-                        Modifier.heightIn(min = 48.dp).testTag("chip-${planet?.name ?: "All"}"),
+                        Modifier.heightIn(min = ButtonHeight).testTag("chip-${planet?.name ?: "All"}"),
                         glass = if (state.moonsOf == planet) GlassMaterialDefaults.prominent() else GlassMaterialDefaults.regular)
                 }
             }
@@ -125,7 +125,7 @@ internal fun SavedScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
                 Text("Nothing saved yet", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text("Tap the heart on a planet and it is kept here.", Modifier.widthIn(max = 280.dp).padding(bottom = 16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.5.sp, textAlign = TextAlign.Center)
-                Button({ state.tab = PlanetsTab.Planets }, Modifier.heightIn(min = 48.dp), glass = GlassMaterialDefaults.prominent()) { Text("Browse planets") }
+                Button({ state.tab = PlanetsTab.Planets }, glass = GlassMaterialDefaults.prominent(), contentPadding = WordPadding) { Text("Browse planets") }
             }
         }
         items(state.saved, key = { it.name }) { planet ->
@@ -175,7 +175,7 @@ private fun ListPage(title: String, state: PlanetsState, dark: Boolean, padding:
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f).goneInSearch(state).semantics { heading() }, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold)
-                if (state.searching) Spacer(Modifier.size(48.dp)) else SettingsMenu(state, dark, onSwitchScreen)
+                if (state.searching) Spacer(Modifier.size(ButtonHeight)) else SettingsMenu(state, dark, onSwitchScreen)
             }
         }
         content()
@@ -215,6 +215,12 @@ internal fun tooltipPosition(insets: WindowInsets = WindowInsets.safeDrawing): P
     val safe = IntRect(insets.getLeft(density, direction), insets.getTop(density), insets.getRight(density, direction), insets.getBottom(density))
     return remember(safe, density) { with(density) { TooltipPosition(safe, 12.dp.roundToPx(), 8.dp.roundToPx()) } }
 }
+
+/** As high as iOS 27.4's buttons, round ones and those with a word. A finger has 48 dp all the same: Compose keeps that much round what can be clicked. */
+internal val ButtonHeight = 44.dp
+
+/** Beside a button's word: iOS 27.4's 17 pt, measured. */
+internal val WordPadding = PaddingValues(horizontal = 17.dp)
 
 /** What a pressed row lights up in: round, as all that lies around it. */
 internal val RowShape = RoundedCornerShape(24.dp)
@@ -261,7 +267,7 @@ private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () 
     Box {
         TooltipBox(tooltipPosition(), { PlainTooltip { Text("Settings") } }, rememberTooltipState()) {
             // The menu lies over its button and takes its place, as on iOS; its corner is rounder than the button, which would show past it.
-            IconButton({ open = true }, Modifier.size(48.dp).testTag("settings").opensMenu { open = true }, glass = if (open) Glass.Identity else GlassMaterialDefaults.regular) {
+            IconButton({ open = true }, Modifier.testTag("settings").opensMenu { open = true }, glass = if (open) Glass.Identity else GlassMaterialDefaults.regular) {
                 Icon(PlanetIcons.Settings, "Settings", Modifier.alpha(if (open) 0f else 1f))
             }
         }

@@ -114,8 +114,8 @@ internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onA
             // What stays is above what changes: the sheet grows and shrinks at its lower end, and nothing there has to move out of the way.
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
                 Text(planet.title, Modifier.weight(1f).semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
-                Button({ state.toggleSaved(planet) }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = if (planet in state.saved) "Unsave ${planet.title}" else "Save ${planet.title}" },
-                    glass = GlassMaterialDefaults.prominent()) { Text(if (planet in state.saved) "Unsave" else "Save") }
+                Button({ state.toggleSaved(planet) }, Modifier.semantics { contentDescription = if (planet in state.saved) "Unsave ${planet.title}" else "Save ${planet.title}" },
+                    glass = GlassMaterialDefaults.prominent(), contentPadding = WordPadding) { Text(if (planet in state.saved) "Unsave" else "Save") }
             }
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
                 Text("Zoom")

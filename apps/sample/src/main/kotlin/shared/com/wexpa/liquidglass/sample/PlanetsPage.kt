@@ -203,7 +203,7 @@ private fun HighlightCard(planet: Planet, modifier: Modifier, onClick: () -> Uni
 internal fun SaveButton(planet: Planet, saved: Boolean, modifier: Modifier, safe: WindowInsets = WindowInsets.safeDrawing, onClick: () -> Unit) = Box(modifier) {
     val label = if (saved) "Remove ${planet.title} from saved" else "Save ${planet.title}"
     TooltipBox(tooltipPosition(safe), { PlainTooltip { Text(label) } }, rememberTooltipState()) {
-        IconButton(onClick, Modifier.size(48.dp).testTag("save")) {
+        IconButton(onClick, Modifier.testTag("save")) {
             Icon(if (saved) PlanetIcons.Saved else PlanetIcons.Unsaved, label,
                 tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
         }

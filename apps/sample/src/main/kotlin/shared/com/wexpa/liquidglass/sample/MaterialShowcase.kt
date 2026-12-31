@@ -11,6 +11,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -92,7 +94,7 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
         scope.launch { pager.scrollToPage(target.ordinal) }
     }
 
-    MaterialTheme(colorScheme = remember(planet, dark) { planetColors(planet, dark) }) {
+    MaterialTheme(colorScheme = remember(planet, dark) { planetColors(planet, dark) }, typography = PlanetType) {
         BackHandler(state.tab != PlanetsTab.Planets) { state.tab = PlanetsTab.Planets }
         LiquidGlassTheme(dark = dark, background = planetGround(dark), clarity = state.clarity) { Scaffold(bottomBar = {
             Box(Modifier.fillMaxWidth(), Alignment.Center) {
@@ -119,6 +121,9 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
         } }
     }
 }
+
+/** A button's word as iOS 27.4 sets it: 17 pt, from its capitals of 12.0 pt (measured). */
+private val PlanetType = Typography().let { it.copy(labelLarge = it.labelLarge.copy(fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = 0.sp)) }
 
 internal val PlanetsTab.icon get() = when (this) {
     PlanetsTab.Planets -> PlanetIcons.Globe
