@@ -451,8 +451,8 @@ internal fun Modifier.liquidGlassCore(
     materialDrawing: GlassMaterialDrawingState? = null,
     /** Navigation inset tint is confined to this underlying material's actual shape. */
     tintWithinThrough: GlassMaterialDrawingState? = null,
-    /** What `GlassTabBarStyle.Calm()`'s bars have over their material; null is none. */
-    barLight: GlassBarLight? = null,
+    /** A shade along the top of the glass; null is none (light `GlassTabBarStyle.Calm()`'s bar, #128). */
+    topShade: GlassTopShade? = null,
     /** The shadow's shape for light `GlassTabBarStyle.Calm()`'s held lens (#104); null keeps the offset rounded rectangle. */
     shadowRing: GlassShadowRing? = null,
     /** Exclude the linked accessory silhouette from its own sampled bar recording. */
@@ -971,10 +971,8 @@ internal fun Modifier.liquidGlassCore(
                         counterLight = style.counterLight,
                         edgeShadow = style.edgeShadow,
                         capEdgeShadow = style.capEdgeShadow,
-                        topShade = barLight?.topShade?.strength?.coerceIn(0f, 1f) ?: 0f,
-                        topShadeReach = barLight?.topShade?.reach?.toPx()?.coerceAtLeast(1f) ?: 1f,
-                        fingerLight = barLight?.finger?.strength?.coerceIn(0f, 1f) ?: 0f,
-                        fingerLightReach = barLight?.finger?.reach?.toPx()?.coerceAtLeast(1f) ?: 1f,
+                        topShade = topShade?.strength?.coerceIn(0f, 1f) ?: 0f,
+                        topShadeReach = topShade?.reach?.toPx()?.coerceAtLeast(1f) ?: 1f,
                         // The light contour writes the backdrop, minus its share, read where this pixel is laid out. Glass
                         // drawn away from there would carry a ring of that place's page: it darkens what is under it instead,
                         // by the same share.
@@ -2211,19 +2209,6 @@ internal expect fun Shape.cornerRadiiPx(
 internal const val GlassHeldBandBottom = 0.3f
 
 /**
- * A light round the finger pressing the glass, `strength x exp(-(r / reach)^2)` of full scale at distance r. It is light only:
- * unlike the press's own touch light it pulls nothing toward the finger. Internal: the tab bar passes it for the dark
- * `GlassTabBarStyle.Calm()` bar while it is held.
- */
-internal data class GlassFingerLight(val strength: Float, val reach: Dp)
-
-/**
- * A tab bar's own lights over its material, one argument for both: the public ABI takes up the defaults of an internal
- * function with more than 32 of them.
- */
-internal data class GlassBarLight(val topShade: GlassTopShade?, val finger: GlassFingerLight?)
-
-/**
  * A shade along the top of the glass, below its lit rim (#128): the material darkens by [strength] of full scale,
  * evenly over the first half of [reach] and easing to nothing at its end, before the final clamp, so over bright ground
  * part of it is spent above white. Long shapes only (wider than twice their height). Internal: the tab bar passes it
@@ -2291,7 +2276,6 @@ internal fun GlassUniforms.scaledBy(s: Float): GlassUniforms =
             heldGlowReach = heldGlowReach * s,
             heldFree = if (heldFree[0] == 0f) heldFree else floatArrayOf(heldFree[0] * s, heldFree[1], heldFree[2], heldFree[3]),
             topShadeReach = topShadeReach * s,
-            fingerLightReach = fingerLightReach * s,
             fieldRange = fieldRange * s,
             fieldScale = fieldScale / s,
         )
@@ -2465,10 +2449,6 @@ internal data class GlassUniforms(
     val topShade: Float = 0f,
     /** [GlassTopShade.reach], px. */
     val topShadeReach: Float = 1f,
-    /** [GlassFingerLight.strength]. */
-    val fingerLight: Float = 0f,
-    /** [GlassFingerLight.reach], px. */
-    val fingerLightReach: Float = 1f,
     /** [GlassStyle.outerContour] and [GlassStyle.outerContourFloor]. */
     val outerContour: Float = 0f,
     val outerContourFloor: Float = 0f,
@@ -2504,7 +2484,6 @@ internal data class GlassUniforms(
             counterLight == other.counterLight && edgeLight == other.edgeLight &&
             bevelPeak == other.bevelPeak && edgeShadow == other.edgeShadow && capEdgeShadow == other.capEdgeShadow &&
             topShade == other.topShade && topShadeReach == other.topShadeReach &&
-            fingerLight == other.fingerLight && fingerLightReach == other.fingerLightReach &&
             outerContour == other.outerContour && outerContourFloor == other.outerContourFloor &&
             rimSoft == other.rimSoft && tintAbsorb == other.tintAbsorb &&
             profile == other.profile && formation == other.formation && heldLens == other.heldLens &&

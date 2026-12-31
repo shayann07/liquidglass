@@ -286,8 +286,7 @@ class GlassCalmBarRenderTest {
         val textHeldLensP90 = pct(textHeldPatch, 0.9)
         node.performTouchInput { up() }; waitForIdle()
 
-        // 3) Pure black page (bar 32, pill 10, held lens 53: the lens shows the bar less 3, and at the finger the held bar
-        // is 32 + 10 + 14 (iOS 27.4; it was 48 with the 13 everywhere of iOS 26).
+        // 3) Pure black page (bar 32, pill 10, held lens 48).
         pageMode = 2; waitForIdle()
         val blackRest = onNodeWithTag("spec192-scene").captureToImage().toAwtImage()
         val blackBar = pct(patch(blackRest, barX, midY), 0.5)
@@ -321,7 +320,7 @@ class GlassCalmBarRenderTest {
         )
         assertEquals(32.0, blackBar, 2.0, "black bar body")
         assertEquals(10.0, blackPill, 2.0, "black resting pill")
-        assertEquals(53.0, blackHeldLens, 2.5, "black held lens")
+        assertEquals(48.0, blackHeldLens, 2.5, "black held lens")
         assertEquals(false, GlassTabBarStyle.Calm(dark = true).bar.invertsWithBackdrop)
     }
 }

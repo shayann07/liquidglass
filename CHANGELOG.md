@@ -33,8 +33,6 @@ these entries, with the measurements and every changed default, are in
 - The `Calm()` tab bar's glass lets more of the page's colour through, as iOS's does, in both themes.
 - The `Calm()` tab bar moves and looks closer to iOS: taps, the held lens, landing after a throw, and the way it joins the
   search button.
-- The dark `Calm()` tab bar lights up under a held finger as iOS 27.4's does: 10 levels of 255 lighter all over (it was 13) and 14 more at the finger,
-  fading over about 90 dp. A tap and the light theme are as before, to the pixel.
 - Interactive glass presses and pulls like iOS 27's search button. `GlassInteraction.Calm` keeps the old response.
 - On Android the theme lowers the glass's resolution while the GPU falls behind, then raises it again.
   `LocalGlassAdaptiveQuality provides false` turns that off.

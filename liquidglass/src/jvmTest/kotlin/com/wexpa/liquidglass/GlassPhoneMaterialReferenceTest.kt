@@ -13,9 +13,8 @@ class GlassPhoneMaterialReferenceTest {
         // GlassTabBar supplies heldLift to its style; LiquidGlass adds the interaction's
         // pressLift. Check their combined endpoint against the independent references.
         // Display colours (15 October; the recordings are HDR10, decoded with research/README.md
-        // II.4): iOS 26's held bar read 45 over black in docs/2, IMG_6756 and LOLL8185. iOS 27.4's reads 42 far from
-        // the finger, 10 over its rest of 32; nearer the finger it has a light of its own (GlassCalmBarHeldLightTest).
-        assertEquals(42.0, heldBar(GlassTabBarStyle.Calm(dark = true)), 1.5,
+        // II.4): iOS's held bar reads 45 over black in docs/2, IMG_6756 and LOLL8185.
+        assertEquals(45.0, heldBar(GlassTabBarStyle.Calm(dark = true)), 1.5,
             "Phone held bar must not add generic control lift again")
     }
 

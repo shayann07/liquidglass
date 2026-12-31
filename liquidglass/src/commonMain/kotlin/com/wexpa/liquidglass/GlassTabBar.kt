@@ -1688,8 +1688,7 @@ private fun glassTabBarMaterial(frame: GlassTabBarFrame, look: GlassTabBarLook):
     val touchAmount = look.touchAmount
     val barRimPulse = look.barRimPulse
     val barBaseStyle = if (style.heldLift != 0f) {
-        val by = glassBarLift(style, glassBarHold(frame.handle, frame.poseHandle, look))
-        style.bar.copy(tintLift = style.bar.tintLift + by * max(lift, touchAmount))
+        style.bar.copy(tintLift = style.bar.tintLift + style.heldLift * max(lift, touchAmount))
     } else {
         style.bar
     }
@@ -1757,7 +1756,7 @@ private fun BoxScope.GlassTabBarPlate(frame: GlassTabBarFrame, look: GlassTabBar
                     endpointComposite = false,
                     materialDrawing = barDrawing,
                     lent = { true },
-                    barLight = GlassBarLight(glassBarTopShade(style), glassBarFingerLight(style, glassBarHold(frame.handle, frame.poseHandle, look))),
+                    topShade = glassBarTopShade(style),
                     contrastSide = glassBarContrastSide(style.bar),
                     touchGlow = look.tapGlow,
                     // Not the press's own point: a quick tap ends before the bar's delayed press begins.
@@ -2879,8 +2878,7 @@ data class GlassTabBarStyle(
             // proud of the bar and is 21 pt wider than the pill.
             pillInset = 4.dp, pillWidth = 84.dp, lensOverflow = 5.dp, lensExtraWidth = 21.dp,
             lensInteraction = GlassInteraction(pressScale = 1f, illumination = 0.15f, gel = false),
-            // iOS 27.4's held bar over black reads 32 -> 42 far from the finger: +10. What it gains toward the finger is [GlassBarFingerLight].
-            heldLift = 10f / 255f, touchLift = true,
+            heldLift = 13f / 255f, touchLift = true,
             selector = GlassSelectorSpec(response = GlassResponse.Calm), lensInkAll = true,
             // On a tap only the glass grows; the icons stay where they are (IMG_7048).
             barInteraction = CalmBarPress, deformItemsWithBar = true, itemsFollowBarPress = false,
@@ -3216,43 +3214,6 @@ private val CalmLightBar by lazy { GlassTabBarStyle.Calm(dark = false).bar }
 private val CalmLightLens by lazy { GlassTabBarStyle.Calm(dark = false).lens }
 private val SegmentDarkLens by lazy { GlassTabBarStyle.Segmented(dark = true).lens }
 private val SegmentLightLens by lazy { GlassTabBarStyle.Segmented(dark = false).lens }
-
-/**
- * The light round the finger on the held dark `Calm()` bar, at full hold. Measured in iOS 27.4's Clock over black: the bar reads
- * 32 at rest, 42 far from the finger while held and 56 at the finger, the extra 14 falling off as exp(-(r / 90 pt)^2).
- */
-internal val GlassBarFingerLight = GlassFingerLight(14f / 255f, 90.dp)
-
-/** Dark `Calm()`'s own bar at any clarity: these three are set over regular glass, and light `Calm()`'s bar has others. */
-internal fun isCalmDarkBar(bar: GlassStyle): Boolean = bar.specular == 0.226f && bar.bevelPeak == 0.125f && bar.capFold == 1f
-
-/** What a tap lifts dark `Calm()`'s bar by, where a hold's lift is its [GlassTabBarStyle.heldLift] of 10: iOS's taps were read apart (#236). */
-private const val GlassCalmTapLift = 13f / 255f
-
-/** How far a hold has formed, 0 to 1: it rises and falls with the held lens, and stays 0 for a tap, whose lens forms only on its way. */
-private fun glassBarHold(handle: GlassSelectorHandle?, poseHandle: GlassPoseHandle?, look: GlassTabBarLook): Float {
-    val hold = if (poseHandle != null) {
-        // Read first: the controller behind it is not state, this is.
-        poseHandle.formation
-        if (poseHandle.held || poseHandle.controller.holdFormed) poseHandle.controller.holdLean else 0f
-    } else if (look.held) {
-        look.lift
-    } else {
-        0f
-    }
-    return hold.coerceIn(0f, 1f)
-}
-
-/** The bar's lift per unit of touch: [GlassTabBarStyle.heldLift], except that a tap on dark `Calm()`'s own bar keeps [GlassCalmTapLift]. */
-private fun glassBarLift(style: GlassTabBarStyle, hold: Float): Float =
-    if (style.heldLift != 10f / 255f || !isCalmDarkBar(style.bar)) style.heldLift
-    else GlassCalmTapLift + (style.heldLift - GlassCalmTapLift) * hold
-
-/** [GlassBarFingerLight] as far as a hold has formed ([glassBarHold]), or null. A tap has its own glow instead ([GlassBarTapGlow]). */
-private fun glassBarFingerLight(style: GlassTabBarStyle, hold: Float): GlassFingerLight? {
-    if (style.heldLift == 0f || !isCalmDarkBar(style.bar) || hold <= 0.001f) return null
-    return GlassBarFingerLight.copy(strength = GlassBarFingerLight.strength * hold)
-}
 
 /**
  * The bar's top shade (#128), for light `Calm()`'s own bar only, at every clarity the same (authored; it was read on regular glass); a style whose
