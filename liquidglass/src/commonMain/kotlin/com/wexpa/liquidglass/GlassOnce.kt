@@ -83,6 +83,8 @@ internal object GlassTravel {
     var touches by mutableIntStateOf(0)
     /** How often a finger that is on no glass has moved, for the theme to know that what lies under the glass may be under way ([GlassAdaptiveScale]). */
     var pageDrags = 0
+    /** How many sheets, menus and other panels are open, at rest or not: a finger on one moves nothing on the page. */
+    var open = 0
 }
 
 /**

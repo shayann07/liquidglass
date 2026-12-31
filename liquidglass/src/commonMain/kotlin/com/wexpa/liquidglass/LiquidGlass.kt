@@ -517,6 +517,7 @@ internal fun Modifier.liquidGlassCore(
     val pictureOf = remember { arrayOfNulls<List<Any?>>(1) }
     // What it was drawn from last, but for the scale.
     val shown = remember { arrayOfNulls<List<Any?>>(1) }
+    val settles = rememberGlassSettle()
     // Medium-scale raw backdrop copy (18 dp sigma) for #72/#192 broad-content & light-page lift.
     val rawLocalLayer = rememberGraphicsLayer()
     // The backdrop composite, frosted.
@@ -834,7 +835,10 @@ internal fun Modifier.liquidGlassCore(
                 shown[0] = shows
                 if (moves) state.adaptive?.glassMovedAt = glassClockNanos()
                 val fromPicture = glassPiecesStand && !refractContent && picture?.travels != true && (picture?.glassOnIt ?: 0) == 0
-                val scaleNow = if (pathField == null && (!moves || fromPicture)) state.standScale else state.drawScale
+                settles.read()
+                val standScale = state.standScale
+                val scaleNow = if (pathField == null && (!moves || fromPicture)) standScale else state.drawScale
+                if (scaleNow < standScale) settles.drawnSoft()
                 val renderScale = inMotion.takeIf { it < 1f }?.let { (scaleNow * it).coerceAtLeast(0.25f) } ?: scaleNow
                 val rs = renderScale.coerceIn(0.25f, 1f)
                 // A diagnostic pad override is taken as given, never raised by the held floor.

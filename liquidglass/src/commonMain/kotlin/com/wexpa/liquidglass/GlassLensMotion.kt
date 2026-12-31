@@ -72,7 +72,7 @@ private class GlassTouchCountNode : Modifier.Node(), PointerInputModifierNode, C
         // A finger that moves and is on no glass scrolls the page, or may.
         if (!finger.pressed) from = Offset.Unspecified
         else if (pointerEvent.type == PointerEventType.Press || !from.isSpecified) from = finger.position
-        else if (!GlassHeldPresses.any && (finger.position - from).getDistance() > currentValueOf(LocalViewConfiguration).touchSlop) {
+        else if (!GlassHeldPresses.any && GlassTravel.open == 0 && (finger.position - from).getDistance() > currentValueOf(LocalViewConfiguration).touchSlop) {
             GlassTravel.pageDrags++
             from = finger.position
         }
@@ -120,6 +120,7 @@ internal suspend fun glassTravels(keeps: Boolean, place: () -> Any?, panel: Bool
         if (GlassTravel.lenses == 0) renewKeptGlass(0L)
     }
     fun travels(yes: Boolean) { moving(yes); travels = yes; count() }
+    if (panel) GlassTravel.open++
     count()
     if (keeps && panel) launch {
         snapshotFlow(touches).drop(1).collectLatest {
@@ -137,5 +138,5 @@ internal suspend fun glassTravels(keeps: Boolean, place: () -> Any?, panel: Bool
             awaitGlassFrames((if (opens) GlassPanelOpensMillis else GlassLensRestMillis) * 1_000_000L)
             travels(false)
         }
-    } finally { touched = false; travels(false) }
+    } finally { touched = false; travels(false); if (panel) GlassTravel.open-- }
 }

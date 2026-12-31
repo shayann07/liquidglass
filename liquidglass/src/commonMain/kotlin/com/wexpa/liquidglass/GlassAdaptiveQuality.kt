@@ -5,13 +5,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlin.time.TimeSource
 
 /**
@@ -36,7 +40,7 @@ import kotlin.time.TimeSource
  *
  * **Down** at once when three of the last five frames were late, by one or two rungs, as far as the late frames say is
  * needed; by one when more than a quarter of the last twenty were. One slow frame never does it. Below 0.5625 the glass's edge is drawn
- * in steps and its rim is gone, so it takes more to go there: three of the last five frames over four 60 Hz frames long, or more than half
+ * in steps and its rim is gone, so it takes more to go there: three of the last five frames over eight 60 Hz frames long, or more than half
  * of the last twenty over two. A menu that opens is a few heavy frames, and a page that changes is twenty just late ones, which are the
  * page's own work: neither is a slow device.
  *
@@ -45,7 +49,7 @@ import kotlin.time.TimeSource
  * What was learned holds for the life of the process, through pauses and new screens.
  *
  * **Only what moves**: glass that stays as it was while another piece moves keeps the theme's own `renderScale`. It is made once and costs
- * the next frames nothing. When what lies under the glass moves, a list that scrolls, all of it takes the learned scale.
+ * the next frames nothing; and a piece that has moved is sharp again 150 ms after it stopped. When what lies under the glass moves, a list that scrolls, all of it takes the learned scale.
  *
  * **At rest**, 600 ms after the last frame, also under a finger that rests, the glass is drawn once more at the theme's own
  * `renderScale`. The first frame of whatever moves next is back at the learned scale. If something keeps ending those
@@ -151,7 +155,7 @@ internal class GlassQualityGovernor(
         val late = loads.takeLast(Burst).filter { it > if (coarse) CoarseLoad else 1f }.sorted()
         val rungs = when {
             late.size >= BurstLate -> rungsFor(late[late.size / 2])
-            loads.size == Window && (if (coarse) loads.count { it > SlowLoad } > Window / 2 else loads.count { it > 1f } > Window / 4) -> 1
+            loads.size == Window && (if (coarse) loads.count { it > SlowLoad } > Window / 2 else loads.count { it > 1f } > Window / 4) -> if (coarse) rungsFor(loads.sorted()[Window / 2]) else 1
             else -> return false
         }
         if (memory.rung == ladder.lastIndex) return false
@@ -231,7 +235,7 @@ internal class GlassQualityGovernor(
         /** The last rung (0.5625) at which the edge still looks drawn; judged on a 720 x 1600 phone, 1 January. */
         const val Sharp = 2
         /** How late a frame has to be there to call for a coarser one at once. */
-        const val CoarseLoad = 4f
+        const val CoarseLoad = 8f
         /** How late, all the time, to call for one: under 30 frames a second. */
         const val SlowLoad = 2f
         /** A gap longer than this between two frames is a rest. */
@@ -300,6 +304,40 @@ internal class GlassAdaptiveScale(initial: Float = 1f) {
     var glassMovedAt = Long.MIN_VALUE
     /** There is a rest to wait for. Read by the polling only, never while composing. */
     var waiting by mutableStateOf(false)
+}
+
+/** Has a piece of glass drawn once more, sharp, when it has stopped changing: other glass and a finger may go on moving for long. */
+internal class GlassSettle(private val scope: CoroutineScope) {
+    private var again by mutableIntStateOf(0)
+    private var softAt = 0L
+    private var waits = false
+
+    /** While drawing: what [drawnSoft] asks for draws this piece again. */
+    fun read() = again
+
+    /** It was drawn at the learned scale now. */
+    fun drawnSoft() {
+        softAt = glassClockNanos()
+        if (waits) return
+        waits = true
+        scope.launch {
+            try {
+                while (glassClockNanos() - softAt < SettleMillis * 1_000_000L) delay(SettleMillis / 3)
+                again++
+            } finally { waits = false }
+        }
+    }
+
+    private companion object {
+        /** Authored. */
+        const val SettleMillis = 150L
+    }
+}
+
+@Composable
+internal fun rememberGlassSettle(): GlassSettle {
+    val scope = rememberCoroutineScope()
+    return remember(scope) { GlassSettle(scope) }
 }
 
 /** Tells when what lies under the glass moves: a finger drags on no glass, or frames are late while no glass has changed. */
