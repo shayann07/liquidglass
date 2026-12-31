@@ -45,6 +45,9 @@ internal class GlassTopBar {
 internal class GlassTopBars(val outer: GlassTopBars?) {
     val own = mutableStateListOf<GlassTopBar>()
 
+    /** When the theme was composed, on the count of [GlassLayer.order]: where all that is in it lies among what is around it. */
+    var order = 0
+
     val isEmpty: Boolean get() = own.isEmpty() && outer?.isEmpty != false
 
     inline fun forEach(block: (GlassTopBar) -> Unit) {

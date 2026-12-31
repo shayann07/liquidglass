@@ -56,6 +56,7 @@ object GlassForComponents {
         if (region == null || !LocalGlassBar.current || LocalGlassPortal.current != null) return this
         val picture = rememberGraphicsLayer()
         val entry = remember(region, picture) { GlassBarContentEntry(picture).also { it.region = region; it.inBar = true } }
+        entry.topBars = LocalGlassTopBars.current
         DisposableEffect(region, entry) {
             region.add(entry)
             onDispose { region.remove(entry) }

@@ -113,6 +113,8 @@ fun LiquidGlassTheme(
         // A theme of its own round a bar changes nothing about whose bar it is.
         val outer = LocalGlassTopBars.current
         val bars = if (LocalGlassBar.current) outer else remember(outer) { GlassTopBars(outer) }
+        // Before the content's own effects, so all in it comes after it on the count.
+        if (bars !== outer && bars != null) DisposableEffect(parent, bars) { bars.order = parent.next(); onDispose { } }
         CompositionLocalProvider(LocalGlassDefaults provides defaults, LocalGlassClarity provides clear, LocalGlassTopBars provides bars, content = content)
         return
     }
@@ -396,7 +398,12 @@ internal class GlassRegion(state: LiquidGlassState) {
     val overlay = GlassRelayout()
 
 
-    fun add(layer: Any) { layers += layer; overlay.placeAgain() }
+    private var count = 0
+
+    /** The next place in the order of composition. */
+    fun next(): Int = ++count
+
+    fun add(layer: Any) { (layer as? GlassLayer)?.order = next(); layers += layer; overlay.placeAgain() }
     fun remove(layer: Any) { layers -= layer; overlay.placeAgain() }
 
     /** The glass under a finger or still springing back from one, the last pressed last ([liftedOrder]). */
@@ -440,8 +447,7 @@ internal class GlassRegion(state: LiquidGlassState) {
             is GlassOverlayEntry -> l.portal?.root
             else -> null
         }
-        // Composition order is not the order on screen: a Scaffold composes its bars before the content they lie over.
-        val composed = if (layers.none { isBar(it) }) layers else layers.sortedBy(::isBar)
+        val composed = themedOrder()
         if (composed.none { over(it) != null }) return composed
         val groups = composed.groupBy(::over)
         val out = ArrayList<Any>(layers.size)
@@ -449,11 +455,31 @@ internal class GlassRegion(state: LiquidGlassState) {
             val group = groups[portal].orEmpty()
             if (portal != null) out += portal
             group.filterTo(out) { it !== portal }
-            for (inner in composed) if (inner is GlassPortalEntry && inner.fillRoot && inner !== portal && inner.parent?.root === portal) draw(inner)
+            for (inner in layers) if (inner is GlassPortalEntry && inner.fillRoot && inner !== portal && inner.parent?.root === portal) draw(inner)
         }
         draw(null)
         // In a portal that is on its way out: it leaves with it.
         if (out.size < composed.size) composed.filterTo(out) { it !in out }
+        return out
+    }
+
+    /**
+     * Composition order is not the order on screen. A Scaffold composes its bars before the content they lie over, and both while it is laid
+     * out: after a drawer that lies beside it in the code and over it on the screen. So what is in a theme keeps together, where the theme
+     * itself was composed, and a bar comes after the rest of its own theme and before what lies over all of that.
+     */
+    private fun themedOrder(): List<Any> {
+        fun themes(l: Any): List<GlassTopBars> = generateSequence((l as? GlassLayer)?.topBars) { it.outer }.filter { it.outer != null }.toList().asReversed()
+        val paths = layers.associateWith(::themes)
+        if (paths.values.all { it.isEmpty() }) return if (layers.none(::isBar)) layers else layers.sortedBy(::isBar)
+        val out = ArrayList<Any>(layers.size)
+        fun draw(within: List<Any>, depth: Int) {
+            val parts = LinkedHashMap<Any, MutableList<Any>>()
+            for (l in within) parts.getOrPut(paths.getValue(l).getOrNull(depth) ?: l) { ArrayList() } += l
+            parts.entries.sortedWith(compareBy({ it.key !is GlassTopBars && isBar(it.key) }, { (it.key as? GlassTopBars)?.order ?: (it.key as? GlassLayer)?.order ?: 0 }))
+                .forEach { (part, layers) -> if (part is GlassTopBars) draw(layers, depth + 1) else out += part }
+        }
+        draw(layers, 0)
         return out
     }
 
@@ -645,6 +671,8 @@ internal abstract class GlassLayer : GlassPlaced {
     var inBar = false
     /** The top bars it dissolves under ([dissolvesUnderTopBars]): those of the themes it is in. */
     var topBars: GlassTopBars? = null
+    /** When it joined the region ([GlassRegion.add]). */
+    var order = 0
     /** Placed at least once, so there is somewhere to draw it. */
     var laidOut = false
         protected set
