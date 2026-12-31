@@ -6,13 +6,35 @@ import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.ln
 
-/** The darkest and the brightest the glass is under its content, as relative luminance: the 10th and the 90th percentile. */
+/**
+ * The darkest and the brightest the glass is under its content, as relative luminance: the 10th and the 90th percentile.
+ * [typical], between the two, is there for see-through glass, which blurs nothing: under it a picture can be dark in one part and
+ * bright in another, further apart than any one colour can read on. It is the level with the mean of the contrasts, taken as
+ * ratios, of all the places looked at, and so moves smoothly as a picture scrolls under the glass ([typicalLevel]).
+ */
 @Immutable
-internal data class GlassInkLevels(val low: Float, val high: Float) {
+internal data class GlassInkLevels(val low: Float, val high: Float, val typical: Float = Float.NaN) {
     /** The contrast white, or black, has on the worse of the two: the most any ink of that side can have. */
     fun reach(white: Boolean): Float = if (white) 1.05f / (high + .05f) else (low + .05f) / .05f
+
+    /**
+     * What the two sides are compared by: [reach], but where neither reaches [GlassInkChoice.Readable] on see-through glass the
+     * contrast over [typical], so that the colour that reads on most of the glass is taken and not the one that one small part asks for.
+     */
+    fun score(white: Boolean): Float =
+        if (typical.isNaN() || reach(white = true) >= GlassInkChoice.Readable || reach(white = false) >= GlassInkChoice.Readable) reach(white)
+        else GlassInkLevels(typical, typical).reach(white)
+}
+
+/** The level whose contrast with black is the geometric mean of the contrasts of [levels] with black, and so with white. */
+internal fun typicalLevel(levels: FloatArray): Float {
+    var sum = 0f
+    for (level in levels) sum += ln(level + .05f)
+    return exp(sum / levels.size) - .05f
 }
 
 /**
@@ -38,8 +60,8 @@ internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark
 
     /** Feeds one sample taken at [now], in milliseconds; returns [white]. The first one decides at once. */
     fun judge(levels: GlassInkLevels, now: Long): Boolean {
-        val mine = levels.reach(white)
-        val wants = mine < Readable && levels.reach(!white) > mine * (if (judged || keeps) Margin else 1f)
+        val mine = levels.score(white)
+        val wants = mine < Readable && levels.score(!white) > mine * (if (judged || keeps) Margin else 1f)
         wanted = if (wants) wanted + 1 else 0
         if (wants && (!judged || wanted >= Samples && (changedAt == Never || now - changedAt >= HoldMillis))) {
             white = !white

@@ -153,7 +153,8 @@ private fun GlassPagePixels.levelsIn(view: GlassInkView, b: Rect, most: Int): Gl
         levels[n++] = (ground.onPill(own, view.frost) ?: own).luminance()
     }
     val under = levels.tenthAndNinetieth()
-    val other = beside?.tenthAndNinetieth() ?: return under
+    // A typical level only for glass that blurs nothing, a Control Center tile: blurred glass keeps to the two ends.
+    val other = beside?.tenthAndNinetieth() ?: return if (view.blur == 0f && ground.pill == null) under.copy(typical = typicalLevel(levels)) else under
     return ground.together(under, other)
 }
 
