@@ -67,8 +67,12 @@ private fun overContent(title: @Composable () -> Unit): @Composable () -> Unit =
 private fun barTitle(title: @Composable () -> Unit, layout: GlassLayout): @Composable () -> Unit =
     if (layout == GlassLayout.Material) { { InkOnGlass(content = title) } } else title
 
+/** The whole bar's glass, or in iOS's layout, which has none, the scroll edge for the content's glass. */
+@OptIn(LiquidGlassDiagnosticApi::class)
+@Composable
 private fun barModifier(modifier: Modifier, layout: GlassLayout) =
-    if (layout == GlassLayout.Material) modifier.glassEffect(GlassMaterialDefaults.toolbar, RectangleShape) else modifier
+    if (layout == GlassLayout.Material) modifier.glassEffect(GlassMaterialDefaults.toolbar, RectangleShape)
+    else with(GlassForComponents) { modifier.dissolvesContentGlass() }
 
 /**
  * Material 3's `TopAppBar`, iOS 26 style: no container; the navigation icon in a round glass button and

@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.unit.toSize
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
@@ -368,7 +370,11 @@ private fun PortalLayout(region: GlassRegion, entry: GlassPortalEntry) {
     // The overlay is not recorded, so glass composed here draws in place (see glassEffect).
     CompositionLocalProvider(LocalGlassPortal provides entry) {
         // Laid out over the whole overlay and placed where the call site is, so that touches reach it.
-        Layout(content = { entry.content(entry.state ?: region.state) }, modifier = Modifier.relayoutBy(entry.layout)) { measurables, overlay ->
+        // A container or a segmented control on the page dissolves under a top bar as the page's other glass does.
+        val ofThePage = !entry.inBar && entry.root == null
+        Layout(content = { entry.content(entry.state ?: region.state) }, modifier = Modifier.relayoutBy(entry.layout)
+            .then(if (ofThePage) Modifier.dissolvesUnderTopBars(region) { Rect(entry.position.toOffset(), entry.size.toSize()) } else Modifier)
+        ) { measurables, overlay ->
             if (entry.fillRoot) {
                 val all = measurables.map { it.measure(Constraints.fixed(overlay.maxWidth, overlay.maxHeight)) }
                 return@Layout layout(overlay.maxWidth, overlay.maxHeight) { all.forEach { it.place(0, 0) } }

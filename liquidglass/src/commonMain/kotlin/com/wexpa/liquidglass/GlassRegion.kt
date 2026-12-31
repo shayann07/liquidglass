@@ -390,6 +390,9 @@ internal class GlassRegion(state: LiquidGlassState) {
     /** The overlay's own layout: it composes the layers while it is placed, after the page. */
     val overlay = GlassRelayout()
 
+    /** The top bars the page's glass dissolves under ([dissolvesUnderTopBars]). */
+    val topBars = mutableStateListOf<GlassTopBar>()
+
     fun add(layer: Any) { layers += layer; overlay.placeAgain() }
     fun remove(layer: Any) { layers -= layer; overlay.placeAgain() }
 
@@ -757,9 +760,14 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry, version:
     val currentFlashAlpha = if (isNewPress && flashes) (128f / 255f) else flashAlpha.value
 
 
+    // The page's glass: not a bar's, nor a dialog's, sheet's or menu's.
+    val ofThePage = !entry.inBar && entry.portal?.root == null
+
     Box(
         Modifier
             .relayoutBy(entry.layout)
+            // Before [layout], so it draws in the root's coordinates.
+            .then(if (ofThePage) Modifier.dissolvesUnderTopBars(region) { entry.drawn } else Modifier)
             .layout { measurable, _ ->
                 val b = entry.drawn
                 val w = b.width.roundToInt().coerceAtLeast(0)
