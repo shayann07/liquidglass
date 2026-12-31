@@ -177,5 +177,6 @@ class GlassStillSharpTest {
         GlassTravel.pageDrags++
         assertTrue(watch.dragged()); assertFalse(watch.dragged())
         for (i in 1..100L) assertTrue(watch.moves(true, i * 16 * ms, 16 * ms, 9 * ms, panel = false), "frame $i")
+        assertFalse(watch.moves(true, 2_000 * ms, 16 * ms, 9 * ms, panel = true), "a menu that opens over it: the page is still")
     }
 }

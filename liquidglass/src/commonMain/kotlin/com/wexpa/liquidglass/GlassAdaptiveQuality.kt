@@ -374,10 +374,11 @@ internal class GlassPageWatch {
 
     /** After one: whether the page is taken to move from now on, given that it [moves] so far. With a [panel] open it is still, and late frames are the panel's. */
     fun moves(moves: Boolean, finished: Long, duration: Long, gpu: Long, panel: Boolean): Boolean {
+        if (panel) { late = 0; byLateness = false; return false }
         val isLate = if (gpu > 0) gpu > FrameNanos else duration > FrameNanos * 3 / 2
         late = if (isLate) late + 1 else 0
         if (isLate) inTimeSince = Long.MIN_VALUE else if (inTimeSince == Long.MIN_VALUE) inTimeSince = finished
-        if (!moves) { byLateness = !panel && late >= 3; return byLateness }
+        if (!moves) { byLateness = late >= 3; return byLateness }
         return !(byLateness && inTimeSince != Long.MIN_VALUE && finished - inTimeSince >= InTimeNanos)
     }
 
