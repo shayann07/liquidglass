@@ -42,7 +42,8 @@ import kotlinx.coroutines.launch
  * and 10 pt in from the menu's sides; in the dark it adds 34 levels of light to what is under it, in the light it takes 32 away.
  */
 internal class MenuRows {
-    val rows = mutableListOf<MenuRow>()
+    /** Watched: the light looks for its row before the first of them is there. */
+    val rows = mutableStateListOf<MenuRow>()
     /** Where the menu's own content is, which the pointer's positions and the light are measured in. */
     var menu: LayoutCoordinates? = null
     /** The row that carries the light now. */
