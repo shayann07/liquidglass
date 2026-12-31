@@ -193,6 +193,27 @@ class GlassMenuSlideTest {
         }
     }
 
+    /** The row with the light scrolls half out of sight: the light goes with it and does not show above the rows. */
+    @Test fun theLightStaysWithinTheRowsInSight() {
+        for (dark in listOf(true, false)) menu(dark, List(20) { "Item $it" }, window = 300) {
+            val row = onNodeWithTag("Item 0").fetchSemanticsNode().boundsInRoot
+            val x = row.center.x.roundToInt()
+            val before = onRoot().captureToImage().toPixelMap()
+            onNodeWithTag("Item 0").requestFocus()
+            waitForIdle()
+            onNode(hasScrollAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 24f) }
+            waitForIdle()
+            val top = onNodeWithTag("Item 0").fetchSemanticsNode().positionInRoot.y
+            assertTrue(top < row.top - 15f, "the menu did not scroll: ${row.top} to $top")
+            val after = onRoot().captureToImage().toPixelMap()
+            for (y in 1..7) {
+                val at = row.top.roundToInt() - y
+                val change = ((after[x, at].red - before[x, at].red) * 255).roundToInt()
+                assertTrue(kotlin.math.abs(change) <= 3, "dark=$dark: the light shows $y px above the rows: $change")
+            }
+        }
+    }
+
     /** Without a pointer the keyboard's focus is where the light is, and it goes on with the focus. */
     @Test fun theRowWithTheKeyboardsFocusHasTheLight() {
         for (dark in listOf(true, false)) menu(dark) {

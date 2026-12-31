@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
@@ -79,6 +80,9 @@ internal val LocalMenuRows = staticCompositionLocalOf<MenuRows?> { null }
 
 /** The capsule's distance from the menu's sides, MEASURED: 31 px at 3x. */
 internal val MenuRowInset = 10.dp
+
+/** The room above the first row and below the last. A menu that scrolls shows its rows between the two, and its light too. */
+internal val MenuEndPadding = 8.dp
 
 /** What the light adds to the dark menu and takes from the light one, MEASURED, in levels of 255. */
 private const val DarkRowLevels = 34
@@ -159,8 +163,11 @@ internal fun Modifier.rowLight(menu: MenuRows, scroll: ScrollState, dark: Boolea
         val inset = MenuRowInset.toPx()
         val levels = if (dark) DarkRowLevels else LightRowLevels
         // Plus adds the grey's levels; Difference with a grey darker than everything under it takes them away, as nothing else here does.
-        drawRoundRect(Color(levels, levels, levels), Offset(inset, row.top + behind.value), Size(size.width - 2 * inset, row.height), CornerRadius(row.height / 2f),
-            alpha = alpha, blendMode = if (dark) BlendMode.Plus else BlendMode.Difference)
+        val ends = MenuEndPadding.toPx()
+        clipRect(top = ends, bottom = size.height - ends) {
+            drawRoundRect(Color(levels, levels, levels), Offset(inset, row.top + behind.value), Size(size.width - 2 * inset, row.height), CornerRadius(row.height / 2f),
+                alpha = alpha, blendMode = if (dark) BlendMode.Plus else BlendMode.Difference)
+        }
     }
 }
 

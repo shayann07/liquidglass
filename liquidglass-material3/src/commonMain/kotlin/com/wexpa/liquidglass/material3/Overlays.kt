@@ -384,7 +384,7 @@ fun DropdownMenu(
                     .then(with(motion) { Modifier.content(body) })
                     .slidesOverItems(rows, scroll)
                     .rowLight(rows, scroll, dark)
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = MenuEndPadding)
                     // A menu with nothing to scroll leaves the drag to the finger that slides over its items.
                     .verticalScroll(scroll, enabled = scroll.maxValue > 0),
             ) { CompositionLocalProvider(LocalMenuRows provides rows) { OnGlassPanel { InkInPlace { content() } } } }
