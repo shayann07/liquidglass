@@ -171,9 +171,12 @@ internal data class GlassInkGround(val style: GlassStyle, val state: LiquidGlass
 
     /**
      * The side the content starts on. A strong tint says it: an app's purple button has a white label in a light theme too, and
-     * keeps it for as long as it can be read.
+     * keeps it for as long as it can be read. So is see-through glass with a dark tint, such as a Control Center tile, which is dark in both appearances.
      */
-    val startsLight: Boolean get() = if (style.tint.alpha >= StrongTint) style.tint.luminance() < .179f else dark
+    val startsLight: Boolean get() = if (style.tint.alpha >= StrongTint) style.tint.luminance() < .179f else dark || seeThrough && style.tint.luminance() < .179f
+
+    /** Glass that blurs nothing: a picture under it comes through as sharp as it is, in as many tones. */
+    val seeThrough: Boolean get() = style.toneBlur.value == 0f
 
     private val GlassStyle.hasInk get() = profile != GlassProfile.Lens
 }

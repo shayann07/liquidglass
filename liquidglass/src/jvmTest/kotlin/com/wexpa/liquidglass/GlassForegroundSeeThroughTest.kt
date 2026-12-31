@@ -39,6 +39,17 @@ class GlassForegroundSeeThroughTest {
         assertTrue(!GlassInkChoice(themeDark = true).judge(levels(places(80), seeThrough = true), 0), "mostly bright takes black")
     }
 
+    /**
+     * The "Music" tile over Earth in the light appearance: sea and forest, about as good for black as for white over the whole tile. A tile is dark in both
+     * appearances and keeps white unless black is clearly better.
+     */
+    @Test fun whereNeitherIsClearlyBetterASeeThroughDarkTileKeepsWhite() {
+        val ground = GlassInkGround(GlassStyle.controlCenterTile(), LiquidGlassState(Color.Black, 0f, 0f, 0f, 1f), false)
+        assertTrue(ground.startsLight)
+        assertTrue(GlassInkChoice(false, ground.startsLight).judge(GlassInkLevels(.13f, .30f, typical = .19f), 0))
+        assertTrue(!GlassInkGround(GlassStyle.controlCenterTile(active = true), ground.state, false).startsLight)
+    }
+
     /** Where a colour reads on the worst part, the typical level changes nothing: every pair of ends, every typical level between. */
     @Test fun whereOneColourReadsNothingChanges() {
         val grey = (0..255 step 5).map { Color(it, it, it).luminance() }
