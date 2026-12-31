@@ -173,8 +173,11 @@ internal class LiquidGlassState(
      * sets out or arrives, while the page is drawn, it had all the glass that reads it drawn a second time in the next frame.
      */
     internal var kept: GlassKeptPage?
-        get() = if (!glassPiecesStand) null else if (page == null) ownKept else page.kept
+        get() = if (!glassPiecesStand && !keepsPage) null else if (page == null) ownKept else page.kept
         set(value) { if (value != ownKept) ownKept = value }
+
+    /** Whether the page is drawn from its picture at any time, not only while a lens travels ([GlassAdaptiveScale.slow]). */
+    internal val keepsPage: Boolean get() = glassEffectsKeepOneArea && glassPiecesKept && adaptive?.slow == true
 
     /** The kept picture of [source], or [source] where there is none: it may be other glass, or what lies under a portal. */
     internal fun standsFor(source: GraphicsLayer): GraphicsLayer = keptOf(source)?.picture ?: source
@@ -262,7 +265,7 @@ internal fun Modifier.liquidGlassSource(
             val page = if (keeps && glassPiecesKept) GlassKeptPage(layer, keptLayer, kept) else null
             state.kept = page
             for (m in mirrors()) m.kept = page
-            if (page != null && glassPiecesStand) {
+            if (page != null && (glassPiecesStand || state.keepsPage)) {
                 kept.record(keptLayer, layer, layer.size, follows = layer, ages = true)
                 drawLayer(keptLayer)
                 // What the page draws past its own edges is not in the picture.
@@ -1128,7 +1131,7 @@ internal fun Modifier.liquidGlassCore(
                     }
                     val shadow = if (glassEffectsKeepOneArea) shadowOnceLayer else shadowLayer
                     // A travelling lens takes the page from the picture the screen is drawn from. Glass at rest is itself kept, page and all.
-                    val page = if (refractContent) state.standsFor(source) else source
+                    val page = if (refractContent || state.keepsPage) state.standsFor(source) else source
                     val throughLayer = through?.layer
                     val throughDelta = through?.let { panelOffsetInSource(it.sourceCoordinates, coordinates) }
                     val effectiveThroughDelta = if (throughDelta != null && interaction?.pullShape == GlassPullShape.Free) {
@@ -1172,7 +1175,7 @@ internal fun Modifier.liquidGlassCore(
                     // Android keeps what an effect came to for as long as nothing in it is recorded anew, so there a piece that is as it was stands at any time.
                     val asItWas = glassEffectsKeepOneArea && glassPiecesKept && !moves
                     val made = if ((glassPiecesStand || asItWas) && !refractContent && pictured == null && !blurRaw && picture?.travels != true) listOf(
-                        (if (glassPiecesStand) uniforms.withoutPlaces() else uniforms).let { if (rides == null) it else it.copy(backdrop = EMPTY_BODY) }, paddedSize, stripSize, place, pad, rs, state.background, source, contactShadowAlpha, style.contactShadowInside,
+                        (if (glassPiecesStand) uniforms.withoutPlaces() else uniforms).let { if (rides == null) it else it.copy(backdrop = EMPTY_BODY) }, paddedSize, stripSize, place, pad, rs, state.background, page, contactShadowAlpha, style.contactShadowInside,
                         throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare, frostSigmaPx, frostRadiusPx,
                     ) else null
                     val stands = made != null && keptOf.stands(made, uniforms, kept.times, onIt, GlassRiderMoves.toPx(), exact = !glassPiecesStand)
@@ -1180,7 +1183,7 @@ internal fun Modifier.liquidGlassCore(
                     // Glass with glass on it is drawn again whenever what else is on it changes, a text that fades for one. Its recordings stay as they are then:
                     // what changes in the page under it reaches them by itself, and recorded anew the whole of it, all its blurs too, was worked out again.
                     val ofNow = if ((glassDrawsOnce || asItWas) && pictured != null && !refractContent && !blurRaw) listOf(
-                        uniforms, paddedSize, stripSize, effectiveDelta, pad, rs, state.background, source, state.sourceSize, contactShadowAlpha, style.contactShadowInside,
+                        uniforms, paddedSize, stripSize, effectiveDelta, pad, rs, state.background, page, state.sourceSize, contactShadowAlpha, style.contactShadowInside,
                         throughLayer, effectiveThroughDelta, through?.sourceSize, clipThroughToBounds, style.rawShare, frostSigmaPx, frostRadiusPx, style.dimmingLayer, pictured,
                     ) else null
                     val pictureStands = ofNow != null && ofNow == pictureOf[0]

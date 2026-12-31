@@ -224,7 +224,10 @@ internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, 
             .widthIn(max = 560.dp).testTag("search-panel")) {
             // Under the field, and what the bar and its results panel keep free around them. Where that is less than two
             // rows a row takes one line, and where not even one fits there is no panel.
-            val room = maxHeight - 88.dp
+            // The keyboard comes in over many frames. The panel takes its new height once, when that has stood, and its glass is not made anew for every step.
+            val free = maxHeight - 88.dp
+            var room by remember { mutableStateOf(free) }
+            LaunchedEffect(free) { delay(60); room = free }
             val line = with(LocalDensity.current) { 24.sp.toDp() }
             val short = room < 144.dp
             SearchBar(
