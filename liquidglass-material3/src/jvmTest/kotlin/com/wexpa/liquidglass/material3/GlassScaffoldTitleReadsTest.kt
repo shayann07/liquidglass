@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.GlassEffectContainer
+import com.wexpa.liquidglass.GlassScrollEdgeStyle
+import com.wexpa.liquidglass.glassScrollEdge
 import com.wexpa.liquidglass.glassEffect
 import java.io.File
 import javax.imageio.ImageIO
@@ -108,6 +110,35 @@ class GlassScaffoldTitleReadsTest {
             shot = Shot(onRoot().captureToImage().toPixelMap(), 0, 0, 0, 0)
         }
         return shot
+    }
+
+    /** For the eye, not asserted: a list with the app's own scroll edge, soft or hard, scrolled under a small bar. */
+    @Test fun picturesWithTheAppsScrollEdge() {
+        for (style in GlassScrollEdgeStyle.entries) for (dark in listOf(true, false)) runDesktopComposeUiTest(360, 260, testTimeout = 6.minutes) {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                    MaterialTheme(if (dark) darkColorScheme() else lightColorScheme()) {
+                        val ground = MaterialTheme.colorScheme.background
+                        Scaffold(topBar = { TopAppBar({ Text("A title of the screen") }) }) { padding ->
+                            val list = LazyListState(1, 40)
+                            LazyColumn(Modifier.fillMaxSize().glassScrollEdge(list, ground, height = padding.calculateTopPadding(), style = style,
+                                inverted = dark), list, contentPadding = padding) {
+                                items(6) { n ->
+                                    Box(Modifier.fillMaxWidth().background(if (n % 2 == 0) Color(0xFF9E9E9E) else Color(0xFFD03868)).padding(12.dp)) {
+                                        Card(Modifier.fillMaxWidth()) {
+                                            Column(Modifier.padding(12.dp)) { repeat(3) { Text("Card $n, a line of words under the title") } }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            val file = File("build/reports/atlas/material3/title-edge-$style-${if (dark) "dark" else "light"}.png").apply { parentFile.mkdirs() }
+            ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", file)
+        }
     }
 
     private class Shot(val pixels: PixelMap, val titleLeft: Int, val titleTop: Int, val titleRight: Int, val titleBottom: Int)
