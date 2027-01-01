@@ -180,6 +180,15 @@ object GlassMaterial {
         if (dark) floatArrayOf(74.3f / 255f, 39.4f / 255f) else floatArrayOf(40.3f / 255f, 23.3f / 255f), if (dark) 95.22f / 255f else 35.25f / 255f), tintAmount)
 
     /**
+     * Menu panel, colour: about its luma the menu keeps this share of the blurred page's colour ([GlassStyle.chromaGain]). The tone tables above were
+     * measured on greys, so without it each channel went through the grey curve and a coloured page came through nearly grey. **Measured** on iOS 27.4's
+     * pull-down menu (Safari's `<select>`) over a coloured picture (31 December 2026, one clip in each appearance, the page known from the frame before the menu opened):
+     * dark 0.895 (rms 19.1 levels before, 5.1 with it), light 0.818 (13.0 before, 6.2 with it); a second light still over red and green read 0.866.
+     * Dark has no second ground. Measured at the default Tint Amount only; holding it at the slider's other places is AUTHORED.
+     */
+    internal fun menuChromaGain(dark: Boolean): Float = if (dark) 0.9f else 0.82f
+
+    /**
      * Sheet (#102), measured on iOS 27's share sheet over the calibration chart (`sheet-dark`, cross-checked on an
      * 18 s hold within 0.36 levels, and `sheet-light`; video, HDR10 decoded, interior at least 35 px inside the rim).
      * `lin = B`, then the tone, as the menu: no detail term (residual about 1 % dark, 2.5 % light). Sigma of B, the
@@ -218,9 +227,9 @@ object GlassMaterial {
     /**
      * The colour transfer's uniforms for a style: g0 (R, G, B), g1 (R, G, B) and the weight (`uChromaGain`,
      * `uChromaSlope`, `uChromaWeight`). Derived from [GlassStyle.detailLift], so no new style field is needed: the
-     * sign picks the appearance and |c| / 0.22 is the weight (at most 1; full from Tint 50 down to 0, where it is an authored extrapolation, and falling to none at 100), which [GlassStyle.inApp] and [GlassStyle.toolbar]
-     * set as `measuredDetailLift(dark, tint)`. Zero lift, as on every style without the lab material (the tab
-     * bar's earlier fit among them), leaves the per-channel tone alone.
+     * sign picks the appearance and |c| / 0.22 is the weight (at most 1; full from Tint 50 down to 0, where it is an authored extrapolation, and falling to none at 100), which regular glass
+     * sets as `measuredDetailLift(dark, tint)`. Zero lift, as on every style without the lab material, leaves the
+     * per-channel tone alone.
      */
     internal fun chromaOf(detailLift: Float): FloatArray {
         val dark = detailLift < 0f

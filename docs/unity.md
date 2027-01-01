@@ -42,5 +42,4 @@ Set it in the inspector, in a prefab that all your glass shares, or from code.
 foreach (var glass in root.GetComponentsInChildren<LiquidGlass.GlassSurface>()) glass.clarity = 0.5f;   // everything under root
 ```
 
-`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. A `clarity` other than `0` wins; at `0` `tintAmount` is read,
-so scenes saved with one keep their look. Leave it at 50 when you use `clarity`.
+It replaces `tintAmount`, which 2.0 no longer has. A scene saved with another value than 50 shows regular glass until you set `clarity`: [old and new](migrating-to-2.md#other-stacks).

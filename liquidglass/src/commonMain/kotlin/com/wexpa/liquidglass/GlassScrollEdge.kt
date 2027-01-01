@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -41,8 +42,8 @@ enum class GlassScrollEdgeStyle {
     Soft,
 
     /**
-     * Uniform across the whole band. For chrome with a hard bottom edge, where a gradient
-     * would read as a smudge rather than as a boundary.
+     * Uniform across the whole band, with a fine line where it ends: the bar iOS 27 draws over a scrolled page. For chrome with
+     * a hard edge, where a gradient would read as a smudge rather than as a boundary.
      */
     Hard,
 }
@@ -79,10 +80,7 @@ fun GlassScrollEdge(
 ) {
     val peak = if (inverted) 0.18f else 0.90f
     val brush = when (style) {
-        GlassScrollEdgeStyle.Hard -> Brush.verticalGradient(
-            0f to ground.copy(alpha = peak),
-            1f to ground.copy(alpha = peak),
-        )
+        GlassScrollEdgeStyle.Hard -> SolidColor(GlassScrollEdgeProfile.hardVeil(ground))
         // Quadratic rather than linear: a linear ramp reads as a grey band with two visible
         // ends, where a quadratic one has no edge you can point at.
         GlassScrollEdgeStyle.Soft -> {
@@ -151,9 +149,9 @@ enum class GlassScrollEdges { Top, Bottom, Both }
  *   scroll state is authored (24 dp of scroll), as is the bottom edge, a mirror of the top: the measured take has
  *   neither a clean bottom edge nor the ramp-in.
  *
- * With [style] = [GlassScrollEdgeStyle.Hard] it draws the uniform band of the [GlassScrollEdge] composable instead
- * (authored strength, in [ground], no blur). [ground] is used by that style only: the measured effect does not fade
- * toward the app's ground.
+ * With [style] = [GlassScrollEdgeStyle.Hard] it draws the bar of iOS 27's Settings over a scrolled page instead: the content blurred evenly under a
+ * veil of [ground], and a fine line where the band ends. Its tone is measured in dark; how far it blurs is authored. [ground] is used by that style only:
+ * the soft effect does not fade toward the app's ground.
  *
  * @param ground the app's ground, for [GlassScrollEdgeStyle.Hard].
  * @param height the band, from the edge to where the effect is gone; the measured profile scales with it. 35 dp is
@@ -178,10 +176,10 @@ fun Modifier.glassScrollEdge(
         if (ti <= 0f && bi <= 0f) { drawContent(); return@drawWithContent }
         val band = height.toPx().coerceAtMost(size.height / 2f)
         if (style == GlassScrollEdgeStyle.Hard) {
-            drawContent()
-            val peak = if (inverted) GlassScrollEdgeProfile.HardAlphaInverted else GlassScrollEdgeProfile.HardAlpha
-            if (ti > 0f) drawRect(ground.copy(alpha = peak * ti), Offset.Zero, Size(size.width, band))
-            if (bi > 0f) drawRect(ground.copy(alpha = peak * bi), Offset(0f, size.height - band), Size(size.width, band))
+            src.record { this@drawWithContent.drawContent() }
+            clipRect(0f, if (ti > 0f) band else 0f, size.width, if (bi > 0f) size.height - band else size.height) { drawLayer(src) }
+            if (ti > 0f) hardEdge(src, top, atTop = true, ti, band, ground)
+            if (bi > 0f) hardEdge(src, bottom, atTop = false, bi, band, ground)
             return@drawWithContent
         }
         // The content is recorded once and drawn from the recording, so the strips below read it without a second draw.
@@ -267,6 +265,13 @@ fun Modifier.glassScrollEdge(
     )
 }
 
+/**
+ * The radius Compose's `BlurEffect` takes for a Gaussian of [sigma] px. It is Android's radius on every platform, of which Compose makes the
+ * sigma .57735 x radius + .5. [platformBlurRadiusForSigma] hands over the sigma itself on the desktop and the web; the glass there was
+ * fitted with that and keeps it.
+ */
+internal fun composeBlurRadius(sigma: Float): Float = ((sigma - .5f) / .57735f).coerceAtLeast(0f)
+
 /** The layers one edge's strip needs: the two blurred copies of the content. */
 private class EdgeLayers(val a: GraphicsLayer, val b: GraphicsLayer)
 
@@ -300,7 +305,8 @@ private fun DrawScope.mixEdge(src: GraphicsLayer, layers: EdgeLayers, atTop: Boo
     val origin = if (atTop) 0f else size.height - strip
     fun copy(layer: GraphicsLayer, sigmaDp: Float) {
         val sigma = sigmaDp * scale * density
-        layer.renderEffect = BlurEffect(platformBlurRadiusForSigma(sigma), platformBlurRadiusForSigma(sigma), TileMode.Clamp)
+        val radius = composeBlurRadius(sigma)
+        layer.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
         layer.record(stripSize) { translate(0f, -origin) { drawLayer(src) } }
     }
     copy(layers.b, GlassScrollEdgeProfile.SigmaBDp)
@@ -318,6 +324,32 @@ private fun DrawScope.mixEdge(src: GraphicsLayer, layers: EdgeLayers, atTop: Boo
     val rect = Rect(0f, origin, size.width, origin + strip)
     mixIn(layers.b, rect, mask { GlassScrollEdgeProfile.maskB(it, scale) })
     mixIn(layers.a, rect, mask { GlassScrollEdgeProfile.maskA(it, scale) })
+}
+
+/** The Hard style's band at one edge: the content blurred as at the soft edge's strongest, the veil, and the line where it ends. */
+private fun DrawScope.hardEdge(src: GraphicsLayer, layers: EdgeLayers, atTop: Boolean, intensity: Float, band: Float, ground: Color) {
+    val strip = stripOf(band)
+    val origin = if (atTop) 0f else size.height - strip
+    val from = if (atTop) 0f else size.height - band
+    val radius = composeBlurRadius(GlassScrollEdgeProfile.SigmaADp * density)
+    layers.a.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
+    layers.a.record(IntSize(size.width.toInt().coerceAtLeast(1), strip.toInt().coerceAtLeast(1))) { translate(0f, -origin) { drawLayer(src) } }
+    val rect = Rect(0f, from, size.width, from + band)
+    isolated(rect, src) {
+        val whole = SolidColor(Color.Black.copy(alpha = intensity))
+        drawRect(whole, rect.topLeft, rect.size, blendMode = BlendMode.DstOut)
+        drawIntoCanvas { canvas ->
+            canvas.saveLayer(rect, Paint().apply { blendMode = BlendMode.Plus })
+            translate(0f, origin) { drawLayer(layers.a) }
+            drawRect(whole, rect.topLeft, rect.size, blendMode = BlendMode.DstIn)
+            canvas.restore()
+        }
+    }
+    val veil = GlassScrollEdgeProfile.hardVeil(ground)
+    drawRect(veil.copy(alpha = veil.alpha * intensity), rect.topLeft, rect.size)
+    val line = GlassScrollEdgeProfile.hardLine(ground)
+    val thick = (GlassScrollEdgeProfile.HardLineDp * density).coerceAtLeast(1f)
+    drawRect(line.copy(alpha = line.alpha * intensity), Offset(0f, if (atTop) band - thick else from), Size(size.width, thick))
 }
 
 /** The measured dark tint of one edge: grey 124 at 0.41 times the profile, drawn over the blurred strip. */

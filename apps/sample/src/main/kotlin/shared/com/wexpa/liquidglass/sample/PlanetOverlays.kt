@@ -1,22 +1,16 @@
 package com.wexpa.liquidglass.sample
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -44,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,9 +46,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -64,23 +61,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.GlassOverlay
 import com.wexpa.liquidglass.material3.Button
 import com.wexpa.liquidglass.material3.GlassMaterialDefaults
 import com.wexpa.liquidglass.material3.ModalBottomSheet
-import com.wexpa.liquidglass.material3.OutlinedButton
 import com.wexpa.liquidglass.material3.SearchBar
 import com.wexpa.liquidglass.material3.SegmentedButton
 import com.wexpa.liquidglass.material3.SegmentedButtonDefaults
 import com.wexpa.liquidglass.material3.SingleChoiceSegmentedButtonRow
 import com.wexpa.liquidglass.material3.Slider
+import com.wexpa.liquidglass.material3.TextButton
 import com.wexpa.liquidglass.material3.rememberModalBottomSheetState
+import kotlinx.coroutines.delay
 
 /**
  * The planet stays bright above the dark sheet for the zoom slider, and dark behind its text and its white labels. The page was dimmed under the sheet
@@ -92,6 +90,9 @@ private val DarkSheet: Glass = GlassMaterialDefaults.sheet.let { sheet ->
     Glass(checkNotNull(sheet.style(dark = true)).copy(tint = planetGround(dark = true).copy(alpha = .92f), tintLift = 38f / 255f, toneCurve = 0f), light = sheet.light(dark = true))
 }
 
+/** How far the sheet follows the menu's slider: it is full of words, and clearer than this they stand on whatever lies behind it. Authored. */
+private const val SheetClarity = .4f
+
 /** [DarkSheet] in regular glass, and by [clarity] on its way to the clear sheet the components draw by themselves. */
 private fun darkSheet(clarity: Float): Glass {
     if (clarity <= 0f) return DarkSheet
@@ -102,63 +103,92 @@ private fun darkSheet(clarity: Float): Glass {
 }
 
 /** [planet]'s figures and moons. The planet stays in sight above the sheet, so the zoom slider shows what it does. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlanetSheet(state: PlanetsState, planet: Planet, dark: Boolean, onAllMoons: () -> Unit) =
     ModalBottomSheet(onDismissRequest = { state.sheet = false }, Modifier.statusBarsPadding().testTag("sheet"),
         // Half raised, a phone on its side would show the title and one row, with the buttons below the screen.
         rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        glass = if (dark) remember(state.clarity) { darkSheet(state.clarity) } else GlassMaterialDefaults.sheet) {
+        glass = remember(state.clarity, dark) {
+            val clear = state.clarity * SheetClarity
+            if (dark) darkSheet(clear) else GlassMaterialDefaults.sheet.clarity(clear)
+        }) {
         val scroll = rememberScrollState()
         // Only while there is more to see: otherwise a drag anywhere on the sheet closes it.
-        Column(Modifier.roomBelow(PressRoom).verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(start = 24.dp, end = 24.dp, bottom = PressRoom),
+        Column(Modifier.roomAround(PressRoom).verticalScroll(scroll, enabled = scroll.maxValue > 0).padding(horizontal = 24.dp, vertical = PressRoom),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(planet.title, Modifier.semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
+            // What stays is above what changes: the sheet grows and shrinks at its lower end, and nothing there has to move out of the way.
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                Text(planet.title, Modifier.weight(1f).semantics { heading() }, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
+                Button({ state.toggleSaved(planet) }, Modifier.semantics { contentDescription = if (planet in state.saved) "Unsave ${planet.title}" else "Save ${planet.title}" },
+                    glass = GlassMaterialDefaults.prominent(), contentPadding = WordPadding) { ButtonWord(if (planet in state.saved) "Unsave" else "Save") }
+            }
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
+                Text("Zoom")
+                Slider(state.zoom, { state.zoom = it }, Modifier.weight(1f).semantics { contentDescription = "Zoom" }.testTag("zoom"),
+                    valueRange = PlanetsState.ZoomRange)
+            }
             SingleChoiceSegmentedButtonRow {
                 listOf("Facts", "Moons").forEachIndexed { i, label ->
                     SegmentedButton(state.sheetMoons == (i == 1), { state.sheetMoons = i == 1 }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
                 }
             }
-            // The two halves fade into each other while the sheet grows or shrinks between their heights; the buttons below stay where they are.
-            AnimatedContent(state.sheetMoons, Modifier.fillMaxWidth(), {
-                (fadeIn(tween(PictureFadeMillis)) togetherWith fadeOut(tween(PictureFadeMillis))) using SizeTransform(clip = true) { _, _ -> SheetHeightSpring }
-            }, label = "facts or moons") { moons -> if (moons) Column {
-                if (planet.moons.isEmpty()) Text("${planet.title} has no moons.", Modifier.padding(vertical = 16.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                planet.moons.forEach { moon -> ListRow({ MoonDisc(moon, dark) }, moon.name, kilometres(moon.diameterKm) + " across") }
-            } else Column(Modifier.fillMaxWidth()) {
+            Halves(state.sheetMoons, facts = {
                 Figure("Diameter", kilometres(planet.diameterKm))
                 Figure("Year", planet.year)
                 Figure("Day", planet.day)
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(32.dp), Alignment.CenterVertically) {
-                    Text("Zoom")
-                    Slider(state.zoom, { state.zoom = it }, Modifier.weight(1f).semantics { contentDescription = "Zoom" }.testTag("zoom"),
-                        valueRange = PlanetsState.ZoomRange)
-                }
-            } }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ state.toggleSaved(planet) }, Modifier.heightIn(min = 48.dp), glass = GlassMaterialDefaults.prominent()) {
-                    Text(if (planet in state.saved) "Unsave ${planet.title}" else "Save ${planet.title}")
-                }
-                AnimatedVisibility(state.sheetMoons && planet.moons.isNotEmpty(), enter = fadeIn(tween(PictureFadeMillis)), exit = fadeOut(tween(PictureFadeMillis))) {
-                    OutlinedButton(onAllMoons, Modifier.heightIn(min = 48.dp)) { Text("Open in Moons") }
-                }
-            }
+            }, moons = {
+                if (planet.moons.isEmpty()) Text("${planet.title} has no moons.", Modifier.padding(vertical = 16.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                planet.moons.forEach { moon -> ListRow({ MoonDisc(moon, dark) }, moon.name, kilometres(moon.diameterKm) + " across") }
+                if (planet.moons.isNotEmpty()) TextButton(onAllMoons, Modifier.heightIn(min = 48.dp)) { Text("Open in Moons") }
+            })
         }
     }
 
-/** What a pressed button needs below it, inside the scroll: the scroll's edge would cut it. */
-private val PressRoom = 16.dp
-
-/** Lets the content reach [room] further down than it reports, into the padding the sheet has there. */
-private fun Modifier.roomBelow(room: Dp) = layout { measurable, constraints ->
-    val extra = room.roundToPx()
-    val placeable = measurable.measure(constraints.offset(vertical = extra))
-    layout(placeable.width, (placeable.height - extra).coerceAtLeast(0)) { placeable.place(0, 0) }
+/**
+ * The [facts] or the [moons]. The one fades out, then the other in, and the sheet goes to the height of those that are seen by itself. Both are composed
+ * once the sheet stands: a list that is built at the tap is seen to come.
+ */
+@Composable
+private fun Halves(showsMoons: Boolean, facts: @Composable ColumnScope.() -> Unit, moons: @Composable ColumnScope.() -> Unit) {
+    val way = remember { Animatable(if (showsMoons) 1f else 0f) }
+    var both by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(SheetRiseMillis); both = true }
+    LaunchedEffect(showsMoons) { way.animateTo(if (showsMoons) 1f else 0f, tween(HalvesMillis, easing = LinearEasing)) }
+    // Asked for whether a half is seen, not how much: the content is not composed again on the way.
+    val seesFacts by remember { derivedStateOf { way.value < 1f } }
+    val seesMoons by remember { derivedStateOf { way.value > 0f } }
+    // How far the change is, whichever way it goes. Words over words cannot be read: the one is nearly gone when the other begins.
+    fun on() = if (showsMoons) way.value else 1f - way.value
+    val leaves by remember(showsMoons) { derivedStateOf { on() < .3f } }
+    // Read by the layers only: nothing is laid out for a step of the fade, and the sheet is not drawn again under it.
+    fun fades(moons: Boolean) = Modifier.fillMaxWidth().graphicsLayer { alpha = (if (moons == showsMoons) (on() - .2f) / .8f else 1f - on() / .3f).coerceIn(0f, 1f) }
+    Layout({
+        Column(fades(moons = false)) { if (both || seesFacts || !showsMoons) facts() }
+        Column(fades(moons = true)) { if (both || seesMoons || showsMoons) moons() }
+    }) { halves, constraints ->
+        val (one, other) = halves.map { it.measure(constraints.copy(minHeight = 0)) }
+        val (goes, comes) = if (showsMoons) one to other else other to one
+        layout(constraints.maxWidth, if (leaves) maxOf(goes.height, comes.height) else comes.height) {
+            if (leaves) goes.place(0, 0)
+            comes.place(0, 0)
+        }
+    }
 }
 
-/** How the sheet goes from the height of the facts to that of the moons: no overshoot. */
-private val SheetHeightSpring = spring(Spring.DampingRatioNoBouncy, 380f, IntSize.VisibilityThreshold)
+private const val HalvesMillis = 280
+private const val SheetRiseMillis = 600L
+
+/** What a pressed button needs above and below it, inside the scroll: it grows, and the scroll's edge would cut it. */
+private val PressRoom = 16.dp
+
+/** Lets the content reach [room] further up and down than it reports, into what the sheet keeps free there. */
+private fun Modifier.roomAround(room: Dp) = layout { measurable, constraints ->
+    val extra = room.roundToPx()
+    val placeable = measurable.measure(constraints.offset(vertical = 2 * extra))
+    layout(placeable.width, (placeable.height - 2 * extra).coerceAtLeast(0)) { placeable.place(0, -extra) }
+}
 
 /** One figure; with a large font the value moves under its label. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -183,11 +213,11 @@ internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, 
     // The panel's glass shows the page through this scrim. It is deep because the text on the panel is white over a bright planet.
     var open by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { open = true }
-    val scrim by animateFloatAsState(if (open) .8f else 0f, tween(PictureFadeMillis))
+    val shown by animateFloatAsState(if (open) 1f else 0f, tween(PictureFadeMillis))
     val ground = planetGround(dark)
-    Box(Modifier.fillMaxSize().drawBehind { drawRect(ground, alpha = scrim) }
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(ground, alpha = .8f * shown) }
         .clickable(remember { MutableInteractionSource() }, null, onClick = state::closeSearch))
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = shown }) {
         // On its side a phone has no height to spare, and the field stands between the status bar's icons.
         val sides = if (maxHeight < 480.dp) WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom else WindowInsetsSides.Horizontal + WindowInsetsSides.Vertical
         BoxWithConstraints(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.ime).only(sides))
@@ -200,7 +230,7 @@ internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, 
             SearchBar(
                 state.query, { state.query = it }, { found.firstOrNull()?.let { (planet, moon) -> onFound(planet, moon) } },
                 active = room >= maxOf(48.dp, line), onActiveChange = { if (!it) state.closeSearch() }, modifier = Modifier.focusRequester(focus).testTag("search"),
-                placeholder = { Text("Planets and moons") }, leadingIcon = { Icon(PlanetIcons.Search, null) },
+                placeholder = { Text("Planets and moons") }, leadingIcon = { Icon(PlanetIcons.Find, null) },
                 trailingIcon = {
                     Box(Modifier.size(48.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.Button) {
                         if (state.query.isEmpty()) state.closeSearch() else state.query = ""
@@ -226,7 +256,7 @@ internal fun PlanetSearch(state: PlanetsState, dark: Boolean, onFound: (Planet, 
 /** A result on one line, for a phone on its side with the keyboard up. */
 @Composable
 private fun ShortRow(planet: Planet, moon: Moon?, name: String, about: String, dark: Boolean, modifier: Modifier, onClick: () -> Unit) =
-    Row(modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 8.dp),
+    Row(modifier.fillMaxWidth().clip(RowShape).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 8.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         if (moon == null) PlanetDisc(planet, dark, size = 32.dp) else MoonDisc(moon, dark, 32.dp)
         Text(name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)

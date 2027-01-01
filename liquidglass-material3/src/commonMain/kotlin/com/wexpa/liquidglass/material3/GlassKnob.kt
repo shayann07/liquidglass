@@ -55,18 +55,29 @@ internal object KnobSpec {
 
     /** Measured: the native switch's on track in the dark appearance, display sRGB (47, 210, 88). */
     val OnTrackDark = Color(47, 210, 88)
-    /** Measured: the native switch's off track in the dark appearance, display sRGB (90, 90, 94). */
-    val OffTrackDark = Color(90, 90, 94)
+    /**
+     * The native switch's off track in the dark appearance is see-through: white-ish (235, 235, 245) at 0.3. Measured on
+     * iOS 27.4: (101, 101, 105) on a card of 44, and (90, 90, 94) on a page of 28.
+     */
+    val OffTrackDark = Color(235, 235, 245).copy(alpha = .30f)
     /**
      * Measured on Safari's switch on a light page (`Ctl-safari-controls-light`), opaque over black and white alike.
      * No native light switch is recorded. The two pairs match: the greens are iOS's light and dark system green, and
-     * white-ish (235, 235, 245) at 0.3 over the dark card gives (90, 90, 94) where (60, 60, 67) at 0.3 over white
-     * gives (197, 197, 199), so the web switch is taken as the light appearance's own.
+     * the dark off track is white-ish (235, 235, 245) at 0.3 where (60, 60, 67) at 0.3 over white gives (197, 197, 199),
+     * so the web switch is taken as the light appearance's own.
      */
     val OnTrackLight = Color(51, 200, 89)
     val OffTrackLight = Color(197, 197, 199)
     /** Measured on Safari's switch: the track colour lags the knob and settles in about 420 ms. */
     const val TrackFadeMillis = 420
+    /**
+     * Measured on iOS 27.4's native switch, held and dragged across, dark and light (60 fps): the track starts to take the other
+     * side's colour as the knob reaches the other end, not at the middle, and has it 13 to 15 frames later. The curve is authored.
+     * No recording has a finger that goes back; that the colour returns when the knob reaches the first end again is authored.
+     */
+    const val TrackUnderFingerFadeMillis = 230
+    /** How near the knob's middle must be to its place at an end to have reached it. Authored. */
+    val TrackEndSlack = 1.dp
 
     /** Measured on the native slider: 18 px. (Safari's web slider, used before, has 4 dp.) */
     val SliderTrackHeight = 6.dp
@@ -90,6 +101,14 @@ internal object KnobSpec {
      * One ground each, so the split into colour and alpha is a choice, not a measurement.
      */
     const val SliderUnfilledAlpha = .10f
+
+    /**
+     * The dot under the track at each step of a stepped slider, MEASURED on iOS 27.4 (iPhone 13, dark): 3 pt wide, its middle 8.5 pt below
+     * the track's, white at .12. The light theme's is authored: black at the same strength, as the track's own unfilled part is.
+     */
+    val SliderDot = 3.dp
+    val SliderDotBelow = 8.5.dp
+    const val SliderDotAlpha = .12f
     /**
      * Measured with the bubble 28 px past the end: the track's far end goes with it (26-27 px), its near end follows by 10 px, and it is
      * 9-10 px thick instead of 18. With it 19 px past: 20, 7 and 12 px. So it goes in proportion.

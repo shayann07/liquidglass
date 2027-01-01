@@ -8,7 +8,7 @@ measured held optics.
 
 ![Top: Dark. Bottom: Ios27. The same bar over white and red stripes](dark-vs-ios27.png)
 
-*`GlassIos27BarRenderTest` (desktop JVM, Skia raster, 360 × 120 dp at density 2). Top: `Dark`.
+*`GlassIos27BarRenderTest` (removed on 30 December 2026 with its preset; last in commit f853bdb3; desktop JVM, Skia raster, 360 × 120 dp at density 2). Top: `Dark`.
 Bottom: `Ios27`. Over the white stripe beyond the bar's left end, Ios27's contour reads 68 where
 Dark's soft edge reads 110; the test asserts the contour darkens it by more than 20 levels.*
 

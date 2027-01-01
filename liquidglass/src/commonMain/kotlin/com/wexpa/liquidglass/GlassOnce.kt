@@ -2,6 +2,7 @@ package com.wexpa.liquidglass
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -19,9 +20,9 @@ internal expect class GlassOnce() {
     /**
      * Records the picture of [of], as far as [size] reaches from its corner, into [into], which is then drawn in the place of [of].
      * A change in [follows], [of] itself or a layer in it, is seen in the next frame. [ages]: it is made anew every [GlassKeptMillis] while
-     * glass travels. Null [follows]: whoever records it says when it has changed. The button beside a pressed bar follows the page only: the bar's edge in its rim moves a pixel or two in that time.
+     * glass travels, and what lies [onPanel], on glass over the page, while a lens on such glass does. Null [follows]: whoever records it says when it has changed. The button beside a pressed bar follows the page only: the bar's edge in its rim moves a pixel or two in that time.
      */
-    fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean = false)
+    fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean = false, onPanel: Boolean = false)
 
     /** How often it was recorded or renewed. */
     val times: Int
@@ -64,11 +65,26 @@ internal val GlassRiderMoves = 8.dp
 /** Makes those kept pictures anew that would otherwise get older than [GlassKeptMillis], one a frame where that is enough; forgets them when no lens travels. */
 internal expect fun renewKeptGlass(frameMillis: Long)
 
-/** The lenses, and the sheets, under way. Read while drawing only. */
+/** The lenses, and the sheets, under way. */
 internal object GlassTravel {
-    var lenses by mutableIntStateOf(0)
+    var lenses = 0
+        set(value) { field = value; any = value > 0 }
+    /**
+     * Whether there are [lenses]. Read while drawing: their number is not, or one more or one less had the page and all the glass on it recorded and worked out
+     * again, in the middle of a movement.
+     */
+    var any by mutableStateOf(false)
+        private set
     /** How many of [lenses] are sheets and other panels over the page. */
     var panels = 0
+    /** How many of [lenses] lie on such a panel, as a segmented control's on a sheet. Nothing on the page leans towards those either. */
+    var onPanels = 0
+    /** How many touches there have been, for a panel to know that something is about to happen on it. */
+    var touches by mutableIntStateOf(0)
+    /** How often a finger that is on no glass has moved, for the theme to know that what lies under the glass may be under way ([GlassAdaptiveScale]). */
+    var pageDrags = 0
+    /** How many pieces of glass lie in an open sheet, menu or dialog, at rest or not: with one open a finger moves nothing on the page. */
+    var open = 0
 }
 
 /**
@@ -107,7 +123,7 @@ internal object GlassTurn {
 }
 
 /** Whether pieces are drawn from kept pictures now. At rest nothing is: a picture is a rounding away from what it is of. */
-internal val glassPiecesStand: Boolean get() = glassPiecesKept && GlassTravel.lenses > 0
+internal val glassPiecesStand: Boolean get() = glassPiecesKept && GlassTravel.any
 
 /**
  * How many of the kept pictures to make anew in this frame, the oldest first, so that none passes [GlassKeptMillis] and they are spread

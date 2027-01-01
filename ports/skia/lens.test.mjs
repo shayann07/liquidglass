@@ -4,7 +4,8 @@ import {readFile} from 'node:fs/promises';
 import CanvasKitInit from 'canvaskit-wasm';
 import {createGlassScene, createGlassPainter} from 'liquidglass-skia-preview';
 import {CLEAR_LENS, clearLensUniforms} from './material.mjs';
-import {clearMaterialUniforms, compileGlassEffects} from './renderer.mjs';
+import {compileGlassEffects} from './renderer.mjs';
+import {clearMaterialUniforms} from './material.mjs';
 import {glassShaderSources} from './shaders.mjs';
 
 const kit = await CanvasKitInit();

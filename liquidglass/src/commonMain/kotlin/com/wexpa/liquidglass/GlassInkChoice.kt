@@ -6,18 +6,42 @@ import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.ln
 
-/** The darkest and the brightest the glass is under its content, as relative luminance: the 10th and the 90th percentile. */
+/**
+ * The darkest and the brightest the glass is under its content, as relative luminance: the 10th and the 90th percentile.
+ * [typical], between the two, is there for see-through glass, which blurs nothing: under it a picture can be dark in one part and
+ * bright in another, further apart than any one colour can read on. It is the level with the mean of the contrasts, taken as
+ * ratios, of all the places looked at, and so moves smoothly as a picture scrolls under the glass ([typicalLevel]).
+ */
 @Immutable
-internal data class GlassInkLevels(val low: Float, val high: Float) {
+internal data class GlassInkLevels(val low: Float, val high: Float, val typical: Float = Float.NaN) {
     /** The contrast white, or black, has on the worse of the two: the most any ink of that side can have. */
     fun reach(white: Boolean): Float = if (white) 1.05f / (high + .05f) else (low + .05f) / .05f
+
+    /**
+     * What the two sides are compared by: [reach], but where neither reaches [GlassInkChoice.Readable] on see-through glass the
+     * contrast over [typical], so that the colour that reads on most of the glass is taken and not the one that one small part asks for.
+     */
+    fun score(white: Boolean): Float = if (split) GlassInkLevels(typical, typical).reach(white) else reach(white)
+
+    /** Neither colour reads all over see-through glass. */
+    val split: Boolean get() = !typical.isNaN() && reach(white = true) < GlassInkChoice.Readable && reach(white = false) < GlassInkChoice.Readable
+}
+
+/** The level whose contrast with black is the geometric mean of the contrasts of [levels] with black, and so with white. */
+internal fun typicalLevel(levels: FloatArray): Float {
+    var sum = 0f
+    for (level in levels) sum += ln(level + .05f)
+    return exp(sum / levels.size) - .05f
 }
 
 /**
  * Whether the content on a piece of glass is light or dark: at first as the theme has it, or as [light] says, and then whichever can be read.
- * With [keeps] the first sample needs as good a reason as every later one to leave that side. Pure: the same levels at the same times
+ * With [keeps] the first sample needs as good a reason as every later one to leave that side, and so it does where neither colour reads all over
+ * see-through glass. Pure: the same levels at the same times
  * give the same answers. Every threshold is authored.
  */
 internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark, private val keeps: Boolean = false) {
@@ -38,8 +62,8 @@ internal class GlassInkChoice(val themeDark: Boolean, light: Boolean = themeDark
 
     /** Feeds one sample taken at [now], in milliseconds; returns [white]. The first one decides at once. */
     fun judge(levels: GlassInkLevels, now: Long): Boolean {
-        val mine = levels.reach(white)
-        val wants = mine < Readable && levels.reach(!white) > mine * (if (judged || keeps) Margin else 1f)
+        val mine = levels.score(white)
+        val wants = mine < Readable && levels.score(!white) > mine * (if (judged || keeps || levels.split) Margin else 1f)
         wanted = if (wants) wanted + 1 else 0
         if (wants && (!judged || wanted >= Samples && (changedAt == Never || now - changedAt >= HoldMillis))) {
             white = !white
@@ -106,19 +130,38 @@ internal fun Color.onGlass(white: Boolean, ratio: Float, reach: () -> Float): Co
 
 private fun Color.isTheEndOf(white: Boolean) = luminance().let { if (white) it > .999f else it < .001f }
 
+/** A colour that was moved, by what and to where. */
+private class MovedInk(val from: Color, val white: Boolean, val reach: Float, val ratio: Float, val colourful: Boolean, val to: Color)
+
+/**
+ * The colours that were moved last, each in the place its hash gives it. Half way through a fade an accent is worked out for light and for dark, up to 11
+ * steps each, and up to 14 tries in a step for what a screen can show of it: every text and icon of one colour on one piece of glass asks for the same two,
+ * in every frame. An entry is whole or not there, whichever thread asks. The number, a power of two, is authored.
+ */
+private val movedInks = arrayOfNulls<MovedInk>(128)
+
+/** How often a colour was worked out rather than found in [movedInks]; for tests. */
+internal var inksMoved = 0
+    private set
+
 private fun Color.movedTo(white: Boolean, reach: Float, ratio: Float, colourful: Boolean = false): Color {
     // 1.05 / (level + .05) is the reach of white and (level + .05) / .05 that of black.
     fun reads(c: Color) = if (white) (c.luminance() + .05f) * reach >= ratio * 1.05f else (c.luminance() + .05f) * ratio <= reach * .05f
     if (reads(this)) return this
     val end = (if (white) Color.White else Color.Black).copy(alpha = alpha)
     if (!reads(end)) return end
+    // The ways one colour is asked for at once lie beside each other.
+    val hash = ((value.hashCode() * 31 + reach.toBits()) * 31 + ratio.toBits()).let { it xor (it ushr 15) }
+    val place = (hash and movedInks.size / 4 - 1) * 4 + (if (white) 2 else 0) + if (colourful) 1 else 0
+    movedInks[place]?.let { if (it.from == this && it.white == white && it.reach == reach && it.ratio == ratio && it.colourful == colourful) return it.to }
+    inksMoved++
     val lab = convert(ColorSpaces.Oklab)
     // Compose mixes in Oklab, where the straight way to white or black keeps the hue.
     fun at(way: Float) = if (!colourful) lerp(this, end, way) else shown(lab.red + ((if (white) 1f else 0f) - lab.red) * way, lab.green, lab.blue, alpha)
     var short = 0f
     var enough = 1f
     repeat(10) { val half = (short + enough) / 2f; if (reads(at(half))) enough = half else short = half }
-    return at(enough)
+    return at(enough).also { movedInks[place] = MovedInk(this, white, reach, ratio, colourful, it) }
 }
 
 /** The Oklab colour of lightness [l] with the hue of [a] and [b], and as much of their chroma as sRGB has there. */

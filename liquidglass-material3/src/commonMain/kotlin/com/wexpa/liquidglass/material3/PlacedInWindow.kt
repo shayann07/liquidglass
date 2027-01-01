@@ -17,9 +17,11 @@ import androidx.compose.ui.unit.round
  *
  * [place] gets the overlay's corner in the root, the window's size and the content's. It answers from the left in both
  * layout directions, or null while it cannot tell; the content is not shown then. Where there is room, [margin] stays free at every edge.
+ * [placing] is told where the content will be in the window, just before it is put there.
  */
 @Composable
-internal fun PlacedInWindow(place: (origin: IntOffset, window: IntSize, size: IntSize) -> IntOffset?, margin: Dp = 0.dp, content: @Composable () -> Unit) =
+internal fun PlacedInWindow(place: (origin: IntOffset, window: IntSize, size: IntSize) -> IntOffset?, margin: Dp = 0.dp,
+                            placing: (at: IntOffset, size: IntSize) -> Unit = { _, _ -> }, content: @Composable () -> Unit) =
     Layout(content, Modifier.fillMaxSize()) { measurables, constraints ->
         val pieces = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
         val window = IntSize(
@@ -32,7 +34,9 @@ internal fun PlacedInWindow(place: (origin: IntOffset, window: IntSize, size: In
             fun Int.within(room: Int): Int { val free = minOf(margin.roundToPx(), room / 2); return coerceIn(free, room - free) }
             for (piece in pieces) {
                 val at = place(origin, window, IntSize(piece.width, piece.height)) ?: continue
-                piece.place(at.x.within(maxOf(0, window.width - piece.width)), at.y.within(maxOf(0, window.height - piece.height)))
+                val own = IntOffset(at.x.within(maxOf(0, window.width - piece.width)), at.y.within(maxOf(0, window.height - piece.height)))
+                placing(own, IntSize(piece.width, piece.height))
+                piece.place(own)
             }
         }
     }

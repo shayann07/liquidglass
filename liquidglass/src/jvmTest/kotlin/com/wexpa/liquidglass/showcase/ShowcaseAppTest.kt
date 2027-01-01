@@ -27,9 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.wexpa.liquidglass.GlassStyle
+import com.wexpa.liquidglass.DefaultGlassStyle
 import com.wexpa.liquidglass.GlassTabBar
-import com.wexpa.liquidglass.GlassTabBarStyle
+import com.wexpa.liquidglass.TestBars
+import com.wexpa.liquidglass.TestGlass
 import com.wexpa.liquidglass.liquidGlass
 import com.wexpa.liquidglass.liquidGlassSource
 import com.wexpa.liquidglass.rememberLiquidGlassState
@@ -68,15 +69,15 @@ class ShowcaseAppTest {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Box(Modifier.size(44.dp).liquidGlass(glass, CircleShape, GlassStyle.inApp(dark = dark)),
+                Box(Modifier.size(44.dp).liquidGlass(glass, CircleShape, TestGlass.inApp(dark = dark)),
                     contentAlignment = Alignment.Center) { Glyph(1, ink, 20.dp) }
                 Box(
-                    Modifier.weight(1f).height(44.dp).liquidGlass(glass, CircleShape, GlassStyle.inApp(dark = dark)),
+                    Modifier.weight(1f).height(44.dp).liquidGlass(glass, CircleShape, TestGlass.inApp(dark = dark)),
                     contentAlignment = Alignment.Center,
                 ) {
                     BasicText("Reading", style = TextStyle(color = ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold))
                 }
-                Box(Modifier.size(44.dp).liquidGlass(glass, CircleShape, GlassStyle.inApp(dark = dark)),
+                Box(Modifier.size(44.dp).liquidGlass(glass, CircleShape, TestGlass.inApp(dark = dark)),
                     contentAlignment = Alignment.Center) { Glyph(2, Color(0xFFFF375F), 20.dp) }
             }
 
@@ -87,7 +88,7 @@ class ShowcaseAppTest {
                     .offset(y = 40.dp)
                     .padding(horizontal = 28.dp)
                     .fillMaxWidth()
-                    .liquidGlass(glass, RoundedCornerShape(28.dp), if (dark) GlassStyle.inApp(dark = true) else GlassStyle.Regular)
+                    .liquidGlass(glass, RoundedCornerShape(28.dp), if (dark) TestGlass.inApp(dark = true) else DefaultGlassStyle)
                     .padding(20.dp),
             ) {
                 BasicText("Now playing", style = TextStyle(color = ink.copy(alpha = 0.7f), fontSize = 12.sp))
@@ -101,7 +102,7 @@ class ShowcaseAppTest {
                 selectedIndex = selected,
                 onSelected = { selected = it },
                 modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp, vertical = 22.dp),
-                style = GlassTabBarStyle.Measured(dark = dark),
+                style = TestBars.capsule(dark = dark),
             ) { index, isSelected -> TabItem(index, isSelected, dark = dark) }
         }
     }

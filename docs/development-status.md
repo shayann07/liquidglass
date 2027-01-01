@@ -1,14 +1,176 @@
+---
+description: "What has changed in liquidglass, how it was checked against iOS 27, with pictures, and what is still open."
+---
+
 # Development status and visual guide
 
-Updated **30 December 2026**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
+Updated **1 January 2027**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
 Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 
+## Sharp glass under a finger on slow Android phones (1 January)
+
+- **Changed:** while a bubble travels, or a sheet or menu opens, Android draws the page and the glass at rest once and keeps them, and a held bubble's light is one draw ([figures and method](performance.md#glass-that-stands-still-while-a-bubble-travels-1-january)).
+- **Changed:** only glass that moves takes the lowered resolution, a small piece such as a pressed button keeps its own (it is given at least 50 000 pixels), and a larger one is sharp again
+  150 ms after it stopped, also while the finger stays down. One scale for the whole theme made every piece on the screen soft at the first touch, and kept a menu soft for as long as a finger rested on it.
+- **Changed:** the resolution goes below 0.5625 only on a phone that stays under 20 frames a second. Every threshold is **authored**. A phone between 20 and 60 now keeps sharper glass at fewer frames;
+  the realme RMX3939 and the Android 14 tablet, whose earlier figures are in this page and in the limitations, were **not measured again**.
+- **Demo:** round and word buttons are 44 dp high with 17 sp words, icon lines 2.1 dp, and the tab bar's icons 22 to 26 dp with the moon and star filled: **measured** in iOS 27.4's Clock, Settings and
+  Safari on an iPhone 13, in the dark. The chips have no counterpart there and take the word button's size (**authored**). Menu rows, alerts and sheet headers still differ ([#276](https://github.com/shayann07/liquidglass/issues/276)).
+- Judged by the project owner on a nubia Z2473 and a Pixel 7. He found the search and scrolling jerky first and good after the next change.
+- **Changed:** a panel that opens is lowered by late frames during its first second, and a closing menu is drawn once and faded
+  ([figures](performance.md#glass-that-stands-still-while-a-bubble-travels-1-january)). **Not matched:** scrolling a list under glass still drops frames on the nubia (median 18 ms, now and then 60).
+
+## Hold-and-slide menus, step dots, the scroll edge and a drawer (31 December, evening)
+
+- **New:** `Modifier.opensMenu` on a menu's button: a finger held on it for 0.3 s opens the menu, slides on to an item and picks it by lifting. The wait is
+  **authored**; it could not be measured on an iPhone. Tested on the desktop and with injected touches
+  on a Pixel 7 (each case five times): holding, sliding on to an item, lifting beside the menu, taps, and swipes that begin on the button. With a wait
+  of 0.2 s, as it was then, the menu was first seen 222 to 233 ms after the first frame that shows the press. Opening it costs the same frames as a tap: median 15.7 ms against 16.1 at 90 Hz, p90 34 against 29.
+  Rows of the app's own in a menu, such as the demo's switches, are not items: they take no light and are not picked by sliding.
+- **New:** a `Slider` or `RangeSlider` with `steps` has a dot under its track at each step. **Measured** on iOS 27.4 in the dark: 3 pt wide, 8.5 pt below the
+  track's middle, white at .12. The light theme's black at .12 is **authored**.
+- **Fixed:** on the desktop and the web `glassScrollEdge` blurred less than its numbers say. Its edges are now 4.51, 3.79, 2.92, 1.68 and 0.63 px wide at five
+  heights where iOS 27 **measured** 4.4, 3.9, 3.0, 1.5 and 0.4 (3.96, 3.15, 2.22, 1.15 and 0.35 before). The glass itself uses the same conversion there; it was
+  fitted with it and is unchanged.
+- **Fixed:** glass laid over a whole `Scaffold`, an open drawer for one, was blurred and faint where it covered the top bar, and the bar's button and title lay over it.
+  Tested on the desktop only. The button of a bar beside an open drawer is dimmed less by its scrim than the page (.87 against .66): open.
+- **Fixed:** the light on a menu's row stayed behind when the menu scrolled. A small bar's title stands 12 dp from the round button before it (2 dp before).
+
+## Title, menu, slider, tile text and tab bar height (31 December)
+
+The last changes chosen for 2.0.0. The slider's and the title's nearby tests passed on the desktop renderer; the menu, tile text and bar height have
+tests whose result is not reported here until the full run. A picture exists for the title only. **Not checked** on a phone, and no
+iPhone was recorded again.
+
+### Top bar titles over glass cards
+
+- **Fixed:** in our `Scaffold`, glass cards scrolled under one of our top app bars (iOS layout) are blurred and faint under it, so the title stays readable, small,
+  medium and large. It covers cards, glass containers and segmented controls. At rest nothing changes, and content that is not glass is drawn as
+  Material draws it. The app's own floating glass placed under the top bar inside a `Scaffold` does so too.
+- **Measured** on iOS 27.4 (iPhone 13, stills of a Settings list under its bar): content keeps about .25 of its strength in the dark and .17 in the light,
+  from the bar's lower edge at once, and is blurred by 1.3 to 1.7 pt there, about 4.7 (dark) and 4 pt (light) at the title and up to 6.7 and 4.7 above it.
+  Ours has the measured strengths and the title's blur over the whole bar. iOS's thin line at the bar's edge and the ground behind its bar are left out.
+- **Authored:** the 64 dp of room for the shadow, and on Android before 12, which cannot blur, a fade over 16 dp instead.
+- **Not covered:** custom top bars and bars outside our `Scaffold`. **Not checked:** collapsing and collapsed Medium and Large bars with a
+  `scrollBehavior`, large font scale, a small `expandedHeight`, a list that also has `glassScrollEdge`. Its cost was not timed.
+
+![Glass cards under a top bar, light and dark](https://raw.githubusercontent.com/shayann07/liquidglass/main/review/atlas/last-changes-2026-12-31/title.png)
+
+### The menu
+
+- **Changed (behaviour):** `DropdownMenu` covers its button instead of opening below it ([migrating](migrating-to-2.md#a-menu-under-a-text-field)).
+  **Measured** on iOS 27.4: the menu's top is the button's top, within 3 px. Ours is there too: the default `offset` is 0 (4 dp before).
+- **Changed:** the menu keeps the page's colour. **Measured** on iOS 27.4 over a coloured picture, one clip in each appearance: it keeps 0.895 (dark) and
+  0.818 (light) of the blurred page's colour; a second light still read 0.866. Ours uses 0.9 and 0.82. Dark has no second ground.
+  **Authored:** how it changes over the Tint Amount.
+- **Changed:** a finger can go down on an open item and slide; the row under it is lit and lifting picks it. The press ripple is left out. A menu that
+  scrolls keeps the drag for scrolling.
+- **Not matched:** the menu's horizontal place stays Material's start edge (iOS centred it on the button in the one case recorded); the whole dark panel does not brighten under a finger as the iPhone's does. The
+  sheet's colour was not measured and its material is unchanged.
+
+### The slider's bubble
+
+- **Changed:** a held slider's bubble no longer waits: it was 30 ms after the press. Measured in the desktop test clock, **not on a phone**: first seen
+  at 48 ms (was 80). The iPhone's pictures, read again under the same rule, first change at 40 to 49 ms, and show clear glass at 56 to 77 ms. The
+  iPhone's figure includes its own input-to-screen time, ours does not.
+- **Authored:** a finger that goes more than 3 dp up or down, further than along, in its first 64 ms is taken for a scroll and lifts nothing, unless no scroll has taken it 100 ms later. Only sliders
+  without stops; the switch and the segmented control still wait 175 ms.
+- **The cost:** a finger that rests on a slider and then scrolls sees a lens come and go.
+
+### Words on see-through tiles
+
+- **Fixed:** on glass that blurs nothing, such as a Control Center tile, where neither black nor white reads on both the darkest and the brightest
+  part, the words take the one that reads on most of the glass, so they no longer stay black on a mostly dark tile. The rule is ours; no iOS rule for it
+  was measured. A tile half dark and half bright has one colour only, and part of it can read badly. A dark tile keeps white
+  words, in the light theme too, unless black is clearly better. Regular and clear glass are not changed by it.
+
+### Tab bar height
+
+- **Changed:** the `Calm()` tab bar, dark and light, is 62 dp tall (64 before), so its resting pill is 54 dp and its held lens 72 dp high.
+  **Measured** on iOS 27.4: the Clock app's bar is 62 pt and its held lens 72.7 pt. A style built with the constructor keeps 64.
+
+The ports have none of these changes.
+
+## Cards under a Scaffold's bars (31 December)
+
+- **Fixed:** in our `Scaffold`, the glass cards of a scrolled list were drawn over the top bar, the navigation bar and the floating button. The bars are now
+  drawn over the content's glass, and a small or centred top bar title stays over it. It was so in 1.0.0 too.
+- **Not covered:** a bar's own content that is not glass, and bars outside our `Scaffold`. Medium and large titles are covered since the fade above.
+- **Verified** by tests on the desktop renderer. **Not verified:** on a phone. What it costs was not measured.
+## A dragged switch, and settings around a `Scaffold` (31 December)
+
+- **Fixed:** a dragged switch's track takes the other side's colour as the knob reaches it, in 0.23 s; `onCheckedChange` is still called once, on release.
+  **Measured** on iOS 27.4 recordings, dark and light: not at the middle, and before the finger lifts. **Authored:** the curve, and the colour coming back when
+  the knob reaches the first end again (no recording has that). Checked in desktop renders, not on a phone.
+- **Fixed:** a glass `Scaffold` dropped an app's Reduce Transparency, Increase Contrast, default glass, container spacing and render scale set on a theme
+  around it. A nested theme now keeps what it is not given. Checked by desktop render tests, not on a phone.
+
+## The held lens on a switch, a slider and a segmented control (31 December)
+
+- **Changed:** what a finger holds on these controls no longer wears the tab bar's rim. It bends the track about 3 pt at its rim on a band about 20 pt wide,
+  carries a soft shade inside its top, a thin neutral line of light along the top and bottom, a dark line at its ends and its own shadow. The tab bar's
+  lens is unchanged: of 143 pictures of it, only the segmented control's differ.
+- **Measured** on stills of held controls in iOS 27.4's Settings, both appearances: the bend, the light it adds to what is under it, the shade and the shadow.
+  **Fitted** to those readings: the curves. **Authored:** where the inward bend starts to fade toward the middle.
+- **Compared** in desktop renders against the same stills, not on a phone.
+- **Left:** the shadow under a switch's lens is within 2 levels of iOS's, but the dark line at its ends lies about 0.7 pt inside iOS's; a slider's line is
+  about 1 pt thinner than iOS's under the lens's round ends; iOS's segment lens has a faint colour fringe, ours none. A word under the rim of a segment's
+  lens on its way to a tap smears, as it did before.
+- [Our pictures before and after](https://github.com/shayann07/liquidglass/blob/main/review/atlas/controls-2026-12-31/README.md), with the dialog, the tooltip and solid glass.
+
+## Reduce Transparency, the tooltip and the hold, measured (31 December)
+
+- **Changed:** Reduce Transparency at its full setting makes bars, buttons, panels, menus, dialogs and sheets solid, and their text is judged against that
+  colour. A tint the app gave stays. A lens, a tab bar's selector and a control's thumb keep their glass. Below the full setting nothing changes.
+- **Measured** on an iPhone 13 with iOS 27.4: those surfaces are solid, 20 of 255 in dark and 255 in light, the same over black, white and stripes; a held
+  switch, segment and tab bar lens stay clear.
+- **Changed:** a Material 3 tooltip is there at once and leaves with a 340 ms fade. iPhones have no tooltips: **measured** on the date picker's bubble, the
+  nearest relative.
+- **Changed:** a Material 3 dialog comes down from 1.2 of its size as it fades in, leaves by fading alone, and dims a dark page by .48 (light stays .2). It
+  takes 0.35 s each way; it was 0.26 s in from 92 % and 0.15 s out. **Measured** on the iOS 27.4 system glass alert.
+- **Changed:** a held slider's bubble does not wait after its press, a switch's and a segment's waits 175 ms (the lens is first seen about 200 ms after
+  the touch). It was 80 ms for all. **Measured** on pages that scroll: a switch about 195 ms, a slider 40 to 49 (read again; see the slider above). A segment takes the switch's figure. **Inferred**, not measured: on iOS a switch that does not scroll comes up
+  sooner; here it waits the same.
+- **Not done:** the held lens's rim under Reduce Transparency (iOS drops its fold) and the faint light line iOS keeps along a solid's lower edge. The ports
+  keep their earlier Reduce Transparency.
+- **Not verified:** on a phone.
+
+## A menu's corner and a dark switch's off track (31 December)
+
+- **Changed:** Material 3's `DropdownMenu` has 32 dp corners (34 before), **measured** twice on the pull-down menu of iOS 27.4 (31.1 to 31.6 pt, and 32 pt).
+- **Changed:** in a dark theme the track of a switch that is off is see-through, (235, 235, 245) at 0.30 (opaque (90, 90, 94) before). **Measured** on iOS 27.4: it reads
+  (101, 101, 105) on a card of 44 and (90, 90, 94) on a page of 28. The light theme is unchanged.
+
+- **Changed:** the dark `Calm()` tab bar, while it is held, is 10 levels of 255 lighter all over (13 before) and has a light round the finger, 14 levels at its
+  middle, falling off as exp(-(r / 90 dp)^2). It comes and goes with the hold. A tap does not show it and lifts the bar by 13 as before, and the light theme is unchanged. **Measured** in the Clock app
+  of iOS 27.4 over black: 32 at rest, 42 far from the finger while held, 56 at the finger.
+
+## A sheet's changes in the browser (31 December)
+
+- **Changed**, web only: a sheet keeps its glass while only its content changes; the page under it is put aside as a picture when the sheet is touched, not at the
+  first step of what the touch sets off; and one more thing under way no longer has the page drawn again.
+- **Measured** on an iPhone 13 (iOS 27.4, Safari, the web demo, touches injected over the cable): switching the sheet between Facts and Moons had 8 to 13 pictures
+  slower than 34 ms in one run of four switches, now 3 to 6 in two runs of four. Tab taps stay at 17 ms a picture.
+- **Measured** on a Pixel 7 (the Android demo, not changed by this): 11 ms a picture for tab taps, drags, the sheet, the same switch and a list under the bar.
+- **Left:** the picture in which the page is put aside takes 50 to 140 ms, at the touch, before anything moves.
+- **Known:** on iOS 27 a page opened over plain `http` runs without fast code ([limitations](limitations.md#compose-web-apps-on-an-iphone-over-plain-http)).
+
+## Menus, dialogs and tooltips in motion (30 December)
+
+- **Changed:** Material 3's menus, dialogs and tooltips open and close in motion (the dialog's and the tooltip's have since been replaced, above). Before, they were there in one frame and gone in one.
+- **Measured** on an iPhone 13 with iOS 27.4, dark and light alike, one picture for each press: a menu hangs out of its button as a drop, grows on one spring (19.3 rad/s, damping
+  0.70) 2.5 % past its size and back, and rises to its place in about a third of a second. It closes about its own middle, without a swing, in about a tenth.
+- **Authored:** the fade of a menu's words (and, then, the dialog's motion).
+- What closes is a picture: it takes no touches, and content that reads what the app has just set to null is not composed again.
+- **Changed:** `GlassScrollEdgeStyle.Hard` is iOS 27's bar over a scrolled page, within 5 levels of it in dark (3 in the mean). Its blur, and all of it in light, are authored.
+- **Tested** on a Huawei with Android 9: the Views tests, one of them in a right-to-left layout.
+
 ## One number for how clear the glass is (30 December)
 
 - **Added:** `Glass.clarity` and `LiquidGlassTheme(clarity = …)`: 0 regular, 1 clear, -1 more solid ([how to use it](getting-started.md#regular-clear-and-between)).
-- **Removed:** 25 names of old glass ([list and replacements](migrating-to-2.md#names-that-are-gone)). The library keeps those it is built on, out of sight. No picture of a tab bar or control changes.
+- **Removed:** 25 names of old glass ([list and replacements](migrating-to-2.md#names-that-are-gone)). The library itself no longer has them either. No picture of a tab bar or control changes.
 - **Changed:** `Glass.Clear` is regular glass at the clear end of iOS 27's own setting; it was a preset of its own.
 - **Measured** on an iPhone 13: buttons, bars and menus at iOS's Tint Amount 0, 50 and 100. A menu stays a pure blur at every step.
 - **Authored:** the straight line between the measured steps, a sheet away from regular (the menu's changes on its own numbers), how a card's frost goes, and that
@@ -29,7 +191,7 @@ research remains available; this page identifies which later changes supersede i
 - **Fixed** after an independent reading of the code: a list scrolled with a finger on a switch could flip it; a slider that got shorter while it was held lost its bubble; a half raised sheet whose content
   grew while it opened rose 157 px past its stop and dropped back in one frame; a segment, or a switch that had been carried, lifted its bubble for changes made by the app. Each has a test that fails without the fix.
 - **Fixed:** a drag on a tab bar was dropped if the theme's `clarity` changed meanwhile, as when it is animated.
-- **Not verified:** on an Android device.
+- **Looked at** on one Galaxy S24+ (Android 16) with injected touches, not by hand: slider, segments, a switch carried across, `clarity` from end to end. A tap between segments: 42 to 46 frames a trip, most 8.3 ms apart, one gap of 42 to 58 ms.
 
 ## Segmented controls and search fields (30 December)
 
@@ -741,7 +903,7 @@ See [verification and limits](https://github.com/shayann07/liquidglass/blob/main
   cards on Windows, Linux and an Intel Mac, and CI covers Qt 6.8 to 6.12. [Guide](qt.md).
 - **Unity** (`ports/unity`): Built-in and URP shaders plus `GlassSurface`. The generated HLSL compiles
   with FXC (`ps_5_0`) and renders on D3D11 WARP in CI; the material equals the CanvasKit port's. On
-  28 December it ran in the Unity editor (6000.7, 6000.3 LTS and 2022.3 LTS, Built-in and URP). No player build or phone yet.
+  28 December it ran in the Unity editor (6000.7, 6000.3 LTS and 2022.3 LTS, Built-in and URP) and in Windows apps built with 6000.7. No phone, Mac or console yet.
   [Guide](unity.md).
 
 ## .NET MAUI (20 October)

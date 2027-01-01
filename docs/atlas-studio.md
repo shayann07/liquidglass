@@ -1,3 +1,7 @@
+---
+description: "Atlas Studio, the desktop app for looking at Liquid Glass up close: move the glass, change the page and every setting."
+---
+
 # Atlas Studio
 
 Atlas Studio is the shared sample in `:desktop`, the Android sample and the web demo, opened from the settings menu of the planets app there.

@@ -165,6 +165,7 @@ internal object GlassEndpointRender {
         pb.uniform("uHeldMagnification", heldMagnification)
         pb.uniform("uHeldGlow", 1f)
         pb.uniform("uHeldEdgeRecovery", 0f)
+        pb.uniform("uHeldFree", 0f, 0f, 0f, 0f)
         pb.uniform("uRestMap", restMap)
         pb.uniform("uEdgeFold", edgeFold)
         pb.uniform("uWideStrip", 0f)

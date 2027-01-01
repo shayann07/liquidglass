@@ -157,6 +157,39 @@ class GlassSheetMotionTest {
         assertEquals(892f - (panel.height - 16f), tops.last(), 1f, "$tops")
     }
 
+    /** The tops of a sheet that has been open for a while, a frame each, from the frame on in which its content goes from [from] to [to] dp. */
+    private fun resized(from: Int, to: Int): List<Float> {
+        val tops = ArrayList<Float>()
+        runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
+            var height by mutableStateOf(from)
+            mainClock.autoAdvance = false
+            setContent { Undrawn { ModalBottomSheet({}, sheet) { Box(Modifier.fillMaxWidth().height(height.dp)) } } }
+            follow(120)
+            tops += top
+            height = to
+            repeat(60) { mainClock.advanceTimeByFrame(); waitForIdle(); tops += top }
+        }
+        return tops
+    }
+
+    /** Half raised, its upper edge stays in the middle of the window whatever its content does. */
+    @Test fun aHalfRaisedSheetAtRestKeepsItsUpperEdge() {
+        for ((from, to) in listOf(550 to 750, 750 to 550)) {
+            val tops = resized(from, to)
+            assertTrue(tops.all { abs(it - 442f) <= 3f }, "$from to $to: $tops")
+        }
+    }
+
+    /** One that is no taller than half the window grows and shrinks with its content, one way and without a jump. */
+    @Test fun aShortSheetAtRestGrowsAndShrinksOneWay() {
+        for ((from, to) in listOf(200 to 330, 330 to 200)) {
+            val tops = resized(from, to)
+            val steps = tops.zipWithNext { a, b -> if (to > from) a - b else b - a }
+            assertEquals(130f, steps.sum(), 1f, "$from to $to: $tops")
+            assertTrue(steps.min() >= -.5f && steps.max() < 26f, "$from to $to, steps of ${steps.min()} to ${steps.max()}: $tops")
+        }
+    }
+
     @Test fun aSheetKeepsUpWithContentThatAnimatesItself() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
         var content by mutableStateOf(300)
         setContent { Undrawn { ModalBottomSheet({}, sheet, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -175,6 +208,39 @@ class GlassSheetMotionTest {
         val steps = (listOf(panel) + follow(40)).zipWithNext { a, b -> b.height - a.height }
         assertTrue(steps.max() < 26f, "a line wrapped and the panel jumped by ${steps.max()} px")
         assertEquals(content + rest, panel.height, 1f)
+    }
+
+    /** A page that draws 20 times a second: content that grows by 300 dp on a spring of its own takes 77 dp of them in one frame and 97 in the next. */
+    @Test fun aSheetKeepsUpWithContentThatAnimatesItselfOnASlowPage() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
+        var content by mutableStateOf(300)
+        setContent { Undrawn { ModalBottomSheet({}, sheet, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Box(Modifier.fillMaxWidth().height(content.dp))
+        } } }
+        waitForIdle()
+        val rest = panel.height - 300f
+        mainClock.autoAdvance = false
+        val behind = listOf(77, 97, 63, 34, 16, 8, 5).map { step -> content += step; content + rest - follow(1).single().height }
+        // Only the first step can be taken for a jump, for nothing tells it from one.
+        assertTrue(behind.all { it in -1f..78f } && behind.zipWithNext().all { (a, b) -> b <= a + 1f }, "the panel falls behind its content: $behind")
+        follow(40)
+        assertEquals(600f + rest, panel.height, 1f)
+    }
+
+    /** Two changes at once that are no animation, two frames apart: rows that load, then a picture under them. Neither may be seen as a jump of its whole height. */
+    @Test fun aSecondJumpRightAfterTheFirstIsSmoothedToo() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {
+        var content by mutableStateOf(200)
+        setContent { Undrawn { ModalBottomSheet({}, sheet, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Box(Modifier.fillMaxWidth().height(content.dp))
+        } } }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        val heights = arrayListOf(panel.height)
+        content += 200; heights += follow(2).map { it.height }
+        content += 200; heights += follow(50).map { it.height }
+        val steps = heights.zipWithNext { a, b -> b - a }
+        println("SECOND_JUMP $steps")
+        assertTrue(steps.max() < 60f, "it jumped by ${steps.max()} px: $steps")
+        assertEquals(400f, heights.last() - heights.first(), 1f)
     }
 
     @Test fun aButtonOnARaisedSheetIsPulledUpAndTheSheetStillComesDown() = runDesktopComposeUiTest(390, 900, testTimeout = 4.minutes) {

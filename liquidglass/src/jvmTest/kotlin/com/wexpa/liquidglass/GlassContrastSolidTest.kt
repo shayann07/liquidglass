@@ -17,32 +17,32 @@ class GlassContrastSolidTest {
     private fun FloatArray.isLight() = minOf(this[0], this[1], this[2]) > .9f
 
     @Test fun offIsZeroInBothThemes() {
-        for (theme in listOf(false, true)) for (style in listOf(GlassStyle.Regular, GlassStyle.inApp(true)))
+        for (theme in listOf(false, true)) for (style in listOf(DefaultGlassStyle, TestGlass.inApp(true)))
             assertTrue(solid(style, theme, amount = 0f).all { it.toRawBits() == 0 })
     }
 
     @Test fun plainGlassTakesTheThemesSide() {
-        for (style in listOf(GlassStyle.Regular, GlassStyle.Clear, GlassStyle.Thick, GlassStyle.Chrome, GlassStyle.coverSheet())) {
+        for (style in listOf(DefaultGlassStyle, TestGlass.clear, TestGlass.thick, TestGlass.chrome, CoverSheetGlass)) {
             assertTrue(solid(style, light).isLight(), "$style under a light theme")
             assertTrue(solid(style, dark).isDark(), "$style under a dark theme")
         }
-        for (tint in listOf(0f, 50f, 100f)) for (d in listOf(false, true)) for (style in listOf(GlassStyle.inApp(d, tint), GlassStyle.toolbar(d, tint), GlassStyle.menu(d), GlassStyle.sheet(d))) {
+        for (tint in listOf(0f, 50f, 100f)) for (d in listOf(false, true)) for (style in listOf(TestGlass.inApp(d, tint), GlassStyle.menu(d), GlassStyle.sheet(d))) {
             val got = solid(style, d)
             assertTrue(if (d) got.isDark() else got.isLight(), "dark=$d tint=$tint: ${got.toList()}")
         }
     }
 
     @Test fun glassMadeDarkStaysDarkInALightTheme() {
-        for (style in listOf(GlassStyle.inApp(true), GlassStyle.DarkChrome, GlassStyle.menu(), GlassStyle.dock(), GlassStyle.shellIcon(), GlassStyle.controlCenterTile()))
+        for (style in listOf(TestGlass.inApp(true), GlassTabBarStyle.DefaultBar, GlassStyle.menu(true), GlassStyle.controlCenterTile()))
             assertTrue(solid(style, light).isDark(), "$style")
         assertTrue(solid(GlassStyle.controlCenterTile(active = true), dark).isLight())
         // A thin black wash on light glass is not dark glass.
-        assertTrue(solid(GlassStyle.Regular.copy(tint = Color.Black.copy(alpha = .1f)), light).isLight())
+        assertTrue(solid(DefaultGlassStyle.copy(tint = Color.Black.copy(alpha = .1f)), light).isLight())
     }
 
     @Test fun aBarKeepsItsStylesSideAndALensIsNeverCovered() {
         for (bar in listOf(false, true)) assertEquals(bar, glassBarContrastSide(GlassTabBarStyle.Calm(bar).bar))
-        assertEquals(null, glassBarContrastSide(GlassStyle.Clear))
+        assertEquals(null, glassBarContrastSide(TestGlass.clear))
         assertTrue(solid(GlassTabBarStyle.Calm(false).bar, dark, side = false).isLight())
         val lens = solid(GlassStyle.clearLens(), dark, lens = true)
         assertEquals(0f, lens[3])
@@ -50,13 +50,13 @@ class GlassContrastSolidTest {
     }
 
     @Test fun halfTheSettingCoversMoreThanHalf() {
-        assertEquals(.95f, solid(GlassStyle.Regular, light)[3], 1e-6f)
-        assertEquals(.95f * .75f, solid(GlassStyle.Regular, light, .5f)[3], 1e-6f)
-        assertEquals(.95f * .75f, solid(GlassStyle.Regular, dark, .5f)[3], 1e-6f)
+        assertEquals(.95f, solid(DefaultGlassStyle, light)[3], 1e-6f)
+        assertEquals(.95f * .75f, solid(DefaultGlassStyle, light, .5f)[3], 1e-6f)
+        assertEquals(.95f * .75f, solid(DefaultGlassStyle, dark, .5f)[3], 1e-6f)
     }
 
     @Test fun aTintIsKeptAndMovedOnlyAsFarAsItsContentNeeds() {
-        for (base in listOf(GlassStyle.inApp(false), GlassStyle.inApp(true)))
+        for (base in listOf(TestGlass.inApp(false), TestGlass.inApp(true)))
         for (r in 0..4) for (g in 0..4) for (b in 0..4) for (alpha in listOf(.62f, 1f)) for (amount in listOf(.5f, 1f)) {
             val c = Color(r / 4f, g / 4f, b / 4f)
             val got = solid(base.copy(tint = c.copy(alpha = alpha)), light, amount)
@@ -69,7 +69,7 @@ class GlassContrastSolidTest {
         }
         // Material 3's light primary already carries white at 6:1, so it is not touched.
         val primary = Color(0xFF6750A4)
-        val kept = solid(GlassStyle.Regular.copy(tint = primary.copy(alpha = .62f)), light)
+        val kept = solid(DefaultGlassStyle.copy(tint = primary.copy(alpha = .62f)), light)
         assertEquals(listOf(primary.red, primary.green, primary.blue), kept.take(3))
     }
 

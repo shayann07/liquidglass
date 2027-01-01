@@ -30,7 +30,7 @@ More captures and their limits: [October's record](https://github.com/shayann07/
 | | `engine="html"` (default) | `engine="canvas"` |
 | :-- | :-- | :-- |
 | Refracts | the **live page** behind the element, whatever it is | only the **`source`** you give it (image, canvas, video, ImageBitmap) |
-| Optics | the material's numbers re-expressed in CSS: an SVG displacement filter baked from the shader's own geometry (Chromium), or a frosted blur (Firefox, Safari) | the **production shaders, unchanged** (`GlassStyle.inApp` through the [CanvasKit painter](../skia/README.md)) |
+| Optics | the material's numbers re-expressed in CSS: an SVG displacement filter baked from the shader's own geometry (Chromium), or a frosted blur (Firefox, Safari) | the **production shaders, unchanged** (`Glass.Regular` through the [CanvasKit painter](../skia/README.md)) |
 | Exact? | no: an approximation; see [What the HTML engine reproduces](#what-the-html-engine-reproduces) | yes, for what it draws (one known difference, see [Open issues](#open-issues)) |
 | Cost | about 78 kB of unminified JavaScript; no WebAssembly | adds CanvasKit: `canvaskit.wasm` is 7.3 MB (7.0 MiB) plus 121 kB of JS, loaded only when an element asks for it |
 | Clarity | a CSS equivalent: less blur and less tint towards clear | the shaders' own numbers, measured at regular, clear and tinted |
@@ -252,7 +252,7 @@ sources and fails if an inherited value drifts. The table is `PROVENANCE` in `ma
 | Fine share | 0.95 (1 - t/100)^1.5 = 0.336 | inherited | measured | `GlassMaterial.fineShare` |
 | Refraction band | 0.6 of the corner radius | inherited | measured | `GlassMaterial.BEVEL_RATIO` |
 | Resting corner source map | `restSourceLegacy`; runs `u + 0.06 (1 - u)²` | inherited | measured | `GlassRestMap.kt`, `foldSource` |
-| Regular rim | bevel 1.33 dp, peak 0.25, specular 0.25, power 6, counter-light 1, glow 0.05 | inherited | measured | `GlassStyle.inApp`, shader lighting |
+| Regular rim | bevel 1.33 dp, peak 0.25, specular 0.25, power 6, counter-light 1, glow 0.05 | inherited | measured | `Glass.Regular`, shader lighting |
 | Light direction | (0, -1) | inherited | measured | the resting rims, `GlassLight.Default` |
 | Clear (`clarity` 1) | tint 0.435 light, 0.416 dark; fine kernel 0.5 dp, fine share 0.95 | inherited | measured | the same functions at Tint 0 |
 | Tinted (`clarity` -1) | tint 0.733 light, 0.737 dark; fine kernel 2 dp, fine share 0 | inherited | measured | the same functions at Tint 100 |

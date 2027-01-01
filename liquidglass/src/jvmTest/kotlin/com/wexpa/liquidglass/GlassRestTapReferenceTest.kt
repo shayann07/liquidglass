@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 /** Owner's 6690–6701 resting-tap sequence, not the 6724–6733 held release. */
 class GlassRestTapReferenceTest {
     private fun bar() = glassSelectorBarOf(
-        Density(3f), 1150f, 186f, GlassTabBarStyle.V3(true).copy(height = 62.dp),
+        Density(3f), 1150f, 186f, TestBars.v3(true).copy(height = 62.dp),
         5, 0f, GlassSelectorSpec(),
     )
 

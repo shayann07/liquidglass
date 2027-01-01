@@ -193,7 +193,7 @@ class GlassForegroundTabBarTest {
     /** The bar and the pill at rest as the decision takes them, against both as they are drawn. */
     @Test fun theBarAndItsPillArePredictedWithinSixLevels() {
         val report = StringBuilder()
-        for (dark in listOf(true, false)) for ((name, style) in listOf("Calm" to GlassTabBarStyle.Calm(dark), "CalmClear" to GlassTabBarStyle.CalmClear(dark))) {
+        for (dark in listOf(true, false)) for ((name, style) in listOf("Calm" to GlassTabBarStyle.Calm(dark), "a darker pill" to TestBars.darkerPill(dark))) {
             val centres = glassTabBarGeometry(Density(1f), 300f, style, 3)
             val band = 160
             val drawn = ImageComposeScene(400, band * pages.size, Density(1f)) {

@@ -1,5 +1,8 @@
 # Scroll edge effect (#207)
 
+> Drawn in November, when the desktop's blur was weaker than intended (corrected on 31 December 2026, [#274](https://github.com/shayann07/liquidglass/issues/274)). Today's
+> desktop and web renders blur more; Android's are unchanged.
+
 A page of colour tiles and text with its first heading scrolled up under the top edge, before and after.
 
 | | before (`GlassScrollEdge`, the composable) | after (`Modifier.glassScrollEdge`) |

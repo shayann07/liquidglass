@@ -68,6 +68,15 @@ private val BubbleMargin = 4.dp
 /** How long a control has to answer a tap with a change for its bubble to go there lifted. Authored. */
 private const val TapAnswerMillis = 500L
 
+/*
+ * A slider's bubble does not wait, so a finger that only begins a scroll on one has to be told apart before it is seen: one that has gone this far up or
+ * down, and further so than along, in the first [ScrollSignMillis] is taken for the page's. If no scroll has taken it [ScrollLapseMillis] later, or it
+ * lifts before one does, it was the slider's after all and the bubble comes. All authored; the travel is under the 8 dp at which Android starts to scroll.
+ */
+private val ScrollSignTravel = 3.dp
+private const val ScrollSignMillis = 64L
+private const val ScrollLapseMillis = 100L
+
 /**
  * The bubble on a control's own track: a plain thumb at [rest], iOS's glass bubble while the control is held.
  *
@@ -141,7 +150,8 @@ fun GlassBubbleTrack(
     LaunchedEffect(bubble, bubble.taps) { if (bubble.taps > 0) { delay(TapAnswerMillis); bubble.forgetTap() } }
 
     Box(modifier.onSizeChanged { bubble.size = it }
-        .then(if (enabled && stops > 0 && onCarried != null) Modifier.carries(bubble) { stop -> carried.value?.invoke(stop) } else Modifier)) {
+        .then(if (enabled && stops > 0 && onCarried != null) Modifier.carries(bubble) { stop -> carried.value?.invoke(stop) } else Modifier)
+        .then(if (enabled && stops == 0) Modifier.yieldsToScroll(bubble) else Modifier)) {
         Box(Modifier.matchParentSize().then(if (glass && handle != null) recordedFor(bubble) else Modifier)) { under(bubble.centre) }
         Box(
             Modifier.align(AbsoluteAlignment.TopLeft)
@@ -208,6 +218,8 @@ private class TrackBubble(given: BubbleTravel) {
 
     private var pressed = false
     private var carrying = false
+    /** Without stops: the finger is taken for a scroll's, so its press holds nothing. */
+    private var scrolling = false
     /** The finger on a control with stops: whether it is down, how far it has come and when. */
     private var touching = false
     /** A finger has been on the control since it last changed: what changes it now is a tap, and the bubble goes there lifted. */
@@ -277,7 +289,8 @@ private class TrackBubble(given: BubbleTravel) {
         handle?.let { return it }
         val g = given
         if (!g.motionEnabled || size.width == 0 || size.height == 0) return null
-        val spec = glassBubbleSpec(GlassBubbleTravel(with(g.density) { size.height.toDp() }, g.rest, g.held, g.give))
+        val wait = if (g.stops == 0) GlassSliderWaitSeconds else GlassHoldWaitSeconds
+        val spec = glassBubbleSpec(GlassBubbleTravel(with(g.density) { size.height.toDp() }, g.rest, g.held, g.give, wait = wait))
         val next = GlassPoseHandle(GlassPoseController(spec))
         next.controller.attach(aimed(), null, null, 0f)
         next.controller.snapToRest(index())
@@ -347,7 +360,9 @@ private class TrackBubble(given: BubbleTravel) {
         try {
             source.interactions.collectLatest { now ->
                 when (now) {
-                    is PressInteraction.Press, is DragInteraction.Start -> open += now
+                    is PressInteraction.Press -> open += now
+                    // Along the track after all.
+                    is DragInteraction.Start -> { open += now; scrolling = false }
                     is PressInteraction.Release -> open -= now.press
                     is PressInteraction.Cancel -> open -= now.press
                     is DragInteraction.Stop -> open -= now.start
@@ -366,7 +381,7 @@ private class TrackBubble(given: BubbleTravel) {
     }
 
     private fun follow(cancelled: Boolean) {
-        val now = pressed || carrying
+        val now = pressed && !scrolling || carrying
         if (now == held) return
         held = now
         if (now) return hold()
@@ -376,8 +391,15 @@ private class TrackBubble(given: BubbleTravel) {
         h.barPointerY = Float.NaN
         h.pressSource?.release()
         aimed()
-        if (cancelled) h.controller.cancel(index()) else h.controller.pointerUp(index())
+        // A scroll's finger never asked for a lift: nothing of it is left to coast, as a cancelled lift's speed would.
+        if (scrolling) { h.controller.snapToRest(index()); h.publish() }
+        else if (cancelled) h.controller.cancel(index()) else h.controller.pointerUp(index())
         h.wake()
+    }
+
+    fun scrolls(away: Boolean) {
+        scrolling = away
+        follow(cancelled = away)
     }
 
     /**
@@ -493,6 +515,30 @@ private fun Modifier.carries(bubble: TrackBubble, onPutDown: (Int) -> Unit): Mod
         } finally {
             if (bubble.leave(lifted)) onPutDown(bubble.left)
         }
+    }
+}
+
+/** Tells [bubble], which has no stops, of a finger that sets out up or down the page. It takes nothing. */
+private fun Modifier.yieldsToScroll(bubble: TrackBubble): Modifier = pointerInput(bubble) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        bubble.scrolls(false)
+        while (true) {
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            if (!change.pressed || change.uptimeMillis - down.uptimeMillis > ScrollSignMillis) return@awaitEachGesture
+            val by = change.position - down.position
+            if (abs(by.y) > ScrollSignTravel.toPx() && abs(by.y) > abs(by.x)) break
+        }
+        bubble.scrolls(true)
+        val taken = withTimeoutOrNull(ScrollLapseMillis) {
+            // Only a scroll consumes a move here; the slider's own tap detector consumes the lift.
+            var change = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id }
+            while (change != null && change.pressed && !change.isConsumed) {
+                change = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id }
+            }
+            change == null || change.pressed
+        }
+        if (taken != true) bubble.scrolls(false)
     }
 }
 

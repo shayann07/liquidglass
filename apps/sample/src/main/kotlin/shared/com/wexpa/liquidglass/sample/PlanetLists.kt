@@ -34,12 +34,14 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,15 +49,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -84,6 +90,7 @@ import com.wexpa.liquidglass.material3.Slider
 import com.wexpa.liquidglass.material3.Switch
 import com.wexpa.liquidglass.material3.TextButton
 import com.wexpa.liquidglass.material3.TooltipBox
+import com.wexpa.liquidglass.material3.opensMenu
 
 /** Every moon, or one planet's. A row opens its planet with the moons on the sheet. */
 @Composable
@@ -93,11 +100,12 @@ internal fun MoonsScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
     val chips = rememberScrollState()
     ListPage("Moons", state, dark, padding, startScroll, onSwitchScreen) {
         item(span = { GridItemSpan(maxLineSpan) }) {
+            KeptInList()
             if (state.searching) Spacer(Modifier.height(56.dp)) else Row(Modifier.toEdges(ListMargin).horizontalScroll(chips).padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
                 Arrangement.spacedBy(8.dp)) {
                 (listOf(null) + Planet.entries.filter { it.moons.isNotEmpty() }).forEach { planet ->
-                    FilterChip(state.moonsOf == planet, { state.moonsOf = planet }, { Text(planet?.title ?: "All") },
-                        Modifier.heightIn(min = 48.dp).testTag("chip-${planet?.name ?: "All"}"),
+                    FilterChip(state.moonsOf == planet, { state.moonsOf = planet }, { ButtonWord(planet?.title ?: "All") },
+                        Modifier.heightIn(min = ButtonHeight).testTag("chip-${planet?.name ?: "All"}"),
                         glass = if (state.moonsOf == planet) GlassMaterialDefaults.prominent() else GlassMaterialDefaults.regular)
                 }
             }
@@ -120,7 +128,7 @@ internal fun SavedScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
                 Text("Nothing saved yet", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text("Tap the heart on a planet and it is kept here.", Modifier.widthIn(max = 280.dp).padding(bottom = 16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.5.sp, textAlign = TextAlign.Center)
-                Button({ state.tab = PlanetsTab.Planets }, Modifier.heightIn(min = 48.dp), glass = GlassMaterialDefaults.prominent()) { Text("Browse planets") }
+                Button({ state.tab = PlanetsTab.Planets }, glass = GlassMaterialDefaults.prominent(), contentPadding = WordPadding) { ButtonWord("Browse planets") }
             }
         }
         items(state.saved, key = { it.name }) { planet ->
@@ -133,6 +141,16 @@ internal fun SavedScreen(state: PlanetsState, dark: Boolean, padding: PaddingVal
     }
 
 private val ListMargin = 16.dp
+
+/** Keeps the list item it stands in while that is scrolled away. A row of glass chips takes several frames to build, and would be built each time it comes back. */
+@Composable
+private fun KeptInList() {
+    val item = LocalPinnableContainer.current
+    DisposableEffect(item) {
+        val held = item?.pin()
+        onDispose { held?.release() }
+    }
+}
 
 /** Widens a scrolling row by the list's [margin] on both sides, so it runs to the screen's edges instead of being cut short of them. */
 private fun Modifier.toEdges(margin: Dp) = layout { measurable, constraints ->
@@ -170,7 +188,7 @@ private fun ListPage(title: String, state: PlanetsState, dark: Boolean, padding:
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f).goneInSearch(state).semantics { heading() }, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold)
-                if (state.searching) Spacer(Modifier.size(48.dp)) else SettingsMenu(state, dark, onSwitchScreen)
+                if (state.searching) Spacer(Modifier.size(ButtonHeight)) else SettingsMenu(state, dark, onSwitchScreen)
             }
         }
         content()
@@ -211,11 +229,24 @@ internal fun tooltipPosition(insets: WindowInsets = WindowInsets.safeDrawing): P
     return remember(safe, density) { with(density) { TooltipPosition(safe, 12.dp.roundToPx(), 8.dp.roundToPx()) } }
 }
 
+/** As high as iOS 27.4's buttons, round ones and those with a word. */
+internal val ButtonHeight = 44.dp
+
+/** Beside a button's word: iOS 27.4's 17 pt, measured. */
+internal val WordPadding = PaddingValues(horizontal = 17.dp)
+
+/** A button's word as iOS 27.4 sets it: 17 pt, from its capitals of 12.0 pt (measured). */
+@Composable
+internal fun ButtonWord(text: String) = Text(text, fontSize = 17.sp, lineHeight = 22.sp, letterSpacing = 0.sp)
+
+/** What a pressed row lights up in: round, as all that lies around it. */
+internal val RowShape = RoundedCornerShape(24.dp)
+
 /** A picture, two lines and what stands at the end: the row of every list in the app. */
 @Composable
 internal fun ListRow(picture: @Composable () -> Unit, title: String, subtitle: String, modifier: Modifier = Modifier,
                      onClick: (() -> Unit)? = null, trailing: @Composable RowScope.() -> Unit = {}) =
-    Row(modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+    Row(modifier.fillMaxWidth().then(if (onClick != null) Modifier.clip(RowShape).clickable(role = Role.Button, onClick = onClick) else Modifier)
         .heightIn(min = 72.dp).padding(horizontal = 8.dp, vertical = 8.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         picture()
@@ -252,11 +283,14 @@ private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () 
     var clearing by rememberSaveable { mutableStateOf(false) }
     Box {
         TooltipBox(tooltipPosition(), { PlainTooltip { Text("Settings") } }, rememberTooltipState()) {
-            IconButton({ open = true }, Modifier.size(48.dp).testTag("settings")) { Icon(PlanetIcons.Settings, "Settings") }
+            // The menu lies over its button and takes its place, as on iOS; its corner is rounder than the button, which would show past it.
+            IconButton({ open = true }, Modifier.testTag("settings").opensMenu { open = true }, glass = if (open) Glass.Identity else GlassMaterialDefaults.regular) {
+                Icon(PlanetIcons.Settings, "Settings", Modifier.alpha(if (open) 0f else 1f))
+            }
         }
         DropdownMenu(open, { open = false }) {
             MenuSwitch("Dark theme", dark) { state.darkChoice = it }
-            MenuSwitch("Match the system", state.darkChoice == null) { state.darkChoice = if (it) null else dark }
+            MenuSwitch("Match system", state.darkChoice == null) { state.darkChoice = if (it) null else dark }
             MenuSlider("Clear glass", state.clarity, "clarity") { state.clarity = it }
             DropdownMenuItem({ Text("Clear saved planets") }, { open = false; clearing = true }, enabled = state.saved.isNotEmpty())
             DropdownMenuItem({ Text("Atlas Studio") }, { open = false; onSwitchScreen() })
@@ -271,22 +305,22 @@ private fun SettingsMenu(state: PlanetsState, dark: Boolean, onSwitchScreen: () 
     )
 }
 
-/** A menu row with a slider from none to all of [label]. The menu and all the glass behind it change while it moves. */
+/** A menu row with a slider from none to all of [label], far enough from it for the held bubble. The menu and all the glass behind it change while it moves. */
 @Composable
 private fun MenuSlider(label: String, value: Float, tag: String, onChange: (Float) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 4.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 28.dp, end = 20.dp, top = 4.dp, bottom = 4.dp), Arrangement.spacedBy(24.dp), Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge.copy(letterSpacing = 0.sp))
         Slider(value, onChange, Modifier.weight(1f).semantics { contentDescription = label }.testTag(tag))
     }
 }
 
-/** A menu row that is one switch to a finger and to a screen reader; the press shows on the switch's glass knob. */
+/** A menu row that is one switch to a screen reader and to a tap anywhere on it; the press shows on the switch's glass knob, which a finger can also carry across. */
 @Composable
 private fun MenuSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val touch = remember { MutableInteractionSource() }
     Row(Modifier.fillMaxWidth().toggleable(checked, touch, null, role = Role.Switch, onValueChange = onChange)
-        .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-        Switch(checked, null, interactionSource = touch)
+        .heightIn(min = 48.dp).padding(start = 28.dp, end = 20.dp, top = 4.dp, bottom = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(letterSpacing = 0.sp))
+        Switch(checked, onChange, Modifier.clearAndSetSemantics { }, interactionSource = touch)
     }
 }

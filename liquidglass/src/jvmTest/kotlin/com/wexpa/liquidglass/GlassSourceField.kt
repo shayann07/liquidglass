@@ -157,6 +157,7 @@ internal object GlassSourceField {
         b.uniform("uHeldMagnification", 0f)
         b.uniform("uHeldGlow", 1f)
         if (kind == Kind.PANEL) b.uniform("uHeldEdgeRecovery", 0f)
+        if (kind == Kind.PANEL) b.uniform("uHeldFree", 0f, 0f, 0f, 0f)
         b.uniform("uRestMap", restMap)
         when (kind) {
             Kind.PANEL, Kind.CONTENT -> {

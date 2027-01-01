@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.GlassTabBar
 import com.wexpa.liquidglass.GlassTabBarStyle
+import com.wexpa.liquidglass.TestBars
 import com.wexpa.liquidglass.liquidGlassSource
 import com.wexpa.liquidglass.rememberLiquidGlassState
 import java.io.File
@@ -87,14 +88,14 @@ class ShowcaseTabBarTest {
     private fun sin01(t: Float) = kotlin.math.sin(t * Math.PI).toFloat()
 
     @Test fun capsuleSelector() = showcaseScene(barWidthDp.toInt() + 2 * insetDp.toInt(), 170, scale) {
-        script(Showcase.dir("tabbar/capsule"), GlassTabBarStyle.Measured(dark = true))
+        script(Showcase.dir("tabbar/capsule"), TestBars.capsule(dark = true))
     }
 
     @Test fun v3DeformingBody() = showcaseScene(barWidthDp.toInt() + 2 * insetDp.toInt(), 170, scale) {
-        script(Showcase.dir("tabbar/v3"), GlassTabBarStyle.V3(dark = true))
+        script(Showcase.dir("tabbar/v3"), TestBars.v3(dark = true))
     }
 
     @Test fun reducedMotion() = showcaseScene(barWidthDp.toInt() + 2 * insetDp.toInt(), 170, scale) {
-        script(Showcase.dir("tabbar/reduced"), GlassTabBarStyle.Measured(dark = true), motionEnabled = false)
+        script(Showcase.dir("tabbar/reduced"), TestBars.capsule(dark = true), motionEnabled = false)
     }
 }

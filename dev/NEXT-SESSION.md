@@ -1,3 +1,35 @@
+## 1 January: before the third push (`p13/next` into `p13/final`, #269)
+
+- In: sharp glass on slow phones, faster search and menu, the demo's iOS sizes. `docs/performance.md` has the figures, `docs/development-status.md` what is not matched.
+- Before the push: the full test run on the tip, a comparison of all screens with the last pushed look, the web demo on an iPhone, the final app on a nubia Z2473 by hand, the README's new pictures seen by the owner.
+- Then GitHub's checks, the merge on his word, the release list in `dev/TODO.md`. A release only on his word for exactly 2.0.0.
+
+## 31 December, evening: the pull request's second push (`p13/next` into `p13/final`, #269)
+
+- Joined: `Modifier.opensMenu` (#271, first point), step dots under a slider (#270), the scroll edge's blur on the desktop and the web (#274), an open drawer whole over a
+  top bar, a menu's light that goes with the scroll, 12 dp between the round button and a small bar's title, the new README and the front page's comparison film.
+- Two readings of the diff by fresh eyes found five faults; all are fixed with a test each. A sixth, the button's glass that may follow the finger under its open menu, is in #271.
+- Next: the owner's look at the README, the checks on GitHub, the merge on his word, then the release list in `dev/TODO.md`. A release only on his word for exactly 2.0.0.
+
+## 31 December: the last changes of 2.0.0 (`p13/final`)
+
+- Joined: title under the top bar, the menu (colour, place, slide), the slider's bubble (first frame 80 to 48 ms in the test clock, not checked on a phone), words on see-through tiles, the `Calm()` bar at 62 dp. `docs/development-status.md` has what is measured, authored and not matched.
+- Menu not matched: horizontal place, one movement from the button, the dark panel brightening under a finger. The ports have none of the five.
+- Next: the full test run, then the phone check, films and the owner's look, then the pull request on his yes.
+
+## 31 December: the second candidate (`p12/second`)
+
+- `p10/final` plus: the held dark bar lights up as iOS 27.4's (owner approved), a glass `Scaffold` keeps the app's accessibility settings, a dragged switch's track changes under the finger.
+- The ports' shader exports are regenerated. They draw no finger light, so their exported lift stays a tap's, 13 of 255, and their selector data is unchanged.
+- Not checked on a phone. A full test run of this tip comes before the pull request.
+
+## 31 December: everything for 2.0.0 on one branch (`p10/final`)
+
+- Holds what follows below and: the old presets deleted, menus and dialogs in motion, a hard scroll edge like iOS's, the ports' one `clarity`, text judged from the first frame, content that
+  reads what the app has just nulled no longer crashes a dialog, and the sheet on the web (`docs/development-status.md`).
+- Next: the pull request, then the release list in `dev/TODO.md` ("Release day"). A release only on the owner's word for that version.
+- Before measuring Safari on iOS 27, read "Compose web apps on an iPhone over plain http" in `docs/limitations.md`.
+
 ## 30 December: clarity and one bubble (`p9/one`, PR 267), old names (`p9/names`, on top of it)
 
 - Done: `clarity`, the controls' bubble at iOS's pace, the README's pictures. What was measured: `research/README.md`, X.5.

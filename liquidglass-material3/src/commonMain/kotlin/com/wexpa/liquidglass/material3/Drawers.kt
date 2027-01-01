@@ -108,7 +108,7 @@ fun NavigationDrawerItem(
     interactionSource: MutableInteractionSource? = null,
 ) = GlassComponent {
     M3NavigationDrawerItem(label = { InkOnGlass(content = label) }, selected = selected, onClick = onClick,
-        modifier = modifier.padding(horizontal = 8.dp).then(if (selected) Modifier.glassEffect(selectedGlass.interactive(), shape) else Modifier),
+        modifier = modifier.padding(horizontal = 8.dp).then(if (selected) Modifier.glassEffect(selectedGlass.pressing(), shape) else Modifier),
         icon = inkOnGlass(true, icon), badge = inkOnGlass(slot = badge), shape = shape, colors = colors, interactionSource = interactionSource)
 }
 

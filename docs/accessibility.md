@@ -1,3 +1,7 @@
+---
+description: "Liquid Glass with reduced motion, reduced transparency and higher contrast: what the library does by itself and what your app sets. Text that stays readable, keyboard, large text."
+---
+
 # Accessibility
 
 Apple's material honours three system settings. Android has an exact analogue for one of them, a
@@ -33,9 +37,10 @@ LiquidGlassTheme(
 
 It has the last word over the theme's and a glass's own `clarity`: at 1 no glass is clearer than regular.
 
-It raises the material's opacity rather than switching it off, which keeps the shape and the
-edge lighting intact for anyone who wants to keep seeing them. It is a slider, not a boolean, if
-you want to offer that.
+At `1` bars, buttons, panels, menus, dialogs and sheets are solid, as on iOS 27.4 (measured: 20 of 255 in dark,
+255 in light): nothing of the page shows through, and a tint you gave stays. A lens, a tab bar's selector and a
+control's thumb stay clear, as iOS's held bubbles do. Between 0 and 1 the glass only gets more opaque, so it is a
+slider, not a boolean, if you want to offer that.
 
 On Android 12 and older, which draw a plain surface instead of glass, both settings act on that surface: it becomes
 solid, and Increase Contrast adds a border. A `Glass.Lens` stays clear.
@@ -52,8 +57,8 @@ settings copy.
 LiquidGlassTheme(background = ground, increaseContrast = if (highContrastEnabled) 1f else 0f) { App() }
 ```
 
-Both settings apply to every glass element under the theme. A theme nested inside another
-changes them for its subtree only.
+Both settings apply to every glass element under the theme, also inside a glass `Scaffold`. A theme nested inside another
+changes them for its subtree only, and keeps each one it is not given from the theme above.
 
 The material goes predominantly black or white with a contrasting border. That is Apple's stated
 behaviour: the effect becomes solid rather than disappearing, so the element keeps its shape and its
@@ -132,6 +137,9 @@ Box(Modifier.glassEffect()) {
   colour keeps its hue.
 - Text aims at 4.5:1 and icons at 3:1, so an icon keeps more of its colour. Colours you pass to a component are adjusted too; how see-through they are is kept.
 - What sets a colour of its own is left alone: a `Text` with a `color`, a `tint` on an `Icon`, and the hours of Material's time picker. The date pickers' colours are adjusted, except on the filled circles Material draws itself.
+- On see-through glass that blurs nothing, such as a Control Center tile, a picture can be dark in one part and bright in another. Where neither black
+  nor white reads on both, the text takes the one that reads on most of the glass; a tile half dark and half bright has one colour only, and part of it
+  can read badly. A dark tile keeps white text, in the light theme too, unless black is clearly the better of the two.
 - The glass itself does not change. Switches, sliders and lenses are left alone, and so are pictures and badges with colours of their own.
 - A label on strongly tinted glass, such as a prominent button's, starts from the tint and not from the theme: white on purple stays white while it reads 4.5:1.
 - One piece of glass has one answer, and a tab bar has two: its selected tab lies on a darker or lighter pill, so over a mid tone the selected
@@ -140,7 +148,8 @@ Box(Modifier.glassEffect()) {
 - On mid-grey glass neither black nor white is much better. The ink then keeps its side, so that it does not flicker, and reads 4.2:1 or more.
 - On glass of about that grey no version of a colour reaches 4.5:1. A label gets the best its side has, which is close to black or white.
 - The change comes up to half a second after the page's, then fades in 0.18 s.
-- A new screen starts with the theme's colours and changes where it must as soon as the page can be read: after 0.17 s on a very busy screen on a Pixel 7.
+- A new screen starts with the theme's colours; what must change fades in as soon as the page can be read: after 0.17 s on a very busy screen on a Pixel 7.
+- Glass that comes later, such as a row that scrolls in, starts from the page as it was last read.
 - On a dialog, sheet, menu or the open search, the desktop and the web work out the colour of the glass below instead of drawing it, so an accent there can
   differ slightly from the one that drawing it would give (at most 1.17 to 1 in our desktop tests).
 - An Android Studio preview shows the colours as they were given: nothing reads the page there.

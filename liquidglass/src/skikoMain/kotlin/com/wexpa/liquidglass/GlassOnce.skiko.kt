@@ -63,6 +63,7 @@ internal actual class GlassOnce {
     private var clear = false
     private var takenAt = -1L
     private var madeAt = 0L
+    private var onPanel = false
     private var recorded = 0
     actual val times: Int get() = recorded
 
@@ -79,8 +80,8 @@ internal actual class GlassOnce {
         }
     } }
 
-    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean) {
-        this.into = into; layer = of; this.follows = follows; this.size = size; taken = -1; recorded++
+    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean, onPanel: Boolean) {
+        this.onPanel = onPanel; this.into = into; layer = of; this.follows = follows; this.size = size; taken = -1; recorded++; recordings++
         if (ages) { madeAt = now; if (this !in aging) aging += this } else aging -= this
         drawable.notifyDrawingChanged()
         linking = true
@@ -140,6 +141,10 @@ internal actual class GlassOnce {
         private var now = 0L
         private var renewed = 0L
 
+        /** How many pictures have been recorded, for tests. */
+        var recordings = 0
+            private set
+
         /** The pieces that are drawn from a kept picture, the page among them. */
         val keptPieces: Int get() = aging.size
 
@@ -150,11 +155,17 @@ internal actual class GlassOnce {
             now = frameMillis
             aging.removeAll { it.into?.isReleased != false || it.layer?.isReleased != false }
             aging.sortBy { it.madeAt }
-            val due = if (GlassTravel.lenses > GlassTravel.panels) keptGlassDue(aging.map { now - it.madeAt }, step, now - renewed)
-                else if (aging.any { now - it.madeAt >= GlassPanelKeptMillis }) 1 else 0
-            if (due > 0) renewed = now
-            GlassTurn.begin(taken = due > 0, frameMillis)
-            for (piece in aging.take(due)) piece.record(piece.into!!, piece.layer!!, piece.size, piece.follows, ages = true)
+            // What a lens may lean to or shine on: all of it under a lens on the page, what lies on the panel under one on a panel, nothing under a panel.
+            val near = when {
+                GlassTravel.lenses > GlassTravel.panels + GlassTravel.onPanels -> aging.toList()
+                GlassTravel.lenses > GlassTravel.panels -> aging.filter { it.onPanel }
+                else -> emptyList()
+            }
+            val due = near.take(keptGlassDue(near.map { now - it.madeAt }, step, now - renewed))
+                .ifEmpty { aging.filter { now - it.madeAt >= GlassPanelKeptMillis }.take(1) }
+            if (due.isNotEmpty()) renewed = now
+            GlassTurn.begin(taken = due.isNotEmpty(), frameMillis)
+            for (piece in due) piece.record(piece.into!!, piece.layer!!, piece.size, piece.follows, ages = true, onPanel = piece.onPanel)
         }
     }
 }

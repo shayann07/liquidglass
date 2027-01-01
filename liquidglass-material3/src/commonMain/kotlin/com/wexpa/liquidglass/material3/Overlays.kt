@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, LiquidGlassDiagnosticApi::class)
 
 package com.wexpa.liquidglass.material3
 
@@ -7,6 +7,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +22,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -36,10 +39,13 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.wexpa.liquidglass.CapsuleShape
 import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.GlassForComponents.leavingAs
 import com.wexpa.liquidglass.GlassOverlay
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import com.wexpa.liquidglass.glassEffect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -48,10 +54,13 @@ import androidx.compose.material3.DropdownMenuItem as M3DropdownMenuItem
 
 private val Scrim = Color.Black.copy(alpha = .2f)
 
+/** A dialog dims the page more in dark: MEASURED on iOS 27.4's system alert, black at .48 there and .20 in light (31 December 2026). */
+private val DarkDialogScrim = Color.Black.copy(alpha = .48f)
+
 // ---- Dialogs ---------------------------------------------------------------------------------------
 
 /**
- * Material 3's `AlertDialog` as an iOS 26 alert: a glass panel over a light scrim, drawn in the same
+ * Material 3's `AlertDialog` as an iOS alert: a glass panel over a scrim, drawn in the same
  * window as the app (in [GlassOverlay]) so the glass refracts the screen behind it. The same parameters.
  */
 @Composable
@@ -91,7 +100,7 @@ fun AlertDialog(
     } }
 }
 
-/** Material 3's `BasicAlertDialog`: [content] centred over a light scrim, in the app's window. */
+/** Material 3's `BasicAlertDialog`: [content] centred over a scrim, in the app's window. */
 @Composable
 fun BasicAlertDialog(
     onDismissRequest: () -> Unit,
@@ -99,10 +108,12 @@ fun BasicAlertDialog(
     properties: DialogProperties = DialogProperties(),
     content: @Composable () -> Unit,
 ) = GlassOverlay {
+    val clock = rememberPanelClock()
+    val scrim = if (MaterialTheme.colorScheme.isDark) DarkDialogScrim else Scrim
     DismissOnBack(properties.dismissOnBackPress) { onDismissRequest() }
-    Box(Modifier.fillMaxSize().background(Scrim).clickable(interactionSource = remember { MutableInteractionSource() },
+    Box(Modifier.fillMaxSize().leavingAs(ScrimExit).graphicsLayer { alpha = PanelOpening.alpha(clock()) }.background(scrim).clickable(interactionSource = remember { MutableInteractionSource() },
         indication = null) { if (properties.dismissOnClickOutside) onDismissRequest() })
-    Box(modifier.align(Alignment.Center).padding(24.dp)
+    Box(modifier.align(Alignment.Center).padding(24.dp).opensAsPanel(clock)
         // Swallow taps on the panel so they do not reach the scrim.
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}) { content() }
 }
@@ -305,39 +316,51 @@ private fun menuWidth(): Dp {
     return if (with(LocalDensity.current) { minOf(window.width, window.height).toDp() } < 600.dp) 250.dp else 224.dp
 }
 
+/** Measured on the pull-down menu of iOS 27.4, twice: its corner reads 31.1 to 31.6 pt and 32 pt. (27.0's read about 33; we drew 34.) */
+internal val GlassMenuCorner = 32.dp
+
 /**
- * Material 3's `DropdownMenu` as an iOS menu: a glass panel below its anchor (the layout it is
- * placed in, as Material's), in the app's window. Tap outside to dismiss. It is 250 dp wide in a phone's window, upright or on its side, and
+ * Material 3's `DropdownMenu` as an iOS menu: a glass panel that covers its anchor (the layout it is
+ * placed in, as Material's), in the app's window. Its top is [offset]'s height below the anchor's top, starting at the anchor's start;
+ * with no room downward its bottom is that far above the anchor's bottom instead. Before 2.0.0 it stood below the anchor, as
+ * Material's does: an app that wants that, under a text field for one, passes the anchor's height in [offset].
+ * A finger can go down on an item and slide to another: lifting picks it. Tap outside to dismiss. It is 250 dp wide in a phone's window, upright or on its side, and
  * 224 dp where the shorter side is 600 dp or more; a width in [modifier] replaces that. The panel is
  * [GlassMaterialDefaults.menu] (blurrier and more opaque than a card); pass [GlassMaterialDefaults.panel]
- * for the look before 2.0.0.
+ * for the look before 2.0.0. It opens and closes as iOS 27's: out of its anchor, and away about its own middle.
  */
 @Composable
 fun DropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    offset: DpOffset = DpOffset(0.dp, 4.dp),
-    // 34 dp (#102, 26 October): iOS 27's menu corner is ~100 px at 3x (COSG3073 279.5 s); was 24.
-    shape: Shape = RoundedCornerShape(34.dp),
+    offset: DpOffset = DpOffset(0.dp, 0.dp),
+    shape: Shape = RoundedCornerShape(GlassMenuCorner),
     glass: Glass = GlassMaterialDefaults.menu,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var anchor by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    val place = remember { ButtonPlace() }
     // Where the anchor (this call's parent) is, in the window.
-    Layout(Modifier.onGloballyPositioned { c -> c.parentLayoutCoordinates?.let { anchor = it.boundsInRoot() } }) { _, _ -> layout(0, 0) {} }
+    Layout(Modifier.onGloballyPositioned { c -> place.at = c; c.parentLayoutCoordinates?.let { anchor = it.boundsInRoot() } }) { _, _ -> layout(0, 0) {} }
     if (!expanded) return
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     GlassOverlay {
+        val motion = rememberMenuMotion()
+        val body = remember(motion, shape) { motion.shape(shape) }
+        val rows = remember { MenuRows() }
+        TakesFinger(rows, { anchor }, { place.at })
+        val scroll = rememberScrollState()
+        val dark = MaterialTheme.colorScheme.isDark
         DismissOnBack { onDismissRequest() }
         Box(Modifier.fillMaxSize()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismissRequest))
         PlacedInWindow({ origin, window, size ->
             anchor?.let { anchor ->
                 with(density) {
-                    // Below the anchor, starting at its start, as Material's; where that would leave
-                    // the window, ending at its end, and above it, then kept inside.
+                    // Over the anchor, as iOS 27.4's pull-down menu (its top is the button's), starting at its start; where that
+                    // would leave the window, ending at its end, and growing upward from its bottom, then kept inside.
                     val dx = offset.x.toPx(); val dy = offset.y.toPx()
                     val left = anchor.left - origin.x; val right = anchor.right - origin.x
                     // Measured from the window's start, as `offset` is.
@@ -345,25 +368,39 @@ fun DropdownMenu(
                     val end = if (rtl) window.width - left else right
                     var x = start + dx
                     if (x + size.width > window.width) x = end - size.width - dx
-                    var y = anchor.bottom - origin.y + dy
-                    if (y + size.height > window.height) y = anchor.top - origin.y - size.height - dy
+                    var y = anchor.top - origin.y + dy
+                    val above = y + size.height > window.height
+                    if (above) y = anchor.bottom - origin.y - size.height - dy
+                    motion.comesFrom(anchor.center.x - origin.x, above)
                     IntOffset((if (rtl) window.width - x - size.width else x).roundToInt(), y.roundToInt())
                 }
             }
-        }, margin = MenuMargin) {
+        }, margin = MenuMargin, placing = { at, size -> motion.standsAt(at.x + size.width / 2f) }) {
             Column(
                 modifier
                     .width(menuWidth())
-                    .glassEffect(glass, shape)
+                    .leavingAs(MenuExit, ShadowRoom)
+                    .then(with(motion) { Modifier.body() })
+                    .glassEffect(glass, body)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                    .padding(vertical = 8.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) { OnGlassPanel { InkInPlace { content() } } }
+                    .then(with(motion) { Modifier.content(body) })
+                    .slidesOverItems(rows, scroll)
+                    .rowLight(rows, scroll, dark)
+                    .padding(vertical = MenuEndPadding)
+                    // A menu with nothing to scroll leaves the drag to the finger that slides over its items.
+                    .verticalScroll(scroll, enabled = scroll.maxValue > 0),
+            ) { CompositionLocalProvider(LocalMenuRows provides rows) { OnGlassPanel { InkInPlace { content() } } } }
         }
     }
 }
 
-/** Material 3's `DropdownMenuItem`, inside a glass [DropdownMenu]. */
+/** The room an item's words have in the menu. The row under a finger is lit from 10 dp in, a capsule: at Material's 12 dp the words would stand in its round end. */
+private val GlassMenuItemPadding = PaddingValues(start = 28.dp, end = 20.dp)
+
+/**
+ * Material 3's `DropdownMenuItem`, inside a glass [DropdownMenu]. Its words are `bodyLarge` without its extra letter spacing, about as large as an iOS menu's, and stand further in than
+ * Material's, clear of the light under a finger; [contentPadding] moves them.
+ */
 @Composable
 fun DropdownMenuItem(
     text: @Composable () -> Unit,
@@ -373,8 +410,25 @@ fun DropdownMenuItem(
     trailingIcon: @Composable (() -> Unit)? = null,
     enabled: Boolean = true,
     colors: MenuItemColors = MenuDefaults.itemColors(),
-    contentPadding: PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
+    contentPadding: PaddingValues = GlassMenuItemPadding,
     interactionSource: MutableInteractionSource? = null,
-) = M3DropdownMenuItem(text = { InkOnGlass(content = text) }, onClick = onClick, modifier = modifier, leadingIcon = inkOnGlass(true, leadingIcon),
-    trailingIcon = inkOnGlass(true, trailingIcon), enabled = enabled, colors = colors, contentPadding = contentPadding,
-    interactionSource = interactionSource)
+) {
+    val rows = LocalMenuRows.current
+    var placed = modifier
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    if (rows != null) {
+        val row = remember { MenuRow() }
+        // Read here, not in the effect: only what the composition reads composes it again.
+        val hovered = source.collectIsHoveredAsState().value
+        val focused = source.collectIsFocusedAsState().value
+        SideEffect { row.enabled = enabled; row.onClick = onClick; row.hovered = hovered; row.focused = focused }
+        DisposableEffect(rows) { rows.rows += row; onDispose { rows.rows -= row } }
+        placed = modifier.onGloballyPositioned { row.at = it }.focusProperties { if (rows.touching) canFocus = false }
+    }
+    val item: @Composable () -> Unit = {
+        M3DropdownMenuItem(text = { ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(letterSpacing = 0.sp)) { InkOnGlass(content = text) } }, onClick = onClick, modifier = placed, leadingIcon = inkOnGlass(true, leadingIcon),
+            trailingIcon = inkOnGlass(true, trailingIcon), enabled = enabled, colors = colors, contentPadding = contentPadding,
+            interactionSource = source)
+    }
+    if (rows != null) WithoutOwnShade(item) else item()
+}

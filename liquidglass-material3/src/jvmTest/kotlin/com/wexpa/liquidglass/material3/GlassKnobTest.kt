@@ -112,7 +112,8 @@ class GlassKnobTest {
         onNodeWithTag("sw").performTouchInput { down(center) }
         val heights = ArrayList<Float>()
         val widths = ArrayList<Float>()
-        repeat(16) {
+        // 24 frames: a held switch waits 175 ms before its lens starts, and the peak comes after that.
+        repeat(24) {
             mainClock.advanceTimeByFrame()
             val knob = onNodeWithTag(GlassKnobTestTag, useUnmergedTree = true).inDp(scale)
             heights += knob.height
@@ -243,11 +244,11 @@ class GlassKnobTest {
     }
 
     /** Track colour of a settled switch, read from the rendered pixels at the track end away from the knob. */
-    private fun androidx.compose.ui.test.ComposeUiTest.trackColour(dark: Boolean, checked: Boolean, custom: Color? = null): Color {
+    private fun androidx.compose.ui.test.ComposeUiTest.trackColour(dark: Boolean, checked: Boolean, custom: Color? = null, ground: Color? = null): Color {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(scale)) {
                 MaterialTheme(colorScheme = if (dark) androidx.compose.material3.darkColorScheme() else lightColorScheme()) {
-                    Box(Modifier.background(if (dark) Color.Black else Color.White).padding(8.dp)) {
+                    Box(Modifier.background(ground ?: if (dark) Color.Black else Color.White).padding(8.dp)) {
                         if (custom != null) Switch(checked, {}, Modifier.testTag("sw"), colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = custom, uncheckedTrackColor = custom))
                         else Switch(checked, {}, Modifier.testTag("sw"))
                     }
@@ -274,7 +275,40 @@ class GlassKnobTest {
     @Test fun aDarkSwitchOffTrackIsTheMeasuredGrey() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
         mainClock.autoAdvance = false
         val off = trackColour(dark = true, checked = false)
-        assertRgb(90, off.red, "off red"); assertRgb(90, off.green, "off green"); assertRgb(94, off.blue, "off blue")
+        // Over black: 0.3 of (235, 235, 245).
+        assertRgb(71, off.red, "off red"); assertRgb(71, off.green, "off green"); assertRgb(74, off.blue, "off blue")
+    }
+
+    /** The off track lets its ground through: iOS 27.4's reads (101, 101, 105) on a card of 44. */
+    @Test fun aDarkSwitchOffTrackLetsACardThrough() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
+        mainClock.autoAdvance = false
+        val off = trackColour(dark = true, checked = false, ground = Color(44, 44, 44))
+        assertRgb(101, off.red, "off red"); assertRgb(101, off.green, "off green"); assertRgb(105, off.blue, "off blue")
+    }
+
+    /** On its way between the see-through grey and the opaque green, the track is never darker than the grey it starts from. */
+    @Test fun aDarkSwitchTurningOnHasNoDarkMoment() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
+        mainClock.autoAdvance = false
+        var checked by mutableStateOf(false)
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(scale)) {
+                MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+                    Box(Modifier.background(Color(44, 44, 44)).padding(8.dp)) { Switch(checked, {}, Modifier.testTag("sw")) }
+                }
+            }
+        }
+        mainClock.advanceTimeBy(600)
+        // Above the knob, which keeps 2 dp from the track's edge.
+        fun luma(): Float {
+            val px = onNodeWithTag("sw").captureToImage().toPixelMap()
+            val c = px[px.width / 2, (1 * scale).toInt()]
+            return (.299f * c.red + .587f * c.green + .114f * c.blue) * 255f
+        }
+        val start = luma()
+        checked = true
+        val way = List(36) { mainClock.advanceTimeByFrame(); luma() }
+        println("SWITCH dark off to on, luma over a card of 44: $start -> ${way.joinToString { "%.0f".format(it) }}")
+        assertTrue(way.all { it >= start - 2f }, "a dark moment: $start -> $way")
     }
 
     /** The light off track is a light grey (197 measured on Safari's switch, GlassNativeControlsTest), not the dark one. */
@@ -296,6 +330,35 @@ class GlassKnobTest {
      * Held it is the switch's bubble: 174 x 114 px in iOS 27.4's Settings, a white pill here, where nothing can refract. Until
      * 30 December it was held to its resting size, which Safari's web slider keeps; no native one had been recorded held.
      */
+    /** The frames from the touch until the knob behind [tag] has begun to grow. */
+    private fun androidx.compose.ui.test.ComposeUiTest.framesToGrow(control: String, tag: String): Int {
+        val rest = onNodeWithTag(tag, useUnmergedTree = true).inDp(scale).height
+        onNodeWithTag(control).performTouchInput { down(center) }
+        repeat(40) { i ->
+            mainClock.advanceTimeByFrame()
+            if (onNodeWithTag(tag, useUnmergedTree = true).inDp(scale).height > rest + .5f) return i + 1
+        }
+        error("$control never grew")
+    }
+
+    /** iOS 27.4: a switch on a page that scrolls shows its bubble about 195 ms after the touch. */
+    @Test fun aHeldSwitchWaitsAboutAsLongAsOniOS() = runDesktopComposeUiTest(400, 240, testTimeout = 2.minutes) {
+        mainClock.autoAdvance = false
+        setContent { Frame { Switch(false, {}, Modifier.testTag("sw")) } }
+        mainClock.advanceTimeBy(100)
+        val frames = framesToGrow("sw", GlassKnobTestTag)
+        assertTrue(frames * frame in 170f..230f, "the bubble began to grow ${(frames * frame).toInt()} ms after the touch")
+    }
+
+    /** iOS 27.4: a slider's after 25 to 50 ms; the frame itself is pinned in [GlassSliderFirstFrameTest]. */
+    @Test fun aSlidersBubbleComesAtOnce() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
+        mainClock.autoAdvance = false
+        setContent { Frame { Slider(.5f, {}, Modifier.width(100.dp).testTag("sl")) } }
+        mainClock.advanceTimeBy(100)
+        val frames = framesToGrow("sl", SliderThumbTestTag)
+        assertTrue(frames * frame <= 70f, "the bubble began to grow ${(frames * frame).toInt()} ms after the touch")
+    }
+
     @Test fun theSliderThumbIs37By24AndTheSwitchsBubbleWhileHeld() = runDesktopComposeUiTest(480, 240, testTimeout = 2.minutes) {
         mainClock.autoAdvance = false
         var value by mutableStateOf(.5f)

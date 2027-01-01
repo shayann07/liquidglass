@@ -121,8 +121,8 @@ class GlassStyleMorphTest {
 
     @Test
     fun testInterpolationHitsBothEnds() {
-        assertEquals(GlassStyle.Regular, lerpGlassStyle(GlassStyle.Regular, GlassStyle.Thick, 0f))
-        assertEquals(GlassStyle.Thick, lerpGlassStyle(GlassStyle.Regular, GlassStyle.Thick, 1f))
+        assertEquals(DefaultGlassStyle, lerpGlassStyle(DefaultGlassStyle, TestGlass.thick, 0f))
+        assertEquals(TestGlass.thick, lerpGlassStyle(DefaultGlassStyle, TestGlass.thick, 1f))
     }
 
     @Test
@@ -130,21 +130,21 @@ class GlassStyleMorphTest {
         // The falsifiable claim from the motion model: an element that grows must widen its
         // band and deepen its scatter. Holding them constant is the observable failure, so a
         // midpoint that still reads as the start style would be a bug.
-        val mid = lerpGlassStyle(GlassStyle.Regular, GlassStyle.Thick, 0.5f)
-        assertTrue(mid.blurRadius > GlassStyle.Regular.blurRadius)
-        assertTrue(mid.blurRadius < GlassStyle.Thick.blurRadius)
-        assertTrue(mid.refractionBand != GlassStyle.Regular.refractionBand)
-        assertTrue(mid.innerShadow > GlassStyle.Regular.innerShadow)
+        val mid = lerpGlassStyle(DefaultGlassStyle, TestGlass.thick, 0.5f)
+        assertTrue(mid.blurRadius > DefaultGlassStyle.blurRadius)
+        assertTrue(mid.blurRadius < TestGlass.thick.blurRadius)
+        assertTrue(mid.refractionBand != DefaultGlassStyle.refractionBand)
+        assertTrue(mid.innerShadow > DefaultGlassStyle.innerShadow)
     }
 
     @Test
     fun testDecisionsSnapRatherThanBlend() {
         // invertsWithBackdrop is a decision, not a quantity; a half-inverted element is not a
         // state anything wants to be in.
-        val early = lerpGlassStyle(GlassStyle.Regular, GlassStyle.Thick, 0.2f)
-        val late = lerpGlassStyle(GlassStyle.Regular, GlassStyle.Thick, 0.8f)
-        assertEquals(GlassStyle.Regular.invertsWithBackdrop, early.invertsWithBackdrop)
-        assertEquals(GlassStyle.Thick.invertsWithBackdrop, late.invertsWithBackdrop)
+        val early = lerpGlassStyle(DefaultGlassStyle, TestGlass.thick, 0.2f)
+        val late = lerpGlassStyle(DefaultGlassStyle, TestGlass.thick, 0.8f)
+        assertEquals(DefaultGlassStyle.invertsWithBackdrop, early.invertsWithBackdrop)
+        assertEquals(TestGlass.thick.invertsWithBackdrop, late.invertsWithBackdrop)
     }
 }
 

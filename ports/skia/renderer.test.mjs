@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile, mkdir, writeFile} from 'node:fs/promises';
 import CanvasKitInit from 'canvaskit-wasm';
-import {compileGlassEffects, clearMaterialUniforms} from './renderer.mjs';
+import {compileGlassEffects} from './renderer.mjs';
+import {clearMaterialUniforms} from './material.mjs';
 
 const kit = await CanvasKitInit();
 const sources = Object.fromEntries(await Promise.all(['material','content','endpoint'].map(async name =>

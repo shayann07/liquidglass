@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.GlassForComponents
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import com.wexpa.liquidglass.GlassToolbarGroup
 import com.wexpa.liquidglass.glassEffect
 import androidx.compose.material3.BottomAppBar as M3BottomAppBar
@@ -37,9 +39,9 @@ internal val LocalInGlassGroup = staticCompositionLocalOf { false }
 private fun clearBarColors(colors: TopAppBarColors): TopAppBarColors = colors.copy(
     containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent)
 
-/** The navigation icon in a round glass button. */
+/** The navigation icon in a round glass button, with room after it: a small bar's title starts 2 dp behind Material's own icon, whose button is not seen. */
 private fun glassNavigation(icon: @Composable () -> Unit): @Composable () -> Unit = {
-    Box(Modifier.padding(start = 8.dp).size(GlassButtonHeight).glassEffect(GlassMaterialDefaults.regular.interactive(), CircleShape),
+    Box(Modifier.padding(start = 8.dp, end = 10.dp).size(GlassButtonHeight).glassEffect(GlassMaterialDefaults.regular.interactive(), CircleShape),
         contentAlignment = Alignment.Center) {
         CompositionLocalProvider(LocalInGlassGroup provides true) { InkOnGlass(icon = true, content = icon) }
     }
@@ -55,12 +57,22 @@ private fun glassActions(actions: @Composable RowScope.() -> Unit): @Composable 
 /** Material's layout: the actions lie on the bar's own glass. */
 private fun barActions(actions: @Composable RowScope.() -> Unit): @Composable RowScope.() -> Unit = { InkInPlace(icon = true) { actions() } }
 
+/** A small bar's title, over the content's glass in a `Scaffold`. A medium or large bar fades its titles by an ancestor's alpha, which this would not take. */
+@OptIn(LiquidGlassDiagnosticApi::class)
+private fun overContent(title: @Composable () -> Unit): @Composable () -> Unit = {
+    Box(with(GlassForComponents) { Modifier.overContent() }, propagateMinConstraints = true) { title() }
+}
+
 /** A title, on the bar's own glass where the whole bar is glass and else on the page. */
 private fun barTitle(title: @Composable () -> Unit, layout: GlassLayout): @Composable () -> Unit =
     if (layout == GlassLayout.Material) { { InkOnGlass(content = title) } } else title
 
+/** The whole bar's glass, or in iOS's layout, which has none, the scroll edge for the content's glass. */
+@OptIn(LiquidGlassDiagnosticApi::class)
+@Composable
 private fun barModifier(modifier: Modifier, layout: GlassLayout) =
-    if (layout == GlassLayout.Material) modifier.glassEffect(GlassMaterialDefaults.toolbar, RectangleShape) else modifier
+    if (layout == GlassLayout.Material) modifier.glassEffect(GlassMaterialDefaults.toolbar, RectangleShape)
+    else with(GlassForComponents) { modifier.dissolvesContentGlass() }
 
 /**
  * Material 3's `TopAppBar`, iOS 26 style: no container; the navigation icon in a round glass button and
@@ -78,7 +90,7 @@ fun TopAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     layout: GlassLayout = GlassLayout.Ios,
 ) = M3TopAppBar(
-    title = barTitle(title, layout), modifier = barModifier(modifier, layout),
+    title = barTitle(if (layout == GlassLayout.Ios) overContent(title) else title, layout), modifier = barModifier(modifier, layout),
     navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else inkOnGlass(true, it) } ?: {},
     actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else barActions(it) } ?: {},
     expandedHeight = expandedHeight, windowInsets = windowInsets, colors = clearBarColors(colors),
@@ -98,7 +110,7 @@ fun CenterAlignedTopAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     layout: GlassLayout = GlassLayout.Ios,
 ) = M3CenterAlignedTopAppBar(
-    title = barTitle(title, layout), modifier = barModifier(modifier, layout),
+    title = barTitle(if (layout == GlassLayout.Ios) overContent(title) else title, layout), modifier = barModifier(modifier, layout),
     navigationIcon = navigationIcon?.let { if (layout == GlassLayout.Ios) glassNavigation(it) else inkOnGlass(true, it) } ?: {},
     actions = actions?.let { if (layout == GlassLayout.Ios) glassActions(it) else barActions(it) } ?: {},
     expandedHeight = expandedHeight, windowInsets = windowInsets, colors = clearBarColors(colors),

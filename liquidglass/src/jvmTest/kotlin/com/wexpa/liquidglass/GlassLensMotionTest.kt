@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
@@ -87,7 +88,7 @@ class GlassLensMotionTest {
                             Canvas(Modifier.fillMaxSize()) { for (y in 0 until 300 step 11) drawRect(if (y / 11 % 2 == 0) Color(0xFFE8A050) else Color(0xFF402010), Offset(0f, y.toFloat()), Size(400f, 11f)) }
                         }
                         Box(Modifier.offset(20.dp, 20.dp).size(200.dp, 90.dp).glassEffect(Glass.Regular))
-                        Box(Modifier.offset(20.dp, 124.dp).size(150.dp, 46.dp).glassEffect(Glass(GlassStyle.inApp(dark).copy(backdropSigma = 9.5.dp))))
+                        Box(Modifier.offset(20.dp, 124.dp).size(150.dp, 46.dp).glassEffect(Glass(TestGlass.inApp(dark).copy(backdropSigma = 9.5.dp))))
                         Box(Modifier.offset(260.5.dp, 30.25.dp).size(56.dp).glassEffect(Glass.Regular.interactive()))
                         val link = remember { GlassAccessoryLink() }
                         GlassTabBar(3, 0, {}, Modifier.offset(20.dp, 200.dp).width(290.dp), GlassTabBarStyle.Calm(dark), trailingAccessory = GlassTabBarAccessory(56.dp, 8.dp, link = link)) { _, _ -> Box(Modifier.size(20.dp)) }
@@ -167,7 +168,7 @@ class GlassLensMotionTest {
                     Box(Modifier.offset(20.dp, 20.dp).size(200.dp, 90.dp).glassEffect(Glass.Regular))
                     GlassOverlay {
                         Canvas(Modifier.fillMaxSize()) { drawRect(Color.Black.copy(alpha = .3f * (1f - down.floatValue / 260f))) }
-                        Box(Modifier.offset { IntOffset(10, 50 + down.floatValue.roundToInt()) * density.toFloat() }.size(380.dp, 240.dp).glassEffect(Glass(GlassStyle.inApp(dark).copy(backdropSigma = 9.5.dp)))) {
+                        Box(Modifier.offset { IntOffset(10, 50 + down.floatValue.roundToInt()) * density.toFloat() }.size(380.dp, 240.dp).glassEffect(Glass(TestGlass.inApp(dark).copy(backdropSigma = 9.5.dp)))) {
                             Box(Modifier.offset(20.dp, 30.dp).size(150.dp, 46.dp).glassEffect(Glass.Regular))
                             Box(Modifier.offset(200.dp, 130.dp).size(56.dp).glassEffect(Glass.Regular))
                         }
@@ -229,6 +230,51 @@ class GlassLensMotionTest {
         val sharp = sheet(true, true); val same = sheet(true, true, share = .5f)
         for (i in sharp.indices) assertEquals(0, off(sharp[i], same[i]).max(), "$i at one pixel to a dp")
         assertTrue(wrong.isEmpty(), wrong.joinToString("; "))
+    }
+
+    /** What a tap on a sheet sets off finds the page put aside already: the sheet counts as under way from the touch, for a while, and what is touched gets the touch. */
+    @Test fun aTouchedSheetCountsAsUnderWayAtOnce() {
+        glassPiecesKept = true
+        val touched = mutableListOf<String>()
+        fun Modifier.hears(name: String) = pointerInput(name) { awaitPointerEventScope { while (true) if (awaitPointerEvent().type == PointerEventType.Press) touched += name } }
+        ImageComposeScene(400, 300, Density(1f)) {
+            LiquidGlassTheme(dark = true, background = Color.Black) {
+                Box(Modifier.fillMaxSize().hears("page"))
+                GlassOverlay { Box(Modifier.offset(10.dp, 100.dp).size(380.dp, 200.dp).glassEffect(Glass.Regular)) { Box(Modifier.offset(20.dp, 30.dp).size(100.dp, 46.dp).hears("control")) } }
+            }
+        }.use { scene ->
+            var t = 0L
+            fun steps(n: Int) = repeat(n) { scene.render((t * 1_000_000L).also { t += 16 }).close() }
+            fun touch(at: Offset) { scene.sendPointerEvent(PointerEventType.Press, at, timeMillis = t); steps(2); scene.sendPointerEvent(PointerEventType.Release, at, timeMillis = t) }
+            steps(45)
+            assertEquals(0, GlassTravel.lenses, "at rest")
+            touch(Offset(60f, 150f))
+            assertEquals(1, GlassTravel.lenses, "touched"); assertEquals(1, GlassTravel.panels)
+            steps(30)
+            assertEquals(0, GlassTravel.lenses, "at rest again")
+            touch(Offset(60f, 40f))
+            steps(30)
+        }
+        assertEquals(listOf("control", "page"), touched)
+    }
+
+    /** One more under way, or one less, is no reason to record the page again: only the first and the last are. */
+    @Test fun thePageIsNotRecordedForEachThatSetsOut() {
+        glassPiecesKept = true
+        var drawn = 0
+        try {
+            ImageComposeScene(200, 200, Density(1f)) {
+                LiquidGlassTheme(dark = true, background = Color.Black) {
+                    Box(Modifier.fillMaxSize()) { Box(Modifier.offset(20.dp, 20.dp).size(100.dp, 46.dp).glassEffect(Glass.Regular)) }
+                }
+            }.use { scene ->
+                var t = 0L
+                fun recorded(lenses: Int): Int { GlassTravel.lenses = lenses; val before = GlassOnce.recordings; repeat(3) { scene.render((t * 1_000_000L).also { t += 16 }).close() }; return GlassOnce.recordings - before }
+                recorded(0); drawn = recorded(1)
+                assertEquals(listOf(0, 0, 0), listOf(recorded(2), recorded(3), recorded(1)))
+            }
+        } finally { GlassTravel.lenses = 0 }
+        assertTrue(drawn > 0, "nothing is kept once something sets out")
     }
 
     /** One piece, or many made at once, at 60 and at 20 frames a second: none grows older than the limit, and none is due the moment it is made. */

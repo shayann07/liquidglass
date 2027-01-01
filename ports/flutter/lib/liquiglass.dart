@@ -24,8 +24,7 @@ class GlassSurface extends StatelessWidget {
     this.child,
     this.radius = 20,
     this.dark = false,
-    this.clarity,
-    this.tintAmount = 50,
+    this.clarity = 0,
     this.tint,
     this.light = const Offset(0, -1),
     this.materialize = 1,
@@ -44,10 +43,7 @@ class GlassSurface extends StatelessWidget {
 
   /// How clear the glass is: 0 is regular glass, the default, 1 is clear glass, and any step between works,
   /// down to -1, the tinted end. Clamped.
-  final double? clarity;
-
-  /// The older name of [clarity]: 0 to 100, `50 * (1 - clarity)`. A [clarity] that is given wins.
-  final double tintAmount;
+  final double clarity;
 
   /// Replaces the tint colour and its opacity, as Compose's `Glass.tint(color)`.
   final Color? tint;
@@ -70,7 +66,6 @@ class GlassSurface extends StatelessWidget {
       radius: radius,
       dark: dark,
       clarity: clarity,
-      tintAmount: tintAmount,
       tint: tint,
       light: light,
       materialize: materialize,
@@ -91,8 +86,7 @@ class GlassMaterial {
   const GlassMaterial({
     this.radius = 20,
     this.dark = false,
-    this.clarity,
-    this.tintAmount = 50,
+    this.clarity = 0,
     this.tint,
     this.light = const Offset(0, -1),
     this.materialize = 1,
@@ -103,10 +97,7 @@ class GlassMaterial {
   final bool dark;
 
   /// See [GlassSurface.clarity].
-  final double? clarity;
-
-  /// See [GlassSurface.tintAmount].
-  final double tintAmount;
+  final double clarity;
   final Color? tint;
   final Offset light;
   final double materialize;
@@ -119,7 +110,6 @@ class GlassMaterial {
       other.radius == radius &&
       other.dark == dark &&
       other.clarity == clarity &&
-      other.tintAmount == tintAmount &&
       other.tint == tint &&
       other.light == light &&
       other.materialize == materialize &&
@@ -131,7 +121,6 @@ class GlassMaterial {
     radius,
     dark,
     clarity,
-    tintAmount,
     tint,
     light,
     materialize,

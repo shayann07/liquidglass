@@ -75,15 +75,23 @@
 </section>
 
 <section class="lg-film" id="lg-film">
-  <video src="{{ 'assets/pixel-planets.mp4' | url }}" poster="{{ 'assets/pixel-planets-poster.webp' | url }}" width="1080" height="2270"
-    muted loop playsinline preload="none" aria-label="The sample app on a Pixel 7: a finger drags the glass lens along the tab bar, swipes from Uranus to Neptune and opens a glass sheet"></video>
+  <video src="{{ 'assets/pixel-planets.mp4' | url }}" poster="{{ 'assets/pixel-planets-poster.webp' | url }}" width="1080" height="2264"
+    muted loop playsinline preload="none" aria-label="The sample app on a Pixel 7: the glass lens is dragged along the tab bar, a switch in a glass menu turns the app from dark to light, a swipe goes from Uranus to Neptune, and a glass sheet opens"></video>
   <div>
     <h2>On a real phone, it moves like this</h2>
-    <p>Filmed on a Pixel 7. The lens lifts under your finger, bends the icons it passes, stretches when you
-      throw it and lands on the tab you meant.</p>
+    <p>Filmed on a Pixel 7. The lens lifts under your finger and bends the icons it passes. One switch in a
+      glass menu turns the whole app from dark to light.</p>
     <p>On that phone the bar draws in about 10 ms of GPU time a frame, at 90 frames a second.</p>
     <a href="{{ 'demo/' | url }}">Run the sample app in your browser</a>
   </div>
+</section>
+
+<section class="lg-beside" id="lg-beside">
+  <h2>Next to an iPhone</h2>
+  <p>iOS 27 above, this library below, both following the same finger.</p>
+  <video src="{{ 'assets/ios-beside.mp4' | url }}" poster="{{ 'assets/ios-beside-poster.webp' | url }}" width="1440" height="900"
+    muted loop playsinline preload="none" aria-label="iOS 27 above and LiquidGlass below: a tab bar's lens is dragged across four tabs, then a switch, a slider and a segmented control are held and moved"></video>
+  <a href="https://github.com/shayann07/liquidglass/tree/main/review/atlas/ios-side-by-side-2026-12-31#readme">What still differs</a>
 </section>
 
 <section class="lg-stacks" id="stacks">
@@ -120,6 +128,7 @@
         {{ shot(6, "flutter", "phone", "A Flutter app on a Pixel 7") }}
         {{ shot(7, "dotnet", "window", "A WPF window on Windows 11") }}
         {{ shot(8, "qt", "window", "A Qt Quick window on Windows 11") }}
+        {{ shot(9, "unity", "window", "Unity on Windows 11") }}
       </div>
       <liquid-glass class="lg-code" shape="rect" radius="28" scheme="dark"><div>
       <div role="tabpanel" id="code-0" aria-labelledby="stack-0">
@@ -216,7 +225,7 @@ GlassSurface {
         <a href="{{ 'qt/' | url }}">Qt Quick guide</a>
       </div>
       <div role="tabpanel" id="code-9" aria-labelledby="stack-9" hidden>
-        <p>A preview. Its shader is tested, but it has not run inside Unity yet.</p>
+        <p>A preview. It runs in Unity 2022.3 to 6000.7 with the Built-in pipeline and URP, and in Windows apps built with it. No phone, Mac or console yet.</p>
         <div class="lg-install"><code>https://github.com/shayann07/liquidglass.git?path=/ports/unity/com.shayxo.liquidglass</code><button type="button">Copy</button></div>
 <pre><code>Package Manager &gt; Add package from git URL
 

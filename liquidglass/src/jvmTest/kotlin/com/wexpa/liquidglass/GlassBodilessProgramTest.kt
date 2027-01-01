@@ -69,7 +69,7 @@ class GlassBodilessProgramTest {
 
     @Test
     fun onlyASelectorsBodyTakesTheFullProgram() {
-        val panel = captured(GlassStyle.inApp(false, 50f))
+        val panel = captured(TestGlass.inApp(false, 50f))
         for ((name, move) in moves) assertTrue(glassIsBodiless(move(panel)), "$name must not change the program")
         val body: Map<String, (GlassUniforms) -> GlassUniforms> = mapOf(
             "uBodyKind" to { it.copy(bodyKind = 2f) },
@@ -100,8 +100,8 @@ class GlassBodilessProgramTest {
         var cases = 0
         val shown = HashSet<String>()
         val styles = listOf(
-            "Regular" to GlassStyle.Regular,
-            "in-app light" to GlassStyle.inApp(false, 50f), "in-app dark" to GlassStyle.inApp(true, 50f),
+            "Regular" to DefaultGlassStyle,
+            "in-app light" to TestGlass.inApp(false, 50f), "in-app dark" to TestGlass.inApp(true, 50f),
             "menu dark" to GlassStyle.menu(true), "sheet light" to GlassStyle.sheet(false),
         )
         for ((label, style) in styles) {
@@ -135,7 +135,7 @@ class GlassBodilessProgramTest {
         var cases = 0
         val resting = moves.filter { (move, _) -> move in setOf("rest", "pressed", "forming") || "rest map" in move }
         RuntimeEffect.makeForShader(GLASS_SHADER_SOURCE).use { full -> RuntimeEffect.makeForShader(GLASS_RESTING_SHADER_SOURCE).use { small ->
-            for (style in listOf(GlassStyle.Regular, GlassStyle.inApp(false, 50f), GlassStyle.inApp(true, 50f), GlassStyle.menu(true))) {
+            for (style in listOf(DefaultGlassStyle, TestGlass.inApp(false, 50f), TestGlass.inApp(true, 50f), GlassStyle.menu(true))) {
                 val panel = captured(style)
                 val w = ceil(panel.width + panel.pad * 2f).toInt()
                 val h = ceil(panel.height + panel.pad * 2f).toInt()

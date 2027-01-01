@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 /** Owner rejection: test visible extent and end recovery, not just the number of admitted items. */
 class GlassSelectorOwnerRegressionTest {
     private val density = 2.625f
-    private val style = GlassTabBarStyle.V3().copy(height = 62.dp)
+    private val style = TestBars.v3().copy(height = 62.dp)
     private val bar = glassSelectorBarOf(Density(density), 1006.5f, 62f * density, style, 5, 0f, style.selector!!)
 
     private fun controller(start: Int, grasp: Float = 0f): GlassSelectorController = GlassSelectorController(style.selector!!).also { c ->

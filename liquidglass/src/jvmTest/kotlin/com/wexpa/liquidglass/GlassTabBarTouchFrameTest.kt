@@ -52,7 +52,7 @@ class GlassTabBarTouchFrameTest {
     private val barWidth = 500
     private val barHeight = 64
     private val sceneHeight = 150
-    private val v3 = GlassTabBarStyle.V3(dark = true)
+    private val v3 = TestBars.v3(dark = true)
 
     // ------------------------------------------------------------------ the frame itself
 

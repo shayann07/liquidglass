@@ -50,12 +50,11 @@ class GlassCalibrationRenderTest {
                 for (tint in tints) {
                     val composite = BufferedImage(src.width, src.height, BufferedImage.TYPE_INT_RGB)
                     composite.graphics.drawImage(src, 0, 0, null)
-                    val style = ios27Rim(GlassStyle.inApp(dark = dark, tintAmount = tint), dark)
-                    val toolbar = ios27Rim(GlassStyle.toolbar(dark = dark, tintAmount = tint), dark)
+                    val style = ios27Rim(TestGlass.inApp(dark = dark, tintAmount = tint), dark)
                     // The fourth box is the toolbar capsule; the rest are the pill and buttons.
                     boxes.forEachIndexed { i, b ->
                         val measuredRest = restMapMode == "all" || (restMapMode == "toolbar" && i == 3)
-                        drawPanel(src, composite, b, if (i == 3) toolbar else style, if (measuredRest) 1f else 0f)
+                        drawPanel(src, composite, b, style, if (measuredRest) 1f else 0f)
                     }
                     val name = "C1a-lib%03d-%s-%s.png".format(tint.toInt(), target, if (dark) "dark" else "light")
                     ImageIO.write(composite, "png", File(out, name))
@@ -87,7 +86,6 @@ class GlassCalibrationRenderTest {
         val presets = listOf(
             "calm" to GlassTabBarStyle.Calm(dark = true).bar,
             "calm-measured-detail" to GlassTabBarStyle.Calm(dark = true).bar.copy(softDetail = 0f),
-            "calm-recorded" to GlassTabBarStyle.CalmRecordedSpace(dark = true).bar,
         )
         for ((name, style) in presets) {
             val composite = BufferedImage(src.width, src.height, BufferedImage.TYPE_INT_RGB)

@@ -75,5 +75,5 @@ class GlassTabBarRtlTest {
     }
 
     @Test fun calmTapSelectsTheDrawnTab() = check(GlassTabBarStyle.Calm())
-    @Test fun measuredTapSelectsTheDrawnTab() = check(GlassTabBarStyle.Measured(dark = true))
+    @Test fun measuredTapSelectsTheDrawnTab() = check(TestBars.capsule(dark = true))
 }

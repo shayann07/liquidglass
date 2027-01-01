@@ -139,10 +139,10 @@ async function finger(page, [width, height]) {
             await hold(width - 48, 48, 0, 80) // the heart
             await tap(width - 48, 48)
             await tap(width / 2, height - 130) // the card opens the sheet
-            await tap(width * .7, height - 304) // Moons
-            await hold(width * .7, height - 304, -40, 0) // the switch's thumb is a lens while it is held
-            await hold(width * .62, height - 48, 0, -80) // Open in Moons
-            await tap(width * .3, height - 412) // Facts
+            await tap(width * .7, height - 195) // Moons
+            await hold(width * .7, height - 195, -40, 0) // the switch's thumb is a lens while it is held
+            await hold(width - 70, height - 525, 0, 60) // Save
+            await tap(width * .3, height - 398) // Facts
             await tap(width / 2, 60) // above the sheet: closes it
             await tap(tab(1), bar); await tap(saved, bar); await tap(planets, bar)
             await hold(width - 52, bar, 0, -60) // the search button, then the opened field

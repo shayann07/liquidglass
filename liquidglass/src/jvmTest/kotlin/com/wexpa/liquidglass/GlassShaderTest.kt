@@ -35,12 +35,12 @@ class GlassShaderTest {
             .toSet()
 
         val setByHost = setOf(
-            "uHeldEdgeRecovery", "uHeldEdgeTone", "uHeldGlowFloor", "uSoftDetail", "uDetailLift", "uToneCurve", "uDetailCross", "uChromaGain", "uChromaSlope", "uChromaWeight", "uHeldGlowReach", "uFoldCorners", "uRimMirror", "uRimMirrorGain",
+            "uHeldEdgeRecovery", "uHeldFree", "uHeldEdgeTone", "uHeldGlowFloor", "uSoftDetail", "uDetailLift", "uToneCurve", "uDetailCross", "uChromaGain", "uChromaSlope", "uChromaWeight", "uHeldGlowReach", "uFoldCorners", "uRimMirror", "uRimMirrorGain",
             "uSize", "uRadii", "uRefractBand", "uBandBottom", "uBackdrop", "uAberration", "uBase", "uBlur", "uIor", "uBevelPower", "uMirror",
             "uFresnel", "uHiChroma", "uLegibility", "uCornerPower", "uTouch", "uTouchAmt", "uPressGrade", "uPressWhite",
             "uMaterialize", "uFrost", "uContrast", "uContrastSolid", "uDebugCoverage", "uShapeKind", "uFieldRange", "uFieldScale", "uRefractDepth", "uBevel",
             "uLight", "uSpecular", "uSpecularPow", "uTint", "uTintMaskX", "uTintMaskY", "uInnerShadow", "uAdaptive",
-            "uPad", "uScale", "uFlip", "uCounterLight", "uEdgeLight", "uBevelPeak", "uEdgeShadow", "uCapEdgeShadow", "uTopShade", "uOuterContour", "uRimSoft", "uTintAbsorb",
+            "uPad", "uScale", "uFlip", "uCounterLight", "uEdgeLight", "uBevelPeak", "uEdgeShadow", "uCapEdgeShadow", "uTopShade", "uFingerLight", "uOuterContour", "uRimSoft", "uTintAbsorb",
             "uProfile", "uFormation", "uHeldLens", "uHeldMagnification", "uHeldGlow", "uRestMap", "uWideStrip", "uWideScale", "uFineShare", "uWideKernel", "uLift", "uLiftAdapt",
             "uFuse", "uFuseShape", "uLayer",
             "uBody", "uBodyY", "uBodyKind", "uPoseA", "uPoseAInv", "uPoseC", "uPoseD", "uPoseE", "uEndpointAlpha", "uEdgeFold",

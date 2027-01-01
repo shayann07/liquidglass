@@ -1,3 +1,7 @@
+---
+description: "What comes next for liquidglass."
+---
+
 # Roadmap
 
 For work completed through13 October 2026 and the remaining delivery groups, use the

@@ -45,7 +45,7 @@ class GlassLabModelTest {
     fun regularGlassFollowsTheMeasuredModel() {
         for (dark in listOf(true, false)) {
             val app = if (dark) "dark" else "light"
-            GlassLabScene(GlassStyle.toolbar(dark = dark)).use { s ->
+            GlassLabScene(TestGlass.inApp(dark = dark)).use { s ->
                 val zone = s.zone()
                 // Flat greys: the measured tone table within 2 levels.
                 for (v in GlassLabModel.greyIn) {
@@ -151,7 +151,7 @@ class GlassLabModelTest {
         val levels = listOf(0, 128, 255)
         for (dark in listOf(true, false)) {
             val app = if (dark) "dark" else "light"
-            GlassLabScene(GlassStyle.toolbar(dark = dark)).use { s ->
+            GlassLabScene(TestGlass.inApp(dark = dark)).use { s ->
                 val zone = s.zone()
                 for (r in levels) for (g in levels) for (b in levels) {
                     val argb = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
@@ -172,15 +172,13 @@ class GlassLabModelTest {
     @Test
     fun colourTransferFollowsTheLabWeight() {
         // Derived from detailLift (no style field): in full from Tint 50 down to 0 (|c| is 0.336 there, so the weight is
-        // clamped at 1: an authored extrapolation, it was 0 before #208 measured Tint 0), none at 100, half at 75, and none
-        // on the tab bar's earlier fit, which moves to the lab material in #203.
+        // clamped at 1: an authored extrapolation, it was 0 before #208 measured Tint 0), none at 100 and half at 75.
         for (dark in listOf(true, false)) {
-            val full = GlassMaterial.chromaOf(GlassStyle.toolbar(dark = dark).detailLift)
+            val full = GlassMaterial.chromaOf(TestGlass.inApp(dark = dark).detailLift)
             check(full[6] == 1f && full[0] == GlassMaterial.labChromaGain(dark)[0], "${if (dark) "dark" else "light"} Tint 50: ${full.toList()}")
-            check(abs(GlassMaterial.chromaOf(GlassStyle.inApp(dark = dark, tintAmount = 75f).detailLift)[6] - 0.5f) < 1e-5f, "Tint 75 weight")
-            check(GlassMaterial.chromaOf(GlassStyle.toolbar(dark = dark, tintAmount = 0f).detailLift)[6] == 1f, "Tint 0 weight")
-            check(GlassMaterial.chromaOf(GlassStyle.toolbar(dark = dark, tintAmount = 100f).detailLift)[6] == 0f, "Tint 100 weight")
-            check(GlassMaterial.chromaOf(GlassStyle.toolbarEarlier(dark).detailLift).all { it == 0f }, "tab bar earlier fit")
+            check(abs(GlassMaterial.chromaOf(TestGlass.inApp(dark = dark, tintAmount = 75f).detailLift)[6] - 0.5f) < 1e-5f, "Tint 75 weight")
+            check(GlassMaterial.chromaOf(TestGlass.inApp(dark = dark, tintAmount = 0f).detailLift)[6] == 1f, "Tint 0 weight")
+            check(GlassMaterial.chromaOf(TestGlass.inApp(dark = dark, tintAmount = 100f).detailLift)[6] == 0f, "Tint 100 weight")
         }
         check(GlassMaterial.chromaOf(GlassStyle().detailLift).all { it == 0f }, "default constructor")
         assertTrue(failures.isEmpty(), failures.joinToString("; "))
@@ -191,7 +189,7 @@ class GlassLabModelTest {
         // Between the measured nodes at Tint 0, 50 and 100 the material is interpolated (authored); the detail copy
         // must stay one soft copy throughout.
         for (dark in listOf(true, false)) for (tint in listOf(25f, 75f)) {
-            GlassLabScene(GlassStyle.toolbar(dark = dark, tintAmount = tint)).use { s ->
+            GlassLabScene(TestGlass.inApp(dark = dark, tintAmount = tint)).use { s ->
                 val turns = s.stemTurningPoints()
                 check(turns <= 7, "${if (dark) "dark" else "light"} tint $tint text stem: $turns turning points")
             }
@@ -203,9 +201,9 @@ class GlassLabModelTest {
     fun morphBetweenLabStylesKeepsTheDetailKernel() {
         // A Dp lerp between two equal reaches can land one float step above 1/3 dp; the kernel must not flip.
         val pairs = listOf(
-            GlassStyle.toolbar(dark = false) to GlassStyle.toolbar(dark = true),
-            GlassStyle.Regular to GlassStyle.toolbar(dark = true),
-            GlassStyle.inApp(dark = false, tintAmount = 0f) to GlassStyle.inApp(dark = true, tintAmount = 100f),
+            TestGlass.inApp(dark = false) to TestGlass.inApp(dark = true),
+            DefaultGlassStyle to TestGlass.inApp(dark = true),
+            TestGlass.inApp(dark = false, tintAmount = 0f) to TestGlass.inApp(dark = true, tintAmount = 100f),
         )
         for ((a, b) in pairs) for (i in 0..100) {
             val reach = lerpGlassStyle(a, b, i / 100f).blurRadius
@@ -219,7 +217,7 @@ class GlassLabModelTest {
         // GlassMorph lerps the reach with the rest of the style; past the lab reach the host must leave the four-tap
         // kernel, or a morph toward a wider-reach style draws four displaced copies (#190's ghosts) halfway.
         for (dark in listOf(true, false)) for (fraction in listOf(0.25f, 0.5f, 0.75f)) {
-            val start = GlassStyle.toolbar(dark = dark)
+            val start = TestGlass.inApp(dark = dark)
             val stop = start.copy(blurRadius = 1.5.dp, detailLift = 0f, toneCurve = 0f)
             GlassLabScene(lerpGlassStyle(start, stop, fraction)).use { s ->
                 val turns = s.stemTurningPoints()
@@ -241,10 +239,10 @@ class GlassLabModelTest {
         )
         for (dark in listOf(true, false)) {
             val app = if (dark) "dark" else "light"
-            GlassLabScene(GlassStyle.toolbar(dark = dark, tintAmount = 0f)).use { s ->
+            GlassLabScene(TestGlass.inApp(dark = dark, tintAmount = 0f)).use { s ->
                 val zone = s.zone()
                 fun frames(tint: Int): List<List<Double>> {
-                    s.style = GlassStyle.toolbar(dark = dark, tintAmount = tint.toFloat())
+                    s.style = TestGlass.inApp(dark = dark, tintAmount = tint.toFloat())
                     return pages.map { case -> s.ours(case).let { o -> zone.map { o[it] } } }
                 }
                 fun rms(a: List<Double>, b: List<Double>) = sqrt(a.zip(b) { x, y -> (x - y) * (x - y) }.average())
@@ -261,7 +259,7 @@ class GlassLabModelTest {
                 }
                 println("LAB worst $app step: tint ${worstAt - 1} to $worstAt, %.2f levels rms".format(worst))
                 // The sweep re-draws one scene; a fresh scene at the last tint must draw the same frames.
-                val fresh = GlassLabScene(GlassStyle.toolbar(dark = dark, tintAmount = 100f)).use { f ->
+                val fresh = GlassLabScene(TestGlass.inApp(dark = dark, tintAmount = 100f)).use { f ->
                     pages.map { case -> f.ours(case).let { o -> zone.map { o[it] } } }
                 }
                 val drift = pages.indices.maxOf { rms(previous[it], fresh[it]) }
@@ -286,7 +284,7 @@ class GlassLabModelTest {
             val app = if (dark) "dark" else "light"
             for ((a, b) in listOf(0f to 1f, 1f to 2f, 98f to 99f, 99f to 100f)) {
                 val frames = listOf(a, b).map { tint ->
-                    GlassLabScene(GlassStyle.toolbar(dark = dark, tintAmount = tint)).use { s ->
+                    GlassLabScene(TestGlass.inApp(dark = dark, tintAmount = tint)).use { s ->
                         val zone = s.zone()
                         cases.map { case -> s.ours(case).let { o -> zone.map { o[it] } } }
                     }
@@ -302,7 +300,7 @@ class GlassLabModelTest {
     @Test
     fun appearanceMorphMidpointColour() {
         // The colour transfer is derived from detailLift (#201), and a dark-to-light morph (GlassMorph between
-        // toolbar(dark) and toolbar(light), Tint 50) passes c = 0 halfway, where the glass draws the per-channel
+        // dark and light in-app glass, Tint 50) passes c = 0 halfway, where the glass draws the per-channel
         // grey tone with no transfer. Each channel's chroma (the channel minus the output's Rec. 709 luma) at the
         // midpoint is reported against both ends. Gate: no channel overshoots both ends (its chroma further from zero
         // than either end's by more than 0.5). Falling below both, a dip toward the grey tone, is only reported; the
@@ -312,8 +310,8 @@ class GlassLabModelTest {
             "magenta" to intArrayOf(255, 0, 255), "yellow" to intArrayOf(255, 255, 0), "cyan" to intArrayOf(0, 255, 255),
             "dark magenta" to intArrayOf(128, 0, 128), "orange" to intArrayOf(255, 128, 0),
         )
-        val dark = GlassStyle.toolbar(dark = true)
-        val light = GlassStyle.toolbar(dark = false)
+        val dark = TestGlass.inApp(dark = true)
+        val light = TestGlass.inApp(dark = false)
         val fractions = listOf(0f, 0.5f, 1f)
         fun chroma(c: DoubleArray): DoubleArray {
             val y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]

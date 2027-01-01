@@ -54,14 +54,14 @@ export function bindLiquidGlass({Skia, TileMode, FilterMode, MipmapMode, BlendMo
    * canvas's units. `source` is an `SkImage` of what is behind the glass, at device resolution, its
    * top-left at the canvas's origin: `makeImageFromView` of the views underneath, or an image drawn
    * in the canvas. Labels on the glass stay ordinary React Native views or Skia text drawn after it.
-   * `clarity` is how clear the glass is: 0 regular, 1 clear, -1 tinted; `tintAmount` is its older name, and `clarity` wins.
+   * `clarity` is how clear the glass is: 0 regular, 1 clear, -1 tinted.
    */
-  function GlassSurface({source, x, y, width, height, radius = 20, dark = false, clarity = null, tintAmount = 50, tint = null,
+  function GlassSurface({source, x, y, width, height, radius = 20, dark = false, clarity = 0, tint = null,
     light, materialize = 1, reducedTransparency = 0, increasedContrast = 0, pixelRatio: ratio = pixelRatio()}) {
     return useGlass(source, ratio, (painter, canvas, r) => painter.drawSurface(canvas,
       {x: x * r, y: y * r, width: width * r, height: height * r, radius: px(radius, r)},
-      {dark, clarity, tintAmount, tint, light, materialize, reducedTransparency, increasedContrast, density: r}),
-    [x, y, width, height, String(radius), dark, clarity, tintAmount, String(tint), String(light), materialize,
+      {dark, clarity, tint, light, materialize, reducedTransparency, increasedContrast, density: r}),
+    [x, y, width, height, String(radius), dark, clarity, String(tint), String(light), materialize,
       reducedTransparency, increasedContrast]);
   }
 

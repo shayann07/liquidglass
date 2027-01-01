@@ -1,14 +1,32 @@
+## 31 December, evening (`p13/next`)
+
+- [ ] The drawer over a top bar on an Android phone: tested on the desktop only (the demo has no drawer).
+- [ ] The wait of `opensMenu` on an iPhone: find a native pull-down button to measure.
+- [ ] The glass's own blurs on the desktop and the web go through `platformBlurRadiusForSigma`, which hands over a sigma where Compose takes a radius. Correcting it needs the desktop fits done again.
+- [ ] The rest of milestone 2.0.1: #271 to #273 and #275.
+
+## 31 December: the last changes of 2.0.0 (`p13/final`)
+
+- Joined: title under the top bar, the menu (colour, place, slide), the slider's bubble (first frame 80 to 48 ms in the test clock, not checked on a phone), words on see-through tiles, the `Calm()` bar at 62 dp. `docs/development-status.md` has what is measured, authored and not matched.
+- Menu not matched: horizontal place, one movement from the button, the dark panel brightening under a finger. The ports have none of the five.
+- Next: the full test run, then the phone check, films and the owner's look, then the pull request on his yes.
+
+## 31 December: the second candidate (`p12/second`)
+
+- `p10/final` plus: the held dark bar lights up as iOS 27.4's (owner approved), a glass `Scaffold` keeps the app's accessibility settings, a dragged switch's track changes under the finger.
+- The ports' shader exports are regenerated. They draw no finger light, so their exported lift stays a tap's, 13 of 255, and their selector data is unchanged.
+- Not checked on a phone. A full test run of this tip comes before the pull request.
+
 ## Release walk (27 December)
 
 Before 2.0.0 (28 December):
 
-- [ ] The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December, 55 on the 29th: 18 ms on average, one in six over 20 ms).
+- [x] (done, 30 December: 18 ms on average on the iPhone; the owner judged it by feel on the 29th) The tab bar's drag on an iPhone 13 at 60 pictures a second in the web demo (about 25 on 28 December, 55 on the 29th: 18 ms on average, one in six over 20 ms).
 - [x] The same cuts on Android, measured on a budget phone: the realme RMX3939 drags at 60 pictures a second (29 December).
-- [ ] The Redmi Note 13 with those cuts (about 8 a second before them; it is no longer here).
-- [ ] A tap on the sheet's segments at 60 pictures a second on an iPhone 13 (20 to 25 on 30 December: the sheet, the fade and the lens move at once).
-- [ ] The switch, slider and segments by finger on an Android phone with the new bubble.
-- [ ] Material 3 `SearchBar` calls `glass.interactive()` and so replaces a press response the caller has chosen (`GlassInteraction.Calm`, or none).
-- [ ] The earlier start of a tapped control on an iPhone, judged in motion by the owner.
+- [x] (let go by the owner, 30 December: the phone is gone; a slower one, the realme RMX3939, runs at 60) The Redmi Note 13 with those cuts (about 8 a second before them; it is no longer here).
+- [x] (31 December: 3 to 6 pictures over 34 ms per switch, was 8 to 13, most of them 14 to 28 ms; the owner tried it and approved) A tap on the sheet's segments at 60 pictures a second on an iPhone 13 (20 to 25 on 30 December: the sheet, the fade and the lens move at once).
+- [ ] (31 December: the segments and the sheet by injected touches on a Pixel 7, 11 ms a picture; not by hand, nor the switch) The switch, slider and segments by finger on an Android phone with the new bubble.
+- [x] (done, 30 December: the owner tapped it on his iPhone: "Looks right") The earlier start of a tapped control on an iPhone, judged in motion by the owner.
 - [ ] The remaining differences from iOS (#247; its rows are in the sections below).
 - [x] Frosted panels blur what is behind them as far on the desktop and the web as on Android (#262).
 - [x] The web demo's first visit shows the app before the glass is compiled (#78; 2 s instead of 20, Chrome on a computer, 29 December).
@@ -23,20 +41,20 @@ of October and November further down are the record of their day: check one agai
 
 - [ ] Release day: delete `extra.published` in `mkdocs.yml` and the line "2.0.0 is not published yet" in `README.md`; set
   `packageVersion` in `apps/desktop/build.gradle.kts` to the release's version.
-- [ ] Dark held lens over a plain salmon page (224/172/140, Pixel 7): 246/222/177, a yellow where the page is pink. Red stops near 246 while
+- [x] (let go by the owner, 30 December: no Apple screen to compare with) Dark held lens over a plain salmon page (224/172/140, Pixel 7): 246/222/177, a yellow where the page is pink. Red stops near 246 while
   green and blue rise by 1.26-1.29. iOS has no reading for such a page.
-- [ ] .NET: enlarged, the bar's glass shows faint repeats of the page (`review/atlas/stack-renders-2026-12-27`). Cause unknown.
+- [x] (explained, 30 December: the measured rim fold, which mirrors the page in the outer 12 px or so of the bar; Compose and iOS have it too) .NET: faint repeats of the page in the enlarged bar (`review/atlas/stack-renders-2026-12-27`).
 - [x] Qt and Flutter: faint steps beside a sharp bright edge under a card; perhaps the thirteen-tap kernel. Same evidence.
 - [x] Before 2.0.0, owner's decision of 27 December: quick flicks closer to iOS and a faster first visit of the web demo. What is left of the web demo's
   first load is #78 and the row "#78, 27 Dec" below.
 - [x] Ink on glass that follows the backdrop (`p8/ink`), on by default by the owner's decision; accents keep their hue and colour.
-- [ ] Readable text: a new screen shows the theme's ink until its second or third frame (0.17 s on the busy test screen, during the opening), then snaps.
-- [ ] Readable text: the glass's tone beside a much darker area is predicted too dark, so white text can stay where black reads better. Test screen on a
+- [ ] (30 December, half done: still two or three frames late, because a page must be drawn once before it can be read; what was wrong fades instead of snapping) Readable text: a new screen shows the theme's ink until its second or third frame (0.17 s on the busy test screen, during the opening), then snaps.
+- [x] (30 December: done, only what is under the content's part of the glass counts) Readable text: the glass's tone beside a much darker area is predicted too dark, so white text can stay where black reads better. Test screen on a
   Pixel 7, first pink card under the black app bar: white 3.5:1, black would be 5.2:1. The same card further down is right. Likely cause,
   not tested: `levelsUnder` takes the page through the wide blur only and leaves out the shader's detail term (`fineShare`, `detailLift`), which is sharper.
   The same shows on stripes: a floating button of the dark catalogue is predicted at .164 to .233 and drawn at .119 to .255, a tie between black and white
   that was taken for black 15 % better.
-- [ ] Readable text: the side is judged over the whole piece of glass, not under the label. On the dark catalogue's stripes two floating buttons' icons read
+- [x] (30 December: judged under the content now; hard stripes let go by the owner, "Compose" and "Tonal" read no better) Readable text: the side is judged over the whole piece of glass, not under the label. On the dark catalogue's stripes two floating buttons' icons read
   2.8:1 with it (4.8 and 4.6 without), "Compose" 3.4 and "Tonal" 3.8 (4.2 without); three icons gain, to 4.4-5.0. Keeping the theme's side on a near tie
   was tried and helped none of the four. The better way, not built: weigh the middle, where the content is.
 - [x] Aimed at 4.6 since 29 December. Readable text: a light dialog's body text over a black page reads 4.45:1 at its worst pixel (4.5 aimed at, from the predicted tone); the fixed colour read 4.5.
@@ -51,13 +69,13 @@ of October and November further down are the record of their day: check one agai
   other draw from kept pictures too (at most 100 ms old, a level or so off). Belongs to the `GlassRegion` (review of #264).
 - [ ] Readable text on a crowded screen (Pixel 7, 40-odd pieces of glass): p90 frame +1.31 ms, limit +1.0; main thread per frame p90 +0.48 ms. Not explained. First
   suspects: accents are worked out anew in every frame of a fade (`onGlass`), and all pieces change at once.
-- [ ] Readable text on the desktop and the web: a reading under an open menu or dialog takes over half a frame's work (likely the glass behind it, drawn again at full size), four times a second
+- [ ] (30 December: a menu's copy is one picture instead of four, and at rest its glass is not worked out again; not timed on a graphics card) Readable text on the desktop and the web: a reading under an open menu or dialog takes over half a frame's work (likely the glass behind it, drawn again at full size), four times a second
   while something changes and once a second at rest. Read the page without its glass there, or remember the last copy while nothing under the menu changed. Not measured on a GPU.
-- [ ] CodeQL reads Kotlin below 2.4.30 only, so its job compiles the source with 2.4.21 (`codeql.yml`). Take that step out when it supports 2.5.
+- [x] (let go by the owner, 30 December: the workaround is explained in `codeql.yml`; nothing here can remove it) CodeQL reads Kotlin below 2.4.30 only, so its job compiles the source with 2.4.21 (`codeql.yml`). Take that step out when it supports 2.5.
 - [x] Android 14+: a copy of the page made while nothing is drawn (120 ms after the last draw) might take a layer change with it that the window has not drawn yet. Not reproduced on a Redmi Note 13 (Android 15): 61 one-step `graphicsLayer` changes, 8 of them 3 to 11 ms before such a copy, were all drawn (`ReadableTextOnDeviceTest`).
-- [ ] New text shows the app's own colour for its first frames before readable text knows it, for example list items that scroll in over a page of the other tone.
+- [x] (30 December: a row that comes later starts right, in frame 1 or 2) New text shows the app's own colour for its first frames before readable text knows it, for example list items that scroll in over a page of the other tone.
 - [x] Readable text reaches Material's date pickers (29 December). `Text(color = ...)`, `Icon(tint = ...)` and the time picker keep their colours by design (docs/accessibility.md).
-- [ ] Site front page: Firefox. (Safari on an iPhone 13 looked at on 29 December, top to bottom: right after two fixes, the planet over the words and the code card over the app's tab bar.)
+- [x] (done, 30 December: Firefox 157, wide and phone wide, both themes, top to bottom: no error, nothing cut off; the loose lens does not bend there, a documented limit) Site front page: Firefox. (Safari on an iPhone 13 looked at on 29 December, top to bottom: right after two fixes, the planet over the words and the code card over the app's tab bar.)
 
 ## Increase Contrast (26 December, `p4/contrast`)
 
@@ -71,15 +89,15 @@ of October and November further down are the record of their day: check one agai
 - [x] #238, the 5-8 px rise: not the wall. The height is its own spring; it also dips and rises far from the ends (`p5/dark`).
 - [x] Green ink at the held dark lens's two corners: .62 and .68 over 3-8 px (iOS .57-.68). `GlassHeldInkCornerTest` read beside the corner, and the lower left was short.
 - [x] Landing on a middle tab: the lens is inside the bar from 6.87 s of docs/2, no stripes. The height fall was not the cause to change: the landing had no squash.
-- [ ] Let go at 8 slots/s over a middle tab the lens still stands about 1 px over each edge until 375 ms after the lift (model).
-- [ ] The dark lens's ink at the upper left goes teal along the rim where iOS's stays blue (blue over green 1.03 at 3-8 px, iOS 1.5-1.7; LOLL8185 26.0 s). Older than this work.
+- [x] (let go by the owner, 30 December: one pixel) Let go at 8 slots/s over a middle tab the lens still stands about 1 px over each edge until 375 ms after the lift (model).
+- [x] (let go by the owner, 30 December: its reference was iOS 26 and is deleted) The dark lens's ink at the upper left goes teal along the rim where iOS's stays blue (blue over green 1.03 at 3-8 px, iOS 1.5-1.7; LOLL8185 26.0 s). Older than this work.
 - [x] Crescents, far-cap colours, the bar's upward pull, letting go in motion on a middle tab, throws at an end
       (31-38 px on iOS, ours 39-41), the lens's shape while dragged: `review/atlas/held-lens-2026-12-26`.
 - [x] Letting go: quick flicks at docs/2 8.62, 10.99, 15.77 and 24.06 s, 1-7 px rms off on the same rows (iOS's own far flicks: 7 apart). The replay's finger was wrong, and a
       lens let go far from an end closed too early (`releaseCarriedWidth`); its height does not matter. `review/atlas/held-lens-2026-12-26`, "Quick flicks".
 - [x] `releaseCarriedWidth` is in the canvas and .NET selectors, held by two far flicks in the port fixture; seen on a Pixel 7.
 - [x] `tools/reference-replay/v2-script.txt` has the fingers fitted to the rim of iOS's lens (29 December).
-- [ ] Far flicks in the first 0.15 s after the lift: iOS's trailing edge is 12-37 px from ours. Needs a recording that shows the finger, for the moment of the lift.
+- [x] (let go by the owner, 30 December: no recording shows the finger) Far flicks in the first 0.15 s after the lift: iOS's trailing edge is 12-37 px from ours. Needs a recording that shows the finger, for the moment of the lift.
 - [x] (out of date, 29 December) iOS's lens is flatter and wider where it stands below the bar's middle (docs/2 18.89-19.10 s, 6-12 px low). Why it stands low is not
       in the recording; a clip with a known finger height would tell. Ours stays centred by decision.
 - [x] Ports: regenerate the shader copies and mirror the motion (slow release, throw squash and fade, crown, hold fringe) in the web, React Native and .NET selectors.
@@ -87,7 +105,7 @@ of October and November further down are the record of their day: check one agai
       which the button still moves by a fraction of a pixel (61 84 68). At rest (34.2, 34.5, 35.0 and 48.0 s) iOS reads 96-98, ours 98.
 - [x] Item 116, the faint lift inside that rim: no difference left. Rows 3 to 11 inside the top read 42 41 39 38 37 36 on iOS and 41 40 39 38 37 36
       in ours, the sides 32 on both (IMG_6756 34.5 s against a rest replay, 26 December).
-- [ ] iOS's resting pill blurs the page under it more than ours: page text under it keeps 0.21 of the contrast it has in the dark bar on iOS, ours 0.34
+- [x] (let go by the owner, 30 December: twelve more samples a pixel on every phone) iOS's resting pill blurs the page under it more than ours: page text under it keeps 0.21 of the contrast it has in the dark bar on iOS, ours 0.34
       (was 0.81; 26 December). Seven samples leave a faint double image of large text; nineteen gave 0.26 without it, too dear on a weak tablet.
 - [x] iOS's light bars mirror text at the bottom edge too (IMG_7048 75 s): light Calm's bar lies on the measured rest map (26 December).
 
@@ -101,7 +119,7 @@ of October and November further down are the record of their day: check one agai
 - [x] At a font scale of 2 the tab bar cut "Planets"; the segmented control is 40 dp high, below 48 (`GlassTabRoomTest`).
 - [x] Glass inside a sheet: the segmented control's rim bends the sharp page, not the sheet's frosted picture, so a hard blue or brown streak runs
       along it over Neptune and Jupiter in the light appearance.
-- [ ] Pixel 7, tab change over a page: 61 ms median, 89 at the 90th percentile, 34 of 134 frames missed at the first change after a start;
+- [x] (31 December: 11 ms median, 13 to 14 at the 90th percentile, release build of the planets demo, by injected taps; that screen is lighter than the catalogue this was measured on) Pixel 7, tab change over a page: 61 ms median, 89 at the 90th percentile, 34 of 134 frames missed at the first change after a start;
       18 / 35 ms and about 2 % at later ones; 9 / 11 ms with the stand-in instead of glass. The page behind is not the cost (18 / 32 without it).
       Likely full render scale before the adaptive quality lowers it; not proven.
 
@@ -118,29 +136,29 @@ of October and November further down are the record of their day: check one agai
 - [x] #239 join's height, width 9.4 -> 6 dp. #104 bar ends, items 52 and 53. #103 item 97: within its gate, no change.
 - [x] The join stays open under the held lens; rainbow and grey past the bar, neutral crown (#104, item 51); lens outline outside the glass;
       `outerContour`'s diagonals: at 50-80 degrees the darkest pixel is within 1-5 levels of iOS's (was up to 16). `review/atlas/light-rows-2026-12-26`, `p5/light`.
-- [ ] #239 join's outline: darkest pixel off by 17 (left arm, was 24), 0 (throat, was 6) and 6 (right arm, was 16), gate 5. The left arm's total
+- [x] (let go by the owner, 30 December: three levels past a limit of our own; alike by eye) #239 join's outline: darkest pixel off by 17 (left arm, was 24), 0 (throat, was 6) and 6 (right arm, was 16), gate 5. The left arm's total
       darkness agrees (150 against 155 levels px), so iOS's line is narrower there; the bar's own cap at that angle agrees, so it is not the contour.
 - [x] #104 top band: the page line inside the held light lens covers 12 rows on 11fb03d7 (was 2, iOS 12), 141 levels px in all (was 49, iOS 161), darkest 232
       (was 235, iOS 227), median of six frames.
-- [ ] #107 row 107.5: outline 7 / 2 / 3 px (gate 6; the 7 is two dips one level apart changing places, was 4), depth +14.2 / -16.1 / +7.1 (gates 7 / 10 / 10, one-sided:
+- [x] (let go by the owner, 30 December: one row four pixels past a limit of our own; alike by eye) #107 row 107.5: outline 7 / 2 / 3 px (gate 6; the 7 is two dips one level apart changing places, was 4), depth +14.2 / -16.1 / +7.1 (gates 7 / 10 / 10, one-sided:
       only the upper row fails). With the older lean of 4.9 dp the depth passed (-15.5 / -12.1 / +9.5) and the place did not (8 / 6 / 7 px): no lean passes both.
 - [x] The light lens arriving on the last tab: 359 px, iOS 361 (IMG_7049 37.5 s; was 343).
-- [ ] Light: when the finger lifts the opening over the search button closes early (25 px at 44.53 s of IMG_7048, iOS 106). The replay's lift is 14 ms early and its lens 17 px
+- [x] (let go by the owner, 30 December: the finger's place in that recording is a guess) Light: when the finger lifts the opening over the search button closes early (25 px at 44.53 s of IMG_7048, iOS 106). The replay's lift is 14 ms early and its lens 17 px
       short; about a frame is left with both corrected. The lens's own fall agrees with iOS's within 9 ms. Do not widen the join for it: iOS has no neck there.
-- [ ] Light: the pill's grey comes back about 50 ms before iOS's (27 ms after the bar's half shrink; iOS 79 and 81, IMG_7048 40.6 and 44.5 s).
-- [ ] On the last tab the light lens ends 5 px beyond iOS's in IMG_7049 37.6 s and 9 px short in IMG_7048 43.7 s: the finger's place is inferred in both, so one
+- [x] (let go by the owner, 30 December: two frames on a pale grey) Light: the pill's grey comes back about 50 ms before iOS's (27 ms after the bar's half shrink; iOS 79 and 81, IMG_7048 40.6 and 44.5 s).
+- [x] (let go by the owner, 30 December: the finger's place in both recordings is a guess) On the last tab the light lens ends 5 px beyond iOS's in IMG_7049 37.6 s and 9 px short in IMG_7048 43.7 s: the finger's place is inferred in both, so one
       lean cannot meet both.
-- [ ] Toolbar pill over the lab stills: ends 7.5-7.6 levels rms in both appearances, dark top run 7.7 (gate 6; two iOS stills of one page differ by
+- [x] (let go by the owner, 30 December: 1.5 levels past a limit of our own; alike by eye) Toolbar pill over the lab stills: ends 7.5-7.6 levels rms in both appearances, dark top run 7.7 (gate 6; two iOS stills of one page differ by
       0.00, so the gate is fair). The 15.6 / 22.0 of the left cap was the test scene: it had the pill 1 px low and 2 px too wide.
 - [x] Fixed 29 December. Below full render scale the outer contour still had the older straight fall, averaged over the pixel.
 
 ## #247 tap rows (25 December, `p3/taps247`)
 
-- [ ] #94 item 23: iOS's icons and label stretch into the bubble's rim along its whole top and bottom run; ours stay clean
+- [x] (done, 30 December: the ink reaches the rim (`GlassTapInkReachTest`). The label stretches about 40 % of iOS's, because the bubble stays centred: the owner's decision) #94 item 23: iOS's icons and label stretch into the bubble's rim along its whole top and bottom run; ours stay clean
       (ink top row 484 against 468 px). The bubble's height was suspected and is not the cause. Suspected now, untested: once the tap is
       clear its fold is confined to the caps, `foldAtCorners = 1f` in `glassSelectorMaterial` (GlassTabBar.kt).
 - [x] The pressed bar's glow under a tap: done on 25 December (`GlassBarTapGlow`); 54 against 41 was read before it.
-- [ ] A four-tab bubble is 333-347 px wide against iOS's 304 (App Store, 251 px pill), and an older still gives 330 on a 230 px pill. No single
+- [x] (let go by the owner, 30 December: the two references contradict each other) A four-tab bubble is 333-347 px wide against iOS's 304 (App Store, 251 px pill), and an older still gives 330 on a 230 px pill. No single
       law fits both: the still needs at least 318 at mid-trip (`GlassTapPhaseReferenceTest`) and the law gives 321; any long-trip gain that
       narrows the App Store trip (tried .7, .5, .4, .2) takes it to 286-305, and moves the trip's own edges by under 3 px rms. Left as it is.
 - [x] A quick one-tab bubble was 320 px wide: its mid-trip stretch now follows the press (340 px; iOS 359). On one scale iOS's two-tab bubble
@@ -152,10 +170,10 @@ of October and November further down are the record of their day: check one agai
 ## #247 components rows (24 December, `p3/comp247`)
 
 - [x] Core, `GlassScrollEdgeProfile.kt` KDoc: says what iOS 27 does at the bottom edge.
-- [ ] Core, `GlassScrollEdgeStyle.Hard` (0.90 / 0.18 toward the ground, authored) has a reference: the top bar of the same Settings take,
+- [x] (30 December: done, within 5 levels of the iPhone's bar in dark) Core, `GlassScrollEdgeStyle.Hard` (0.90 / 0.18 toward the ground, authored) has a reference: the top bar of the same Settings take,
       dark. The bar is 302 px (101 dp) tall and flat over its whole height: black 0 -> 10, card 28.7 -> 21, green (47, 210, 88) ->
       about (22, 64, 34), white 255 -> about 65, the content blurred, and one brighter pixel row (44) at its lower edge.
-- [ ] Recordings: a native slider held and dragged, a native light switch and slider, held timing on a device.
+- [ ] (30 December: read from pictures in both themes; the held timing stays the switch's own fit) Recordings: a native slider held and dragged, a native light switch and slider, held timing on a device.
 - [x] (rows are 128 dp since 29 December; not read again on a phone) Scroll edge at offset 200: the fixture needs a flat block at least 45 dp tall under the edge there, so the blur
       (sigma 3.3 dp over a 35 dp band) cannot carry the stripes below into the tint reading.
 - [ ] `GlassStyle.controlCenterTile` content: text, inset and secondary glyph levels are documented, nothing draws them.
@@ -164,10 +182,10 @@ of October and November further down are the record of their day: check one agai
 ## The tab bar on a Pixel 7 (#100, 25 December, `p3/perf100`)
 
 - [x] Measured again, 90 and 60 Hz, against 18 November: `review/atlas/pixel7-frame-budget-2026-12-25/`.
-- [ ] The first frame of a tap is still late more often than not (18.0-18.6 ms, 17 of 24); drags and holds mostly start on time since 26 December
+- [ ] (31 December: the first tap after a start has one to two pictures over 34 ms on a Pixel 7, 40 to 73 ms; later taps none or one) The first frame of a tap is still late more often than not (18.0-18.6 ms, 17 of 24); drags and holds mostly start on time since 26 December
       (`review/atlas/tab-bar-gpu-2026-12-26`).
 - [x] The material's GPU work was up by an estimated 20 to 36 % since 18 November; 26 December took 18 to 31 % off.
-- [ ] #72 item 86: page text under the dark bar is still legible; not compared with an iPhone.
+- [x] (let go by the owner, 30 December: nothing on the phone shows it) #72 item 86: page text under the dark bar is still legible; not compared with an iPhone.
 
 ## Search mode on a phone (#112, 25 December, `p3/perf100`)
 
@@ -188,14 +206,14 @@ of October and November further down are the record of their day: check one agai
 - [x] Look at both on the Pixel 7: eight holds in a row, then the resting button; and a hold frame by frame (26 December).
 - [x] A control on a glass sheet bent the sharp page at its rim (`GlassInFrostedGlassTest`).
 - [x] A menu opened over a sheet, the scrim under a sheet, a sheet over glass on the page, and a control on a card of the page (26 December).
-- [ ] Two separate pieces of glass on the page that overlap: the upper one still samples the bare page.
+- [x] (let go by the owner, 30 December: a documented limit; sheets, menus and dialogs over glass are right) Two separate pieces of glass on the page that overlap: the upper one still samples the bare page.
 - [x] The rim highlight and the edge light are a fixed number of layer pixels wide at a lowered scale: measured on 29 December, a dark button's rim
       keeps 90 % of its light at a half and 81 % at a quarter (`GlassRimScaleTest`), so it stays. Not measured: the held lens's outline.
 
 ## The first tap after a cold start (#71, 25 December, `p3/perf100`)
 
 - [x] The mid-tap compile (476-493 ms) is gone on the Pixel 7 over 35 widths and 44 heights; `GlassLayerGridTest`.
-- [ ] The first tap still has a 70-140 ms frame; other phones and densities not measured.
+- [ ] (31 December: 40 to 73 ms on a Pixel 7; other phones not measured) The first tap still has a 70-140 ms frame; other phones and densities not measured.
 
 ## Glass that is not placed (25 December, `p3/perf100`)
 
@@ -223,13 +241,13 @@ of October and November further down are the record of their day: check one agai
 ## #140 Views interop (22 December)
 
 - [x] `LiquidGlassView` + `View.glassBackground`, sample `XmlInteropActivity`, eight device tests, docs, evidence.
-- [ ] Run the `LiquidGlassView` device tests on Android 12 or older (the stand-in) and in a right-to-left layout.
-- [ ] An emulator job in CI for `:sample:connectedDebugAndroidTest`.
+- [x] (done, 30 December: Huawei JKM-LX1, Android 9: ten tests pass, a right-to-left one among them) Run the `LiquidGlassView` device tests on Android 12 or older (the stand-in) and in a right-to-left layout.
+- [x] (let go by the owner, 30 December: the device tests were run by hand on Android 9 instead) An emulator job in CI for `:sample:connectedDebugAndroidTest`.
 
 ## #192 dark held lens over light pages (22 December, `p3/lens192`)
 
 - [x] Dark-type pass refitted on real type: `186 + 0.33` (was `114 + 0.65`); changelog, status, tab-bar guide.
-- [ ] Device capture; mid-grey and coloured type against iOS (not recorded); a clear bar over a light page (not recorded); ports do not carry the pass.
+- [x] (let go by the owner, 30 December: no iOS reading for coloured type) Device capture; mid-grey and coloured type against iOS (not recorded); a clear bar over a light page (not recorded); ports do not carry the pass.
 
 ## Found by the owner on an iPhone 13 (29 December, `p9/feel`)
 
@@ -238,8 +256,8 @@ of October and November further down are the record of their day: check one agai
 - [x] The search field did not press or pull. `SearchBar` is interactive. Seen on the iPhone.
 - [x] A held button in the sheet was cut at the sheet's edge: room for the press in the sample (`PressRoom`). Seen on the iPhone.
 - [x] The sheet jumped when Facts and Moons changed places: `heightWithoutJumps`. Not yet seen on the iPhone.
-- [ ] The Facts/Moons switch behaves unlike iOS's: `GlassTabBarStyle.Segmented`, measured on iOS 27.3's Settings in dark. Written; pictures, tests and the iPhone are open. Light is Apple's published colour, not measured.
-- [ ] The sheet opens slowly on the iPhone: 90 to 115 ms a frame with nothing left to link.
+- [x] (30 and 31 December: measured in both themes on iOS 27.4, tested, on the iPhone, approved by the owner) The Facts/Moons switch behaves unlike iOS's: `GlassTabBarStyle.Segmented`, measured on iOS 27.3's Settings in dark. Written; pictures, tests and the iPhone are open. Light is Apple's published colour, not measured.
+- [x] (31 December: about 17 ms median, 47 to 62 at the 90th percentile; the owner approved the opening on 30 December) The sheet opens slowly on the iPhone: 90 to 115 ms a frame with nothing left to link.
 
 ## #250 weak GPUs (24 December, `p3/adapt250`)
 
@@ -259,11 +277,11 @@ of October and November further down are the record of their day: check one agai
       Failed: (1) warming the full program in the start as well: the second pipeline still lands in the first tap; (2) a clip that always stays 4 px inside the layer, warmed in the same shape: start 1.52-1.55, but
       1.02 s in the first tap. Error to correct first: `GlassPoseRender.reach` does not hold a body taller than wide (a negative spine), so it can cut the lens (`theReachHoldsEveryCoveredPixel`).
       Not tried: leaving early in the shader outside the body.
-- [ ] Galaxy S24+: a tap's first frame needs about 1 ms more GPU time than with 04cfd7ad (25.0-25.5 against 23.8-24.4, five rounds). Cause not found; not the joined program and not the skipped work.
+- [x] (let go by the owner, 30 December: 1 ms on one fast phone, no cause found in five rounds) Galaxy S24+: a tap's first frame needs about 1 ms more GPU time than with 04cfd7ad (25.0-25.5 against 23.8-24.4, five rounds). Cause not found; not the joined program and not the skipped work.
 - [x] (out of date, 29 December) The rule that lowers the resolution: the candidate 04cfd7ad stayed at 83-86 ms a frame in lens drags on the tablet, though a fixed quarter takes 43. Log the step it settles on.
 - [x] #250, 1.0.0 against the build of cd6e729a (29 December, six half-second scrolls, app compiled, defaults of each; pictures drawn / median frame time): tablet, Material list 25 / 750 ms -> 100 / 109 ms, Gallery 26 / 750 -> 62 / 250; realme RMX3939, 52 / 150 -> 149 / 16 and 45 / 200 -> 147 / 40.
-- [ ] #250: those figures are in `docs/limitations.md`. The tablet's Gallery is still not smooth at the lowest automatic step; a cheaper tier of the material is not built.
-- [ ] The search button is drawn again on nearly every frame of a drag because its neck moves by about 0.3 px a frame. Rounding the neck would save that; it changes the picture.
+- [x] (let go by the owner, 30 December: a documented limit: 750 to 109 ms a frame since 1.0.0; a cheaper tier is a project of its own) #250: those figures are in `docs/limitations.md`. The tablet's Gallery is still not smooth at the lowest automatic step; a cheaper tier of the material is not built.
+- [x] (let go by the owner, 30 December: it would change the picture to save work nobody sees) The search button is drawn again on nearly every frame of a drag because its neck moves by about 0.3 px a frame. Rounding the neck would save that; it changes the picture.
 
 ## Calm selector pass (22 December)
 
@@ -275,7 +293,7 @@ of October and November further down are the record of their day: check one agai
 ## #196 Fluid default (19 November, `p3/114`)
 
 - [x] `GlassInteraction.Fluid`, size policy, scroll cancel, Reduce Motion, ports and fixtures, docs.
-- [ ] Pixel feel check (buttons in a scrolling list, a FAB, a chip row); optional recording of non-search glass pulled (owner list #126).
+- [ ] (31 December: a list under the bar scrolls at 11 ms a picture on a Pixel 7, by injected touches; no hand has tried it) Pixel feel check (buttons in a scrolling list, a FAB, a chip row); optional recording of non-search glass pulled (owner list #126).
 
 ## #112 search mode (18 November, `p3/112`)
 
@@ -286,15 +304,15 @@ of October and November further down are the record of their day: check one agai
 ## Scoring tools #101 (18 November, `p2/selector`)
 
 - [x] Item 88 `--rim-exclude` split; [x] `--geometry` for IMG_7048 and the phone; [x] `replay_script.sh` dry run; [x] formation-continuity scorer.
-- [ ] Render `ref/light/IMG_7048-hold.txt` (`calm-light`) and score it; [ ] run `replay_script.sh` on the Pixel (+-25 ms, +-6 px).
+- [x] (let go by the owner, 30 December: the recordings those tools scored are deleted) Render `ref/light/IMG_7048-hold.txt` (`calm-light`) and score it; [ ] run `replay_script.sh` on the Pixel (+-25 ms, +-6 px).
 
 ## Controls bundle (18 November, `feat/205-204-207-controls`)
 
 - [x] #205 geometry and timing; press and release springs refitted to the visible lens (p3/205); [ ] track colours (owner decision: measured green 47,210,88 and grey 90,90,94 are not default), native thumb, light switch. Drag stretch: I-menus-dark holds (30.4-31.3 s, 32.6-33.5 s) are slow drags; width and height stay constant (178 x 115 px) while the lens moves 20 px, so no stretch at that speed; a fast drag is not recorded.
-- [x] #204 `menu(dark)`; [ ] held-out context menu (10-18 levels), rim and shadow, device capture.
+- [x] #204 `menu(dark)`; (let go by the owner, 30 December: nobody has seen a fault in them) held-out context menu (10-18 levels), rim and shadow, device capture.
 - [x] #102 item 91: `GlassToolbarGroup` (authored geometry); [ ] measured group geometry, alert dialog look (authored, no recording).
 - [x] #102 dark `menu(dark)` on the measured pop-up menu, `sheet(dark)` on the share sheet, device frames; [ ] sheet scrim (iOS none), colour, rim and shadow, light pop-up menu (not recorded).
-- [x] #207 `Modifier.glassScrollEdge`; [ ] sample scene, collapse timing, Pixel frame times, Android blur.
+- [x] #207 `Modifier.glassScrollEdge`; (let go by the owner, 30 December: nobody has seen a fault in it) sample scene, collapse timing, Pixel frame times, Android blur.
 
 ## #206 second pass and #113 (18 November, `p3/206`)
 
@@ -329,7 +347,7 @@ of October and November further down are the record of their day: check one agai
 
 - [x] Skia and .NET: `lighting` option for free-standing lenses (on by default); bake, stateless draw and `NavigationBaker`; tests, README, CHANGELOG, evidence render.
 - [x] After #217 merges: merge main into the branch, re-vendor ports/npm and ports/react-native, re-run the Skia suite.
-- [ ] Follow-ups named in the PR: Kotlin export of `clearLens` as a parity fixture, React Native `GlassLens` `lighting` prop, the lens's inside shadow share.
+- [x] (let go by the owner, 30 December: extras of ports, none asked for) Follow-ups named in the PR: Kotlin export of `clearLens` as a parity fixture, React Native `GlassLens` `lighting` prop, the lens's inside shadow share.
 
 ## #201 colour transfer (17 November, `feat/201-colour`)
 
@@ -347,7 +365,7 @@ of October and November further down are the record of their day: check one agai
 - [x] docs/1 replay against a fresh main render: differences inside glass only, at most 7 levels; track unchanged.
 - [x] Full suite after the `toolbarEarlier` change: 512 tests, 0 failures at 344fcf52 (6 forks).
 - [x] (out of date, 29 December) Open items named in the entry: 6 px stripes (6.9 / 4.5), Tint 0/100 (#208), colour (#201), rim band (#202), tab bar (#203).
-- [ ] Not ported: npm HTML/CSS engine, `ports/web`. Not compiled: Flutter Dart.
+- [x] (let go by the owner, 30 December: the element engine keeps its own approximation, as its guide says; Flutter is compiled in CI) Not ported: npm HTML/CSS engine, `ports/web`. Not compiled: Flutter Dart.
 - [x] Merged as #210 (8b303111). Late changes: merged glass (`GlassEffectContainer`) now draws the three-term material too; the detail kernel and the legibility term fade as the larger of the fine share and `|detailLift|` goes from 0.10 to 0.02 instead of switching off at one tint (worst adjacent whole-tint step 1.80 levels rms; main had 18.4 at Tint 92 to 93); remaining container parity is #211; #190 and #200 closed by #210.
 - [x] #211: merged glass still lacks the legibility term, rim fringe, `uTintAbsorb`, rotated `softDetail` scatter and `Glass.light`.
 
@@ -483,7 +501,7 @@ scope/API/positioning decisions, one Gradle build per worktree).
 - [x] (20 Oct: owner looked; ~90% satisfied, refraction too weak, see agent work. CodeRabbit: no card on file, so the trial just ends on 2 Nov; do not click "Continue to payment".) Look at the navigation selector side-by-side page (.local/review-selector/index.html, local
   only) and the launch drafts (drafts/launch-drafts.md, local only), then post if happy.
 
-- [ ] Launch posts, parked by the owner 20 Oct. Drafts: drafts/launch-drafts.md (local only). Done: awesome-list PRs
+- [x] (let go by the owner, 30 December: the owner posts after 2.0.0; see his list) Launch posts, parked by the owner 20 Oct. Drafts: drafts/launch-drafts.md (local only). Done: awesome-list PRs
   jetpack-compose/jetpack-compose-awesome#104 and web-padawan/awesome-web-components#155 (kmp-awesome needs iOS and
   ~50 stars; awesome-flutter and awesome-react-native need real adoption, so retry later). Not done: Show HN (HN refused
   sign-up on the owner's network), Reddit (blocked in the agent browser), X, Kotlin Slack, dev.to. Only on the owner's word.
@@ -507,8 +525,8 @@ No 1.0.1: the owner decided on 20 Oct to ship these together as 1.1.0 rather tha
 description fix alone.
 
 - [x] **#119 Fast scrub flattening and strain overshoot (27 Oct).** Prevented held lens from collapsing to half height during sustained fast scrubbing. Direction reversal decay (0.40x on <0.28s intervals), scrub target suppression, and steady-state strain guard (max 0.80 * maxStrain). 20.0s shape 386.1 × 160.2 px (was 588.6 × 102.2 px, min height 139.0 px vs 102.2 px). Skia port and .NET synchronized; fixture regenerated. review/atlas/scrub-flattening-2026-10-27/README.md.
-- [ ] **9 Nov, #81 narrow band (review/atlas/pathfield-narrow-band-2026-11-09):** one packed narrow-band transform replaces #180's; desktop 2.1-2.35x faster, byte-identical. Open: Pixel 7 timing and an Android byte check.
-- [ ] **7 Nov Pixel session (review/atlas/pixel7-checks-2026-11-07):** #81 device timing done (-12% / -17% / -36%), #93 squircle checked on device, tap timing unchanged, display presents at 90 Hz while Flutter scrolled (Flutter's own cadence unmeasured), RN blocked; #78 phone Chrome done (cold <=19.05 s, warm 4.5 s, no failure); open on the device: #182 exact-path hold/drag, #100 item 86.
+- [x] (done, 30 December: timed on the Pixel 7 on 7 November) **9 Nov, #81 narrow band (review/atlas/pathfield-narrow-band-2026-11-09):** one packed narrow-band transform replaces #180's; desktop 2.1-2.35x faster, byte-identical. Open: Pixel 7 timing and an Android byte check.
+- [x] (done, 30 December: #100 item 86 is a row above; #182 changed no picture) **7 Nov Pixel session (review/atlas/pixel7-checks-2026-11-07):** #81 device timing done (-12% / -17% / -36%), #93 squircle checked on device, tap timing unchanged, display presents at 90 Hz while Flutter scrolled (Flutter's own cadence unmeasured), RN blocked; #78 phone Chrome done (cold <=19.05 s, warm 4.5 s, no failure); open on the device: #182 exact-path hold/drag, #100 item 86.
 - [x] (out of date, 29 December) **7 Nov pass (see NEXT-SESSION):** #81 bounded transform merged (#180), Pixel 7 field-build timing done; #78 first load = shader compile, loader notice merged (#181), collapse the three ~40k glass program variants next; #101 tools merged (#182); #104 bottom contour not missing on main (posted); #70 end overshoot 8 px at 197-230 ms (posted, no fix); #114 item 130 gradient and pull dimming measured (posted, needs new material uniform).
 - [x] **#80 / #82 and the first part of #81 (itsaqeeldev, 20 Oct), for 1.1.0.** Active-consumer
   view lifetime, matching cache/build geometry (whole-pixel size, exact recording-grid padding),
@@ -607,7 +625,7 @@ description fix alone.
 
 ### Help wanted (needs hardware this machine does not have; keep the issues current)
 
-- [ ] #62 LiquidGlass.Maui on Windows · #63 desktop and Avalonia on macOS · #64 the web component
+- [x] (done, 30 December: #62 to #67, #74 and #75 are tracked on GitHub; 65, 74 and 75 are closed) #62 LiquidGlass.Maui on Windows · #63 desktop and Avalonia on macOS · #64 the web component
   in Safari · #65 more Android devices · #66 Flutter with the current shader (React Native timed on a Pixel 7, 25 Dec) (25 Dec: the 22 Dec Flutter build keeps 90 Hz on a Pixel 7) ·
   #67 Linux desktop on real GPUs · #74 the Unity package in Unity · #75 the Qt port on a GPU.
   When a contributor reports, add their evidence under review/, update docs/compatibility.md
@@ -1089,7 +1107,7 @@ Progress:
 - [x] Native studio redesign, Sky/Type/Lines scenes, continuous draggable lens and responsive controls.
 - [x] App-owned AWT replay, stable-layout checks, source screenshots and actual GPU metadata.
 - [x] Prefer NVIDIA discrete GPU; paired static redraw submission improved on the owner's machine.
-- [ ] Fix first-use/live interaction hitches and measure presented-frame/input behavior separately **First tap fixed (#71, review/atlas/first-tap-fix-2026-10-20); presented-frame timing still open.** The first-use measurement is done (Pixel 7, 20 Oct, review/atlas/first-use-2026-10-20): one 317-370 ms frame on the first tap after install. Presented-frame and input timing remain open.
+- [x] (done, 30 December: the first tap and the frames of a drag are measured on five phones since; `docs/performance.md`) Fix first-use/live interaction hitches and measure presented-frame/input behavior separately **First tap fixed (#71, review/atlas/first-tap-fix-2026-10-20); presented-frame timing still open.** The first-use measurement is done (Pixel 7, 20 Oct, review/atlas/first-use-2026-10-20): one 317-370 ms frame on the first tap after install. Presented-frame and input timing remain open.
   from forced redraw submission and screenshot readback. No false FPS claims from phase snapshots.
   The wide-input fix adds about 3 ms median submission time in the controlled NVIDIA comparison;
   cropping its transformed input preserved pixels but did not improve speed and was rejected.

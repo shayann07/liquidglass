@@ -19,10 +19,11 @@ Windows-specific control-backdrop helper. On NuGet from 0.2.1: `LiquidGlass`, `L
 | --- | --- |
 | `ports/dotnet/LiquidGlass.Skia` | .NET 8; production painter, shader passes and framework-independent controller |
 | `ports/dotnet/LiquidGlass.WinForms` | .NET 10/Windows 10 build 19041+; owned-control capture |
-| `ports/dotnet/WinFormsDemo` | .NET 10/Windows; interactive lens/card and native-control examples |
+| `ports/dotnet/WinFormsDemo` | .NET 10/Windows; a planet with a glass card, bar and clarity slider; `--lens` and `--controls` open the test pages |
+| `ports/dotnet/AvaloniaDemo` | .NET 8 on Windows, macOS and Linux; the same planet in a window; `--planet DIR` saves pictures of it instead |
 | `ports/dotnet/Checks` | .NET 8; renderer, fixture, lifecycle and interaction verification |
 | `ports/dotnet/LiquidGlass.Maui` | .NET 10; Android and Windows (not iOS); `GlassSurface` over your own MAUI views |
-| `ports/dotnet/MauiDemo` | .NET 10 Android; glass card and bar over a scrolling page |
+| `ports/dotnet/MauiDemo` | .NET 10 Android; a planet with a glass card, bar and clarity slider; `--rows` opens the scrolling test page |
 
 The packages ask for SkiaSharp 4.153.1 or newer, and the checks also run on 4.159. Linux rendering needs matching native assets,
 fontconfig and fonts. Windows Forms is Windows-only; other SkiaSharp host frameworks need their own
@@ -34,6 +35,8 @@ dotnet build ports/dotnet/Checks/Checks.csproj --no-restore
 dotnet ports/dotnet/Checks/bin/Debug/net8.0/Checks.dll ports/dotnet/artifacts
 dotnet restore ports/dotnet/WinFormsDemo/WinFormsDemo.csproj --locked-mode
 dotnet run --project ports/dotnet/WinFormsDemo --no-restore
+# Avalonia, on any desktop:
+dotnet run --project ports/dotnet/AvaloniaDemo
 # Editable native controls and their glass preview:
 dotnet run --project ports/dotnet/WinFormsDemo --no-restore -- --controls
 ```
@@ -100,6 +103,10 @@ glass.DrawSurface(canvas, SKRect.Create(30, 260, 300, 100), radius: 24,
 Canvas state is restored. Recreate the painter and sources after GPU context loss. Current native
 host evidence is CPU-based; it does not verify arbitrary GPU hosts or wide-gamut/HDR conversion.
 
+The WPF and Avalonia adapters let the processor draw the glass, not the graphics card.
+A tab bar's selection on its way is slow there: in the Avalonia demo a picture of it took about 0.8 seconds on a rented Linux machine with two processor cores.
+Where that is too slow, set `CalmSelector.MotionEnabled` to `false`: the selection is then at its new place at once.
+
 ## Regular, clear and everything between
 
 `Clarity` is one number for how clear the glass is: `0` is regular glass, the default, and `1` is clear glass, which leaves the page sharp behind it.
@@ -115,8 +122,8 @@ var bar = new GlassSurface { Backdrop = backdrop, Clarity = 0.5, Content = tabs 
 <Style TargetType="glass:GlassSurface"><Setter Property="Clarity" Value="0.5" /></Style>
 ```
 
-`TintAmount` (0 to 100) is the older name of the number: `TintAmount = 50 * (1 - Clarity)`. It keeps working; a `Clarity` that is set wins.
-The bar takes `Clarity` too (`DrawCalmBar`), and its `clear: true` is `Clarity = 1`; the selector is clear glass already and does not change.
+It replaces `TintAmount` and `clear: true`, which 2.0 no longer has: [old and new](migrating-to-2.md#other-stacks). The bar takes `Clarity` too (`DrawCalmBar`);
+the selector is clear glass already and does not change.
 
 ## Calm interaction
 

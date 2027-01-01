@@ -82,6 +82,7 @@ internal object GlassRender {
         heldEdgeTone: Float = 0f,
         heldGlow: Float = 1f,
         heldEdgeRecovery: Float = 0f,
+        heldFree: FloatArray = FloatArray(4),
         /** 0 the legacy rest map, 1 the measured resting-corner table (uRestMap). */
         restMap: Float = 0f,
         wide: Float = 0f,
@@ -229,6 +230,7 @@ internal object GlassRender {
         b.uniform("uHeldGlowReach", heldGlowReach)
         b.uniform("uHeldEdgeTone", heldEdgeTone)
         b.uniform("uHeldEdgeRecovery", heldEdgeRecovery)
+        b.uniform("uHeldFree", heldFree[0], heldFree[1], heldFree[2], heldFree[3])
         b.uniform("uRestMap", restMap)
         b.uniform("uWideStrip", if (stripH > 0) h.toFloat() else 0f)
         b.uniform("uWideScale", wideScale)

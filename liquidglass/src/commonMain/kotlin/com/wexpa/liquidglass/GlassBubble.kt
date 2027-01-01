@@ -53,6 +53,8 @@ internal data class GlassBubbleMaterial(
     val tapTransitFold: Float,
     /** Whether its shadow is the one measured under the light lens ([glassBubbleShadow]) and not a rounded rectangle's. */
     val ringShadow: Boolean = false,
+    /** The rim of a bubble on a control; null is the tab bar's lens. */
+    val rim: GlassLensRim? = null,
 ) {
     /** Whether it is a plain colour at rest, and is drawn as one: no picture of what lies under it has to be made for it. */
     val restsPlain: Boolean by lazy(LazyThreadSafetyMode.NONE) { rest.flatColor != null }
@@ -61,12 +63,39 @@ internal data class GlassBubbleMaterial(
         /** The bubble with a control's [color] at rest. It keeps that colour where nothing can refract. */
         fun of(dark: Boolean, color: Color): GlassBubbleMaterial {
             val own = if (dark) OwnDark else OwnLight
-            return own.copy(rest = flatFill(color).copy(fallbackSurface = color), lens = own.lens.onAControl(SmallLensLift).copy(fallbackSurface = color))
+            return own.copy(rest = flatFill(color).copy(fallbackSurface = color), lens = own.lens.onAControl(dark, lifts = true).copy(fallbackSurface = color),
+                ringShadow = true, rim = if (dark) GlassLensRim.KnobDark else GlassLensRim.KnobLight)
         }
 
-        // The numbers are written once, in the tab bar's preset, where they were measured.
+        // The numbers are written once, in the tab bar's style, where they were measured.
         private val OwnDark by lazy { GlassTabBarStyle.Calm(dark = true).bubbleMaterial() }
-        private val OwnLight by lazy { GlassTabBarStyle.Calm(dark = false).bubbleMaterial().copy(ringShadow = true) }
+        private val OwnLight by lazy { GlassTabBarStyle.Calm(dark = false).bubbleMaterial() }
+    }
+}
+
+/**
+ * How strongly a bubble on a control is shaded and lit at its rim. The widths and the bend are one for all of them and are written in the
+ * panel shader (`uHeldFree`). FITTED to lossless stills of held controls in iOS 27.4's Settings (30 December), both appearances: a segment's shade takes
+ * 13 of 238 levels in light and 3 to 4 of 61 in the dark, a switch's 17 of 203 and 25 of 116; the shadow under them takes 12 of 242 and 2 of 28, 18 of 255 and 9 of 44.
+ */
+@Immutable
+internal data class GlassLensRim(
+    /** The darkest share its shadow takes from what is seen through its upper half. */
+    val shade: Float,
+    /** The light of the line along its top and bottom. */
+    val crown: Float,
+    /** The share the line at its ends takes away. */
+    val side: Float,
+    /** How strong the shadow under it is, as a gain of [glassBubbleShadow]'s ring. */
+    val drop: Float,
+) {
+    companion object {
+        /** A switch's and a slider's. */
+        val KnobDark = GlassLensRim(shade = .21f, crown = .215f, side = .72f, drop = 8f)
+        val KnobLight = GlassLensRim(shade = .084f, crown = .215f, side = .36f, drop = 2.9f)
+        /** A segment's: larger, and its shadow is fainter. */
+        val SegmentDark = GlassLensRim(shade = .065f, crown = .215f, side = .72f, drop = 2.5f)
+        val SegmentLight = GlassLensRim(shade = .055f, crown = .215f, side = .36f, drop = 1.9f)
     }
 }
 
@@ -86,7 +115,22 @@ internal data class GlassBubbleTravel(
     val give: Dp,
     /** Whether it grows about the finger, above or below the track's middle, as in the tab bar. False keeps it on the middle. */
     val across: Boolean = false,
+    /** How long after the press a hold brings the bubble up, in seconds; see [GlassHoldWaitSeconds], a switch's and a segment's. */
+    val wait: Float = GlassHoldWaitSeconds,
 )
+
+/*
+ * When a finger that stays brings the bubble up, counted from the press the control is told of. MEASURED on iOS 27.4, on pages that scroll (31 December
+ * 2026): a switch's bubble about 195 ms after the touch, a slider's after 25 to 50 (also on a page that does not scroll). A segment was not measured and takes
+ * the switch's wait. INFERRED from how iOS's scroll views hold touches back, not measured: a switch that does not scroll comes up sooner on iOS; here it
+ * waits the same, for there is no reliable way to ask whether a control scrolls.
+ *
+ * A slider does not wait at all. Its bubble takes two frames to start (the press is heard of, then the first frame of its loop) and a third to be seen: 48 ms
+ * at 60 frames a second. iOS's first change is 40 to 49 ms after the touch (the same day's pictures read again). The 30 ms it waited until 31 December made
+ * ours the fifth frame. Not 0, which the controller takes for "no wait of its own".
+ */
+internal const val GlassHoldWaitSeconds = .175f
+internal const val GlassSliderWaitSeconds = .001f
 
 /**
  * The bubble's motion with a control's [travel]; null is the tab bar's, where it was measured.
@@ -126,9 +170,8 @@ internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
         liftOmega = 25.4f + (25.1f - 25.4f) * large, liftZeta = .57f + .43f * large,
         dropOmega = 14.2f + (25.1f - 14.2f) * large, dropZeta = .67f + .33f * large,
         liftLanding = .08f + .10f * large,
-        // A tap's bubble comes up as it sets off, within a frame of it (five filmed taps of the switch, the finger down for 60 ms): it waits that long and a
-        // little more for a hold. How long iOS waits is not known; Settings, which scrolls, takes longer. Authored.
-        selectedPressSeconds = .080f,
+        // A tap's bubble comes up as it sets off, within a frame of it (five filmed taps of the switch, the finger down for 60 ms). A hold waits:
+        selectedPressSeconds = travel.wait,
         centreOmega = 17.4f, centreZeta = .92f,
         // The lift is all that a tap or a landing does to it. What the tab bar's pill does on its way was measured there and stays there.
         tapAreaGain = 0f, tapElongationSlots = 0f, tapRecoilArea = false, tapRecoilGain = 0f,
@@ -138,14 +181,17 @@ internal fun glassBubbleSpec(travel: GlassBubbleTravel?): GlassPoseSpec {
 }
 
 /**
- * This lens on a control's own track. On a tab bar it also shows some of the page behind the bar's glass, blurred far ([GlassStyle.rawShare]); a control lies on
+ * This lens on a control's own track. Its rim is [GlassLensRim]'s, so the tab bar's outline, glow and contour are off. On a tab bar it also shows some of the page behind the bar's glass, blurred far ([GlassStyle.rawShare]); a control lies on
  * a card, a sheet or the page itself, and what is behind those is not to be seen in it. Measured in the dark on iOS 27.4's Settings (30 December, lossless
- * stills of held controls): a segment's lens leaves the track under it at its 61 levels, a slider's makes the card 12 to 27 levels lighter, 18 as a whole,
- * and the track 20 ([lift]). In light the tab bar's lens has no such share and nothing was measured on a control.
+ * stills of held controls): a segment's lens leaves the track under it at its 61 levels; a switch's makes a card of 44 levels 21 lighter, a track of
+ * 101 by 15 and a green one by 9 ([lifts]). In light it lifts a blue line by 9, a green track by 8, a grey one by 6 and a pale one by 2, on every control.
  */
-internal fun GlassStyle.onAControl(lift: Float): GlassStyle = if (rawShare <= 0f) this else copy(rawShare = 0f, rawBlur = 0.dp, tintLift = tintLift + lift)
-
-private const val SmallLensLift = 18f / 255f
+internal fun GlassStyle.onAControl(dark: Boolean, lifts: Boolean): GlassStyle = copy(
+    rawShare = 0f, rawBlur = 0.dp,
+    tintLift = if (!dark) 18f / 255f else if (lifts) 26f / 255f else 0f, liftAdaptivity = if (!dark) .07f else if (lifts) .11f else 0f,
+    heldEdgeTone = 0f, heldGlow = 0f, heldEdgeRecovery = 0.dp, specular = 0f, edgeShadow = 0f, outerContour = 0f, outerContourFloor = 0f,
+    contactShadow = .35f, contactShadowInside = 0f,
+)
 
 /** The bubble's body and its motion, kept for as long as [key] is the same. */
 @Composable
@@ -494,6 +540,8 @@ internal fun BoxScope.GlassBubble(
         formedHold = handle.holdFormed, holdReleasing = handle.holdReleasing, holdLook = handle.holdLook, holdRim = handle.holdRim,
         holdFringe = handle.holdFringe)
         .let { it.copy(blurRadius = glassPillBlur(it.blurRadius, handle.pillRoom)) }
+        // The rim of a bubble on a control has no colours. At rest it is a plain fill and is left as it is: a change of any field would draw it by the shader.
+        .let { if (material.rim == null || it.flatColor != null) it else it.copy(dispersion = 0f, inkDispersion = 0f) }
     // The held lens's ink zoom (GlassStyle.heldMagnification). The ink takes it piece by piece, each tab about its own centre, and not
     // the content pass about the lens's: on iOS 27 a lens resting between two tabs shows both icons grown in place (LOLL8185
     // 26.445 s: Keypad's dots sit within 1.4 px of where they are with the lens centred on Keypad, 133 px away; about the lens
@@ -505,7 +553,7 @@ internal fun BoxScope.GlassBubble(
     // The body moves in floats; its element by whole pixels.
     val left = handle.nodeLeft()
     val top = handle.nodeTop()
-    val motion = rememberGlassLensMotion(left)
+    val motion = rememberGlassLensMotion(left, onPanel = view.page.onPanel)
     Box(
         modifier = Modifier
             .align(AbsoluteAlignment.TopLeft)
@@ -540,7 +588,8 @@ internal fun BoxScope.GlassBubble(
                 endpointComposite = refracts,
                 packedEndpoint = supportsGlassEndpointInputs,
                 tintWithinThrough = view.throughDrawing,
-                shadowRing = if (material.ringShadow) glassBubbleShadow(view.height) else null,
+                shadowRing = material.rim?.let { glassBubbleShadow(view.height).copy(gain = it.drop, lensRim = it) }
+                    ?: if (material.ringShadow) glassBubbleShadow(view.height) else null,
                 contrastSide = view.surface?.let { glassBarContrastSide(it) },
                 // The page-driven lift belongs to a lens a hold formed (#72): a tap's transit, which forms the
                 // selector part way, keeps the tone it had before the lift.

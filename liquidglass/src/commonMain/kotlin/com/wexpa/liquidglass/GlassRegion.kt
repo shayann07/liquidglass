@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.snapshots.Snapshot
@@ -32,6 +33,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -53,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntSize
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.unit.toSize
+import kotlinx.coroutines.CoroutineScope
 import kotlin.math.roundToInt
 
 /**
@@ -68,7 +71,9 @@ import kotlin.math.roundToInt
  * It records what is drawn below it once per frame. Glass inside it draws nothing in place: it is
  * drawn over the recording, with its own content on top, so no glass ever sees itself. A theme
  * nested inside another changes the defaults, appearance and accessibility settings for its
- * subtree; the outermost one records, and its [background] is the one used.
+ * subtree; the outermost one records, and its [background] is the one used. What a nested theme is
+ * not given it keeps from the one above: [glass], [containerSpacing], [renderScale],
+ * [reduceTransparency], [increaseContrast] and [clarity]. A glass `Scaffold` is such a theme.
  *
  * @param dark the appearance glass variants use; follows the system by default.
  * @param background the colour behind the app wherever it draws nothing.
@@ -77,7 +82,7 @@ import kotlin.math.roundToInt
  * @param renderScale the fraction of full resolution glass renders at, 0.25 to 1. 1 by default. This is the most the
  *   theme uses: on Android it lowers it by itself, down to 0.25, while the GPU falls behind, and raises it again
  *   afterwards. [LocalGlassAdaptiveQuality] says when, and turns that off.
- * @param reduceTransparency Reduce Transparency, 0 to 1: raises the material's opacity. On the web it
+ * @param reduceTransparency Reduce Transparency, 0 to 1: raises the material's opacity, and at 1 makes surfaces solid. On the web it
  *   follows `prefers-reduced-transparency` by default; Android and the desktop have no such setting, so
  *   drive it from an in-app control there (see the accessibility guide).
  * @param increaseContrast Increase Contrast, 0 to 1: high-contrast material and border. Follows the
@@ -92,11 +97,11 @@ import kotlin.math.roundToInt
 fun LiquidGlassTheme(
     dark: Boolean = isSystemInDarkTheme(),
     background: Color = if (dark) Color.Black else Color.White,
-    glass: Glass = Glass.Regular,
-    containerSpacing: Dp = 20.dp,
-    renderScale: Float = 1f,
-    reduceTransparency: Float = if (rememberGlassSystemAccessibility().reduceTransparency) 1f else 0f,
-    increaseContrast: Float = if (rememberGlassSystemAccessibility().increaseContrast) 1f else 0f,
+    glass: Glass = outerTheme()?.glass ?: Glass.Regular,
+    containerSpacing: Dp = outerTheme()?.containerSpacing ?: 20.dp,
+    renderScale: Float = outerTheme()?.renderScale ?: 1f,
+    reduceTransparency: Float = outerTheme()?.reduceTransparency ?: if (rememberGlassSystemAccessibility().reduceTransparency) 1f else 0f,
+    increaseContrast: Float = outerTheme()?.increaseContrast ?: if (rememberGlassSystemAccessibility().increaseContrast) 1f else 0f,
     clarity: Float = LocalGlassClarity.current,
     content: @Composable () -> Unit,
 ) {
@@ -106,7 +111,12 @@ fun LiquidGlassTheme(
     val adaptive = if (parent == null) rememberGlassAdaptiveScale(LocalGlassAdaptiveQuality.current) else null
     val defaults = GlassDefaults(dark, glass, containerSpacing, reduceTransparency, increaseContrast, renderScale)
     if (parent != null) {
-        CompositionLocalProvider(LocalGlassDefaults provides defaults, LocalGlassClarity provides clear, content = content)
+        // A theme of its own round a bar changes nothing about whose bar it is.
+        val outer = LocalGlassTopBars.current
+        val bars = if (LocalGlassBar.current) outer else remember(outer) { GlassTopBars(outer) }
+        // Before the content's own effects, so all in it comes after it on the count.
+        if (bars !== outer && bars != null) DisposableEffect(parent, bars) { bars.order = parent.next(); onDispose { } }
+        CompositionLocalProvider(LocalGlassDefaults provides defaults, LocalGlassClarity provides clear, LocalGlassTopBars provides bars, content = content)
         return
     }
     val state = rememberLiquidGlassState(background, 0f, reduceTransparency, increaseContrast, renderScale)
@@ -117,14 +127,25 @@ fun LiquidGlassTheme(
     region.adopt(state)
     // A nested theme's settings view was given the controller there was when it was made.
     region.views.values.forEach { it.adaptive = adaptive }
-    CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults, LocalGlassClarity provides clear) {
-        Box(Modifier.onPlaced { region.root = it }.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
+    region.reduceMotion = rememberGlassSystemAccessibility().reduceMotion
+    val leavingIn = rememberCoroutineScope()
+    DisposableEffect(region, leavingIn) { region.leavingIn = leavingIn; onDispose { region.leavingIn = null } }
+    val bars = remember { GlassTopBars(null) }
+    CompositionLocalProvider(LocalGlassRegion provides region, LocalGlassDefaults provides defaults, LocalGlassClarity provides clear, LocalGlassTopBars provides bars) {
+        Box((if (glassPiecesKept) Modifier.countsTouches() else Modifier).onPlaced { region.root = it }.onGloballyPositioned { region.root = it }, propagateMinConstraints = true) {
             Box(Modifier.liquidGlassSource(state, { region.views.values }, keeps = true), propagateMinConstraints = true) { content() }
             GlassOverlay(region, Modifier.matchParentSize())
+            // In a layer of its own: a step of the fade is not a new drawing of all the glass under it.
+            Box(Modifier.matchParentSize().graphicsLayer().drawsLeaving(region))
         }
         GlassPageProbes(region)
     }
 }
+
+/** The settings of the theme above, null outside every theme: what a nested one that is not given them keeps. */
+@Composable
+@ReadOnlyComposable
+private fun outerTheme(): GlassDefaults? = if (LocalGlassRegion.current != null) LocalGlassDefaults.current else null
 
 /** Keeps the theme before `clarity` for code compiled against it. */
 @Deprecated("Binary compatibility with the theme before clarity", level = DeprecationLevel.HIDDEN)
@@ -132,11 +153,11 @@ fun LiquidGlassTheme(
 fun LiquidGlassTheme(
     dark: Boolean = isSystemInDarkTheme(),
     background: Color = if (dark) Color.Black else Color.White,
-    glass: Glass = Glass.Regular,
-    containerSpacing: Dp = 20.dp,
-    renderScale: Float = 1f,
-    reduceTransparency: Float = if (rememberGlassSystemAccessibility().reduceTransparency) 1f else 0f,
-    increaseContrast: Float = if (rememberGlassSystemAccessibility().increaseContrast) 1f else 0f,
+    glass: Glass = outerTheme()?.glass ?: Glass.Regular,
+    containerSpacing: Dp = outerTheme()?.containerSpacing ?: 20.dp,
+    renderScale: Float = outerTheme()?.renderScale ?: 1f,
+    reduceTransparency: Float = outerTheme()?.reduceTransparency ?: if (rememberGlassSystemAccessibility().reduceTransparency) 1f else 0f,
+    increaseContrast: Float = outerTheme()?.increaseContrast ?: if (rememberGlassSystemAccessibility().increaseContrast) 1f else 0f,
     content: @Composable () -> Unit,
 ) = LiquidGlassTheme(dark, background, glass, containerSpacing, renderScale, reduceTransparency, increaseContrast, LocalGlassClarity.current, content)
 
@@ -173,6 +194,7 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     val morph = remember { GlassMorphHandle() }
     val withMorph = modifierLocalProvider(ModifierLocalGlassMorph) { morph }
     val portal = LocalGlassPortal.current
+    val inBar = LocalGlassBar.current
     KnowGlass(morph)
     LocalGlassMembership.current?.let {
         morph.portal = portal
@@ -207,6 +229,8 @@ fun Modifier.glassEffect(glass: Glass? = null, shape: Shape = CapsuleShape, link
     entry.morph = morph
     morph.entry = entry
     entry.portal = portal
+    entry.inBar = inBar
+    entry.topBars = LocalGlassTopBars.current
     if (lens) state.lens = entry
     val changed = entry.show(shape, style, resolved.light(defaults.dark), if (resolved.isInteractive) responseInUse else null,
         state, defaults, link, resolved.contrastSide)
@@ -279,6 +303,9 @@ private fun PublishDrawn(morph: GlassMorphHandle?, layer: GraphicsLayer) = Dispo
 // ---- Internals ------------------------------------------------------------------------------------
 
 internal val LocalGlassRegion = staticCompositionLocalOf<GlassRegion?> { null }
+
+/** True in a slot that lies over a screen's content, a `Scaffold`'s bars: its glass is drawn over the glass of the content ([GlassRegion.drawOrder]). */
+internal val LocalGlassBar = staticCompositionLocalOf { false }
 internal val LocalGlassDefaults = staticCompositionLocalOf {
     GlassDefaults(dark = true, glass = Glass.Regular, containerSpacing = 20.dp)
 }
@@ -322,6 +349,10 @@ internal class GlassRegion(state: LiquidGlassState) {
     /** All the glass there is, for the ink of what lies over it ([GlassPageProbe]). */
     val glass = LinkedHashSet<GlassMorphHandle>()
     private val consumers = HashMap<ViewKey, Int>()
+    /** The dialogs, menus and tooltips on their way out, and where that runs; null while there is no theme to draw them. */
+    val leaving = mutableStateListOf<GlassLeaving>()
+    var leavingIn: CoroutineScope? = null
+    var reduceMotion = false
 
     /** Holds one view reference for this consumer until its keys change or composition ends. */
     @Composable
@@ -369,7 +400,13 @@ internal class GlassRegion(state: LiquidGlassState) {
     /** The overlay's own layout: it composes the layers while it is placed, after the page. */
     val overlay = GlassRelayout()
 
-    fun add(layer: Any) { layers += layer; overlay.placeAgain() }
+
+    private var count = 0
+
+    /** The next place in the order of composition. */
+    fun next(): Int = ++count
+
+    fun add(layer: Any) { (layer as? GlassLayer)?.order = next(); layers += layer; overlay.placeAgain() }
     fun remove(layer: Any) { layers -= layer; overlay.placeAgain() }
 
     /** The glass under a finger or still springing back from one, the last pressed last ([liftedOrder]). */
@@ -413,8 +450,9 @@ internal class GlassRegion(state: LiquidGlassState) {
             is GlassOverlayEntry -> l.portal?.root
             else -> null
         }
-        if (layers.none { over(it) != null }) return layers
-        val groups = layers.groupBy(::over)
+        val composed = themedOrder()
+        if (composed.none { over(it) != null }) return composed
+        val groups = composed.groupBy(::over)
         val out = ArrayList<Any>(layers.size)
         fun draw(portal: GlassPortalEntry?) {
             val group = groups[portal].orEmpty()
@@ -424,9 +462,31 @@ internal class GlassRegion(state: LiquidGlassState) {
         }
         draw(null)
         // In a portal that is on its way out: it leaves with it.
-        if (out.size < layers.size) layers.filterTo(out) { it !in out }
+        if (out.size < composed.size) composed.filterTo(out) { it !in out }
         return out
     }
+
+    /**
+     * Composition order is not the order on screen. A Scaffold composes its bars before the content they lie over, and both while it is laid
+     * out: after a drawer that lies beside it in the code and over it on the screen. So what is in a theme keeps together, where the theme
+     * itself was composed, and a bar comes after the rest of its own theme and before what lies over all of that.
+     */
+    private fun themedOrder(): List<Any> {
+        fun themes(l: Any): List<GlassTopBars> = generateSequence((l as? GlassLayer)?.topBars) { it.outer }.filter { it.outer != null }.toList().asReversed()
+        val paths = layers.associateWith(::themes)
+        if (paths.values.all { it.isEmpty() }) return if (layers.none(::isBar)) layers else layers.sortedBy(::isBar)
+        val out = ArrayList<Any>(layers.size)
+        fun draw(within: List<Any>, depth: Int) {
+            val parts = LinkedHashMap<Any, MutableList<Any>>()
+            for (l in within) parts.getOrPut(paths.getValue(l).getOrNull(depth) ?: l) { ArrayList() } += l
+            parts.entries.sortedWith(compareBy({ it.key !is GlassTopBars && isBar(it.key) }, { (it.key as? GlassTopBars)?.order ?: (it.key as? GlassLayer)?.order ?: 0 }))
+                .forEach { (part, layers) -> if (part is GlassTopBars) draw(layers, depth + 1) else out += part }
+        }
+        draw(layers, 0)
+        return out
+    }
+
+    private fun isBar(layer: Any) = (layer as? GlassLayer)?.inBar == true
 
     /**
      * [stackedOrder], with each of [lifted] moved over the glass that follows it, or a button pulled off its place would
@@ -441,7 +501,8 @@ internal class GlassRegion(state: LiquidGlassState) {
             val at = out.indexOf(entry)
             // Glass in a portal is ordered by the portal.
             if (at < 0 || entry.portal != null) continue
-            val end = (at + 1 until out.size).firstOrNull { (out[it] as? GlassPortalEntry)?.fillRoot == true } ?: out.size
+            // Nor over a bar: content that is pressed stays under it.
+            val end = (at + 1 until out.size).firstOrNull { (out[it] as? GlassPortalEntry)?.fillRoot == true || isBar(out[it]) && !entry.inBar } ?: out.size
             // A linked bar moves with its button ([linkedOrder]), so what lies on the bar comes along too.
             val link = entry.link
             val covered = out.filterTo(ArrayList<Any>()) {
@@ -463,6 +524,7 @@ internal class GlassRegion(state: LiquidGlassState) {
         when (layer) {
             is GlassOverlayEntry -> layer.bounds
             is GlassPortalEntry -> Rect(layer.position.toOffset(), layer.size.toSize())
+            is GlassBarContentEntry -> layer.bounds
             else -> Rect.Zero
         }
     }
@@ -518,7 +580,7 @@ internal class GlassOverlayEntry(
     /** The part of [bounds] its ancestors leave visible (a scrolled list clips it). */
     var visible by mutableStateOf(Rect.Zero)
     var shape: Shape by mutableStateOf(CapsuleShape)
-    var style: GlassStyle by mutableStateOf(GlassStyle.Regular)
+    var style: GlassStyle by mutableStateOf(DefaultGlassStyle)
     var interaction: GlassInteraction? by mutableStateOf(null)
     var light: GlassLight by mutableStateOf(GlassLight.Default)
     var state: LiquidGlassState? by mutableStateOf(null)
@@ -575,7 +637,28 @@ internal class GlassOverlayEntry(
     }
 }
 
-/** What the overlay draws for something laid out on the page: a [glassEffect] element or a portal. */
+/**
+ * What is not glass in a bar that lies over the content, a title. It is laid out on the page, records its drawing into [picture]
+ * and leaves it to the overlay, which draws glass over the whole page and would otherwise draw the content's glass over it.
+ */
+internal class GlassBarContentEntry(val picture: GraphicsLayer) : GlassLayer() {
+    var bounds = Rect.Zero
+        private set
+
+    override fun place(root: LayoutCoordinates?, coordinates: LayoutCoordinates) {
+        if (root == null || !root.isAttached || !coordinates.isAttached) return
+        val now = Rect(root.localPositionOf(coordinates, Offset.Zero), coordinates.size.toSize())
+        val before = bounds
+        bounds = now
+        if (!laidOut) {
+            laidOut = true
+            region?.overlay?.placeAgain()
+        } else if (now.size != before.size) layout.measureAgain()
+        else if (now != before) layout.placeAgain()
+    }
+}
+
+/** What the overlay draws for something laid out on the page: a [glassEffect] element, a portal or a bar's content. */
 internal abstract class GlassLayer : GlassPlaced {
     private var placedNow by mutableStateOf(false)
     override var placed: Boolean
@@ -587,6 +670,12 @@ internal abstract class GlassLayer : GlassPlaced {
         }
     /** The theme this belongs to; null in a test that builds one by itself. */
     var region: GlassRegion? = null
+    /** In a bar that lies over the content ([LocalGlassBar]). */
+    var inBar = false
+    /** The top bars it dissolves under ([dissolvesUnderTopBars]): those of the themes it is in. */
+    var topBars: GlassTopBars? = null
+    /** When it joined the region ([GlassRegion.add]). */
+    var order = 0
     /** Placed at least once, so there is somewhere to draw it. */
     var laidOut = false
         protected set
@@ -660,8 +749,23 @@ private fun composableOf(region: GlassRegion, layer: GlassLayer, version: Int): 
             OverlayGlass(region, layer, version)
         }
         is GlassPortalEntry -> PortalContent(region, layer, version)
+        is GlassBarContentEntry -> BarContent(layer)
     }
 }
+
+/** Draws what a bar recorded of its own content, where that is laid out. */
+@Composable
+private fun BarContent(entry: GlassBarContentEntry) = Box(
+    Modifier.relayoutBy(entry.layout)
+        .layout { measurable, _ ->
+            val at = entry.bounds
+            val w = at.width.roundToInt().coerceAtLeast(0)
+            val h = at.height.roundToInt().coerceAtLeast(0)
+            val placeable = measurable.measure(Constraints.fixed(w, h))
+            layout(w, h) { entry.bounds.let { placeable.place(it.left.roundToInt(), it.top.roundToInt()) } }
+        }
+        .drawWithContent { if (entry.placed && !entry.picture.isReleased) drawLayer(entry.picture) },
+)
 
 /** Composed only for a new [version], and then never skipped, as [PortalContent]. */
 @Suppress("UNUSED_PARAMETER")
@@ -692,9 +796,14 @@ private fun OverlayGlass(region: GlassRegion, entry: GlassOverlayEntry, version:
     val currentFlashAlpha = if (isNewPress && flashes) (128f / 255f) else flashAlpha.value
 
 
+    // The page's glass: not a bar's, nor a dialog's, sheet's or menu's.
+    val ofThePage = !entry.inBar && entry.portal?.root == null
+
     Box(
         Modifier
             .relayoutBy(entry.layout)
+            // Before [layout], so it draws in the root's coordinates.
+            .then(if (ofThePage) Modifier.dissolvesUnderTopBars(region, entry.topBars) { entry.drawn } else Modifier)
             .layout { measurable, _ ->
                 val b = entry.drawn
                 val w = b.width.roundToInt().coerceAtLeast(0)

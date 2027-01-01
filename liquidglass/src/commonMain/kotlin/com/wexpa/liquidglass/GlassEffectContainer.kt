@@ -7,19 +7,24 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Composition
+import androidx.compose.runtime.CompositionContext
 import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.NonSkippableComposable
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.currentComposer
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -43,6 +48,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.unit.toSize
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
@@ -228,6 +235,8 @@ internal fun GlassPortal(modifier: Modifier, aboveLink: GlassAccessoryLink? = nu
         return
     }
     val entry = remember(region) { GlassPortalEntry().also { it.region = region } }
+    entry.inBar = LocalGlassBar.current
+    entry.topBars = LocalGlassTopBars.current
     entry.aboveLink = aboveLink
     entry.belowLink = belowLink
     val parent = LocalGlassPortal.current
@@ -246,6 +255,7 @@ internal fun GlassPortal(modifier: Modifier, aboveLink: GlassAccessoryLink? = nu
 @Composable
 private fun PublishPortal(region: GlassRegion, entry: GlassPortalEntry, state: LiquidGlassState,
                           content: @Composable (LiquidGlassState) -> Unit) {
+    entry.context = rememberCompositionContext()
     val changed = entry.show(state, currentCompositionLocalContext, content)
     if (changed) SideEffect { entry.changed() }
     DisposableEffect(region, entry) {
@@ -261,7 +271,13 @@ internal class GlassPortalEntry : GlassLayer() {
     var constraints by mutableStateOf(Constraints())
     var position by mutableStateOf(IntOffset.Zero)
     var size by mutableStateOf(IntSize.Zero)
+    /** Only told apart: the content gets its locals through [context]. */
     var locals: CompositionLocalContext? by mutableStateOf(null)
+    /**
+     * The call site's composition, of which the content is a child wherever it is drawn. With the overlay for its parent, Compose composed it once more after
+     * the call that shows it had gone, and `if (name != null) AlertDialog { Text(name!!) }` crashed as the app set `name` to null.
+     */
+    var context: CompositionContext? by mutableStateOf(null)
     var state: LiquidGlassState? by mutableStateOf(null)
     var content: @Composable (LiquidGlassState) -> Unit by mutableStateOf({})
     /** Draw just above the glass that publishes this link, instead of in composition order (#107). */
@@ -334,12 +350,32 @@ internal class GlassPortalEntry : GlassLayer() {
 @NonSkippableComposable
 @Composable
 internal fun PortalContent(region: GlassRegion, entry: GlassPortalEntry, version: Int) {
-    val locals = entry.locals ?: return
-    CompositionLocalProvider(locals) {
-      // The overlay is not recorded, so glass composed here draws in place (see glassEffect).
-      CompositionLocalProvider(LocalGlassPortal provides entry) {
+    val context = entry.context ?: return
+    // The slot's own applier: what is composed under the call site becomes the slot's layout, here, where nothing else is emitted.
+    val applier = currentComposer.applier
+    val own = remember(context) { PortalComposition(Composition(applier, context)) }
+    // As the slot is applied, so that its layout is there when the overlay measures it.
+    SideEffect { own.composition.setContent { PortalLayout(region, entry) } }
+}
+
+/** Ends the content's composition with the slot it is in. */
+private class PortalComposition(val composition: Composition) : RememberObserver {
+    override fun onRemembered() {}
+    override fun onAbandoned() = composition.dispose()
+    override fun onForgotten() = composition.dispose()
+}
+
+@NonSkippableComposable
+@Composable
+private fun PortalLayout(region: GlassRegion, entry: GlassPortalEntry) {
+    // The overlay is not recorded, so glass composed here draws in place (see glassEffect).
+    CompositionLocalProvider(LocalGlassPortal provides entry) {
         // Laid out over the whole overlay and placed where the call site is, so that touches reach it.
-        Layout(content = { entry.content(entry.state ?: region.state) }, modifier = Modifier.relayoutBy(entry.layout)) { measurables, overlay ->
+        // A container or a segmented control on the page dissolves under a top bar as the page's other glass does.
+        val ofThePage = !entry.inBar && entry.root == null
+        Layout(content = { KeepsLayersWhileLeaving(region) { entry.content(entry.state ?: region.state) } }, modifier = Modifier.relayoutBy(entry.layout)
+            .then(if (ofThePage) Modifier.dissolvesUnderTopBars(region, entry.topBars) { Rect(entry.position.toOffset(), entry.size.toSize()) } else Modifier)
+        ) { measurables, overlay ->
             if (entry.fillRoot) {
                 val all = measurables.map { it.measure(Constraints.fixed(overlay.maxWidth, overlay.maxHeight)) }
                 return@Layout layout(overlay.maxWidth, overlay.maxHeight) { all.forEach { it.place(0, 0) } }
@@ -353,7 +389,6 @@ internal fun PortalContent(region: GlassRegion, entry: GlassPortalEntry, version
                 if (entry.placed) placeables.forEach { it.place(p.x, p.y) }
             }
         }
-      }
     }
 }
 

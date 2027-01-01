@@ -10,10 +10,11 @@ description: Moving from LiquidGlass 1.0.0 to 2.0.0 - the glass presets that are
 2. Move to Kotlin 2.5 if you can.
 3. Change the LiquidGlass version to `2.0.0` and rebuild. If the compiler no longer finds a preset such as `GlassStyle.Thick`, [the table](#names-that-are-gone) says what to write.
 4. Look at your screens. [The glass looks different](#what-looks-different-by-default), and [text and icons on it can change colour](#readable-text-over-any-page).
+5. If a `DropdownMenu` belongs under a text field, [pass an offset](#a-menu-under-a-text-field): it now covers its anchor.
 
 ## Code
 
-**Only code that names an old glass preset has to change.**
+**Only code that names an old glass preset has to change to build.** A menu under a text field also needs [an offset](#a-menu-under-a-text-field).
 
 The library is built with Kotlin 2.5 (1.0 used 2.4). Move your app to 2.5 too if you can; what older versions can read is in
 [Support and compatibility](compatibility.md#platforms).
@@ -95,12 +96,41 @@ exactly, stay on `1.0.0`. The full list is in the
 | Accessibility | follows the platform's motion, transparency and contrast settings | pass the values yourself |
 | Text and icons on Material components | lighter or darker with the page behind the glass | `LocalGlassAdaptiveForeground provides false` |
 | `Switch` | 63 x 28 dp, iOS's green and grey tracks, a larger clear lens while held | `colors` for the colours |
-| `Slider`, `RangeSlider` | a 37 x 24 dp white thumb that stays opaque while dragged (was a glass lens) | no switch |
+| `Slider`, `RangeSlider` | a 37 x 24 dp white thumb that turns into a clear glass bubble while it is held (it was a glass lens at all times), and a dot under the track at each of its `steps` | no switch |
 | Single-choice segmented buttons, tab rows that do not scroll | iOS's solid thumb that turns into a clear lens while held; the selected label has the others' colour | `activeContentColor` or `selectedContentColor` for the label |
-| `DropdownMenu` | menu material, 34 dp corners (was 24) | `glass = GlassMaterialDefaults.panel` for the material |
+| `DropdownMenu` | menu material that keeps the page's colour, 32 dp corners (was 24) | `glass = GlassMaterialDefaults.panel` for the material |
+| `DropdownMenu`'s place | over its button; it opened below it | [an `offset`](#a-menu-under-a-text-field) |
+| `Calm` tab bar height | 62 dp, iOS 27.4's (was 64) | `GlassTabBarStyle.Calm().copy(height = 64.dp)` |
 | `ModalBottomSheet` | frosted sheet material | `glass = GlassMaterialDefaults.panel` |
 
 `GlassLight` is the `light` argument of `Glass(style, light = ...)`.
+
+## A menu under a text field
+
+A `DropdownMenu` now covers its anchor, the layout it is placed in: its top is `offset`'s height below the anchor's top (0 by default; it was 4 dp), and with no
+room downward its bottom is that far above the anchor's bottom. In 1.0 it stood below the anchor. That suits a button, not a text field whose text must
+stay visible. To keep the earlier place, add the anchor's height to the offset:
+
+```kotlin
+val density = LocalDensity.current
+var fieldHeight by remember { mutableIntStateOf(0) }
+Box(Modifier.onSizeChanged { fieldHeight = it.height }) {
+    OutlinedTextField(value = text, onValueChange = onText)
+    DropdownMenu(
+        expanded = open,
+        onDismissRequest = { open = false },
+        offset = DpOffset(0.dp, with(density) { fieldHeight.toDp() } + 4.dp),
+    ) { /* items */ }
+}
+```
+
+The same offset keeps the place above the field when there is no room below.
+
+A round button shows a little past the corner of the menu that lies over it. On iOS the button is not there while its menu is: give it
+`glass = if (open) Glass.Identity else GlassMaterialDefaults.regular` and its icon `Modifier.alpha(if (open) 0f else 1f)`.
+
+A menu's items have more room at their sides, 28 dp before the words and 20 dp after them (12 dp in Material), so that the words stand clear of the light
+under a finger, and their text is `bodyLarge` without extra letter spacing (`labelLarge` in Material). `contentPadding` and a `style` on the text change both.
 
 ## How clear the glass is
 
@@ -149,6 +179,19 @@ CompositionLocalProvider(LocalGlassAdaptiveForeground provides false) {
 In every port the default light is now straight overhead. Pass `(-0.35, -0.94)` as `light` (.NET:
 `LightX`, `LightY`) for the earlier one. Regular glass follows the new material, except in the npm
 component's HTML/CSS engine, which keeps its own approximation.
+
+How clear the glass is has one name everywhere, `clarity`. The two older ways to say it are gone; what they drew stays the same:
+
+| Stack | In 1.0 | In 2.0 |
+| :-- | :-- | :-- |
+| Skia, React Native, Flutter, Qt Quick | `tintAmount: t` | `clarity: 1 - t / 50` |
+| .NET | `new GlassSurfaceOptions(TintAmount: t)` | `new GlassSurfaceOptions(Clarity: 1 - t / 50f)` |
+| .NET MAUI | `TintAmount` | `Clarity = 1 - t / 50` |
+| Unity | `tintAmount` in the inspector | `clarity = 1 - t / 50`, set once per scene |
+| Skia, React Native | `clear: true` | `clarity: 1` |
+| .NET | `clear: true` | `Clarity = 1` in the options, or `clarity: 1` |
+
+In .NET an old call that gives the tint by position, `new GlassSurfaceOptions(true, 30)`, does not compile any more; the message says what to write.
 
 - **React Native, Skia and .NET:** a free-standing lens now draws a rim, tint and shadow. Pass
   `lighting: false` (.NET: `Lighting: false`) for the bare magnifier.

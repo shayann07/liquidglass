@@ -1,3 +1,7 @@
+---
+description: "Shapes for Liquid Glass in Compose: rounded rectangles, capsules, squircles and any path."
+---
+
 # Shapes
 
 The material's whole optical model runs off a signed distance field: distance from the rim

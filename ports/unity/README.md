@@ -46,7 +46,6 @@ glass.light = new Vector2(0, -1);   // iOS 27's measured overhead light
 | `radius` | 20 | corner radius in dp, clamped to half the shorter side |
 | `dark` | false | the dark material |
 | `clarity` | 0 | how clear the glass is: 0 regular, 1 clear, -1 tinted |
-| `tintAmount` | 50 | the older name of `clarity`, 0 to 100 |
 | `light` | (0, -1) | toward the light |
 | `useTint`, `tint` | off | replace the tint; alpha is its opacity |
 | `materialize`, `reducedTransparency`, `increasedContrast` | 1, 0, 0 | 0 to 1 |
@@ -69,8 +68,8 @@ Set it in the inspector, in a prefab that all your glass shares, or from code.
 foreach (var glass in root.GetComponentsInChildren<LiquidGlass.GlassSurface>()) glass.clarity = 0.5f;   // everything under root
 ```
 
-`tintAmount` (0 to 100) is the older name of the number: `tintAmount = 50 * (1 - clarity)`. A `clarity` other than `0` wins; at `0` `tintAmount` is read,
-so scenes saved with one keep their look. Leave it at 50 when you use `clarity`.
+Earlier builds of this port had the same number as `tintAmount`, 0 to 100, in the inspector: `clarity = 1 - tintAmount / 50`. A scene saved with another value than 50 needs its
+`clarity` set once.
 
 ## How it works
 

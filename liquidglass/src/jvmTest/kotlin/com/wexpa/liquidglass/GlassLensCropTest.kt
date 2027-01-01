@@ -142,9 +142,9 @@ class GlassLensCropTest {
     @Test fun aLensByItselfIsTheSamePicture() = samePictures("light", GlassTabBarStyle.Calm(false), dark = false, linked = false)
 
     /** Without the packed ink strip, the only way Android draws the lens. */
-    @Test fun anUnpackedLensIsTheSamePicture() = samePictures("unpacked", GlassTabBarStyle.V3(dark = true), dark = true, linked = false)
+    @Test fun anUnpackedLensIsTheSamePicture() = samePictures("unpacked", TestBars.v3(dark = true), dark = true, linked = false)
 
-    @Test fun anUnpackedJoinedLensIsTheSamePicture() = samePictures("unpacked-linked", GlassTabBarStyle.V3(dark = true), dark = true, linked = true)
+    @Test fun anUnpackedJoinedLensIsTheSamePicture() = samePictures("unpacked-linked", TestBars.v3(dark = true), dark = true, linked = true)
 
     /** The measured case: a phone's lens of 190 x 130 px in a frame of 644 x 471. */
     @Test fun theCropIsAFractionOfTheFrame() {

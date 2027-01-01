@@ -124,16 +124,25 @@ class GlassBubbleTest {
         assertEquals(9f, (hold.controller.centreX - last) / 3f, .5f)
     }
 
-    /** Only the colour at rest is a control's own; the lens and its laws are the tab bar's, but for what it shows of the page behind the bar's glass. */
+    /**
+     * The motion and the lens's map are the tab bar's; the colour at rest and the rim are a control's own, after held switches and sliders of iOS 27.4
+     * (decided 31 December): nothing of the page behind, none of the tab bar's outline, glow and contour, and a light that lifts dark surfaces more than
+     * pale ones. The readings, in levels: in the dark a card of 44 by 21, a track of 101 by 15; in light a blue line by 9, a pale track by 2.
+     */
     @Test fun aControlsBubbleIsTheTabBarsWithAnotherColourAtRest() {
         for (dark in listOf(true, false)) {
             val bar = GlassTabBarStyle.Calm(dark).bubbleMaterial()
             val own = GlassBubbleMaterial.of(dark, Color.White)
             assertTrue(own.restsPlain); assertEquals(Color.White, own.at(0f, 0f).flatColor)
-            // Measured on held controls of iOS 27.4 (30 December): nothing of the page behind, and 18 levels of light in the dark.
-            val lens = if (dark) bar.lens.copy(rawShare = 0f, rawBlur = 0.dp, tintLift = bar.lens.tintLift + 18f / 255f) else bar.lens
+            val lens = bar.lens.copy(
+                rawShare = 0f, rawBlur = 0.dp, tintLift = (if (dark) 26f else 18f) / 255f, liftAdaptivity = if (dark) .11f else .07f,
+                heldEdgeTone = 0f, heldGlow = 0f, heldEdgeRecovery = 0.dp, specular = 0f, edgeShadow = 0f, outerContour = 0f, outerContourFloor = 0f,
+                contactShadow = .35f, contactShadowInside = 0f,
+            )
             assertEquals(lens, own.lens.copy(fallbackSurface = bar.lens.fallbackSurface), "dark $dark")
-            assertEquals(bar.copy(rest = own.rest, lens = own.lens, ringShadow = own.ringShadow), own, "dark $dark")
+            val rim = if (dark) GlassLensRim.KnobDark else GlassLensRim.KnobLight
+            assertEquals(bar.copy(rest = own.rest, lens = own.lens, ringShadow = true, rim = rim), own, "dark $dark")
+            assertNull(bar.rim)
             assertNull(bar.rest.flatColor)
         }
     }

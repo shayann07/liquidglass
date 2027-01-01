@@ -9,7 +9,7 @@ names and parameters. An app that uses Material 3 changes its imports and gets i
 shapes and motion in its own colour scheme.
 
 <p align="center">
-  <img src="assets/material3-planets-light.webp" width="300" alt="The planets app in glass, light theme: the list of moons with filter chips, an open settings menu with two switches, and the tab bar">
+  <img src="assets/material3-planets-light.webp" width="300" alt="The planets app in glass, light theme: the list of moons with filter chips, an open settings menu with two switches and a slider, and the tab bar">
   <img src="assets/material3-planets-dark.webp" width="300" alt="The planets app in glass, dark theme: Jupiter under a card, a round heart button and the tab bar with its search button">
 </p>
 <p align="center"><sub>The demo app, built only from these components. Our renders: desktop Skia on Direct3D, 390 × 844 dp at density 2, with the components' defaults except the tint of filled buttons and selected chips in the light theme, which is stronger for contrast. The same app runs on Android and in the browser. <a href="https://github.com/shayann07/liquidglass/blob/main/review/atlas/planets-2026-12-26/README.md">Phone pictures, contrast and limits</a>.</sub></p>
@@ -82,22 +82,22 @@ To draw all of them exactly as given, provide `LocalGlassAdaptiveForeground prov
 | `FloatingActionButton`, `SmallFloatingActionButton`, `LargeFloatingActionButton`, `ExtendedFloatingActionButton` | prominent glass tinted with `containerColor` |
 | `Card` (both), `ElevatedCard`, `OutlinedCard` | frosted glass panels; a clickable card is interactive glass |
 | `AssistChip`, `FilterChip`, `InputChip`, `SuggestionChip` | glass capsules; a selected chip is prominent glass |
-| `Switch` | an iOS switch: a 63 x 28 dp track (iOS's on green and off grey: measured on the native switch in a dark scheme, on Safari's in a light one) and a 37 x 24 dp knob (measured) that turns into a clear glass lens 1.56 x 1.6 times larger while pressed; on a glass card, dialog, sheet or menu the lens shows the track and the panel's glass |
-| `Slider` | iOS's continuous 6 dp track, filled in the primary colour, running under the thumb's whole travel, and a 37 x 24 dp opaque white thumb (both measured on iOS 27's native slider at rest) that does not change while dragged (Safari's slider; the native one was not recorded held) |
+| `Switch` | an iOS switch: a 63 x 28 dp track (iOS's on green and off grey: measured on the native switch in a dark scheme, on Safari's in a light one) and a 37 x 24 dp knob (measured) that turns into a clear glass lens 1.56 x 1.6 times larger while pressed; dragged, the track takes the other side's colour as the knob gets there (measured on iOS 27.4), and `onCheckedChange` is called on release; on a glass card, dialog, sheet or menu the lens shows the track and the panel's glass |
+| `Slider` | iOS's continuous 6 dp track, filled in the primary colour, running under the thumb's whole travel, and a 37 x 24 dp opaque white thumb (both measured on iOS 27's native slider at rest). Held, the thumb is a clear glass bubble. With `steps`, a dot under the track marks each step, as on iOS; an `inactiveTickColor` of your own colours it |
 | `SingleChoiceSegmentedButtonRow`, `SegmentedButton` | iOS's segmented control: a solid thumb that turns into a clear lens while it is held and dragged; a press on another segment dims its label and selects it on release. On a card, dialog or sheet the track is iOS's flat fill, elsewhere a glass capsule. Every label has the same colour, as on iOS; `activeContentColor` sets another for the selected one |
 | `MultiChoiceSegmentedButtonRow`, `SegmentedButton(checked)` | a glass capsule; checked segments are prominent glass |
 | `PrimaryTabRow`, `SecondaryTabRow`, `TabRow`, `Tab` | the same segmented control |
 | `ScrollableTabRow` | Material's tabs scrolling inside a glass capsule |
 | `SearchBar`, `DockedSearchBar` | a glass capsule field and, while active, a glass results panel (the classic `query`/`active` parameters) |
-| `AlertDialog`, `BasicAlertDialog` | an iOS alert: a glass panel over a light scrim. Authored: no iOS recording of an alert exists, and a system alert may be an opaque card over a scrim rather than glass, so the glass panel is a design choice, not a measurement |
+| `AlertDialog`, `BasicAlertDialog` | an iOS alert: a glass panel over a scrim. It comes down from 1.2 of its size as it fades in and leaves by fading alone, over black .48 in a dark scheme and .2 in light: measured on iOS 27.4's system alert. Its size, shape and glass are authored |
 | `ModalBottomSheet`, `rememberModalBottomSheetState` | an iOS sheet: a floating glass panel in the measured sheet material (`GlassMaterialDefaults.sheet`: a 7.17 / 8.67 dp blur and a compressed tone, no detail term); drag down or tap outside to dismiss; pass `glass = GlassMaterialDefaults.panel` for the card-like look before 2.0.0 |
-| `DropdownMenu`, `DropdownMenuItem` | an iOS menu: a glass panel under its anchor, 250 dp wide on a phone and 224 dp where the window's shorter side is 600 dp or more (iOS's widths; a `modifier` with a width replaces them), in the measured menu material (`GlassMaterialDefaults.menu`: an 8.17 / 11.8 dp blur and a compressed tone, no detail term); pass `glass = GlassMaterialDefaults.panel` for the card-like look before 2.0.0 |
+| `DropdownMenu`, `DropdownMenuItem` | an iOS menu: with `Modifier.opensMenu` on its button, a finger holds the button, slides on to an item and picks it in one movement. A glass panel that covers its anchor ([for a menu under a text field](migrating-to-2.md#a-menu-under-a-text-field)), that keeps the page's colour and lets a finger slide over its items to pick one. It is 250 dp wide on a phone and 224 dp where the window's shorter side is 600 dp or more (iOS's widths; a `modifier` with a width replaces them), in the measured menu material (`GlassMaterialDefaults.menu`: an 8.17 / 11.8 dp blur and a compressed tone, no detail term); pass `glass = GlassMaterialDefaults.panel` for the card-like look before 2.0.0. It grows out of its anchor and shrinks away about its own middle (measured on an iPhone 13, iOS 27.4) |
 | `Snackbar` (both) | a glass capsule |
 | `IconToggleButton`, `FilledIconToggleButton`, `FilledTonalIconToggleButton`, `OutlinedIconToggleButton` | round glass buttons: plain glass when off, prominent glass when on |
 | `ElevatedAssistChip`, `ElevatedFilterChip`, `ElevatedSuggestionChip` | the glass chips (glass carries its own depth) |
 | `RangeSlider` | iOS's thin track filled between two thumbs, each like `Slider`'s |
 | `Surface` (both) | a frosted glass panel; `color` tints it |
-| `TooltipBox`, `PlainTooltip`, `RichTooltip` | a glass capsule or panel in the app's window, placed by Material's position provider; long press or hover shows it |
+| `TooltipBox`, `PlainTooltip`, `RichTooltip` | a glass capsule or panel in the app's window, placed by Material's position provider; long press or hover shows it. It is there at once and leaves with a fade |
 | `ModalDrawerSheet`, `DismissibleDrawerSheet`, `PermanentDrawerSheet`, `NavigationDrawerItem` | iPadOS's sidebar: a floating frosted panel inside Material's drawer; the selected item is a prominent glass capsule |
 | `DatePickerDialog`, `TimePickerDialog`, `DatePicker`, `DateRangePicker` | a glass dialog in the app's window; the pickers lose their opaque container |
 | `LeadingIconTab`, `PrimaryScrollableTabRow`, `SecondaryScrollableTabRow` | glass segments; Material's scrolling tabs in a glass capsule |
@@ -114,7 +114,8 @@ How clear the glass is, is one number on the theme, and every component follows 
 regular glass and 1 clear ([the scale](getting-started.md#regular-clear-and-between)). Menus and sheets stay soft at every step, as iOS's do, and let more
 of the page's light through. The switch's and the slider's bubble and the segmented control's are clear glass already and do not change.
 
-Every component also takes a `glass` parameter. For one component's own clarity write `glass = GlassMaterialDefaults.panel.clarity(1f)`; a tint or
+Every component also takes a `glass` parameter. For one component's own clarity write `glass = GlassMaterialDefaults.panel.clarity(1f)`,
+for another press response `GlassMaterialDefaults.regular.interactive(response = GlassInteraction.Calm)`; a tint or
 `Glass(GlassStyle(...))` works too. Large surfaces (cards, dialogs, sheets, menus, snackbars
 and the search results panel; `SearchBar` takes it as `panelGlass`) default to
 `GlassMaterialDefaults.panel`: the same glass over a frosted backdrop, as iOS draws its sheets and
@@ -125,8 +126,13 @@ colour fringes. Controls default to unblurred glass;
 on a panel they take the panel's frost and look through the panel (a `Glass.Lens`, as in a held `Switch`, does too). A sheet, dialog or menu also shows what it lies on: its scrim, glass on the page, and a sheet under it. The bars and the navigation bar take
 `layout = GlassLayout.Material` to keep Material's own full-width layout, made of glass.
 
+Glass in the content of a glass `Scaffold` is blurred and faint while it is under one of its top app bars (iOS layout), as on iOS 27, so the title stays readable. At rest nothing changes, and
+content that is not glass is drawn as Material draws it.
+
 ## Behaviour and limits
 
+- **Room for a pressed button.** Glass grows by a few dp under a finger and leans after it. In a sheet, a dialog or a menu it is drawn where it is laid out, so a
+  scroll whose edge a button touches cuts it. Keep 16 dp inside the scroll: `Modifier.verticalScroll(state).padding(vertical = 16.dp)`. On the page itself nothing is cut.
 - Dialogs, sheets and menus are drawn in the app's window, in `GlassOverlay`, not in a separate
   window. That is what lets their glass refract the screen behind them. The platform's back gesture
   dismisses them (and tooltips) through Compose's navigation-event dispatcher, which Compose

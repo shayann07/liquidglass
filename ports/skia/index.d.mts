@@ -8,7 +8,7 @@ export function calmSelectorMaterial(state?: {dark?: boolean; formation?: number
     formedHold?: boolean; holdReleasing?: boolean; flickLanding?: boolean; holdLook?: number; holdRim?: number; holdFringe?: number}):
   {values: Readonly<Record<string, number | readonly number[]>>; uFormation: number};
 /** The Compose Calm bar material (lengths in dp), its held lift following `formation` (or `touch`, for any touch). */
-export function calmBarMaterial(state?: {dark?: boolean; formation?: number; touch?: number; clarity?: number | null; clear?: boolean; rimPulse?: number}): Readonly<Record<string, number | readonly number[]>>;
+export function calmBarMaterial(state?: {dark?: boolean; formation?: number; touch?: number; clarity?: number | null; rimPulse?: number}): Readonly<Record<string, number | readonly number[]>>;
 export interface CalmSelectorDrawOptions {
   dark?: boolean; density?: number; materialize?: number; reducedTransparency?: number; increasedContrast?: number;
   /** The source-sized backdrop with the bar's glass drawn over it: the lens looks through the bar. */
@@ -42,10 +42,6 @@ export interface GlassMaterial {
   dark?: boolean;
   /** How clear the glass is: 0 regular (the default), 1 clear, any step between, down to -1, the tinted end. Clamped. */
   clarity?: number | null;
-  /** Clear glass, the same as `clarity: 1`; a `clarity` that is given wins. */
-  clear?: boolean;
-  /** The older name of `clarity`, surfaces only: 0 to 100, 50 (1 - clarity). `clarity` and `clear` win over it. */
-  tintAmount?: number;
   density?: number; materialize?: number;
   reducedTransparency?: number; increasedContrast?: number;
   /** Surfaces only: Compose's `Glass.tint(color)`. Replaces the tint colour and opacity ([r, g, b, a],
@@ -114,8 +110,8 @@ export interface GlassPainter {
   drawSurface(canvas: Canvas, bounds: GlassSurfaceBounds, material?: GlassMaterial): void;
   /** A Calm navigation bar's glass in the Compose Calm bar material (device px). */
   drawCalmBar(canvas: Canvas, bar: GlassRect, options?: Omit<CalmSelectorDrawOptions, 'through'> & {formation?: number; touch?: number; rimPulse?: number;
-    /** 0 regular, 1 clear, -1 tinted; `clear` is 1. */
-    clarity?: number | null; clear?: boolean;
+    /** 0 regular, 1 clear, -1 tinted. */
+    clarity?: number | null;
     /** accessoryFuse's six numbers, device px: the neck to a free button beside the bar. */
     fuse?: readonly number[] | null}): void;
   /** A navigation selector's pose body over the bar rect (device px), in the Compose Calm selector material. */

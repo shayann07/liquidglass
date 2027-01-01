@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 
 internal actual class GlassOnce {
-    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean) {
+    actual fun record(into: GraphicsLayer, of: GraphicsLayer, size: IntSize, follows: GraphicsLayer?, ages: Boolean, onPanel: Boolean) {
         if (into.compositingStrategy != CompositingStrategy.Offscreen) into.compositingStrategy = CompositingStrategy.Offscreen
         into.record(Density(1f), LayoutDirection.Ltr, size) { drawLayer(of) }
     }
@@ -21,8 +21,14 @@ internal actual val glassDrawsOnce: Boolean get() = false
 
 internal actual val glassEffectsKeepOneArea: Boolean get() = true
 
-internal actual val glassKeepsPieces: Boolean = false
+internal actual val glassKeepsPieces: Boolean = true
 
-internal actual fun renewKeptGlass(frameMillis: Long) = Unit
+/**
+ * Nothing ages here: HWUI hears of every change in a layer that a kept one draws and renews its pixels then, so only the turns are counted.
+ */
+internal actual fun renewKeptGlass(frameMillis: Long) {
+    if (GlassTravel.lenses == 0) GlassTurn.none()
+    else if (frameMillis != GlassTurn.millis) GlassTurn.begin(taken = false, millis = frameMillis)
+}
 
 internal actual fun DrawScope.beginGlassFrame() = Unit

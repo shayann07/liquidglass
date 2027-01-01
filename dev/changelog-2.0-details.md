@@ -16,6 +16,24 @@ What you get since 1.0.0. Coming from 1.0.0: [Migrating to 2.0](../docs/migratin
 - The default look changed in many places. The table lists every entry that says so.
 - 25 names of old glass are no longer public ([what to write instead](../docs/migrating-to-2.md#names-that-are-gone)); nothing else public was removed since 1.0.0.
 
+Added on the evening of 31 December, after the pull request was opened:
+
+- **Added:** `Modifier.opensMenu(enabled, onOpen)` in the Material 3 module. Held 0.3 s (authored), the button's menu opens under the finger; see `docs/api-reference.md`.
+- **Added:** dots under a stepped `Slider` and `RangeSlider` (measured in the dark, authored in the light); an `inactiveTickColor` of the app's own colours them.
+- **Changed (1 January):** Android keeps the page and resting glass while a lens or panel travels (`glassKeepsPieces`), lifts in one draw (`GlassLift.android.kt`), lowers only what moves (`GlassAdaptiveScale.pageMoves`), and goes below 0.5625 only under 20 frames a second.
+- **Fixed before release:** a bar's button and title over an open drawer (`GlassRegion.themedOrder`), the scroll edge's blur on the desktop and the web, glass over a whole `Scaffold` under its top bar, the menu's light while it scrolls, and the title's gap.
+
+### The last changes (31 December)
+
+- Default look changed: `DropdownMenu` covers its anchor (top at the anchor's top plus `offset.y`, default 4 dp); it opened below it.
+- Default look changed: both menu styles have `chromaGain` 0.9 (dark) and 0.82 (light), measured on iOS 27.4; they had none.
+- Changed: a finger slides over `DropdownMenu` items; no press ripple on them.
+- Default changed: the slider's bubble wait is 0.001 s (30 ms before; 0 would read as unset). First seen at 48 ms in the test clock (80). Scroll veto, stopless tracks: 3 dp, 64 ms (authored).
+- Default changed: `Calm()` bar height 62 dp (64), pill 54, held lens 72.
+- Fixed: page glass under a top app bar in a `Scaffold` keeps .25 (dark) or .17 (light) of its strength and is blurred (sigma 4.7 and 4 dp), measured on iOS 27.4; before Android 12 it fades out over 16 dp (authored).
+- Fixed: ink on glass with no blur and no pill takes the colour of the typical place where neither reaches 4.5:1 on both ends.
+- Test expectations: `GlassKnobTest.aSlidersBubbleComesAtOnce` <= 100 ms -> <= 70 ms; `GlassCalmNumbersTest` Calm height 64 -> 62 dp; `GlassMaterialComponentsTest` menu top 344 -> 304, no room below: bottom <= 661 -> 688; `GlassMenuFramesTest` dark menu over magenta: under half the page's -> 226 +-6 (old premise kept on a colourless menu).
+
 ### A pull leans, as on iOS 27 (28 December)
 
 Glass that answers touch (`Glass.interactive()`: buttons, chips, the search button, small cards) floated away under a long

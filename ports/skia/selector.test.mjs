@@ -123,7 +123,7 @@ test('material: the pigment tail below 0.45 recovers fuller than the plain fade 
   for (const t of [.45, .6, .8, 1]) assert.ok(Math.abs(alpha(t) - Math.round(rest * (1 - Math.min(t, .95)) * 255) / 255) <= 1 / 255 + 1e-9, `plain at ${t}`);
 });
 
-test('bar clarity: 0 is the Calm bar, clear is 1, and only the numbers that move with the Tint Amount change', () => {
+test('bar clarity: 0 is the Calm bar, and only the numbers that move with the Tint Amount change', () => {
   const near = (a, b, label) => assert.ok(Math.abs(a - b) < 1e-6, `${label}: ${a} vs ${b}`);
   // The measured ends (GlassMaterial.measured*): opacity, detail share, |c| and the bow over 255 at clarity 1 and -1.
   const ends = {true: {1: [.401, .663, -.336, 101.6], [-1]: [.703, 0, 0, 49.8]}, false: {1: [.382, .664, .334, 0], [-1]: [.682, 0, 0, 0]}};
@@ -132,9 +132,8 @@ test('bar clarity: 0 is the Calm bar, clear is 1, and only the numbers that move
     const calm = calmBarMaterial({dark});
     near(calm.uTint[3], (dark ? 102 : 127) / 255, 'the regular bar, the lab opacity in 8 bits');
     assert.equal(calm.uWideKernel, 15.5); assert.equal(calm.uDetailCross, 1); assert.equal(calm.uLegibility, 0);
-    for (const same of [{clarity: 0}, {clarity: NaN}, {clarity: null}, {clear: false}, {clarity: 0, clear: true}])
+    for (const same of [{clarity: 0}, {clarity: NaN}, {clarity: null}])
       assert.deepEqual(calmBarMaterial({dark, ...same}), calm, JSON.stringify(same));
-    assert.deepEqual(calmBarMaterial({dark, clear: true}), calmBarMaterial({dark, clarity: 1}));
     assert.deepEqual(calmBarMaterial({dark, clarity: 4}), calmBarMaterial({dark, clarity: 1}), 'clamped');
     for (const c of [1, -1]) {
       const bar = calmBarMaterial({dark, clarity: c}), [opacity, share, lift, bow] = ends[dark][c];

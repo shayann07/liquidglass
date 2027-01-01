@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
@@ -62,6 +63,35 @@ class GlassKnobRenderTest {
         val img = onRoot().captureToImage().toAwtImage()
         ImageIO.write(img, "png", File(out, "$label-$name.png"))
         assertTrue(img.width > 0)
+    }
+
+    /** What the held bubble sees of the see-through dark track: it stays a lighter band on its card (iOS 27.4: 116 on a card of 44). */
+    @Test fun theHeldBubbleSeesTheSeeThroughTrackOverItsCard() = runDesktopComposeUiTest(600, 330, testTimeout = 4.minutes) {
+        mainClock.autoAdvance = false
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(3f)) {
+                MaterialTheme(colorScheme = darkColorScheme()) {
+                    Scaffold(Modifier.size(200.dp, 110.dp)) { _ ->
+                        Box(Modifier.fillMaxSize().background(Color(44, 44, 44)), contentAlignment = Alignment.Center) {
+                            Switch(false, {}, Modifier.testTag("sw"))
+                        }
+                    }
+                }
+            }
+        }
+        mainClock.advanceTimeBy(600)
+        val at = onNodeWithTag("sw").fetchSemanticsNode().boundsInRoot
+        // 36 dp from the track's start: inside the held bubble (it ends near 49 dp), past the resting knob's place (it ends at 39 dp).
+        fun read(): Float {
+            val c = onRoot().captureToImage().toPixelMap()[(at.left + 44 * 3).toInt(), at.center.y.toInt()]
+            return (.299f * c.red + .587f * c.green + .114f * c.blue) * 255f
+        }
+        val rest = read()
+        onNodeWithTag("sw").performTouchInput { down(center) }
+        mainClock.advanceTimeBy(800)
+        val held = read()
+        println("SWITCH dark, off track on a card of 44: at rest $rest, in the held bubble $held")
+        assertTrue(held in 70f..150f, "the track in the bubble reads $held, at rest $rest")
     }
 
     @Test fun lightRest() = shoot("light-rest", dark = false, hold = null)

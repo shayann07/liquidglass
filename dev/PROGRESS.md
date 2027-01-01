@@ -1,3 +1,51 @@
+## 1 January: glass on slow Android phones (`p13/next`)
+
+- The owner on a nubia Z2473: blurry, blocky, stutters. Cause of the stutter: render thread passes, not GPU fill (atrace: 110 passes, 323 fills a frame). Cause of the blur: one resolution for all glass, and a quarter after one heavy moment.
+- Kept pictures and the one-draw lift ported from the web; the governor's coarse steps need a phone that stays slow; still glass keeps its scale. A fixed floor of 0.5625 was tried and dropped: a Xiaomi (GPU-bound) drew 18 frames a drag with it.
+- Demo: Save in the planet's sheet was cut by the scroll it lies at the top of; pressed rows light up round.
+- Then "stuttery and jerky" (search, menu, scrolling). Found by switching one suspect at a time off in one build, by turns. Search: the panel's glass at full scale in each frame while it opens. Menu: its glass worked out for every step of the fade. Chips: a glass row built again when it scrolls back.
+- Tried and taken back, no gain on a phone: the page kept as pixels for all glass, the panel's height taken once after the keyboard, the scroll edge's strip mixed once a frame. Not the cause: the reading of the page for the text's colour, the search's scrim, its fade, the keyboard.
+- A phone path that the JVM tests do not take crashed twice in a trial build. Such a path needs a switch that a test can force.
+- The Material menu tests take about 30 minutes together. Give them that before calling them hung.
+- Not measured again: realme RMX3939, Android 14 tablet.
+
+## 31 December, evening: menus from their button, step dots, scroll edge, drawer (`p13/next`)
+
+- `opensMenu`: the wait of 0.3 s (0.2 until 1 January, too quick by hand) is authored; no iPhone button of that kind was found to measure. A tooltip on the same button stays away while its menu is open.
+- Step dots, measured in the dark recording of 31 December: 3 pt wide, 8.5 pt below the track, white at .12. Light authored.
+- `glassScrollEdge`: Compose's `BlurEffect` takes Android's radius on every platform; the desktop and the web were given the sigma. Edge widths 4.51, 3.79, 2.92, 1.68, 0.63 px against
+  4.4, 3.9, 3.0, 1.5, 0.4 measured (3.96, 3.15, 2.22, 1.15, 0.35 before). `platformBlurRadiusForSigma` still hands over the sigma there: the glass was fitted with it.
+- Top bars were listed for the whole theme, so a drawer over a `Scaffold` was dissolved under its bar. They now belong to the theme they are in (`GlassTopBars`).
+- The new tests for the drawer and the menu's light fail on the code before.
+
+## 31 December: the last changes of 2.0.0 (`p13/final`)
+
+- Joined: title under the top bar, the menu (colour, place, slide), the slider's bubble (first frame 80 to 48 ms in the test clock, not checked on a phone), words on see-through tiles, the `Calm()` bar at 62 dp. `docs/development-status.md` has what is measured, authored and not matched.
+- Menu not matched: horizontal place, one movement from the button, the dark panel brightening under a finger. The ports have none of the five.
+- Next: the full test run, then the phone check, films and the owner's look, then the pull request on his yes.
+
+## 31 December: the second candidate (`p12/second`)
+
+- `p10/final` plus: the held dark bar lights up as iOS 27.4's (owner approved), a glass `Scaffold` keeps the app's accessibility settings, a dragged switch's track changes under the finger.
+- The ports' shader exports are regenerated. They draw no finger light, so their exported lift stays a tap's, 13 of 255, and their selector data is unchanged.
+- Not checked on a phone. A full test run of this tip comes before the pull request.
+
+## 31 December 2026 - the sheet on the web (Claude, p10/final)
+
+- Judge and measure Safari on iOS 27 only over https or on a tab it has restored: a page navigated to over http has no fast code, and everything crawls (the loop on a test page: 440 ms, restored 24).
+- What is read while drawing must be the question itself. `glassPiecesStand` read the NUMBER of things under way to ask whether there is any: each one more or less recorded the page and its glass again.
+- A layout step under glass draws the glass again. The demo's fade was a relayout for every step; alpha in a layer's block is not.
+- To find it: passes and pixels of every picture (Skia's render targets), not times alone. About .3 ms a pass and .5 ms a megapixel on an iPhone 13.
+- Rejected: counting an open sheet as under way for as long as it is open. It would be the cheapest, and glass at rest would be a rounding away from itself.
+
+## 30 December 2026 - motion of overlays, the old presets out, the ports' one number (Claude, p10/final)
+
+- The 25 old names are deleted, not only internal: `Calm`'s numbers are written out once. 143 pictures of tab bars are equal before and after; the tests hold the numbers.
+- `GlassLeaving.kt`: what leaves a `GlassOverlay` hands its last picture to the region, which draws it out above the overlay in the draw phase, so there is no frame without it. Rejected: keeping the content composed until it has faded. An app closes a dialog by setting to null what its text reads.
+- `OverlayMotion.kt`: one clock in milliseconds and pure functions of it; no springs that have to agree. The menu is laid out at its full size from the first frame, only its panel grows.
+- Ports: `tintAmount` and `clear: true` are gone. .NET keeps a constructor in version 1's order that stops the build, or `new(true, 30)` would have meant density 30.
+- .NET's "faint repeats of the page" are the measured rim fold; iOS and Compose have them too.
+
 ## 30 December 2026 - two findings of the review (Claude, p9/findings)
 
 - The tab bar's gesture restarted with every new style. Its key is now the style without its three materials; a test holds that `clarity` changes nothing else in one.

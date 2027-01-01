@@ -102,8 +102,15 @@ class GlassSegmentBubbleTest {
         for (dark in listOf(true, false)) {
             val calm = GlassTabBarStyle.Calm(dark)
             val own = calm.bubbleMaterial()
-            // Nothing of the page behind the panel it lies on: iOS's leaves its track as it is (30 December; the lens was the bar's in full before).
-            val wanted = own.copy(rest = GlassTabBarStyle.Segmented(dark).pill, lens = own.lens.copy(rawShare = 0f, rawBlur = 0.dp), touchLift = false, tapSelectedScale = 1f)
+            // Nothing of the page behind the panel it lies on: iOS's leaves its track as it is. Its rim is a control's own and not the tab bar's, and
+            // it lifts nothing in the dark and 18 levels less 7 % of what is under it in light (held segments of iOS 27.4, decided 31 December).
+            val lens = own.lens.copy(
+                rawShare = 0f, rawBlur = 0.dp, tintLift = if (dark) 0f else 18f / 255f, liftAdaptivity = if (dark) 0f else .07f,
+                heldEdgeTone = 0f, heldGlow = 0f, heldEdgeRecovery = 0.dp, specular = 0f, edgeShadow = 0f, outerContour = 0f, outerContourFloor = 0f,
+                contactShadow = .35f, contactShadowInside = 0f,
+            )
+            val wanted = own.copy(rest = GlassTabBarStyle.Segmented(dark).pill, lens = lens, touchLift = false, tapSelectedScale = 1f,
+                rim = if (dark) GlassLensRim.SegmentDark else GlassLensRim.SegmentLight)
             // On a panel the track is a plain colour, elsewhere it is the bar's glass: the bubble is the same on both.
             for (style in listOf(GlassTabBarStyle.Segmented(dark), GlassTabBarStyle.Segmented(dark).copy(bar = calm.bar))) assertEquals(wanted, style.bubbleMaterial(), "dark $dark")
             assertEquals(!dark, wanted.lightAppearance)
@@ -113,12 +120,12 @@ class GlassSegmentBubbleTest {
         }
     }
 
-    /** A bar takes its bubble for a control's where it rests as a plain colour: that is so of no preset that is a tab bar. */
+    /** A bar takes its bubble for a control's where it rests as a plain colour: that is so of no tab bar. */
     @Test fun onlyAControlsBubbleRestsAsAPlainColour() {
         for (dark in listOf(true, false)) {
             assertTrue(GlassTabBarStyle.Segmented(dark).bubbleMaterial().restsPlain)
-            for ((name, style) in listOf("Calm" to GlassTabBarStyle.Calm(dark), "CalmClear" to GlassTabBarStyle.CalmClear(dark), "V3" to GlassTabBarStyle.V3(dark),
-                "CalmRecordedSpace" to GlassTabBarStyle.CalmRecordedSpace(dark))) assertFalse(style.bubbleMaterial().restsPlain, "$name, dark $dark")
+            for ((name, style) in listOf("Calm" to GlassTabBarStyle.Calm(dark), "a darker pill" to TestBars.darkerPill(dark), "V3" to TestBars.v3(dark),
+                "capsule" to TestBars.capsule(dark), "default" to GlassTabBarStyle())) assertFalse(style.bubbleMaterial().restsPlain, "$name, dark $dark")
         }
     }
 
@@ -291,7 +298,7 @@ class GlassSegmentBubbleTest {
      */
     @Test fun aLetterAtTheRimIsShownOnce() {
         val now = GlassTabBarStyle.Segmented()
-        val before = GlassTabBarStyle(bar = now.bar, pill = now.pill, lens = GlassTabBarStyle.HeldLens.copy(tint = Color.Transparent), height = now.height,
+        val before = GlassTabBarStyle(bar = now.bar, pill = now.pill, lens = GlassTabBarStyle.DefaultLens.copy(tint = Color.Transparent), height = now.height,
             contentPadding = now.contentPadding, pillInset = now.pillInset, lensOverflow = now.lensOverflow, lensExtraWidth = now.lensExtraWidth,
             lensInteraction = GlassInteraction(pressScale = 1f, illumination = 0f, gel = false), flingVelocity = now.flingVelocity, gel = 0f)
         val twiceBefore = lettersShownTwice(before)

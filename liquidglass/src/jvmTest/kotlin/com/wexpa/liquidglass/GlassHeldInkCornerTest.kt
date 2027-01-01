@@ -104,8 +104,7 @@ class GlassHeldInkCornerTest {
     @Test fun theLightLensKeepsItsInk() {
         for ((corner, share) in corners(dark = false)) assertTrue(share.first > .9f, "$corner: blue ${share.first} of green")
         assertEquals(0f, GlassTabBarStyle.Calm(dark = false).lens.darkLensShare())
-        assertEquals(0f, GlassTabBarStyle.V3().lens.darkLensShare())
-        assertEquals(0f, GlassTabBarStyle.CalmRecordedSpace().lens.darkLensShare())
+        assertEquals(0f, TestBars.v3().lens.darkLensShare())
         assertEquals(1f, GlassTabBarStyle.Calm().lens.darkLensShare(), .001f)
     }
 }

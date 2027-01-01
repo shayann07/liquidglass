@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -20,6 +21,12 @@ import kotlin.math.sqrt
  * nothing a flat page does not have. [shade] is what a [GlassTopShade] takes off there. Lenses are not covered.
  */
 internal fun glassLevel(style: GlassStyle, page: Color, sizeFactor: Float, frost: Float, contrast: Float, themeDark: Boolean, shade: Float = 0f): Color {
+    // Solid glass is one colour whatever lies under it, so that is what its ink is judged against.
+    if (glassIsSolid(style, frost)) {
+        val set = style.fallbackSurface
+        return if (set.isSpecified && set.alpha >= .5f) set.copy(alpha = 1f)
+            else glassStandInSurface(style, GlassStandInSettings(themeDark, frost, contrast)).copy(alpha = 1f)
+    }
     val measured = style.profile != GlassProfile.Legacy
     // The shadow this glass casts is part of what it shows ([GlassStyle.contactShadow]), but not of the wide copy that most of
     // the tone comes from.
@@ -29,7 +36,11 @@ internal fun glassLevel(style: GlassStyle, page: Color, sizeFactor: Float, frost
     val y = luma(x)
     val tint = floatArrayOf(style.tint.red, style.tint.green, style.tint.blue)
     if (!measured) toneMap(tint, y, style.adaptivity)
-    val strength = (style.tint.alpha * (if (measured) 1f else .9f + .35f * sizeFactor) + frost.coerceIn(0f, 1f) * .35f).coerceIn(0f, .95f)
+    val strength = (style.tint.alpha * (if (measured) 1f else .9f + .35f * sizeFactor) +
+        // At the full setting a lens, a selector and a film are looked through and take no frost ([glassIsSolid]); a thin surface of a style's own
+        // keeps it.
+        (if (frost >= 1f && (style.profile == GlassProfile.Held || style.profile == GlassProfile.Lens || style.flatColor != null)) 0f
+        else frost.coerceIn(0f, 1f)) * .35f).coerceIn(0f, .95f)
     val absorb = style.tintAbsorption.coerceIn(0f, 1f)
     val chroma = GlassMaterial.chromaOf(style.detailLift.coerceIn(-1f, 1f), style.chromaGain)
     val lift = (style.tintLift - style.liftAdaptivity * y).let { if (style.liftAdaptivity > 0f) it.coerceAtLeast(0f) else it }
@@ -115,28 +126,35 @@ internal class GlassPagePixels(val argb: IntArray, val width: Int, val height: I
     }
 }
 
-/** How many places under one piece of glass are looked at. */
+/** How many places under one piece of glass are looked at, and how many for a guess before it has a place. */
 private const val MostSamples = 256
+internal const val FewSamples = 64
 
-/** What the content of [view]'s glass lies on over this page, all along the glass wherever a pill on it is; null while none of it is on the page. */
-internal fun GlassPagePixels.levelsUnder(view: GlassInkView): GlassInkLevels? {
-    val b = view.bounds
+/**
+ * What the content of [view]'s glass lies on over this page, all along the glass wherever a pill on it is; null while none of it is on the page.
+ * Glass so small, or so far off the page, that no pixel is under its [GlassInkView.content] is looked at whole.
+ */
+internal fun GlassPagePixels.levelsUnder(view: GlassInkView, most: Int = MostSamples): GlassInkLevels? = levelsIn(view, view.content, most) ?: levelsIn(view, view.bounds, most)
+
+private fun GlassPagePixels.levelsIn(view: GlassInkView, b: Rect, most: Int): GlassInkLevels? {
     val left = (b.left / step).roundToInt().coerceIn(0, width); val right = (b.right / step).roundToInt().coerceIn(0, width)
     val top = (b.top / step).roundToInt().coerceIn(0, height); val bottom = (b.bottom / step).roundToInt().coerceIn(0, height)
     if (left >= right || top >= bottom) return null
     // Percentiles need no more than a few hundred of them.
-    val every = sqrt((right - left) * (bottom - top) / MostSamples.toFloat()).toInt() + 1
+    val every = sqrt((right - left) * (bottom - top) / most.toFloat()).toInt() + 1
     val levels = FloatArray(((right - left - 1) / every + 1) * ((bottom - top - 1) / every + 1))
     val ground = view.ground
     val beside = if (ground.alike != null) FloatArray(levels.size) else null
     var n = 0
     for (y in top until bottom step every) for (x in left until right step every) {
-        val own = seenThrough(view, x, y, view.contentPlace((x + .5f) * step, (y + .5f) * step))
+        val own = seenThrough(view, x, y, view.contentPlace((x + .5f) * step, (y + .5f) * step, b))
         // The thumb for the words beside it, and the track for the one on it.
         beside?.set(n, (if (ground.pill == null) ground.onPill(own, view.frost, ground.alike) ?: own else own).luminance())
         levels[n++] = (ground.onPill(own, view.frost) ?: own).luminance()
     }
-    val under = levels.tenthAndNinetieth()
+    var under = levels.tenthAndNinetieth()
+    // A typical level only for see-through glass: blurred glass keeps to the two ends.
+    if (ground.seeThrough && ground.pill == null) under = under.copy(typical = typicalLevel(levels))
     val other = beside?.tenthAndNinetieth() ?: return under
     return ground.together(under, other)
 }

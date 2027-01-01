@@ -24,7 +24,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -98,9 +100,11 @@ internal fun PlanetsApp(state: PlanetsState, pager: PagerState, onSwitchScreen: 
             Box(Modifier.fillMaxWidth(), Alignment.Center) {
                 NavigationBar(Modifier.widthIn(max = TabBarWidth).testTag("tab-bar"), accessory = { Icon(PlanetIcons.Search, "Search") },
                     onAccessoryClick = { onSearchTap(); state.searching = true }) {
+                    // Larger text takes the icon's room: at twice the size an icon is as small as its path again ([PlanetIcons]), or it stands out of the lens.
+                    val iconScale = 1f - (LocalDensity.current.fontScale - 1f).coerceIn(0f, 1f) / 6f
                     PlanetsTab.entries.forEach { tab ->
                         NavigationBarItem(selected = state.tab == tab, onClick = { state.tab = tab },
-                            icon = { Icon(tab.icon, null) }, label = { Text(tab.name) })
+                            icon = { Icon(tab.icon, null, Modifier.scale(iconScale)) }, label = { Text(tab.name) })
                     }
                 }
             }

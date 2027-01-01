@@ -93,6 +93,14 @@ The live demo does the same; there, pulled glass follows the finger up and down 
 Do not use it where the page itself must scroll with a finger on the canvas. The `<liquid-glass>` element follows the page in the same way: give a bar
 that stays in place `touch-action: none` if its buttons should follow a finger up and down.
 
+## Compose web apps on an iPhone over plain http
+
+Test your page over `https`. Since iOS 27, Safari runs a page that was opened from a plain `http://` address without its fast code for JavaScript and
+WebAssembly, and that includes the address of your own computer on the home network. WebKit's developers say this is intended
+([WebKit bug 324968](https://bugs.webkit.org/show_bug.cgi?id=324968)). On our iPhone 13 a loop in WebAssembly took nine times as long there, and the live
+demo drew two to five pictures a second while a tab changed. The same demo with fast code draws about 60.
+Any Compose web app meets this, with or without glass. By the same report a page served over `https` runs at full speed.
+
 ## Compose web apps in Safari 27.2 on a Mac
 
 In this browser a Compose Multiplatform web app loses decimal numbers it hands to Skia: a 0 or 1 arrives as nonsense. An app with
@@ -222,7 +230,7 @@ analogue, followed by default by `GlassTabBar` only: other glass controls need t
 vibrancy:
 
 - One colour for the whole piece of glass, and one more for a tab bar's selection. Half over black and half over white, a bar's text can stay under 4.5:1.
-- It is late: up to half a second after the page, plus a 0.18 s fade. On Android 13, and while a device cannot keep up, it waits until the page rests.
+- It is late when the page changes: up to half a second, plus a 0.18 s fade. On Android 13, and while a device cannot keep up, it waits until the page rests.
 - It sees what the page draws with Compose. Video and other surfaces the page's recording does not hold are not followed.
 - The glass keeps its appearance. Apple also turns small glass light or dark.
 - Not covered: text and icons with a colour set on them directly, Material's time picker, `LiquidGlassView`, the ports, and the built-in icons of the tab bar's search field.
@@ -456,4 +464,4 @@ bound, not claimed as a recovered Apple input gain. Existing expressive presets 
 The dependency-free web preview supports the continuous lens only. The separate CanvasKit kit exports
 all three production passes, with a high-level clear-lens painter and lower-level material bindings.
 Both accept host-supplied backdrops; neither captures arbitrary DOM, protected video or other apps.
-Flutter, React Native, Qt Quick and Unity have ports with their own limits (Unity's has run in the editor, not yet in a player build or on a phone); SwiftUI is not a target. See [porting](porting.md).
+Flutter, React Native, Qt Quick and Unity have ports with their own limits (Unity's has run in the editor and in Windows apps, not yet on a phone, a Mac or a console); SwiftUI is not a target. See [porting](porting.md).

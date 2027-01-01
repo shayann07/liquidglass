@@ -171,6 +171,31 @@ class LiquidGlassViewTest {
         assertEquals("card: 220 dp wide", 220 * density, cardArea.width().toFloat(), 1.5f)
     }
 
+    @Test fun aRightToLeftLayoutPutsTheChildrenOnTheOtherSide() {
+        val root = view<LiquidGlassView>(R.id.xml_glass_root)
+        val button = view<TextView>(R.id.xml_button)
+        val density = activity.resources.displayMetrics.density
+        val was = onScreen(button)
+        onUi { activity.window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL }
+        settle()
+        val rootArea = onScreen(root)
+        val area = onScreen(button)
+        assertEquals("button: 16 dp from the end, which is on the left", rootArea.left + 16 * density, area.left.toFloat(), 1.5f)
+        assertEquals("button: as wide as before", was.width().toFloat(), area.width().toFloat(), 1.5f)
+        assertEquals("bar: still centred", rootArea.exactCenterX(), onScreen(view(R.id.xml_bar)).exactCenterX(), 1.5f)
+        tap(button)
+        assertEquals("the click did not move with the button", "1", button.text.toString())
+
+        val added = TextView(activity).apply { text = "added"; setTextColor(Color.WHITE) }
+        onUi {
+            root.addView(added, FrameLayout.LayoutParams((120 * density).toInt(), (48 * density).toInt(),
+                Gravity.START or Gravity.CENTER_VERTICAL).apply { marginStart = (12 * density).toInt() })
+            added.glassBackground()
+        }
+        settle()
+        assertEquals("12 dp from the start, which is on the right", rootArea.right - 12 * density, onScreen(added).right.toFloat(), 1.5f)
+    }
+
     @Test fun aGlassChildKeepsItsOwnClick() {
         val button = view<TextView>(R.id.xml_button)
         tap(button)

@@ -34,6 +34,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../LiquidGlass.Maui/LiquidGlass.Maui.csproj" />
+    <EmbeddedResource Include="../../../docs/assets/planets/neptune-dark.webp;../../../docs/assets/planets/neptune-light.webp" LogicalName="%(Filename)%(Extension)" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="SkiaSharp.Views.Maui.Controls" Version="$(SkiaSharpVersion)" Condition="'$(Newest)' == 'true'" />
   </ItemGroup>

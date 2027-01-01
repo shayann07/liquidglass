@@ -38,7 +38,7 @@ test('in-app surface parameters agree with the actual Kotlin factory across both
   const effects=compileGlassEffects(kit,sources);
   try {
     for(const {dark,tintAmount,values} of fixtures) {
-      const actual=inAppMaterialUniforms(effects,{width:240,height:80,dark,tintAmount});
+      const actual=inAppMaterialUniforms(effects,{width:240,height:80,dark,clarity:1-tintAmount/50});
       for(const [key,value] of Object.entries(values)) {
         const expected=Array.isArray(value)?value:[value],got=Array.isArray(actual[key])?actual[key]:[actual[key]];
         expected.forEach((x,i)=>assert(Math.abs(x-got[i])<=1e-6,`${key}[${i}] dark${dark} tint${tintAmount}: ${got[i]} vs Kotlin${x}`));
@@ -47,16 +47,14 @@ test('in-app surface parameters agree with the actual Kotlin factory across both
   } finally {effects.dispose();}
 });
 
-test('clarity: 0 is regular glass, 1 is Tint 0, -1 is Tint 100, and it wins over the older name', () => {
+test('clarity: 0 is regular glass, clamped to -1 and 1, with order in between', () => {
   const effects=compileGlassEffects(kit,sources);
   try {
     for(const dark of [true,false]) {
       const at=options=>inAppMaterialUniforms(effects,{width:240,height:80,dark,...options});
       const regular=at({});
-      for(const same of [{clarity:0},{clarity:NaN},{clarity:null},{clear:false},{tintAmount:50},{clarity:0,tintAmount:0,clear:true}])
+      for(const same of [{clarity:0},{clarity:NaN},{clarity:null}])
         assert.deepEqual(at(same),regular,JSON.stringify(same));
-      assert.deepEqual(at({clarity:1}),at({tintAmount:0}));assert.deepEqual(at({clear:true}),at({clarity:1}));
-      assert.deepEqual(at({clarity:-1}),at({tintAmount:100}));assert.deepEqual(at({clarity:.5}),at({tintAmount:25}));
       assert.deepEqual(at({clarity:Infinity}),at({clarity:1}));assert.deepEqual(at({clarity:-7}),at({clarity:-1}));
       const steps=[-1,-.5,0,.5,1].map(clarity=>at({clarity}));
       steps.slice(1).forEach((m,i)=>assert(m.uFineShare>steps[i].uFineShare,'each step shows more of the page'));
@@ -85,7 +83,7 @@ test('the colour transfer uniforms are GlassMaterial.chromaOf: dark, light, Tint
   const effects=compileGlassEffects(kit,sources);
   try {
     const near=(got,want,label)=>want.forEach((x,i)=>assert(Math.abs(x-got[i])<=1e-6,`${label}[${i}]: ${got[i]} vs ${x}`));
-    const at=(dark,tintAmount)=>inAppMaterialUniforms(effects,{width:240,height:80,dark,tintAmount});
+    const at=(dark,tintAmount)=>inAppMaterialUniforms(effects,{width:240,height:80,dark,clarity:1-tintAmount/50});
     // #208: Tint 0 carries |c| 0.336 / 0.334, so its weight is 1 and its transfer is the Tint 50 one (authored
     // extrapolation); Tint 100 has c = 0, so the transfer is off.
     const dark=at(true,50),light=at(false,50),zero=at(true,0),zeroLight=at(false,0),flat=at(true,100),flatLight=at(false,100);
@@ -256,7 +254,7 @@ test('in-app surfaces preserve measured plateaus, rounded coverage, source repla
       painter.drawSurface(canvas,bounds,{materialize:0});canvas.restore();surface.flush();
       const actual=canvas.readPixels(0,0,info);
       assert(Math.abs(pixel(actual,159,94)-152)<=1);assert(Math.abs(pixel(actual,159,94,1)-85)<=1);
-      assert.throws(()=>painter.drawSurface(canvas,bounds,{tintAmount:NaN}),/material options/);
+      assert.throws(()=>painter.drawSurface(canvas,bounds,{materialize:NaN}),/material options/);
       assert.throws(()=>painter.drawSurface(canvas,{...bounds,radius:-1}),/Radius/);
       painter.setSource(black);
     } finally {grid.delete();}

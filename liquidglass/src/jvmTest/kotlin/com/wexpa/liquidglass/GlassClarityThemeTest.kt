@@ -51,14 +51,13 @@ class GlassClarityThemeTest {
         val styles = stylesOf {
             Box(Modifier.size(80.dp, 40.dp).glassEffect())
             Box(Modifier.size(80.dp, 40.dp).glassEffect(Glass.Regular.interactive()))
-            Box(Modifier.size(80.dp, 40.dp).glassEffect(Glass.Toolbar))
             Box(Modifier.size(80.dp, 40.dp).glassEffect(Glass.Clear))
             Box(Modifier.size(80.dp, 40.dp).glassEffect(Glass.Regular.clarity(0f)))
-            Box(Modifier.size(80.dp, 40.dp).glassEffect(Glass(GlassStyle.Thick)))
+            Box(Modifier.size(80.dp, 40.dp).glassEffect(Glass(TestGlass.thick)))
             GlassToolbarGroup { Box(Modifier.size(80.dp, 30.dp)) }
         }
-        assertEquals(listOf<GlassStyle?>(control(true, 0.5f), control(true, 0.5f), control(true, 0.5f), GlassStyle.inApp(true, 0f), GlassStyle.inApp(true),
-            GlassStyle.Thick, control(true, 0.5f)), styles)
+        assertEquals(listOf<GlassStyle?>(control(true, 0.5f), control(true, 0.5f), TestGlass.inApp(true, 0f), TestGlass.inApp(true),
+            TestGlass.thick, control(true, 0.5f)), styles)
     }
 
     @Test fun aNestedThemeThatDoesNotSayHasItsParents() {
@@ -70,7 +69,7 @@ class GlassClarityThemeTest {
             LiquidGlassTheme(dark = true, clarity = 0f) { Box(Modifier.size(80.dp, 40.dp).glassEffect()) }
             LiquidGlassTheme(dark = true, glass = Glass.Clear) { Box(Modifier.size(80.dp, 40.dp).glassEffect()) }
         }
-        assertEquals(listOf<GlassStyle?>(control(false, 0.5f), GlassStyle.inApp(true, 0f), GlassStyle.inApp(true), GlassStyle.inApp(true, 0f)), styles)
+        assertEquals(listOf<GlassStyle?>(control(false, 0.5f), TestGlass.inApp(true, 0f), TestGlass.inApp(true), TestGlass.inApp(true, 0f)), styles)
     }
 
     @Test fun aBarTakesItAndAStyleOfTheAppsOwnIsLeftAlone() {
@@ -90,7 +89,7 @@ class GlassClarityThemeTest {
                 GlassTabBar(3, 0, {}, Modifier.width(300.dp)) { _, _ -> Box(Modifier.size(20.dp)) }
             }
         }
-        assertEquals(setOf<GlassStyle?>(GlassStyle.inApp(true), GlassTabBarStyle.Calm(true).bar), styles.toSet())
+        assertEquals(setOf<GlassStyle?>(TestGlass.inApp(true), GlassTabBarStyle.Calm(true).bar), styles.toSet())
     }
 
     // ---- While it moves -------------------------------------------------------------------------------
@@ -143,7 +142,7 @@ class GlassClarityThemeTest {
             val layers = region.layers.toList()
             for (i in 1..10) { clarity = i / 10f; film.skip(1) }
             film.skip(3)
-            assertEquals(GlassStyle.inApp(true, 0f), region.layers.filterIsInstance<GlassOverlayEntry>().single().style, "the glass has arrived")
+            assertEquals(TestGlass.inApp(true, 0f), region.layers.filterIsInstance<GlassOverlayEntry>().single().style, "the glass has arrived")
             assertEquals(made, counter.made, "layers made")
             assertEquals(layers, region.layers.toList(), "no glass leaves the screen")
             assertEquals(0, counts.left, "nothing in glass is composed again from nothing")

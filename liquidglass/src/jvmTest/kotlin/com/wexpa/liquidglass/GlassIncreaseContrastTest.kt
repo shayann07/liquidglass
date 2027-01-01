@@ -156,8 +156,8 @@ class GlassIncreaseContrastTest {
 
     @Test fun contentOnGlassKeepsItsContrastOverEveryPage() {
         val misses = ArrayList<String>()
-        val glasses = listOf("Regular" to Glass.Regular, "Clear" to Glass.Clear, "Toolbar" to Glass.Toolbar,
-            "one light style for both themes" to Glass(GlassStyle.Regular), "Thick" to Glass(GlassStyle.Thick))
+        val glasses = listOf("Regular" to Glass.Regular, "Clear" to Glass.Clear,
+            "one light style for both themes" to Glass(DefaultGlassStyle), "Thick" to Glass(TestGlass.thick))
         for (dark in listOf(false, true)) for (contrast in listOf(.5f, 1f)) {
             val img = capture { Panels(dark, contrast, glasses.map { it.second }) }
             glasses.forEachIndexed { i, (name, _) -> misses += img.missesOf("$name dark=$dark contrast=$contrast", i, inkOf(dark)) }
@@ -210,8 +210,7 @@ class GlassIncreaseContrastTest {
         val fixed = listOf(
             Triple("Control Center tile", Glass.ControlCenterTile, false to Color.White),
             Triple("active Control Center tile", Glass(GlassStyle.controlCenterTile(active = true)), true to Color.Black),
-            Triple("dark in-app glass", Glass(GlassStyle.inApp(dark = true)), false to Color.White),
-            Triple("dock", Glass(GlassStyle.dock()), false to Color.White),
+            Triple("dark in-app glass", Glass(TestGlass.inApp(dark = true)), false to Color.White),
         )
         for (dark in listOf(false, true)) {
             val shown = fixed.filter { it.third.first == dark }

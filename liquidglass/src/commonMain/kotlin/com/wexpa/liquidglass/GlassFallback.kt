@@ -56,7 +56,7 @@ private val Color.isGrey: Boolean get() = max(red, max(green, blue)) - min(red, 
 /**
  * Whether [style]'s stand-in is a dark surface: by the app's own surface, else by the material's tint, else by the theme.
  *
- * A style that may invert ([GlassStyle.invertsWithBackdrop]: [GlassStyle.Regular] and its copies) is not tied to the
+ * A style that may invert ([GlassStyle.invertsWithBackdrop]: [DefaultGlassStyle] and its copies) is not tied to the
  * appearance of its tint, so the theme decides for it. The page shows through the real one; the text on it is the theme's.
  */
 internal fun glassStandInIsDark(style: GlassStyle, themeDark: Boolean): Boolean {
@@ -70,6 +70,17 @@ internal fun glassStandInIsDark(style: GlassStyle, themeDark: Boolean): Boolean 
 }
 
 /**
+ * Reduce Transparency at its full setting makes a surface solid: a bar, button, panel, menu, dialog or sheet is painted as the stand-in paints it, and
+ * nothing of the page shows through. MEASURED on iOS 27.4 (31 December 2026): 20 of 255 in dark and 255 in light over black, white and stripes; a held
+ * switch, segment and tab bar lens stay clear and bend. So glass that is looked through keeps its glass: a lens, a selector with what lies on it, and a
+ * control's flat film. So does a style whose own surface is a thin film (a cover sheet's edge): it is a mark on another surface. Below the full setting the
+ * glass only gets more opaque, as before.
+ */
+internal fun glassIsSolid(style: GlassStyle, reduceTransparency: Float): Boolean =
+    reduceTransparency >= 1f && style.profile != GlassProfile.Held && style.profile != GlassProfile.Lens && style.flatColor == null &&
+        !(style.fallbackSurface.isSpecified && style.fallbackSurface.alpha < .5f)
+
+/**
  * The surface of a style that sets no [GlassStyle.fallbackSurface]: the appearance's ground under the style's tint, one
  * colour from edge to edge, so that text made for the glass reads anywhere on it. A tint strong enough to be a button's
  * colour becomes solid, because its label is chosen for that colour and not for a mixture with the page.
@@ -77,7 +88,8 @@ internal fun glassStandInIsDark(style: GlassStyle, themeDark: Boolean): Boolean 
 internal fun glassStandInSurface(style: GlassStyle, settings: GlassStandInSettings): Color {
     val contrast = settings.increaseContrast.coerceIn(0f, 1f)
     val darkest = lerp(DarkGround, Color.Black, contrast)
-    val lightest = lerp(LightGround, Color.White, contrast)
+    // Reduce Transparency ends at white, as iOS 27.4 does (measured 255); the dark ground is its 20 already.
+    val lightest = lerp(LightGround, Color.White, max(contrast, settings.reduceTransparency.coerceIn(0f, 1f)))
     val dark = glassStandInIsDark(style, settings.dark)
     // The tint of the other appearance would turn the surface into neither.
     val tint = style.tint.let { if (it.isGrey && it.alpha >= OwnTintAlpha && (it.luminance() < MidLuminance) != dark) Color.Transparent else it }

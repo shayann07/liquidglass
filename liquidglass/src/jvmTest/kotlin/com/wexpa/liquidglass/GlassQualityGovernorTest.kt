@@ -96,12 +96,43 @@ class GlassQualityGovernorTest {
         assertEquals(1f, g.factor)
     }
 
+    /** A menu opening on a phone that is on time otherwise: eight heavy frames in forty, as often as it likes (nubia Z2473, 1 January). */
+    @Test fun aHeavyMomentNeverMakesTheEdgeCoarse() {
+        val g = GlassQualityGovernor()
+        var t = 0L
+        repeat(20) {
+            t = g.idle(g.draw(t, 80, { i -> if (i in 27 until 35) 45f else 9f }), 1_000)
+            g.onDraw(t)
+            assertEquals(.5625f, g.factor, "opening $it")
+        }
+    }
+
+    /** The same phone's page changing, 20 ms a frame, and one picture swiped over another, up to 45, whatever the glass is drawn at. */
+    @Test fun aPageThatIsJustLateNeverMakesTheEdgeCoarse() {
+        val g = GlassQualityGovernor()
+        var t = 0L
+        repeat(10) { t = g.idle(g.draw(t, 90, { 20f }), 1_000) }
+        repeat(10) { t = g.idle(g.draw(t, 90, { 45f }), 1_000) }
+        g.onDraw(t)
+        assertEquals(.5625f, g.factor)
+    }
+
+    /** Under 20 frames a second all the time, 60 ms at 0.5625, and the glass is what takes it: it goes below 0.5625 once half of twenty frames say so. */
+    @Test fun aDeviceThatStaysSlowGoesOnDown() {
+        val g = GlassQualityGovernor()
+        val factors = ArrayList<Float>()
+        g.draw(0, 120, { factors += g.factor; 190f * g.factor * g.factor })
+        assertTrue(factors.count { it == .5625f } in 20..40, "$factors")
+        assertTrue(factors.last() < .5625f, "$factors")
+    }
+
     @Test fun aHopelessDeviceEndsAtTheFloor() {
         val g = GlassQualityGovernor()
         val seen = LinkedHashSet<Float>()
-        val t = g.draw(0, 60, { seen += g.factor; 400f })
+        // Its work goes with the pixels: 4 s at full scale, 250 ms at the floor. One that no scale makes faster: aCoarseEdgeThatDoesNotHelpIsGivenUp.
+        val t = g.draw(0, 60, { seen += g.factor; 4_000f * g.factor * g.factor })
         assertEquals(listOf(1f, .5625f, .32f, .25f), seen.toList())
-        g.draw(t, 300, { 400f })
+        g.draw(t, 300, { 4_000f * g.factor * g.factor })
         assertEquals(.25f, g.factor)
     }
 
@@ -277,6 +308,40 @@ class GlassQualityGovernorTest {
         g.onDraw(t)
         assertEquals(.5625f, g.factor)
         assertFalse(g.rest(t + 60_000 * ms))
+    }
+
+    /** The refined frame came 400 ms after its vsync, behind a program that was compiled; the GPU took 50 over it. */
+    @Test fun aStallDoesNotEndTheRefining() {
+        val g = GlassQualityGovernor()
+        val t = g.draw(0, 12, g.device(38f))
+        assertTrue(g.rest(t + 600 * ms))
+        g.onDraw(t + 601 * ms)
+        g.onFrame(t + 1_001 * ms, 400 * ms, 50 * ms)
+        assertFalse(g.isTooSlowToRefine)
+        g.onDraw(t + 5_000 * ms)
+        assertTrue(g.rest(t + 5_700 * ms))
+    }
+
+    /** A sheet that comes in on a phone at 0.5625, seven budgets a frame as long as it takes. */
+    @Test fun anOpenPanelNeverMakesTheEdgeCoarse() {
+        val g = GlassQualityGovernor()
+        var t = g.draw(0, 12, g.device(38f))
+        assertEquals(.5625f, g.factor)
+        repeat(100) { t += frame; g.onFrame(t, frame, 117 * ms, panel = true) }
+        assertEquals(.5625f, g.factor)
+    }
+
+    /** 55 ms a frame whatever the glass is drawn at: the page's own work. */
+    @Test fun aCoarseEdgeThatDoesNotHelpIsGivenUp() {
+        val g = GlassQualityGovernor()
+        val factors = ArrayList<Float>()
+        val t = g.draw(0, 300, { factors += g.factor; 55f })
+        assertTrue(factors.any { it < .5625f }, "it is tried")
+        assertEquals(.5625f, factors.last(), "$factors")
+        assertTrue(factors.count { it < .5625f } < 40, "${factors.count { it < .5625f }} of 300")
+        val glass = GlassQualityGovernor()
+        glass.draw(t, 300, { 200f * glass.factor * glass.factor })
+        assertTrue(glass.factor < .5625f, "where the glass takes the time it stays: ${glass.factor}")
     }
 
     @Test fun theLadderEndsAtTheRenderersFloor() {

@@ -225,7 +225,10 @@ class GlassCalmBarRenderTest {
                     Box(Modifier.fillMaxSize().liquidGlassSource(state).background(bg)) {
                         if (pageMode == 1) {
                             // Dense black text stripes on white (~11% black -> mean ~228) simulating dark type under the bar.
-                            Column(Modifier.fillMaxSize()) {
+                            // The lines are laid from the bar's top edge, 38 dp down under the 64 dp bar these gates were first read with: a lower bar
+                            // starts lower, and its page with it. What a patch reads depends on where the 1 dp lines fall under the glass (the pill
+                            // 134 to 138, the held lens's p10 204 to 225 at either height), not on the height itself.
+                            Column(Modifier.fillMaxSize().offset(y = (64.dp - GlassTabBarStyle.Calm(dark = true).height) / 2)) {
                                 repeat(18) {
                                     Box(Modifier.fillMaxWidth().height(1.dp).background(Color.Black))
                                     Box(Modifier.fillMaxWidth().height(7.dp).background(Color.White))
@@ -286,7 +289,8 @@ class GlassCalmBarRenderTest {
         val textHeldLensP90 = pct(textHeldPatch, 0.9)
         node.performTouchInput { up() }; waitForIdle()
 
-        // 3) Pure black page (bar 32, pill 10, held lens 48).
+        // 3) Pure black page (bar 32, pill 10, held lens 53: the lens shows the bar less 3, and at the finger the held bar
+        // is 32 + 10 + 14 (iOS 27.4; it was 48 with the 13 everywhere of iOS 26).
         pageMode = 2; waitForIdle()
         val blackRest = onNodeWithTag("spec192-scene").captureToImage().toAwtImage()
         val blackBar = pct(patch(blackRest, barX, midY), 0.5)
@@ -320,7 +324,7 @@ class GlassCalmBarRenderTest {
         )
         assertEquals(32.0, blackBar, 2.0, "black bar body")
         assertEquals(10.0, blackPill, 2.0, "black resting pill")
-        assertEquals(48.0, blackHeldLens, 2.5, "black held lens")
+        assertEquals(53.0, blackHeldLens, 2.5, "black held lens")
         assertEquals(false, GlassTabBarStyle.Calm(dark = true).bar.invertsWithBackdrop)
     }
 }

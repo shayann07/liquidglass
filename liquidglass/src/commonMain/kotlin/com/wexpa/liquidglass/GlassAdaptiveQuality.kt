@@ -5,13 +5,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Size
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlin.math.floor
+import kotlin.math.sqrt
 import kotlin.time.TimeSource
 
 /**
@@ -35,13 +42,20 @@ import kotlin.time.TimeSource
  * 0.25 of full resolution, the renderer's floor. A device that is still late there stays there.
  *
  * **Down** at once when three of the last five frames were late, by one or two rungs, as far as the late frames say is
- * needed; by one when more than a quarter of the last twenty were. One slow frame never does it.
+ * needed; by one when more than a quarter of the last twenty were. One slow frame never does it. Below 0.5625 the glass's edge is drawn
+ * in steps and its rim is gone, so it takes more to go there: three of the last five frames over eight 60 Hz frames long, or more than half
+ * of the last twenty over three, and none of them with a menu or sheet open. It stays there only if twenty frames later the
+ * load is down by a quarter; otherwise it goes back and tries again after ten seconds, twenty, and so on. One that opens is a few heavy frames, and a page that changes is twenty just late ones, which are the
+ * page's own work: neither is a slow device.
  *
  * **Back up** one rung after five seconds of drawing without a late frame, and only if the GPU time measured there leaves room for the
  * larger one. Time at rest does not count. A climb that has to be taken back doubles the wait, up to 80 seconds.
  * What was learned holds for the life of the process, through pauses and new screens.
  *
- * **At rest**, 600 ms after the last frame and with no finger on glass, the glass is drawn once more at the theme's own
+ * **Only what moves**: glass that stays as it was while another piece moves keeps the theme's own `renderScale`. It is made once and costs
+ * the next frames nothing; a small piece that moves, a pressed button, keeps it too; and a larger one is sharp again 150 ms after it stopped. When what lies under the glass moves, a list that scrolls, all of it takes the learned scale.
+ *
+ * **At rest**, 600 ms after the last frame, also under a finger that rests, the glass is drawn once more at the theme's own
  * `renderScale`. The first frame of whatever moves next is back at the learned scale. If something keeps ending those
  * rests without a touch, the pause grows to 4.8 seconds, and a device that needs more than 250 ms for that one frame is not asked again.
  *
@@ -65,6 +79,11 @@ internal class GlassQualityMemory {
     var failedClimbs = 0
     /** The full-scale frame at rest took too long once. */
     var refiningIsTooSlow = false
+    /** The load that led below 0.5625, while it is not known yet whether that helped; 0 otherwise. */
+    var coarseFrom = 0f
+    /** How often it did not, and when it was last given up. */
+    var coarseFailures = 0
+    var coarseEndedAt = Long.MIN_VALUE
 
     companion object { val Process = GlassQualityMemory() }
 }
@@ -83,6 +102,15 @@ internal class GlassQualityGovernor(
     /** The glass is at rest and was drawn once at full scale; the rung stays what it was. */
     var refined = false
         private set
+
+    /** Starts the evidence over: something else than the scale has been changed for it. */
+    fun forget(now: Long) { loads.clear(); drawnNanos = 0L; changedAt = now }
+
+    /** Nothing has been drawn for as long as a rest takes. */
+    fun isAtRest(now: Long): Boolean = now - lastDraw >= PauseNanos
+
+    /** The full-scale frame at rest took too long once: nothing is drawn at full scale again. */
+    val isTooSlowToRefine: Boolean get() = memory.refiningIsTooSlow
 
     /** Something to do at the next rest. */
     val waitsForRest: Boolean get() = climbDue || (memory.rung > 0 && !refined && !memory.refiningIsTooSlow)
@@ -110,24 +138,38 @@ internal class GlassQualityGovernor(
 
     /**
      * Feeds one rendered frame: when it finished, how long it took from its vsync and how long the GPU worked on it (0
-     * when unknown). The report comes at [now], with later frames already on their way. Returns true when [factor] changed.
+     * when unknown). The report comes at [now], with later frames already on their way. With a [panel] open, a menu or a sheet, nothing is
+     * learned that leads below 0.5625: it has just come in, or changes for a moment. Returns true when [factor] changed.
      */
-    fun onFrame(finished: Long, duration: Long, gpu: Long, now: Long = finished): Boolean {
+    fun onFrame(finished: Long, duration: Long, gpu: Long, now: Long = finished, panel: Boolean = false): Boolean {
         follow()
         val previous = lastFinish
         lastFinish = maxOf(previous, finished)
         lastDraw = maxOf(lastDraw, finished)
         val began = finished - duration
-        if (refined && !refining && duration > TooSlowNanos) memory.refiningIsTooSlow = true
+        // The GPU's own time where it is known: a frame can also be late for a program that is compiled, or for the frames before it.
+        if (refined && !refining && (if (gpu > 0) gpu else duration) > TooSlowNanos) memory.refiningIsTooSlow = true
         if (previous == Long.MIN_VALUE || began - previous > RestNanos) movedAt = began
         // Frames on their way when the scale changed, and the queue they leave behind.
         if (refined || (changedAt != Long.MIN_VALUE && began < changedAt + StepSettles)) return false
         // The start of a movement pays for the rest before it (clocks, caches), not for the resolution.
         if (began - movedAt < WarmUp) return false
+        if (panel && memory.rung >= Sharp) return false
         val held = minOf(duration, finished - previous)
         val load = if (gpu > 0) gpu / BudgetNanos else (held / (1.5f * BudgetNanos)).let { if (it > 1f) it else 0f }
         loads.addLast(load)
         if (loads.size > Window) loads.removeFirst()
+        // A coarser edge is only worth it where the glass is what takes the time: a page that is heavy by itself is no faster for it.
+        if (memory.rung > Sharp && memory.coarseFrom > 0f && loads.size == Window) {
+            val helped = loads.sorted()[Window / 2] <= memory.coarseFrom * WorthIt
+            memory.coarseFrom = 0f
+            if (!helped) {
+                memory.coarseFailures++
+                memory.coarseEndedAt = now
+                step(Sharp, now)
+                return true
+            }
+        }
         if (load <= 1f) {
             drawnNanos += held
             if (memory.rung > 0 && drawnNanos >= ClimbNanos shl minOf(memory.failedClimbs, MaxDoublings) && hasRoomAbove()) climbDue = true
@@ -135,16 +177,21 @@ internal class GlassQualityGovernor(
         }
         drawnNanos = 0L
         climbDue = false
-        val late = loads.takeLast(Burst).filter { it > 1f }.sorted()
+        val coarse = memory.rung >= Sharp
+        val late = loads.takeLast(Burst).filter { it > if (coarse) CoarseLoad else 1f }.sorted()
         val rungs = when {
             late.size >= BurstLate -> rungsFor(late[late.size / 2])
-            loads.size == Window && loads.count { it > 1f } > Window / 4 -> 1
+            loads.size == Window && (if (coarse) loads.count { it > SlowLoad } > Window / 2 else loads.count { it > 1f } > Window / 4) -> if (coarse) rungsFor(loads.sorted()[Window / 2]) else 1
             else -> return false
         }
         if (memory.rung == ladder.lastIndex) return false
+        if (memory.rung == Sharp) {
+            if (memory.coarseFailures > 0 && now - memory.coarseEndedAt < CoarseAgainNanos shl minOf(memory.coarseFailures - 1, MaxDoublings)) return false
+            memory.coarseFrom = loads.sorted()[loads.size / 2]
+        }
         if (climbed) memory.failedClimbs++
         climbed = false
-        step(minOf(memory.rung + rungs, ladder.lastIndex), now)
+        step(minOf(memory.rung + rungs, if (coarse) ladder.lastIndex else Sharp), now)
         return true
     }
 
@@ -215,6 +262,16 @@ internal class GlassQualityGovernor(
         const val Burst = 5
         const val BurstLate = 3
         const val Window = 20
+        /** The last rung (0.5625) at which the edge still looks drawn; judged on a 720 x 1600 phone, 1 January. */
+        const val Sharp = 2
+        /** How late a frame has to be there to call for a coarser one at once. */
+        const val CoarseLoad = 8f
+        /** How late, all the time, to call for one: under 20 frames a second. On a nubia Z2473 one picture swiped over another takes 2 to 3. */
+        const val SlowLoad = 3f
+        /** What is left of the load where a coarser scale is kept. */
+        const val WorthIt = .75f
+        /** How long it is not tried again after it did not help; doubles each time. */
+        const val CoarseAgainNanos = 10_000_000_000L
         /** A gap longer than this between two frames is a rest. */
         const val RestNanos = 100_000_000L
         /** How long a GPU takes to raise its clocks after a rest: 250 to 300 ms on a Pixel 7 (26 December). */
@@ -234,7 +291,7 @@ internal class GlassQualityGovernor(
 
 /**
  * The presses on glass that are down, anywhere in the app. A finger that rests on glass draws no frame, so it would
- * look like a rest: [rememberGlassAdaptiveScale] waits for the lift instead, however long the hold. Whoever
+ * look like one that is gone: a finger that moves while none is down here moves the page ([GlassTravel.pageDrags]). Whoever
  * counts a press down also counts it up when its element leaves the screen (the pointer handlers in a `finally`, [rememberGlassPressSource] when it is disposed), so none is left behind.
  */
 internal object GlassHeldPresses {
@@ -270,8 +327,104 @@ internal expect fun GlassFrameTimes(enabled: Boolean, onDraw: () -> Unit, onFram
 @Stable
 internal class GlassAdaptiveScale(initial: Float = 1f) {
     var factor by mutableFloatStateOf(initial)
+    /**
+     * What lies under the glass moves, so every piece is made anew in each frame. Glass that itself stays as it is ([standing]) is drawn at the
+     * learned scale only then: it is made once and kept otherwise, and costs a frame nothing at any scale.
+     */
+    var pageMoves by mutableStateOf(false)
+    /** [pageMoves], and a finger scrolls it: the pieces on it move too, and are many. */
+    var scrolls by mutableStateOf(false)
+    /** The factor for glass that has not changed since it was drawn last. */
+    val standing: Float get() = if (pageMoves) factor else 1f
     /** There is a rest to wait for. Read by the polling only, never while composing. */
     var waiting by mutableStateOf(false)
+}
+
+/**
+ * The pixels that a piece which moves by itself is given at least: about those of a phone's tab bar at 0.5625. A pressed button has fewer at full scale, where
+ * a lowered one shows steps at its edge and saves nothing. Authored. Replaced in tests.
+ */
+internal var glassMovingPixels = 50_000f
+
+/** The scale for a piece of [size] with [room] around it that moves: [learned], or more of [full] where the piece is small. In sixteenths, so that few differ. */
+internal fun movingGlassScale(learned: Float, full: Float, size: Size, room: Float): Float {
+    if (learned >= full) return learned
+    val fits = sqrt(glassMovingPixels / ((size.width + room) * (size.height + room)).coerceAtLeast(1f))
+    return (floor(fits * 16f) / 16f).coerceIn(learned, full)
+}
+
+/** Has a piece of glass drawn once more, sharp, when it has stopped changing: other glass and a finger may go on moving for long. */
+internal class GlassSettle(private val scope: CoroutineScope, private val clock: () -> Long = ::glassClockNanos) {
+    private var again by mutableIntStateOf(0)
+    private var softAt = 0L
+    private var waits = false
+
+    /** While drawing: what [drawnSoft] asks for draws this piece again. */
+    fun read() = again
+
+    /** It was drawn at the learned scale now. */
+    fun drawnSoft() {
+        softAt = clock()
+        if (waits) return
+        waits = true
+        scope.launch {
+            try {
+                while (clock() - softAt < SettleMillis * 1_000_000L) delay(SettleMillis / 3)
+                again++
+            } finally { waits = false }
+        }
+    }
+
+    private companion object {
+        /** Authored. */
+        const val SettleMillis = 150L
+    }
+}
+
+@Composable
+internal fun rememberGlassSettle(): GlassSettle {
+    val scope = rememberCoroutineScope()
+    return remember(scope) { GlassSettle(scope) }
+}
+
+/**
+ * Tells when what lies under the glass moves. A finger that drags on no glass says so, until all rests. Otherwise only late frames do: a page that a tab has
+ * changed has all the glass on it made anew, and that glass is the first to be lowered, before what moves is drawn any coarser. That ends once frames have
+ * been in time for [InTimeNanos].
+ */
+internal class GlassPageWatch {
+    private var drags = GlassTravel.pageDrags
+    private var late = 0
+    private var byLateness = false
+    private var inTimeSince = Long.MIN_VALUE
+    /** When the first of the panels that are open came. One more piece of glass on it, or a second panel over it, opens nothing anew. */
+    private var openedAt = Long.MIN_VALUE
+
+    /** Before a frame is drawn: whether a finger has moved the page since the last one. */
+    fun dragged(): Boolean = (GlassTravel.pageDrags != drags).also { drags = GlassTravel.pageDrags; if (it) byLateness = false }
+
+    /** After one: whether the page is taken to move from now on, given that it [moves] so far. With a [panel] open for [OpensNanos] it is still, and
+     * late frames are the panel's. */
+    fun moves(moves: Boolean, finished: Long, duration: Long, gpu: Long, panel: Boolean): Boolean {
+        if (!panel) openedAt = Long.MIN_VALUE else if (openedAt == Long.MIN_VALUE) openedAt = finished
+        if (panel && finished - openedAt > OpensNanos) { late = 0; byLateness = false; return false }
+        val isLate = if (gpu > 0) gpu > FrameNanos else duration > FrameNanos * 3 / 2
+        late = if (isLate) late + 1 else 0
+        if (isLate) inTimeSince = Long.MIN_VALUE else if (inTimeSince == Long.MIN_VALUE) inTimeSince = finished
+        if (!moves) { byLateness = late >= 3; return byLateness }
+        return !(byLateness && inTimeSince != Long.MIN_VALUE && finished - inTimeSince >= InTimeNanos)
+    }
+
+    private companion object {
+        const val FrameNanos = 16_666_667L
+        /** Authored: about as long as a page takes to fade over another. */
+        const val InTimeNanos = 300_000_000L
+        /**
+         * How long a panel opens. What lies under it changes meanwhile (a button swings back, a title fades), and a large one is made anew in each frame: late
+         * frames lower it like any glass on a page that moves. Authored.
+         */
+        const val OpensNanos = 1_000_000_000L
+    }
 }
 
 /** The scale [LiquidGlassTheme] adapts, kept at 1 while not [enabled]. A change only draws the glass again. */
@@ -281,14 +434,28 @@ internal fun rememberGlassAdaptiveScale(enabled: Boolean): GlassAdaptiveScale {
     val governor = remember(enabled) { GlassQualityGovernor(GlassQualityMemory.Process) }
     val scale = remember(enabled) { GlassAdaptiveScale(if (enabled) governor.factor else 1f) }
     fun publish() {
-        scale.waiting = governor.waitsForRest
+        if (governor.isTooSlowToRefine) scale.pageMoves = true
+        scale.waiting = governor.waitsForRest || scale.pageMoves && !governor.isTooSlowToRefine
         if (scale.factor == governor.factor) return
         scale.factor = governor.factor
         LiquidGlassDiagnostics.adaptiveQualityListener?.invoke(governor.factor)
     }
-    GlassFrameTimes(enabled, onDraw = { if (governor.onDraw(glassClockNanos(), GlassHeldPresses.downs)) publish() }) { duration, gpu, age ->
+    val page = remember(governor) { GlassPageWatch() }
+    GlassFrameTimes(enabled, onDraw = {
+        val changed = governor.onDraw(glassClockNanos(), GlassHeldPresses.downs)
+        if (page.dragged()) { scale.pageMoves = true; scale.scrolls = true }
+        if (changed) publish()
+    }) { duration, gpu, age ->
         val now = glassClockNanos()
-        governor.onFrame(now - age, duration, gpu, now)
+        // At full scale all glass is alike, and a phone that cannot refine keeps all of it lowered.
+        if (scale.factor < 1f && !governor.isTooSlowToRefine) {
+            val moves = page.moves(scale.pageMoves, now - age, duration, gpu, panel = GlassTravel.open > 0)
+            // What was late was so with the still glass sharp: it says nothing about the scale in force.
+            if (moves && !scale.pageMoves) governor.forget(now)
+            scale.pageMoves = moves
+            if (!moves) scale.scrolls = false
+        }
+        governor.onFrame(now - age, duration, gpu, now, panel = GlassTravel.open > 0)
         publish()
     }
     LaunchedEffect(governor, scale) {
@@ -296,7 +463,10 @@ internal fun rememberGlassAdaptiveScale(enabled: Boolean): GlassAdaptiveScale {
             snapshotFlow { scale.waiting }.first { it }
             // A delay requests no frame, so an idle screen stays idle.
             delay(200)
-            if (!GlassHeldPresses.any) governor.rest(glassClockNanos(), GlassHeldPresses.downs)
+            val now = glassClockNanos()
+            // Also under a finger that rests: what it holds is sharp until it moves on.
+            if (governor.isAtRest(now) && !governor.isTooSlowToRefine) { scale.pageMoves = false; scale.scrolls = false }
+            governor.rest(now, GlassHeldPresses.downs)
             publish()
         }
     }

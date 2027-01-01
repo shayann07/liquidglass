@@ -2,6 +2,7 @@ package com.wexpa.liquidglass.sample
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -200,10 +202,13 @@ private fun HighlightCard(planet: Planet, modifier: Modifier, onClick: () -> Uni
 /** The heart, with its name in a glass tooltip on hover or a long press. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SaveButton(planet: Planet, saved: Boolean, modifier: Modifier, safe: WindowInsets = WindowInsets.safeDrawing, onClick: () -> Unit) = Box(modifier) {
+internal fun SaveButton(planet: Planet, saved: Boolean, modifier: Modifier, safe: WindowInsets = WindowInsets.safeDrawing, onClick: () -> Unit) = Box(modifier, Alignment.Center) {
     val label = if (saved) "Remove ${planet.title} from saved" else "Save ${planet.title}"
+    val click by rememberUpdatedState(onClick)
+    // A finger has 48 dp, the button is 44: over the pager, which takes every touch that is not on the button itself, the rest needs a place of its own.
+    Box(Modifier.matchParentSize().requiredSize(48.dp).pointerInput(Unit) { detectTapGestures { click() } })
     TooltipBox(tooltipPosition(safe), { PlainTooltip { Text(label) } }, rememberTooltipState()) {
-        IconButton(onClick, Modifier.size(48.dp).testTag("save")) {
+        IconButton(onClick, Modifier.testTag("save")) {
             Icon(if (saved) PlanetIcons.Saved else PlanetIcons.Unsaved, label,
                 tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
         }

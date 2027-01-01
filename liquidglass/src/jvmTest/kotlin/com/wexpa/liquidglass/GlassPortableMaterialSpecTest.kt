@@ -14,7 +14,7 @@ class GlassPortableMaterialSpecTest {
         val cases = buildList {
             for (dark in listOf(false, true)) {
                 for (amount in listOf(0f, 17f, 29f, 31f, 50f, 62f, 79f, 86f, 100f)) {
-                    val s = GlassStyle.inApp(dark, amount)
+                    val s = TestGlass.inApp(dark, amount)
                     add("""{"dark":$dark,"tintAmount":$amount,"values":{"uTint":[${s.tint.red},${s.tint.green},${s.tint.blue},${s.tint.alpha}],"uLift":${s.tintLift},"uBlur":${s.blurRadius.value},"uWideKernel":${s.wideKernel.value},"uFineShare":${s.fineShare},"uAberration":${s.dispersion},"uRefractDepth":${s.refractionDepth.value},"uBevel":${s.bevel.value},"uBevelPeak":${s.bevelPeak},"uSpecular":${s.specular},"uSpecularPow":${s.specularPower},"uCounterLight":${s.counterLight},"uEdgeLight":${s.edgeLight},"uLegibility":${s.legibility},"uSoftDetail":${s.softDetail},"uDetailLift":${s.detailLift},"uToneCurve":${s.toneCurve},"uDetailCross":${if (GlassMaterial.usesDetailCross(s.blurRadius)) 1f else 0f}${GlassMaterial.chromaOf(s.detailLift.coerceIn(-1f, 1f), s.chromaGain).let { c -> ""","uChromaGain":[${c[0]},${c[1]},${c[2]}],"uChromaSlope":[${c[3]},${c[4]},${c[5]}],"uChromaWeight":${c[6]}""" }}}}""")
                 }
             }
@@ -30,7 +30,7 @@ class GlassPortableMaterialSpecTest {
         val tints = listOf(null, Color(.04f, .52f, 1f, .9f), Color(1f, .84f, .04f, .9f), Color(.2f, .4f, .9f, .2f), Color(.5f, .5f, .5f, .7f))
         val cases = buildList {
             for (dark in listOf(false, true)) for (tint in tints) for (amount in listOf(0f, .5f, 1f)) {
-                val s = GlassStyle.inApp(dark, 50f).let { if (tint == null) it else it.copy(tint = tint) }
+                val s = TestGlass.inApp(dark, 50f).let { if (tint == null) it else it.copy(tint = tint) }
                 add("""{"dark":$dark,"amount":$amount,"tint":[${s.tint.red},${s.tint.green},${s.tint.blue},${s.tint.alpha}],"lift":${s.tintLift},""" +
                     """"solid":[${glassContrastSolid(s, amount, dark).joinToString(",")}]}""")
             }

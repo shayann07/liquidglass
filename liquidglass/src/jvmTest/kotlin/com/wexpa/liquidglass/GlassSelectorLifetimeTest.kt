@@ -708,7 +708,7 @@ class GlassSelectorLifetimeTest {
     @Test
     fun theDeviceLayoutAccommodatesItsLongestLabelAtALargerFontSetting() {
         val density = androidx.compose.ui.unit.Density(2.625f, 1f)
-        val style = GlassTabBarStyle.V3(dark = true)
+        val style = TestBars.v3(dark = true)
         val spec = requireNotNull(style.selector) { "the V3 preset must carry a selector spec" }
         val deviceBar = glassSelectorBarOf(
             density = density,

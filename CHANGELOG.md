@@ -18,6 +18,8 @@ these entries, with the measurements and every changed default, are in
 - Search in the tab bar: a button that opens into a field (`searchState`, `searchField`).
 - `GlassForeground`: your own text and icons on glass stay readable over any page.
 - `Modifier.glassScrollEdge`, the blur and fade where a list runs under a bar.
+- `Modifier.opensMenu`, for the button of a `DropdownMenu`: hold it, slide on to an item and lift to pick, all in one movement, as on iOS.
+- A `Slider` or `RangeSlider` with `steps` has a small dot under its track at each step, as on iOS.
 - `GlassToolbarGroup`, one capsule behind a row of actions.
 - `GlassStyle.menu`, sheet materials and a Control Center tile.
 - Tab bar: a selection haptic, a keyboard focus ring, a hover lift, and a magnified tab at large text sizes.
@@ -30,22 +32,35 @@ these entries, with the measurements and every changed default, are in
 - The `Calm()` tab bar's glass lets more of the page's colour through, as iOS's does, in both themes.
 - The `Calm()` tab bar moves and looks closer to iOS: taps, the held lens, landing after a throw, and the way it joins the
   search button.
+- The dark `Calm()` tab bar lights up under a held finger as iOS 27.4's does: 10 levels of 255 lighter all over (it was 13) and 14 more at the finger,
+  fading over about 90 dp. A tap and the light theme are as before, to the pixel.
 - Interactive glass presses and pulls like iOS 27's search button. `GlassInteraction.Calm` keeps the old response.
-- On Android the theme lowers the glass's resolution while the GPU falls behind, then raises it again.
+- On Android the theme lowers the resolution of the glass that moves while the GPU falls behind, then raises it again. Glass that stands still keeps its own,
+  and only a phone that stays under 20 frames a second goes below 0.5625, where an edge begins to show steps.
   `LocalGlassAdaptiveQuality provides false` turns that off.
 - Glass follows the system's reduced motion, reduced transparency and contrast settings unless you set them yourself.
+- With Reduce Transparency at full (`1`), bars, buttons, panels, menus, dialogs and sheets are solid, as on iOS 27.4; nothing of the page shows through. A
+  lens, a tab bar's selector and a control's thumb stay clear. It used to raise the glass's opacity only.
 - Material 3: text and icons on glass turn lighter or darker with the page behind it, so that they stay readable.
-  `LocalGlassAdaptiveForeground provides false` keeps the colours as given.
+  `LocalGlassAdaptiveForeground provides false` keeps the colours as given. On see-through glass that blurs nothing, such as a Control Center tile,
+  where neither black nor white reads everywhere, they take the one that reads on most of it.
 - Material 3: the switch, sliders, menus and sheets have iOS 27's sizes and materials.
+- Material 3: a menu's corners are 32 dp, as measured on iOS 27.4; they were 24 dp.
+- Material 3: in a dark theme a switch that is off has a see-through track, as iOS 27.4's: it reads (101, 101, 105) on a card of 44 and (90, 90, 94)
+  on a page of 28. It was an opaque (90, 90, 94).
 - Material 3: a menu keeps 12 dp from the window's edges and is as wide as iOS's: 250 dp on a phone, 224 dp on a tablet or desktop. It was up to 280 dp;
   a width in its `modifier` replaces that.
 - Frosted glass (sheets, dialogs, search, any style with `backdropSigma` and a `wideKernel`) blurs the page as far on the desktop and the web as on
   Android; it reached four times as far there. The same holds for merged glass on every platform.
-- Glass is faster on Android. A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
+- Glass is faster on Android. While a tab bar's bubble travels, or a sheet or menu opens, the glass that stands still is drawn once and kept, as on the web.
+  A tab bar gesture on a Pixel 7 takes an estimated 18 to 31 % less GPU work, and a list of
   glass cards 15 ms a frame instead of 25.
+- Smoother on slow Android phones: opening a search panel takes 21 to 31 ms a frame instead of 44 to 48 on a nubia Z2473, and closing a menu 8 to 13
+  instead of 76. A slow frame no longer makes a closing menu skip its fade.
 - Android: on the very first start after an install the page appears first and its glass follows, once the graphics chip has prepared it. On a budget
   phone (realme RMX3939) the page is there after about 1 s and the glass about 5 s later; every other start has both at once.
-- Dragging a tab bar's bubble on a budget phone (realme RMX3939) runs at 60 frames a second; it took 44 ms a frame. On an Android 14 tablet with a
+- Dragging a tab bar's bubble on a budget phone (realme RMX3939) ran at 60 frames a second in December's build, from 44 ms a frame; it was not measured again after
+  the resolution rule above changed. On an Android 14 tablet with a
   weak GPU a frame takes about 22 ms instead of 34. It looks the same.
 - Material 3: segmented buttons and tab rows work like iOS 27's segmented control: a solid thumb that turns into a clear lens while it is held. A press on
   another segment dims its label and selects it when the finger lifts. Every label has the same colour; `activeContentColor` sets another for the selected one.
@@ -53,7 +68,28 @@ these entries, with the measurements and every changed default, are in
 - Material 3: the switch, the slider and the segmented buttons lift the tab bar's own bubble, at iOS 27's pace: the small ones swing a little past their size
   and back, a segment does not, and a tap keeps the bubble up until it is nearly there. The bubble looks through to what lies under it.
   On a slow page a tap's trip takes in up to 0.1 s of the time since the finger lifted.
+- The lens a finger holds on a switch, a slider or a segmented control has its own rim, measured on iOS 27.4: the track under it bends at the rim as it
+  does there, with a soft shade inside the top, a thin neutral line of light and, in the dark, a shadow. It no longer wears the tab bar's rim.
+- A held control's bubble comes up after a wait set from iOS 27.4: a slider's at once (first seen about 48 ms after the touch in the desktop test clock,
+  not measured on a phone), a switch's and a segment's after about a fifth of a second. A scroll that only begins on a slider still raises nothing.
+- Material 3: a `DropdownMenu` covers its button, as iOS 27.4's does, instead of opening below it. An app that wants the old place, under a text field
+  for one, passes an `offset` ([how](docs/migrating-to-2.md#a-menu-under-a-text-field)).
+- Material 3: the menu keeps the page's colour, as iOS 27.4's does, where it came through nearly grey.
+- Material 3: a finger can go down on a `DropdownMenu` item and slide to another: the row under it is lit, and lifting picks it. The same light shows the row a mouse is over or the keyboard's
+  focus is on.
+- Material 3: a `DropdownMenuItem`'s words stand 28 dp in, clear of that light, and end 20 dp before the menu's edge (12 dp in Material), and are
+  `bodyLarge` without extra letter spacing (`labelLarge` in Material). `contentPadding` and a `style` on the text change both.
+- The `Calm()` tab bar is 62 dp tall, as iOS 27.4's is; it was 64. Its resting pill is 54 dp and its held lens 72 dp. A style built with the
+  constructor keeps 64.
+- Material 3: menus and dialogs open and close in motion; they were there and gone in one frame. A menu grows out of its button and shrinks away
+  as iOS 27's does. A tooltip is there at once and leaves with a fade. What closes takes no touches and runs none of your code any more. With reduced motion
+  they only fade.
+- Material 3: a dialog comes and goes as iOS 27.4's system alert does: down from 1.2 of its size as it fades in, out by fading alone, over a page dimmed
+  more in a dark scheme (black .48; light stays .2).
+- `GlassScrollEdgeStyle.Hard` looks like the bar iOS 27 draws over a scrolled page: the content is blurred and darkened evenly, with a fine line where it ends.
 - Material 3: a sheet grows and shrinks smoothly when its content changes height, and the search field presses and pulls like the buttons.
+- Web: a change on a sheet, a switched segment or a text that fades, draws far less. On an iPhone 13 the demo's sheet went from 8 to 13 slow pictures
+  (over 34 ms) per switch to 3 to 6.
 - Material 3: the date pickers' own days, years and labels are readable on glass, like other text.
 - Built with Kotlin 2.5. [Which Kotlin your app needs](docs/compatibility.md#platforms).
 - Built on Compose Multiplatform 1.13 and Material 3 1.13. An Android app needs `compileSdk` 37.1
@@ -69,9 +105,21 @@ these entries, with the measurements and every changed default, are in
   `inApp()`, `toolbar()`, `menu()` without a theme, `systemBackdrop()`, `shellIcon()`, `dock()`, `coverSheet()`; `GlassTabBarStyle.CalmClear()`,
   `CalmRecordedSpace()`, `V3()`, `Measured()`, `Dark`, `Ios27` and their four materials; `GlassMaterialDefaults.control` and `toolbar`.
   [What to write instead](docs/migrating-to-2.md#names-that-are-gone).
+- Ports: `tintAmount` and `clear: true`, which said the same as `clarity` ([old and new](docs/migrating-to-2.md#other-stacks)).
 
 ### Fixed
 
+- Web: a menu, dialog or sheet that closes keeps its glass while it fades. The page behind it went out of the glass at once.
+- What an app set on a `LiquidGlassTheme` around a glass `Scaffold` was dropped inside it: `reduceTransparency`, `increaseContrast`, `glass`,
+  `containerSpacing` and `renderScale`. A theme nested inside another now keeps each of these it is not given from the one above.
+- Material 3: a switch's track takes the other side's colour as a dragged knob gets there, as iOS 27.4's does, not only when the finger lifts.
+  `onCheckedChange` is still called once, on release.
+- A `Scaffold`'s list scrolled over its top bar, navigation bar and floating button where its cards were glass. The bars are drawn over the content's glass, and
+  glass cards scrolled under a top app bar are now blurred and faint under it, as on iOS 27, so the bar's title stays readable, medium and large titles included.
+- A dialog, menu or tab bar whose content reads what the app has just cleared, as in `if (name != null) AlertDialog { Text(name!!) }`, crashed as it went.
+- Material 3: text on glass that has just come, such as a row that scrolls in, starts in a readable colour, and on a card under a dark bar it is judged by
+  what is under the text, not under the card's edge.
+- Material 3: a button, chip, card or search bar keeps the press response you give its `glass`, as in `Glass.Regular.interactive(response = GlassInteraction.Calm)`.
 - Android: the first tap on a tab bar no longer stalls for about half a second.
 - Android 12 and older: glass is a plain light or dark surface instead of near-black, and the tab bar's selection has the right size.
 - Glass no longer blinks when a theme setting changes, appears one frame late, or stays on screen after it is gone.

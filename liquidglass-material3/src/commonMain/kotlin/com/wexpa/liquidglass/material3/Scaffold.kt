@@ -9,6 +9,8 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.wexpa.liquidglass.GlassForComponents
+import com.wexpa.liquidglass.LiquidGlassDiagnosticApi
 import com.wexpa.liquidglass.LiquidGlassTheme
 import androidx.compose.material3.Scaffold as M3Scaffold
 
@@ -22,6 +24,7 @@ import androidx.compose.material3.Scaffold as M3Scaffold
  *
  * Everything glass in it takes the `clarity` of a [LiquidGlassTheme] around it: `LiquidGlassTheme(clarity = 0.5f) { Scaffold(...) { ... } }`.
  */
+@OptIn(LiquidGlassDiagnosticApi::class)
 @Composable
 fun Scaffold(
     modifier: Modifier = Modifier,
@@ -38,10 +41,11 @@ fun Scaffold(
     LiquidGlassTheme(dark = MaterialTheme.colorScheme.isDark, background = containerColor) {
         M3Scaffold(
             modifier = modifier,
-            topBar = topBar,
-            bottomBar = bottomBar,
-            snackbarHost = snackbarHost,
-            floatingActionButton = floatingActionButton,
+            // Composed before [content], and drawn over it all the same.
+            topBar = { GlassForComponents.InBar(topBar) },
+            bottomBar = { GlassForComponents.InBar(bottomBar) },
+            snackbarHost = { GlassForComponents.InBar(snackbarHost) },
+            floatingActionButton = { GlassForComponents.InBar(floatingActionButton) },
             floatingActionButtonPosition = floatingActionButtonPosition,
             containerColor = containerColor,
             contentColor = contentColor,

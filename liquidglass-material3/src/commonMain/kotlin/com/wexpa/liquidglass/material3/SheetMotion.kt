@@ -50,8 +50,9 @@ private class SteadyHeightNode(var shape: Shape) : Modifier.Node(), LayoutModifi
     private var running: Job? = null
     /** Runs while the content's height changed within the last frames: its next change may belong to an animation of its own. */
     private var changing: Job? = null
-    /** The content's last step in such an animation. */
+    /** The content's last step in such an animation, and how many frames ago it was. */
     private var step = 0f
+    private var since = 0
     private val outline = Path()
 
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
@@ -65,11 +66,17 @@ private class SteadyHeightNode(var shape: Shape) : Modifier.Node(), LayoutModifi
         else if (before > 0 && content != before) {
             val by = (content - before).toFloat()
             // An animation's next step is about as long as its last; what goes beyond that (a line that wraps meanwhile) is a jump like any other.
-            val followed = if (changing?.isActive == true) (abs(step) * 1.5f + StepRoom.toPx()).let { by.coerceIn(-it, it) } else 0f
-            step = if (changing?.isActive == true) followed else by.coerceIn(-FirstStep.toPx(), FirstStep.toPx())
+            // On a page that draws 20 times a second its first two are a hundred dp each: a long first step counts whole in the very next frame, where hardly
+            // anything but an animation changes the height again, and as [FirstStep] after that. What is not followed is smoothed anew in every frame, in
+            // which the panel stands still.
+            val active = changing?.isActive == true
+            val last = if (since <= 1) abs(step) else minOf(abs(step), FirstStep.toPx())
+            val followed = if (active) (last * 1.5f + StepRoom.toPx()).let { by.coerceIn(-it, it) } else 0f
+            step = if (active) followed else by
             if (followed != by) { ahead -= by - followed; settle() }
             changing?.cancel()
-            changing = coroutineScope.launch { repeat(3) { withFrameNanos { } } }
+            since = 0
+            changing = coroutineScope.launch { repeat(3) { withFrameNanos { since++ } } }
         }
         return layout(placeable.width, (content + ahead).roundToInt().coerceIn(constraints.minHeight, constraints.maxHeight)) { placeable.place(0, 0) }
     }
@@ -90,7 +97,7 @@ private class SteadyHeightNode(var shape: Shape) : Modifier.Node(), LayoutModifi
     }
 }
 
-/** What a step of the content's own animation may be longer than the one before, and the longest that counts as such an animation's first. */
+/** What a step of the content's own animation may be longer than half as long again as the one before, and the longest it may have been a frame or two ago. */
 private val StepRoom = 8.dp
 private val FirstStep = 16.dp
 

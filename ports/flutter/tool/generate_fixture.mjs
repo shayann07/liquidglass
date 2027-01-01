@@ -12,16 +12,16 @@ const layout = [...frag.matchAll(/^uniform\s+(float|vec2|vec3|vec4)\s+(\w+)\s*;/
 const effects = {layout: () => layout};
 // Logical sizes and a density, as the widget sees them; the JS port takes device pixels.
 const cases = [
-  {width: 360, height: 92, radius: 28, density: 2.625, dark: false, tintAmount: 50, light: [0, -1]},
-  {width: 312, height: 72, radius: 36, density: 2.625, dark: true, tintAmount: 50, light: [-0.35, -0.94]},
-  {width: 120, height: 120, radius: 20, density: 1, dark: false, tintAmount: 30, light: [-0.35, -0.94],
+  {width: 360, height: 92, radius: 28, density: 2.625, dark: false, clarity: 0, light: [0, -1]},
+  {width: 312, height: 72, radius: 36, density: 2.625, dark: true, clarity: 0, light: [-0.35, -0.94]},
+  {width: 120, height: 120, radius: 20, density: 1, dark: false, clarity: 0.4, light: [-0.35, -0.94],
     tint: [0.2, 0.4, 0.9, 0.35], materialize: 0.5, reducedTransparency: 0.25, increasedContrast: 0.75},
-  // Tint 0: no lab weight, so the colour transfer (#201) is all zeros, which Qt and Flutter must write, not skip.
-  {width: 200, height: 64, radius: 24, density: 1, dark: true, tintAmount: 0, light: [-0.35, -0.94]},
-  {width: 200, height: 64, radius: 24, density: 1, dark: false, tintAmount: 0, light: [-0.35, -0.94]},
+  // Clear glass, the measured end: its detail share, tint and tone are its own.
+  {width: 200, height: 64, radius: 24, density: 1, dark: true, clarity: 1, light: [-0.35, -0.94]},
+  {width: 200, height: 64, radius: 24, density: 1, dark: false, clarity: 1, light: [-0.35, -0.94]},
   // Increase Contrast (contrastSolid): neutral glass, and a tint that has to darken for its white label.
-  {width: 200, height: 64, radius: 24, density: 1, dark: true, tintAmount: 50, light: [0, -1], increasedContrast: 1},
-  {width: 200, height: 64, radius: 24, density: 1, dark: false, tintAmount: 50, light: [0, -1],
+  {width: 200, height: 64, radius: 24, density: 1, dark: true, clarity: 0, light: [0, -1], increasedContrast: 1},
+  {width: 200, height: 64, radius: 24, density: 1, dark: false, clarity: 0, light: [0, -1],
     tint: [0.04, 0.52, 1, 0.9], increasedContrast: 1},
 ];
 const fixture = cases.map(c => {

@@ -58,7 +58,7 @@ class GlassSurfaceDesktopTest {
                                 Box(Modifier.fillMaxSize().liquidGlassSource(glass).background(Color.Black))
                                 Box(Modifier.align(Alignment.Center).size(w.dp, h.dp).testTag("control")
                                     .liquidGlass(glass, RoundedCornerShape((minOf(w, h) / 2).dp),
-                                        GlassStyle.DarkChrome.copy(blurRadius = 0.dp, wideKernel = 0.dp),
+                                        GlassTabBarStyle.DefaultBar.copy(blurRadius = 0.dp, wideKernel = 0.dp),
                                         interaction = GlassInteraction.Pullable)) {
                                     Box(Modifier.align(Alignment.Center).size(8.dp).background(Color.Green))
                                 }

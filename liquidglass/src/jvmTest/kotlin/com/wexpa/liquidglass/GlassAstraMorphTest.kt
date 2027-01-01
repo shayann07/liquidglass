@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 
 class GlassAstraMorphTest {
     @Test fun theProductionMorphCarriesTheLensFieldsAtEveryIntermediateState() {
-        val style = GlassTabBarStyle.V3()
+        val style = TestBars.v3()
         for (fraction in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
             val actual = lerpGlassStyle(style.pill, style.lens, fraction)
             assertEquals(style.lens.heldMagnification * fraction, actual.heldMagnification, 1e-6f)

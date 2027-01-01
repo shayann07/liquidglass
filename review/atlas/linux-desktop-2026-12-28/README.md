@@ -7,6 +7,7 @@ Real windows on a Linux desktop, for issues [#67](https://github.com/shayann07/l
 | :-- | :-- | :-- |
 | `x11-atlas-dark.webp`, `x11-atlas-light.webp` | Atlas Studio, X11, openbox | the card, OpenGL |
 | `x11-planets.webp` | the planets app, X11, openbox | the card, OpenGL |
+| [`planets-x11.mp4`](planets-x11.mp4) | the planets app on 31 December (`fabb4b6e`), filmed from the X server at 60 pictures a second while a script moves the mouse | the card, OpenGL |
 | `wayland-atlas.webp` | Atlas Studio, Weston through Xwayland | the processor (Skiko's software renderer) |
 
 ![Atlas Studio in its dark theme on a Linux desktop](x11-atlas-dark.webp)
@@ -31,4 +32,4 @@ Real windows on a Linux desktop, for issues [#67](https://github.com/shayann07/l
 
 - The monitor is virtual. Nobody has looked at this on a physical screen.
 - Not run: a graphics card under Wayland, AMD or Intel graphics, scaling other than 100 %, GNOME or KDE.
-- These pictures say nothing about speed.
+- These pictures and the film say nothing about speed.

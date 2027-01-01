@@ -49,7 +49,7 @@ Notes:
   same decision that picks the glass's appearance.
 - The blur needs a render effect: Android 12 and later, desktop and web. Before Android 12 only the tint draws.
 - While the modifier's intensity is zero (at rest, at the end of a list) it draws exactly as if it were absent.
-- `ground` is used by `GlassScrollEdgeStyle.Hard` only (a uniform band, the older composable's look). The measured
+- `ground` is used by `GlassScrollEdgeStyle.Hard` only (an even band with a fine line where it ends, as iOS 27's bar over a scrolled page). The measured
   effect does not fade toward the app's ground.
 - Prefer the default, `GlassScrollEdges.Top`. Under a floating bar iOS 27 leaves the bottom edge alone. **Measured** in
   Settings (dark, 84 frames of a scrolling list under the floating search field): text keeps its full white 255 and its
@@ -57,8 +57,8 @@ Notes:
   sides of the field. The same reading on that take's top bar gives white 33 to 46 and steps of 1 to 5. In the App Store
   (light) the last 14 dp under the tab bar still hold black text at 0 with steps of 235. `Bottom` and `Both` remain for
   apps that want the effect there; that look is ours, not iOS's.
-- A taller bar: iOS measures from the bar's own edge, which was not measured here. The `height` parameter scales the
-  measured profile, so a taller bar can stretch it; that stretching is authored.
+- A bar of another height than `Calm()`'s 62 dp: iOS measures from the bar's own edge, which was not measured here. The `height`
+  parameter scales the measured profile, so a taller bar can stretch it; that stretching is authored.
 
 [`GlassScrollEdge`](../adaptation.md#the-scroll-edge-effect), the composable, stays for a chrome that does not sit on a
 scrolling container. It is always drawn and its numbers are authored.
