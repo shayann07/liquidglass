@@ -14,8 +14,8 @@ description: Install LiquidGlass in a Compose Multiplatform or Android app with 
 | Android version on the phone | 13 for the full glass | A plain light or dark surface is drawn instead. |
 | Kotlin | 2.5 recommended | Android and desktop apps also build with 2.4.21. A web app needs 2.5 ([tested](compatibility.md#platforms)). |
 | Compose | nothing to set | Gradle raises it to 1.13 for you. |
-| Desktop | JDK 11 | Not supported. |
-| JDK that runs Gradle | 17, for our Gradle plugin | Use [the BOM or the plain artifacts](#install). |
+| Desktop, where your app runs | JDK 11 | Not supported. |
+| JDK that runs Gradle | 17, for our Gradle plugin | [The BOM and the plain artifacts](#install) do not ask for it, but Gradle 9 and the Android Gradle Plugin 9 need 17 themselves. |
 
 **Setting `compileSdk` 37.1.** Compose 1.13 asks for it, so every Android app that uses Compose 1.13 needs it, with or without LiquidGlass. In an app:
 
