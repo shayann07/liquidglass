@@ -1,3 +1,9 @@
+## 1 January: 2.0.0 (`release/2.0.0`)
+
+- #269 is merged; `main` passed every check. The owner said yes to releasing exactly 2.0.0. This branch takes the "not published yet" lines out and dates the changelog.
+- Then: merge, CI green on `main`, tag the merge commit `v2.0.0`, read every registry, the Android demo on the release page, the next SNAPSHOT version on `main`.
+- Left for 2.0.1: #271-#273, #275-#279. Not run with the final code: the 13 on-device tests, the realme, the Android 14 tablet, the Samsung.
+
 ## 1 January: before the third push (`p13/next` into `p13/final`, #269)
 
 - In: sharp glass on slow phones, faster search and menu, the demo's iOS sizes. `docs/performance.md` has the figures, `docs/development-status.md` what is not matched.

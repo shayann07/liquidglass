@@ -2,7 +2,7 @@
 
 A version with a date is published. One marked unreleased is still being prepared.
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2027-01-01)
 
 Most Compose code from 1.0.0 compiles as it is. Code that names one of the old glass presets has to change, and the glass looks different.
 [Migrating to 2.0](docs/migrating-to-2.md) shows what changes and what you can switch back. The working notes behind

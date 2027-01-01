@@ -1,3 +1,8 @@
+## 1 January: #269 merged, 2.0.0 released from `release/2.0.0`
+
+- Full test run before the merge: 1350 tests, all green; one needs more than its default 5 minutes. Comparison of 120 pictures with the last pushed look: 118 identical, 2 by one level.
+- The compatibility page still said that 2.0.0 removes no public API. It removes 25 names; corrected.
+
 ## 1 January: glass on slow Android phones (`p13/next`)
 
 - The owner on a nubia Z2473: blurry, blocky, stutters. Cause of the stutter: render thread passes, not GPU fill (atrace: 110 passes, 323 fills a frame). Cause of the blur: one resolution for all glass, and a quarter after one heavy moment.
