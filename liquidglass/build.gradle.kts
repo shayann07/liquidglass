@@ -20,7 +20,12 @@ kotlin {
         filters { exclude { annotatedWith.add("com.wexpa.liquidglass.LiquidGlassDiagnosticApi") } }
     }
 
-    jvm()
+    // Desktop apps may run on JDK 11, as Compose's own jars do; without this the classes need the JDK that built them.
+    jvm {
+        compilations.named("main") {
+            compileTaskProvider.configure { compilerOptions { jvmTarget = JvmTarget.JVM_11; freeCompilerArgs.add("-Xjdk-release=11") } }
+        }
+    }
 
     // Compose for Web. It draws through the same Skia (Skiko) as desktop, so it shares desktop's
     // actuals in skikoMain and renders the same production shaders.

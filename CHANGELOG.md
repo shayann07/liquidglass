@@ -109,6 +109,9 @@ these entries, with the measurements and every changed default, are in
 
 ### Fixed
 
+- Desktop: the published classes needed JDK 21, although JDK 11 was promised. They run on JDK 11 now.
+- The Gradle plugin needed Gradle to run on JDK 21. JDK 17 is enough now, as for the Android Gradle Plugin.
+- `liquidGlassAdopt` works with the configuration cache, and `--preview` lists the changes without writing them. Its `--dry-run` never worked: Gradle takes that option itself.
 - Web: a menu, dialog or sheet that closes keeps its glass while it fades. The page behind it went out of the glass at once.
 - What an app set on a `LiquidGlassTheme` around a glass `Scaffold` was dropped inside it: `reduceTransparency`, `increaseContrast`, `glass`,
   `containerSpacing` and `renderScale`. A theme nested inside another now keeps each of these it is not given from the one above.

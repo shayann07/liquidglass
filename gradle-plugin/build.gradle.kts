@@ -10,6 +10,16 @@ group = "dev.shayxo.liquidglass"
 version = providers.fileContents(layout.projectDirectory.file("../gradle.properties")).asText
     .map { text -> text.lineSequence().first { it.startsWith("VERSION_NAME=") }.substringAfter('=').trim() }.get()
 
+// Gradle and the Android Gradle Plugin run on JDK 17; without this the plugin needs the JDK that built it.
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+kotlin.compilerOptions {
+    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    freeCompilerArgs.add("-Xjdk-release=17")
+}
+
 gradlePlugin {
     plugins {
         create("liquidglass") {

@@ -2,9 +2,11 @@ package dev.shayxo.liquidglass.gradle
 
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.options.Option
 
@@ -13,24 +15,27 @@ import org.gradle.api.tasks.options.Option
  * once. Explicit `import androidx.compose.material3.Button` lines become
  * `import com.wexpa.liquidglass.material3.Button`; a file with `import androidx.compose.material3.*`
  * gains explicit glass imports for the components it uses, which take precedence over the star.
- * Run with `--dry-run` to see the changes without writing them.
+ * Run with `--preview` to see the changes without writing them (`--dry-run` is Gradle's own and runs no task).
  */
 abstract class AdoptTask : DefaultTask() {
     @get:InputFiles abstract val sources: ConfigurableFileCollection
     @get:Input abstract val dryRun: Property<Boolean>
+    /** What the listed paths are relative to. The project itself may not be asked while the task runs (configuration cache). */
+    @get:Internal abstract val root: DirectoryProperty
 
-    @Option(option = "dry-run", description = "List the changes without writing them.")
+    @Option(option = "preview", description = "List the changes without writing them.")
     fun setDryRunOption(value: Boolean) = dryRun.set(value)
 
     @TaskAction
     fun adopt() {
+        val base = root.get().asFile
         var files = 0; var imports = 0
         for (file in sources.files.filter { it.isFile && it.extension == "kt" }) {
             val text = file.readText()
             val result = adoptImports(text)
             if (result.changes == 0) continue
             files++; imports += result.changes
-            logger.lifecycle("liquidGlassAdopt: ${file.relativeTo(project.projectDir)}: ${result.changes} import(s)")
+            logger.lifecycle("liquidGlassAdopt: ${file.relativeTo(base)}: ${result.changes} import(s)")
             if (!dryRun.get()) file.writeText(result.text)
         }
         logger.lifecycle("liquidGlassAdopt: ${if (dryRun.get()) "would change" else "changed"} $imports import(s) in $files file(s).")

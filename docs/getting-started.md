@@ -15,6 +15,7 @@ description: Install LiquidGlass in a Compose Multiplatform or Android app with 
 | Kotlin | 2.5 recommended | Android and desktop apps also build with 2.4.21. A web app needs 2.5 ([tested](compatibility.md#platforms)). |
 | Compose | nothing to set | Gradle raises it to 1.13 for you. |
 | Desktop | JDK 11 | Not supported. |
+| JDK that runs Gradle | 17, for our Gradle plugin | Use [the BOM or the plain artifacts](#install). |
 
 **Setting `compileSdk` 37.1.** Compose 1.13 asks for it, so every Android app that uses Compose 1.13 needs it, with or without LiquidGlass. In an app:
 
@@ -62,7 +63,7 @@ The plugin is on Maven Central: `pluginManagement { repositories { mavenCentral(
 `settings.gradle.kts` finds it, and new Android Studio and Kotlin Multiplatform projects already list it.
 
 `./gradlew liquidGlassAdopt` then switches an existing app's Material 3 imports to the glass versions,
-once (`--dry-run` lists the changes first). `liquidGlass { material3.set(false) }` keeps Material out.
+once (`--preview` lists the changes and writes nothing). `liquidGlass { material3.set(false) }` keeps Material out.
 
 **The BOM**, the convention Compose and Firebase use:
 
