@@ -76,7 +76,7 @@ No signing key is needed for this. Signing switches on only when a key is presen
    already there. A rerun runs the workflow and sources as tagged, so a fix to either needs a new
    patch version: 0.2.0 reached Maven Central only (npm refused its package names, and the NuGet
    upload step had a path bug), and 0.2.1 shipped the same code everywhere.
-8. `python .github/scripts/set_version.py X.Y+1.0-SNAPSHOT` on `main`.
+8. `python .github/scripts/set_version.py X.Y.Z-SNAPSHOT` with the next planned version, on `main`.
 
 A version with a pre-release suffix (`0.3.0-beta.1`) goes to npm under the `next` dist-tag and is
 marked as a pre-release on GitHub; NuGet and Maven treat it as a pre-release by its suffix.
