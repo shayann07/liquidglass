@@ -846,7 +846,8 @@ internal fun Modifier.liquidGlassCore(
                     pathField != null || refractContent || state.adaptive?.scrolls == true -> state.drawScale
                     else -> movingGlassScale(state.drawScale, state.renderScale.coerceIn(.25f, 1f), size, 48.dp.toPx())
                 }
-                if (scaleNow < standScale) settles.drawnSoft()
+                // A shape given as a path keeps the learned scale until all rests. Asked for again it would be as soft as before, and would ask without end.
+                if (pathField == null && scaleNow < standScale) settles.drawnSoft()
                 val renderScale = inMotion.takeIf { it < 1f }?.let { (scaleNow * it).coerceAtLeast(0.25f) } ?: scaleNow
                 val rs = renderScale.coerceIn(0.25f, 1f)
                 // A diagnostic pad override is taken as given, never raised by the held floor.
