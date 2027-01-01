@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
@@ -55,7 +57,7 @@ class GlassStillSharpTest {
     }
 
     /** Two round pieces over stripes: one stands at 20, 20, the other at 120 and 20 or a little further. */
-    private fun page(block: Page.() -> Unit) {
+    private fun page(shape: Shape = CircleShape, block: Page.() -> Unit) {
         var at by mutableIntStateOf(120)
         lateinit var region: GlassRegion
         ImageComposeScene(220, 110, Density(1f)) {
@@ -63,8 +65,8 @@ class GlassStillSharpTest {
                 region = LocalGlassRegion.current!!
                 Box(Modifier.fillMaxSize()) {
                     Canvas(Modifier.fillMaxSize()) { for (x in 0 until 220 step 10) if (x / 10 % 2 == 0) drawRect(Color(0xFFE8A050), Offset(x.toFloat(), 0f), Size(10f, 110f)) }
-                    Box(Modifier.offset(20.dp, 20.dp).size(70.dp).glassEffect(Glass.Regular, CircleShape))
-                    Box(Modifier.offset { IntOffset(at, 20) }.size(70.dp).glassEffect(Glass.Regular, CircleShape))
+                    Box(Modifier.offset(20.dp, 20.dp).size(70.dp).glassEffect(Glass.Regular, shape))
+                    Box(Modifier.offset { IntOffset(at, 20) }.size(70.dp).glassEffect(Glass.Regular, shape))
                 }
             }
         }.use { scene -> Page(scene, { at = it; Snapshot.sendApplyNotifications() }, { region }).block() }
@@ -114,6 +116,21 @@ class GlassStillSharpTest {
         assertEquals(1, settle.read())
         settle.drawnSoft(); advanceTimeBy(300)
         assertEquals(2, settle.read(), "and again after the next movement")
+    }
+
+    /** A piece whose shape is a path has no sharper picture to ask for: asking all the same kept an idle screen drawing. */
+    @Test fun aScreenAtRestStopsDrawingWhateverTheShape() {
+        for (shape in listOf(CircleShape, CutCornerShape(12.dp))) page(shape) {
+            settled(); lower(.25f); move(124); step()
+            fun asksAgain(): Boolean {
+                Thread.sleep(400)
+                Snapshot.sendApplyNotifications()
+                return scene.hasInvalidations().also { step() }
+            }
+            // A round piece asks once, to be sharp again.
+            repeat(2) { asksAgain() }
+            repeat(3) { assertFalse(asksAgain(), "$shape draws on a screen that rests") }
+        }
     }
 
     @Test fun aSmallPieceThatMovesStaysSharp() {
