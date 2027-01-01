@@ -4,8 +4,8 @@ description: "What has changed in liquidglass, how it was checked against iOS 27
 
 # Development status and visual guide
 
-Updated **1 January 2027**. The latest release is 1.0.0, the first with a [compatibility promise](compatibility.md); the next one is 2.0.0, which is being prepared and is not yet tagged or published ([migrating](migrating-to-2.md)). The entries below dated after 20 October are not in any published version.
-Full iOS parity is not established: the measured differences are open as issues (#70-#73). The owner
+Updated **1 January 2027**. The latest release is 2.0.0, of 1 January 2027 ([migrating](migrating-to-2.md)). The entries below dated after 20 October are first published in it.
+Full iOS parity is not established: the measured differences are open as issues (#271-#273, #276). The owner
 accepted the navigation selector on 20 October. Historical
 research remains available; this page identifies which later changes supersede its implementation.
 

@@ -26,9 +26,10 @@ class LiquidGlassPlugin : Plugin<Project> {
         extension.version.convention(pluginVersion)
         project.tasks.register("liquidGlassAdopt", AdoptTask::class.java) {
             group = "liquid glass"
-            description = "Switches Material 3 imports to the Liquid Glass versions (--dry-run to preview)."
+            description = "Switches Material 3 imports to the Liquid Glass versions (--preview lists them only)."
             sources.from(project.fileTree("src") { include("**/*.kt") })
             dryRun.convention(false)
+            root.set(project.layout.projectDirectory)
         }
         project.afterEvaluate {
             val configuration = listOf("commonMainImplementation", "implementation")

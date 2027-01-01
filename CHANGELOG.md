@@ -2,7 +2,7 @@
 
 A version with a date is published. One marked unreleased is still being prepared.
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2027-01-01)
 
 Most Compose code from 1.0.0 compiles as it is. Code that names one of the old glass presets has to change, and the glass looks different.
 [Migrating to 2.0](docs/migrating-to-2.md) shows what changes and what you can switch back. The working notes behind
@@ -109,6 +109,9 @@ these entries, with the measurements and every changed default, are in
 
 ### Fixed
 
+- Desktop: the published classes needed JDK 21, although JDK 11 was promised. They run on JDK 11 now.
+- The Gradle plugin needed Gradle to run on JDK 21. JDK 17 is enough now, as for the Android Gradle Plugin.
+- `liquidGlassAdopt` works with the configuration cache, and `--preview` lists the changes without writing them. Its `--dry-run` never worked: Gradle takes that option itself.
 - Web: a menu, dialog or sheet that closes keeps its glass while it fades. The page behind it went out of the glass at once.
 - What an app set on a `LiquidGlassTheme` around a glass `Scaffold` was dropped inside it: `reduceTransparency`, `increaseContrast`, `glass`,
   `containerSpacing` and `renderScale`. A theme nested inside another now keeps each of these it is not given from the one above.

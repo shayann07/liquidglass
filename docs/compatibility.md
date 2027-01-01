@@ -18,7 +18,8 @@ From 1.0.0 it follows [Semantic Versioning](https://semver.org):
 - **Major** (X.0.0): removals and incompatible changes, each deprecated in at least one earlier minor
   release first, with the replacement named in the deprecation message.
 
-2.0.0 removes no public Compose API. What differs from 1.0.0 is in [Migrating to 2.0](migrating-to-2.md).
+2.0.0 is an exception to the last rule: it removes 25 names of old glass presets, and `tintAmount` and `clear` from the other stacks,
+without deprecating them in a 1.x release first. What to write instead, and what else differs from 1.0.0, is in [Migrating to 2.0](migrating-to-2.md).
 
 ## What is stable
 
