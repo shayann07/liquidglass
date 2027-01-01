@@ -4,6 +4,10 @@ The Flutter package follows the liquidglass repository's version: every release 
 publishes `liquiglass` at the same number. The full history is in the repository's
 [CHANGELOG](https://github.com/shayann07/liquidglass/blob/main/CHANGELOG.md).
 
+## 2.0.1-dev
+
+- In development.
+
 ## 2.0.0
 
 - `clarity` on `GlassSurface`: 0 is regular glass, the default, 1 is clear glass, and any step between works, down to -1, more solid than regular.

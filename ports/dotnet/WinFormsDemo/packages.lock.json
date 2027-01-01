@@ -141,7 +141,7 @@
       "liquidglass.winforms": {
         "type": "Project",
         "dependencies": {
-          "LiquidGlass": "[2.0.0, )"
+          "LiquidGlass": "[2.0.1-SNAPSHOT, )"
         }
       }
     }

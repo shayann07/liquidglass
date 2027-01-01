@@ -1,8 +1,9 @@
-## 1 January: 2.0.0 (`release/2.0.0`)
+## 1 January: 2.0.0 is released
 
-- #269 is merged; `main` passed every check. The owner said yes to releasing exactly 2.0.0. This branch takes the "not published yet" lines out and dates the changelog.
-- Then: merge, CI green on `main`, tag the merge commit `v2.0.0`, read every registry, the Android demo on the release page, the next SNAPSHOT version on `main`.
-- Left for 2.0.1: #271-#273, #275-#279. Not run with the final code: the 13 on-device tests, the realme, the Android 14 tablet, the Samsung.
+- Tag `v2.0.0` on 2fefdf2d. All 19 packages were read on Maven Central, npm, NuGet and pub.dev; the Android demo is on the release page; announced in Discussions (#282). `main` is at 2.0.1-SNAPSHOT.
+- Found by the review before the tag and fixed in it: path-shaped glass kept an idle screen drawing on a lowered phone; desktop needed JDK 21 and the Gradle plugin too; `liquidGlassAdopt` failed with the configuration cache.
+- Next, milestone 2.0.1: #278 first (lists on weak GPUs), then #271-#273, #275-#277, #279. Also: a `GlassOverlay` that stays open counts as an open panel and keeps glass lowered; the README's `Icons.Default.Edit` needs `material-icons-core`, which no guide says.
+- Not run with the final code: the 13 on-device tests, the realme, the Android 14 tablet, the Samsung.
 
 ## 1 January: before the third push (`p13/next` into `p13/final`, #269)
 
