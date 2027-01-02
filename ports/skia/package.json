@@ -63,7 +63,7 @@
     "example": "node example.mjs"
   },
   "dependencies": {
-    "canvaskit-wasm": "0.42.0"
+    "canvaskit-wasm": "0.43.1"
   },
   "devDependencies": {
     "typescript": "7.1.2"
